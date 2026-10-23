@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -15,6 +16,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
+    PropertyManagerNotEligibleError,
     PropertyNotFoundError,
 )
 from org_api.application.pagination import Slice, paginate
@@ -26,6 +28,10 @@ from org_api.application.ports.collaborator_counter import (
 )
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.photo_file_links import (
+    PhotoFileLinkError,
+    PhotoFileLinks,
+)
 from org_api.application.ports.photo_url_resolver import (
     PhotoUrlResolver,
     PhotoUrlUnavailableError,
@@ -33,6 +39,10 @@ from org_api.application.ports.photo_url_resolver import (
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesReader,
     PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.property_manager_directory import (
+    PropertyManagerDirectory,
+    PropertyManagerDirectoryUnavailableError,
 )
 from org_api.application.ports.property_repository import (
     PropertyQuery,
@@ -50,6 +60,7 @@ from org_api.domain.property import (
     Property,
     PropertyAlreadyInactiveError,
     PropertyData,
+    PropertyNotInactiveError,
     PropertyStatus,
     PropertyType,
     PropertyUpdate,
@@ -58,6 +69,8 @@ from org_api.domain.property import (
 from org_api.domain.search_text import document_digits, normalize_search_text
 
 PROPERTY_RESOURCE_TYPE = "property"
+# Maior `limit` de `listPropertyManagerCandidates` no contrato de Usuarios.
+MANAGER_CANDIDATES_LIMIT = 50
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,8 +120,10 @@ class PropertyService:
         collaborator_counter: CollaboratorCounter,
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
+        photo_file_links: PhotoFileLinks,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
+        manager_directory: PropertyManagerDirectory | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -118,8 +133,10 @@ class PropertyService:
         self._collaborator_counter = collaborator_counter
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
+        self._photo_file_links = photo_file_links
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
+        self._manager_directory = manager_directory
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -140,6 +157,8 @@ class PropertyService:
         if self._repository.get_by_document(data.document) is not None:
             raise PropertyAlreadyExistsError
 
+        self._ensure_manager_candidate(data.manager_id)
+
         now = self._clock()
         prop = Property(
             property_id=self._property_id_factory(),
@@ -150,6 +169,7 @@ class PropertyService:
         )
         self._repository.save(prop)
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
+        self._sync_photo_links(None, prop, principal, correlation_id)
 
         return self._view(prop)
 
@@ -177,9 +197,15 @@ class PropertyService:
         if owner is not None and owner.property_id != current.property_id:
             raise PropertyAlreadyExistsError
 
+        if data.manager_id != current.data.manager_id:
+            # So o responsavel novo e conferido: manter o atual nao depende do Servico de
+            # Usuarios (TASK-ORG-023).
+            self._ensure_manager_candidate(data.manager_id)
+
         updated = current.with_data(data, updated_at=self._clock())
         self._repository.save(updated)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+        self._sync_photo_links(current.data.photo_file_id, updated, principal, correlation_id)
 
         return self._view(updated)
 
@@ -218,7 +244,13 @@ class PropertyService:
 
         inactive = current.inactivate(updated_at=self._clock())
         self._repository.save(inactive)
-        self._audit(AuditAction.PROPERTY_INACTIVATED, inactive, principal, correlation_id)
+        self._audit(
+            AuditAction.PROPERTY_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+            metadata=_ended_manager_metadata(current, inactive),
+        )
 
         return PropertyView(
             property=inactive,
@@ -228,6 +260,36 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
         )
+
+    def activate(
+        self,
+        principal: Principal,
+        property_id: str,
+        manager_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Reativa a propriedade inativa como `active`, com o responsavel informado
+        (`activateProperty`, TASK-ORG-023).
+
+        Exige `structures.properties.update` e o `If-Match` com a versao atual (ADR-017).
+        A propriedade `active` ou em `implementation` e recusada com
+        `PROPERTY_NOT_INACTIVE`. Vinculos, responsabilidades e convites encerrados na
+        inativacao nao voltam (`RN-ORG-27` a `RN-ORG-29`).
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_for_write(property_id, expected_version)
+        if not current.is_inactive:
+            raise PropertyNotInactiveError
+
+        self._ensure_manager_candidate(manager_id)
+        active = current.activate(manager_id, updated_at=self._clock())
+        self._repository.save(active)
+        self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
+
+        return self._view(active)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""
@@ -305,6 +367,33 @@ class PropertyService:
         _require(principal, PROPERTIES_READ)
 
         return self._repository.list_selectable()
+
+    def _ensure_manager_candidate(self, manager_id: str | None) -> None:
+        """Confere o responsavel em `listPropertyManagerCandidates` (TASK-ORG-023).
+
+        E candidato o usuario `active` com `structures.properties.manage`, como o
+        Servico de Usuarios calcula. A operacao nao busca por identificador: o `org-api`
+        pede a lista sem `query` e com o `limit` maximo e procura o `managerId` nela. Sem
+        resposta do Servico de Usuarios, a escrita e impedida (HTTP 503, fail closed); com
+        a lista cheia e sem o `managerId`, o resultado nao e conclusivo e a escrita tambem
+        e impedida (PENDENTE no contrato de Usuarios: busca por identificador).
+        """
+
+        if manager_id is None or self._manager_directory is None:
+            return
+
+        try:
+            candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
+        except PropertyManagerDirectoryUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        if any(candidate.id == manager_id for candidate in candidates):
+            return
+
+        if len(candidates) >= MANAGER_CANDIDATES_LIMIT:
+            raise DependencyUnavailableError
+
+        raise PropertyManagerNotEligibleError
 
     def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
         """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
@@ -411,16 +500,81 @@ class PropertyService:
 
         return urls
 
+    def _sync_photo_links(
+        self,
+        previous_file_id: str | None,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Vincula a foto nova e desfaz o vinculo da anterior no Servico de Arquivos.
+
+        Sem mudanca de `photoFileId`, o Servico de Arquivos nao e chamado. O vinculo da
+        nova vem antes do desvinculo da anterior (TASK-ORG-022, ADR-015). A propriedade
+        ja esta salva: uma falha nao desfaz a gravacao nem muda a resposta, e fica no
+        log estruturado do cliente e num evento de auditoria com resultado `failure`,
+        por decisao de Eduardo Kipper em 2026-10-22.
+        """
+
+        current_file_id = prop.data.photo_file_id
+        if previous_file_id == current_file_id:
+            return
+
+        if current_file_id:
+            try:
+                self._photo_file_links.link(current_file_id, prop.property_id)
+            except PhotoFileLinkError as exc:
+                self._audit_photo_link_failure(
+                    AuditAction.PROPERTY_PHOTO_LINK_FAILED,
+                    prop,
+                    current_file_id,
+                    exc.reason,
+                    principal,
+                    correlation_id,
+                )
+
+        if previous_file_id:
+            try:
+                self._photo_file_links.unlink(previous_file_id, prop.property_id)
+            except PhotoFileLinkError as exc:
+                self._audit_photo_link_failure(
+                    AuditAction.PROPERTY_PHOTO_UNLINK_FAILED,
+                    prop,
+                    previous_file_id,
+                    exc.reason,
+                    principal,
+                    correlation_id,
+                )
+
+    def _audit_photo_link_failure(
+        self,
+        action: AuditAction,
+        prop: Property,
+        file_id: str,
+        reason: str,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        event = replace(
+            self._audit_event(action, prop, principal, correlation_id),
+            success=False,
+            metadata={"fileId": file_id, "reason": reason},
+        )
+        self._audit_trail.record(event)
+
     def _audit(
         self,
         action: AuditAction,
         prop: Property,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
-        self._audit_trail.record(self._audit_event(action, prop, principal, correlation_id))
+        self._audit_trail.record(
+            self._audit_event(action, prop, principal, correlation_id, metadata)
+        )
 
     def _audit_event(
         self,
@@ -428,6 +582,7 @@ class PropertyService:
         prop: Property,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditEvent:
         return AuditEvent(
             event_id=self._audit_event_id_factory(),
@@ -436,8 +591,30 @@ class PropertyService:
             resource_id=prop.property_id,
             user_id=principal.user_id,
             correlation_id=correlation_id,
+            metadata=metadata or {},
             created_at=self._clock(),
         )
+
+
+def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:
+    """Historico do responsavel encerrado pela inativacao (`RN-ORG-21` e `RN-ORG-23`).
+
+    Registra usuario, escopo, propriedade, data de encerramento e origem no evento
+    `PropertyInactivated`; vazio quando a propriedade nao tinha responsavel.
+    """
+
+    if before.data.manager_id is None:
+        return {}
+
+    return {
+        "endedResponsibility": {
+            "userId": before.data.manager_id,
+            "scope": "property",
+            "propertyId": before.property_id,
+            "endedAt": after.updated_at.isoformat(),
+            "origin": "inactivateProperty",
+        }
+    }
 
 
 def _ensure_status_change_allowed(current: PropertyStatus, requested: PropertyStatus) -> None:

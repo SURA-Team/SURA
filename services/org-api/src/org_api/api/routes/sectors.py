@@ -1,7 +1,7 @@
 """Rotas HTTP de setores (FEAT-ORG-003), sob o prefixo /api/v1 do ADR-012.
 
-Detalhe, edicao e inativacao devolvem o `ETag` da versao do setor, e a edicao e a
-inativacao exigem essa versao em `If-Match` (ADR-017).
+Detalhe, edicao, inativacao e reativacao devolvem o `ETag` da versao do setor, e a
+edicao, a inativacao e a reativacao exigem essa versao em `If-Match` (ADR-017).
 """
 
 from __future__ import annotations
@@ -25,11 +25,13 @@ from org_api.api.schemas.sector import (
     SectorFormOptionsQuery,
     SectorInput,
     SectorListQuery,
+    SectorPresenceRankingQuery,
     SectorReportQuery,
     SectorUpdateInput,
 )
 from org_api.api.schemas.sector_job_titles import SectorJobTitlesInput
 from org_api.api.sector_presenters import (
+    present_presence_ranking,
     present_sector,
     present_sector_form_options,
     present_sector_list,
@@ -98,6 +100,21 @@ def export_sectors_report(
         media_type=CSV_MEDIA_TYPE,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# Declarada antes de /{sector_id}, para "presence-ranking" nao ser lido como identificador.
+@router.get("/presence-ranking", operation_id="getSectorPresenceRanking")
+def get_sector_presence_ranking(
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Ranking de presenca dos setores ativos (TASK-ORG-026)."""
+
+    query = SectorPresenceRankingQuery.model_validate(dict(request.query_params))
+    result = service.presence_ranking(principal, metric=query.metric, limit=query.limit)
+
+    return build_success_response(present_presence_ranking(result))
 
 
 @router.post("", operation_id="createSector", status_code=status.HTTP_201_CREATED)
@@ -171,6 +188,27 @@ def inactivate_sector(
     if_match: IfMatchDep = None,
 ) -> SuccessResponse:
     view = service.inactivate(
+        principal,
+        sector_id,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_etag(response, view)
+
+
+@router.post("/{sector_id}/activate", operation_id="activateSector")
+def activate_sector(
+    sector_id: str,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    """Reativa o setor inativo, sem restaurar vinculos (TASK-ORG-023)."""
+
+    view = service.activate(
         principal,
         sector_id,
         expected_version=parse_if_match(if_match),

@@ -1,17 +1,20 @@
-"""Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
+"""Casos de uso de cadastro, detalhe, edicao, listagem, inativacao, reativacao e ranking de setores.
 
-FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015 e TASK-ORG-021. O cadastro nao recebe cargos:
-a lista de cargos do setor e mantida em `sector_job_title_service`. A edicao e a
-inativacao exigem a versao lida (`If-Match`, ADR-017). A presenca e o `propertiesCount`
-sao derivados dos vinculos de setores por tipo de propriedade, sem coluna propria
-(ADR-017).
+FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015, TASK-ORG-021, TASK-ORG-023 e TASK-ORG-026. O
+cadastro nao recebe cargos: a lista de cargos do setor e mantida em
+`sector_job_title_service`. A edicao, a inativacao e a reativacao exigem a versao lida
+(`If-Match`, ADR-017). A presenca e o `propertiesCount` sao derivados dos vinculos de
+setores por tipo de propriedade, sem coluna propria (ADR-017). O `collaboratorsCount` vem
+de `countSectorUserLinks`, do Servico de Usuarios, e e None quando ele nao responde
+(decisao de Eduardo Kipper em 2026-10-22, TASK-ORG-026).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from enum import Enum
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -29,6 +32,10 @@ from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
+)
+from org_api.application.ports.sector_collaborator_counter import (
+    SectorCollaboratorCounter,
+    SectorCollaboratorCountUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import (
     SectorBlockingLinks,
@@ -78,18 +85,42 @@ _PRESENCE_OF = {
 _PROPERTY_TYPE_OF = {presence: property_type for property_type, presence in _PRESENCE_OF.items()}
 
 
+class PresenceRankingMetric(str, Enum):
+    """Metrica do ranking de presenca (`metric` de `getSectorPresenceRanking`)."""
+
+    PROPERTIES = "properties"
+    COLLABORATORS = "collaborators"
+
+
 @dataclass(frozen=True, slots=True)
 class SectorView:
     """Setor com os dados que vem de fora do proprio cadastro.
 
     A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
-    propriedade (ADR-017, TASK-ORG-015). `collaborators_count` e None: a contagem por
-    setor vem do Servico de Usuarios (ADR-016), ainda sem cliente.
+    propriedade (ADR-017, TASK-ORG-015). `collaborators_count` vem do Servico de Usuarios
+    (ADR-016, TASK-ORG-026) e e None quando ele nao responde.
     """
 
     sector: Sector
     properties_count: int = 0
     collaborators_count: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PresenceRankingItem:
+    """Setor ativo no ranking, com o valor da metrica; None quando a contagem falta."""
+
+    sector: Sector
+    value: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class PresenceRankingResult:
+    """Ranking de presenca: `max` e o maior valor da rede, None quando a contagem falta."""
+
+    metric: PresenceRankingMetric
+    items: tuple[PresenceRankingItem, ...]
+    max: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +157,7 @@ class SectorService:
         property_type_sectors: PropertyTypeSectorRepository,
         property_counter: PropertyCounter,
         code_sequence: CodeSequence,
+        collaborator_counter: SectorCollaboratorCounter,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -136,6 +168,7 @@ class SectorService:
         self._property_type_sectors = property_type_sectors
         self._property_counter = property_counter
         self._code_sequence = code_sequence
+        self._collaborator_counter = collaborator_counter
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -171,7 +204,8 @@ class SectorService:
         self._repository.save(sector)
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
 
-        return SectorView(sector=sector)
+        # O setor acabou de ser cadastrado: ninguem tem vinculo com ele ainda.
+        return SectorView(sector=sector, collaborators_count=0)
 
     def form_options(self, principal: Principal) -> tuple[SectorType, ...]:
         """Tipos de setor do formulario (`getSectorFormOptions`).
@@ -246,7 +280,33 @@ class SectorService:
         self._repository.save(inactive, check=lambda: self._ensure_unlinked(sector_id))
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
-        return SectorView(sector=inactive)
+        return SectorView(
+            sector=inactive,
+            collaborators_count=self._collaborators_or_none([sector_id]).get(sector_id),
+        )
+
+    def activate(
+        self,
+        principal: Principal,
+        sector_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Reativa o setor inativo (`activateSector`, TASK-ORG-023).
+
+        Exige `structures.sectors.update` e o `If-Match` com a versao atual (ADR-017). O
+        setor ativo e recusado com `SECTOR_ALREADY_ACTIVE`. A reativacao nao restaura
+        vinculos com tipos de propriedade, usuarios ou responsaveis (`RN-ORG-71`).
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        active = current.activated(self._clock())
+        self._repository.save(active)
+        self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
+
+        return self._view(active)
 
     def _ensure_unlinked(self, sector_id: str) -> None:
         """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
@@ -305,10 +365,21 @@ class SectorService:
         types_by_sector = self._types_by_sector() if paged.items else {}
         linked = any(sector.sector_id in types_by_sector for sector in paged.items)
         counts = self._property_counter.count_by_type() if linked else {}
+        # Uma contagem de colaboradores para a pagina inteira; o cliente divide em blocos.
+        collaborators = (
+            self._collaborators_or_none([sector.sector_id for sector in paged.items])
+            if paged.items
+            else {}
+        )
 
         return SectorListResult(
             items=tuple(
-                _derived_view(sector, types_by_sector.get(sector.sector_id, ()), counts)
+                _derived_view(
+                    sector,
+                    types_by_sector.get(sector.sector_id, ()),
+                    counts,
+                    collaborators.get(sector.sector_id),
+                )
                 for sector in paged.items
             ),
             page=paged.page,
@@ -320,13 +391,131 @@ class SectorService:
     def _view(self, sector: Sector) -> SectorView:
         """Setor com a presenca e o `propertiesCount` derivados dos vinculos (ADR-017).
 
-        Conta as propriedades so quando o setor esta vinculado a algum tipo.
+        Conta as propriedades so quando o setor esta vinculado a algum tipo. O
+        `collaboratorsCount` vem do Servico de Usuarios, ou None quando ele nao responde.
         """
 
         types = self._property_type_sectors.types_of_sector(sector.sector_id)
         counts = self._property_counter.count_by_type() if types else {}
+        collaborators = self._collaborators_or_none([sector.sector_id])
 
-        return _derived_view(sector, types, counts)
+        return _derived_view(sector, types, counts, collaborators.get(sector.sector_id))
+
+    def _collaborators_or_none(self, sector_ids: Sequence[str]) -> Mapping[str, int]:
+        """Colaboradores de cada setor; vazio quando o Servico de Usuarios nao responde.
+
+        O setor continua sendo exibido, com `collaboratorsCount` null, quando a contagem
+        falta (decisao de Eduardo Kipper em 2026-10-22, TASK-ORG-026). O cliente ja
+        registra a falha no log estruturado (`dependency_failure`).
+        """
+
+        try:
+            return self._collaborator_counter.count_by_sector(sector_ids)
+        except SectorCollaboratorCountUnavailableError:
+            return {}
+
+    def presence_ranking(
+        self,
+        principal: Principal,
+        metric: PresenceRankingMetric = PresenceRankingMetric.PROPERTIES,
+        limit: int | None = None,
+    ) -> PresenceRankingResult:
+        """Ranking de presenca dos setores ativos da rede (`getSectorPresenceRanking`).
+
+        So setores ativos participam, sem os filtros da listagem. A ordem e decrescente
+        por `value`; no empate, vale a ordem por nome do cadastro (ordenacao estavel).
+        `limit` corta a lista depois da ordenacao, e `max` e o maior valor da rede
+        inteira. Com `collaborators` e o Servico de Usuarios fora do ar, todo `value` e o
+        `max` sao None e a lista fica na ordem por nome (decisao de Eduardo Kipper em
+        2026-10-22, TASK-ORG-026).
+        """
+
+        _require(principal, SECTORS_READ)
+
+        sectors = self._all_sectors(status=SectorStatus.ACTIVE)
+        types_by_sector = self._types_by_sector() if sectors else {}
+        linked = any(sector.sector_id in types_by_sector for sector in sectors)
+        counts = self._property_counter.count_by_type() if linked else {}
+        views = [
+            _derived_view(sector, types_by_sector.get(sector.sector_id, ()), counts)
+            for sector in sectors
+        ]
+
+        if metric is PresenceRankingMetric.COLLABORATORS:
+            collaborators = self._collaborators_for_ranking(
+                [sector.sector_id for sector in sectors]
+            )
+            if collaborators is None:
+                return PresenceRankingResult(
+                    metric=metric,
+                    items=tuple(
+                        PresenceRankingItem(sector=view.sector, value=None)
+                        for view in views[:limit]
+                    ),
+                    max=None,
+                )
+            values = [collaborators.get(view.sector.sector_id, 0) for view in views]
+        else:
+            values = [view.properties_count for view in views]
+
+        # `sorted` e estavel: no empate, fica a ordem por nome da leitura.
+        ranked = sorted(
+            (
+                PresenceRankingItem(sector=view.sector, value=value)
+                for view, value in zip(views, values, strict=True)
+            ),
+            key=lambda item: item.value or 0,
+            reverse=True,
+        )
+
+        return PresenceRankingResult(
+            metric=metric,
+            items=tuple(ranked[:limit]),
+            max=ranked[0].value if ranked else 0,
+        )
+
+    def _collaborators_for_ranking(self, sector_ids: list[str]) -> Mapping[str, int] | None:
+        """Colaboradores dos setores do ranking; None quando o Servico de Usuarios falha."""
+
+        if not sector_ids:
+            return {}
+
+        try:
+            return self._collaborator_counter.count_by_sector(sector_ids)
+        except SectorCollaboratorCountUnavailableError:
+            return None
+
+    def _all_sectors(
+        self,
+        status: SectorStatus | None = None,
+        search_text: str | None = None,
+        sector_type: SectorType | None = None,
+        sector_ids: tuple[str, ...] | None = None,
+    ) -> list[Sector]:
+        """Todos os setores que casam com os filtros, por nome, lidos em blocos."""
+
+        sectors: list[Sector] = []
+        offset = 0
+
+        while True:
+            result = self._repository.list_page(
+                SectorQuery(
+                    status=status,
+                    search_text=search_text,
+                    sector_type=sector_type,
+                    sector_ids=sector_ids,
+                    sort_by=ListSortBy.NAME,
+                    descending=False,
+                    offset=offset,
+                    limit=REPORT_BLOCK_SIZE,
+                )
+            )
+            sectors.extend(result.items)
+            offset += REPORT_BLOCK_SIZE
+            if not result.items or offset >= result.total_items:
+                break
+
+        return sectors
 
     def _types_by_sector(self) -> dict[str, tuple[PropertyType, ...]]:
         """Tipos de propriedade de cada setor vinculado, com uma leitura por tipo."""
@@ -350,9 +539,10 @@ class SectorService:
         """Gera o CSV localizado de todos os setores que casam com os filtros.
 
         Usa os mesmos filtros da listagem, mas sem paginacao: o relatorio traz todas as
-        linhas, lidas em blocos. As colunas Propriedades e Colaboradores saem vazias
-        enquanto o vinculo de setores a propriedade (TASK-ORG-002) e a contagem por
-        setor do Servico de Usuarios (ADR-016) nao alimentam o relatorio. A exportacao
+        linhas, lidas em blocos. A coluna Propriedades sai vazia enquanto o vinculo de
+        setores a propriedade (TASK-ORG-002) nao alimenta o relatorio. A coluna
+        Colaboradores traz a contagem do Servico de Usuarios (TASK-ORG-026) e sai vazia
+        quando ele nao responde, como o `collaboratorsCount` null. A exportacao
         gera evento de auditoria da categoria Seguranca (ADR-008) com os filtros e o
         numero de linhas, depois que o arquivo esta pronto.
         """
@@ -361,28 +551,19 @@ class SectorService:
 
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
-        sectors: list[Sector] = []
-        offset = 0
-
-        while True:
-            result = self._repository.list_page(
-                SectorQuery(
-                    status=status,
-                    search_text=search_text or None,
-                    sector_type=sector_type,
-                    sector_ids=presence_ids,
-                    sort_by=ListSortBy.NAME,
-                    descending=False,
-                    offset=offset,
-                    limit=REPORT_BLOCK_SIZE,
-                )
-            )
-            sectors.extend(result.items)
-            offset += REPORT_BLOCK_SIZE
-            if not result.items or offset >= result.total_items:
-                break
+        sectors = self._all_sectors(
+            status=status,
+            search_text=search_text or None,
+            sector_type=sector_type,
+            sector_ids=presence_ids,
+        )
 
         types_by_sector = self._types_by_sector()
+        collaborators = (
+            self._collaborators_or_none([sector.sector_id for sector in sectors])
+            if sectors
+            else {}
+        )
         rows = [
             (
                 sector.name,
@@ -392,7 +573,7 @@ class SectorService:
                     for item in types_by_sector.get(sector.sector_id, ())
                 ),
                 "",
-                "",
+                _count_cell(collaborators.get(sector.sector_id)),
                 SECTOR_STATUS_LABELS[sector.status],
             )
             for sector in sectors
@@ -482,6 +663,7 @@ def _derived_view(
     sector: Sector,
     types: tuple[PropertyType, ...],
     counts: dict[PropertyType, int],
+    collaborators_count: int | None = None,
 ) -> SectorView:
     """Setor com a presenca dos tipos vinculados e a soma das propriedades desses tipos.
 
@@ -490,12 +672,19 @@ def _derived_view(
     """
 
     if not types:
-        return SectorView(sector=sector)
+        return SectorView(sector=sector, collaborators_count=collaborators_count)
 
     return SectorView(
         sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
         properties_count=sum(counts.get(item, 0) for item in types),
+        collaborators_count=collaborators_count,
     )
+
+
+def _count_cell(value: int | None) -> str:
+    """Celula de contagem do CSV: vazia quando a contagem falta."""
+
+    return "" if value is None else str(value)
 
 
 def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:

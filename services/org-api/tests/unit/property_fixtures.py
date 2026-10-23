@@ -7,6 +7,11 @@ from datetime import UTC, datetime
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.photo_file_links import (
+    FILE_NOT_FOUND,
+    FILES_API_UNAVAILABLE,
+    PhotoFileLinkError,
+)
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
@@ -90,12 +95,35 @@ class FakePhotoUrlResolver:
 
 
 @dataclass
+class FakePhotoFileLinks:
+    """`linkFile` e `unlinkFile` controlados pelos testes (TASK-ORG-022)."""
+
+    available: bool = True
+    missing_files: set[str] = field(default_factory=set)
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def link(self, file_id: str, property_id: str) -> None:
+        self._call("link", file_id, property_id)
+
+    def unlink(self, file_id: str, property_id: str) -> None:
+        self._call("unlink", file_id, property_id)
+
+    def _call(self, operation: str, file_id: str, property_id: str) -> None:
+        self.calls.append((operation, file_id, property_id))
+        if not self.available:
+            raise PhotoFileLinkError(FILES_API_UNAVAILABLE)
+        if operation == "link" and file_id in self.missing_files:
+            raise PhotoFileLinkError(FILE_NOT_FOUND)
+
+
+@dataclass
 class ServiceContext:
     service: PropertyService
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     counter: FakeCollaboratorCounter
     files: FakePhotoUrlResolver
+    links: FakePhotoFileLinks
     property_job_titles: FakePropertyJobTitles
     job_titles: InMemoryJobTitleRepository
 
@@ -135,11 +163,12 @@ def property_update(**overrides: object) -> PropertyUpdate:
     return PropertyUpdate(**values)  # type: ignore[arg-type]
 
 
-def build_context() -> ServiceContext:
+def build_context(manager_directory: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
     files = FakePhotoUrlResolver()
+    links = FakePhotoFileLinks()
     property_job_titles = FakePropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
     sequence = iter(range(1, 1000))
@@ -149,8 +178,10 @@ def build_context() -> ServiceContext:
         collaborator_counter=counter,
         audit_trail=audit,
         photo_url_resolver=files,
+        photo_file_links=links,
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
+        manager_directory=manager_directory,  # type: ignore[arg-type]
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -161,6 +192,7 @@ def build_context() -> ServiceContext:
         audit=audit,
         counter=counter,
         files=files,
+        links=links,
         property_job_titles=property_job_titles,
         job_titles=job_titles,
     )

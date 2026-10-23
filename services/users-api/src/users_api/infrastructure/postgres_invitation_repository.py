@@ -50,8 +50,10 @@ class PostgresInvitationRepository:
         self._session_factory = session_factory
 
     def check(self, request: InvitationRequest, inviter_id: str | None) -> None:
+        # Sem a conferencia dos perfis do cargo: ela vem no `prepare`, depois da Estrutura,
+        # para um cargo inexistente receber 400 e nao 409 (TASK-INFRA-019).
         with self._session_factory() as session:
-            _classify(session, request, inviter_id)
+            _classify(session, request, inviter_id, check_roles=False)
 
     def prepare(
         self, request: InvitationRequest, inviter_id: str | None, now: datetime
@@ -403,7 +405,10 @@ def _discard_if_stale(
 
 
 def _classify(
-    session: Session, request: InvitationRequest, inviter_id: str | None
+    session: Session,
+    request: InvitationRequest,
+    inviter_id: str | None,
+    check_roles: bool = True,
 ) -> tuple[UserModel | None, InvitationSendModel | None]:
     """E-mail em uso (RN-AUTH-02) e cargo sem perfil (ADR-030).
 
@@ -439,6 +444,9 @@ def _classify(
                 or user.invitation_sent_at is not None
             ):
                 raise InvitationAlreadyPendingError
+
+    if not check_roles:
+        return user, pending
 
     has_roles = session.scalar(
         select(JobTitleRoleModel.role_code)

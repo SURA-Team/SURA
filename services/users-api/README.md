@@ -15,16 +15,31 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `listRoles` | `GET /api/v1/roles?page=&pageSize=` | aplicativo |
+| `getRole` | `GET /api/v1/roles/{code}` | aplicativo |
+| `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
+| `listPermissions` | `GET /api/v1/permissions?service=&includeDiscontinued=` | aplicativo |
+| `lookupAddressByPostalCode` | `GET /api/v1/users/address-lookup?postalCode=` | aplicativo, pelo gateway |
 | `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
 
-`getUserAuthorization` devolve os perfis do usuário e a união das permissões deles; o `admin` recebe todas as permissões ativas, sem escopo. `registerPermissionCatalog` substitui o catálogo de um serviço: a permissão ausente é descontinuada, sai dos perfis e não volta; nesse caso, o registro só é concluído depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com `all: true` e, sem a confirmação, responde HTTP 503 sem mudar nada. Todo registro gera evento de auditoria em JSON na saída padrão. O perfil `admin` é criado pela migration.
+`getUserAuthorization` devolve os perfis do usuário e a união das permissões deles; o `admin` recebe todas as permissões ativas, sem escopo. `registerPermissionCatalog` substitui o catálogo de um serviço: a permissão ausente é descontinuada, sai dos perfis e não volta; nesse caso, o registro só é concluído depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com `all: true` e, sem a confirmação, responde HTTP 503 sem mudar nada. Todo registro gera evento de auditoria em JSON na saída padrão. O perfil `admin` é criado pela migration, e o catálogo `users` é registrado pelo comando da seção [Catálogo de permissões](#catálogo-de-permissões).
 
 As consultas de identidade não têm credencial: a autenticação entre serviços depende de ADR próprio, ainda não criado, e até lá o serviço não pode ser exposto fora do ambiente local.
 
 `listPropertyManagerCandidates` ([TASK-USER-011](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md)) também não tem credencial. Devolve os usuários `active` cujos perfis concedem `structures.properties.manage`, com ou sem escopo, com o mesmo cálculo de `getUserAuthorization`: o `admin` entra quando a permissão está registrada, e permissão descontinuada não conta. O serviço busca `query` no nome ou no e-mail sem caixa e sem acento, ordena pelo nome sem acento, com desempate por `id`, e corta em `limit` (1 a 50, padrão 8). Usuário sem nome fica de fora, e `phone` nunca vem, porque o serviço não guarda telefone. Cada chamada grava uma linha de log em JSON com o `X-Correlation-ID` e a quantidade de itens, sem o texto buscado.
+
+### Perfis e catálogo
+
+A [TASK-USER-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) expõe ao aplicativo as consultas de perfis e do catálogo, com `users.roles.read`, e a substituição das permissões de um perfil, com `users.roles.update`. `listRoles` ordena por `name` (e `code`, no empate); o `admin` sai com `protected: true` e `permissions` vazio, porque recebe todas as permissões ativas. `listPermissions` ordena por `code` e só devolve as descontinuadas com `includeDiscontinued=true`. O serviço ainda não guarda a descrição do perfil, e `description` não vem.
+
+`replaceRolePermissions` confere a lista contra o catálogo e responde 400 `VALIDATION_ERROR` com o código recusado em `details.field`; o `admin` é recusado com 409 `ROLE_IS_PROTECTED`. A gravação só é confirmada depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com os `userIds` dos usuários com o perfil (lotes de até 1000); sem a confirmação, a resposta é 503 e nada muda. Depois do commit, a invalidação é repetida como melhor esforço. Perfil sem usuários não chama a Auth API. Toda substituição gera evento de auditoria em JSON na saída padrão.
+
+### Convites
+
+`inviteUser` e `resendInvitation` ([TASK-USER-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) pedem à Auth API a emissão da senha temporária (`issueTemporaryPassword`). Quem envia o e-mail único do convite, com a senha temporária e o link de download do aplicativo, é a Auth API; este serviço não envia e-mail nem tem configuração de SMTP ou de link ([ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [TASK-USER-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md)). O convite é apresentado como enviado assim que a Auth API confirma a emissão; sem a confirmação, a resposta é HTTP 503 e a repetição retoma o envio com a mesma chave.
 
 ### Vínculos e contagens
 
@@ -41,6 +56,18 @@ As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional,
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
 
+### Consulta de endereço por CEP
+
+`lookupAddressByPostalCode` ([TASK-USER-016](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-016-consultar-endereco-por-cep.md), [ADR-027](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md)) exige só um token válido, conferido pela Auth API como nas demais rotas, sem permissão específica. O CEP é aceito com 8 dígitos, com ou sem hífen; fora disso, a resposta é 400 `VALIDATION_ERROR`, sem chamar o ViaCEP.
+
+O serviço chama o ViaCEP (`GET {VIACEP_BASE_URL}/{cep}/json/`, sem Bearer, sem identificador de correlação e sem nenhum dado além do CEP), com timeout, retentativa e circuit breaker (`VIACEP_*` no [`.env.example`](.env.example)). Não há cache nem limite próprio de consultas: vale só o limite do próprio ViaCEP (decisão de Eduardo Kipper de 2026-10-23).
+
+O ViaCEP é opcional. CEP não encontrado, ViaCEP sem resposta no tempo limite, com erro, bloqueando por excesso (429), sem internet ou com o circuito aberto respondem 404 `ADDRESS_NOT_FOUND`, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro.
+
+O ambiente local chama o ViaCEP real (decisão de 2026-10-22): para o preenchimento automático, o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP por um dublê.
+
+O log da falha do ViaCEP não grava o CEP consultado.
+
 ### Transferência
 
 `transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário como no `getUser`. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
@@ -54,7 +81,7 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 
 ## Como rodar
 
-Na composição local, `users-api-init` aplica as migrations e a carga inicial e encerra; depois sobe o `users-api`, na porta `8020`, com o banco `sura_usuarios`.
+Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; o `users-api` sobe depois das migrations, sem esperar o registro, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).
 
 Fora do Docker, da raiz do monorepo, com as variáveis de [`.env.example`](.env.example):
 
@@ -64,6 +91,7 @@ python -m ruff check services/users-api/src services/users-api/tests services/us
 python -m pytest services/users-api
 cd services/users-api
 alembic upgrade head
+python -m users_api.register_permission_catalog
 python -m users_api.seed_local
 uvicorn users_api.main:app --port 8020
 ```
@@ -77,18 +105,56 @@ USERS_TEST_POSTGRES_URL=postgresql+psycopg://postgres:SENHA@127.0.0.1:5432/users
 
 A carga inicial (`users_api.seed_local`) só roda com `SURA_ENV=local`, não fica nas migrations e não duplica registros. Os dados são fictícios e cobrem todas as situações do `UserStatus`. Inclui o `dev-user-local` (`admin@sura.local`), o mesmo usuário de desenvolvimento da auth-api, com o perfil `admin`. Na `property-1` há três colaboradores, e a `property-2` só tem convites, com contagem zero.
 
-Para a busca de responsáveis de propriedade, a carga inclui a `user-8` (Ana Prado), ativa, com o perfil `gerente-de-propriedade`, que concede `structures.properties.manage` sem escopo, e a `user-9` (Mariana Souza), ativa, com o perfil `recepcao`, que não a concede. A carga não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`. Se `structures.properties.manage` ainda não estiver registrada, a carga grava o resto, pula só a concessão, avisa para rodar antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020) e termina com sucesso, para não derrubar o `users-api-init`. Depois do registro, repetir a carga completa a concessão.
+Para a busca de responsáveis de propriedade, a carga inclui a `user-8` (Ana Prado), ativa, com o perfil `gerente-de-propriedade`, que concede `structures.properties.manage` sem escopo, e a `user-9` (Mariana Souza), ativa, com o perfil `recepcao`, que não a concede. A carga não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`. Se `structures.properties.manage` ainda não estiver registrada, a carga grava o resto, pula só a concessão, avisa para rodar antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020) e termina com sucesso. No Compose, o `users-api-carga` já roda depois do registro; fora dele, rode o registro antes da carga, ou repita a carga depois, para completar a concessão.
+
+Os cargos, setores e propriedades dos vínculos (`job-title-receptionist`, `job-title-cook`, `sector-reception`, `sector-kitchen`, `property-1` e `property-2`) são criados no `org-api` pela carga dele, `org_api.seed_local` (serviço `org-api-carga` no Compose), com os mesmos identificadores.
+
+## Catálogo de permissões
+
+O serviço declara as 13 permissões `users.*` do contrato de Usuários em `PERMISSION_CATALOG` (`users_api/domain/permissions.py`) e as registra pelo comando de implantação da [TASK-USER-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md):
+
+```bash
+cd services/users-api
+python -m users_api.register_permission_catalog
+```
+
+O comando usa as mesmas variáveis do serviço (`DATABASE_URL`, `SURA_ENV` e `AUTH_API_*`) e o mesmo caso de uso de `registerPermissionCatalog` (`PUT /api/v1/permission-catalogs/users`), direto no banco, sem passar pela rota HTTP; por isso roda antes de o `users-api` atender. O efeito é o da operação: inclui as permissões novas, descontinua as ausentes e, nesse caso, só conclui depois que a Auth API confirma a invalidação de todo o cache de autorização; todo registro gera evento de auditoria. Repetir com o mesmo catálogo não muda nada e não chama a invalidação. Cada execução grava uma linha de log em JSON com o resultado (`registered`, `included` e `discontinued`), e uma falha (banco ou Auth API indisponível, catálogo inválido) grava o motivo e termina com código de saída 1.
+
+Escopos aceitos: `users.invitations.create` e `users.users.transfer` aceitam `property` e `sector`; as demais, inclusive `users.adminRole.assign`, ficam com `allowedScopes: []`, por decisão de Eduardo Kipper de 2026-10-22. As rotas continuam exigindo a permissão sem escopo.
+
+No Compose, o serviço `users-api-catalogo` roda o comando a cada subida, depois de `users-api-init`. Como no `org-api-catalogo`, uma falha não impede o `users-api` de subir: só o `users-api-carga` espera que ele termine com sucesso. PENDENTE: em homologação e produção, a falha do registro deve barrar a implantação. Se falhar, confira `docker compose logs users-api-catalogo`, corrija e suba de novo, o que não duplica nada:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d users-api-catalogo users-api-carga
+```
+
+A descontinuação de uma permissão chama a Auth API, e o `users-api-catalogo` não espera por ela: se ela ainda não estiver saudável, o registro falha e basta repetir o comando acima.
+
+### Limpeza manual do cache do administrador
+
+> **PENDENTE:** hoje o registro só invalida o cache de autorização quando **descontinua** uma permissão ([ADR-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), "Invalidação do cache de autorização"). A invalidação ao **incluir** permissões aguarda a revisão do ADR-030 e do contrato de Usuários, em rascunho.
+
+A entrada do cache não expira. Num banco em que o administrador local já tem cache, como uma composição que já subia antes deste registro, ele só recebe as permissões recém-incluídas (`users.*` ou de outro serviço) depois que a entrada dele for apagada no Redis da composição:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli DEL "auth-api:authorization:{dev-user-local}:entry"
+```
+
+Para apagar o cache de todos os usuários, incremente a versão global, como faz a invalidação da Auth API:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli INCR auth-api:authorization:global-version
+```
+
+A limpeza vale só para o ambiente local. Ela não muda nada no banco, e a próxima requisição recarrega as permissões do `users-api`.
 
 ## Auth API: mock ou serviço real
 
-Desde a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api não guarda e-mail nem situação: lê os dois deste serviço no login, em cada renovação e na redefinição de senha, e responde HTTP 503 quando ele não responde. No Compose, ela consulta por padrão o mock pelo Toxiproxy, que devolve sempre o `user-1` dos exemplos do contrato.
-
-Para usar este serviço real no Compose, defina no `infra/compose/.env`:
+Desde a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api não guarda e-mail nem situação: lê os dois deste serviço no login, em cada renovação e na redefinição de senha, e responde HTTP 503 quando ele não responde. No Compose, ela consulta por padrão este serviço real (TASK-INFRA-019). Para entrar com o usuário de desenvolvimento, defina no `infra/compose/.env`:
 
 ```text
-AUTH_USERS_API_BASE_URL=http://users-api:8020/api/v1
 AUTH_DEV_USER_ENABLED=true
 AUTH_DEV_USER_ID=dev-user-local
 ```
 
-e entre com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`. Fora do Docker, use `USERS_API_BASE_URL=http://localhost:8020/api/v1`.
+e entre com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`. Para voltar ao mock pelo Toxiproxy, que devolve sempre o `user-1` dos exemplos do contrato, acrescente `AUTH_USERS_API_BASE_URL=http://toxiproxy:8667` e use `AUTH_DEV_USER_ID=user-1`. Fora do Docker, use `USERS_API_BASE_URL=http://localhost:8020/api/v1`.

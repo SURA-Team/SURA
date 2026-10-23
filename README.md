@@ -233,13 +233,21 @@ Portas locais:
 | Rotina da quarentena (`files-quarantine`) | sem porta | Log da passagem (`quarantine_pass_finished`) |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
-| Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
+| Armazenamento S3 (SeaweedFS) | `9000` (interface em `S3_BIND`) | `http://localhost:9000/healthz` |
 | Toxiproxy (API de controle) | `8474` | `toxiproxy-cli list` interno |
 | Mock de Estrutura Organizacional (via Toxiproxy) | `8666` | Prism na porta interna `4010` |
 | Mock de Usuários (via Toxiproxy) | `8667` | Prism na porta interna `4010` |
 | Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
 | Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
+
+Os e-mails da `auth-api` (código de redefinição de senha e e-mail único do convite, com a
+senha temporária e o link de download do aplicativo) chegam ao Mailpit. O link do convite
+vem de `APP_DOWNLOAD_URL`, fictício e fixo no `infra/compose/.env.example`
+(`https://sura.local/app`); sem ele, a `auth-api` não sobe, salvo com `SURA_ENV` `local` ou
+`test` e `PASSWORD_RESET_EMAIL_SENDER_BACKEND=noop`, que não envia e-mail. Conforme o
+[ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md)
+e a TASK-AUTH-041. O `users-api` não envia e-mail no convite (TASK-USER-020).
 
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
@@ -259,6 +267,13 @@ Quem já tinha o ambiente antes dos bancos por serviço precisa, uma única vez:
 ```powershell
 docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down -v
 ```
+
+Desde a TASK-INFRA-019, a composição usa os serviços reais por padrão (veja
+[Mocks de dependência](#mocks-de-dependência)). Num `.env` antigo, troque
+`AUTH_DEV_USER_ID=user-1` por `dev-user-local`, para entrar com `admin@sura.local`.
+`AUTH_USERS_API_BASE_URL` e `ORG_USERS_API_BASE_URL` descomentadas com o endereço do
+`users-api` real continuam valendo e podem sair. Não é preciso recriar os volumes: as cargas novas (`users-api-carga` e
+`org-api-carga`) rodam no próximo `up` e só incluem o que falta.
 
 #### Bancos por serviço
 
@@ -304,7 +319,25 @@ liberado. Detalhes em [`services/files-api/README.md`](services/files-api/README
 Os serviços acessam o armazenamento por `S3_ENDPOINT_URL` (`http://s3:9000`). As
 URLs assinadas entregues ao navegador ou ao aplicativo devem ser geradas com
 `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`), porque a assinatura inclui o
-endereço.
+endereço. O aplicativo envia o binário direto por essa URL
+([ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)),
+então ela precisa ser alcançável de onde o aplicativo roda:
+
+| Onde o aplicativo roda | `S3_PUBLIC_ENDPOINT_URL` | `S3_BIND` |
+| --- | --- | --- |
+| Navegador no mesmo computador | `http://localhost:9000` (padrão) | `127.0.0.1` (padrão) |
+| Emulador Android | `http://10.0.2.2:9000` | `127.0.0.1` (padrão) |
+| Aparelho físico pela rede local | `http://<IP do computador na rede local>:9000` | `0.0.0.0` |
+| Aparelho físico por USB, com `adb reverse tcp:9000 tcp:9000` | `http://localhost:9000` (padrão) | `127.0.0.1` (padrão) |
+
+Como o gateway, o S3 só escuta em `127.0.0.1` por padrão (`S3_BIND`, TASK-INFRA-019).
+`S3_BIND=0.0.0.0` expõe o armazenamento na rede local, e qualquer pessoa na rede que
+conheça as credenciais do `.env` lê e grava os buckets: use só em rede confiável e
+volte ao padrão depois. Depois de mudar as variáveis, recrie os contêineres afetados:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d s3 files-api files-quarantine
+```
 
 Para verificar as URLs assinadas de leitura e de escrita sem depender de um
 serviço (a primeira execução baixa o `boto3`):
@@ -339,16 +372,27 @@ que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` n
 | Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
 | Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
 
-O `org-api` da composição usa os mocks de Autenticação e Acessos e de Usuários,
-e o `files-api` usa o de Autenticação e Acessos. Desde a TASK-INFRA-016, o
-`org-api` chama o `files-api` real, e não o mock de Arquivos, que continua
-disponível para serviços fora do Docker. O de Autenticação e Acessos responde `GET /auth/me/permissions`
-enquanto a
-[TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
-não implementa a operação no `auth-api`. Com `ORG_USERS_API_BASE_URL` no
-`infra/compose/.env`, o `org-api` passa a usar o `users-api` real. O registro do
+Desde a
+[TASK-INFRA-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md),
+os serviços da composição usam, por padrão, os serviços reais uns dos outros. Os
+mocks e o Toxiproxy continuam na composição para simular falhas: para voltar ao
+mock, defina no `infra/compose/.env` a variável do consumidor e recrie só ele (por
+exemplo, `up -d org-api`). Sem nenhuma dessas variáveis, vale o serviço real.
+
+| Consumidor | Dependência | Padrão (serviço real) | Variável para o mock | Valor do mock |
+| --- | --- | --- | --- | --- |
+| `auth-api` | Usuários | `http://users-api:8020/api/v1` | `AUTH_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
+| `org-api` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `ORG_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
+| `org-api` | Usuários | `http://users-api:8020/api/v1` | `ORG_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
+| `files-api` e `files-quarantine` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `FILES_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
+| `users-api` e as cargas dele | Estrutura Organizacional | `http://org-api:8010/api/v1` | `USERS_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
+
+O `org-api` chama sempre o `files-api` real, e o `users-api`, a Auth API real. O
+mock de Arquivos continua disponível para serviços fora do Docker. O registro do
 catálogo de permissões do `org-api` (serviço `org-api-catalogo`) sempre usa o
-`users-api` real; veja o [README do `org-api`](services/org-api/README.md).
+`users-api` real; veja o [README do `org-api`](services/org-api/README.md). A
+configuração vale só para a composição local: a pasta `infra/compose/` não entra
+nas imagens dos serviços (limite 1 do ADR-021).
 
 O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
 `http://localhost:8666/job-titles`), porque o contrato declara o servidor como
@@ -406,12 +450,20 @@ em rede confiável e volte ao padrão depois.
 | `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | `/api/v1/files` | `files-api` |
-| Qualquer outro | HTTP 404 |
+| `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
+| Qualquer outro | HTTP 404, com os cabeçalhos CORS |
 
-As operações de consumo interno do `auth-api` (`x-sura-consumidor` no contrato),
-como `POST /api/v1/auth/users/{userId}/sessions/revoke` e
-`POST /api/v1/auth/authorization-cache/invalidations`, não passam pelo gateway:
-os serviços as chamam pela rede interna da composição.
+As operações de consumo interno (`x-sura-consumidor` no contrato) não passam pelo
+gateway e respondem HTTP 404: os serviços as chamam pela rede interna da
+composição. São as do `auth-api`, como
+`POST /api/v1/auth/users/{userId}/sessions/revoke` e
+`POST /api/v1/auth/authorization-cache/invalidations`, e as do `users-api`
+(TASK-INFRA-019): `/users/links`, `/users/link-counts`,
+`/users/sector-link-counts`, `/users/property-job-titles`,
+`/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`,
+`/users/{id}/authorization` e `/permission-catalogs/{service}`. As rotas do
+`users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
+ser acrescentada em `infra/compose/gateway/nginx.conf`.
 
 O CORS dos clientes de navegador é respondido só pelo gateway
 ([TASK-INFRA-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)),
@@ -432,30 +484,98 @@ docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml
 O `CORS_ALLOWED_ORIGINS` do `auth-api` só vale para quem chama a porta `8000`
 diretamente.
 
-Limites atuais:
-
-- **Usuários:** passa a ser encaminhado quando o serviço real entrar na
-  composição. Até lá, responde HTTP 404 no gateway.
-
-Para testar o `org-api` pelo gateway, use um access token de teste. O `org-api`
-só lê a claim `sub` e delega as permissões ao mock, que devolve os exemplos do
-contrato (`structures.properties.read` e `structures.properties.update`). O
-token abaixo não tem assinatura válida e só serve para o ambiente local
-(`sub` = `usuario-local`):
+Para testar pelo gateway, entre com o usuário de desenvolvimento
+(`AUTH_DEV_USER_ENABLED=true` e `AUTH_DEV_USER_ID=dev-user-local` no `.env`, senha em
+`AUTH_DEV_USER_PASSWORD`) e use o access token recebido. O `org-api`, o `files-api`
+e o `users-api` resolvem as permissões dele na Auth API real:
 
 ```powershell
-$token = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c3VhcmlvLWxvY2FsIn0.teste"
+$body = '{"email":"admin@sura.local","password":"<AUTH_DEV_USER_PASSWORD>","deviceIdentifier":"teste-local"}'
+$login = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/auth/login -ContentType "application/json" -Body $body
+$token = $login.data.accessToken
 curl.exe -i http://localhost:8080/api/v1/properties -H "Authorization: Bearer $token" -H "X-Correlation-ID: teste-gateway-1"
 ```
 
-Para ver a falha de resolução de permissão, derrube o mock de Autenticação e
-Acessos. A mesma requisição passa a responder HTTP 503 com
-`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`. Execute o `toggle` de novo para
-restabelecer:
+Para ver a falha de resolução de permissão, aponte o `org-api` para o mock
+(`ORG_AUTH_API_BASE_URL=http://toxiproxy:8669` no `.env` e `up -d org-api`) e
+derrube o mock de Autenticação e Acessos. A requisição ao `org-api` passa a
+responder HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`. Execute o
+`toggle` de novo para restabelecer:
 
 ```powershell
 docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-auth
 ```
+
+Com o mock, o `org-api` só lê a claim `sub` do token e recebe as permissões dos
+exemplos do contrato; o token de login da Auth API real também serve.
+
+#### Cargas iniciais e ordem de subida
+
+A composição roda as cargas fictícias do ambiente local nesta ordem
+(TASK-INFRA-019):
+
+1. `users-api-init` aplica as migrations do `users-api`; `users-api-catalogo`
+   registra o catálogo de permissões de Usuários direto no banco
+   ([TASK-USER-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md)).
+   O `users-api` sobe depois das migrations, sem esperar o registro: como no
+   `org-api-catalogo`, uma falha do `users-api-catalogo` não impede o `users-api`
+   de subir, só a carga (PENDENTE: em homologação e produção, a falha do registro
+   deve barrar a implantação);
+2. os registros dos catálogos de permissões dos outros serviços rodam contra o
+   `users-api` real: o `org-api-catalogo` e o `files-api-catalogo`
+   ([TASK-ARQ-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md)).
+   Todos os registros são dependências do `users-api-carga`;
+3. `users-api-carga` roda a carga do `users-api`
+   ([README do `users-api`](services/users-api/README.md)), que concede ao perfil
+   `gerente-de-propriedade` uma permissão de Estrutura Organizacional já registrada;
+4. `org-api-carga` roda a carga do `org-api`, depois que ele aplica as migrations:
+   cria os cargos, setores e propriedades que os vínculos da carga do `users-api`
+   usam, com os mesmos identificadores (`job-title-receptionist`, `job-title-cook`,
+   `sector-reception`, `sector-kitchen`, `property-1` e `property-2`). Veja o
+   [README do `org-api`](services/org-api/README.md#carga-inicial-local).
+
+As cargas são idempotentes e rodam a cada `up`. Se um registro de catálogo falhar,
+o `users-api-carga` não roda: confira o log do registro, corrija e repita com
+`up -d users-api-catalogo org-api-catalogo files-api-catalogo users-api-carga`.
+
+#### Aplicativo sem mocks
+
+Para rodar o aplicativo (`sura-app`) contra a composição, sem os mocks do próprio
+aplicativo:
+
+1. no `infra/compose/.env`, deixe comentadas as variáveis de volta ao mock da
+   tabela de [Mocks de dependência](#mocks-de-dependência) e defina
+   `AUTH_DEV_USER_ENABLED=true` e `AUTH_DEV_USER_ID=dev-user-local`;
+2. para o aparelho físico pela rede local, defina também `GATEWAY_BIND=0.0.0.0`,
+   `S3_BIND=0.0.0.0` e `S3_PUBLIC_ENDPOINT_URL=http://<IP do computador>:9000`; para
+   o emulador Android, só `S3_PUBLIC_ENDPOINT_URL=http://10.0.2.2:9000` (veja
+   [Armazenamento de arquivos](#armazenamento-de-arquivos)); para o modo web pelo
+   IP, acrescente a origem em `GATEWAY_CORS_ALLOWED_ORIGINS`;
+3. suba a composição:
+
+   ```powershell
+   docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d --build
+   ```
+
+4. confira que as cargas e o registro do catálogo terminaram com código 0:
+
+   ```powershell
+   docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml ps -a users-api-catalogo org-api-catalogo files-api-catalogo users-api-carga org-api-carga
+   ```
+
+5. no aplicativo, defina `EXPO_PUBLIC_USE_MOCKS=false` e
+   `EXPO_PUBLIC_API_BASE_URL` com o endereço do gateway da tabela acima, e entre
+   com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`;
+6. os e-mails do convite e da recuperação de senha chegam ao Mailpit, em
+   `http://localhost:8025`.
+
+As permissões dos módulos de Usuários e de Arquivos só chegam ao administrador
+depois que os catálogos deles forem registrados (TASK-USER-014 e TASK-ARQ-006).
+Até lá, as operações desses módulos respondem HTTP 403. Numa base em que o
+administrador já tem autorização no cache da Auth API, as permissões novas só
+chegam depois de limpar o cache à mão; veja o
+[README do `users-api`](services/users-api/README.md#catálogo-de-permissões) e o
+[README do `files-api`](services/files-api/README.md#registro-do-catálogo-de-permissões).
 
 #### Serviço de Arquivos e rotina da quarentena
 
@@ -482,15 +602,13 @@ Para testar a reprovação ou o prazo de 15 minutos, mude
 
 Limites atuais:
 
-- O exemplo de `GET /auth/me/permissions` do contrato de Autenticação e Acessos
-  não traz `files.files.create`, então `POST /api/v1/files` pelo mock responde
-  HTTP 403. Até o exemplo mudar no `docs-sura` ou a TASK-AUTH-018 entregar a
-  operação no `auth-api`, o envio só funciona com um contrato local que inclua a
-  permissão (`DOCS_SURA_DIR` apontando para uma cópia ajustada).
-- As URLs assinadas usam `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`). O
-  aplicativo no emulador Android ou em aparelho físico não alcança esse endereço:
-  ajuste a variável para `http://10.0.2.2:9000` ou para o IP do computador e
-  recrie o `files-api`.
+- O `files-api` resolve as permissões na Auth API real (TASK-INFRA-019). As
+  permissões `files.*` só existem depois do registro do catálogo de Arquivos
+  ([TASK-ARQ-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md));
+  até lá, `POST /api/v1/files` responde HTTP 403, inclusive ao administrador.
+- As URLs assinadas usam `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`). Para o
+  emulador Android ou o aparelho físico, veja
+  [Armazenamento de arquivos](#armazenamento-de-arquivos).
 - Com `SURA_ENV=local`, as operações internas do `files-api` (`read-url` e
   vínculos) também respondem pelo gateway.
 

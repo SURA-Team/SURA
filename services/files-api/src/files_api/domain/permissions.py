@@ -16,6 +16,22 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     FILES_READ,
 )
 
+# Descricao de cada permissao no registro do catalogo (`registerPermissionCatalog`,
+# TASK-ARQ-006): o texto da descricao geral do contrato de Arquivos.
+PERMISSION_DESCRIPTIONS: dict[str, str] = {
+    FILES_CREATE: "Criar o registro de um arquivo e obter a URL de escrita",
+    FILES_READ: "Consultar e buscar arquivos e obter o acesso de leitura",
+}
+
+# Escopos aceitos por permissao no registro do catalogo. Arquivos nao tem matriz de
+# permissoes e o contrato nao define escopos; por decisao de Eduardo Kipper em
+# 2026-10-22 (TASK-ARQ-006), as duas sao registradas sem escopo, e o servico continua
+# recusando permissao condicional (fail closed, `Principal.has_unrestricted`).
+PERMISSION_ALLOWED_SCOPES: dict[str, tuple[str, ...]] = {
+    FILES_CREATE: (),
+    FILES_READ: (),
+}
+
 
 @dataclass(frozen=True, slots=True)
 class GrantedPermission:
