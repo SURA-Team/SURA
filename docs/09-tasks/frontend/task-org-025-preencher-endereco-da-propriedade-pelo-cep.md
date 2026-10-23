@@ -6,15 +6,17 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: frontend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-ORG-025 — Preencher o endereço da propriedade pelo CEP no aplicativo
@@ -36,7 +38,7 @@ O backend entra pela [TASK-USER-016](../backend/task-user-016-consultar-endereco
 - **Repositório:** [`SURA-Team/sura-app`](https://github.com/SURA-Team/sura-app)
 - **Branch de trabalho:** `feature/task-org-025-endereco-da-propriedade-pelo-cep`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -63,13 +65,13 @@ O backend entra pela [TASK-USER-016](../backend/task-user-016-consultar-endereco
 
 ## Critérios de aceite
 
-- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, digitar um CEP válido na etapa de endereço da propriedade chama `GET /api/v1/users/address-lookup` e preenche os campos especificados.
-- [ ] Com `ADDRESS_NOT_FOUND`, a etapa mostra a mensagem especificada e permite preencher tudo manualmente.
-- [ ] Com o servidor indisponível, a etapa permite o preenchimento manual e o cadastro segue.
-- [ ] Digitar outro CEP antes da resposta anterior descarta a resposta antiga.
-- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, o autocadastro também consulta a API real.
-- [ ] Os testes automatizados cobrem sucesso, CEP não encontrado e falha do servidor no modo real, com o cliente HTTP simulado.
+- [x] Com `EXPO_PUBLIC_USE_MOCKS=false`, digitar um CEP válido na etapa de endereço da propriedade chama `GET /api/v1/users/address-lookup` e preenche os campos especificados.
+- [x] Com `ADDRESS_NOT_FOUND`, a etapa mostra a mensagem especificada e permite preencher tudo manualmente.
+- [x] Com o servidor indisponível, a etapa permite o preenchimento manual e o cadastro segue.
+- [x] Digitar outro CEP antes da resposta anterior descarta a resposta antiga.
+- [x] Com `EXPO_PUBLIC_USE_MOCKS=false`, o autocadastro também consulta a API real.
+- [x] Os testes automatizados cobrem sucesso, CEP não encontrado e falha do servidor no modo real, com o cliente HTTP simulado.
 
 ## Pendências
 
-> **PENDENTE:** depende da confirmação, na TASK-UX-018, de que o cadastro de propriedade terá a consulta do CEP e de como o endereço é composto em `addressLine`.
+Sem pendências. A pendência original foi resolvida na seção 5.2.1 da [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), por decisão de Bianca Volpato de 2026-10-23. Eduardo Kipper decidiu em 2026-10-23 que Logradouro e Número são obrigatórios, que Complemento e Bairro são opcionais e que, na edição, o `addressLine` gravado fora do formato composto vai inteiro para Logradouro. A entrega está em [sura-app#50](https://github.com/SURA-Team/sura-app/pull/50).

@@ -75,6 +75,8 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-039](backend/task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) | Backend | Concluir a troca de senha no primeiro acesso | `aprovado` · execução `concluida` |
 | [TASK-AUTH-040](frontend/task-auth-040-consumir-permissoes-efetivas-no-aplicativo.md) | Frontend | Consumir no aplicativo as permissões efetivas da Auth API | `aprovado` · execução `concluida` |
 | [TASK-AUTH-041](backend/task-auth-041-enviar-e-mail-unico-do-convite.md) | Backend | Enviar o convite em um único e-mail pela Auth API | `aprovado` · execução `concluida` |
+| [TASK-AUTH-042](backend/task-auth-042-senha-temporaria-curta-e-facil-de-copiar.md) | Backend | Gerar a senha temporária do convite curta e fácil de copiar | `aprovado` · execução `concluida` |
+| [TASK-AUTH-043](backend/task-auth-043-e-mails-no-visual-do-figma.md) | Backend | Aplicar o visual do Figma aos e-mails da Auth API | `aprovado` · execução `concluida` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
@@ -148,10 +150,10 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-021](backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md) | Backend | Retirar os cargos do cadastro de setor no `org-api` | `aprovado` · execução `concluida` |
 | [TASK-ORG-022](backend/task-org-022-vincular-foto-da-propriedade-no-servico-de-arquivos.md) | Backend | Vincular a foto da propriedade no Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-ORG-023](backend/task-org-023-reativar-setor-e-propriedade.md) | Backend | Reativar setor e propriedade no org-api | `aprovado` · execução `concluida` |
-| [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` |
-| [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` |
+| [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` · execução `concluida` |
+| [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-ORG-026](backend/task-org-026-contagem-de-colaboradores-e-ranking-de-presenca-dos-setores.md) | Backend | Contar colaboradores dos setores e expor o ranking de presença | `aprovado` · execução `concluida` |
-| [TASK-ORG-027](frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) | Frontend | Ajustes do aplicativo de Estrutura vistos no teste sem mocks | `aprovado` |
+| [TASK-ORG-027](frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) | Frontend | Ajustes do aplicativo de Estrutura vistos no teste sem mocks | `aprovado` · execução `concluida` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
@@ -167,7 +169,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-016](backend/task-user-016-consultar-endereco-por-cep.md) | Backend | Consultar endereço pelo CEP no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-017](backend/task-user-017-transferir-usuario.md) | Backend | Transferir usuário de propriedade ou de setor | `aprovado` · execução `concluida` |
 | [TASK-USER-018](frontend/task-user-018-transferir-usuario-no-aplicativo.md) | Frontend | Transferir usuário no aplicativo | `aprovado` · execução `concluida` |
-| [TASK-USER-019](frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md) | Frontend | Tratar no convite a recusa por cargo sem perfil | `aprovado` |
+| [TASK-USER-019](frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md) | Frontend | Tratar no convite a recusa por cargo sem perfil | `aprovado` · execução `concluida` |
 | [TASK-USER-020](backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md) | Backend | Deixar de enviar o e-mail de download no convite | `aprovado` · execução `concluida` |
 | [TASK-USER-021](backend/task-user-021-perfil-proprio-e-autocadastro.md) | Backend | Implementar o perfil próprio e o autocadastro no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-022](frontend/task-user-022-autocadastro-na-api-real.md) | Frontend | Consumir o perfil próprio e o autocadastro reais no aplicativo | `aprovado` · execução `concluida` |
