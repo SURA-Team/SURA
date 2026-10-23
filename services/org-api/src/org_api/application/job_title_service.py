@@ -130,6 +130,30 @@ class JobTitleService:
 
         return self._get_existing(job_title_id)
 
+    def ancestors(self, principal: Principal, job_title_id: str) -> tuple[JobTitle, ...]:
+        """`getJobTitleAncestors`: cargos superiores, do imediato ao topo, sem o proprio.
+
+        Consumo interno do Servico de Usuarios, para as travas do convite e da
+        transferencia (ADR-030, TASK-USER-017). Os superiores inativos tambem entram, com
+        a situacao: o contrato nao os exclui. Um ciclo, que `updateJobTitleParent` deve
+        impedir, interrompe a cadeia em vez de repetir cargos.
+        """
+
+        _require(principal, JOB_TITLES_READ)
+
+        current = self._get_existing(job_title_id)
+        chain: list[JobTitle] = []
+        visited = {current.job_title_id}
+        while current.parent_job_title_id is not None:
+            parent = self._repository.get_by_id(current.parent_job_title_id)
+            if parent is None or parent.job_title_id in visited:
+                break
+            chain.append(parent)
+            visited.add(parent.job_title_id)
+            current = parent
+
+        return tuple(chain)
+
     def list(
         self,
         principal: Principal,

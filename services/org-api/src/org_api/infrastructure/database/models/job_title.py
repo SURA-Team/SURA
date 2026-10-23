@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String, Text
+from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
@@ -30,6 +30,10 @@ class JobTitleModel(Base):
     name_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    # Arvore de cargos (ADR-030, TASK-USER-017); nulo no topo.
+    parent_job_title_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("job_titles.id", ondelete="SET NULL", name="fk_job_titles_parent_job_title_id"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -48,6 +52,7 @@ class JobTitleModel(Base):
         self.name_key = job_title.name_key
         self.description = job_title.data.description
         self.status = job_title.status.value
+        self.parent_job_title_id = job_title.parent_job_title_id
         self.updated_at = job_title.updated_at
 
     def to_domain(self) -> JobTitle:
@@ -58,6 +63,7 @@ class JobTitleModel(Base):
             status=JobTitleStatus(self.status),
             created_at=_ensure_aware_utc(self.created_at),
             updated_at=_ensure_aware_utc(self.updated_at),
+            parent_job_title_id=self.parent_job_title_id,
         )
 
 

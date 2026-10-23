@@ -153,3 +153,16 @@ def test_BuscaVariosCargosEmUmaConsultaEDeixaDeForaOsQueNaoExistem() -> None:
 
     assert found == {first.job_title_id: first, second.job_title_id: second}
     assert repository.get_by_ids(()) == {}
+
+
+def test_GuardaEDevolveOCargoSuperior() -> None:
+    # Arvore de cargos do ADR-030, lida por `getJobTitleAncestors` (TASK-USER-017).
+    from dataclasses import replace
+
+    repository = _repository()
+    repository.save(make_job_title(1, name="Gerente"))
+    child = replace(make_job_title(2, name="Recepcionista"), parent_job_title_id="job-title-1")
+    repository.save(child)
+
+    assert repository.get_by_id("job-title-2").parent_job_title_id == "job-title-1"
+    assert repository.get_by_id("job-title-1").parent_job_title_id is None
