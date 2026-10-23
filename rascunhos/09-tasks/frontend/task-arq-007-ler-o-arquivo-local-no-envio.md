@@ -64,9 +64,11 @@ A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `re
 - [x] No Android pelo Expo Go, com os serviços reais, a foto da propriedade é enviada, e o `PUT` na URL assinada responde 200.
 - [x] O `sizeBytes` enviado a `createFile` é igual ao tamanho do arquivo escolhido.
 - [x] O `PUT` leva o mesmo `Content-Type` informado em `createFile`.
-- [ ] Uma leitura que falha mostra o erro de leitura da tela e não chama `createFile` nem o `PUT`.
+- [x] Uma leitura que falha mostra o erro de leitura da tela e não chama `createFile` nem o `PUT`. (Aceito pela evidência dos testes automatizados, por decisão do responsável em 2026-10-23: `local-file.test.js`, "com arquivo inexistente/vazio/com erro na leitura, recusa com FILE_READ_FAILED sem `POST /files` nem envio" e "leitura que falha não chama o `createFile` nem o envio" em `files-service.api.test.js`, e o estado de falha das telas em `file-screens.test.js`, no sura-app#43.)
 - [ ] O envio pelas telas de Arquivos funciona no mesmo aparelho.
 
 ## Pendências
 
 > **PENDENTE:** confirmar o envio no iOS, que não foi testado em 2026-10-22.
+>
+> **Decidido (Eduardo Kipper, 2026-10-23):** a Task é aceita só com o Android. O envio no iOS fica aprovado por decisão do responsável, sem teste, porque não há iPhone disponível no momento.
