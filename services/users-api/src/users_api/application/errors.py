@@ -89,3 +89,15 @@ class DownloadEmailUnavailableError(Exception):
 class TemporaryPasswordRevocationUnavailableError(Exception):
     """A Auth API nao confirmou a revogacao da senha temporaria; o cancelamento fica
     pendente."""
+
+
+class AddressNotFoundError(Exception):
+    """CEP nao encontrado, ou ViaCEP sem resposta ou com o circuito aberto (ADR-027)."""
+
+
+class AddressLookupRateLimitedError(Exception):
+    """Quem chama passou do limite de consultas de CEP (decisao de 2026-10-22)."""
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(retry_after_seconds)
+        self.retry_after_seconds = retry_after_seconds

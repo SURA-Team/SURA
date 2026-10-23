@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
 from users_api.application.errors import (
+    AddressLookupRateLimitedError,
+    AddressNotFoundError,
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
     DownloadEmailUnavailableError,
@@ -28,6 +30,7 @@ from users_api.application.errors import (
     UserInvalidStateError,
     UserNotFoundError,
 )
+from users_api.application.ports.address_lookup import LookupRateLimiterUnavailableError
 from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
@@ -61,6 +64,14 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
+# Consulta de CEP (TASK-USER-016). O limite usa os codigos da classe "Limite de
+# requisicoes" do catalogo das convencoes dos contratos (ADR-009 e ADR-019).
+ADDRESS_NOT_FOUND_CODE = "ADDRESS_NOT_FOUND"
+ADDRESS_NOT_FOUND_MESSAGE = "Não encontramos o endereço deste CEP. Preencha os dados manualmente."
+RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
+RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
+RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
+RATE_LIMIT_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível."
 
 
 def error_response(
@@ -215,7 +226,42 @@ def register_error_handlers(app: FastAPI) -> None:
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
+    async def on_address_not_found(request: Request, exc: AddressNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            ADDRESS_NOT_FOUND_CODE,
+            ADDRESS_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_rate_limited(
+        request: Request, exc: AddressLookupRateLimitedError
+    ) -> JSONResponse:
+        del request
+        response = error_response(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            RATE_LIMIT_EXCEEDED_CODE,
+            RATE_LIMIT_EXCEEDED_MESSAGE,
+        )
+        response.headers["Retry-After"] = str(max(1, exc.retry_after_seconds))
+        return response
+
+    async def on_rate_limiter_unavailable(
+        request: Request, exc: LookupRateLimiterUnavailableError
+    ) -> JSONResponse:
+        """Limitador fora do ar impede a consulta (fail closed, ADR-009)."""
+
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            RATE_LIMIT_UNAVAILABLE_CODE,
+            RATE_LIMIT_UNAVAILABLE_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
+    app.add_exception_handler(AddressNotFoundError, on_address_not_found)
+    app.add_exception_handler(AddressLookupRateLimitedError, on_rate_limited)
+    app.add_exception_handler(LookupRateLimiterUnavailableError, on_rate_limiter_unavailable)
     app.add_exception_handler(UserNotFoundError, on_not_found)
     app.add_exception_handler(UserInvalidStateError, on_invalid_state)
     app.add_exception_handler(InvalidFieldError, on_invalid_field)

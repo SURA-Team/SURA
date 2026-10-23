@@ -15,6 +15,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `lookupAddressByPostalCode` | `GET /api/v1/users/address-lookup?postalCode=` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
@@ -39,6 +40,20 @@ Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia,
 As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
+
+### Consulta de endereço por CEP
+
+`lookupAddressByPostalCode` ([TASK-USER-016](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-016-consultar-endereco-por-cep.md), [ADR-027](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md)) exige só um token válido, conferido pela Auth API como nas demais rotas, sem permissão específica. O CEP é aceito com 8 dígitos, com ou sem hífen; fora disso, a resposta é 400 `VALIDATION_ERROR`, sem consultar o limite, o cache nem o ViaCEP.
+
+A ordem é: limite de consultas, cache e, sem entrada no cache, o ViaCEP (`GET {VIACEP_BASE_URL}/{cep}/json/`, sem Bearer, sem identificador de correlação e sem nenhum dado além do CEP), com timeout, retentativa e circuit breaker (`VIACEP_*` no [`.env.example`](.env.example)). CEP não encontrado, ViaCEP sem resposta no tempo limite, com erro ou com o circuito aberto respondem 404 `ADDRESS_NOT_FOUND`, e o aplicativo oferece o preenchimento manual.
+
+Valores decididos por Eduardo Kipper em 2026-10-22, ainda pendentes no contrato (ver o PR irmão no `docs-sura`):
+
+- cache de 7 dias no Redis (`REDIS_URL`, chaves com o prefixo `users-api:address-lookup:`), para o CEP encontrado e para o não encontrado; a falha do ViaCEP não vai para o cache, e o cache fora do ar não impede a consulta;
+- 30 consultas por minuto por usuário (o `sub` do token), em janela fixa; acima disso, 429 `AUTH_RATE_LIMIT_EXCEEDED` com `Retry-After`. Com o Redis fora do ar, o limite não é conferido e a consulta responde 503 `AUTH_RATE_LIMIT_UNAVAILABLE` (*fail closed*, ADR-009);
+- o ambiente local chama o ViaCEP real: o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP e o Redis por dublês.
+
+O log da falha do ViaCEP ou do Redis não grava o CEP consultado.
 
 ## Como rodar
 

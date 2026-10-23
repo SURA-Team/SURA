@@ -232,6 +232,11 @@ services:
       SMTP_PORT: "1025"
       EMAIL_FROM: no-reply@sura.local
       APP_DOWNLOAD_URL: ${APP_DOWNLOAD_URL:-https://sura.local/app}
+      # Consulta de CEP (TASK-USER-016, ADR-027): cache de 7 dias e limite de 30 consultas
+      # por minuto por usuario no Redis (ADR-009), com prefixo proprio. O ViaCEP e o real,
+      # tambem no ambiente local (decisao de Eduardo Kipper de 2026-10-22): o users-api
+      # precisa de saida para a internet; sem ela, a consulta responde ADDRESS_NOT_FOUND.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -245,6 +250,8 @@ services:
     depends_on:
       users-api-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         [

@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from users_api.domain.address import POSTAL_CODE_PATTERN
 from users_api.domain.authorization import PermissionScope
 from users_api.domain.user import UserStatus
 
@@ -126,6 +127,14 @@ class IdentityByEmailQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: Annotated[str, StringConstraints(max_length=254, pattern=EMAIL_PATTERN)]
+
+
+class AddressLookupQuery(BaseModel):
+    """`lookupAddressByPostalCode`: CEP com 8 digitos, com ou sem hifen (ADR-027)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    postalCode: Annotated[str, StringConstraints(pattern=POSTAL_CODE_PATTERN)]
 
 
 class NoQuery(BaseModel):

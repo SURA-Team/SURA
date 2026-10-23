@@ -62,3 +62,43 @@ def test_RejeitaConfiguracaoDaAuthApiInvalida(name: str, value: str) -> None:
 
 def test_UrlDoBancoNaoApareceNaRepresentacao() -> None:
     assert "segredo" not in repr(UsersSettings(database_url="postgresql://u:segredo@h/db"))
+
+
+def test_ConsultaDeCepUsaOViaCepRealEORedisLocal() -> None:
+    # TASK-USER-016: ViaCEP real tambem no ambiente local (decisao de 2026-10-22).
+    defaults = load_users_settings({})
+    assert defaults.viacep_base_url == "https://viacep.com.br/ws"
+    assert defaults.redis_url == "redis://localhost:6379/0"
+    assert "redis_url" not in repr(defaults)
+
+    settings = load_users_settings(
+        {
+            "REDIS_URL": "redis://redis:6379/0",
+            "VIACEP_BASE_URL": "https://viacep.test/ws",
+            "VIACEP_TIMEOUT_SECONDS": "1.5",
+            "VIACEP_MAX_RETRIES": "0",
+            "VIACEP_CIRCUIT_FAILURE_THRESHOLD": "3",
+            "VIACEP_CIRCUIT_RESET_SECONDS": "10",
+        }
+    )
+
+    assert settings.redis_url == "redis://redis:6379/0"
+    assert settings.viacep_base_url == "https://viacep.test/ws"
+    assert settings.viacep_timeout_seconds == 1.5
+    assert settings.viacep_max_retries == 0
+    assert settings.viacep_circuit_failure_threshold == 3
+    assert settings.viacep_circuit_reset_seconds == 10.0
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("VIACEP_TIMEOUT_SECONDS", "0"),
+        ("VIACEP_MAX_RETRIES", "-1"),
+        ("VIACEP_CIRCUIT_FAILURE_THRESHOLD", "0"),
+        ("VIACEP_CIRCUIT_RESET_SECONDS", "abc"),
+    ],
+)
+def test_RejeitaConfiguracaoDoViaCepInvalida(name: str, value: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        load_users_settings({name: value})

@@ -15,6 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
@@ -62,7 +63,9 @@ from users_api.infrastructure.auth_api_cache_invalidator import (
     AuthApiAuthorizationCacheInvalidator,
 )
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    DEPENDENCY_LOGGER_NAME,
     AuthApiPermissionResolver,
+    _json_stdout_logger,
 )
 from users_api.infrastructure.clients.auth_api_session_revoker import (
     AuthApiSessionRevoker,
@@ -79,6 +82,9 @@ from users_api.infrastructure.clients.org_api_job_title_directory import (
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
+)
+from users_api.infrastructure.clients.viacep_address_provider import (
+    ViaCepAddressProvider,
 )
 from users_api.infrastructure.database import (
     create_database_engine,
@@ -105,6 +111,11 @@ from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
+from users_api.infrastructure.redis_address_lookup import (
+    RedisAddressCache,
+    RedisLookupRateLimiter,
+    create_redis_client,
+)
 from users_api.settings import UsersSettings, load_users_settings
 
 # Mesmas regras do org-api para aceitar o X-Correlation-ID recebido.
@@ -350,6 +361,37 @@ def get_user_queries(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> UserQueries:
     return UserQueries(users, invitations, structure, audit_trail)
+
+
+@lru_cache
+def get_address_lookup_service() -> AddressLookupService:
+    """`lookupAddressByPostalCode`: ViaCEP real, cache e limite no Redis (TASK-USER-016).
+
+    Nao ha implementacao simulada selecionavel por configuracao: os testes trocam esta
+    dependencia por um duble, e nenhum ambiente a escolhe (limite 1 do ADR-021).
+    """
+
+    settings = get_users_settings()
+    redis_client = create_redis_client(settings.redis_url)
+
+    return AddressLookupService(
+        provider=ViaCepAddressProvider(
+            client=httpx.Client(
+                base_url=settings.viacep_base_url,
+                timeout=settings.viacep_timeout_seconds,
+            ),
+            circuit_breaker=CircuitBreaker(
+                failure_threshold=settings.viacep_circuit_failure_threshold,
+                reset_timeout_seconds=settings.viacep_circuit_reset_seconds,
+            ),
+            max_retries=settings.viacep_max_retries,
+            env=settings.sura_env,
+        ),
+        cache=RedisAddressCache(redis_client),
+        rate_limiter=RedisLookupRateLimiter(redis_client),
+        env=settings.sura_env,
+        logger=_json_stdout_logger(DEPENDENCY_LOGGER_NAME),
+    )
 
 
 def get_correlation_id(
