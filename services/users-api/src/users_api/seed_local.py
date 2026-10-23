@@ -192,7 +192,8 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
 def _grant_local_permissions(session: Session) -> None:
     """Concede as permissoes ja registradas; sem o registro, pula so a concessao.
 
-    A carga roda no `users-api-init` do Compose: uma falha aqui derrubaria o users-api.
+    No Compose, a carga roda no `users-api-carga`, depois do registro do catalogo
+    (TASK-INFRA-019); fora dele, a ordem e de quem roda, e a falha aqui nao derruba a carga.
     """
 
     registered = set(

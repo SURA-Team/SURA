@@ -47,8 +47,11 @@ services:
       S3_BUCKET_QUARENTENA: ${S3_BUCKET_QUARENTENA:?Defina S3_BUCKET_QUARENTENA em infra/compose/.env}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
+    # Como o gateway, só escuta em 127.0.0.1 por padrão. S3_BIND=0.0.0.0 libera a rede
+    # local para o aparelho físico enviar o binário pela URL assinada (ADR-015); veja o
+    # aviso no README antes de liberar.
     ports:
-      - "127.0.0.1:9000:9000"
+      - "${S3_BIND:-127.0.0.1}:9000:9000"
     volumes:
       - s3-data:/data
       - ./s3/iniciar-s3.sh:/init/iniciar-s3.sh:ro
@@ -144,7 +147,8 @@ services:
       retries: 5
       start_period: 10s
 
-  # Atende o org-api enquanto a TASK-AUTH-018 não implementa /auth/me/permissions.
+  # Os consumidores da composição usam a Auth API real (TASK-INFRA-019); o mock fica
+  # para a simulação de falha, com ORG_AUTH_API_BASE_URL ou FILES_AUTH_API_BASE_URL no .env.
   mock-auth:
     image: stoplight/prism:5.14.2
     command:
@@ -209,12 +213,13 @@ services:
       retries: 5
       start_period: 5s
 
-  # Migrations e carga inicial ficticia do Serviço de Usuários; roda uma vez e encerra.
+  # Migrations do Serviço de Usuários; roda uma vez e encerra. A carga inicial fictícia
+  # fica no users-api-carga, depois do registro dos catálogos (TASK-INFRA-019).
   users-api-init:
     build: &users-api-build
       context: ../..
       dockerfile: infra/docker/users-api.Dockerfile
-    command: ["sh", "-c", "alembic upgrade head && python -m users_api.seed_local"]
+    command: ["alembic", "upgrade", "head"]
     environment: &users-api-env
       SURA_ENV: local
       DATABASE_URL: postgresql+psycopg://sura_usuarios:${USUARIOS_DB_PASSWORD:?Defina USUARIOS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_usuarios
@@ -223,8 +228,9 @@ services:
       # Desde a TASK-AUTH-023, a auth-api responde sob /api/v1.
       AUTH_API_BASE_URL: http://auth-api:8000/api/v1
       # Estrutura Organizacional: confirma o cargo nos perfis do cargo (TASK-USER-010) e o
-      # vinculo do convite (TASK-USER-005). Mock pelo Toxiproxy (ADR-021), sem /api/v1.
-      ORG_API_BASE_URL: http://toxiproxy:8666
+      # vinculo do convite (TASK-USER-005). Padrão: o org-api real (TASK-INFRA-019); para o
+      # mock pelo Toxiproxy (ADR-021), que serve sem /api/v1, USERS_ORG_API_BASE_URL no .env.
+      ORG_API_BASE_URL: ${USERS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       # E-mail de download do convite pelo Mailpit, como a auth-api (ADR-026). PENDENTE: o
       # link definitivo do aplicativo depende da TASK-INFRA-012.
       EMAIL_SENDER_BACKEND: smtp
@@ -235,6 +241,20 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  # Registro do catálogo de permissões de Usuários no próprio banco (ADR-007, TASK-USER-014);
+  # roda uma vez, depois das migrations, e encerra. Como no org-api-catalogo, uma falha não
+  # impede o users-api de subir: aparece no log e no código de saída deste serviço, e a
+  # users-api-carga, que depende dele, não roda. PENDENTE: em homologação e produção, a
+  # falha do registro deve barrar a implantação.
+  users-api-catalogo:
+    build: *users-api-build
+    command: ["python", "-m", "users_api.register_permission_catalog"]
+    environment: *users-api-env
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
     restart: "no"
 
   users-api:
@@ -256,6 +276,28 @@ services:
       retries: 5
       start_period: 10s
 
+  # Carga inicial fictícia do Serviço de Usuários (TASK-USER-001 e seguintes); roda uma vez
+  # e encerra. Espera o registro dos catálogos de permissões (TASK-INFRA-019): a carga
+  # concede ao perfil gerente-de-propriedade uma permissão de Estrutura Organizacional, que
+  # só existe depois do org-api-catalogo. Os registros dos catálogos de Usuários
+  # (TASK-USER-014) e de Arquivos (TASK-ARQ-006) entram nesta mesma lista de depends_on,
+  # com condition: service_completed_successfully. Se um registro falhar, a carga não
+  # roda; corrija e rode de novo com "up users-api-carga" (repetir não duplica nada).
+  users-api-carga:
+    build: *users-api-build
+    command: ["python", "-m", "users_api.seed_local"]
+    environment: *users-api-env
+    depends_on:
+      users-api:
+        condition: service_healthy
+      users-api-catalogo:
+        condition: service_completed_successfully
+      org-api-catalogo:
+        condition: service_completed_successfully
+      files-api-catalogo:
+        condition: service_completed_successfully
+    restart: "no"
+
   auth-api:
     build:
       context: ../..
@@ -263,16 +305,20 @@ services:
     env_file:
       - .env
     environment:
-      SURA_ENV: ${SURA_ENV:-development}
+      # As operações internas chamadas pelo users-api (senha temporária do convite,
+      # invalidação do cache de autorização e revogação de sessões) só existem em local e
+      # test (TASK-INFRA-019). Fixo aqui: o SURA_ENV do .env vale para a auth-api fora do Docker.
+      SURA_ENV: local
       SURA_LOG_LEVEL: ${SURA_LOG_LEVEL:-INFO}
       SURA_CORRELATION_ID_HEADER: ${SURA_CORRELATION_ID_HEADER:-X-Correlation-ID}
       DATABASE_URL: postgresql+psycopg://sura_auth:${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_auth
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o mock
-      # pelo Toxiproxy (ADR-021); para o serviço real, AUTH_USERS_API_BASE_URL no .env.
-      USERS_API_BASE_URL: ${AUTH_USERS_API_BASE_URL:-http://toxiproxy:8667}
+      # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o
+      # users-api real (TASK-INFRA-019); para o mock pelo Toxiproxy (ADR-021),
+      # AUTH_USERS_API_BASE_URL=http://toxiproxy:8667 no .env.
+      USERS_API_BASE_URL: ${AUTH_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
       PASSWORD_RESET_EMAIL_FROM: ${PASSWORD_RESET_EMAIL_FROM:-no-reply@sura.local}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
@@ -325,19 +371,22 @@ services:
       SURA_ENV: ${SURA_ENV:-development}
       ORG_REPOSITORY_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://sura_org:${ORG_DB_PASSWORD:?Defina ORG_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_org
-      # Mocks do ADR-021 via Toxiproxy; servem as rotas sem /api/v1.
-      AUTH_API_BASE_URL: http://toxiproxy:8669
-      # Padrão: o mock pelo Toxiproxy; para o serviço real, ORG_USERS_API_BASE_URL no .env.
-      USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://toxiproxy:8667}
+      # Padrão: os serviços reais (TASK-INFRA-019). Para voltar ao mock pelo Toxiproxy
+      # (ADR-021), que serve as rotas sem /api/v1, defina no .env ORG_AUTH_API_BASE_URL e
+      # ORG_USERS_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${ORG_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+    # A auth-api e o users-api são consultados a cada requisição: um deles fora do ar não
+    # impede o org-api de subir (as operações respondem 503 até ele voltar).
     depends_on:
       postgres:
         condition: service_healthy
-      toxiproxy:
-        condition: service_healthy
       files-api:
         condition: service_healthy
+      auth-api:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -348,6 +397,20 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Carga inicial fictícia do org-api (TASK-INFRA-019): os cargos, setores e propriedades
+  # que a carga do users-api usa nos vínculos, com os mesmos identificadores. Roda uma vez,
+  # depois das migrations, que o org-api aplica ao subir, e encerra. Repetir não duplica.
+  org-api-carga:
+    build: *org-api-build
+    command: ["python", "-m", "org_api.seed_local"]
+    environment:
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_org:${ORG_DB_PASSWORD:?Defina ORG_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_org
+    depends_on:
+      org-api:
+        condition: service_healthy
+    restart: "no"
 
   # Serviço de Arquivos (TASK-INFRA-016). Sem porta publicada: o acesso é pelo
   # gateway; o binário vai direto ao S3 pela URL assinada (ADR-015).
@@ -360,8 +423,9 @@ services:
       SURA_ENV: local
       FILES_REPOSITORY_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://sura_arquivos:${ARQUIVOS_DB_PASSWORD:?Defina ARQUIVOS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_arquivos
-      # Mock do ADR-021 via Toxiproxy; serve as rotas sem /api/v1.
-      AUTH_API_BASE_URL: http://toxiproxy:8669
+      # Padrão: a Auth API real (TASK-INFRA-019). Para o mock pelo Toxiproxy (ADR-021), que
+      # serve as rotas sem /api/v1, FILES_AUTH_API_BASE_URL=http://toxiproxy:8669 no .env.
+      AUTH_API_BASE_URL: ${FILES_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
       S3_ENDPOINT_URL: http://s3:9000
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
@@ -376,8 +440,9 @@ services:
         condition: service_healthy
       s3-init:
         condition: service_completed_successfully
-      toxiproxy:
-        condition: service_healthy
+      # Consultada a cada requisição, como no org-api.
+      auth-api:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -414,6 +479,23 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Registro do catálogo de permissões de Arquivos no Serviço de Usuários real (ADR-007,
+  # TASK-ARQ-006), como o org-api-catalogo; roda uma vez a cada subida e encerra. Uma
+  # falha não impede o files-api de subir: aparece no log deste serviço e no código de
+  # saída dele, e a carga do users-api (users-api-carga) não roda.
+  files-api-catalogo:
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command: ["python", "-m", "files_api.register_permission_catalog"]
+    environment:
+      SURA_ENV: local
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -440,6 +522,9 @@ services:
       # cada requisição, e um auth-api fora do ar não deve derrubar as rotas do
       # org-api (as de autenticação respondem 502 até ele voltar).
       auth-api:
+        condition: service_started
+      # Pelo mesmo motivo, o users-api só precisa ser iniciado junto (TASK-INFRA-019).
+      users-api:
         condition: service_started
 
   web:

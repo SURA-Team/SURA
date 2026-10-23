@@ -28,6 +28,7 @@ from users_api.application.ports.authorization_cache_invalidator import (
 from users_api.application.ports.authorization_repository import (
     AuthorizationRepository,
     PermissionCatalogRepository,
+    RoleRepository,
 )
 from users_api.application.ports.inactivation import (
     InactivationRepository,
@@ -54,6 +55,7 @@ from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
+from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries
@@ -209,6 +211,16 @@ def get_permission_catalog_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> PermissionCatalogService:
     return PermissionCatalogService(repository, invalidator, audit_trail)
+
+
+def get_role_service(
+    repository: Annotated[RoleRepository, Depends(get_authorization_repository)],
+    invalidator: Annotated[
+        AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> RoleService:
+    return RoleService(repository, invalidator, audit_trail)
 
 
 def get_inactivation_repository() -> InactivationRepository:

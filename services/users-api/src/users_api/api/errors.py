@@ -22,6 +22,7 @@ from users_api.application.errors import (
     InvitationConflictError,
     PermissionDeniedError,
     RoleIsProtectedError,
+    RoleNotFoundError,
     SessionRevocationUnavailableError,
     TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
@@ -53,7 +54,8 @@ USER_ALREADY_INACTIVE_MESSAGE = "O usuário já está inativo."
 USER_ADMIN_MINIMUM_CODE = "USER_ADMIN_MINIMUM"
 USER_ADMIN_MINIMUM_MESSAGE = "O sistema precisa manter ao menos dois administradores ativos."
 ROLE_IS_PROTECTED_CODE = "ROLE_IS_PROTECTED"
-ROLE_IS_PROTECTED_MESSAGE = "O perfil admin não pode ser vinculado a cargo."
+ROLE_NOT_FOUND_CODE = "ROLE_NOT_FOUND"
+ROLE_NOT_FOUND_MESSAGE = "Perfil não encontrado."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -134,11 +136,17 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     async def on_role_is_protected(request: Request, exc: RoleIsProtectedError) -> JSONResponse:
+        """A mensagem depende da operacao recusada (vincular a cargo ou editar permissoes)."""
+
+        del request
+        return error_response(status.HTTP_409_CONFLICT, ROLE_IS_PROTECTED_CODE, exc.message)
+
+    async def on_role_not_found(request: Request, exc: RoleNotFoundError) -> JSONResponse:
         del request, exc
         return error_response(
-            status.HTTP_409_CONFLICT,
-            ROLE_IS_PROTECTED_CODE,
-            ROLE_IS_PROTECTED_MESSAGE,
+            status.HTTP_404_NOT_FOUND,
+            ROLE_NOT_FOUND_CODE,
+            ROLE_NOT_FOUND_MESSAGE,
         )
 
     # Tambem trata InvalidCatalogError, que herda de InvalidFieldError.
@@ -241,6 +249,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AdminMinimumError, on_admin_minimum)
     app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(RoleIsProtectedError, on_role_is_protected)
+    app.add_exception_handler(RoleNotFoundError, on_role_not_found)
     app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
     app.add_exception_handler(InvitationConflictError, on_invitation_conflict)
     app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)

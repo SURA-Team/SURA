@@ -12,12 +12,14 @@ from org_api.api.dependencies import (
     get_collaborator_counter,
     get_job_title_repository,
     get_permission_resolver,
+    get_photo_file_links,
     get_photo_url_resolver,
     get_property_code_sequence,
     get_property_job_titles_reader,
     get_property_repository,
     get_property_type_sector_repository,
     get_sector_code_sequence,
+    get_sector_collaborator_counter,
     get_sector_link_inspector,
     get_sector_repository,
 )
@@ -29,9 +31,17 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from org_api.application.ports.photo_file_links import (
+    FILE_NOT_FOUND,
+    FILES_API_UNAVAILABLE,
+    PhotoFileLinkError,
+)
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.sector_collaborator_counter import (
+    SectorCollaboratorCountUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.domain.permissions import (
@@ -123,6 +133,22 @@ class ContractCollaboratorCounter:
 
 
 @dataclass
+class ContractSectorCollaboratorCounter:
+    """Colaboradores por setor do Servico de Usuarios simulado (TASK-ORG-026)."""
+
+    counts: dict[str, int] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def count_by_sector(self, sector_ids: Sequence[str]) -> dict[str, int]:
+        self.calls.append(list(sector_ids))
+        if not self.available:
+            raise SectorCollaboratorCountUnavailableError
+
+        return {sector_id: self.counts.get(sector_id, 0) for sector_id in sector_ids}
+
+
+@dataclass
 class ContractPropertyJobTitles:
     """Cargos por propriedade do Servico de Usuarios simulado (TASK-ORG-010)."""
 
@@ -189,6 +215,28 @@ class ContractPhotoUrlResolver:
         return photo_url_for(file_id)
 
 
+@dataclass
+class ContractPhotoFileLinks:
+    """Substitui `linkFile` e `unlinkFile` do Servico de Arquivos (TASK-ORG-022)."""
+
+    available: bool = True
+    missing_files: set[str] = field(default_factory=set)
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def link(self, file_id: str, property_id: str) -> None:
+        self._call("link", file_id, property_id)
+
+    def unlink(self, file_id: str, property_id: str) -> None:
+        self._call("unlink", file_id, property_id)
+
+    def _call(self, operation: str, file_id: str, property_id: str) -> None:
+        self.calls.append((operation, file_id, property_id))
+        if not self.available:
+            raise PhotoFileLinkError(FILES_API_UNAVAILABLE)
+        if operation == "link" and file_id in self.missing_files:
+            raise PhotoFileLinkError(FILE_NOT_FOUND)
+
+
 def photo_url_for(file_id: str) -> str:
     return f"https://armazenamento.exemplo.com/arquivos/{file_id}?assinatura=exemplo"
 
@@ -200,6 +248,7 @@ class ContractContext:
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     files: ContractPhotoUrlResolver
+    links: ContractPhotoFileLinks
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     sector_repository: InMemorySectorRepository
@@ -207,6 +256,7 @@ class ContractContext:
     type_sectors: InMemoryPropertyTypeSectorRepository
     property_job_titles: ContractPropertyJobTitles
     job_titles: InMemoryJobTitleRepository
+    sector_collaborators: ContractSectorCollaboratorCounter
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -258,6 +308,7 @@ def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     counter = ContractCollaboratorCounter()
     files = ContractPhotoUrlResolver()
+    links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
@@ -265,10 +316,13 @@ def contract_context() -> Iterator[ContractContext]:
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
+    sector_collaborators = ContractSectorCollaboratorCounter()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    app.dependency_overrides[get_sector_collaborator_counter] = lambda: sector_collaborators
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_photo_url_resolver] = lambda: files
+    app.dependency_overrides[get_photo_file_links] = lambda: links
     app.dependency_overrides[get_property_repository] = lambda: repository
     # Uma sequencia por teste, para que o primeiro cadastro de cada um seja PRO-0001.
     code_sequence = InMemoryCodeSequence()
@@ -293,6 +347,7 @@ def contract_context() -> Iterator[ContractContext]:
             resolver=resolver,
             counter=counter,
             files=files,
+            links=links,
             repository=repository,
             audit=audit,
             sector_repository=sector_repository,
@@ -300,6 +355,7 @@ def contract_context() -> Iterator[ContractContext]:
             sector_links=sector_links,
             property_job_titles=property_job_titles,
             job_titles=job_titles,
+            sector_collaborators=sector_collaborators,
         )
     finally:
         app.dependency_overrides.clear()
