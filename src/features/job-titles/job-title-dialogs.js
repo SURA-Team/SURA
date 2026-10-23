@@ -79,3 +79,26 @@ export function jobTitleRolesNotSavedDialog({ onGoToLinks, onBackToList }) {
     secondaryAction: { label: "Agora não", onPress: onBackToList },
   };
 }
+
+/**
+ * Confirmação da reativação (seção 6.4 das Mensagens; TASK-ORG-024). Não se
+ * fecha sozinha: `onConfirm` decide o pop-up seguinte.
+ */
+export function jobTitleActivationConfirmDialog(onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Reativar cargo?",
+    description:
+      "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.",
+    primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/** `JOB_TITLE_ALREADY_ACTIVE` (seção 6.4 das Mensagens). */
+export const JOB_TITLE_ALREADY_ACTIVE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Cargo já ativo",
+  description: "Este cargo já está ativo. Atualizamos a tela com a situação atual.",
+  primaryAction: { label: "Entendi" },
+});

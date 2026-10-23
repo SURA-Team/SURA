@@ -185,6 +185,7 @@ autenticadas.
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
 | `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
 | `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
+| `activateProperty(id, { managerId }, { etag })` | `POST /properties/{id}/activate` com `{ managerId }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024) |
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
 
@@ -279,6 +280,7 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
 | `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
 | `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
 | `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
 | `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
 
@@ -409,14 +411,15 @@ Divergências conhecidas:
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
 | `updateJobTitleParent(id, { parentJobTitleId })` | `PUT /job-titles/{id}/parent`, com `parentJobTitleId` ou `null` |
 | `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+| `activateJobTitle(id)` | `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match` (TASK-ORG-024) |
 
 As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
 filtro `status`. A edição e a inativação de cargo não têm controle otimista
 (TASK-DOC-042), por isso não há conflito de edição. O `JobTitleInput` só aceita
 `name` e `description`: o cargo superior tem rota própria,
 `PUT /job-titles/{id}/parent` (`updateJobTitleParent`, ADR-030), usada só em
-Vínculos → Cargos (TASK-ORG-018). `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
-reativa nem exclui cargo no MVP.
+Vínculos → Cargos (TASK-ORG-018). A reativação (`activateJobTitle`) fica no detalhe do cargo (TASK-ORG-024);
+`deleteJobTitle` não é consumido: a tela não exclui cargo no MVP.
 
 ### Perfis do cargo
 

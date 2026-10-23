@@ -8,10 +8,12 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorDetails from "@/features/sectors/components/SectorDetails";
 import {
+  SECTOR_ALREADY_ACTIVE_DIALOG,
   SECTOR_ALREADY_INACTIVE_DIALOG,
   SECTOR_INACTIVATION_BLOCKED_DIALOG,
   sectorChangesDialog,
   sectorConflictDialog,
+  sectorActivationConfirmDialog,
   sectorForbiddenDialog,
   sectorInactivationConfirmDialog,
 } from "@/features/sectors/sector-dialogs";
@@ -23,6 +25,7 @@ import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { listProperties } from "@/services/properties/properties-service";
 import {
+  activateSector,
   getSector,
   getSectorJobTitles,
   inactivateSector,
@@ -229,6 +232,53 @@ export default function SectorDetailsScreen() {
     }
   }
 
+  // Seção 6.7: com o `ETag` da leitura em `If-Match`, como a inativação.
+  async function confirmActivation() {
+    try {
+      const result = await activateSector(sectorId, {
+        etag: record.etag,
+        roles: user?.roles,
+      });
+
+      setRecord(result);
+      setDialog(null);
+      setNotice("Setor reativado.");
+    } catch (error) {
+      switch (error?.code) {
+        case "SECTOR_ALREADY_ACTIVE":
+          await reloadSector().catch(() => {});
+          setDialog(SECTOR_ALREADY_ACTIVE_DIALOG);
+          return;
+        case "SECTOR_NOT_FOUND":
+          setDialog(null);
+          setLoadState("not-found");
+          return;
+        case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED": {
+          const before = record.sector;
+          const latest = await reloadSector().catch(() => null);
+          setDialog(
+            sectorConflictDialog({
+              onShowChanges: () =>
+                setDialog(sectorChangesDialog(describeSectorChanges(before, latest?.sector))),
+            }),
+          );
+          return;
+        }
+        case "FORBIDDEN":
+          setDialog(sectorForbiddenDialog("reativar"));
+          return;
+        default:
+          setDialog({
+            iconName: "error",
+            title: "Não foi possível reativar",
+            description: "Não foi possível salvar. Tente novamente.",
+            primaryAction: { label: "Entendi" },
+          });
+      }
+    }
+  }
+
   function renderContent() {
     if (loadState === "loading") {
       return <SkeletonList count={3} label="Carregando" />;
@@ -279,6 +329,7 @@ export default function SectorDetailsScreen() {
         canManage={canUpdate}
         jobTitles={jobTitles}
         onEdit={() => router.push(`/sectors/${sectorId}/edit`)}
+        onActivate={() => setDialog(sectorActivationConfirmDialog(confirmActivation))}
         onInactivate={() => setDialog(sectorInactivationConfirmDialog(confirmInactivation))}
         onOpenProperty={(property) => router.push(`/properties/${property.id}`)}
         properties={properties}

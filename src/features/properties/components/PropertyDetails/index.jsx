@@ -55,7 +55,8 @@ function HistoryItem({ entry, isLast }) {
  * aparece sem ela e sem erro; sem `collaboratorsCount` (Serviço de Usuários
  * fora), a contagem de colaboradores é omitida.
  *
- * @param {boolean} [canManage] mostra "Editar" e "Inativar".
+ * @param {boolean} [canManage] mostra "Editar" e "Inativar", ou "Reativar" na
+ *   propriedade inativa (seção 5.8 da especificação de UX/UI).
  * @param {(sector: { id: string, name: string }) => void} [onOpenSector] abre o
  *   setor na propriedade (PROP 05).
  *
@@ -67,6 +68,7 @@ export default function PropertyDetails({
   canManage,
   onEdit,
   onInactivate,
+  onActivate,
   onOpenSector,
 }) {
   const [showAllSectors, setShowAllSectors] = useState(false);
@@ -135,7 +137,19 @@ export default function PropertyDetails({
                   style={[styles.actionButton, styles.inactivateButton]}
                   textStyle={[styles.actionText, styles.inactivateText]}
                 />
-              ) : null}
+              ) : (
+                <Button
+                  accessibilityHint="Pede o responsável e a confirmação antes de reativar"
+                  buttonStyle={BUTTON_STYLES.OUTLINE}
+                  iconLeft="check-circle"
+                  iconSize={16}
+                  label="Reativar"
+                  onPress={onActivate}
+                  size={BUTTON_SIZES.MEDIUM}
+                  style={styles.actionButton}
+                  textStyle={styles.actionText}
+                />
+              )}
               <Button
                 iconLeft="edit"
                 iconSize={16}

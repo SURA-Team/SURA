@@ -412,6 +412,19 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Nas telas de setores, cargos, Vínculos, usuários e arquivos, nenhum
       conteúdo fica sob a barra do sistema ao rolar.
 
+### Reativação de cargo, setor e propriedade
+
+- [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
+      propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
+      e o item ativo mostra "Inativar" (TASK-ORG-024).
+- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
+      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
+      situação, volta a listá-lo.
+- [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o
+      pop-up de item já ativo (ou "Edição em conflito", no setor e na
+      propriedade lidos antes da mudança).
+
 ### Acessibilidade
 
 - [ ] Botões possuem rótulos compreensíveis por leitor de tela.

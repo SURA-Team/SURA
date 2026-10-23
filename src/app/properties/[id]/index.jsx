@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import AutocompleteField from "@/components/ui/AutocompleteField";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
@@ -9,6 +10,9 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import {
   ALREADY_INACTIVE_DIALOG,
+  INVALID_ACTIVATION_MANAGER_MESSAGE,
+  NOT_INACTIVE_DIALOG,
+  activationConfirmDialog,
   changesDialog,
   conflictDialog,
   forbiddenDialog,
@@ -24,8 +28,10 @@ import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
+  activateProperty,
   getProperty,
   inactivateProperty,
+  listPropertyManagers,
 } from "@/services/properties/properties-service";
 import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors } from "@/theme";
@@ -50,6 +56,13 @@ export default function PropertyDetailsScreen() {
   const [loadState, setLoadState] = useState("loading");
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Pop-up da reativação, com o campo "Responsável" (seção 5.8): `null` quando
+  // fechado.
+  const [activation, setActivation] = useState(null);
+  const searchManagers = useCallback(
+    (query) => listPropertyManagers({ query }).then((result) => result.items),
+    [],
+  );
 
   const leaveDetails = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -146,6 +159,77 @@ export default function PropertyDetailsScreen() {
     }
   }
 
+  function openActivation() {
+    setActivation({ query: "", manager: null, fieldError: null, failure: null });
+  }
+
+  // Troca o pop-up da reativação pelo de uma recusa.
+  function replaceActivation(nextDialog) {
+    setActivation(null);
+    setDialog(nextDialog);
+  }
+
+  // Seção 5.8: o responsável escolhido vai em `managerId`, com o `ETag` da
+  // leitura em `If-Match`. A propriedade volta sempre a `active`.
+  async function confirmActivation() {
+    try {
+      const result = await activateProperty(
+        propertyId,
+        { managerId: activation.manager.id },
+        { etag: record.etag, roles: user?.roles },
+      );
+
+      setRecord(result);
+      setActivation(null);
+      setNotice("Propriedade reativada.");
+    } catch (error) {
+      switch (error?.code) {
+        // O pop-up continua aberto, com o campo em destaque.
+        case "VALIDATION_ERROR": {
+          const isManager = error.details?.field === "managerId";
+          setActivation((current) => ({
+            ...current,
+            fieldError: isManager ? INVALID_ACTIVATION_MANAGER_MESSAGE : current.fieldError,
+            failure: isManager ? null : "Não foi possível salvar. Tente novamente.",
+          }));
+          return;
+        }
+        case "PROPERTY_NOT_INACTIVE":
+          await loadProperty().catch(() => {});
+          replaceActivation(NOT_INACTIVE_DIALOG);
+          return;
+        case "PROPERTY_NOT_FOUND":
+          setActivation(null);
+          setLoadState("not-found");
+          return;
+        case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED": {
+          const before = record.property;
+          const latest = await loadProperty().catch(() => null);
+          replaceActivation(
+            conflictDialog({
+              onShowChanges: () =>
+                setDialog(
+                  changesDialog(describePropertyChanges(before, latest?.property)),
+                ),
+            }),
+          );
+          return;
+        }
+        case "FORBIDDEN":
+          replaceActivation(forbiddenDialog("reativar"));
+          return;
+        default:
+          // `SERVICE_UNAVAILABLE` ou falha de conexão: nada foi gravado, e o
+          // pop-up continua aberto para nova tentativa.
+          setActivation((current) => ({
+            ...current,
+            failure: "Não foi possível salvar. Tente novamente.",
+          }));
+      }
+    }
+  }
+
   function renderContent() {
     if (loadState === "loading") {
       return <SkeletonList count={3} label="Carregando" />;
@@ -192,6 +276,7 @@ export default function PropertyDetailsScreen() {
       <PropertyDetails
         canManage={canUpdate}
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
+        onActivate={openActivation}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
         onOpenSector={
           isPropertySectorDetailAvailable()
@@ -224,6 +309,35 @@ export default function PropertyDetailsScreen() {
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       />
+
+      <AppModal
+        {...activationConfirmDialog({
+          onConfirm: confirmActivation,
+          canConfirm: Boolean(activation?.manager),
+        })}
+        onRequestClose={() => setActivation(null)}
+        visible={Boolean(activation)}
+      >
+        {activation ? (
+          <>
+            {activation.failure ? <InlineNotice message={activation.failure} /> : null}
+            <AutocompleteField
+              error={activation.fieldError ?? undefined}
+              label="Responsável"
+              onQueryChange={(query) =>
+                setActivation((current) => ({ ...current, query, fieldError: null }))
+              }
+              onSearch={searchManagers}
+              onSelect={(manager) =>
+                setActivation((current) => ({ ...current, manager, fieldError: null }))
+              }
+              placeholder="Selecione o responsável"
+              query={activation.query}
+              selected={activation.manager}
+            />
+          </>
+        ) : null}
+      </AppModal>
     </View>
   );
 }

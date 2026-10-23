@@ -47,6 +47,14 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
   return implementation().inactivateProperty(id, { etag, roles });
 }
 
+/**
+ * Reativa a propriedade inativa com o responsável escolhido (TASK-ORG-024);
+ * devolve `{ property, etag }`.
+ */
+export async function activateProperty(id, { managerId }, { etag, roles } = {}) {
+  return implementation().activateProperty(id, { managerId }, { etag, roles });
+}
+
 export { MANAGER_SEARCH_DEFAULT_LIMIT } from "./properties-service.mock";
 export {
   PROPERTY_STATUS,

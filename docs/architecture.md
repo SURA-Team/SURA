@@ -345,7 +345,7 @@ também recebe HTTP 401.
 - `services/properties/properties-service.js`: fachada de propriedades
   (`listProperties`, `getProperty`, `getPropertyFormOptions`,
   `listPropertyManagers`, `createProperty`, `updateProperty`,
-  `inactivateProperty`), com a API do contrato e o mock.
+  `inactivateProperty`, `activateProperty`), com a API do contrato e o mock.
 - `services/files/files-service.js`: envio de imagem ao Serviço de Arquivos
   (`uploadImage`), com a API e o mock.
 - `services/files/deliver-file.js` e `deliver-file.web.js`: entregam ao usuário
@@ -356,13 +356,15 @@ também recebe HTTP 401.
   propriedade, só mock.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
-  `getSector`, `createSector`, `updateSector`, `inactivateSector`), dos cargos
+  `getSector`, `createSector`, `updateSector`, `inactivateSector`,
+  `activateSector`), dos cargos
   do setor (`getSectorJobTitles`, `replaceSectorJobTitles`) e dos setores do
   tipo de propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`),
   com a API do contrato e o mock (TASK-ORG-006, TASK-ORG-013 e TASK-ORG-018).
 - `services/job-titles/job-titles-service.js`: catálogo de cargos
   (`listJobTitles`, `getJobTitle`, `createJobTitle`, `updateJobTitle`,
-  `updateJobTitleParent`, `inactivateJobTitle`, em `/job-titles`), com a API e
+  `updateJobTitleParent`, `inactivateJobTitle`, `activateJobTitle`, em
+  `/job-titles`), com a API e
   o mock (ADR-020, ADR-030, TASK-ORG-013 e TASK-ORG-018).
 - `services/job-title-roles/job-title-roles-service.js`: perfis, permissões do
   perfil e perfis do cargo, do contrato de Usuários (`listRoles`, `getRole`,

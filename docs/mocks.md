@@ -167,6 +167,8 @@ Recusas, iguais às do contrato:
 | `etag` de uma versão anterior | 412 `PRECONDITION_FAILED` |
 | Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
 | Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
+| Reativar a que não está inativa | 409 `PROPERTY_NOT_INACTIVE` |
+| Reativar sem responsável ou com responsável fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
 
 Cenários determinísticos:
 
@@ -249,8 +251,12 @@ com os rótulos que o formulário e o card exibem:
 
 O cadastro só oferece Ativa e Em implantação (RN-ORG-199). A edição não oferece
 Inativa: inativar é a ação própria do detalhe (`inactivateProperty`), e a
-propriedade inativa mostra a situação só para leitura, porque a reativação
-ainda não existe no contrato (RN-ORG-10).
+reativar é a ação "Reativar" do detalhe da propriedade inativa
+(`activateProperty`, TASK-ORG-024), que pede o responsável e devolve a
+propriedade como `active`. As propriedades inativas das fixtures são Porto
+Velho (`property-6`), São Luís (`property-13`), Goiânia (`property-17`), Araras
+(`property-25`) e Joinville (`property-31`); o mock não volta ao estado inicial
+entre testes, então cada teste que reativa usa uma delas.
 
 ### Setores (TASK-ORG-006)
 
@@ -337,6 +343,7 @@ daqui.
 | Nome de outro setor, sem diferenciar maiúsculas e acentos | 409 `SECTOR_ALREADY_EXISTS` |
 | Sem `etag` / `etag` de versão anterior | 428 `PRECONDITION_REQUIRED` / 412 `PRECONDITION_FAILED` |
 | Inativar setor já inativo | 409 `SECTOR_ALREADY_INACTIVE` |
+| Reativar setor ativo (`activateSector`, TASK-ORG-024; Marketing é o inativo das fixtures) | 409 `SECTOR_ALREADY_ACTIVE` |
 | Inativar setor vinculado a tipo de propriedade, com colaboradores ou com convites pendentes | 409 `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`, `linkedUsersCount`, `pendingInvitationsCount` e `activeResponsibilitiesCount` (sempre 0) |
 
 | Entrada | Resultado |
@@ -393,11 +400,12 @@ inexistente.
 | Busca `erro` | 500 `INTERNAL_SERVER_ERROR` |
 
 `getJobTitle(id, { roles })`, `createJobTitle(input, { roles })`,
-`updateJobTitle(id, input, { roles })` e `inactivateJobTitle(id, { roles })`
-seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
+`updateJobTitle(id, input, { roles })`, `inactivateJobTitle(id, { roles })` e
+`activateJobTitle(id, { roles })` seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
 `code` sequencial; a edição substitui nome e descrição e mantém o cargo
 superior. O `parentJobTitleId` no corpo é recusado como campo desconhecido,
-como no contrato.
+como no contrato. Reativar um cargo ativo volta 409 `JOB_TITLE_ALREADY_ACTIVE`;
+Auditor Noturno é o cargo inativo das fixtures (TASK-ORG-024).
 
 `updateJobTitleParent(id, { parentJobTitleId }, { roles })` muda só o cargo
 superior (ADR-030); `null` põe o cargo no topo. Exige

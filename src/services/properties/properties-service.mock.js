@@ -485,3 +485,37 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
 
   return { property: present(property), etag: etagOf(property.id) };
 }
+
+/**
+ * `activateProperty`: reativa a propriedade inativa, sempre como `active`, com
+ * o responsável escolhido (RN-ORG-10 e RN-ORG-31). Os vínculos anteriores não
+ * voltam (RN-ORG-27). Propriedade ativa ou em implantação é 409
+ * `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
+ * `managerId`.
+ */
+export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
+  assertCurrentVersion(current, etag);
+
+  if (current.status !== PROPERTY_STATUS.INACTIVE) {
+    throw new ApiRequestError("A propriedade não está inativa.", {
+      status: 409,
+      code: "PROPERTY_NOT_INACTIVE",
+    });
+  }
+
+  const manager = MOCK_PROPERTY_MANAGERS.find((item) => item.id === managerId);
+  if (!manager) throw validationError("managerId");
+
+  const property = saveProperty(
+    current,
+    { status: PROPERTY_STATUS.ACTIVE, managerId: manager.id, managerName: manager.name },
+    "Propriedade reativada",
+  );
+
+  return { property: present(property), etag: etagOf(property.id) };
+}

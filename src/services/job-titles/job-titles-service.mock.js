@@ -334,3 +334,25 @@ export async function inactivateJobTitle(id, { roles } = {}) {
 
   return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
 }
+
+/**
+ * `activateJobTitle`: reativa o cargo inativo, sem restaurar os ocupantes
+ * anteriores (RN-ORG-83 e RN-ORG-87). Cargo ativo é 409
+ * `JOB_TITLE_ALREADY_ACTIVE`.
+ */
+export async function activateJobTitle(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  if (current.status !== JOB_TITLE_STATUS.INACTIVE) {
+    throw new ApiRequestError("Este cargo já está ativo.", {
+      status: 409,
+      code: "JOB_TITLE_ALREADY_ACTIVE",
+    });
+  }
+
+  return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.ACTIVE });
+}

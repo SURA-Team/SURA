@@ -603,6 +603,31 @@ export async function inactivateSector(id, { etag, roles } = {}) {
   return { sector: present(sector), etag: sectorEtagOf(sector.id) };
 }
 
+/**
+ * `activateSector`: reativa o setor inativo, sem restaurar vínculos anteriores
+ * (RN-ORG-70 e RN-ORG-71). Setor ativo é 409 `SECTOR_ALREADY_ACTIVE`; sem
+ * `etag` é 428 e com `etag` desatualizado é 412.
+ */
+export async function activateSector(id, { etag, roles } = {}) {
+  await mockLatency();
+
+  const current = findSectorOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.SECTORS_UPDATE);
+  assertCurrentVersion(current, etag);
+
+  if (current.status !== SECTOR_STATUS.INACTIVE) {
+    throw new ApiRequestError("O setor já está ativo.", {
+      status: 409,
+      code: "SECTOR_ALREADY_ACTIVE",
+    });
+  }
+
+  const sector = saveSectorRecord(current, { status: SECTOR_STATUS.ACTIVE });
+
+  return { sector: present(sector), etag: sectorEtagOf(sector.id) };
+}
+
 /** `getSectorJobTitles`: `{ sectorId, jobTitles, etag }`. */
 export async function getSectorJobTitles(id) {
   await mockLatency();

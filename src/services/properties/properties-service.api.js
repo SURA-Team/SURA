@@ -87,3 +87,19 @@ export async function inactivateProperty(id, { etag } = {}) {
 
   return { property: data, etag: nextEtag };
 }
+
+/** `activateProperty`: `PropertyActivateInput` (`managerId`), com `If-Match`. */
+export async function activateProperty(id, { managerId }, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/properties/${encodeURIComponent(id)}/activate`,
+    {
+      method: "POST",
+      authenticated: true,
+      body: { managerId },
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { property: data, etag: nextEtag };
+}
