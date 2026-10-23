@@ -23,6 +23,7 @@ import {
 } from "../mocks/fixtures/users-fixtures";
 import {
   PENDING_INVITATION_STATUSES,
+  TRANSFERABLE_USER_STATUSES,
   USER_STATUS,
   isPendingInvitation,
 } from "./user-status";
@@ -277,13 +278,6 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
   return present(user, context);
 }
 
-// Situações que o contrato transfere (`transferUser`).
-const TRANSFERABLE_STATUSES = Object.freeze([
-  USER_STATUS.ACTIVE,
-  USER_STATUS.REGISTRATION_PENDING,
-  USER_STATUS.BLOCKED,
-]);
-
 /**
  * `transferUser`: troca o vínculo oficial na hora (ADR-016, TASK-USER-018).
  * Destino incompleto ou fora da estrutura volta `VALIDATION_ERROR` com o campo;
@@ -309,7 +303,7 @@ export async function transferUser(id, input = {}, context = {}) {
   if (user.status === USER_STATUS.INACTIVE) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
   }
-  if (!TRANSFERABLE_STATUSES.includes(user.status)) throw invalidState();
+  if (!TRANSFERABLE_USER_STATUSES.includes(user.status)) throw invalidState();
 
   const current = user.officialLink;
   const jobTitleChanged = current?.jobTitle?.id !== jobTitle.id;
@@ -347,17 +341,7 @@ export async function getTransferOptions(context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_TRANSFER);
 
-  return {
-    properties: MOCK_STRUCTURE.map((property) => ({
-      id: property.id,
-      name: property.name,
-      sectors: property.sectors.map((sector) => ({
-        id: sector.id,
-        name: sector.name,
-        jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
-      })),
-    })),
-  };
+  return { properties: structureOptions() };
 }
 
 /**
@@ -376,7 +360,13 @@ export async function getInvitationOptions(context = {}) {
   requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
   const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
-  const properties = MOCK_STRUCTURE.filter(
+
+  return { scope: { ...scope }, properties: structureOptions(scope) };
+}
+
+/** Propriedades, setores e cargos da estrutura, limitados ao escopo. */
+function structureOptions(scope = {}) {
+  return MOCK_STRUCTURE.filter(
     (property) => !scope.propertyId || property.id === scope.propertyId,
   ).map((property) => ({
     id: property.id,
@@ -389,8 +379,6 @@ export async function getInvitationOptions(context = {}) {
         jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
       })),
   }));
-
-  return { scope: { ...scope }, properties };
 }
 
 /** Opções dos filtros da lista: propriedades, setores e cargos ativos. */

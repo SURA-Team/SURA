@@ -392,8 +392,10 @@ Divergências conhecidas:
   servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
   Especificação de UX/UI — Usuários).
 - A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
-  cargo, e por isso "Transferir usuário" só aparece com `users.users.transfer`
-  e `users.roles.read` (decisão de 2026-10-23, pendência da seção 12.3).
+  cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
+  PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a
+  definição, "Transferir usuário" só aparece com `users.users.transfer` e
+  `users.roles.read`.
   `getUserRoles` está `APROVADO_NAO_IMPLEMENTADO` no backend: sem saber se o
   usuário tem o `admin`, a tela nunca envia a lista de perfis vazia, embora o
   contrato a aceite para quem tem o `admin`.

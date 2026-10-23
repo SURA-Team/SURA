@@ -31,6 +31,14 @@ export const PENDING_INVITATION_STATUSES = Object.freeze([
   USER_STATUS.INVITATION_EXPIRED,
 ]);
 
+// Situações que `transferUser` aceita; o convite pendente é recusado com
+// `USER_INVALID_STATE` (contrato de Usuários).
+export const TRANSFERABLE_USER_STATUSES = Object.freeze([
+  USER_STATUS.ACTIVE,
+  USER_STATUS.REGISTRATION_PENDING,
+  USER_STATUS.BLOCKED,
+]);
+
 export function isPendingInvitation(status) {
   return PENDING_INVITATION_STATUSES.includes(status);
 }

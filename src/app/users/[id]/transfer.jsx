@@ -34,7 +34,7 @@ import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
-import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { PERMISSIONS, ROLES } from "@/services/permissions/permissions-service";
 import { getTransferOptions, getUser, transferUser } from "@/services/users/users-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
@@ -52,19 +52,20 @@ const CONNECTION_ALERT = Object.freeze({
   description: "Verifique sua conexão e tente novamente. Os dados foram mantidos.",
 });
 
-/** Perfis oferecidos (sem o `admin`) e os sugeridos pelo cargo de destino. */
-async function loadRolesForJobTitle(jobTitleId, context) {
-  const [roles, jobTitleRoles] = await Promise.all([
-    listAllRoles(context),
-    getJobTitleRoles(jobTitleId, context),
-  ]);
+/** Perfis que podem ser marcados: todos, menos o `admin`. */
+async function loadRoleOptions(context) {
+  const roles = await listAllRoles(context);
 
-  return {
-    options: roles
-      .filter((role) => role.code !== "admin")
-      .map((role) => ({ label: role.name, value: role.code })),
-    suggested: jobTitleRoles.roles.map((role) => role.code).filter((code) => code !== "admin"),
-  };
+  return roles
+    .filter((role) => role.code !== ROLES.ADMIN)
+    .map((role) => ({ label: role.name, value: role.code }));
+}
+
+/** Perfis sugeridos pelo cargo de destino, sem o `admin`. */
+async function loadSuggestedRoles(jobTitleId, context) {
+  const { roles } = await getJobTitleRoles(jobTitleId, context);
+
+  return roles.map((role) => role.code).filter((code) => code !== ROLES.ADMIN);
 }
 
 export default function TransferUserScreen() {
@@ -101,15 +102,27 @@ export default function TransferUserScreen() {
   const jobTitleChanged = Boolean(user) && isJobTitleChanged(user, values);
   const targetJobTitleId = jobTitleChanged ? values.jobTitleId : null;
 
-  const {
-    data: rolesData,
-    error: rolesLoadError,
-    isLoading: isLoadingRoles,
-    reload: reloadRoles,
-  } = useServiceLoad(
-    useCallback(() => loadRolesForJobTitle(targetJobTitleId, context), [context, targetJobTitleId]),
+  // O catálogo de perfis não depende do cargo: é lido quando o bloco aparece, e
+  // só a sugestão é lida a cada cargo de destino.
+  const roleOptionsLoad = useServiceLoad(
+    useCallback(() => loadRoleOptions(context), [context]),
     { enabled: Boolean(targetJobTitleId) },
   );
+  const suggestionLoad = useServiceLoad(
+    useCallback(() => loadSuggestedRoles(targetJobTitleId, context), [context, targetJobTitleId]),
+    { enabled: Boolean(targetJobTitleId) },
+  );
+  const isLoadingRoles = roleOptionsLoad.isLoading || suggestionLoad.isLoading;
+  const rolesLoadError = isLoadingRoles ? null : (roleOptionsLoad.error ?? suggestionLoad.error);
+  const rolesData =
+    roleOptionsLoad.data && suggestionLoad.data
+      ? { options: roleOptionsLoad.data, suggested: suggestionLoad.data }
+      : null;
+
+  function reloadRoles() {
+    if (roleOptionsLoad.error) roleOptionsLoad.reload();
+    if (suggestionLoad.error) suggestionLoad.reload();
+  }
 
   const choices = getInvitationChoices(options?.properties ?? [], values);
   const rolesReady = Boolean(targetJobTitleId) && !isLoadingRoles && !rolesLoadError && rolesData;
@@ -180,6 +193,7 @@ export default function TransferUserScreen() {
   function closeOutcome(dialogToClose) {
     setOutcomeDialog(null);
     if (dialogToClose?.action === "details") backToDetails();
+    if (dialogToClose?.action === "list") router.replace("/users");
   }
 
   function rolesMessage() {
@@ -374,9 +388,12 @@ export default function TransferUserScreen() {
     : "";
 
   // Sem a permissão de transferir ou de ler perfis, a ação nem é oferecida no
-  // detalhe; quem chega aqui por outro caminho vê o pop-up de sem permissão.
+  // detalhe; quem chega aqui por outro caminho vê o pop-up de sem permissão, que
+  // volta ao detalhe.
   const activeOutcome =
-    !isLoadingPermissions && (!canTransfer || !canReadRoles) ? TRANSFER_FORBIDDEN_DIALOG : outcomeDialog;
+    !isLoadingPermissions && (!canTransfer || !canReadRoles)
+      ? { ...TRANSFER_FORBIDDEN_DIALOG, action: "details" }
+      : outcomeDialog;
 
   const overlays = (
     <>

@@ -105,4 +105,4 @@ export async function uploadProfilePhoto(file) {
   return implementation().uploadProfilePhoto(file);
 }
 
-export { USER_STATUS, USER_STATUS_LABELS } from "./user-status";
+export { TRANSFERABLE_USER_STATUSES, USER_STATUS, USER_STATUS_LABELS } from "./user-status";

@@ -124,6 +124,7 @@ afterEach(() => {
   resetUsersMock();
   jest.restoreAllMocks();
   router.push.mockClear();
+  router.replace.mockClear();
 });
 
 describe("ponto de entrada", () => {
@@ -268,10 +269,15 @@ describe("recusas", () => {
     expect(texts()).toContain("Novo vínculo");
   });
 
-  it("quem chega à tela sem a permissão vê o pop-up de sem permissão", async () => {
+  it("quem chega à tela sem a permissão vê o pop-up de sem permissão e volta ao detalhe", async () => {
     await render(TransferUserScreen, { roles: ["manager"] });
 
     expect(modal("Sem permissão para esta ação").props.visible).toBe(true);
+
+    await act(async () => {
+      modal("Sem permissão para esta ação").props.onRequestClose();
+    });
+    expect(router.replace).toHaveBeenCalledWith(`/users/${USER_ID}`);
   });
 
   it("`SERVICE_UNAVAILABLE` não aparece como concluída nem como falha de conexão", async () => {
@@ -324,6 +330,16 @@ describe("recusas", () => {
     );
     expect(outcome("SERVICE_UNAVAILABLE").dialog.title).toBe("Transferência indisponível");
     expect(outcome("TRANSFER_SAME_DESTINATION").dialog.action).toBe("details");
+    expect(outcome("USER_NOT_FOUND").dialog).toEqual(
+      expect.objectContaining({ action: "list", actionLabel: "Voltar para usuários" }),
+    );
+    expect(outcome("VALIDATION_ERROR", { field: "nickname" }).type).toBe(TRANSFER_OUTCOME.DIALOG);
+    expect(outcome("VALIDATION_ERROR").type).toBe(TRANSFER_OUTCOME.DIALOG);
+  });
+
+  it("só a falta de resposta é falha de conexão", () => {
+    expect(getTransferOutcome({ status: 0 }, {}).type).toBe(TRANSFER_OUTCOME.CONNECTION);
+    expect(getTransferOutcome({ status: 502 }, {}).dialog.title).toBe("Transferência indisponível");
   });
 
   it("monta o corpo: `roles` só na troca de cargo e sem o `admin`", () => {

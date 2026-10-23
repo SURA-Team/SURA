@@ -11,7 +11,7 @@ import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import useAuth from "@/hooks/useAuth";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
-import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { PERMISSIONS, isAdmin } from "@/services/permissions/permissions-service";
 import { getUser } from "@/services/users/users-service";
 
 export default function UserDetailsScreen() {
@@ -24,7 +24,7 @@ export default function UserDetailsScreen() {
   const transferAccess = {
     canTransfer: permissions.includes(PERMISSIONS.USERS_TRANSFER),
     canReadRoles: permissions.includes(PERMISSIONS.ROLES_READ),
-    isAdmin: Boolean(currentUser?.roles?.includes("admin")),
+    isAdmin: isAdmin(currentUser?.roles),
   };
   const leaveDetails = useBackTo("/users");
 
