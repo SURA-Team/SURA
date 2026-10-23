@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-026
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-23
 execucao: concluida
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - execucao/concluida
   - area/backend
   - modulo/estrutura-organizacional
