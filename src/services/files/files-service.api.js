@@ -105,7 +105,7 @@ export async function uploadFileContent({ uploadUrl, uri, content, contentType }
  * O contrato não fixa o método da URL assinada; usamos `PUT`, o padrão das URLs
  * de escrita assinadas. PENDENTE no contrato de Arquivos.
  */
-export async function uploadImage({ uri, name, contentType }) {
+export async function uploadImage({ uri, name, contentType, purpose = "general" }) {
   // O tipo pode vir do seletor; o tamanho vem sempre do conteúdo lido, que é o
   // que vai ao armazenamento (TASK-ARQ-007). A leitura que falha recusa com
   // `FILE_READ_FAILED` antes do `POST /files`.
@@ -129,7 +129,7 @@ export async function uploadImage({ uri, name, contentType }) {
       ...(name ? { name } : {}),
       contentType: resolvedType,
       sizeBytes: content.size,
-      purpose: "general",
+      purpose,
     },
   });
 

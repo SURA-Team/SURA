@@ -1,3 +1,4 @@
+import { uploadImage } from "../files/files-service.api";
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
 import { listJobTitles } from "../job-titles/job-titles-service.api";
@@ -126,6 +127,44 @@ export async function cancelInvitation(id) {
   });
 }
 
+/** `getMyProfile`: o próprio usuário; o servidor o obtém do token (TASK-USER-021). */
+export async function getMyProfile() {
+  return apiRequest("/users/me", { authenticated: true });
+}
+
+/** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
+export async function completeMyRegistration(input) {
+  return apiRequest("/users/me/registration", {
+    method: "POST",
+    authenticated: true,
+    body: input,
+  });
+}
+
+/** `lookupAddressByPostalCode`: CEP com ou sem hífen (TASK-USER-016). */
+export async function lookupAddressByPostalCode(postalCode) {
+  return apiRequest(`/users/address-lookup${toQueryString({ postalCode })}`, {
+    authenticated: true,
+  });
+}
+
+/**
+ * Foto de perfil: envio em duas etapas ao Serviço de Arquivos com
+ * `purpose: "profilePhoto"`, que a deixa fora das pastas e da busca. A
+ * verificação do ADR-023 é assíncrona, então o resultado começa `pending`; uma
+ * recusa posterior não impede o autocadastro (FEAT-USER-013).
+ */
+export async function uploadProfilePhoto({ uri, fileName, mimeType } = {}) {
+  const { fileId } = await uploadImage({
+    uri,
+    name: fileName ?? undefined,
+    contentType: mimeType ?? undefined,
+    purpose: "profilePhoto",
+  });
+
+  return { fileId, verification: "pending" };
+}
+
 /** Todos os itens de uma listagem paginada, uma página de 100 por vez. */
 async function listAll(list, params = {}) {
   const items = [];
@@ -216,15 +255,4 @@ export async function getInvitationOptions() {
       })),
     })),
   };
-}
-
-/**
- * `lookupAddressByPostalCode`: `GET /users/address-lookup?postalCode=`, só com
- * autenticação (TASK-ORG-025). Devolve `AddressLookup` (`postalCode`, `street`,
- * `district`, `city` e `state`).
- */
-export async function lookupAddressByPostalCode(postalCode) {
-  return apiRequest(`/users/address-lookup${toQueryString({ postalCode })}`, {
-    authenticated: true,
-  });
 }

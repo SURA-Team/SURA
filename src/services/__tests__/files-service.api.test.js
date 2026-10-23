@@ -73,6 +73,18 @@ describe("files-service.api uploadImage", () => {
     );
   });
 
+  it("usa purpose general por padrão e repassa o profilePhoto da foto de perfil", async () => {
+    mockLocalFile();
+
+    await uploadImage({ uri: URI, contentType: "image/jpeg" });
+    await uploadImage({ uri: URI, contentType: "image/jpeg", purpose: "profilePhoto" });
+
+    expect(apiRequest.mock.calls.map(([, options]) => options.body.purpose)).toEqual([
+      "general",
+      "profilePhoto",
+    ]);
+  });
+
   it("declara o tamanho lido e envia os mesmos bytes, não o tamanho do seletor", async () => {
     const bytes = mockLocalFile({ size: 3210 });
 
