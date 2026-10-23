@@ -390,10 +390,12 @@ Divergências conhecidas:
   propriedade e uma `getSectorJobTitles` por setor, em paralelo, o que pesa em
   rede móvel e no limite de requisições. Fica junto da pendência das operações
   que faltam no contrato.
-- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode` usam o
-  mock nos dois modos, porque o backend ainda não expõe `/users/me`,
-  `/users/me/registration` nem `/users/address-lookup`. `uploadProfilePhoto`
-  também, até o autocadastro consumir o Serviço de Arquivos (ADR-015).
+- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode`
+  chamam `/users/me`, `/users/me/registration` e `/users/address-lookup` no
+  modo real (TASK-USER-022). `uploadProfilePhoto` envia a foto ao Serviço de
+  Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
+  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
+  recusa posterior da foto não aparece na tela do autocadastro.
 
 ## Cargos
 

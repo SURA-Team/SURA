@@ -202,7 +202,12 @@ export default function RegistrationScreen() {
       const [asset] = result.assets ?? [];
       if (!asset) return;
 
-      const file = { uri: asset.uri, fileName: asset.fileName ?? null, fileSize: asset.fileSize ?? null };
+      const file = {
+        uri: asset.uri,
+        fileName: asset.fileName ?? null,
+        fileSize: asset.fileSize ?? null,
+        mimeType: asset.mimeType ?? null,
+      };
 
       if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) {
         setPhoto(null);
