@@ -49,7 +49,7 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 - A árvore vem de `getJobTitleAncestors` do org-api (`GET /job-titles/{id}/ancestors`), pelo mesmo cliente da validação do vínculo; resposta inutilizável responde 503. A transferência do `admin` com a permissão sem escopo não a consulta.
 - O destino é validado em Estrutura Organizacional pela mesma consulta do convite. Destino igual ao vínculo atual responde 409 `TRANSFER_SAME_DESTINATION`, sem histórico; convite pendente responde 409 `USER_INVALID_STATE`.
 - Na troca de cargo, `roles` é obrigatório e substitui os perfis, mantendo o `admin` que o usuário já tenha; a lista vazia só é aceita para quem tem o `admin` (sem ele, 409 `USER_WITHOUT_ROLES`).
-- Em toda transferência, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada.
+- Em toda transferência, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada. Depois do commit, repete a chamada como melhor esforço: a falha só gera log.
 - Cada transferência gera o evento de auditoria `UserTransferred`, com o vínculo anterior, o novo e, quando mudam, os perfis.
 
 ## Como rodar
