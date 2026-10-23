@@ -4,6 +4,7 @@ const {
   applyInvitationScope,
   changeInvitationField,
   describeLockedFields,
+  clearChangedFieldErrors,
   getInvitationErrorFeedback,
   getLockedFields,
   isInvitationDirty,
@@ -182,5 +183,28 @@ describe("getInvitationErrorFeedback", () => {
     expect(getInvitationErrorFeedback({ code: "FORBIDDEN" }).type).toBe(
       INVITATION_FEEDBACK.FORBIDDEN,
     );
+  });
+});
+
+describe("clearChangedFieldErrors", () => {
+  const values = {
+    email: "novo@gmail.com",
+    propertyId: "property-1",
+    sectorId: "sector-1",
+    jobTitleId: "job-title-1",
+    admissionDate: "14/10/2026",
+  };
+  const errors = { jobTitleId: { message: "Este cargo ainda não tem perfil." } };
+
+  it("tira o erro do cargo quando a troca do setor limpa o cargo", () => {
+    const next = { ...values, sectorId: "sector-2", jobTitleId: "" };
+
+    expect(clearChangedFieldErrors(errors, "sectorId", values, next)).toEqual({});
+  });
+
+  it("mantém o erro do cargo quando outro campo muda sem tocar nele", () => {
+    const next = { ...values, admissionDate: "15/10/2026" };
+
+    expect(clearChangedFieldErrors(errors, "admissionDate", values, next)).toBe(errors);
   });
 });

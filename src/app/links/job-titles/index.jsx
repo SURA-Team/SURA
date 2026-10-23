@@ -273,6 +273,7 @@ export default function LinkJobTitlesScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading

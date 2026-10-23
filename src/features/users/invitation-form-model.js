@@ -212,6 +212,21 @@ export const INVITATION_FEEDBACK = Object.freeze({
  *   "Tentar novamente". Vale também para a falha de conexão.
  * - `forbidden`: o pop-up do USR 07.1.
  */
+/**
+ * Tira o erro do campo editado e o dos campos que a edição mudou. Trocar a
+ * propriedade ou o setor limpa os campos que dependem dele, e o erro de um
+ * campo limpo, como o do cargo sem perfil, sai junto. Devolve o mesmo objeto
+ * quando nada sai.
+ */
+export function clearChangedFieldErrors(errors, field, previous, next) {
+  const stale = Object.keys(errors).filter(
+    (key) => key === field || previous[key] !== next[key],
+  );
+  if (stale.length === 0) return errors;
+
+  return Object.fromEntries(Object.entries(errors).filter(([key]) => !stale.includes(key)));
+}
+
 export function getInvitationErrorFeedback(error) {
   switch (error?.code) {
     case "USER_EMAIL_ALREADY_IN_USE":
