@@ -6,6 +6,7 @@ modulo:
   - estrutura-organizacional
   - arquivos
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -15,6 +16,7 @@ tags:
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-ORG-022 — Vincular a foto da propriedade no Serviço de Arquivos
@@ -67,7 +69,7 @@ Na `dev` do `SURA`, em 2026-10-23, o `org-api` grava `photoFileId` e resolve `ph
 
 ## Critérios de aceite
 
-- [ ] Um cadastro com `photoFileId` registra o vínculo no Serviço de Arquivos, e a foto continua disponível depois da rotina de órfãos executada com a janela vencida.
+- [x] Um cadastro com `photoFileId` registra o vínculo no Serviço de Arquivos, e a foto continua disponível depois da rotina de órfãos executada com a janela vencida. (Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23, com o `files-api` real: `POST /properties` 201 com a foto liberada gravou o vínculo `property` em `file_links`; com a janela das duas fotos de teste vencida (25 h a menos em `unlinked_at`), `python -m files_api.jobs.remove_orphan_files` removeu só a foto de controle sem vínculo (`removedCount: 1`), e a vinculada continuou `released`, com `getProperty` 200 e a `photoUrl` baixando a imagem.)
 - [x] Uma edição que troca a foto vincula a nova e desfaz o vínculo da anterior.
 - [x] Uma edição que retira a foto desfaz o vínculo da anterior.
 - [x] Uma edição sem mudança de `photoFileId` não chama o Serviço de Arquivos.
