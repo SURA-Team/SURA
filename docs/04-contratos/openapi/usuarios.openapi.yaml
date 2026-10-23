@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-22
-# aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-22
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045 e TASK-DOC-046
-# Origem da alteração: decisões de Guilherme Fischer de 2026-10-22, responsável pela TASK-DOC-046: operações de consumo interno `countSectorUserLinks` (setores e propriedades, até 100 de cada) e `listPropertyJobTitles` (até 100 propriedades), com a permissão `users.links.read`
+# atualizado_em: 2026-10-23
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-23
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046 e TASK-USER-016
+# Origem da alteração: decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`
 
 openapi: 3.0.3
 
@@ -772,9 +772,6 @@ paths:
             type: string
             pattern: '^[0-9]{5}-?[0-9]{3}$'
           example: 80010-000
-      x-sura-pendencia: >-
-        Definir a validade do cache das respostas e se há limite de consultas por usuário
-        (ADR-027 e ADR-009).
       description: |
         Consulta o endereço de um CEP no ViaCEP, pelo Serviço de Usuários, conforme o
         ADR-027 (status: Aceito). Somente o CEP é enviado ao ViaCEP. O cliente nunca
@@ -783,7 +780,13 @@ paths:
         CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
         não encontrado, ViaCEP sem resposta no tempo limite ou com o circuito aberto
         retornam `ADDRESS_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
-        preenchimento manual, sem bloquear o autocadastro.
+        preenchimento manual, sem bloquear o autocadastro. O mesmo vale quando o ViaCEP
+        recusa a consulta por excesso de requisições ou quando o serviço não tem acesso à
+        internet: o ViaCEP é opcional, e o cliente só não preenche o endereço
+        automaticamente.
+
+        A consulta não tem cache nem limite próprio de consultas: vale só o limite do
+        próprio ViaCEP. Decisão de Eduardo Kipper de 2026-10-23.
       responses:
         '200':
           description: Endereço encontrado.
