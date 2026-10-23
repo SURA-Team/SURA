@@ -6,12 +6,14 @@ modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-USER-015 — Consultar perfis e substituir as permissões do perfil
@@ -69,15 +71,15 @@ Esta Task fica restrita às operações que o aplicativo já consome. O cadastro
 
 ## Critérios de aceite
 
-- [ ] `GET /roles` com `users.roles.read` devolve os perfis ordenados por `name`, com o `admin` marcado `protected: true`, e `pagination` coerente com `page` e `pageSize`.
-- [ ] `GET /roles` sem `users.roles.read` retorna HTTP 403 com `FORBIDDEN`.
-- [ ] `GET /roles/admin` devolve `permissions` vazio e `protected: true`; `GET /roles/inexistente` retorna HTTP 404 com `ROLE_NOT_FOUND`.
-- [ ] `GET /permissions` devolve só as permissões ativas, ordenadas por `code`; com `includeDiscontinued=true`, inclui as descontinuadas; com `service=structures`, só as de Estrutura Organizacional.
-- [ ] `PUT /roles/recepcao/permissions` com uma lista válida substitui as permissões, devolve o perfil atualizado, invalida o cache dos usuários com o perfil e gera evento de auditoria.
-- [ ] `PUT /roles/{code}/permissions` com código fora do catálogo, código descontinuado, código repetido, escopo fora de `allowedScopes` ou `users.adminRole.assign` retorna HTTP 400 com `VALIDATION_ERROR` e o código recusado em `details.field`, sem alterar o perfil.
-- [ ] `PUT /roles/admin/permissions` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
-- [ ] Com a Auth API indisponível, `PUT /roles/{code}/permissions` retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e as permissões do perfil não mudam.
-- [ ] Com a TASK-INFRA-019 e a TASK-USER-014 aplicadas, o cadastro de cargo no aplicativo, sem mocks, lista os perfis da carga local.
+- [x] `GET /roles` com `users.roles.read` devolve os perfis ordenados por `name`, com o `admin` marcado `protected: true`, e `pagination` coerente com `page` e `pageSize`.
+- [x] `GET /roles` sem `users.roles.read` retorna HTTP 403 com `FORBIDDEN`.
+- [x] `GET /roles/admin` devolve `permissions` vazio e `protected: true`; `GET /roles/inexistente` retorna HTTP 404 com `ROLE_NOT_FOUND`.
+- [x] `GET /permissions` devolve só as permissões ativas, ordenadas por `code`; com `includeDiscontinued=true`, inclui as descontinuadas; com `service=structures`, só as de Estrutura Organizacional.
+- [x] `PUT /roles/recepcao/permissions` com uma lista válida substitui as permissões, devolve o perfil atualizado, invalida o cache dos usuários com o perfil e gera evento de auditoria.
+- [x] `PUT /roles/{code}/permissions` com código fora do catálogo, código descontinuado, código repetido, escopo fora de `allowedScopes` ou `users.adminRole.assign` retorna HTTP 400 com `VALIDATION_ERROR` e o código recusado em `details.field`, sem alterar o perfil.
+- [x] `PUT /roles/admin/permissions` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
+- [x] Com a Auth API indisponível, `PUT /roles/{code}/permissions` retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e as permissões do perfil não mudam.
+- [x] Com a TASK-INFRA-019 e a TASK-USER-014 aplicadas, o cadastro de cargo no aplicativo, sem mocks, lista os perfis da carga local. (Ponto 2 do teste no aparelho, 2026-10-23: Galaxy S24 pelo Expo Go listou Cozinha, Gerente de propriedade e Recepção; `GET /roles` 200 pelo gateway.)
 
 ## Pendências
 
