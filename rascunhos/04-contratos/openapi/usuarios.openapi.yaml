@@ -6,7 +6,7 @@
 # aprovado_por:
 # aprovado_em:
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046 e TASK-USER-016
-# Origem da alteração: decisões de Eduardo Kipper de 2026-10-22 (TASK-USER-016): `lookupAddressByPostalCode` com cache de 7 dias no Redis para o CEP encontrado e para o não encontrado, e limite de 30 consultas por minuto por usuário, com HTTP 429 acima disso
+# Origem da alteração: decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`
 
 openapi: 3.0.3
 
@@ -780,15 +780,13 @@ paths:
         CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
         não encontrado, ViaCEP sem resposta no tempo limite ou com o circuito aberto
         retornam `ADDRESS_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
-        preenchimento manual, sem bloquear o autocadastro.
+        preenchimento manual, sem bloquear o autocadastro. O mesmo vale quando o ViaCEP
+        recusa a consulta por excesso de requisições ou quando o serviço não tem acesso à
+        internet: o ViaCEP é opcional, e o cliente só não preenche o endereço
+        automaticamente.
 
-        As respostas do ViaCEP ficam em cache no Redis por 7 dias, tanto o endereço
-        encontrado quanto o CEP não encontrado; a falha do ViaCEP (tempo limite, erro ou
-        circuito aberto) não vai para o cache. Cada usuário pode fazer até 30 consultas por
-        minuto; acima disso, a consulta retorna `AUTH_RATE_LIMIT_EXCEEDED` (HTTP 429), com
-        `Retry-After`. Com o limitador indisponível, a consulta é impedida com
-        `AUTH_RATE_LIMIT_UNAVAILABLE` (HTTP 503), em modo *fail closed*, conforme o ADR-009.
-        Decisões de Eduardo Kipper de 2026-10-22.
+        A consulta não tem cache nem limite próprio de consultas: vale só o limite do
+        próprio ViaCEP. Decisão de Eduardo Kipper de 2026-10-23.
       responses:
         '200':
           description: Endereço encontrado.
@@ -829,22 +827,6 @@ paths:
                 error:
                   code: ADDRESS_NOT_FOUND
                   message: Não encontramos o endereço deste CEP. Preencha os dados manualmente.
-        '429':
-          $ref: '#/components/responses/RateLimitExceeded'
-        '503':
-          description: |
-            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de consultas está indisponível, e a
-            consulta é impedida (ADR-009); ou `SERVICE_UNAVAILABLE` — a Auth API não
-            conferiu o token (ADR-007). O cliente oferece o preenchimento manual.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: AUTH_RATE_LIMIT_UNAVAILABLE
-                  message: Serviço temporariamente indisponível.
 
   /users/links:
     get:
@@ -3621,24 +3603,6 @@ components:
             error:
               code: USER_INVALID_STATE
               message: Esta ação não está disponível para a situação atual do usuário.
-
-    RateLimitExceeded:
-      description: '`AUTH_RATE_LIMIT_EXCEEDED` — limite de requisições excedido (ADR-009).'
-      headers:
-        Retry-After:
-          description: Segundos a aguardar antes de nova tentativa.
-          schema:
-            type: integer
-            format: int32
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            success: false
-            error:
-              code: AUTH_RATE_LIMIT_EXCEEDED
-              message: Muitas tentativas. Tente novamente mais tarde.
 
     ServiceUnavailable:
       description: |

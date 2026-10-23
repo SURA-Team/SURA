@@ -4,6 +4,7 @@ status: rascunho
 identificador: TASK-USER-016
 modulo: usuarios
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-016 — Consultar endereço pelo CEP no Serviço de Usuários
@@ -41,12 +43,12 @@ Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task
 - validar o CEP (8 dígitos, com ou sem hífen) antes de chamar o ViaCEP, recusando o formato inválido com HTTP 400 e `VALIDATION_ERROR`;
 - chamar o ViaCEP enviando só o CEP, com timeout, retentativa e circuit breaker da seção 5.4 do HLD geral;
 - responder `ADDRESS_NOT_FOUND` (HTTP 404) quando o CEP não for encontrado, o ViaCEP não responder no tempo limite ou o circuito estiver aberto;
-- guardar as respostas no Redis por 7 dias, para o CEP encontrado e para o não encontrado, e limitar a 30 consultas por minuto por usuário, com HTTP 429 acima disso (decisão de Eduardo Kipper de 2026-10-22);
 - no ambiente local, chamar o ViaCEP real; os testes automatizados usam um dublê (decisão de Eduardo Kipper de 2026-10-22, que substitui as respostas fixas previstas no ADR-027; revisão do ADR-027 em rascunho);
 - encaminhar `/api/v1/users/address-lookup` pelo ponto de entrada local, se a TASK-INFRA-019 ainda não o fizer.
 
 ## Fora do escopo
 
+- Cache das respostas e limite próprio de consultas: decidido que não há (ver Pendências);
 - `getMyProfile` e `completeMyRegistration`, do autocadastro;
 - as telas do aplicativo.
 
@@ -71,11 +73,14 @@ Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task
 - [x] `postalCode=123` retorna HTTP 400 com `VALIDATION_ERROR`, sem chamada ao ViaCEP.
 - [x] Um CEP que o ViaCEP não encontra retorna HTTP 404 com `ADDRESS_NOT_FOUND`.
 - [x] Com o ViaCEP sem resposta no tempo limite, a consulta retorna HTTP 404 com `ADDRESS_NOT_FOUND`, e, depois das falhas seguidas, o circuito abre e o ViaCEP deixa de ser chamado.
-- [ ] Na composição local, a consulta responde sem acesso à internet, com as respostas fixas.
 - [x] A chamada ao ViaCEP leva só o CEP, verificado por teste com transporte HTTP simulado.
 
 ## Pendências
 
-> **Decidido (Eduardo Kipper, 2026-10-22):** cache de 7 dias no Redis para o CEP encontrado e para o não encontrado; limite de 30 consultas por minuto por usuário, com HTTP 429 acima disso. O contrato de Usuários e o ADR-027 recebem a decisão em rascunho no mesmo PR.
+> **Decidido (Eduardo Kipper, 2026-10-23):** sem cache e sem limite próprio de consultas; vale só o limite do próprio ViaCEP. Substitui a decisão de 2026-10-22 (cache de 7 dias e 30 consultas por minuto). O contrato de Usuários e o ADR-027 recebem a decisão em rascunho no mesmo PR. Nenhum critério de aceite dependia de cache ou limite.
 
-> **Decidido (Eduardo Kipper, 2026-10-22):** o ambiente local chama o ViaCEP real, e os testes automatizados usam um dublê. A decisão substitui as respostas fixas do ADR-027 e torna o critério "Na composição local, a consulta responde sem acesso à internet, com as respostas fixas" incompatível com ela: o critério não foi marcado e precisa ser revisto ou retirado pelo responsável.
+> **Decidido (Eduardo Kipper, 2026-10-22):** o ambiente local chama o ViaCEP real, e os testes automatizados usam um dublê. A decisão substitui as respostas fixas do ADR-027.
+
+> **Decidido (Eduardo Kipper, responsável, 2026-10-23):** o critério "Na composição local, a consulta responde sem acesso à internet, com as respostas fixas" foi retirado. O ViaCEP é opcional: sem internet ou com o ViaCEP fora do ar, a consulta responde `ADDRESS_NOT_FOUND` (HTTP 404), e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro.
+
+> **PENDENTE:** saída para a internet do Serviço de Usuários na composição local e na rede de homologação e produção (ADR-027, TASK-INFRA-008). Sem ela, o preenchimento automático não acontece.

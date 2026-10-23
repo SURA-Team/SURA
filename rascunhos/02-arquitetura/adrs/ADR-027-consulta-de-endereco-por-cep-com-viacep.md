@@ -50,35 +50,29 @@ O aplicativo não chama o ViaCEP diretamente. O **Serviço de Usuários** expõe
 
 ### Falha, indisponibilidade e CEP não encontrado
 
-Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e o autocadastro não fica bloqueado. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
+Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto, recusa a consulta por excesso de requisições, não pode ser alcançado por falta de internet ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e o autocadastro não fica bloqueado. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
 
 ### Cache
 
-O endereço de um CEP é dado público e muda raramente. Por isso, o Serviço de Usuários pode guardar as respostas em cache no Redis do [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md), para reduzir o volume de consultas ao ViaCEP e o risco de bloqueio.
-
-Por decisão de Eduardo Kipper de 2026-10-22 (TASK-USER-016):
-
-- a validade do cache é de **7 dias**, tanto para o endereço encontrado quanto para o CEP não encontrado;
-- a falha do ViaCEP (tempo limite, erro ou circuito aberto) não vai para o cache;
-- o cache não é fonte de verdade: com o Redis fora do ar, a consulta segue direto no ViaCEP.
+O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. Decisão de Eduardo Kipper de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
 
 ### Limite de consultas
 
-Cada usuário pode fazer até **30 consultas por minuto**, contadas no Redis do ADR-009, conforme a decisão de Eduardo Kipper de 2026-10-22. Acima disso, a consulta é recusada com HTTP 429 e `AUTH_RATE_LIMIT_EXCEEDED`, com `Retry-After`. Com o limitador indisponível, a consulta é impedida com HTTP 503 e `AUTH_RATE_LIMIT_UNAVAILABLE`, em modo *fail closed*, como manda o ADR-009.
+A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão de Eduardo Kipper de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto).
 
 ### Ambiente local
 
-Por decisão de Eduardo Kipper de 2026-10-22 (TASK-USER-016), o ambiente local chama o **ViaCEP real**, e o Serviço de Usuários precisa de saída para a internet na composição local. Sem ela, a consulta responde que o endereço não foi encontrado, e o preenchimento é manual. Os testes automatizados não saem para a internet: usam um dublê do transporte HTTP e do Redis. Não existe implementação simulada do ViaCEP selecionável por configuração, o que também atende ao limite 1 do [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md).
+Por decisão de Eduardo Kipper de 2026-10-22 (TASK-USER-016), o ambiente local chama o **ViaCEP real**. Os testes automatizados não saem para a internet: usam um dublê do transporte HTTP. Não existe implementação simulada do ViaCEP selecionável por configuração, o que também atende ao limite 1 do [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md).
 
-Esta é uma exceção ao funcionamento sem conexão do [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), restrita à consulta de CEP.
+O ViaCEP é **opcional**: sem internet ou com o ViaCEP fora do ar, a consulta responde que o endereço não foi encontrado, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro. Por isso, a composição local continua funcionando sem conexão, como pede o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), e não existe critério de resposta fixa sem internet (decisão de Eduardo Kipper de 2026-10-23). A consulta de CEP é a única que tenta sair para a internet no ambiente local.
 
 ## Consequências
 
 - O contrato do Serviço de Usuários ganha a consulta de endereço por CEP.
 - O Serviço de Usuários passa a precisar de saída para a internet em homologação e produção. Isso precisa constar na rede dos ambientes ([TASK-INFRA-008](../../09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md)).
 - Uma indisponibilidade do ViaCEP não impede o autocadastro, mas obriga o preenchimento manual.
-- O ambiente local precisa de internet para o preenchimento automático pelo CEP; sem ela, o preenchimento é manual.
-- O Redis passa a ser dependência do Serviço de Usuários: fora do ar, a consulta de CEP responde HTTP 503, e o cliente oferece o preenchimento manual.
+- O ambiente local precisa de internet só para o preenchimento automático pelo CEP; sem ela, o preenchimento é manual.
+- Sem cache nem limite próprio, todo o volume de consultas chega ao ViaCEP, que pode recusar ou bloquear o Serviço de Usuários; nesse caso, o preenchimento é manual.
 - Sem acordo de nível de serviço, a disponibilidade do preenchimento automático depende de um terceiro.
 - O endereço gravado é o que o usuário confirmar no formulário, e não necessariamente o que o ViaCEP devolveu.
 
