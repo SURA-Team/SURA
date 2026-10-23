@@ -13,12 +13,19 @@ from users_api.api.routes import (
     roles_router,
     router,
 )
+from users_api.api.self_registration import (
+    register_self_registration_error_handlers,
+    self_registration_router,
+)
 from users_api.api.transfer import register_transfer_error_handlers, transfer_router
 from users_api.infrastructure.access_log import install_access_log_filter
 
 install_access_log_filter()
 app = FastAPI(title="S.U.R.A. Usuarios API", version="0.0.1")
 register_error_handlers(app)
+register_self_registration_error_handlers(app)
+# Antes de `router`, para `/users/me` nao cair em `getUser` (`/users/{id}`).
+app.include_router(self_registration_router)
 app.include_router(router)
 app.include_router(catalog_router)
 app.include_router(job_title_roles_router)

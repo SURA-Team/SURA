@@ -33,6 +33,13 @@ DEFAULT_VIACEP_TIMEOUT_SECONDS = 2.0
 DEFAULT_VIACEP_MAX_RETRIES = 1
 DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS = 30.0
+# Servico de Arquivos, que registra o vinculo da foto de perfil (`linkFile`, ADR-015,
+# TASK-USER-021). O files-api responde sob /api/v1 na porta 8030.
+DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
+DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_FILES_API_MAX_RETRIES = 1
+DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,11 @@ class UsersSettings:
     viacep_max_retries: int = DEFAULT_VIACEP_MAX_RETRIES
     viacep_circuit_failure_threshold: int = DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD
     viacep_circuit_reset_seconds: float = DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS
+    files_api_base_url: str = DEFAULT_FILES_API_BASE_URL
+    files_api_timeout_seconds: float = DEFAULT_FILES_API_TIMEOUT_SECONDS
+    files_api_max_retries: int = DEFAULT_FILES_API_MAX_RETRIES
+    files_api_circuit_failure_threshold: int = DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD
+    files_api_circuit_reset_seconds: float = DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS
 
 
 def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
@@ -130,6 +142,27 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             source,
             "VIACEP_CIRCUIT_RESET_SECONDS",
             DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS,
+            float,
+            0,
+        ),
+        files_api_base_url=_read_string(source, "FILES_API_BASE_URL", DEFAULT_FILES_API_BASE_URL),
+        files_api_timeout_seconds=_read_number(
+            source, "FILES_API_TIMEOUT_SECONDS", DEFAULT_FILES_API_TIMEOUT_SECONDS, float, 0
+        ),
+        files_api_max_retries=_read_number(
+            source, "FILES_API_MAX_RETRIES", DEFAULT_FILES_API_MAX_RETRIES, int, -1
+        ),
+        files_api_circuit_failure_threshold=_read_number(
+            source,
+            "FILES_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD,
+            int,
+            0,
+        ),
+        files_api_circuit_reset_seconds=_read_number(
+            source,
+            "FILES_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS,
             float,
             0,
         ),
