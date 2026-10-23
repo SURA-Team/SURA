@@ -42,7 +42,7 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 
 ## Como rodar
 
-Na composição local, `users-api-init` aplica as migrations e a carga inicial e encerra; depois sobe o `users-api`, na porta `8020`, com o banco `sura_usuarios`.
+Na composição local, `users-api-init` aplica as migrations e encerra; depois sobe o `users-api`, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e o registro do catálogo de Estrutura Organizacional (`org-api-catalogo`) termina com sucesso (TASK-INFRA-019).
 
 Fora do Docker, da raiz do monorepo, com as variáveis de [`.env.example`](.env.example):
 
@@ -65,18 +65,17 @@ USERS_TEST_POSTGRES_URL=postgresql+psycopg://postgres:SENHA@127.0.0.1:5432/users
 
 A carga inicial (`users_api.seed_local`) só roda com `SURA_ENV=local`, não fica nas migrations e não duplica registros. Os dados são fictícios e cobrem todas as situações do `UserStatus`. Inclui o `dev-user-local` (`admin@sura.local`), o mesmo usuário de desenvolvimento da auth-api, com o perfil `admin`. Na `property-1` há três colaboradores, e a `property-2` só tem convites, com contagem zero.
 
-Para a busca de responsáveis de propriedade, a carga inclui a `user-8` (Ana Prado), ativa, com o perfil `gerente-de-propriedade`, que concede `structures.properties.manage` sem escopo, e a `user-9` (Mariana Souza), ativa, com o perfil `recepcao`, que não a concede. A carga não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`. Se `structures.properties.manage` ainda não estiver registrada, a carga grava o resto, pula só a concessão, avisa para rodar antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020) e termina com sucesso, para não derrubar o `users-api-init`. Depois do registro, repetir a carga completa a concessão.
+Para a busca de responsáveis de propriedade, a carga inclui a `user-8` (Ana Prado), ativa, com o perfil `gerente-de-propriedade`, que concede `structures.properties.manage` sem escopo, e a `user-9` (Mariana Souza), ativa, com o perfil `recepcao`, que não a concede. A carga não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`. Se `structures.properties.manage` ainda não estiver registrada, a carga grava o resto, pula só a concessão, avisa para rodar antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020) e termina com sucesso. No Compose, o `users-api-carga` já roda depois do registro; fora dele, rode o registro antes da carga, ou repita a carga depois, para completar a concessão.
+
+Os cargos, setores e propriedades dos vínculos (`job-title-receptionist`, `job-title-cook`, `sector-reception`, `sector-kitchen`, `property-1` e `property-2`) são criados no `org-api` pela carga dele, `org_api.seed_local` (serviço `org-api-carga` no Compose), com os mesmos identificadores.
 
 ## Auth API: mock ou serviço real
 
-Desde a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api não guarda e-mail nem situação: lê os dois deste serviço no login, em cada renovação e na redefinição de senha, e responde HTTP 503 quando ele não responde. No Compose, ela consulta por padrão o mock pelo Toxiproxy, que devolve sempre o `user-1` dos exemplos do contrato.
-
-Para usar este serviço real no Compose, defina no `infra/compose/.env`:
+Desde a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api não guarda e-mail nem situação: lê os dois deste serviço no login, em cada renovação e na redefinição de senha, e responde HTTP 503 quando ele não responde. No Compose, ela consulta por padrão este serviço real (TASK-INFRA-019). Para entrar com o usuário de desenvolvimento, defina no `infra/compose/.env`:
 
 ```text
-AUTH_USERS_API_BASE_URL=http://users-api:8020/api/v1
 AUTH_DEV_USER_ENABLED=true
 AUTH_DEV_USER_ID=dev-user-local
 ```
 
-e entre com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`. Fora do Docker, use `USERS_API_BASE_URL=http://localhost:8020/api/v1`.
+e entre com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`. Para voltar ao mock pelo Toxiproxy, que devolve sempre o `user-1` dos exemplos do contrato, acrescente `AUTH_USERS_API_BASE_URL=http://toxiproxy:8667` e use `AUTH_DEV_USER_ID=user-1`. Fora do Docker, use `USERS_API_BASE_URL=http://localhost:8020/api/v1`.
