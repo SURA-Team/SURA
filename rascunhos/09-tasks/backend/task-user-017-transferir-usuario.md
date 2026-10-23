@@ -30,21 +30,23 @@ O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.y
 
 ## Repositório e branch
 
-- **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/users-api`
+- **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviços `services/users-api` e `services/org-api` (árvore de cargos)
 - **Branch de trabalho:** `backend/task-user-017-transferir-usuario`
 - **Branch base:** `dev`
 - **Responsável:** PENDENTE
 
 ## Escopo
 
-Implementar `transferUser` exatamente como o contrato descreve:
+Implementar `transferUser` exatamente como o contrato descreve, com as regras decididas por Eduardo Kipper em 2026-10-23:
 
 - destino com propriedade, setor e cargo obrigatórios, validado em Estrutura Organizacional (setor ativo na propriedade e cargo do setor), pela mesma consulta que o convite já usa;
-- transferência imediata: o vínculo anterior é encerrado e preservado no histórico, e o novo passa a valer;
-- permissão `users.users.transfer`, com o alcance por escopo `property` ou `sector` e as duas travas do contrato (hierarquia de cargos e `admin`);
-- `roles` obrigatório quando o cargo muda e recusado quando não muda; o `admin` nunca é atribuído nem removido; lista vazia recusada com `USER_WITHOUT_ROLES`;
-- com os perfis alterados, invalidação do cache de autorização do usuário na Auth API antes de responder; com a Auth API indisponível, `SERVICE_UNAVAILABLE` e nada muda;
-- evento de auditoria (ADR-008).
+- transferência imediata: o vínculo anterior é encerrado e preservado no histórico, e o novo passa a valer; destino igual ao vínculo atual recusado com `TRANSFER_SAME_DESTINATION`, sem histórico;
+- permissão `users.users.transfer`, com o alcance por escopo `property` (a propriedade de quem transfere) ou `sector` (a propriedade e o setor de quem transfere), exigido para a origem e para o destino, e as duas travas do contrato (hierarquia de cargos e `admin`); o usuário sem vínculo só é transferido por quem tem o `admin`;
+- convite pendente recusado com `USER_INVALID_STATE`;
+- `roles` obrigatório quando o cargo muda e recusado quando não muda; o `admin` nunca é atribuído nem removido; lista vazia recusada com `USER_WITHOUT_ROLES`, exceto para quem tem o `admin`, que fica só com ele;
+- em toda transferência, invalidação do cache de autorização do usuário na Auth API antes de responder (ADR-030); com a Auth API indisponível, `SERVICE_UNAVAILABLE` e nada muda;
+- evento de auditoria (ADR-008);
+- no Serviço de Estrutura Organizacional, `getJobTitleAncestors` (`GET /job-titles/{id}/ancestors`), consumida pelas travas: o cargo guarda o cargo superior, e a consulta devolve a cadeia do superior imediato ao topo, conforme o contrato de Estrutura Organizacional e o ADR-030. A definição do superior (`updateJobTitleParent`) não faz parte desta Task.
 
 ## Fora do escopo
 
@@ -73,9 +75,11 @@ Implementar `transferUser` exatamente como o contrato descreve:
 - [x] O vínculo anterior continua registrado como encerrado, com data e autor.
 - [x] Setor não ativo na propriedade ou cargo que não pertence ao setor retorna HTTP 400 com `VALIDATION_ERROR` e `details.field`, sem alterar o vínculo.
 - [x] Troca de cargo sem `roles`, `roles` sem troca de cargo e `admin` em `roles` retornam HTTP 400 com `VALIDATION_ERROR`.
-- [x] `roles` vazio na troca de cargo retorna HTTP 409 com `USER_WITHOUT_ROLES`; usuário inativo retorna HTTP 409 com `USER_ALREADY_INACTIVE`.
-- [x] Sem `users.users.transfer`, ou com cargo de destino fora do alcance do escopo, ou violando uma das travas, a resposta é HTTP 403 com `FORBIDDEN`.
-- [x] Com os perfis alterados e a Auth API indisponível, a resposta é HTTP 503 com `SERVICE_UNAVAILABLE`, e o vínculo e os perfis não mudam.
+- [x] `roles` vazio na troca de cargo de quem não tem o `admin` retorna HTTP 409 com `USER_WITHOUT_ROLES`; para quem tem o `admin`, é aceito e o usuário fica só com ele; usuário inativo retorna HTTP 409 com `USER_ALREADY_INACTIVE`; convite pendente retorna HTTP 409 com `USER_INVALID_STATE`.
+- [x] Destino igual ao vínculo atual retorna HTTP 409 com `TRANSFER_SAME_DESTINATION`, sem gravar histórico.
+- [x] Sem `users.users.transfer`, ou com a origem ou o cargo de destino fora do alcance do escopo, ou violando uma das travas, a resposta é HTTP 403 com `FORBIDDEN`.
+- [x] Toda transferência invalida o cache de autorização do usuário; com a Auth API indisponível, a resposta é HTTP 503 com `SERVICE_UNAVAILABLE`, e o vínculo e os perfis não mudam.
+- [x] `GET /job-titles/{id}/ancestors` devolve os cargos superiores, do imediato ao topo, sem o próprio cargo; cargo no topo devolve lista vazia, cargo inexistente HTTP 404 com `JOB_TITLE_NOT_FOUND` e, sem `structures.jobTitles.read`, HTTP 403.
 - [x] Com Estrutura Organizacional indisponível, a resposta é HTTP 503, e o vínculo não muda.
 - [x] Cada transferência gera evento de auditoria.
 - [ ] Depois de transferir um usuário para um setor de uma propriedade, o resumo organizacional da propriedade mostra o setor com o colaborador.
