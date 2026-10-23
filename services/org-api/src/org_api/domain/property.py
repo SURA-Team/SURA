@@ -40,6 +40,11 @@ class PropertyAlreadyInactiveError(Exception):
     """A propriedade ja esta inativa e nao pode ser inativada de novo."""
 
 
+class PropertyNotInactiveError(Exception):
+    """A propriedade nao esta inativa (`active` ou `implementation`) e nao pode ser
+    reativada (HTTP 409, `PROPERTY_NOT_INACTIVE`)."""
+
+
 @dataclass(frozen=True, slots=True)
 class PropertyData:
     """Dados editaveis da propriedade, informados no cadastro e na edicao."""
@@ -152,5 +157,22 @@ class Property:
 
         return self.with_data(
             replace(self.data, status=PropertyStatus.INACTIVE),
+            updated_at=updated_at,
+        )
+
+    def activate(self, manager_id: str, updated_at: datetime | None = None) -> Property:
+        """Retorna a propriedade reativada, sempre `active`, com o responsavel informado.
+
+        Recusa a propriedade que nao esta inativa. O responsavel vem da reativacao
+        (`RN-ORG-31`): o anterior nao e restaurado (`RN-ORG-21` e `RN-ORG-27`). Os demais
+        dados ficam como estavam; vinculos, responsabilidades e convites encerrados na
+        inativacao nao pertencem a este cadastro e nao voltam (`RN-ORG-27` a `RN-ORG-29`).
+        """
+
+        if not self.is_inactive:
+            raise PropertyNotInactiveError
+
+        return self.with_data(
+            replace(self.data, status=PropertyStatus.ACTIVE, manager_id=manager_id),
             updated_at=updated_at,
         )

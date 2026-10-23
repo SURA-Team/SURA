@@ -229,6 +229,32 @@ class PropertyService:
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
         )
 
+    def activate(
+        self,
+        principal: Principal,
+        property_id: str,
+        manager_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Reativa a propriedade inativa como `active`, com o responsavel informado
+        (`activateProperty`, TASK-ORG-023).
+
+        Exige `structures.properties.update` e o `If-Match` com a versao atual (ADR-017).
+        A propriedade `active` ou em `implementation` e recusada com
+        `PROPERTY_NOT_INACTIVE`. Vinculos, responsabilidades e convites encerrados na
+        inativacao nao voltam (`RN-ORG-27` a `RN-ORG-29`).
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_for_write(property_id, expected_version)
+        active = current.activate(manager_id, updated_at=self._clock())
+        self._repository.save(active)
+        self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
+
+        return self._view(active)
+
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""
 

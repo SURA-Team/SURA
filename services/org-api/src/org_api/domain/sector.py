@@ -40,6 +40,10 @@ class SectorAlreadyInactiveError(Exception):
     """O setor ja esta inativo e nao pode ser inativado de novo."""
 
 
+class SectorAlreadyActiveError(Exception):
+    """O setor ja esta ativo e nao pode ser reativado (HTTP 409, `SECTOR_ALREADY_ACTIVE`)."""
+
+
 class SectorPresence(str, Enum):
     """Valores da presenca do setor (`SectorPresence`), derivada dos tipos das
     propriedades vinculadas (ADR-017)."""
@@ -127,6 +131,23 @@ class Sector:
         return replace(
             self,
             status=SectorStatus.INACTIVE,
+            updated_at=updated_at,
+            version=self.version + 1,
+        )
+
+    def activated(self, updated_at: datetime) -> Sector:
+        """Devolve o setor ativo e com a versao seguinte (`RN-ORG-70`).
+
+        So muda a situacao: nenhum vinculo anterior volta (`RN-ORG-71`), porque a presenca
+        e derivada dos vinculos por tipo de propriedade, que a inativacao exigiu vazios.
+        """
+
+        if self.is_active:
+            raise SectorAlreadyActiveError
+
+        return replace(
+            self,
+            status=SectorStatus.ACTIVE,
             updated_at=updated_at,
             version=self.version + 1,
         )

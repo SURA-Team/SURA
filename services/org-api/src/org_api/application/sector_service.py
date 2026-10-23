@@ -1,8 +1,8 @@
-"""Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
+"""Casos de uso de cadastro, detalhe, edicao, listagem, inativacao e reativacao de setores.
 
-FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015 e TASK-ORG-021. O cadastro nao recebe cargos:
-a lista de cargos do setor e mantida em `sector_job_title_service`. A edicao e a
-inativacao exigem a versao lida (`If-Match`, ADR-017). A presenca e o `propertiesCount`
+FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015, TASK-ORG-021 e TASK-ORG-023. O cadastro nao recebe cargos:
+a lista de cargos do setor e mantida em `sector_job_title_service`. A edicao, a
+inativacao e a reativacao exigem a versao lida (`If-Match`, ADR-017). A presenca e o `propertiesCount`
 sao derivados dos vinculos de setores por tipo de propriedade, sem coluna propria
 (ADR-017).
 """
@@ -247,6 +247,29 @@ class SectorService:
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
         return SectorView(sector=inactive)
+
+    def activate(
+        self,
+        principal: Principal,
+        sector_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Reativa o setor inativo (`activateSector`, TASK-ORG-023).
+
+        Exige `structures.sectors.update` e o `If-Match` com a versao atual (ADR-017). O
+        setor ativo e recusado com `SECTOR_ALREADY_ACTIVE`. A reativacao nao restaura
+        vinculos com tipos de propriedade, usuarios ou responsaveis (`RN-ORG-71`).
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        active = current.activated(self._clock())
+        self._repository.save(active)
+        self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
+
+        return self._view(active)
 
     def _ensure_unlinked(self, sector_id: str) -> None:
         """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
