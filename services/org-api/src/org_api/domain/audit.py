@@ -41,6 +41,10 @@ class AuditAction(str, Enum):
     PROPERTY_TYPE_SECTORS_REPLACED = "PropertyTypeSectorsReplaced"
     SECTOR_JOB_TITLES_REPLACED = "SectorJobTitlesReplaced"
     SECTORS_REPORT_EXPORTED = "SectorsReportExported"
+    # Acesso negado, na categoria `security`: o 401 e o 403 sao eventos distintos
+    # (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028).
+    ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
+    ACCESS_FORBIDDEN = "AccessForbidden"
 
 
 @dataclass(frozen=True, slots=True)

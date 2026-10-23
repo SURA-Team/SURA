@@ -22,8 +22,13 @@ import pytest
 from property_contract_support import ContractContext, contract_context, property_body
 
 import org_api
-from org_api.api.dependencies import get_org_settings, get_permission_resolver
+from org_api.api.dependencies import (
+    get_audit_trail,
+    get_org_settings,
+    get_permission_resolver,
+)
 from org_api.api.errors import AUTH_ACCESS_TOKEN_FAILED_MESSAGE, FORBIDDEN_MESSAGE
+from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.permissions import PROPERTIES_CREATE, PROPERTIES_READ
 from org_api.infrastructure.clients.auth_api_permission_resolver import (
     AuthApiPermissionResolver,
@@ -236,6 +241,82 @@ def test_TokenComClaimDePermissaoNaoDecideOAcesso(api: Api) -> None:
     forged = _access_token({"sub": USER_ID, "permissions": [PROPERTIES_READ]})
 
     _assert_forbidden(api.get(_bearer(forged)), PROPERTIES_READ)
+
+
+def _security_events(api: Api) -> list:
+    return [
+        event
+        for event in api.context.audit.list_events()
+        if event.category == AuditCategory.SECURITY
+    ]
+
+
+def test_401SemCredencialGeraEventoDeFalhaDeAutenticacao(api: Api) -> None:
+    # Criterio 9.
+    _assert_access_token_failed(api.get({"X-Correlation-ID": "corr-401"}))
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_TOKEN_VALIDATION_FAILED
+    assert event.success is False
+    assert (event.resource_type, event.resource_id) == ("route", PATH)
+    assert event.user_id is None
+    assert event.correlation_id == "corr-401"
+    assert event.metadata == {"method": "GET"}
+
+
+def test_401DaAuthApiGeraEventoSemOToken(api: Api) -> None:
+    # Criterio 9.
+    api.auth.status_code = 401
+
+    _assert_access_token_failed(api.post())
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_TOKEN_VALIDATION_FAILED
+    assert event.metadata == {"method": "POST"}
+    assert TOKEN not in repr(event)
+
+
+def test_403GeraEventoDeFaltaDePermissaoComUsuarioEPermissao(api: Api) -> None:
+    # Criterio 9.
+    api.auth.permissions = [{"code": PROPERTIES_READ}]
+
+    _assert_forbidden(api.post(), PROPERTIES_CREATE)
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_FORBIDDEN
+    assert event.success is False
+    assert event.user_id == USER_ID
+    assert event.resource_id == PATH
+    assert event.metadata == {"method": "POST", "requiredPermission": PROPERTIES_CREATE}
+    assert TOKEN not in repr(event)
+
+
+def test_SessaoRestritaNaoGeraEventoDeAcessoNegado(api: Api) -> None:
+    # Decisao de Joao Emanuel Danielski, 2026-10-23: o 403 do ADR-026 nao e falta de permissao.
+    api.auth.status_code = 403
+    api.auth.error_code = "AUTH_PASSWORD_CHANGE_REQUIRED"
+
+    response = api.get()
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "AUTH_PASSWORD_CHANGE_REQUIRED"
+    assert _security_events(api) == []
+
+
+def test_OperacaoPermitidaNaoGeraEventoDeAcessoNegado(api: Api) -> None:
+    assert api.get().status_code == 200
+    assert _security_events(api) == []
+
+
+def test_FalhaDaTrilhaNaoMudaO403(api: Api) -> None:
+    class BrokenTrail:
+        def record(self, event) -> None:
+            raise RuntimeError("trilha fora")
+
+    app.dependency_overrides[get_audit_trail] = BrokenTrail
+    api.auth.permissions = []
+
+    _assert_forbidden(api.get(), PROPERTIES_READ)
 
 
 def _emitted_error_codes() -> dict[str, str]:

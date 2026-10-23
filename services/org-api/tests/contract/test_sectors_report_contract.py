@@ -88,7 +88,8 @@ def test_SemPermissaoRetorna403EmJsonSemGerarEvento(api: ContractContext) -> Non
 
     assert response.status_code == 403
     assert response.json()["error"]["details"] == {"requiredPermission": "structures.sectors.read"}
-    assert api.audit.list_events() == []
+    # Nenhuma exportacao: so o acesso negado e auditado (TASK-AUTH-028).
+    assert [event.action for event in api.audit.list_events()] == [AuditAction.ACCESS_FORBIDDEN]
 
 
 def test_ParametroInvalidoRetorna400EmJson(api: ContractContext) -> None:
