@@ -256,3 +256,26 @@ export async function getInvitationOptions() {
     })),
   };
 }
+
+/**
+ * `transferUser`: `POST /users/{id}/transfer` com `TransferInput`. `roles` só
+ * vai quando o cargo muda (TASK-USER-018).
+ */
+export async function transferUser(id, { propertyId, sectorId, jobTitleId, roles } = {}) {
+  return apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
+    method: "POST",
+    authenticated: true,
+    body: { propertyId, sectorId, jobTitleId, ...(roles ? { roles } : {}) },
+  });
+}
+
+/**
+ * Destinos da transferência. **Não existe no contrato:** as mesmas opções do
+ * convite, montadas em Estrutura Organizacional, sem escopo; o servidor recusa
+ * com `FORBIDDEN` o destino fora do alcance (seção 12.2 da especificação).
+ */
+export async function getTransferOptions() {
+  const { properties } = await getInvitationOptions();
+
+  return { properties };
+}

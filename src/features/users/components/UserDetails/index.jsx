@@ -56,8 +56,10 @@ function buildDetailRows(user) {
  *
  * @param {boolean} canInactivate se "Inativar usuário" deve aparecer — já
  *   considera a permissão e a situação.
+ * @param {boolean} canTransfer se "Transferir usuário" deve aparecer — também
+ *   já considera permissões e situação (TASK-USER-018).
  */
-export default function UserDetails({ user, canInactivate, onInactivate }) {
+export default function UserDetails({ user, canInactivate, onInactivate, canTransfer, onTransfer }) {
   const status = getUserStatusPresentation(user.status);
   const isInactive = user.status === USER_STATUS.INACTIVE;
   const hasRestrictedData = !isInactive && Boolean(user.cpf || user.address);
@@ -87,6 +89,19 @@ export default function UserDetails({ user, canInactivate, onInactivate }) {
             </View>
           ) : null}
         </View>
+
+        {canTransfer ? (
+          <Button
+            accessibilityHint="Abre a escolha do novo vínculo"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            iconLeft="transfer"
+            iconSize={18}
+            label="Transferir usuário"
+            onPress={onTransfer}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.inactivateButton}
+          />
+        ) : null}
 
         {canInactivate ? (
           <Button

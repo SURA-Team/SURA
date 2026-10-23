@@ -184,6 +184,13 @@ seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
 ciclo e o próprio cargo como superior, as duas gravações independentes de
 Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
 
+`src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
+transferência de usuário sobre o mock (TASK-USER-018): o botão só com
+`users.users.transfer` e `users.roles.read`, o destino igual bloqueado, a
+transferência sem troca de cargo (sem `roles`), a troca de cargo com os perfis
+sugeridos e ajustados, a lista vazia bloqueada, `FORBIDDEN`, 503 e a falha de
+conexão.
+
 `src/features/properties/__tests__/property-photo-cache.test.js` confere que o
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
 
@@ -415,6 +422,17 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Na edição, abrir a seção Endereço não consulta o CEP e mostra o endereço
       gravado nos campos separados.
 - [ ] Sem mocks, o CEP do autocadastro também é consultado na API real.
+
+### Transferência de usuário
+
+- [ ] Com `admin@sura.test` ou a conta de RH, o detalhe de um usuário ativo
+      mostra "Transferir usuário"; com `gestor@sura.test`, não mostra.
+- [ ] Trocar só o setor ou a propriedade, confirmar e fechar: o detalhe mostra
+      o novo vínculo.
+- [ ] Trocar o cargo: o bloco "Perfis do novo cargo" aparece com os perfis do
+      cargo marcados; desmarcar todos desabilita "Transferir".
+- [ ] Sem mocks, o usuário transferido aparece no setor de destino no resumo da
+      propriedade (TASK-USER-018).
 
 ### Área segura inferior
 

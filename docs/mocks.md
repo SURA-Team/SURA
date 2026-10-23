@@ -483,6 +483,8 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
   propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
   teste está em `MOCK_INVITATION_SCOPES`.
 - `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
+- `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
+  da transferência (TASK-USER-018); exige `users.users.transfer`.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
 propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
@@ -497,6 +499,10 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
 | Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
 | Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
+| Transferência | Transferir **Ana Prado** para outra propriedade ou setor (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas |
+| Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
+| Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
+| Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
 | Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
 | Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |

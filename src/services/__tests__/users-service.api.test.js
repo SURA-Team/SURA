@@ -85,6 +85,37 @@ describe("users-service.api", () => {
     ]);
   });
 
+  it("transfere com `roles` só quando ele vem (TASK-USER-018)", async () => {
+    apiRequest.mockResolvedValue({});
+
+    await api.transferUser("user-1", { propertyId: "p2", sectorId: "s2", jobTitleId: "j1" });
+    await api.transferUser("user-1", {
+      propertyId: "p2",
+      sectorId: "s2",
+      jobTitleId: "j2",
+      roles: ["recepcao"],
+    });
+
+    expect(apiRequest.mock.calls).toEqual([
+      [
+        "/users/user-1/transfer",
+        {
+          method: "POST",
+          authenticated: true,
+          body: { propertyId: "p2", sectorId: "s2", jobTitleId: "j1" },
+        },
+      ],
+      [
+        "/users/user-1/transfer",
+        {
+          method: "POST",
+          authenticated: true,
+          body: { propertyId: "p2", sectorId: "s2", jobTitleId: "j2", roles: ["recepcao"] },
+        },
+      ],
+    ]);
+  });
+
   it("lista, reenvia e cancela convites", async () => {
     apiRequest.mockResolvedValue({});
 

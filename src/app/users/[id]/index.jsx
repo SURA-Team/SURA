@@ -5,11 +5,13 @@ import { LoadErrorState, UserUnavailableState } from "@/features/users/component
 import UserDetails from "@/features/users/components/UserDetails";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import { canInactivateUser } from "@/features/users/user-inactivation";
+import { canTransferUser } from "@/features/users/user-transfer";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
+import useAuth from "@/hooks/useAuth";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
-import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { PERMISSIONS, isAdmin } from "@/services/permissions/permissions-service";
 import { getUser } from "@/services/users/users-service";
 
 export default function UserDetailsScreen() {
@@ -18,9 +20,16 @@ export default function UserDetailsScreen() {
   const context = useServiceContext();
   const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
+  const { user: currentUser } = useAuth();
+  const transferAccess = {
+    canTransfer: permissions.includes(PERMISSIONS.USERS_TRANSFER),
+    canReadRoles: permissions.includes(PERMISSIONS.ROLES_READ),
+    isAdmin: isAdmin(currentUser?.roles),
+  };
   const leaveDetails = useBackTo("/users");
 
-  // A cada foco: ao voltar da inativação, a tela mostra o usuário inativo.
+  // A cada foco: ao voltar da inativação ou da transferência, a tela mostra o
+  // usuário atualizado.
   const { data: user, error, isLoading, reload } = useServiceLoad(
     useCallback(() => getUser(userId, context), [context, userId]),
     { onFocus: true },
@@ -41,7 +50,9 @@ export default function UserDetailsScreen() {
     return (
       <UserDetails
         canInactivate={canInactivateUser(user, canInactivate)}
+        canTransfer={canTransferUser(user, transferAccess)}
         onInactivate={() => router.push(`/users/${user.id}/inactivate`)}
+        onTransfer={() => router.push(`/users/${user.id}/transfer`)}
         user={user}
       />
     );
