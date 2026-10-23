@@ -146,7 +146,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-019](backend/task-org-019-gerar-codigo-interno-do-setor.md) | Backend | Gerar o código interno do setor | `aprovado`  · execução `concluida` |
 | [TASK-ORG-020](backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md) | Backend | Implementar as opções do formulário e a busca de responsáveis de propriedade | `aprovado` · execução `concluida` |
 | [TASK-ORG-021](backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md) | Backend | Retirar os cargos do cadastro de setor no `org-api` | `aprovado` · execução `concluida` |
-| [TASK-ORG-022](backend/task-org-022-vincular-foto-da-propriedade-no-servico-de-arquivos.md) | Backend | Vincular a foto da propriedade no Serviço de Arquivos | `aprovado` |
+| [TASK-ORG-022](backend/task-org-022-vincular-foto-da-propriedade-no-servico-de-arquivos.md) | Backend | Vincular a foto da propriedade no Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-ORG-023](backend/task-org-023-reativar-setor-e-propriedade.md) | Backend | Reativar setor e propriedade no org-api | `aprovado` |
 | [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` |
 | [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` |
