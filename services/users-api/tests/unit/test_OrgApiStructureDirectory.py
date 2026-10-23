@@ -8,6 +8,7 @@ from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
 )
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.domain.invitation import NamedRef
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_structure_directory import (
@@ -126,15 +127,29 @@ def test_VinculoIncompativelRecusaOCampo(path: str, response: httpx.Response, fi
         ("sectors/sector-reception/job-titles", "structures.sectors.read"),
     ],
 )
-@pytest.mark.parametrize("status_code", [401, 403])
-def test_RecusaDeEstruturaInformaAPermissao(path: str, permission: str, status_code: int) -> None:
+def test_RecusaDeEstruturaInformaAPermissao(path: str, permission: str) -> None:
     routes = _routes()
-    routes[path] = httpx.Response(status_code, json={"success": False, "error": {"code": "FORBIDDEN"}})
+    routes[path] = httpx.Response(403, json={"success": False, "error": {"code": "FORBIDDEN"}})
 
     with pytest.raises(StructureReadDeniedError) as error:
         _resolve(_directory(routes))
 
     assert error.value.required_permission == permission
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["properties/property-1", "sectors/sector-reception/job-titles"],
+)
+def test_CredencialRecusadaPorEstruturaContinua401(path: str) -> None:
+    # TASK-AUTH-028: o token expirou entre a Auth API e Estrutura; o cliente renova, nao e 403.
+    routes = _routes()
+    routes[path] = httpx.Response(
+        401, json={"success": False, "error": {"code": "AUTH_ACCESS_TOKEN_FAILED"}}
+    )
+
+    with pytest.raises(AccessTokenRejectedError):
+        _resolve(_directory(routes))
 
 
 def _name_routes() -> dict[str, httpx.Response]:

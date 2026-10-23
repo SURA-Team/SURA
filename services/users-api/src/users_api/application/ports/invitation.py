@@ -121,7 +121,7 @@ class StructureUnavailableError(Exception):
 
 
 class StructureReadDeniedError(Exception):
-    """Estrutura Organizacional recusou quem chama com HTTP 401 ou 403."""
+    """Estrutura Organizacional recusou quem chama com HTTP 403; o 401 e `AccessTokenRejectedError`."""
 
     def __init__(self, required_permission: str) -> None:
         super().__init__(required_permission)

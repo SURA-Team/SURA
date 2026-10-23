@@ -7,6 +7,7 @@ from users_api.application.ports.job_title_roles import (
     JobTitleDirectoryUnavailableError,
     JobTitleReadDeniedError,
 )
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.infrastructure.clients import org_api_job_title_directory
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     DEPENDENCY_LOGGER_NAME,
@@ -49,14 +50,20 @@ def test_JobTitleNotFoundEhCargoInexistente() -> None:
     assert _directory(handler).get_status("jt-x", "t", None) is None
 
 
-@pytest.mark.parametrize("status_code", [401, 403])
-def test_RecusaDeQuemChamaNaoEhIndisponibilidadeNemFalhaDoCircuito(status_code: int) -> None:
+@pytest.mark.parametrize(
+    ("status_code", "error"),
+    [(401, AccessTokenRejectedError), (403, JobTitleReadDeniedError)],
+)
+def test_RecusaDeQuemChamaNaoEhIndisponibilidadeNemFalhaDoCircuito(
+    status_code: int, error: type[Exception]
+) -> None:
+    # TASK-AUTH-028: o 401 continua credencial recusada; so o 403 e falta de leitura.
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json={"success": False, "error": {"code": "FORBIDDEN"}})
 
     directory = _directory(handler, threshold=1)
     for _ in range(2):
-        with pytest.raises(JobTitleReadDeniedError):
+        with pytest.raises(error):
             directory.get_status("jt-1", "t", None)
 
 

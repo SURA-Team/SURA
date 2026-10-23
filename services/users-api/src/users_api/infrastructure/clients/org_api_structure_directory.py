@@ -10,7 +10,8 @@ A lista, o reenvio e o cancelamento so buscam os nomes do vinculo ja guardado (`
 
 Timeout, retentativa so de leitura e circuit breaker (HLD 5.4). Repassa o Bearer de quem
 chama, porque a autenticacao entre servicos esta PENDENTE. 401 ou 403 de Estrutura e
-recusa de quem chama, e nao indisponibilidade.
+recusa de quem chama, e nao indisponibilidade: o 401 continua 401, porque pede renovacao, e o
+403 continua 403 (ADR-019, TASK-AUTH-028).
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
 )
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.domain.invitation import LinkNames, NamedRef, OfficialLinkNames
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     DEPENDENCY_LOGGER_NAME,
@@ -162,6 +164,8 @@ class OrgApiStructureDirectory:
         if response.status_code in REJECTED_STATUSES:
             self._circuit_breaker.record_success()
             self._log_failure("http_rejected", correlation_id, statusCode=response.status_code)
+            if response.status_code == httpx.codes.UNAUTHORIZED:
+                raise AccessTokenRejectedError
             raise StructureReadDeniedError(permission)
 
         if (

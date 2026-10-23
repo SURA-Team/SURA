@@ -3,8 +3,8 @@
 Timeout, retentativa so de leitura e circuit breaker (HLD 5.4). Repassa o Bearer de quem
 chama, como o org-api faz nas consultas ao Servico de Usuarios, porque a autenticacao entre
 servicos esta PENDENTE. So `JOB_TITLE_NOT_FOUND` conta como cargo inexistente, e 401 ou
-403 e recusa de quem chama; qualquer outra resposta sem o cargo e indisponibilidade, e
-nada e alterado.
+403 e recusa de quem chama, com o 401 mantido como 401 (ADR-019, TASK-AUTH-028); qualquer
+outra resposta sem o cargo e indisponibilidade, e nada e alterado.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from users_api.application.ports.job_title_roles import (
     JobTitleDirectoryUnavailableError,
     JobTitleReadDeniedError,
 )
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     DEPENDENCY_LOGGER_NAME,
     _json_stdout_logger,
@@ -69,6 +70,8 @@ class OrgApiJobTitleDirectory:
             # Respondeu, mas recusou quem chama: nao e falha do circuito nem indisponibilidade.
             self._circuit_breaker.record_success()
             self._log_failure("http_rejected", correlation_id, statusCode=response.status_code)
+            if response.status_code == httpx.codes.UNAUTHORIZED:
+                raise AccessTokenRejectedError
             raise JobTitleReadDeniedError
 
         if response.status_code != httpx.codes.OK:
