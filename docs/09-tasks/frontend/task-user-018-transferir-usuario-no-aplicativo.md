@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-USER-018
 modulo: usuarios
 area: frontend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-018 — Transferir usuário no aplicativo
@@ -31,7 +33,7 @@ No teste de 2026-10-22, a tela do usuário só oferecia "Inativar": não há com
 - **Repositório:** [`SURA-Team/sura-app`](https://github.com/SURA-Team/sura-app)
 - **Branch de trabalho:** `feature/task-user-018-transferir-usuario`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -59,12 +61,18 @@ No teste de 2026-10-22, a tela do usuário só oferecia "Inativar": não há com
 
 ## Critérios de aceite
 
-- [ ] Quem tem `users.users.transfer` vê a ação de transferir no detalhe de um usuário ativo; quem não tem não vê.
+- [x] Quem tem `users.users.transfer` vê a ação de transferir no detalhe de um usuário ativo; quem não tem não vê.
 - [ ] Uma transferência confirmada mostra o novo vínculo no detalhe, e o usuário aparece no setor de destino no resumo da propriedade.
-- [ ] Ao trocar de cargo, os perfis do cargo de destino aparecem sugeridos e podem ser ajustados antes da confirmação.
-- [ ] Os erros do contrato (`VALIDATION_ERROR`, `FORBIDDEN`, `USER_WITHOUT_ROLES`, `USER_ALREADY_INACTIVE` e `SERVICE_UNAVAILABLE`) aparecem com os textos da especificação, e nenhum é mostrado como falha de conexão.
-- [ ] Com mocks e sem mocks, o fluxo funciona; os testes automatizados cobrem sucesso, troca de cargo com perfis e recusa por permissão.
+- [x] Ao trocar de cargo, os perfis do cargo de destino aparecem sugeridos e podem ser ajustados antes da confirmação.
+- [x] Os erros do contrato (`VALIDATION_ERROR`, `FORBIDDEN`, `USER_WITHOUT_ROLES`, `USER_ALREADY_INACTIVE` e `SERVICE_UNAVAILABLE`) aparecem com os textos da especificação, e nenhum é mostrado como falha de conexão.
+- [x] Com mocks e sem mocks, o fluxo funciona; os testes automatizados cobrem sucesso, troca de cargo com perfis e recusa por permissão.
 
 ## Pendências
 
-> **PENDENTE:** depende da decisão de antecipar o recorte da transferência e da especificação da TASK-UX-019.
+A pendência original foi resolvida: a seção 12 da [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) especifica a transferência. A entrega está em [sura-app#51](https://github.com/SURA-Team/sura-app/pull/51).
+
+> **PENDENTE:** o segundo critério de aceite fica em aberto. No teste de 2026-10-23 num Android, a transferência mostrou o novo vínculo no detalhe, com mocks e sem mocks, mas o `GET /properties/{id}` do org-api não devolve `sectors`, e o resumo da propriedade fica sem setores sem mocks. A correção do backend está rascunhada como TASK-ORG-028 ([docs-sura#206](https://github.com/SURA-Team/docs-sura/pull/206)). Eduardo Kipper aprovou a conclusão em 2026-10-23 com esse critério em aberto.
+
+> **PENDENTE:** a seção 12.3 da especificação não define o que a tela faz quando quem transfere não tem `users.roles.read`. Por decisão de Eduardo Kipper de 2026-10-23, até essa definição, "Transferir usuário" só aparece para quem tem `users.users.transfer` e `users.roles.read`; o primeiro critério de aceite foi conferido com as duas permissões.
+
+> **PENDENTE:** `getUserRoles` não está implementado no backend. Sem saber se o usuário tem o `admin`, o aplicativo nunca envia a lista de perfis vazia, que o contrato aceita para esse usuário (seção 12.3).

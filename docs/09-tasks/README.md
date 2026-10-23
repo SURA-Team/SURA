@@ -168,7 +168,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-015](backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) | Backend | Consultar perfis e substituir as permissões do perfil | `aprovado` · execução `concluida` |
 | [TASK-USER-016](backend/task-user-016-consultar-endereco-por-cep.md) | Backend | Consultar endereço pelo CEP no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-017](backend/task-user-017-transferir-usuario.md) | Backend | Transferir usuário de propriedade ou de setor | `aprovado` · execução `concluida` |
-| [TASK-USER-018](frontend/task-user-018-transferir-usuario-no-aplicativo.md) | Frontend | Transferir usuário no aplicativo | `aprovado` |
+| [TASK-USER-018](frontend/task-user-018-transferir-usuario-no-aplicativo.md) | Frontend | Transferir usuário no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-USER-019](frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md) | Frontend | Tratar no convite a recusa por cargo sem perfil | `aprovado` · execução `concluida` |
 | [TASK-USER-020](backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md) | Backend | Deixar de enviar o e-mail de download no convite | `aprovado` · execução `concluida` |
 | [TASK-USER-021](backend/task-user-021-perfil-proprio-e-autocadastro.md) | Backend | Implementar o perfil próprio e o autocadastro no Serviço de Usuários | `aprovado` · execução `concluida` |
