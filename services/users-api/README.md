@@ -36,6 +36,10 @@ A [TASK-USER-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks
 
 `replaceRolePermissions` confere a lista contra o catálogo e responde 400 `VALIDATION_ERROR` com o código recusado em `details.field`; o `admin` é recusado com 409 `ROLE_IS_PROTECTED`. A gravação só é confirmada depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com os `userIds` dos usuários com o perfil (lotes de até 1000); sem a confirmação, a resposta é 503 e nada muda. Depois do commit, a invalidação é repetida como melhor esforço. Perfil sem usuários não chama a Auth API. Toda substituição gera evento de auditoria em JSON na saída padrão.
 
+### Convites
+
+`inviteUser` e `resendInvitation` ([TASK-USER-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) pedem à Auth API a emissão da senha temporária (`issueTemporaryPassword`). Quem envia o e-mail único do convite, com a senha temporária e o link de download do aplicativo, é a Auth API; este serviço não envia e-mail nem tem configuração de SMTP ou de link ([ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [TASK-USER-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md)). O convite é apresentado como enviado assim que a Auth API confirma a emissão; sem a confirmação, a resposta é HTTP 503 e a repetição retoma o envio com a mesma chave.
+
 ### Vínculos e contagens
 
 São colaboradores da propriedade os usuários com vínculo oficial nela e situação `active`, `registration_pending` ou `blocked`, conforme a decisão de Eduardo Kipper de 2026-10-15. A lista e a contagem usam o mesmo critério, e propriedade sem colaboradores ou desconhecida devolve zero, e não erro. O colaborador que ainda não concluiu o autocadastro aparece sem `name`, no fim da lista.

@@ -116,15 +116,6 @@ class TemporaryPasswordRevoker(Protocol):
         ...
 
 
-class DownloadEmailSender(Protocol):
-    def send_download_email(self, email: str) -> None:
-        """E-mail com o link de download do aplicativo (ADR-026), sem segredo.
-
-        Lanca DownloadEmailUnavailableError se o envio nao for aceito.
-        """
-        ...
-
-
 class StructureUnavailableError(Exception):
     """Estrutura Organizacional nao respondeu de forma utilizavel."""
 

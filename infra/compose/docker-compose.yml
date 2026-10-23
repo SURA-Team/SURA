@@ -231,13 +231,8 @@ services:
       # vinculo do convite (TASK-USER-005). Padrão: o org-api real (TASK-INFRA-019); para o
       # mock pelo Toxiproxy (ADR-021), que serve sem /api/v1, USERS_ORG_API_BASE_URL no .env.
       ORG_API_BASE_URL: ${USERS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
-      # E-mail de download do convite pelo Mailpit, como a auth-api (ADR-026). PENDENTE: o
-      # link definitivo do aplicativo depende da TASK-INFRA-012.
-      EMAIL_SENDER_BACKEND: smtp
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      EMAIL_FROM: no-reply@sura.local
-      APP_DOWNLOAD_URL: ${APP_DOWNLOAD_URL:-https://sura.local/app}
+      # Sem e-mail no convite: o e-mail unico, com a senha e o link de download, e da
+      # auth-api (ADR-026, TASK-USER-020).
     depends_on:
       postgres:
         condition: service_healthy

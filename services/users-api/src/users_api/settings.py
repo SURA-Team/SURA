@@ -25,15 +25,6 @@ DEFAULT_ORG_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_ORG_API_MAX_RETRIES = 1
 DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS = 30.0
-# E-mail com o link de download do convite (TASK-USER-005): mesmo mecanismo local da Auth
-# API, SMTP para o Mailpit (ADR-026). PENDENTE: o link definitivo (TASK-INFRA-012).
-EMAIL_SENDER_BACKENDS = ("noop", "smtp")
-DEFAULT_EMAIL_SENDER_BACKEND = "noop"
-DEFAULT_EMAIL_FROM = "no-reply@sura.local"
-DEFAULT_SMTP_HOST = "localhost"
-DEFAULT_SMTP_PORT = 1025
-DEFAULT_SMTP_TIMEOUT_SECONDS = 10.0
-DEFAULT_APP_DOWNLOAD_URL = "https://sura.local/app"
 # Consulta de endereco por CEP (TASK-USER-016, ADR-027): ViaCEP real em todos os ambientes,
 # inclusive o local (decisao de Eduardo Kipper de 2026-10-22); os testes automatizados usam
 # um duble. Sem cache nem limite proprio de consultas (decisao de 2026-10-23).
@@ -60,12 +51,6 @@ class UsersSettings:
     org_api_max_retries: int = DEFAULT_ORG_API_MAX_RETRIES
     org_api_circuit_failure_threshold: int = DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD
     org_api_circuit_reset_seconds: float = DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS
-    email_sender_backend: str = DEFAULT_EMAIL_SENDER_BACKEND
-    email_from: str = DEFAULT_EMAIL_FROM
-    smtp_host: str = DEFAULT_SMTP_HOST
-    smtp_port: int = DEFAULT_SMTP_PORT
-    smtp_timeout_seconds: float = DEFAULT_SMTP_TIMEOUT_SECONDS
-    app_download_url: str = DEFAULT_APP_DOWNLOAD_URL
     viacep_base_url: str = DEFAULT_VIACEP_BASE_URL
     viacep_timeout_seconds: float = DEFAULT_VIACEP_TIMEOUT_SECONDS
     viacep_max_retries: int = DEFAULT_VIACEP_MAX_RETRIES
@@ -82,23 +67,7 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
     if sura_env not in SURA_ENVS:
         raise ValueError(f"SURA_ENV deve ser um de: {', '.join(SURA_ENVS)}.")
 
-    email_sender_backend = _read_string(
-        source, "EMAIL_SENDER_BACKEND", DEFAULT_EMAIL_SENDER_BACKEND
-    ).lower()
-    if email_sender_backend not in EMAIL_SENDER_BACKENDS:
-        raise ValueError("EMAIL_SENDER_BACKEND deve ser 'noop' ou 'smtp'.")
-    if email_sender_backend == "noop" and sura_env == "production":
-        raise ValueError("EMAIL_SENDER_BACKEND=noop nao e permitido em SURA_ENV=production.")
-
     return UsersSettings(
-        email_sender_backend=email_sender_backend,
-        email_from=_read_string(source, "EMAIL_FROM", DEFAULT_EMAIL_FROM),
-        smtp_host=_read_string(source, "SMTP_HOST", DEFAULT_SMTP_HOST),
-        smtp_port=_read_number(source, "SMTP_PORT", DEFAULT_SMTP_PORT, int, 0),
-        smtp_timeout_seconds=_read_number(
-            source, "SMTP_TIMEOUT_SECONDS", DEFAULT_SMTP_TIMEOUT_SECONDS, float, 0
-        ),
-        app_download_url=_read_string(source, "APP_DOWNLOAD_URL", DEFAULT_APP_DOWNLOAD_URL),
         database_url=_read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
         sura_env=sura_env,
         auth_api_base_url=_read_string(source, "AUTH_API_BASE_URL", DEFAULT_AUTH_API_BASE_URL),

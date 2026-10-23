@@ -17,7 +17,6 @@ from users_api.application.errors import (
     AddressNotFoundError,
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
-    DownloadEmailUnavailableError,
     InvalidFieldError,
     InvitationConflictError,
     PermissionDeniedError,
@@ -217,8 +216,7 @@ def register_error_handlers(app: FastAPI) -> None:
         | JobTitleDirectoryUnavailableError
         | StructureUnavailableError
         | TemporaryPasswordUnavailableError
-        | TemporaryPasswordRevocationUnavailableError
-        | DownloadEmailUnavailableError,
+        | TemporaryPasswordRevocationUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -256,7 +254,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
-    app.add_exception_handler(DownloadEmailUnavailableError, on_service_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:
