@@ -34,6 +34,7 @@ from users_api.api.dependencies import (
     get_permission_resolver,
     get_users_settings,
 )
+from users_api.domain.audit import AuditAction, AuditCategory
 from users_api.domain.permissions import JOB_TITLE_ROLES_UPDATE, ROLES_READ
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -359,6 +360,102 @@ def test_TokenComClaimDePermissaoNaoDecideOAcesso(api: Api) -> None:
     forged[1] = claims.decode()
 
     _assert_forbidden(api.get(_bearer(".".join(forged))), ROLES_READ)
+
+
+def _security_events(api: Api) -> list:
+    return [event for event in api.audit.events if event.category == AuditCategory.SECURITY]
+
+
+def test_401SemCredencialGeraEventoDeFalhaDeAutenticacao(api: Api) -> None:
+    # Criterio 9.
+    _assert_access_token_failed(api.get({"X-Correlation-ID": "corr-401"}))
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_TOKEN_VALIDATION_FAILED
+    assert event.success is False
+    assert (event.resource_type, event.resource_id) == ("route", PATH)
+    assert event.user_id is None
+    assert event.correlation_id == "corr-401"
+    assert event.metadata == {"method": "GET"}
+
+
+def test_401DaAuthApiGeraEventoSemOToken(api: Api) -> None:
+    # Criterio 9.
+    api.auth.status_code = 401
+
+    _assert_access_token_failed(api.put())
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_TOKEN_VALIDATION_FAILED
+    assert event.metadata == {"method": "PUT"}
+    assert TOKEN not in repr(event)
+
+
+def test_403GeraEventoDeFaltaDePermissaoComUsuarioEPermissao(api: Api) -> None:
+    # Criterio 9.
+    api.auth.permissions = []
+
+    _assert_forbidden(api.get(), ROLES_READ)
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_FORBIDDEN
+    assert event.success is False
+    assert event.user_id == USER_ID
+    assert event.resource_id == PATH
+    assert event.metadata == {"method": "GET", "requiredPermission": ROLES_READ}
+    assert TOKEN not in repr(event)
+
+
+def test_403DeEstruturaGeraEventoDeFaltaDePermissao(api: Api) -> None:
+    # Criterio 9.
+    api.auth.permissions = [{"code": JOB_TITLE_ROLES_UPDATE}]
+    api.org.status_code = 403
+
+    _assert_forbidden(api.put(), "structures.jobTitles.read")
+
+    [event] = _security_events(api)
+    assert event.action == AuditAction.ACCESS_FORBIDDEN
+    assert event.metadata["requiredPermission"] == "structures.jobTitles.read"
+
+
+def test_401DeEstruturaGeraEventoDeFalhaDeAutenticacaoENaoDe403(api: Api) -> None:
+    # Criterio 9.
+    api.auth.permissions = [{"code": JOB_TITLE_ROLES_UPDATE}]
+    api.org.status_code = 401
+
+    _assert_access_token_failed(api.put())
+
+    assert [event.action for event in _security_events(api)] == [
+        AuditAction.ACCESS_TOKEN_VALIDATION_FAILED
+    ]
+
+
+def test_SessaoRestritaNaoGeraEventoDeAcessoNegado(api: Api) -> None:
+    # Decisao de Joao Emanuel Danielski, 2026-10-23: o 403 do ADR-026 nao e falta de permissao.
+    api.auth.status_code = 403
+    api.auth.error_code = "AUTH_PASSWORD_CHANGE_REQUIRED"
+
+    response = api.get()
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "AUTH_PASSWORD_CHANGE_REQUIRED"
+    assert _security_events(api) == []
+
+
+def test_OperacaoPermitidaNaoGeraEventoDeAcessoNegado(api: Api) -> None:
+    assert api.get().status_code == 200
+    assert _security_events(api) == []
+
+
+def test_FalhaDaTrilhaNaoMudaO403(api: Api) -> None:
+    class BrokenTrail:
+        def record(self, event) -> None:
+            raise RuntimeError("trilha fora")
+
+    app.dependency_overrides[get_audit_trail] = BrokenTrail
+    api.auth.permissions = []
+
+    _assert_forbidden(api.get(), ROLES_READ)
 
 
 def _emitted_error_codes() -> dict[str, str]:

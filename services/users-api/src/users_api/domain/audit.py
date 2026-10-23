@@ -13,6 +13,7 @@ from typing import Any
 
 class AuditCategory(StrEnum):
     REGISTRATION_CHANGES = "registration_changes"
+    SECURITY = "security"
 
 
 class AuditAction(StrEnum):
@@ -30,6 +31,10 @@ class AuditAction(StrEnum):
     TEMPORARY_PASSWORD_REVOKED = "TemporaryPasswordRevoked"
     # Transferencia de propriedade ou de setor (TASK-USER-017).
     USER_TRANSFERRED = "UserTransferred"
+    # Acesso negado, na categoria `security`: o 401 e o 403 sao eventos distintos
+    # (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028).
+    ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
+    ACCESS_FORBIDDEN = "AccessForbidden"
 
 
 @dataclass(frozen=True, slots=True)
