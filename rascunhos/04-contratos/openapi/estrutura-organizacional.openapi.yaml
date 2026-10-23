@@ -6,7 +6,7 @@
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017 e TASK-ORG-026
-# Origem da alteração: TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação
+# Origem da alteração: TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
 # Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
@@ -917,14 +917,14 @@ paths:
       x-sura-permissao: structures.sectors.read
       description: |
         Somente setores ativos participam. A ordenação é decrescente por `value`, com
-        desempate estável. O ranking representa toda a rede e ignora os filtros da
-        listagem.
+        desempate estável pela ordem alfabética do nome do setor. O ranking representa
+        toda a rede e ignora os filtros da listagem.
 
         Com `metric=collaborators`, o `value` vem de `countSectorUserLinks`, do contrato
         de Usuários, com o mesmo critério de `Sector.collaboratorsCount`. Quando o Serviço
         de Usuários não responde dentro do timeout ou está com o circuit breaker aberto,
         a resposta continua 200, com `value` de todos os itens e `max` null, e os itens
-        ficam na ordem do desempate. Com `metric=properties`, `value` e `max` nunca são
+        ficam na ordem alfabética do nome. Com `metric=properties`, `value` e `max` nunca são
         null.
       parameters:
         - name: metric
