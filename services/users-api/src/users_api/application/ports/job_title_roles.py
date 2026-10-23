@@ -25,7 +25,7 @@ class JobTitleDirectoryUnavailableError(Exception):
 
 
 class JobTitleReadDeniedError(Exception):
-    """Estrutura Organizacional recusou a consulta do cargo com HTTP 401 ou 403."""
+    """Estrutura Organizacional recusou a consulta do cargo com HTTP 403; o 401 e `AccessTokenRejectedError`."""
 
 
 class JobTitleDirectory(Protocol):

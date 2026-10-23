@@ -9,6 +9,7 @@ from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
 )
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
     OrgApiJobTitleHierarchy,
@@ -80,9 +81,14 @@ def test_RespostaInutilizavelEIndisponibilidade(response: httpx.Response) -> Non
         _hierarchy(response).ancestors("jt-recep", "t", None)
 
 
-@pytest.mark.parametrize("status", [401, 403])
-def test_RecusaDeQuemChamaEFaltaDeLeituraDeCargos(status: int) -> None:
+def test_RecusaDeQuemChamaEFaltaDeLeituraDeCargos() -> None:
     with pytest.raises(StructureReadDeniedError) as exc:
-        _hierarchy(httpx.Response(status, json={})).ancestors("jt-recep", "t", None)
+        _hierarchy(httpx.Response(403, json={})).ancestors("jt-recep", "t", None)
 
     assert exc.value.required_permission == "structures.jobTitles.read"
+
+
+def test_CredencialRecusadaPorEstruturaContinua401() -> None:
+    # TASK-AUTH-028: o 401 de Estrutura nao vira falta de permissao.
+    with pytest.raises(AccessTokenRejectedError):
+        _hierarchy(httpx.Response(401, json={})).ancestors("jt-recep", "t", None)

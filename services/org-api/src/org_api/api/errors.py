@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sura_common.responses import build_error_response
 
+from org_api.api.access_audit import record_access_denied
 from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidStatusChangeError,
@@ -40,6 +41,7 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import (
     JobTitleAlreadyActiveError,
     JobTitleAlreadyInactiveError,
@@ -151,7 +153,8 @@ def register_error_handlers(app: FastAPI) -> None:
         return validation_error_response([{"loc": ("body", "managerId")}])
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
-        del request, exc
+        del exc
+        record_access_denied(request, AuditAction.ACCESS_TOKEN_VALIDATION_FAILED)
         return error_response(
             status.HTTP_401_UNAUTHORIZED,
             AUTH_ACCESS_TOKEN_FAILED_CODE,
@@ -169,7 +172,11 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
-        del request
+        record_access_denied(
+            request,
+            AuditAction.ACCESS_FORBIDDEN,
+            required_permission=exc.required_permission,
+        )
         return error_response(
             status.HTTP_403_FORBIDDEN,
             FORBIDDEN_CODE,

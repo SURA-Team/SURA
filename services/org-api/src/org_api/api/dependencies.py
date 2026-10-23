@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import (
     CORRELATION_ID_HEADER,
@@ -588,6 +588,8 @@ def get_sector_job_title_service(
 # de 128 caracteres ou com caracteres inesperados, e substituido.
 CORRELATION_ID_MAX_LENGTH = 128
 _CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
+# Onde `get_principal` deixa quem chamou, para a auditoria do 403 (TASK-AUTH-028).
+PRINCIPAL_STATE = "principal"
 
 
 def get_correlation_id(
@@ -605,13 +607,20 @@ def get_correlation_id(
 
 
 def get_principal(
+    request: Request,
     resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
     access_token: Annotated[str, Depends(get_access_token)],
 ) -> Principal:
-    """Resolve o usuario autenticado pela Auth API (ADR-007)."""
+    """Resolve o usuario autenticado pela Auth API (ADR-007).
 
-    return resolver.resolve(access_token, correlation_id)
+    Fica na requisicao para o evento do 403 identificar o usuario (TASK-AUTH-028).
+    """
+
+    principal = resolver.resolve(access_token, correlation_id)
+    setattr(request.state, PRINCIPAL_STATE, principal)
+
+    return principal
 
 
 def _extract_bearer_token(authorization: str | None) -> str | None:

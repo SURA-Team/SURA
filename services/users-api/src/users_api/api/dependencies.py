@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import (
     CORRELATION_ID_HEADER,
@@ -114,6 +114,8 @@ _CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
 # Sintaxe do Bearer (RFC 6750). Fora dela, 401 sem chamar a Auth API: um caractere nao
 # ASCII nem chegaria a virar header da chamada.
 _BEARER_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~+/-]+=*$")
+# Onde `get_principal` deixa quem chamou, para a auditoria do 403 (TASK-AUTH-028).
+PRINCIPAL_STATE = "principal"
 
 
 @lru_cache
@@ -401,10 +403,17 @@ def get_access_token(
 
 
 def get_principal(
+    request: Request,
     resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
     access_token: Annotated[str, Depends(get_access_token)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> Principal:
-    """Permissoes de quem chama, resolvidas pela Auth API (ADR-007)."""
+    """Permissoes de quem chama, resolvidas pela Auth API (ADR-007).
 
-    return resolver.resolve(access_token, correlation_id)
+    Fica na requisicao para o evento do 403 identificar o usuario (TASK-AUTH-028).
+    """
+
+    principal = resolver.resolve(access_token, correlation_id)
+    setattr(request.state, PRINCIPAL_STATE, principal)
+
+    return principal

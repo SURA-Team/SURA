@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
+from users_api.api.access_audit import record_access_denied
 from users_api.application.errors import (
     AddressNotFoundError,
     AdminMinimumError,
@@ -41,6 +42,7 @@ from users_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from users_api.domain.audit import AuditAction
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -159,7 +161,8 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
-        del request, exc
+        del exc
+        record_access_denied(request, AuditAction.ACCESS_TOKEN_VALIDATION_FAILED)
         return error_response(
             status.HTTP_401_UNAUTHORIZED,
             AUTH_ACCESS_TOKEN_FAILED_CODE,
@@ -177,7 +180,11 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
-        del request
+        record_access_denied(
+            request,
+            AuditAction.ACCESS_FORBIDDEN,
+            required_permission=exc.required_permission,
+        )
         return error_response(
             status.HTTP_403_FORBIDDEN,
             FORBIDDEN_CODE,
@@ -190,7 +197,11 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         """Estrutura recusou quem chama: falta-lhe a permissao de leitura dela (ADR-019)."""
 
-        del request
+        record_access_denied(
+            request,
+            AuditAction.ACCESS_FORBIDDEN,
+            required_permission=exc.required_permission,
+        )
         return error_response(
             status.HTTP_403_FORBIDDEN,
             FORBIDDEN_CODE,

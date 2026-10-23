@@ -984,6 +984,29 @@ class AuthService:
             logger.warning("Falha ao registrar a atividade da sessao.", exc_info=True)
             return False
 
+    def record_access_token_validation_failure(
+        self,
+        reason: str,
+        *,
+        path: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+    ) -> None:
+        """Acesso negado por falha de autenticacao, o 401 de uma rota protegida.
+
+        Distinto da falta de permissao (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028). Nunca
+        recebe o token.
+        """
+
+        self._record_audit_event(
+            AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED,
+            user_id=user_id,
+            session_id=session_id,
+            reason=reason,
+            success=False,
+            metadata={"path": path},
+        )
+
     def logout(self, auth_context: AuthenticatedContext) -> SuccessResponse | ErrorResponse:
         """Revoga a sessao atual e seus refresh tokens ativos."""
 

@@ -152,7 +152,8 @@ def test_CadastroSemPermissaoRetorna403ComAPermissaoExigida(api: ContractContext
     assert response.json()["error"]["details"] == {
         "requiredPermission": "structures.sectors.create"
     }
-    assert api.audit.list_events() == []
+    # Nenhum setor criado: so o acesso negado e auditado (TASK-AUTH-028).
+    assert [event.action for event in api.audit.list_events()] == [AuditAction.ACCESS_FORBIDDEN]
 
 
 def test_SemTokenRetorna401(api: ContractContext) -> None:
