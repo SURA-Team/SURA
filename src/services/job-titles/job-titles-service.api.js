@@ -70,3 +70,11 @@ export async function inactivateJobTitle(id) {
     authenticated: true,
   });
 }
+
+/** `activateJobTitle`: sem corpo e sem `If-Match` (o cargo não tem controle otimista). */
+export async function activateJobTitle(id) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}/activate`, {
+    method: "POST",
+    authenticated: true,
+  });
+}

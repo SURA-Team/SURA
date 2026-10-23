@@ -11,7 +11,9 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
+  JOB_TITLE_ALREADY_ACTIVE_DIALOG,
   JOB_TITLE_ALREADY_INACTIVE_DIALOG,
+  jobTitleActivationConfirmDialog,
   jobTitleForbiddenDialog,
   jobTitleInactivationBlockedDialog,
   jobTitleInactivationConfirmDialog,
@@ -26,6 +28,7 @@ import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import {
   JOB_TITLE_STATUS,
+  activateJobTitle,
   getJobTitle,
   inactivateJobTitle,
 } from "@/services/job-titles/job-titles-service";
@@ -40,7 +43,8 @@ function loadStateForError(error) {
 }
 
 /**
- * Detalhe do cargo e inativação (TASK-ORG-013; CARG 03, 03.1 e 03.2).
+ * Detalhe do cargo, inativação (TASK-ORG-013; CARG 03, 03.1 e 03.2) e
+ * reativação (TASK-ORG-024; seção 7.6 da especificação de UX/UI).
  *
  * Sem controle otimista (TASK-DOC-042). O código interno não aparece
  * (RN-ORG-88). Ficam de fora "Colaboradores vinculados" e "Histórico recente",
@@ -133,6 +137,40 @@ export default function JobTitleDetailsScreen() {
     }
   }
 
+  // Seção 7.6: sem `If-Match`, porque o cargo não tem controle otimista.
+  async function confirmActivation() {
+    try {
+      const result = await activateJobTitle(jobTitleId, { roles });
+
+      setJobTitle(result);
+      setDialog(null);
+      setNotice("Cargo reativado.");
+    } catch (error) {
+      switch (error?.code) {
+        case "JOB_TITLE_ALREADY_ACTIVE": {
+          const latest = await getJobTitle(jobTitleId, { roles }).catch(() => null);
+          if (latest) setJobTitle(latest);
+          setDialog(JOB_TITLE_ALREADY_ACTIVE_DIALOG);
+          return;
+        }
+        case "JOB_TITLE_NOT_FOUND":
+          setDialog(null);
+          setLoadState("not-found");
+          return;
+        case "FORBIDDEN":
+          setDialog(jobTitleForbiddenDialog("reativar"));
+          return;
+        default:
+          setDialog({
+            iconName: "error",
+            title: "Não foi possível reativar",
+            description: "Não foi possível salvar. Tente novamente.",
+            primaryAction: { label: "Entendi" },
+          });
+      }
+    }
+  }
+
   // O cargo vem por parâmetro, e não do estado: o React Compiler memoiza esta
   // função lendo as propriedades que ela usa a cada render, e no carregamento o
   // estado ainda é `null`.
@@ -165,7 +203,19 @@ export default function JobTitleDetailsScreen() {
                   style={[styles.actionButton, styles.inactivateButton]}
                   textStyle={[styles.actionText, styles.inactivateText]}
                 />
-              ) : null}
+              ) : (
+                <Button
+                  accessibilityHint="Pede confirmação antes de reativar"
+                  buttonStyle={BUTTON_STYLES.OUTLINE}
+                  iconLeft="check-circle"
+                  iconSize={16}
+                  label="Reativar cargo"
+                  onPress={() => setDialog(jobTitleActivationConfirmDialog(confirmActivation))}
+                  size={BUTTON_SIZES.MEDIUM}
+                  style={styles.actionButton}
+                  textStyle={styles.actionText}
+                />
+              )}
               <Button
                 iconLeft="edit"
                 iconSize={16}

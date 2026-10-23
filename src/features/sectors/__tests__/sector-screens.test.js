@@ -279,3 +279,72 @@ describe("rotas de setor para o perfil manager", () => {
     );
   });
 });
+
+// TASK-ORG-024; seção 6.7 da especificação de UX/UI.
+describe("reativação de setor", () => {
+  const INACTIVE_SECTOR = "sector-marketing";
+
+  it("oferece \"Reativar\" só no setor inativo e só com `structures.sectors.update`", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    expect(texts()).not.toContain("Reativar");
+    act(() => renderer.unmount());
+
+    await render(SectorDetailsScreen, { roles: ["manager"], params: { id: INACTIVE_SECTOR } });
+    expect(texts()).not.toContain("Reativar");
+    act(() => renderer.unmount());
+
+    await render(SectorDetailsScreen, { params: { id: INACTIVE_SECTOR } });
+    expect(texts()).toContain("Reativar");
+    expect(texts()).not.toContain("Inativar");
+  });
+
+  it("pede confirmação e reativa o setor", async () => {
+    await render(SectorDetailsScreen, { params: { id: INACTIVE_SECTOR } });
+    await pressButton("Reativar");
+
+    expect(dialogTitle()).toBe("Reativar setor?");
+
+    await pressDialogButton("Reativar");
+
+    expect(texts()).toContain("Setor reativado.");
+    expect(texts()).toContain("Inativar");
+  });
+
+  it("mostra \"Setor já ativo\" quando outra pessoa reativou antes", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "activateSector").mockRejectedValue(
+      Object.assign(new Error("Setor já ativo"), { status: 409, code: "SECTOR_ALREADY_ACTIVE" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: INACTIVE_SECTOR } });
+
+    await pressButton("Reativar");
+    await pressDialogButton("Reativar");
+
+    expect(dialogTitle()).toBe("Setor já ativo");
+  });
+
+  it("mostra \"Edição em conflito\" quando outra pessoa salvou antes (HTTP 412)", async () => {
+    const { activateSector } = require("@/services/sectors/sectors-service");
+    await render(SectorDetailsScreen, { params: { id: INACTIVE_SECTOR } });
+    const { etag } = await getSector(INACTIVE_SECTOR);
+    await activateSector(INACTIVE_SECTOR, { etag, roles: ["admin"] });
+
+    await pressButton("Reativar");
+    await pressDialogButton("Reativar");
+
+    expect(dialogTitle()).toBe("Edição em conflito");
+  });
+
+  it("mostra \"Sem permissão para esta ação\" quando o servidor recusa", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "activateSector").mockRejectedValue(
+      Object.assign(new Error("Proibido"), { status: 403, code: "FORBIDDEN" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: INACTIVE_SECTOR } });
+
+    await pressButton("Reativar");
+    await pressDialogButton("Reativar");
+
+    expect(dialogTitle()).toBe("Sem permissão para esta ação");
+  });
+});

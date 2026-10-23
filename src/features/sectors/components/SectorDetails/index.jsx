@@ -108,8 +108,9 @@ function JobTitlesSection({ jobTitles }) {
  * de ocupantes e o "Ver" do SET 03.3, sem operação no contrato. Incluir e
  * retirar cargos é do menu Vínculos (TASK-DOC-043).
  *
- * PENDENTE na especificação (seções 6.3 e 11): os botões de editar e inativar
- * não têm frame no detalhe; ficam no resumo, como no detalhe da propriedade.
+ * PENDENTE na especificação (seções 6.3 e 11): os botões de editar, inativar e
+ * reativar não têm frame no detalhe; ficam no resumo, como no detalhe da
+ * propriedade. "Reativar" ocupa o lugar de "Inativar" no setor inativo (6.7).
  *
  * @param {{ state: string, items?: object[] }} properties propriedades do
  *   setor: `loading`, `ready`, `forbidden` ou `unavailable`.
@@ -123,6 +124,7 @@ export default function SectorDetails({
   canManage,
   onEdit,
   onInactivate,
+  onActivate,
   onOpenProperty,
 }) {
   const status = getSectorStatusPresentation(sector.status);
@@ -177,7 +179,19 @@ export default function SectorDetails({
                 style={[styles.actionButton, styles.inactivateButton]}
                 textStyle={[styles.actionText, styles.inactivateText]}
               />
-            ) : null}
+            ) : (
+              <Button
+                accessibilityHint="Pede confirmação antes de reativar"
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                iconLeft="check-circle"
+                iconSize={16}
+                label="Reativar"
+                onPress={onActivate}
+                size={BUTTON_SIZES.MEDIUM}
+                style={styles.actionButton}
+                textStyle={styles.actionText}
+              />
+            )}
             <Button
               iconLeft="edit"
               iconSize={16}

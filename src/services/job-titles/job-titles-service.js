@@ -48,4 +48,9 @@ export async function inactivateJobTitle(id, context = {}) {
   return implementation().inactivateJobTitle(id, context);
 }
 
+/** Devolve o cargo reativado (TASK-ORG-024). */
+export async function activateJobTitle(id, context = {}) {
+  return implementation().activateJobTitle(id, context);
+}
+
 export { JOB_TITLE_STATUS } from "../mocks/fixtures/job-titles-fixtures";

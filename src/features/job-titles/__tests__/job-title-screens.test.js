@@ -253,3 +253,82 @@ describe("detalhe e edição de cargo", () => {
     expect(texts()).toContain("Sem permissão para esta ação");
   });
 });
+
+// TASK-ORG-024; seção 7.6 da especificação de UX/UI.
+describe("reativação de cargo", () => {
+  const INACTIVE_JOB_TITLE = "job-title-night-auditor";
+
+  function dialog() {
+    const AppModal = require("@/components/ui/AppModal").default;
+    return renderer.root.findByType(AppModal);
+  }
+
+  async function pressDialogButton(label) {
+    const button = dialog().find(
+      (node) => node.props.label === label && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      await button.props.onPress();
+    });
+  }
+
+  it("oferece \"Reativar cargo\" só no cargo inativo", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: "job-title-receptionist" } });
+    expect(texts()).toContain("Inativar cargo");
+    expect(texts()).not.toContain("Reativar cargo");
+    act(() => renderer.unmount());
+
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    expect(texts()).toContain("Reativar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+  });
+
+  it("pede confirmação e reativa o cargo", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await pressButton("Reativar cargo");
+
+    expect(dialog().props.title).toBe("Reativar cargo?");
+
+    await pressDialogButton("Reativar");
+
+    expect(texts()).toContain("Cargo reativado.");
+    expect(texts()).toContain("Inativar cargo");
+  });
+
+  it("mostra \"Cargo já ativo\" quando outra pessoa reativou antes", async () => {
+    const { activateJobTitle } = require("@/services/job-titles/job-titles-service");
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await activateJobTitle(INACTIVE_JOB_TITLE, { roles: ["admin"] });
+
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+
+    expect(dialog().props.title).toBe("Cargo já ativo");
+    expect(texts()).toContain("Inativar cargo");
+  });
+
+  it("mostra \"Sem permissão para esta ação\" quando o servidor recusa", async () => {
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const activate = jest.spyOn(jobTitlesService, "activateJobTitle").mockRejectedValue(
+      Object.assign(new Error("Proibido"), { status: 403, code: "FORBIDDEN" }),
+    );
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+
+    expect(dialog().props.title).toBe("Sem permissão para esta ação");
+    activate.mockRestore();
+  });
+
+  it("a lista mostra o cargo ativo depois da reativação", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+    act(() => renderer.unmount());
+
+    await render(JobTitlesScreen);
+
+    expect(texts()).toContain("Auditor Noturno");
+  });
+});

@@ -71,6 +71,11 @@ export async function inactivateSector(id, { etag, roles } = {}) {
   return implementation().inactivateSector(id, { etag, roles });
 }
 
+/** Reativa o setor inativo (TASK-ORG-024); devolve `{ sector, etag }`. */
+export async function activateSector(id, { etag, roles } = {}) {
+  return implementation().activateSector(id, { etag, roles });
+}
+
 /**
  * `{ sectorId, jobTitles, etag }`. A tela da lista de cargos do setor é do
  * menu Vínculos (TASK-DOC-043).

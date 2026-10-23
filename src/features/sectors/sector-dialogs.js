@@ -83,3 +83,26 @@ export function sectorCreatedDialog(name, { onShowSector, onBackToList }) {
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
   };
 }
+
+/**
+ * Confirmação da reativação (seção 5.4 das Mensagens; TASK-ORG-024). Não se
+ * fecha sozinha: `onConfirm` decide o pop-up seguinte.
+ */
+export function sectorActivationConfirmDialog(onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Reativar setor?",
+    description:
+      "Este setor volta a ficar ativo e pode receber novos vínculos. Os vínculos anteriores com propriedades, usuários e responsáveis não são restaurados.",
+    primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/** `SECTOR_ALREADY_ACTIVE` (seção 5.4 das Mensagens). */
+export const SECTOR_ALREADY_ACTIVE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Setor já ativo",
+  description: "Este setor já está ativo. Atualizamos a tela com a situação atual.",
+  primaryAction: { label: "Entendi" },
+});

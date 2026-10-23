@@ -156,3 +156,38 @@ export function createdDialog(name, onShowProperty) {
     primaryAction: { label: "Ver propriedade", onPress: onShowProperty },
   };
 }
+
+/**
+ * Confirmação da reativação (seção 4.6 das Mensagens; TASK-ORG-024). O campo
+ * "Responsável" é da tela, que o passa ao `AppModal` como `children`;
+ * "Reativar" fica desabilitado até a escolha (`canConfirm`). Não se fecha
+ * sozinha: `onConfirm` decide o pop-up seguinte.
+ */
+export function activationConfirmDialog({ onConfirm, canConfirm }) {
+  return {
+    iconName: "alert",
+    title: "Reativar propriedade?",
+    description:
+      "Esta propriedade volta a ficar ativa e pode receber novos vínculos. Os responsáveis, usuários e convites anteriores não são restaurados. Escolha quem será o responsável pela propriedade.",
+    primaryAction: {
+      label: "Reativar",
+      onPress: onConfirm,
+      closeOnPress: false,
+      disabled: !canConfirm,
+    },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/** `PROPERTY_NOT_INACTIVE` (seção 4.6 das Mensagens). */
+export const NOT_INACTIVE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Propriedade não está inativa",
+  description:
+    "Esta propriedade já está ativa ou em implantação. Atualizamos a tela com a situação atual.",
+  primaryAction: { label: "Entendi" },
+});
+
+/** `VALIDATION_ERROR` em `managerId`, no campo Responsável (seção 4.6). */
+export const INVALID_ACTIVATION_MANAGER_MESSAGE =
+  "Escolha um responsável válido para a propriedade.";
