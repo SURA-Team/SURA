@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-22
-# aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-22
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045 e TASK-DOC-046
-# Origem da alteração: decisões de Guilherme Fischer de 2026-10-22, responsável pela TASK-DOC-046: operações de consumo interno `countSectorUserLinks` (setores e propriedades, até 100 de cada) e `listPropertyJobTitles` (até 100 propriedades), com a permissão `users.links.read`
+# atualizado_em: 2026-10-23
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-23
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046 e TASK-DOC-048
+# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download
 
 openapi: 3.0.3
 
@@ -351,8 +351,9 @@ paths:
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
         Definir o nome da permissão de reativação de usuário inativo, que depende de uma
-        feature ainda não especificada (FEAT-USER-012). Definir a origem do link de
-        download do aplicativo enviado no e-mail (TASK-INFRA-012).
+        feature ainda não especificada (FEAT-USER-012). Definir o valor definitivo do
+        link de download do aplicativo, mantido na configuração da Auth API
+        (TASK-INFRA-012).
       description: |
         Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
         Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
@@ -404,9 +405,10 @@ paths:
         | Usuário inativo, que é reativado pelo fluxo próprio, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
 
         **Efeito.** O usuário é registrado na situação `invited`. O Serviço de Usuários
-        solicita à Auth API a emissão da senha temporária, que a Auth API gera e envia no
-        e-mail de primeiro acesso, e envia o e-mail com o link de download do aplicativo
-        (ADR-026). Se a Auth API ou o envio falharem, o convite não é apresentado como
+        solicita à Auth API a emissão da senha temporária, e a Auth API a gera e envia um
+        único e-mail do convite, com a senha temporária e o link de download do
+        aplicativo. O Serviço de Usuários não envia e-mail (ADR-026). Se a Auth API ou o
+        envio falharem, o convite não é apresentado como
         criado, a resposta é `SERVICE_UNAVAILABLE` e a repetição é segura, sem convite
         duplicado.
 
@@ -549,8 +551,9 @@ paths:
         conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo.
 
         A Auth API invalida a senha temporária anterior, gera uma nova, válida por 24
-        horas, e reenvia o e-mail de primeiro acesso; o Serviço de Usuários reenvia o
-        e-mail com o link de download (ADR-026). O usuário volta à situação `invited`.
+        horas, e envia de novo o mesmo e-mail único do convite, com a nova senha e o link
+        de download. O Serviço de Usuários não envia e-mail (ADR-026). O usuário volta à
+        situação `invited`.
         Em outra situação, a resposta é `USER_INVALID_STATE`. O reenvio gera evento de
         auditoria.
       responses:
