@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-018
+execucao: concluida
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-10-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional
@@ -63,11 +65,11 @@ Categoria: UX/UI. Módulo: Estrutura Organizacional.
 
 ## Critérios de aceite
 
-- [ ] A especificação tem uma seção de reativação para propriedade, setor e cargo, com ação, confirmação, sucesso, erros do contrato e permissão.
-- [ ] Cada reativação informa que os vínculos anteriores não são restaurados, com a regra citada por identificador.
-- [ ] A seção 5.2 descreve a consulta do CEP, os campos preenchidos, o preenchimento manual quando o endereço não é encontrado e a composição de `addressLine`.
-- [ ] As Mensagens de Estrutura Organizacional trazem os textos de confirmação, sucesso e erro da reativação e o texto do CEP não encontrado.
-- [ ] A seção 11 lista os frames da reativação e do CEP que ainda não existem no Figma.
+- [x] A especificação tem uma seção de reativação para propriedade, setor e cargo, com ação, confirmação, sucesso, erros do contrato e permissão.
+- [x] Cada reativação informa que os vínculos anteriores não são restaurados, com a regra citada por identificador.
+- [x] A seção 5.2 descreve a consulta do CEP, os campos preenchidos, o preenchimento manual quando o endereço não é encontrado e a composição de `addressLine`.
+- [x] As Mensagens de Estrutura Organizacional trazem os textos de confirmação, sucesso e erro da reativação e o texto do CEP não encontrado.
+- [x] A seção 11 lista os frames da reativação e do CEP que ainda não existem no Figma.
 
 ## Pendências
 
