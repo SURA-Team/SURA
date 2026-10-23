@@ -4,6 +4,7 @@ status: rascunho
 identificador: TASK-USER-017
 modulo: usuarios
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-017 — Transferir usuário de propriedade ou de setor
@@ -82,7 +84,7 @@ Implementar `transferUser` exatamente como o contrato descreve, com as regras de
 - [x] `GET /job-titles/{id}/ancestors` devolve os cargos superiores, do imediato ao topo, sem o próprio cargo; cargo no topo devolve lista vazia, cargo inexistente HTTP 404 com `JOB_TITLE_NOT_FOUND` e, sem `structures.jobTitles.read`, HTTP 403.
 - [x] Com Estrutura Organizacional indisponível, a resposta é HTTP 503, e o vínculo não muda.
 - [x] Cada transferência gera evento de auditoria.
-- [ ] Depois de transferir um usuário para um setor de uma propriedade, o resumo organizacional da propriedade mostra o setor com o colaborador.
+- [x] Depois de transferir um usuário para um setor de uma propriedade, o resumo organizacional da propriedade mostra o setor com o colaborador. (Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23, com as migrations `20261023_user017a`/`user017b` aplicadas no banco local: `POST /api/v1/users/user-9/transfer` 200 para a propriedade de teste, setor `sector-reception`, cargo `job-title-receptionist`; depois, `countSectorUserLinks` do setor na propriedade passou de 0 para 1, `getProperty` passou a `collaboratorsCount` 1 e `jobTitlesCount` 1 (antes 0 e 0, depois do cache de 60 s da contagem), e `getSector` do setor passou a `collaboratorsCount` 3.)
 
 ## Pendências
 
