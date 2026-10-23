@@ -150,7 +150,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-021](backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md) | Backend | Retirar os cargos do cadastro de setor no `org-api` | `aprovado` · execução `concluida` |
 | [TASK-ORG-022](backend/task-org-022-vincular-foto-da-propriedade-no-servico-de-arquivos.md) | Backend | Vincular a foto da propriedade no Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-ORG-023](backend/task-org-023-reativar-setor-e-propriedade.md) | Backend | Reativar setor e propriedade no org-api | `aprovado` · execução `concluida` |
-| [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` |
+| [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` |
 | [TASK-ORG-026](backend/task-org-026-contagem-de-colaboradores-e-ranking-de-presenca-dos-setores.md) | Backend | Contar colaboradores dos setores e expor o ranking de presença | `aprovado` · execução `concluida` |
 | [TASK-ORG-027](frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) | Frontend | Ajustes do aplicativo de Estrutura vistos no teste sem mocks | `aprovado` · execução `concluida` |
