@@ -32,7 +32,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - autocadastro no primeiro acesso, com o bloqueio do aplicativo ([FEAT-USER-013 — Autocadastro no primeiro acesso](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md));
 - lista de usuários com busca e filtros, e detalhe do usuário ([FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e [FEAT-USER-008 — Busca de usuários e perfis](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md));
 - inativação com motivo e confirmação ([FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md));
-- transferência do usuário para outra propriedade, setor e cargo ([FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)), cujo comportamento é acrescentado a esta especificação pela [TASK-UX-019 — Especificar a transferência de usuário](../../09-tasks/ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md).
+- transferência do usuário para outra propriedade, setor e cargo ([FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)), cujo comportamento foi acrescentado na seção 12 pela [TASK-UX-019 — Especificar a transferência de usuário](../../09-tasks/ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md).
 
 > **Decisão de recorte:** por Eduardo Kipper em 2026-10-22, a transferência de usuário passa do recorte `posterior` para `entrega de 23/10`, para destravar os testes sem mocks. A implementação é feita na [TASK-USER-017 — Transferir usuário de propriedade ou de setor](../../09-tasks/backend/task-user-017-transferir-usuario.md) e na [TASK-USER-018](../../09-tasks/frontend/task-user-018-transferir-usuario-no-aplicativo.md). A transferência com aceite pelo destino continua `posterior`, conforme o contrato de Usuários.
 
@@ -42,14 +42,16 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - dados do próprio perfil e documentos opcionais (FEAT-USER-014);
 - conteúdo dos e-mails do convite, definido em [Conteúdo e Mensagens — E-mails do Convite](../conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), e mensagens do login com senha temporária, definidas na seção 9 de [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md);
 - edição, histórico e perfis, cujo recorte é `posterior`. A transferência saiu desta lista pela decisão de recorte de 2026-10-22, registrada acima;
+- a transferência com aceite pelo destino, de recorte `posterior`, e a troca de cargo no mesmo setor e na mesma propriedade, ainda sem definição no contrato de Usuários (`x-sura-pendencia` de `transferUser`);
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
-- decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 15.
+- decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 16.
 
 ## 2. Fontes e situação delas
 
 | Fonte | Status | Uso nesta especificação |
 | --- | --- | --- |
-| FEAT-USER-004, 006, 008, 012 e 013 | aprovado | Comportamento esperado e critérios |
+| FEAT-USER-004, 005, 006, 008, 012 e 013 | aprovado | Comportamento esperado e critérios |
+| [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) | aprovado | Transferência: alcance, travas e sugestão de perfis |
 | [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) | aprovado, decisão aceita | Convite, senha temporária, reenvio, cancelamento e CEP |
 | [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) | aprovado | Revogação de sessões, foto, `FORBIDDEN` e verificação da foto |
 | [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) | aprovado | Campos, situações, permissões e códigos de erro |
@@ -57,7 +59,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 7, 14, 16 e 17 | em revisão, ainda não validado | Navegação, permissões e estados previstos |
 | [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md) | aprovado | Frames e componentes |
 
-Os frames foram consultados no Figma em 2026-10-13. Os textos entre aspas foram transcritos dos frames ou, quando indicado "do contrato", dos exemplos de erro do Contrato OpenAPI de Usuários. Os textos marcados "(proposto)" cobrem estados que ainda não têm frame: foram escritos nesta especificação a partir dos padrões dos frames de Usuários e de Estrutura Organizacional e valem com a aprovação do documento.
+Os frames foram consultados no Figma em 2026-10-13. Os textos entre aspas foram transcritos dos frames ou, quando indicado "do contrato", dos exemplos de erro do Contrato OpenAPI de Usuários. Os textos marcados "(proposto)" cobrem estados que ainda não têm frame: foram escritos nesta especificação a partir dos padrões dos frames de Usuários e de Estrutura Organizacional e valem com a aprovação do documento. Os frames de transferência da tela da propriedade (PROP 09.1, PROP 09.2 e PROP 10) foram consultados em 2026-10-23 para a seção 12.
 
 ## 3. Princípios de experiência fixados pelas fontes
 
@@ -90,11 +92,11 @@ Valem para a lista de usuários (seção 9) e, nas partes aplicáveis, para a de
 | Estado | Comportamento |
 | --- | --- |
 | Validação de campo | Mensagem junto ao campo recusado, com o campo em destaque (borda e ícone de erro) e a mensagem abaixo dele; o envio fica bloqueado enquanto houver erro. O servidor identifica o campo em `details.field`, mas nunca devolve o valor (`VALIDATION_ERROR`, ADR-011). Exemplos em [USR 02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5647) e [USR 03.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2584) |
-| Enviando | O botão de envio mostra o gerúndio da ação ("Enviando convite…", "Criando conta…", "Inativando…") e fica bloqueado; os campos e os demais botões ficam esmaecidos. Frames: [USR 02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5916), [USR 03.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788) e [USR 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3265) |
-| Cancelar | "Cancelar" sai do fluxo sem salvar. No convite e na inativação, com dados preenchidos, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (proposto, padrão de [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232)) |
+| Enviando | O botão de envio mostra o gerúndio da ação ("Enviando convite…", "Criando conta…", "Inativando…", "Transferindo…") e fica bloqueado; os campos e os demais botões ficam esmaecidos. Frames: [USR 02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5916), [USR 03.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788) e [USR 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3265) |
+| Cancelar | "Cancelar" sai do fluxo sem salvar. No convite, na inativação e na transferência, com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (proposto, padrão de [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232)) |
 | Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED` leva ao login, conforme a [Especificação de UX/UI — Retomada de Acesso](especificacao-de-ux-ui-retomada-de-acesso.md) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica. O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar usuários ou convidar colaboradores>. Fale com o administrador do SURA.", com "Entendi", em [USR 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3677) e [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) |
-| Serviço indisponível | `SERVICE_UNAVAILABLE`: a ação não é concluída, a tela informa a indisponibilidade e permite tentar de novo. Mensagem do contrato: "Serviço temporariamente indisponível. Tente novamente." Cada ação tem texto próprio nas seções 5 a 11 |
+| Serviço indisponível | `SERVICE_UNAVAILABLE`: a ação não é concluída, a tela informa a indisponibilidade e permite tentar de novo. Mensagem do contrato: "Serviço temporariamente indisponível. Tente novamente." Cada ação tem texto próprio nas seções 5 a 12 |
 | Alteração salva | **Não se aplica no MVP:** não há edição de usuário. O resultado das ações concluídas é mostrado pelas telas e pop-ups de sucesso de cada seção |
 
 ## 5. Convite de funcionário
@@ -339,18 +341,18 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
-| Resumo | "USUÁRIO", nome, situação, o chip "Cargo <cargo>" e o botão "Inativar usuário" | A situação aparece como texto |
+| Resumo | "USUÁRIO", nome, situação, o chip "Cargo <cargo>" e os botões "Transferir usuário" e "Inativar usuário" | A situação aparece como texto |
 | Dados do usuário ("Contato, vínculo e endereço.") | Propriedade do vínculo, gestor, setor, e-mail, telefone, CPF e endereço, nesta ordem | O gestor é **derivado** da estrutura no momento da consulta (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta, o da propriedade. Não é editável. Sem gestor, o campo é omitido |
 | Dados restritos | CPF e endereço | Só a quem tem `users.personalData.read` |
 
-**Ações.** "Inativar usuário" só aparece para usuário ativo e para quem tem `users.users.inactivate` (seção 11). Não há ação de excluir.
+**Ações.** "Transferir usuário" só aparece para usuário ativo, em cadastro pendente ou bloqueado e para quem tem `users.users.transfer` (seção 12). "Inativar usuário" só aparece para usuário ativo e para quem tem `users.users.inactivate` (seção 11). Não há ação de excluir.
 
 | Estado | Comportamento |
 | --- | --- |
 | Carregando | Dois blocos em esqueleto e "Carregando usuário…" (USR 04.1) |
 | Erro de carregamento | "Não foi possível carregar o usuário" / "Verifique sua conexão e tente novamente." e o botão "Tentar novamente" (USR 04.2) |
 | Usuário não encontrado (`USER_NOT_FOUND`) ou sem acesso (`FORBIDDEN`: fora do escopo) | A tela não distingue os dois casos, conforme o ADR-007 e o ADR-019: "Usuário não encontrado ou sem acesso" / "Ele pode ter sido removido ou estar fora do seu escopo de acesso." e o botão "Voltar para usuários" (USR 04.3) |
-| Usuário inativo | Um aviso diz "Usuário inativo" / "O acesso deste usuário está bloqueado. Dados restritos não são exibidos."; a situação mostra "Inativo", e o botão "Inativar usuário" não aparece. O bloco "Dados do usuário" ("Contato e vínculo.") mostra só a propriedade do vínculo, o e-mail e o telefone, sem gestor, setor, CPF nem endereço (USR 04.4) |
+| Usuário inativo | Um aviso diz "Usuário inativo" / "O acesso deste usuário está bloqueado. Dados restritos não são exibidos."; a situação mostra "Inativo", e os botões "Transferir usuário" e "Inativar usuário" não aparecem. O bloco "Dados do usuário" ("Contato e vínculo.") mostra só a propriedade do vínculo, o e-mail e o telefone, sem gestor, setor, CPF nem endereço (USR 04.4) |
 | Sem permissão para CPF e endereço | Sem `users.personalData.read`, o servidor omite os dois campos, e a tela não mostra as linhas "CPF" e "Endereço". O subtítulo do bloco passa a "Contato e vínculo." (USR 04.5) |
 
 > **PENDENTE:** o frame do usuário inativo mostra a propriedade do vínculo e não mostra o motivo, mas o contrato encerra o vínculo oficial do inativo (`RN-USER-82`) e devolve o motivo (`inactivationReason`). Definir o que o detalhe do inativo mostra.
@@ -385,30 +387,136 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 > **PENDENTE:** o Inventário de wireframes coloca os pop-ups AUTH 05 na seção USUÁRIOS, mas não registra o uso deles. Confirmar que são os da inativação.
 
-## 12. Estados por tela
+## 12. Transferência de usuário
 
-"X" indica o estado especificado nesta especificação; "—" indica que não se aplica. Os frames que faltam estão na seção 13.1.
+**Frames:** nenhum frame de Usuários cobre a transferência; todos os estados desta seção estão listados para desenho na seção 14.1, e os textos são propostos. Os frames de transferência da tela da propriedade ([PROP 10 · Colaboradores vinculados — Transferir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4601), [PROP 09.1 · Transferir — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4698) e [PROP 09.2 · Transferir — Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4730)) foram usados só como padrão de texto da confirmação e do sucesso, porque divergem do contrato (seção 14.2).
 
-| Estado | Convite | Convites pendentes | Autocadastro | Lista | Detalhe | Inativação |
-| --- | --- | --- | --- | --- | --- | --- |
-| Carregando | — | X | X (consulta do CEP) | X | X | — |
-| Vazio | — | X | — | X | — | — |
-| Nenhum resultado | — | — | — | X | — | — |
-| Erro | — | X | — | X | X | — |
-| Sem permissão | X | X | — | X | X | X |
-| Confirmação | X (data de admissão) | X (cancelar) | — | — | — | X |
-| Falha no envio do convite | X | — | — | — | — | — |
-| CEP não encontrado | — | — | X | — | — | — |
-| Foto em verificação | — | — | X | — | — | — |
-| Foto recusada | — | — | X | — | — | — |
-| Indisponibilidade de serviço | X | X | X | X | — | X |
-| Alteração salva | — | — | — | — | — | — |
+**Fontes:** [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md); operações `transferUser`, `getJobTitleRoles`, `listRoles` e `getUserRoles` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml); ADR-016 e ADR-030. Implementação na [TASK-USER-017](../../09-tasks/backend/task-user-017-transferir-usuario.md) e na [TASK-USER-018](../../09-tasks/frontend/task-user-018-transferir-usuario-no-aplicativo.md).
 
-## 13. Frames a desenhar e divergências dos frames
+**Permissão:** `users.users.transfer`, sem escopo ou com escopo `property` ou `sector` (ADR-030). A sugestão e a lista de perfis usam `getJobTitleRoles`, `listRoles` e `getUserRoles`, que exigem `users.roles.read`.
 
-### 13.1 Estados sem frame
+**Princípios** (contrato de Usuários e ADR-030):
 
-Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o autocadastro nas quatro etapas e seus estados, a lista, o detalhe, a inativação e as recusas por falta de permissão. Os textos dos estados abaixo estão propostos nas seções 5 a 11. Faltam os frames, para desenho antes da aprovação:
+1. A transferência é **imediata**: o vínculo anterior é encerrado e preservado no histórico, e o novo vale na resposta de sucesso. Nada aparece como transferido antes dela.
+2. Propriedade, setor e cargo de destino são obrigatórios.
+3. A transferência é ação sensível e exige confirmação (FEAT-USER-005).
+4. O gestor não é escolhido: passa a ser derivado da estrutura do destino (`RN-ORG-118`).
+5. A transferência nunca atribui nem remove o `admin`.
+
+### 12.1 Ponto de entrada
+
+1. No detalhe do usuário (seção 10), o colaborador toca em "Transferir usuário", no bloco Resumo.
+2. O botão aparece para quem tem `users.users.transfer` e para usuário nas situações que o contrato transfere: ativo, cadastro pendente (`registration_pending`) e bloqueado (`blocked`). Não aparece para usuário inativo nem nas situações de convite (`invited`, `invitation_expired` e `invitation_cancelled`), que o contrato recusa com `USER_INVALID_STATE`.
+3. O alcance e as travas do ADR-030 são verificados pelo servidor: com escopo, o vínculo atual do usuário (origem) e o destino precisam estar no alcance — com `property`, na propriedade de quem transfere; com `sector`, na propriedade e no setor de quem transfere —; o cargo atual do usuário precisa ser inferior ao de quem transfere; e um usuário com o `admin` só é transferido por quem também o tem. Quando recusam, a tela mostra o pop-up de sem permissão (12.5).
+
+> **PENDENTE:** o contrato de Usuários não tem operação que informe ao aplicativo se o alcance e as travas do ADR-030 permitem transferir um usuário específico. Até isso ser definido, o botão depende só da permissão e da situação, e a recusa chega como `FORBIDDEN` depois do envio.
+
+O contrato permite que a mesma operação dê vínculo oficial a um usuário que ainda não tem, como o administrador inicial (ADR-030). Como não há origem, só quem tem o `admin` faz essa transferência (decisão de Eduardo Kipper de 2026-10-23, no contrato). Nesse caso, o botão aparece só para quem tem o `admin`, e o bloco "Vínculo atual" (12.2) mostra "Sem vínculo oficial" (proposto).
+
+A pré-condição da FEAT-USER-005 ("O usuário está ativo e tem vínculo oficial") não cobre o usuário em cadastro pendente, o bloqueado nem o sem vínculo oficial; esta seção segue o contrato, que tem precedência sobre a Feature Spec.
+
+### 12.2 Escolha do destino
+
+A tela "Transferir usuário" ("Escolha onde o colaborador vai trabalhar.", proposto) tem o link "Voltar", que retorna ao detalhe, e os botões "Cancelar" e "Transferir".
+
+| Bloco | Conteúdo |
+| --- | --- |
+| Colaborador | Nome e situação do usuário, como no resumo da inativação |
+| Vínculo atual ("Onde o colaborador trabalha hoje.") | Propriedade, setor e cargo atuais, só para leitura |
+| Novo vínculo ("Escolha a propriedade, o setor e o cargo de destino.") | Campos de propriedade, setor e cargo de destino |
+| Perfis do novo cargo | Só quando o cargo muda (12.3) |
+
+Os campos de destino começam preenchidos com o vínculo atual (proposto), para que a troca de setor na mesma propriedade não exija escolher tudo de novo. As opções seguem as do convite (seção 5.1):
+
+| Campo | Obrigatório | Opções e validação |
+| --- | --- | --- |
+| Propriedade | Sim | Só propriedades ativas dentro do escopo da permissão. Ao trocá-la, setor e cargo escolhidos são limpos |
+| Setor | Sim | Só setores ativos na propriedade escolhida e dentro do escopo. Ao trocá-lo, o cargo escolhido é limpo |
+| Cargo | Sim | Só cargos do setor escolhido. Com escopo `property` ou `sector`, só cargos inferiores ao cargo de quem transfere na árvore de cargos, dentro da propriedade de quem transfere ou, com `sector`, da propriedade e do setor de quem transfere; sem escopo, qualquer cargo do setor (ADR-030 e contrato de Usuários) |
+
+Assim, só aparecem como destino as combinações válidas de propriedade, setor e cargo, e o cargo de destino respeita o alcance da permissão. O que o escopo fixa aparece preenchido e travado, como no convite. Se o servidor recusar mesmo assim, a tela segue a seção 12.5.
+
+> **PENDENTE:** como no convite (seção 5.1), o contrato não tem operação para o aplicativo consultar o escopo da permissão nem a árvore de cargos que limita o cargo de destino. Até isso ser definido, o aplicativo não consegue filtrar as opções pelo alcance, e o servidor recusa com `FORBIDDEN` o destino fora dele.
+
+**Destino que não é transferência.** Se a propriedade e o setor escolhidos forem os atuais, "Transferir" fica desabilitado, com a nota "Escolha uma propriedade ou um setor diferente do atual." (proposto). Isso cobre o destino igual ao vínculo atual, que o contrato recusa com `TRANSFER_SAME_DESTINATION`, e a troca de cargo no mesmo setor e na mesma propriedade, que está fora do escopo (seção 1) e continua pendente no contrato.
+
+**Mensagens de validação**, junto ao campo, com os textos do convite: "Selecione a propriedade.", "Selecione o setor.", "Selecione o cargo.", "Este setor não está ativo nesta propriedade." e "Este cargo não pertence ao setor escolhido.".
+
+### 12.3 Perfis quando o cargo muda
+
+Quando o cargo de destino é diferente do atual, a tela mostra o bloco "Perfis do novo cargo" ("Confira os perfis que o colaborador vai ter no novo cargo.", proposto):
+
+1. ao escolher o cargo, o aplicativo consulta `getJobTitleRoles` do cargo de destino e mostra "Carregando perfis…";
+2. o bloco lista os perfis cadastrados (`listRoles`), com os perfis do cargo de destino já marcados como sugestão;
+3. quem transfere confirma a sugestão ou ajusta, marcando e desmarcando perfis;
+4. o `admin` não é oferecido. A nota fixa do bloco diz "Os perfis marcados substituem os perfis atuais do colaborador. O perfil de administrador não é alterado." (proposto);
+5. ao confirmar, a lista marcada é enviada como `roles`.
+
+| Situação | Comportamento |
+| --- | --- |
+| Cargo sem perfis | `getJobTitleRoles` devolve lista vazia, e não erro. Nenhum perfil aparece marcado, e o bloco mostra "Este cargo não tem perfis sugeridos. Marque ao menos um perfil." (proposto) |
+| Nenhum perfil marcado, usuário sem o `admin` | "Transferir" fica desabilitado, e o bloco mostra "Marque ao menos um perfil." (proposto). Corresponde a `USER_WITHOUT_ROLES` (`RN-AUTH-12`) |
+| Nenhum perfil marcado, usuário com o `admin` | O contrato aceita a lista vazia, e o usuário fica só com o `admin`. "Transferir" fica habilitado, e o bloco mostra "O colaborador ficará só com o perfil de administrador." (proposto). O aplicativo sabe se o usuário tem o `admin` pelos perfis dele (`getUserRoles`, que também exige `users.roles.read`) |
+| Falha ao carregar os perfis | "Não foi possível carregar os perfis do cargo." e o botão "Tentar novamente" (proposto). "Transferir" fica desabilitado até a lista carregar |
+| Cargo volta a ser o atual | O bloco some, e `roles` não é enviado; os perfis do colaborador não mudam (ADR-030) |
+
+Quando só a propriedade ou o setor mudam e o cargo continua o mesmo, o bloco não aparece, e os perfis não mudam.
+
+> **PENDENTE:** `getJobTitleRoles`, `listRoles` e `getUserRoles` exigem `users.roles.read`, que o contrato não associa a `users.users.transfer`. Definir o que a tela faz quando quem transfere não tem essa permissão e o cargo muda, já que sem a lista não é possível enviar `roles`.
+
+### 12.4 Confirmação e sucesso
+
+Ao tocar em "Transferir", o aplicativo pede confirmação, no padrão do PROP 09.1: "Transferir colaborador?" / "<Nome> passa para <Cargo> em <Setor>, na propriedade <Propriedade>. O vínculo atual será encerrado e mantido no histórico.", com "Transferir" e "Cancelar". Quando o cargo muda, o texto acrescenta "Os perfis marcados substituem os perfis atuais." (proposto). A transferência só é enviada depois da confirmação.
+
+Durante o envio, o botão mostra "Transferindo…" e a tela fica bloqueada (4.2).
+
+Só depois da resposta 200, no padrão do PROP 09.2, um pop-up diz "Colaborador transferido" / "<Nome> agora trabalha em <Setor>, na propriedade <Propriedade>.", com "Fechar" (proposto). "Fechar" leva ao detalhe do usuário, recarregado com o novo vínculo e o gestor derivado do destino. A lista de usuários mostra o novo vínculo na próxima consulta.
+
+### 12.5 Erros e estados
+
+| Resultado ou estado | Comportamento |
+| --- | --- |
+| `VALIDATION_ERROR` com `details.field` igual a `propertyId`, `sectorId` ou `jobTitleId` | O vínculo não muda. O campo indicado fica em destaque com a mensagem da seção 12.2 do caso; para propriedade, setor ou cargo inexistente, "Esta opção não está mais disponível. Escolha outra." (proposto) |
+| `VALIDATION_ERROR` com `details.field` igual a `roles` | O bloco de perfis fica em destaque, com "Revise os perfis marcados." (proposto) |
+| `USER_WITHOUT_ROLES` (HTTP 409, usuário sem o `admin`) | O bloco de perfis fica em destaque, com "Marque ao menos um perfil." |
+| `FORBIDDEN` (sem a permissão, origem ou cargo de destino fora do alcance, ou uma das travas) | A transferência não é feita. Pop-up de sem permissão (4.2): "Sem permissão para esta ação" / "Seu perfil não permite esta transferência. Fale com o administrador do SURA.", com "Entendi" (proposto). A tela mantém o formulário |
+| `TRANSFER_SAME_DESTINATION` (HTTP 409) | O destino é igual ao vínculo atual, e nada é gravado. Ocorre quando o detalhe estava desatualizado ou quando uma transferência anterior foi concluída sem que a resposta chegasse. O aplicativo recarrega o detalhe e mostra o pop-up "O colaborador já está neste vínculo" / "<Nome> já trabalha em <Setor>, na propriedade <Propriedade>. Nenhuma alteração foi feita.", com "Voltar aos detalhes" (proposto) |
+| `USER_INVALID_STATE` (HTTP 409, convite pendente) | A mensagem do contrato, "Esta ação não está disponível para a situação atual do usuário.", com "Voltar aos detalhes", que recarrega o detalhe, como nos convites pendentes (seção 6) |
+| `USER_ALREADY_INACTIVE` (HTTP 409) | Pop-up "Este usuário está inativo" / "<Nome> não tem vínculo para transferir.", com "Voltar aos detalhes", que recarrega o detalhe (proposto) |
+| `USER_NOT_FOUND` (HTTP 404) | Estado do USR 04.3: "Usuário não encontrado ou sem acesso" e "Voltar para usuários" |
+| `SERVICE_UNAVAILABLE` (HTTP 503: Estrutura Organizacional ou Auth API indisponível) | A transferência **não** aparece como concluída, e o vínculo e os perfis continuam os mesmos. Pop-up "Transferência indisponível" / "Não foi possível concluir agora. O vínculo atual foi mantido. Tente novamente em instantes.", com "Entendi"; a tela mantém o formulário para repetir (proposto) |
+| Falha de conexão | Alerta no topo do formulário: "Não foi possível transferir o colaborador" / "Verifique sua conexão e tente novamente. Os dados foram mantidos." (proposto). Os erros do contrato acima nunca usam este texto |
+| Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED`, conforme 4.2 |
+| Carregando opções | Os campos de destino mostram "Carregando…" e ficam desabilitados até as opções chegarem (proposto) |
+| Erro ao carregar opções | "Não foi possível carregar as opções de destino." e o botão "Tentar novamente"; "Transferir" fica desabilitado (proposto) |
+| Cancelar com alterações | "Descartar alterações?", conforme 4.2 |
+
+**Repetição depois de falha de conexão.** Se a resposta se perder e a transferência for repetida para o mesmo destino, o contrato responde `TRANSFER_SAME_DESTINATION`, sem gravar novo histórico, e a tela segue a linha correspondente acima. A repetição não duplica a transferência.
+
+## 13. Estados por tela
+
+"X" indica o estado especificado nesta especificação; "—" indica que não se aplica. Os frames que faltam estão na seção 14.1.
+
+| Estado | Convite | Convites pendentes | Autocadastro | Lista | Detalhe | Inativação | Transferência |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Carregando | — | X | X (consulta do CEP) | X | X | — | X (opções e perfis) |
+| Vazio | — | X | — | X | — | — | X (cargo sem perfis) |
+| Nenhum resultado | — | — | — | X | — | — | — |
+| Erro | — | X | — | X | X | — | X |
+| Sem permissão | X | X | — | X | X | X | X |
+| Confirmação | X (data de admissão) | X (cancelar) | — | — | — | X | X |
+| Falha no envio do convite | X | — | — | — | — | — | — |
+| CEP não encontrado | — | — | X | — | — | — | — |
+| Foto em verificação | — | — | X | — | — | — | — |
+| Foto recusada | — | — | X | — | — | — | — |
+| Indisponibilidade de serviço | X | X | X | X | — | X | X |
+| Alteração salva | — | — | — | — | — | — | X (transferência concluída) |
+
+## 14. Frames a desenhar e divergências dos frames
+
+### 14.1 Estados sem frame
+
+Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o autocadastro nas quatro etapas e seus estados, a lista, o detalhe, a inativação e as recusas por falta de permissão. Os textos dos estados abaixo estão propostos nas seções 5 a 12. Faltam os frames, para desenho antes da aprovação:
 
 | Tela | Estados sem frame |
 | --- | --- |
@@ -416,16 +524,19 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | Convites pendentes | Reenviando; `USER_INVALID_STATE` |
 | Autocadastro | Nome ou sobrenome vazio |
 | Lista | Período de datas inválido |
+| Detalhe | Botão "Transferir usuário" no Resumo; usuário sem vínculo oficial |
 | Inativação | Descartar alterações; pop-up "Inativado com sucesso" com o destino de "Fechar" |
+| Transferência | Formulário com vínculo atual e novo vínculo; campos travados pelo escopo; destino igual ao atual; mensagens de validação; perfis do novo cargo (carregando, sugestão marcada, cargo sem perfis, nenhum perfil marcado com e sem o `admin`, falha ao carregar); confirmação com e sem troca de cargo; transferindo; transferência concluída; sem permissão; colaborador já no vínculo; situação que não permite a transferência; usuário inativo; usuário sem vínculo oficial; indisponibilidade; falha de conexão; carregando e erro das opções; descartar alterações |
 
-### 13.2 Divergências entre frames e fontes
+### 14.2 Divergências entre frames e fontes
 
 | Frame | Divergência | Fonte |
 | --- | --- | --- |
 | USR 04.4 | Usuário inativo mostra a propriedade do vínculo e não mostra o motivo | Contrato e `RN-USER-82` |
 | USR 01.1 e 01.7 | Opção "Convite pendente", que reúne duas situações do contrato | Contrato |
+| PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |
 
-## 14. Componentes do Design System
+## 15. Componentes do Design System
 
 Os componentes abaixo são citados pelo nome do [Design System do SURA](../design-system/design-system-do-sura.md), conforme o papel de cada um; valores visuais permanecem no Figma e no Design System.
 
@@ -434,6 +545,7 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 | Cabeçalho do aplicativo nas telas autenticadas | Navbar: Top |
 | Campos de e-mail, nome, CPF, CEP e motivo | Input |
 | Propriedade, setor, cargo e filtros | Dropdown |
+| Perfis do novo cargo, na transferência | Checkbox |
 | Ações da tela | Button |
 | Cards de usuário e de convite | Card |
 | Situação do usuário, selos e opções de status | Badge & Chip |
@@ -446,9 +558,9 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 
 > **PENDENTE:** as camadas dos frames de Usuários usam nomes locais, como "Seletor" e "status-badge", e não indicam as instâncias do Design System. Confirmar com UX/UI o componente de cada uso.
 
-## 15. Pendências
+## 16. Pendências
 
-> **PENDENTE:** registrar para desenho os frames da seção 13.1 e ajustar os frames da seção 13.2 antes da aprovação desta especificação.
+> **PENDENTE:** registrar para desenho os frames da seção 14.1 e ajustar os frames da seção 14.2 antes da aprovação desta especificação.
 
 > **PENDENTE:** definir a validação do telefone além do DDD (celular ou fixo e quantidade de dígitos) e se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041).
 
@@ -468,14 +580,17 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 
 > **PENDENTE:** definir a resposta do detalhe com Estrutura Organizacional indisponível, e o que o detalhe do usuário inativo mostra.
 
-> **PENDENTE:** acrescentar a seção da transferência de usuário, incluída no escopo pela decisão de recorte de 2026-10-22, conforme a TASK-UX-019.
+> **PENDENTE:** na transferência (seção 12), definir como o aplicativo conhece as travas do ADR-030 para um usuário específico, o escopo da permissão e a árvore de cargos que limitam o destino, e o comportamento sem `users.roles.read` quando o cargo muda.
+
+> **PENDENTE:** a TASK-UX-019 pede os textos novos "no documento de mensagens de Usuários", mas esse documento não existe: as mensagens de Usuários ficam nesta especificação, e a pasta de conteúdo e mensagens só tem os e-mails do convite e as mensagens de senha, de Estrutura Organizacional e de Vínculos. Os textos da transferência ficam na seção 12, como os das seções 5 a 11, por decisão de Bianca Volpato em 2026-10-23. Cabe a Produto decidir se é criado um documento de mensagens de Usuários.
 
 ## Referências
 
 - [TASK-UX-012 — Especificar as telas de Usuários do MVP](../../09-tasks/ux-ui/task-ux-012-especificar-telas-de-usuarios.md);
 - [TASK-USER-008 — Implementar as telas de usuários](../../09-tasks/frontend/task-user-008-telas-de-usuarios.md);
+- [TASK-UX-019 — Especificar a transferência de usuário](../../09-tasks/ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md) e [TASK-USER-018 — Transferir usuário no aplicativo](../../09-tasks/frontend/task-user-018-transferir-usuario-no-aplicativo.md);
 - [TASK-DOC-041 — Atualizar o acervo para o cadastro de funcionários por convite](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md);
-- FEAT-USER-004, FEAT-USER-006, FEAT-USER-008, FEAT-USER-012 e FEAT-USER-013, citadas na seção 1;
+- FEAT-USER-004, FEAT-USER-005, FEAT-USER-006, FEAT-USER-008, FEAT-USER-012 e FEAT-USER-013, citadas na seção 1;
 - [Fluxo do Usuário — Convite e Primeiro Acesso](../userflows/fluxo-de-convite-e-primeiro-acesso.md);
 - [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml);
 - [Referências do Figma](../figma/referencias-do-figma.md) e [Inventário de wireframes](../figma/inventario-de-wireframes.md).
