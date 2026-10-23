@@ -1,6 +1,6 @@
 # files-api — Arquivos
 
-Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), a quarentena com verificação de conteúdo da [TASK-ARQ-002](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md), o detalhe e a pré-visualização da [TASK-ARQ-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md) e a busca da [TASK-ARQ-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-004-implementar-busca-de-arquivos.md) ([ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
+Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), a quarentena com verificação de conteúdo da [TASK-ARQ-002](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md), o detalhe e a pré-visualização da [TASK-ARQ-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md), a busca da [TASK-ARQ-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-004-implementar-busca-de-arquivos.md) e o registro do catálogo de permissões da [TASK-ARQ-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md) ([ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
 
 ## Rotas
 
@@ -120,6 +120,40 @@ alembic upgrade head
 
 As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3_*`) têm os mesmos nomes do `infra/compose/.env.example`. As URLs de escrita e de leitura são assinadas com `S3_PUBLIC_ENDPOINT_URL`, o endereço que o navegador ou o aplicativo abre; as rotinas do serviço usam `S3_ENDPOINT_URL`.
 
+### Registro do catálogo de permissões
+
+O catálogo `PERMISSION_CATALOG` (`domain/permissions.py`) é registrado no Serviço de Usuários pelo comando de implantação abaixo ([ADR-007](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)), no modelo do comando do `org-api` ([TASK-ORG-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md)). Ele envia `PUT /permission-catalogs/files` (`registerPermissionCatalog`) com `files.files.create` e `files.files.read`, a descrição de cada uma (`PERMISSION_DESCRIPTIONS`) e os escopos aceitos (`PERMISSION_ALLOWED_SCOPES`), hoje `allowedScopes: []` nas duas. Sem esse registro, o perfil `admin` não recebe nenhuma permissão `files.*`, e todas as operações respondem HTTP 403.
+
+```bash
+USERS_API_BASE_URL=http://localhost:8020/api/v1 python -m files_api.register_permission_catalog
+```
+
+A chamada tem timeout (`USERS_API_TIMEOUT_SECONDS`, padrão 2 segundos) e repete uma vez (`USERS_API_MAX_RETRIES`) depois de falha de rede ou de erro 5xx, porque o `PUT` é idempotente; uma recusa 4xx não é repetida. O comando escreve uma linha JSON no logger `files_api.permission_catalog`, com `registered` e `discontinued` no sucesso e `reason` (e `statusCode`, quando houver) na falha, e termina com código de saída 1 quando o registro falha (Serviço de Usuários fora do ar, recusa ou resposta fora do contrato). Rodar de novo devolve o mesmo `registered` e `discontinued` vazio. Uma permissão retirada do catálogo é descontinuada no Serviço de Usuários, sai dos perfis e não volta.
+
+No Docker Compose, o serviço `files-api-catalogo` roda o comando a cada subida, contra o `users-api` real, depois que ele fica saudável. A falha não impede o `files-api` de subir; confira com `docker compose logs files-api-catalogo`. A carga inicial do `users-api` (`users-api-carga`) só roda depois que os registros dos catálogos terminam com sucesso (TASK-INFRA-019). Se o registro falhar, corrija e suba de novo, o que não duplica nada:
+
+```bash
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d files-api-catalogo users-api-carga
+```
+
+#### Limpeza manual do cache de autorização no ambiente local
+
+O registro só invalida o cache de autorização da Auth API quando descontinua uma permissão, e a entrada do cache não expira ([ADR-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização"). Por isso, numa base em que o administrador já consultou as permissões antes do registro, `files.files.*` só chega a ele depois de limpar o cache à mão. A invalidação ao incluir permissões depende da revisão do ADR-030, ainda em rascunho (pendência da TASK-ARQ-006).
+
+No ambiente local, com o cache no Redis do Compose (`AUTHORIZATION_CACHE_BACKEND=redis`), suba a versão global do cache, o que descarta as entradas de todos os usuários:
+
+```bash
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli INCR auth-api:authorization:global-version
+```
+
+Para descartar só a entrada do administrador de desenvolvimento (`dev-user-local`), apague a chave dele:
+
+```bash
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli DEL "auth-api:authorization:{dev-user-local}:entry"
+```
+
+Com `AUTHORIZATION_CACHE_BACKEND=memory`, reiniciar a `auth-api` tem o mesmo efeito. A próxima requisição do administrador consulta o Serviço de Usuários de novo e recebe as permissões registradas.
+
 ### Testes de integração
 
 `tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, também quando emitida pela pré-visualização, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
@@ -148,6 +182,7 @@ FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | Mesmo cliente do `org-api`: timeout, uma retentativa, circuit breaker e `X-Correlation-ID` (HLD geral, seção 5.4). Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
+| Serviço de Usuários | `PUT /permission-catalogs/files` (`registerPermissionCatalog`), só no comando de registro do catálogo, sem access token. Variáveis `USERS_API_*` | Implementada no `users-api` (TASK-USER-004). A API não chama o Serviço de Usuários |
 | Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas da quarentena e de órfãos | No ambiente local, o S3 da TASK-INFRA-003, com os buckets de quarentena e de liberados |
 | Varredura antimalware | Pedido de varredura do JPEG reprocessado e recebimento do resultado (ADR-023), pela interface `MalwareScanner` | Serviço externo ainda não escolhido (TASK-INFRA-006). No ambiente local, a varredura simulada do ADR-021 (`FILES_SCAN_BACKEND=simulated`); fora dele, nenhuma, e nenhum arquivo é liberado |
 

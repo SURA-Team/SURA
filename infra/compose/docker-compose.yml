@@ -294,6 +294,8 @@ services:
         condition: service_completed_successfully
       org-api-catalogo:
         condition: service_completed_successfully
+      files-api-catalogo:
+        condition: service_completed_successfully
     restart: "no"
 
   auth-api:
@@ -476,6 +478,23 @@ services:
       files-api:
         condition: service_healthy
     restart: unless-stopped
+
+  # Registro do catálogo de permissões de Arquivos no Serviço de Usuários real (ADR-007,
+  # TASK-ARQ-006), como o org-api-catalogo; roda uma vez a cada subida e encerra. Uma
+  # falha não impede o files-api de subir: aparece no log deste serviço e no código de
+  # saída dele, e a carga do users-api (users-api-carga) não roda.
+  files-api-catalogo:
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command: ["python", "-m", "files_api.register_permission_catalog"]
+    environment:
+      SURA_ENV: local
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
 
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.

@@ -514,10 +514,9 @@ A composição roda as cargas fictícias do ambiente local nesta ordem
    de subir, só a carga (PENDENTE: em homologação e produção, a falha do registro
    deve barrar a implantação);
 2. os registros dos catálogos de permissões dos outros serviços rodam contra o
-   `users-api` real. Hoje só existe o `org-api-catalogo`; o registro do catálogo de
-   Arquivos
-   ([TASK-ARQ-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md))
-   entra nesta etapa. Todos os registros são dependências do `users-api-carga`;
+   `users-api` real: o `org-api-catalogo` e o `files-api-catalogo`
+   ([TASK-ARQ-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md)).
+   Todos os registros são dependências do `users-api-carga`;
 3. `users-api-carga` roda a carga do `users-api`
    ([README do `users-api`](services/users-api/README.md)), que concede ao perfil
    `gerente-de-propriedade` uma permissão de Estrutura Organizacional já registrada;
@@ -529,7 +528,7 @@ A composição roda as cargas fictícias do ambiente local nesta ordem
 
 As cargas são idempotentes e rodam a cada `up`. Se um registro de catálogo falhar,
 o `users-api-carga` não roda: confira o log do registro, corrija e repita com
-`up -d users-api-catalogo org-api-catalogo users-api-carga`.
+`up -d users-api-catalogo org-api-catalogo files-api-catalogo users-api-carga`.
 
 #### Aplicativo sem mocks
 
@@ -553,7 +552,7 @@ aplicativo:
 4. confira que as cargas e o registro do catálogo terminaram com código 0:
 
    ```powershell
-   docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml ps -a users-api-catalogo org-api-catalogo users-api-carga org-api-carga
+   docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml ps -a users-api-catalogo org-api-catalogo files-api-catalogo users-api-carga org-api-carga
    ```
 
 5. no aplicativo, defina `EXPO_PUBLIC_USE_MOCKS=false` e
@@ -562,11 +561,13 @@ aplicativo:
 6. os e-mails do convite e da recuperação de senha chegam ao Mailpit, em
    `http://localhost:8025`.
 
-As permissões do módulo de Arquivos só chegam ao administrador depois que o
-catálogo dele for registrado (TASK-ARQ-006). Até lá, as operações desse módulo
-respondem HTTP 403. Num banco em que o administrador já tem cache de autorização,
-as permissões recém-registradas só chegam depois da limpeza manual desse cache;
-veja o [README do `users-api`](services/users-api/README.md#catálogo-de-permissões).
+As permissões dos módulos de Usuários e de Arquivos só chegam ao administrador
+depois que os catálogos deles forem registrados (TASK-USER-014 e TASK-ARQ-006).
+Até lá, as operações desses módulos respondem HTTP 403. Numa base em que o
+administrador já tem autorização no cache da Auth API, as permissões novas só
+chegam depois de limpar o cache à mão; veja o
+[README do `users-api`](services/users-api/README.md#catálogo-de-permissões) e o
+[README do `files-api`](services/files-api/README.md#registro-do-catálogo-de-permissões).
 
 #### Serviço de Arquivos e rotina da quarentena
 
