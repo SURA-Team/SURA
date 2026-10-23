@@ -6,7 +6,7 @@
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017 e TASK-DOC-047
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23
 # Branch: docs/task-doc-047-reativacao-de-setor-e-propriedade
 
 openapi: 3.0.3
@@ -524,11 +524,19 @@ paths:
       description: |
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
         o `ETag` obtido em `GET /properties/{id}` (ADR-017).
+
+        **Responsável encerrado.** A inativação encerra o responsável da propriedade
+        (RN-ORG-21): a propriedade inativa deixa de ter `managerId`, que não aparece na
+        resposta desta operação nem em `getProperty` e `listProperties`. O encerramento é
+        preservado no evento de auditoria da inativação, com o usuário responsável, o
+        escopo, a propriedade, a data de encerramento e a origem (RN-ORG-23). A
+        reativação exige um responsável novo (`activateProperty`). Decisão de Eduardo
+        Kipper de 2026-10-23.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
-          description: Propriedade inativada.
+          description: Propriedade inativada, sem `managerId`.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
@@ -2344,6 +2352,10 @@ components:
           example: Avenida Central, 120 — Centro
         managerId:
           type: string
+          description: |
+            Responsável da propriedade. Ausente na propriedade inativa: a inativação
+            encerra o responsável (RN-ORG-21), e a reativação informa um novo
+            (`activateProperty`).
           example: user-10
         managerName:
           type: string
