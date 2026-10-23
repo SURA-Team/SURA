@@ -3,19 +3,22 @@
 Na ordem, para nada mudar numa recusa:
 
 1. permissao `users.users.transfer`, com ou sem escopo (403);
-2. usuario (404) e situacao (409 `USER_ALREADY_INACTIVE`);
+2. usuario (404) e situacao (409 `USER_ALREADY_INACTIVE` ou `USER_INVALID_STATE`);
 3. trava do `admin`, local (403);
-4. corpo, local: `roles` na troca de cargo, `admin` e perfil inexistente (400) e lista
-   vazia (409 `USER_WITHOUT_ROLES`);
-5. destino em Estrutura Organizacional, pela mesma consulta do convite (400 ou 503);
-6. alcance do escopo e trava do cargo inferior, pela arvore de cargos (403 ou 503);
-7. gravacao numa so transacao. Com os perfis alterados, a invalidacao do cache de
-   autorizacao do usuario na Auth API roda antes da confirmacao; sem ela, 503 e nada muda.
+4. destino igual ao vinculo atual (409 `TRANSFER_SAME_DESTINATION`);
+5. corpo, local: `roles` na troca de cargo, `admin` e perfil inexistente (400) e lista
+   vazia de quem nao tem o `admin` (409 `USER_WITHOUT_ROLES`);
+6. destino em Estrutura Organizacional, pela mesma consulta do convite (400 ou 503);
+7. alcance do escopo e trava do cargo inferior, pela arvore de cargos (403 ou 503);
+8. gravacao numa so transacao. Em toda transferencia, a invalidacao do cache de
+   autorizacao do usuario na Auth API roda antes da confirmacao (ADR-030); sem ela, 503
+   e nada muda.
 
 As travas seguem o ADR-030: o cargo atual do transferido precisa ser inferior ao de quem
 transfere, exceto para quem tem o `admin`, e um usuario com o `admin` so e transferido por
-quem tambem o tem. Com escopo, o cargo de destino precisa ser inferior ao de quem
-transfere, dentro da propria propriedade ou do proprio setor.
+quem tambem o tem. Com escopo, a origem e o destino precisam estar no alcance (a propria
+propriedade, ou a propria propriedade e o proprio setor), e o cargo de destino precisa
+ser inferior ao de quem transfere. Regras decididas por Eduardo Kipper em 2026-10-23.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
     InvalidFieldError,
     PermissionDeniedError,
+    TransferSameDestinationError,
     UserAlreadyInactiveError,
     UserInvalidStateError,
     UserNotFoundError,
@@ -101,6 +105,9 @@ class UserTransferService:
         # Trava 2 do ADR-030, local: o `admin` so e transferido por quem tem o `admin`.
         if subject.is_admin and not requester.is_admin:
             raise PermissionDeniedError(USERS_TRANSFER)
+        # Nada a transferir: sem historico novo (decisao de 2026-10-23).
+        if subject.link == request.target:
+            raise TransferSameDestinationError
 
         final_roles = self._final_roles(subject, request)
 
@@ -121,9 +128,9 @@ class UserTransferService:
 
         transfer_id = str(uuid.uuid4())
 
+        # Toda transferencia invalida o cache do usuario (ADR-030): o alcance das
+        # permissoes com escopo depende do vinculo, e nao so dos perfis.
         def invalidate(result: TransferResult) -> None:
-            if not result.roles_changed:
-                return
             try:
                 self._invalidator.invalidate_users([user_id], correlation_id)
             except AuthorizationCacheUnavailableError:
@@ -160,7 +167,9 @@ class UserTransferService:
             raise InvalidFieldError("roles")
         if self._repository.unknown_roles(request.roles):
             raise InvalidFieldError("roles")
-        if not request.roles:
+        # Com o `admin` mantido, a lista vazia nao deixa o usuario sem perfil (decisao de
+        # 2026-10-23).
+        if not request.roles and not subject.is_admin:
             raise UserWithoutRolesError
 
         kept_admin = {ADMIN_ROLE_CODE} if subject.is_admin else set()
@@ -187,9 +196,15 @@ class UserTransferService:
             return requester_link.job_title_id in ancestors
 
         if None not in scopes:
-            if requester.link is None:
+            if requester.link is None or subject.link is None:
                 raise PermissionDeniedError(USERS_TRANSFER)
-            reachable = any(in_scope(scope, requester.link, target) for scope in scopes if scope)
+            # Origem e destino no alcance do mesmo escopo (decisao de 2026-10-23).
+            reachable = any(
+                in_scope(scope, requester.link, target)
+                and in_scope(scope, requester.link, subject.link)
+                for scope in scopes
+                if scope
+            )
             if not reachable or not above(requester.link, target.job_title_id):
                 raise PermissionDeniedError(USERS_TRANSFER)
 

@@ -92,6 +92,7 @@ USERS = [
     ("convidado", "invited", ("recepcao",), ("property-1", "sector-reception", "jt-recep")),
     ("admin-colab", "active", ("admin", "recepcao"), ("property-1", "sector-reception", "jt-recep")),
     ("sem-vinculo", "active", ("recepcao",), None),
+    ("recep-p2", "active", ("recepcao",), ("property-2", "sector-reception", "jt-recep")),
 ]
 
 SAME_JOB = {"propertyId": "property-2", "sectorId": "sector-reception", "jobTitleId": "jt-recep"}
@@ -404,17 +405,36 @@ def test_admin_do_usuario_e_mantido_na_troca_de_cargo(api: Api) -> None:
     assert api.roles("admin-colab") == {"admin", "cozinha"}
 
 
-def test_sem_troca_de_cargo_os_perfis_nao_mudam_e_o_cache_nao_e_invalidado(api: Api) -> None:
+def test_sem_troca_de_cargo_os_perfis_nao_mudam_e_o_cache_e_invalidado(api: Api) -> None:
+    # Toda transferencia invalida o cache do usuario (ADR-030, decisao de 2026-10-23).
     api.transfer("recep", SAME_JOB)
 
     assert api.roles("recep") == {"recepcao"}
-    assert api.invalidator.calls == []
+    assert api.invalidator.calls == [("recep",)]
 
 
-def test_troca_de_cargo_com_os_mesmos_perfis_nao_invalida_o_cache(api: Api) -> None:
+def test_troca_de_cargo_com_os_mesmos_perfis_tambem_invalida_o_cache(api: Api) -> None:
     response = api.transfer("recep", {**NEW_JOB, "roles": ["recepcao"]})
 
     assert response.status_code == 200
+    assert api.invalidator.calls == [("recep",)]
+
+
+def test_roles_vazio_de_quem_tem_admin_mantem_so_o_admin(api: Api) -> None:
+    response = api.transfer("admin-colab", {**NEW_JOB, "roles": []})
+
+    assert response.status_code == 200
+    assert api.roles("admin-colab") == {"admin"}
+
+
+def test_destino_igual_ao_vinculo_atual_retorna_409_sem_historico(api: Api) -> None:
+    current = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-recep"}
+    response = api.transfer("recep", current)
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "TRANSFER_SAME_DESTINATION"
+    assert api.history("recep") == []
+    assert api.structure.calls == []
     assert api.invalidator.calls == []
 
 
@@ -544,6 +564,24 @@ def test_escopo_recusa_cargo_de_destino_que_nao_e_inferior(api: Api) -> None:
     assert api.roles("recep") == {"recepcao"}
 
 
+def test_escopo_recusa_origem_fora_do_alcance(api: Api) -> None:
+    # O usuario esta na property-2; o gerente, com escopo `property`, e da property-1.
+    body = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
+    response = api.transfer("recep-p2", body, token="escopo-property")
+
+    assert response.status_code == 403
+    assert _error(response)["code"] == "FORBIDDEN"
+    assert api.link("recep-p2") == ("property-2", "sector-reception", "jt-recep")
+
+
+def test_escopo_sector_recusa_origem_em_outro_setor(api: Api) -> None:
+    # O cozinheiro esta em outro setor da mesma propriedade do gerente de recepcao.
+    body = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
+    response = api.transfer("cozinheiro", body, token="escopo-sector")
+
+    assert response.status_code == 403
+
+
 def test_escopo_sector_recusa_outro_setor_da_mesma_propriedade(api: Api) -> None:
     body = {"propertyId": "property-1", "sectorId": "sector-kitchen", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
     response = api.transfer("recep", body, token="escopo-sector")
@@ -587,10 +625,13 @@ def test_auth_api_indisponivel_com_perfis_alterados_retorna_503_sem_mudar_nada(a
     assert event.success is False
 
 
-def test_auth_api_indisponivel_sem_mudar_perfis_nao_impede_a_transferencia(api: Api) -> None:
+def test_auth_api_indisponivel_sem_mudar_perfis_tambem_retorna_503(api: Api) -> None:
     api.invalidator.failing = True
+    response = api.transfer("recep", SAME_JOB)
 
-    assert api.transfer("recep", SAME_JOB).status_code == 200
+    assert response.status_code == 503
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+    assert api.history("recep") == []
 
 
 def test_estrutura_indisponivel_retorna_503_sem_mudar_o_vinculo(api: Api) -> None:
@@ -657,6 +698,7 @@ def test_contagem_por_setor_mostra_o_colaborador_transferido(api: Api) -> None:
         items = response.json()["data"]["items"]
         return sum(item["linkedUsersCount"] for item in items)
 
-    assert count() == 0
-    api.transfer("recep", SAME_JOB)
+    # `recep-p2` ja esta na Recepcao da property-2.
     assert count() == 1
+    api.transfer("recep", SAME_JOB)
+    assert count() == 2

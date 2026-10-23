@@ -4,10 +4,8 @@ Chama `getJobTitleAncestors` (`GET /job-titles/{id}/ancestors`), de consumo inte
 Servico de Usuarios, pelo mesmo cliente, circuit breaker e repasse do Bearer da validacao
 do vinculo (`OrgApiStructureDirectory`).
 
-PENDENTE: o contrato marca `getJobTitleAncestors` como `APROVADO_NAO_IMPLEMENTADO`, e o
-org-api ainda nao tem a rota. Ate la, a resposta dele nao e utilizavel e a transferencia
-que depende da arvore responde 503 (fail closed); a do `admin` com a permissao sem escopo
-nao consulta a arvore.
+A rota e implementada no org-api pela mesma Task. Resposta inutilizavel vira 503 (fail
+closed); a transferencia do `admin` com a permissao sem escopo nao consulta a arvore.
 """
 
 from __future__ import annotations

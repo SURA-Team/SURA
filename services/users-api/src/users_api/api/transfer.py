@@ -1,7 +1,7 @@
 """`transferUser` (`POST /api/v1/users/{id}/transfer`, TASK-USER-017).
 
 Fica num modulo proprio, com o schema, as dependencias e o tratamento do
-`USER_WITHOUT_ROLES`, para nao misturar a transferencia com as rotas existentes.
+`USER_WITHOUT_ROLES` e do `TRANSFER_SAME_DESTINATION`, para nao misturar a transferencia com as rotas existentes.
 """
 
 from __future__ import annotations
@@ -27,7 +27,10 @@ from users_api.api.dependencies import (
 from users_api.api.errors import error_response
 from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import ROLE_CODE_PATTERN, NoQuery
-from users_api.application.errors import UserWithoutRolesError
+from users_api.application.errors import (
+    TransferSameDestinationError,
+    UserWithoutRolesError,
+)
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
@@ -50,6 +53,8 @@ from users_api.infrastructure.postgres_transfer_repository import (
 
 USER_WITHOUT_ROLES_CODE = "USER_WITHOUT_ROLES"
 USER_WITHOUT_ROLES_MESSAGE = "O usuário precisa ter ao menos um perfil."
+TRANSFER_SAME_DESTINATION_CODE = "TRANSFER_SAME_DESTINATION"
+TRANSFER_SAME_DESTINATION_MESSAGE = "O destino é igual ao vínculo atual do usuário."
 
 transfer_router = APIRouter(prefix="/api/v1/users", tags=["Usuários"])
 
@@ -148,4 +153,15 @@ def register_transfer_error_handlers(app: FastAPI) -> None:
             USER_WITHOUT_ROLES_MESSAGE,
         )
 
+    async def on_same_destination(
+        request: Request, exc: TransferSameDestinationError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            TRANSFER_SAME_DESTINATION_CODE,
+            TRANSFER_SAME_DESTINATION_MESSAGE,
+        )
+
     app.add_exception_handler(UserWithoutRolesError, on_without_roles)
+    app.add_exception_handler(TransferSameDestinationError, on_same_destination)

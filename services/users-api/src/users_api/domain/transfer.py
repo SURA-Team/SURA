@@ -14,7 +14,8 @@ from users_api.domain.user import COLLABORATOR_STATUSES
 from users_api.domain.user_query import OfficialLinkIds
 
 # Transfere-se quem tem vinculo de colaborador. A inativacao encerra o vinculo
-# (`USER_ALREADY_INACTIVE`); as situacoes de convite ficam de fora (PENDENTE no PR).
+# (`USER_ALREADY_INACTIVE`); as situacoes de convite respondem `USER_INVALID_STATE`
+# (decisao de Eduardo Kipper de 2026-10-23).
 TRANSFERABLE_STATUSES = COLLABORATOR_STATUSES
 
 # Escopos que `users.users.transfer` aceita, alem da concessao sem escopo (ADR-030).
@@ -76,8 +77,7 @@ def in_scope(scope: str, requester: OfficialLinkIds, target: OfficialLinkIds) ->
     """Destino dentro da propria propriedade (`property`) ou do proprio setor (`sector`).
 
     O setor e identificado pelo par propriedade e setor do vinculo, porque o mesmo setor
-    existe em varias propriedades (ADR-017). PENDENTE no PR: o contrato nao diz se o
-    escopo `sector` compara so o setor.
+    existe em varias propriedades (ADR-017), por decisao de Eduardo Kipper de 2026-10-23.
     """
 
     if scope == PermissionScope.PROPERTY.value:

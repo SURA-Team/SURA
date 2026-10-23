@@ -93,3 +93,7 @@ class TemporaryPasswordRevocationUnavailableError(Exception):
 
 class UserWithoutRolesError(Exception):
     """A operacao deixaria o usuario sem perfil (`USER_WITHOUT_ROLES`, RN-AUTH-12)."""
+
+
+class TransferSameDestinationError(Exception):
+    """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""
