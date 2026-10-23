@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-22
+# Data: 2026-10-23
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-22
+# aprovado_em: 2026-10-23
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046 e TASK-ORG-017
-# Origem da alteração: TASK-ORG-020: limite de 254 caracteres em `query` de `listPropertyManagers`, o mesmo de `listPropertyManagerCandidates` no Serviço de Usuários, pedido na revisão de SURA-Team/SURA#97 para que um texto maior responda 400, e não 503
-# Branch: feature/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
+# Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
 
@@ -191,6 +191,14 @@ paths:
       description: |
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
         conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
+
+        **Responsável conferido.** O `managerId` informado é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
       requestBody:
         required: true
         content:
@@ -207,7 +215,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, parâmetro de
-            consulta desconhecido ou referência de arquivo inválida.
+            consulta desconhecido, referência de arquivo inválida ou responsável
+            (`managerId`) que não é candidato.
           content:
             application/json:
               schema:
@@ -228,7 +237,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/form-options:
     get:
@@ -460,6 +481,15 @@ paths:
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /properties/{id}` (ADR-017).
+
+        **Responsável conferido.** O `managerId` é conferido só quando muda: manter o
+        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -481,7 +511,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, inclusive `type`,
-            ou parâmetro de consulta desconhecido.
+            parâmetro de consulta desconhecido ou responsável (`managerId`) novo que não é
+            candidato.
           content:
             application/json:
               schema:
@@ -498,7 +529,19 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '409':
@@ -524,11 +567,19 @@ paths:
       description: |
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
         o `ETag` obtido em `GET /properties/{id}` (ADR-017).
+
+        **Responsável encerrado.** A inativação encerra o responsável da propriedade
+        (RN-ORG-21): a propriedade inativa deixa de ter `managerId`, que não aparece na
+        resposta desta operação nem em `getProperty` e `listProperties`. O encerramento é
+        preservado no evento de auditoria da inativação, com o usuário responsável, o
+        escopo, a propriedade, a data de encerramento e a origem (RN-ORG-23). A
+        reativação exige um responsável novo (`activateProperty`). Decisão de Eduardo
+        Kipper de 2026-10-23.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
-          description: Propriedade inativada.
+          description: Propriedade inativada, sem `managerId`.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
@@ -568,6 +619,124 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+
+  /properties/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    post:
+      tags: [Propriedades]
+      summary: Reativar propriedade
+      operationId: activateProperty
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.update
+      x-sura-regras: [RN-ORG-10, RN-ORG-21, RN-ORG-27, RN-ORG-28, RN-ORG-29, RN-ORG-30, RN-ORG-31]
+      description: |
+        Reativa uma propriedade inativa (RN-ORG-10). A propriedade volta sempre à situação
+        `active`, nunca a `implementation`, por decisão de Eduardo Kipper de 2026-10-22.
+
+        **Responsável obrigatório.** O corpo informa em `managerId` o responsável da
+        propriedade reativada, com o mesmo campo e as mesmas validações do cadastro e da
+        edição (`PropertyInput` e `PropertyUpdateInput`). Assim, a propriedade reativada
+        atende à `RN-ORG-31`, embora a inativação tenha encerrado as responsabilidades
+        anteriores (`RN-ORG-21`). Sem o responsável, a reativação é recusada com HTTP 400 e
+        `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
+        Eduardo Kipper de 2026-10-22.
+
+        **Responsável conferido.** O `managerId` informado é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+
+        A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
+        setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
+        setores, responsáveis, usuários e demais vínculos são associados de novo de forma
+        explícita (RN-ORG-28); os convites cancelados pela inativação não são reenviados
+        (RN-ORG-29); e o histórico anterior à inativação continua consultável (RN-ORG-30).
+
+        **Permissão.** `structures.properties.update`, a mesma da edição e da inativação,
+        por decisão de Eduardo Kipper de 2026-10-22.
+
+        **Propriedade não inativa.** A operação só se aplica a propriedade `inactive`.
+        Reativar uma propriedade `active` ou em `implementation` retorna HTTP 409 com
+        `PROPERTY_NOT_INACTIVE`, por decisões de Eduardo Kipper de 2026-10-22.
+
+        Exige controle otimista de concorrência, como a inativação: o cliente envia em
+        `If-Match` o `ETag` obtido em `GET /properties/{id}` (ADR-017), por decisão de
+        Eduardo Kipper de 2026-10-22.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PropertyActivateInput'
+      responses:
+        '200':
+          description: Propriedade reativada, na situação `active`.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
+            inclusive a falta do responsável (`managerId`, RN-ORG-31) ou o responsável que
+            não é candidato, conforme o ADR-011.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: managerId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: |
+            `PROPERTY_NOT_INACTIVE` — a propriedade não está inativa: está `active` ou em
+            `implementation`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: PROPERTY_NOT_INACTIVE
+                  message: A propriedade não está inativa.
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/{id}/linked-users:
     parameters:
@@ -917,8 +1086,15 @@ paths:
       x-sura-permissao: structures.sectors.read
       description: |
         Somente setores ativos participam. A ordenação é decrescente por `value`, com
-        desempate estável. O ranking representa toda a rede e ignora os filtros da
-        listagem.
+        desempate estável pela ordem alfabética do nome do setor. O ranking representa
+        toda a rede e ignora os filtros da listagem.
+
+        Com `metric=collaborators`, o `value` vem de `countSectorUserLinks`, do contrato
+        de Usuários, com o mesmo critério de `Sector.collaboratorsCount`. Quando o Serviço
+        de Usuários não responde dentro do timeout ou está com o circuit breaker aberto,
+        a resposta continua 200, com `value` de todos os itens e `max` null, e os itens
+        ficam na ordem alfabética do nome. Com `metric=properties`, `value` e `max` nunca são
+        null.
       parameters:
         - name: metric
           in: query
@@ -972,9 +1148,17 @@ paths:
                             value:
                               type: integer
                               format: int32
+                              nullable: true
+                              description: |
+                                Null somente com `metric=collaborators` e o Serviço de
+                                Usuários indisponível.
                       max:
                         type: integer
                         format: int32
+                        nullable: true
+                        description: |
+                          Maior `value` da rede. Null somente com `metric=collaborators`
+                          e o Serviço de Usuários indisponível.
               example:
                 success: true
                 data:
@@ -1081,6 +1265,9 @@ paths:
         | Cabeçalhos e valores | Traduzidos para português do Brasil |
 
         Colunas: Setor, Tipo, Presença, Propriedades, Colaboradores e Status.
+
+        A coluna Colaboradores traz o `collaboratorsCount` do setor e fica vazia quando o
+        Serviço de Usuários não responde, como o campo null de `Sector`.
 
         O aplicativo faz a requisição com o header `Authorization` e entrega o arquivo a
         partir da resposta; não há navegação direta do navegador para a rota. Cada
@@ -1305,6 +1492,68 @@ paths:
                     linkedUsersCount: 700
                     pendingInvitationsCount: 3
                     activeResponsibilitiesCount: 2
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /sectors/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    post:
+      tags: [Setores]
+      summary: Reativar setor
+      operationId: activateSector
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.update
+      x-sura-regras: [RN-ORG-70, RN-ORG-71]
+      description: |
+        Sem corpo. Reativa um setor inativo (RN-ORG-70). A reativação não restaura vínculos
+        anteriores com propriedades, usuários ou responsáveis, que precisam ser associados
+        de novo de forma explícita (RN-ORG-71).
+
+        **Permissão.** `structures.sectors.update`, a mesma da edição e da inativação, por
+        decisão de Eduardo Kipper de 2026-10-22.
+
+        **Já ativo.** Reativar um setor ativo retorna HTTP 409 com `SECTOR_ALREADY_ACTIVE`,
+        por decisão de Eduardo Kipper de 2026-10-22.
+
+        Exige controle otimista de concorrência, como a inativação: o cliente envia em
+        `If-Match` o `ETag` obtido em `GET /sectors/{id}` (ADR-017), por decisão de Eduardo
+        Kipper de 2026-10-22.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Setor reativado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: '`SECTOR_ALREADY_ACTIVE` — o setor já está ativo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SECTOR_ALREADY_ACTIVE
+                  message: O setor já está ativo.
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -1859,7 +2108,7 @@ paths:
       tags: [Cargos]
       summary: Ativar cargo
       operationId: activateJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-pendencias:
         - >-
@@ -2185,6 +2434,10 @@ components:
           example: Avenida Central, 120 — Centro
         managerId:
           type: string
+          description: |
+            Responsável da propriedade. Ausente na propriedade inativa: a inativação
+            encerra o responsável (RN-ORG-21), e a reativação informa um novo
+            (`activateProperty`).
           example: user-10
         managerName:
           type: string
@@ -2313,6 +2566,20 @@ components:
         notes: ''
         photoFileId: file-001
         photoDescription: Fachada da unidade
+
+    PropertyActivateInput:
+      type: object
+      additionalProperties: false
+      required: [managerId]
+      description: |
+        Entrada da reativação de propriedade (`activateProperty`). Informa o responsável da
+        propriedade reativada, no mesmo campo `managerId` de `PropertyInput` e
+        `PropertyUpdateInput` (RN-ORG-31). Decisão de Eduardo Kipper de 2026-10-22.
+      properties:
+        managerId:
+          type: string
+      example:
+        managerId: user-10
 
     PropertyUpdateInput:
       type: object
@@ -2461,6 +2728,13 @@ components:
         collaboratorsCount:
           type: integer
           format: int32
+          nullable: true
+          description: |
+            Usuários com vínculo oficial no setor, somados em todas as propriedades, pela
+            contagem `linkedUsersCount` de `countSectorUserLinks`, do contrato de Usuários.
+            Convites pendentes não contam. O campo está sempre presente e é null quando o
+            Serviço de Usuários não responde dentro do timeout ou está com o circuit
+            breaker aberto; a operação continua respondendo com sucesso.
         status:
           $ref: '#/components/schemas/SectorStatus'
 

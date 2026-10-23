@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ARQ-006
 modulo: arquivos
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos
@@ -68,11 +70,11 @@ Na `dev` do `SURA`, em 2026-10-23, o `files-api` não registra esse catálogo, e
 
 ## Critérios de aceite
 
-- [ ] Depois do comando, o Serviço de Usuários tem `files.files.read` e `files.files.create` registradas, com os escopos aceitos definidos.
-- [ ] Rodar o comando duas vezes não descontinua nenhuma permissão.
-- [ ] Com o Serviço de Usuários fora do ar, o comando termina com código de saída 1 e o motivo no log.
-- [ ] Com o catálogo registrado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 201 em `createFile` e HTTP 200 em `searchFiles` pelo ponto de entrada.
-- [ ] Na composição local, o registro roda a cada subida, depois de o `users-api` ficar saudável.
+- [x] Depois do comando, o Serviço de Usuários tem `files.files.read` e `files.files.create` registradas, com os escopos aceitos definidos.
+- [x] Rodar o comando duas vezes não descontinua nenhuma permissão.
+- [x] Com o Serviço de Usuários fora do ar, o comando termina com código de saída 1 e o motivo no log.
+- [x] Com o catálogo registrado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 201 em `createFile` e HTTP 200 em `searchFiles` pelo ponto de entrada. (Pontos 1 e 2 do teste, 2026-10-23: `GET /api/v1/files` 200 para `admin@sura.local`; `POST /api/v1/files` 201 pelo aplicativo no aparelho, no envio da foto da propriedade.)
+- [x] Na composição local, o registro roda a cada subida, depois de o `users-api` ficar saudável. (Subidas da composição nos Pontos 2 e 3, 2026-10-23: `files-api-catalogo` rodou em cada `up`, depois do `users-api` saudável, e terminou com código 0.)
 
 ## Pendências
 
