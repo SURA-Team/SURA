@@ -54,10 +54,7 @@ from users_api.api.schemas import (
     UserLinksQuery,
     UserListQuery,
 )
-from users_api.application.address_lookup_service import (
-    AddressLookupService,
-    rate_limit_subject,
-)
+from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
@@ -216,23 +213,19 @@ def list_invitations(
 def lookup_address_by_postal_code(
     request: Request,
     principal: PrincipalDep,
-    access_token: AccessTokenDep,
     service: AddressLookupServiceDep,
-    correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """Endereco do CEP pelo ViaCEP (ADR-027, TASK-USER-016).
 
     So exige autenticacao: o token e conferido pela Auth API antes da validacao, entao a
     consulta sem token responde 401 mesmo com o CEP invalido. CEP fora do formato responde
-    400 sem chegar ao limite, ao cache nem ao ViaCEP. Declarada antes de `/{id}`.
+    400 sem chamar o ViaCEP. Sem cache nem limite proprio (decisao de 2026-10-23).
+    Declarada antes de `/{id}`.
     """
 
+    del principal  # so a autenticacao, sem permissao especifica
     query = _validate_query(AddressLookupQuery, request)
-    address = service.lookup(
-        rate_limit_subject(principal.user_id, access_token),
-        normalize_postal_code(query.postalCode),
-        correlation_id,
-    )
+    address = service.lookup(normalize_postal_code(query.postalCode))
 
     return build_success_response(
         {

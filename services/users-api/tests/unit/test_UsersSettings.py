@@ -64,16 +64,13 @@ def test_UrlDoBancoNaoApareceNaRepresentacao() -> None:
     assert "segredo" not in repr(UsersSettings(database_url="postgresql://u:segredo@h/db"))
 
 
-def test_ConsultaDeCepUsaOViaCepRealEORedisLocal() -> None:
+def test_ConsultaDeCepUsaOViaCepReal() -> None:
     # TASK-USER-016: ViaCEP real tambem no ambiente local (decisao de 2026-10-22).
     defaults = load_users_settings({})
     assert defaults.viacep_base_url == "https://viacep.com.br/ws"
-    assert defaults.redis_url == "redis://localhost:6379/0"
-    assert "redis_url" not in repr(defaults)
 
     settings = load_users_settings(
         {
-            "REDIS_URL": "redis://redis:6379/0",
             "VIACEP_BASE_URL": "https://viacep.test/ws",
             "VIACEP_TIMEOUT_SECONDS": "1.5",
             "VIACEP_MAX_RETRIES": "0",
@@ -82,7 +79,6 @@ def test_ConsultaDeCepUsaOViaCepRealEORedisLocal() -> None:
         }
     )
 
-    assert settings.redis_url == "redis://redis:6379/0"
     assert settings.viacep_base_url == "https://viacep.test/ws"
     assert settings.viacep_timeout_seconds == 1.5
     assert settings.viacep_max_retries == 0

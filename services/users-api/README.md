@@ -43,17 +43,15 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 
 ### Consulta de endereço por CEP
 
-`lookupAddressByPostalCode` ([TASK-USER-016](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-016-consultar-endereco-por-cep.md), [ADR-027](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md)) exige só um token válido, conferido pela Auth API como nas demais rotas, sem permissão específica. O CEP é aceito com 8 dígitos, com ou sem hífen; fora disso, a resposta é 400 `VALIDATION_ERROR`, sem consultar o limite, o cache nem o ViaCEP.
+`lookupAddressByPostalCode` ([TASK-USER-016](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-016-consultar-endereco-por-cep.md), [ADR-027](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md)) exige só um token válido, conferido pela Auth API como nas demais rotas, sem permissão específica. O CEP é aceito com 8 dígitos, com ou sem hífen; fora disso, a resposta é 400 `VALIDATION_ERROR`, sem chamar o ViaCEP.
 
-A ordem é: limite de consultas, cache e, sem entrada no cache, o ViaCEP (`GET {VIACEP_BASE_URL}/{cep}/json/`, sem Bearer, sem identificador de correlação e sem nenhum dado além do CEP), com timeout, retentativa e circuit breaker (`VIACEP_*` no [`.env.example`](.env.example)). CEP não encontrado, ViaCEP sem resposta no tempo limite, com erro ou com o circuito aberto respondem 404 `ADDRESS_NOT_FOUND`, e o aplicativo oferece o preenchimento manual.
+O serviço chama o ViaCEP (`GET {VIACEP_BASE_URL}/{cep}/json/`, sem Bearer, sem identificador de correlação e sem nenhum dado além do CEP), com timeout, retentativa e circuit breaker (`VIACEP_*` no [`.env.example`](.env.example)). Não há cache nem limite próprio de consultas: vale só o limite do próprio ViaCEP (decisão de Eduardo Kipper de 2026-10-23).
 
-Valores decididos por Eduardo Kipper em 2026-10-22, ainda pendentes no contrato (ver o PR irmão no `docs-sura`):
+O ViaCEP é opcional. CEP não encontrado, ViaCEP sem resposta no tempo limite, com erro, bloqueando por excesso (429), sem internet ou com o circuito aberto respondem 404 `ADDRESS_NOT_FOUND`, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro.
 
-- cache de 7 dias no Redis (`REDIS_URL`, chaves com o prefixo `users-api:address-lookup:`), para o CEP encontrado e para o não encontrado; a falha do ViaCEP não vai para o cache, e o cache fora do ar não impede a consulta;
-- 30 consultas por minuto por usuário (o `sub` do token), em janela fixa; acima disso, 429 `AUTH_RATE_LIMIT_EXCEEDED` com `Retry-After`. Com o Redis fora do ar, o limite não é conferido e a consulta responde 503 `AUTH_RATE_LIMIT_UNAVAILABLE` (*fail closed*, ADR-009);
-- o ambiente local chama o ViaCEP real: o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP e o Redis por dublês.
+O ambiente local chama o ViaCEP real (decisão de 2026-10-22): para o preenchimento automático, o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP por um dublê.
 
-O log da falha do ViaCEP ou do Redis não grava o CEP consultado.
+O log da falha do ViaCEP não grava o CEP consultado.
 
 ## Como rodar
 

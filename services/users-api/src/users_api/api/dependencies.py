@@ -63,9 +63,7 @@ from users_api.infrastructure.auth_api_cache_invalidator import (
     AuthApiAuthorizationCacheInvalidator,
 )
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
-    DEPENDENCY_LOGGER_NAME,
     AuthApiPermissionResolver,
-    _json_stdout_logger,
 )
 from users_api.infrastructure.clients.auth_api_session_revoker import (
     AuthApiSessionRevoker,
@@ -111,11 +109,6 @@ from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
-from users_api.infrastructure.redis_address_lookup import (
-    RedisAddressCache,
-    RedisLookupRateLimiter,
-    create_redis_client,
-)
 from users_api.settings import UsersSettings, load_users_settings
 
 # Mesmas regras do org-api para aceitar o X-Correlation-ID recebido.
@@ -365,14 +358,13 @@ def get_user_queries(
 
 @lru_cache
 def get_address_lookup_service() -> AddressLookupService:
-    """`lookupAddressByPostalCode`: ViaCEP real, cache e limite no Redis (TASK-USER-016).
+    """`lookupAddressByPostalCode`: ViaCEP real, sem cache nem limite proprio (TASK-USER-016).
 
     Nao ha implementacao simulada selecionavel por configuracao: os testes trocam esta
     dependencia por um duble, e nenhum ambiente a escolhe (limite 1 do ADR-021).
     """
 
     settings = get_users_settings()
-    redis_client = create_redis_client(settings.redis_url)
 
     return AddressLookupService(
         provider=ViaCepAddressProvider(
@@ -387,10 +379,6 @@ def get_address_lookup_service() -> AddressLookupService:
             max_retries=settings.viacep_max_retries,
             env=settings.sura_env,
         ),
-        cache=RedisAddressCache(redis_client),
-        rate_limiter=RedisLookupRateLimiter(redis_client),
-        env=settings.sura_env,
-        logger=_json_stdout_logger(DEPENDENCY_LOGGER_NAME),
     )
 
 
