@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ORG-027
 modulo: estrutura-organizacional
 area: frontend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks
@@ -33,7 +35,7 @@ Categoria: frontend. Módulo: Estrutura Organizacional.
 - **Repositório:** [`SURA-Team/sura-app`](https://github.com/SURA-Team/sura-app)
 - **Branch de trabalho:** `feature/task-org-027-ajustes-do-teste-sem-mocks`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -54,11 +56,13 @@ Categoria: frontend. Módulo: Estrutura Organizacional.
 
 ## Critérios de aceite
 
-- [ ] Num Android com navegação de três botões, o "Concluir" do cadastro de propriedade e o "Adicionar foto" da edição ficam acima da barra do sistema e respondem ao toque.
+- [x] Num Android com navegação de três botões, o "Concluir" do cadastro de propriedade e o "Adicionar foto" da edição ficam acima da barra do sistema e respondem ao toque.
 - [ ] Com a navegação por gestos, os mesmos botões continuam visíveis e acessíveis.
 - [ ] Os demais rodapés de formulário que usam o mesmo componente passam no mesmo teste.
-- [ ] O filtro "Situação" da lista de cargos devolve o que o rótulo escolhido promete, conforme a decisão da pendência.
+- [x] O filtro "Situação" da lista de cargos devolve o que o rótulo escolhido promete, conforme a decisão da pendência.
 
 ## Pendências
 
-> **PENDENTE:** decidir como o filtro "Todas" funciona com um contrato que aceita uma situação por vez: (a) o aplicativo faz uma chamada por situação e junta os resultados, como a TASK-USER-013 fez no filtro "Convite pendente"; (b) o contrato passa a aceitar mais de uma situação; ou (c) a especificação troca "Todas" por "Ativas" como padrão. Conferir também as listas de propriedades e de setores, que oferecem o mesmo "Todas".
+> **PENDENTE:** a navegação por gestos e os demais rodapés de formulário não foram testados no Android. Com a navegação de três botões, o teste de 2026-10-23 confirmou o "Concluir", o "Adicionar foto" e o fim das listas acima da barra do sistema. Eduardo Kipper aprovou a conclusão em 2026-10-23 com esses dois critérios em aberto. A entrega está em [sura-app#45](https://github.com/SURA-Team/sura-app/pull/45) e [sura-app#48](https://github.com/SURA-Team/sura-app/pull/48).
+
+A decisão do filtro "Todas" foi tomada por Bianca Volpato em 2026-10-23, na seção 4.1 da [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) (docs-sura#193): o filtro oferece "Ativas", que é o padrão e omite `status`, e "Inativas". A mesma regra vale para as listas de propriedades e de setores.
