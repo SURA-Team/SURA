@@ -22,6 +22,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getProperty` | `GET /api/v1/properties/{id}` |
 | `updateProperty` | `PUT /api/v1/properties/{id}` |
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
+| `activateProperty` | `POST /api/v1/properties/{id}/activate` |
 | `listJobTitles` | `GET /api/v1/job-titles` |
 | `createJobTitle` | `POST /api/v1/job-titles` |
 | `getJobTitle` | `GET /api/v1/job-titles/{id}` |
@@ -34,6 +35,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getSector` | `GET /api/v1/sectors/{id}` |
 | `updateSector` | `PUT /api/v1/sectors/{id}` |
 | `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
+| `activateSector` | `POST /api/v1/sectors/{id}/activate` |
 | `getSectorJobTitles` | `GET /api/v1/sectors/{id}/job-titles` |
 | `replaceSectorJobTitles` | `PUT /api/v1/sectors/{id}/job-titles` |
 | `exportSectorsReport` | `GET /api/v1/sectors/report` |
@@ -71,12 +73,20 @@ Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.j
 
 O nome do setor é único sem diferenciar maiúsculas, acentos e espaços repetidos; um nome já usado responde HTTP 409 com `SECTOR_ALREADY_EXISTS`, no cadastro e na edição. A listagem segue a regra de situação, ordenação e paginação descrita em "Busca e filtros das listagens". `search` procura o nome sem diferenciar maiúsculas e acentos, `type` filtra pelo tipo do setor, e `presence` (`hotels` ou `headquarters`) devolve os setores vinculados ao tipo de propriedade correspondente, lidos de `PUT /property-types/{type}/sectors` (ADR-017). Os três se combinam.
 
-O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do setor, no formato `"v<versão>"`. A versão começa em 1 e sobe a cada escrita. A edição e a inativação exigem essa versão em `If-Match` ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
+O detalhe, a edição, a inativação e a reativação devolvem o header `ETag` com a versão do setor, no formato `"v<versão>"`. A versão começa em 1 e sobe a cada escrita. A edição, a inativação e a reativação exigem essa versão em `If-Match` ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
 
 - sem `If-Match`, HTTP 428 com `PRECONDITION_REQUIRED`;
 - com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
 
 A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Hoje o único vínculo com fonte é o do setor a um tipo de propriedade: o 409 traz os tipos em `details.propertyTypes`. A conferência roda uma vez, dentro da gravação e com o setor bloqueado contra o vínculo por tipo simultâneo: no PostgreSQL, na transação da gravação, com a linha do setor bloqueada; no backend em memória, sob a trava que o repositório de setores divide com o dos setores por tipo. A inativação não altera os cargos do catálogo nem a lista de cargos do setor, porque a `RN-ORG-94` foi descontinuada. O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+
+## Reativação de setor e de propriedade
+
+`POST /sectors/{id}/activate` e `POST /properties/{id}/activate` ([TASK-ORG-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-023-reativar-setor-e-propriedade.md)) seguem o contrato da TASK-DOC-047, ainda em revisão no [docs-sura#175](https://github.com/SURA-Team/docs-sura/pull/175). As duas exigem a permissão de edição do recurso (`structures.sectors.update` e `structures.properties.update`) e o `If-Match` com a versão atual, como a inativação (428 sem ele, 412 com versão diferente), e devolvem o recurso com o novo `ETag`. Como na edição, o corpo inválido (400), a permissão (403) e o recurso inexistente (404) respondem antes da comparação de versão (412), e a situação (409) é conferida por último.
+
+- **Setor:** sem corpo. Volta a `active`; o setor ativo responde HTTP 409 com `SECTOR_ALREADY_ACTIVE`. Nada mais muda: a inativação exige o setor fora de todo tipo de propriedade, e a reativação não o devolve a nenhum tipo (`RN-ORG-71`), então `presence` volta vazia e `propertiesCount` zero.
+- **Propriedade:** o corpo (`PropertyActivateInput`) traz só `managerId`, obrigatório e com as validações do cadastro (`RN-ORG-31`); sem ele, vazio ou com outro campo, a resposta é HTTP 400 com `VALIDATION_ERROR` (ADR-011). A propriedade volta sempre a `active`, mesmo que tenha sido inativada em `implementation`, com o responsável informado. A inativação (`inactivateProperty`) encerra o responsável (`RN-ORG-21`): a propriedade inativa sai sem `managerId` no detalhe, na listagem e na resposta da inativação, e o encerramento fica no evento `PropertyInactivated`, em `metadata.endedResponsibility` (usuário, escopo `property`, propriedade, data de encerramento e origem `inactivateProperty`, `RN-ORG-23`). Não há migração: a coluna `manager_id` já aceita nulo, e propriedades inativadas antes desta versão mantêm o responsável gravado até a reativação.
+- **Conferência do responsável:** o cadastro, a edição que troca o responsável e a reativação conferem o `managerId` em `listPropertyManagerCandidates` do Serviço de Usuários (é candidato o usuário `active` com `structures.properties.manage`), pelo mesmo cliente de `GET /properties/managers`: timeout, uma retentativa e o circuit breaker do Serviço de Usuários, sem cache. A operação não busca por identificador, então o `org-api` pede a lista sem `query` com `limit=50` e procura o `managerId` nela. Quem não é candidato recebe HTTP 400 `VALIDATION_ERROR` em `details.field: managerId`, porque o contrato de Estrutura não tem código próprio. Com o Serviço de Usuários fora do ar, ou com a lista cheia (50) sem o `managerId`, a resposta é HTTP 503 `SERVICE_UNAVAILABLE`, e nada é gravado. A edição que mantém o responsável não consulta o Serviço de Usuários. A propriedade `active` ou em `implementation` responde HTTP 409 com `PROPERTY_NOT_INACTIVE`. Os demais dados do cadastro ficam como estavam; vínculos, responsabilidades e convites encerrados na inativação não voltam (`RN-ORG-27` a `RN-ORG-29`).
 
 `presence` e `propertiesCount` não são gravados no setor: são calculados a cada resposta a partir dos vínculos de setores por tipo (ADR-017, TASK-ORG-015). `presence` lista `hotels` e `headquarters` conforme os tipos aos quais o setor está vinculado, e `propertiesCount` soma as propriedades não inativas desses tipos. Na listagem, os vínculos são lidos uma vez por página (uma consulta por tipo de propriedade, nenhuma por setor), e a contagem por tipo roda no máximo uma vez por página, só quando algum setor da página está vinculado.
 
@@ -148,7 +158,7 @@ No Compose, o `org-api` usa por padrão o `users-api` real (TASK-INFRA-019). Par
 
 ## Controle otimista de concorrência
 
-A propriedade tem uma versão inteira, que começa em 1 e sobe a cada escrita (edição e inativação). `GET`, `PUT` e `POST .../inactivate` de `/api/v1/properties/{id}` devolvem o header `ETag` com essa versão, no formato `"v<n>"`, como no exemplo do contrato. `PUT /properties/{id}` e `POST /properties/{id}/inactivate` exigem o `If-Match` com o `ETag` lido ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
+A propriedade tem uma versão inteira, que começa em 1 e sobe a cada escrita (edição, inativação e reativação). `GET`, `PUT`, `POST .../inactivate` e `POST .../activate` de `/api/v1/properties/{id}` devolvem o header `ETag` com essa versão, no formato `"v<n>"`, como no exemplo do contrato. `PUT /properties/{id}`, `POST /properties/{id}/inactivate` e `POST /properties/{id}/activate` exigem o `If-Match` com o `ETag` lido ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
 
 | Situação | Resposta |
 | --- | --- |
@@ -244,7 +254,7 @@ Sem a variável, esses testes aparecem como ignorados (`skipped`).
 
 ## Auditoria
 
-Cadastro, edição e inativação de propriedade, as operações de setor (`SectorCreated`, `SectorUpdated` e `SectorInactivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+Cadastro, edição, inativação e reativação de propriedade (`PropertyActivated` na reativação), as operações de setor (`SectorCreated`, `SectorUpdated`, `SectorInactivated` e `SectorActivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
 
 Exemplo de evento:
 

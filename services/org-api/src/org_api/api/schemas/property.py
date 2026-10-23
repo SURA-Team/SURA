@@ -113,6 +113,19 @@ class PropertyInput(PropertyUpdateInput):
         return PropertyData(type=self.type, **asdict(super().to_domain()))
 
 
+class PropertyActivateInput(BaseModel):
+    """Corpo da reativacao de propriedade (`PropertyActivateInput`, TASK-ORG-023).
+
+    So o responsavel da propriedade reativada, obrigatorio (`RN-ORG-31`), com as mesmas
+    validacoes de `managerId` no cadastro. Sem ele, ou com outro campo, a reativacao
+    responde HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    managerId: str = Field(min_length=1, max_length=64)
+
+
 class PropertyListQuery(BaseModel):
     """Parametros da listagem de propriedades; os desconhecidos sao recusados (ADR-011).
 

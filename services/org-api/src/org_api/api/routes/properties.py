@@ -20,6 +20,7 @@ from org_api.api.presenters import present_property, present_property_list
 from org_api.api.property_form_presenters import present_form_options, present_managers
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
+    PropertyActivateInput,
     PropertyFormOptionsQuery,
     PropertyInput,
     PropertyListQuery,
@@ -141,6 +142,29 @@ def inactivate_property(
     view = service.inactivate(
         principal,
         property_id,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_etag(response, view)
+
+
+@router.post("/{property_id}/activate", operation_id="activateProperty")
+def activate_property(
+    property_id: str,
+    body: PropertyActivateInput,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    """Reativa a propriedade inativa como `active` (TASK-ORG-023)."""
+
+    view = service.activate(
+        principal,
+        property_id,
+        manager_id=body.managerId,
         expected_version=parse_if_match(if_match),
         correlation_id=correlation_id,
     )

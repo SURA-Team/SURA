@@ -36,6 +36,12 @@ class PropertyHasLinkedUsersError(Exception):
         self.linked_users_count = linked_users_count
 
 
+class PropertyManagerNotEligibleError(Exception):
+    """O `managerId` informado nao e candidato a responsavel de propriedade: nao esta na
+    lista de `listPropertyManagerCandidates` do Servico de Usuarios (HTTP 400,
+    `VALIDATION_ERROR` no campo `managerId`; o contrato nao tem codigo proprio)."""
+
+
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 

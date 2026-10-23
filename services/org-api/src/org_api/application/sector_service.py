@@ -1,12 +1,12 @@
-"""Casos de uso de cadastro, detalhe, edicao, listagem, inativacao e ranking de setores.
+"""Casos de uso de cadastro, detalhe, edicao, listagem, inativacao, reativacao e ranking de setores.
 
-FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015, TASK-ORG-021 e TASK-ORG-026. O cadastro nao
-recebe cargos: a lista de cargos do setor e mantida em `sector_job_title_service`. A
-edicao e a inativacao exigem a versao lida (`If-Match`, ADR-017). A presenca e o
-`propertiesCount` sao derivados dos vinculos de setores por tipo de propriedade, sem
-coluna propria (ADR-017). O `collaboratorsCount` vem de `countSectorUserLinks`, do
-Servico de Usuarios, e e None quando ele nao responde (decisao de Eduardo Kipper em
-2026-10-22, TASK-ORG-026).
+FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015, TASK-ORG-021, TASK-ORG-023 e TASK-ORG-026. O
+cadastro nao recebe cargos: a lista de cargos do setor e mantida em
+`sector_job_title_service`. A edicao, a inativacao e a reativacao exigem a versao lida
+(`If-Match`, ADR-017). A presenca e o `propertiesCount` sao derivados dos vinculos de
+setores por tipo de propriedade, sem coluna propria (ADR-017). O `collaboratorsCount` vem
+de `countSectorUserLinks`, do Servico de Usuarios, e e None quando ele nao responde
+(decisao de Eduardo Kipper em 2026-10-22, TASK-ORG-026).
 """
 
 from __future__ import annotations
@@ -284,6 +284,29 @@ class SectorService:
             sector=inactive,
             collaborators_count=self._collaborators_or_none([sector_id]).get(sector_id),
         )
+
+    def activate(
+        self,
+        principal: Principal,
+        sector_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Reativa o setor inativo (`activateSector`, TASK-ORG-023).
+
+        Exige `structures.sectors.update` e o `If-Match` com a versao atual (ADR-017). O
+        setor ativo e recusado com `SECTOR_ALREADY_ACTIVE`. A reativacao nao restaura
+        vinculos com tipos de propriedade, usuarios ou responsaveis (`RN-ORG-71`).
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        active = current.activated(self._clock())
+        self._repository.save(active)
+        self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
+
+        return self._view(active)
 
     def _ensure_unlinked(self, sector_id: str) -> None:
         """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""

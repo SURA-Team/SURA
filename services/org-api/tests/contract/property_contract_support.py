@@ -16,6 +16,7 @@ from org_api.api.dependencies import (
     get_photo_url_resolver,
     get_property_code_sequence,
     get_property_job_titles_reader,
+    get_property_manager_candidates,
     get_property_repository,
     get_property_type_sector_repository,
     get_sector_code_sequence,
@@ -39,6 +40,10 @@ from org_api.application.ports.photo_file_links import (
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.property_manager_directory import (
+    PropertyManager,
+    PropertyManagerDirectoryUnavailableError,
 )
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
@@ -190,6 +195,29 @@ class ClientQueLeAVersao(TestClient):
         return super().request(method, url, **kwargs)
 
 
+# Usuarios `active` com `structures.properties.manage` nos testes (TASK-ORG-023).
+DEFAULT_MANAGER_CANDIDATES = ("user-10", "user-20", "user-30")
+
+
+@dataclass
+class ContractManagerCandidates:
+    """Substitui `listPropertyManagerCandidates` na conferencia do `managerId`."""
+
+    candidate_ids: list[str] = field(default_factory=lambda: list(DEFAULT_MANAGER_CANDIDATES))
+    available: bool = True
+    calls: list[tuple[str | None, int]] = field(default_factory=list)
+
+    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
+        self.calls.append((query, limit))
+        if not self.available:
+            raise PropertyManagerDirectoryUnavailableError
+
+        return tuple(
+            PropertyManager(id=user_id, name=f"Responsável {user_id}")
+            for user_id in self.candidate_ids[:limit]
+        )
+
+
 @dataclass
 class ContractSectorLinkInspector:
     """Vinculos do setor nos testes, no lugar das fontes que ainda nao existem."""
@@ -257,6 +285,7 @@ class ContractContext:
     property_job_titles: ContractPropertyJobTitles
     job_titles: InMemoryJobTitleRepository
     sector_collaborators: ContractSectorCollaboratorCounter
+    managers: ContractManagerCandidates = field(default_factory=ContractManagerCandidates)
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -317,6 +346,7 @@ def contract_context() -> Iterator[ContractContext]:
     property_job_titles = ContractPropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
     sector_collaborators = ContractSectorCollaboratorCounter()
+    managers = ContractManagerCandidates()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_sector_collaborator_counter] = lambda: sector_collaborators
@@ -336,6 +366,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
+    app.dependency_overrides[get_property_manager_candidates] = lambda: managers
 
     client = ClientQueLeAVersao(app)
     client.repository = repository
@@ -356,6 +387,7 @@ def contract_context() -> Iterator[ContractContext]:
             property_job_titles=property_job_titles,
             job_titles=job_titles,
             sector_collaborators=sector_collaborators,
+            managers=managers,
         )
     finally:
         app.dependency_overrides.clear()

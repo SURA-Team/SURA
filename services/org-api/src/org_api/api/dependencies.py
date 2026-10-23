@@ -422,6 +422,9 @@ def get_property_service(
         PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
     ],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    manager_candidates: Annotated[
+        PropertyManagerDirectory, Depends(get_property_manager_candidates)
+    ],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -432,6 +435,7 @@ def get_property_service(
         photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
+        manager_directory=manager_candidates,
     )
 
 
@@ -442,6 +446,18 @@ def get_property_manager_directory(
     """Busca dos candidatos a responsavel, sem o token de quem chama (TASK-ORG-020, D1)."""
 
     return client.for_request(correlation_id)
+
+
+def get_property_manager_candidates(
+    directory: Annotated[PropertyManagerDirectory, Depends(get_property_manager_directory)],
+) -> PropertyManagerDirectory:
+    """Conferencia do `managerId` no cadastro, na edicao e na reativacao (TASK-ORG-023).
+
+    Usa o mesmo cliente de `listPropertyManagers` (timeout, retentativa e circuit breaker,
+    sem cache), separado em dependencia propria para os testes o substituirem.
+    """
+
+    return directory
 
 
 def get_property_form_service(

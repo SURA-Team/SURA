@@ -1,7 +1,7 @@
 """Rotas HTTP de setores (FEAT-ORG-003), sob o prefixo /api/v1 do ADR-012.
 
-Detalhe, edicao e inativacao devolvem o `ETag` da versao do setor, e a edicao e a
-inativacao exigem essa versao em `If-Match` (ADR-017).
+Detalhe, edicao, inativacao e reativacao devolvem o `ETag` da versao do setor, e a
+edicao, a inativacao e a reativacao exigem essa versao em `If-Match` (ADR-017).
 """
 
 from __future__ import annotations
@@ -188,6 +188,27 @@ def inactivate_sector(
     if_match: IfMatchDep = None,
 ) -> SuccessResponse:
     view = service.inactivate(
+        principal,
+        sector_id,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_etag(response, view)
+
+
+@router.post("/{sector_id}/activate", operation_id="activateSector")
+def activate_sector(
+    sector_id: str,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    """Reativa o setor inativo, sem restaurar vinculos (TASK-ORG-023)."""
+
+    view = service.activate(
         principal,
         sector_id,
         expected_version=parse_if_match(if_match),

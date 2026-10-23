@@ -26,6 +26,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
+    PropertyManagerNotEligibleError,
     PropertyNotFoundError,
     PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
@@ -43,8 +44,11 @@ from org_api.domain.job_title import (
     JobTitleAlreadyActiveError,
     JobTitleAlreadyInactiveError,
 )
-from org_api.domain.property import PropertyAlreadyInactiveError
-from org_api.domain.sector import SectorAlreadyInactiveError
+from org_api.domain.property import (
+    PropertyAlreadyInactiveError,
+    PropertyNotInactiveError,
+)
+from org_api.domain.sector import SectorAlreadyActiveError, SectorAlreadyInactiveError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -60,6 +64,8 @@ PROPERTY_ALREADY_EXISTS_CODE = "PROPERTY_ALREADY_EXISTS"
 PROPERTY_ALREADY_EXISTS_MESSAGE = "Já existe uma propriedade cadastrada com este CNPJ."
 PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
+PROPERTY_NOT_INACTIVE_CODE = "PROPERTY_NOT_INACTIVE"
+PROPERTY_NOT_INACTIVE_MESSAGE = "A propriedade não está inativa."
 PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
 SECTOR_ALREADY_EXISTS_CODE = "SECTOR_ALREADY_EXISTS"
@@ -68,6 +74,8 @@ SECTOR_NOT_FOUND_CODE = "SECTOR_NOT_FOUND"
 SECTOR_NOT_FOUND_MESSAGE = "Setor não encontrado."
 SECTOR_ALREADY_INACTIVE_CODE = "SECTOR_ALREADY_INACTIVE"
 SECTOR_ALREADY_INACTIVE_MESSAGE = "O setor já está inativo."
+SECTOR_ALREADY_ACTIVE_CODE = "SECTOR_ALREADY_ACTIVE"
+SECTOR_ALREADY_ACTIVE_MESSAGE = "O setor já está ativo."
 SECTOR_HAS_LINKED_USERS_CODE = "SECTOR_HAS_LINKED_USERS"
 SECTOR_HAS_LINKED_USERS_MESSAGE = "O setor possui vínculos ativos."
 PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
@@ -136,6 +144,12 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "status")}])
 
+    async def on_manager_not_eligible(
+        request: Request, exc: PropertyManagerNotEligibleError
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "managerId")}])
+
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
         del request, exc
         return error_response(
@@ -190,6 +204,14 @@ def register_error_handlers(app: FastAPI) -> None:
             PROPERTY_ALREADY_INACTIVE_MESSAGE,
         )
 
+    async def on_not_inactive(request: Request, exc: PropertyNotInactiveError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_NOT_INACTIVE_CODE,
+            PROPERTY_NOT_INACTIVE_MESSAGE,
+        )
+
     async def on_linked_users(request: Request, exc: PropertyHasLinkedUsersError) -> JSONResponse:
         del request
         return error_response(
@@ -227,6 +249,17 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             SECTOR_ALREADY_INACTIVE_CODE,
             SECTOR_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_sector_already_active(
+        request: Request,
+        exc: SectorAlreadyActiveError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_ALREADY_ACTIVE_CODE,
+            SECTOR_ALREADY_ACTIVE_MESSAGE,
         )
 
     async def on_sector_linked_users(
@@ -369,17 +402,20 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
+    app.add_exception_handler(PropertyManagerNotEligibleError, on_manager_not_eligible)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(PropertyNotFoundError, on_not_found)
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
+    app.add_exception_handler(PropertyNotInactiveError, on_not_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
     app.add_exception_handler(SectorAlreadyExistsError, on_sector_already_exists)
     app.add_exception_handler(UnknownJobTitlesError, on_unknown_job_titles)
     app.add_exception_handler(SectorNotFoundError, on_sector_not_found)
     app.add_exception_handler(SectorAlreadyInactiveError, on_sector_already_inactive)
+    app.add_exception_handler(SectorAlreadyActiveError, on_sector_already_active)
     app.add_exception_handler(SectorHasLinkedUsersError, on_sector_linked_users)
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from property_fixtures import (
     ADMIN,
+    FIXED_NOW,
     ServiceContext,
     inactivate_current,
     principal_with,
@@ -89,3 +90,46 @@ def test_InactivateConsultaOServicoDeUsuariosSemUsarOCache(ctx: ServiceContext) 
     inactivate_current(ctx, ADMIN, property_id)
 
     assert ctx.counter.cache_uses[-1] is False
+
+
+def test_InactivateEncerraOResponsavelERegistraOHistoricoNaAuditoria(ctx: ServiceContext) -> None:
+    # RN-ORG-21 e RN-ORG-23 (decisao de Eduardo Kipper de 2026-10-23, TASK-ORG-023).
+    property_id = ctx.service.create(ADMIN, property_data(manager_id="user-10")).property.property_id
+
+    view = inactivate_current(ctx, ADMIN, property_id, correlation_id="corr-4")
+
+    assert view.property.data.manager_id is None
+    stored = ctx.repository.get_by_id(property_id)
+    assert stored is not None
+    assert stored.data.manager_id is None
+    event = ctx.audit.list_events()[-1]
+    assert event.action is AuditAction.PROPERTY_INACTIVATED
+    assert event.metadata == {
+        "endedResponsibility": {
+            "userId": "user-10",
+            "scope": "property",
+            "propertyId": property_id,
+            "endedAt": FIXED_NOW.isoformat(),
+            "origin": "inactivateProperty",
+        }
+    }
+
+
+def test_InactivateSemResponsavelNaoRegistraEncerramento(ctx: ServiceContext) -> None:
+    property_id = ctx.service.create(ADMIN, property_data(manager_id=None)).property.property_id
+
+    inactivate_current(ctx, ADMIN, property_id)
+
+    assert ctx.audit.list_events()[-1].metadata == {}
+
+
+def test_InactivateRecusadaNaoEncerraOResponsavel(ctx: ServiceContext) -> None:
+    property_id = _created_id(ctx)
+    ctx.counter.counts[property_id] = 3
+
+    with pytest.raises(PropertyHasLinkedUsersError):
+        inactivate_current(ctx, ADMIN, property_id)
+
+    stored = ctx.repository.get_by_id(property_id)
+    assert stored is not None
+    assert stored.data.manager_id == "user-10"
