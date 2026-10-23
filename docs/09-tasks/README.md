@@ -46,7 +46,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ARQ-003](backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md) | Backend | Registrar os detalhes do arquivo e liberar a pré-visualização | `aprovado` · execução `concluida` |
 | [TASK-ARQ-004](backend/task-arq-004-implementar-busca-de-arquivos.md) | Backend | Implementar a busca de arquivos | `aprovado` · execução `concluida` |
 | [TASK-ARQ-005](frontend/task-arq-005-telas-de-arquivos.md) | Frontend | Implementar as telas de arquivos | `aprovado` · execução `concluida` |
-| [TASK-ARQ-006](backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md) | Backend | Registrar o catálogo de permissões de Arquivos | `aprovado` |
+| [TASK-ARQ-006](backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md) | Backend | Registrar o catálogo de permissões de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-ARQ-007](frontend/task-arq-007-ler-o-arquivo-local-no-envio.md) | Frontend | Ler o arquivo local corretamente no envio pelo aplicativo | `aprovado` |
 | [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `aprovado` |
 | [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `aprovado` · execução `concluida` |
