@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-22
+atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -163,7 +163,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-012](backend/task-user-012-contar-vinculos-por-setor.md) | Backend | Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo | `aprovado` · execução `concluida` |
 | [TASK-USER-013](frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) | Frontend | Consumir no aplicativo o Serviço de Usuários real | `aprovado` · execução `concluida` |
 | [TASK-USER-014](backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) | Backend | Registrar o catálogo de permissões de Usuários | `aprovado` |
-| [TASK-USER-015](backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) | Backend | Consultar perfis e substituir as permissões do perfil | `aprovado` |
+| [TASK-USER-015](backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) | Backend | Consultar perfis e substituir as permissões do perfil | `aprovado` · execução `concluida` |
 | [TASK-USER-016](backend/task-user-016-consultar-endereco-por-cep.md) | Backend | Consultar endereço pelo CEP no Serviço de Usuários | `aprovado` |
 | [TASK-USER-017](backend/task-user-017-transferir-usuario.md) | Backend | Transferir usuário de propriedade ou de setor | `aprovado` |
 | [TASK-USER-018](frontend/task-user-018-transferir-usuario-no-aplicativo.md) | Frontend | Transferir usuário no aplicativo | `aprovado` |
