@@ -169,6 +169,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-018](frontend/task-user-018-transferir-usuario-no-aplicativo.md) | Frontend | Transferir usuário no aplicativo | `aprovado` |
 | [TASK-USER-019](frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md) | Frontend | Tratar no convite a recusa por cargo sem perfil | `aprovado` |
 | [TASK-USER-020](backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md) | Backend | Deixar de enviar o e-mail de download no convite | `aprovado` · execução `concluida` |
+| [TASK-USER-021](backend/task-user-021-perfil-proprio-e-autocadastro.md) | Backend | Implementar o perfil próprio e o autocadastro no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-022](frontend/task-user-022-autocadastro-na-api-real.md) | Frontend | Consumir o perfil próprio e o autocadastro reais no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
