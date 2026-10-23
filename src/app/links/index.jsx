@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import PageHeading from "@/components/ui/PageHeading";
 import LinkCard from "@/features/links/components/LinkCard";
@@ -84,7 +83,6 @@ async function hasSingleAdmin(context) {
  * consultar ou editar, com "Pode editar" ou "Só consulta".
  */
 export default function LinksScreen() {
-  const insets = useSafeAreaInsets();
   const context = useServiceContext();
   const {
     permissions,
@@ -173,7 +171,7 @@ export default function LinksScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         {/*
@@ -199,6 +197,7 @@ export default function LinksScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

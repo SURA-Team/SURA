@@ -1,7 +1,9 @@
 // Filtros da lista de setores (SET 01.1, 01.7, 01.8 e 01.9).
 //
-// "Situação" é o parâmetro `status` de `listSectors` (RN-ORG-168): "Todas" não
-// envia `status`, e os inativos só aparecem com "Inativas" (RN-ORG-167).
+// "Situação" é o parâmetro `status` de `listSectors` (RN-ORG-168): "Ativas", o
+// padrão, não envia `status`, e os inativos só aparecem com "Inativas"
+// (RN-ORG-167). Não há "Todas": o contrato aceita uma situação por vez (seção
+// 4.1 da especificação de UX/UI, TASK-ORG-027).
 //
 // PENDENTE na especificação de UX/UI (seção 6.1): o filtro "Propriedade" do
 // frame não existe no contrato. A tela usa `presence`, que filtra por hotéis ou
@@ -37,10 +39,9 @@ export const SECTOR_FILTER_FIELDS = Object.freeze([
     key: "status",
     label: "Situação",
     chipLabel: "Situação",
-    placeholder: "Todas",
+    placeholder: "Ativas",
     options: [
-      { label: "Todas", value: "" },
-      { label: "Ativas", value: "active" },
+      { label: "Ativas", value: "" },
       { label: "Inativas", value: "inactive" },
     ],
   },

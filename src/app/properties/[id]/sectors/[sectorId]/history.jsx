@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
@@ -29,7 +28,6 @@ const DEFAULT_FILTERS = Object.freeze({ periodDays: "30", changeType: "", actorN
  * histórico está fora do recorte do MVP e o contrato não tem a operação.
  */
 export default function PropertySectorHistoryScreen() {
-  const insets = useSafeAreaInsets();
   const { propertyId, sectorId, data, loadState, reload } = usePropertySector();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [history, setHistory] = useState(null);
@@ -87,7 +85,7 @@ export default function PropertySectorHistoryScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -177,6 +175,7 @@ export default function PropertySectorHistoryScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

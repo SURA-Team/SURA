@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
@@ -53,7 +52,6 @@ const PROPERTY_TYPES = ["hotel", "headquarters"];
 export default function LinkPropertyTypeSectorsScreen() {
   const params = useLocalSearchParams();
   const type = Array.isArray(params.type) ? params.type[0] : params.type;
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -323,7 +321,7 @@ export default function LinkPropertyTypeSectorsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -347,6 +345,7 @@ export default function LinkPropertyTypeSectorsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

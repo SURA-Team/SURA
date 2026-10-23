@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
@@ -84,7 +83,6 @@ function buildParentOptions(activeJobTitles, currentParent) {
 export default function LinkJobTitleScreen() {
   const params = useLocalSearchParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -421,7 +419,7 @@ export default function LinkJobTitleScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -444,6 +442,7 @@ export default function LinkJobTitleScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

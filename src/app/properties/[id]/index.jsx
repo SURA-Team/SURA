@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
@@ -44,7 +43,6 @@ function loadStateForError(error) {
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const permissions = useUserPermissions();
   const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
@@ -208,7 +206,7 @@ export default function PropertyDetailsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -233,6 +231,7 @@ export default function PropertyDetailsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

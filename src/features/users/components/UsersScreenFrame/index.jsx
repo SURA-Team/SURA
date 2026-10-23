@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import BackButton from "@/components/ui/BackButton";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -21,8 +20,6 @@ export default function UsersScreenFrame({
   overlays,
   children,
 }) {
-  const insets = useSafeAreaInsets();
-  const contentStyle = [styles.content, { paddingBottom: Math.max(24, insets.bottom + 24) }];
   const body = (
     <>
       {onBack ? <BackButton accessibilityLabel={backLabel} onPress={onBack} /> : null}
@@ -35,14 +32,14 @@ export default function UsersScreenFrame({
     <View style={styles.screen}>
       {keyboardAware ? (
         <KeyboardAwareScrollView
-          contentContainerStyle={contentStyle}
-          extraBottomInset={insets.bottom}
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
           {body}
         </KeyboardAwareScrollView>
       ) : (
-        <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {body}
         </ScrollView>
       )}
@@ -54,6 +51,7 @@ export default function UsersScreenFrame({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

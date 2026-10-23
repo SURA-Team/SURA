@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
@@ -34,10 +33,9 @@ const EMPTY_FILTERS = Object.freeze({ status: "" });
 const STATUS_FIELD = Object.freeze({
   key: "status",
   label: "Situação",
-  placeholder: "Todas",
+  placeholder: "Ativas",
   options: [
-    { label: "Todas", value: "" },
-    { label: "Ativas", value: "active" },
+    { label: "Ativas", value: "" },
     { label: "Inativas", value: "inactive" },
   ],
 });
@@ -100,7 +98,6 @@ async function countRoles(jobTitles, context, canReadRoles) {
  * perfis, ou "Sem perfil". Tocar no cartão abre os perfis e o cargo superior.
  */
 export default function LinkJobTitlesScreen() {
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -276,7 +273,6 @@ export default function LinkJobTitlesScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading

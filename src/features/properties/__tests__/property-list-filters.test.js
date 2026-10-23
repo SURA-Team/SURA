@@ -58,3 +58,22 @@ describe("bloqueio da inativação (PROP 03.2)", () => {
     );
   });
 });
+
+// TASK-ORG-027: o contrato aceita uma situação por vez, então não há "Todas".
+describe("filtro de situação das listas de Estrutura Organizacional", () => {
+  const { PROPERTY_FILTER_FIELDS } = require("../property-list-filters");
+  const { SECTOR_FILTER_FIELDS } = require("@/features/sectors/sector-list-filters");
+
+  it.each([
+    ["propriedades", PROPERTY_FILTER_FIELDS],
+    ["setores", SECTOR_FILTER_FIELDS],
+  ])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
+    const status = fields.find((field) => field.key === "status");
+
+    expect(status.placeholder).toBe("Ativas");
+    expect(status.options).toEqual([
+      { label: "Ativas", value: "" },
+      { label: "Inativas", value: "inactive" },
+    ]);
+  });
+});
