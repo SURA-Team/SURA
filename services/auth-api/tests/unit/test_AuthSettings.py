@@ -321,6 +321,7 @@ def test_SuraEnvLeVariavelDeAmbiente() -> None:
         settings = load_auth_settings(
             {
                 "SURA_ENV": env_value,
+                "APP_DOWNLOAD_URL": "https://sura.local/app",
                 "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
                 "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
                 "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
@@ -349,6 +350,7 @@ def test_ProductionComPostgresEhAceito() -> None:
     settings = load_auth_settings(
         {
             "SURA_ENV": "production",
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
             "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
             "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
@@ -366,6 +368,7 @@ def test_MemoryEhAceitoEmAmbientesNaoProducao(env_value: str) -> None:
         {
             "SURA_ENV": env_value,
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
         }
     )
 
@@ -380,6 +383,7 @@ def test_LoadAuthSettingsAceitaBackendDeEnvioDeEmailDeResetConhecido(backend: st
     if backend == "smtp":
         env["SMTP_HOST"] = "mailpit"
         env["PASSWORD_RESET_EMAIL_FROM"] = "no-reply@sura.local"
+        env["APP_DOWNLOAD_URL"] = "https://sura.local/app"
 
     settings = load_auth_settings(env)
 
@@ -434,6 +438,7 @@ def test_LoadAuthSettingsLeVariaveisDeEnvioDeEmailDeReset() -> None:
             "SMTP_USE_TLS": "true",
             "SMTP_STARTTLS": "false",
             "SMTP_TIMEOUT_SECONDS": "15",
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
         }
     )
 
@@ -455,6 +460,7 @@ def test_AuthSettingsReprNaoExpoeSenhaSmtp() -> None:
             "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
             "SMTP_HOST": "mailpit",
             "SMTP_PASSWORD": "segredo-smtp",
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
         }
     )
 
@@ -581,3 +587,62 @@ def test_LoadAuthSettingsLeOServicoDeUsuariosDoAmbiente() -> None:
 def test_LoadAuthSettingsRejeitaServicoDeUsuariosInvalido(EnvName: str, EnvValue: str) -> None:
     with pytest.raises(ValueError, match=EnvName):
         load_auth_settings({EnvName: EnvValue})
+
+
+# --------------------------------------------------------------------------------------
+# Link de download do e-mail do convite (TASK-AUTH-041, ADR-026)
+# --------------------------------------------------------------------------------------
+
+_PRODUCTION_ENV = {
+    "SURA_ENV": "production",
+    "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+    "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+    "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
+    "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
+    "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+    "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+    "SMTP_HOST": "smtp.exemplo.com",
+}
+
+
+def test_LinkDeDownloadEhLidoDaConfiguracao() -> None:
+    settings = load_auth_settings({**_PRODUCTION_ENV, "APP_DOWNLOAD_URL": "https://exemplo.com/app"})
+
+    assert settings.app_download_url == "https://exemplo.com/app"
+
+
+@pytest.mark.parametrize("env_value", ["development", "production"])
+def test_SemLinkDeDownloadNaoIniciaForaDoLocalEDoTeste(env_value: str) -> None:
+    # Mesmo com o envio noop: em homologacao e producao o link e sempre obrigatorio.
+    with pytest.raises(ValueError, match="APP_DOWNLOAD_URL"):
+        load_auth_settings(
+            {**_PRODUCTION_ENV, "SURA_ENV": env_value, "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "noop"}
+        )
+
+    with pytest.raises(ValueError, match="APP_DOWNLOAD_URL"):
+        load_auth_settings({**_PRODUCTION_ENV, "SURA_ENV": env_value, "APP_DOWNLOAD_URL": "  "})
+
+
+@pytest.mark.parametrize("env_value", ["local", "test"])
+def test_SemLinkDeDownloadComSmtpNaoIniciaNemNoLocal(env_value: str) -> None:
+    with pytest.raises(ValueError, match="APP_DOWNLOAD_URL"):
+        load_auth_settings(
+            {
+                "SURA_ENV": env_value,
+                "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+                "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+                "SMTP_HOST": "mailpit",
+            }
+        )
+
+
+@pytest.mark.parametrize("env_value", ["local", "test"])
+def test_SemLinkDeDownloadComNoopSobeNoLocalENoTeste(env_value: str) -> None:
+    settings = load_auth_settings({"SURA_ENV": env_value})
+
+    assert settings.app_download_url == ""
+
+
+def test_LinkDeDownloadPrecisaSerUrlHttp() -> None:
+    with pytest.raises(ValueError, match="APP_DOWNLOAD_URL deve ser uma URL"):
+        load_auth_settings({"APP_DOWNLOAD_URL": "sura.local/app"})

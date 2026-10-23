@@ -30,7 +30,7 @@ from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
-from auth_api.application.ports.first_access_email_sender import FirstAccessEmailSender
+from auth_api.application.ports.invitation_email_sender import InvitationEmailSender
 from auth_api.application.ports.password_change_unit import (
     PasswordChangeUnit,
 )
@@ -57,9 +57,9 @@ from auth_api.infrastructure.database import (
     create_session_factory,
 )
 from auth_api.infrastructure.email_senders import (
-    NoOpFirstAccessEmailSender,
+    NoOpInvitationEmailSender,
     NoOpPasswordResetEmailSender,
-    SmtpFirstAccessEmailSender,
+    SmtpInvitationEmailSender,
     SmtpMailer,
     SmtpPasswordResetEmailSender,
 )
@@ -218,7 +218,7 @@ def get_temporary_password_service() -> TemporaryPasswordService:
         directory=user_repository.directory,
         repository=_get_or_create_temporary_password_repository(settings, user_repository),
         password_service=password_service,
-        email_sender=_build_first_access_email_sender(settings),
+        email_sender=_build_invitation_email_sender(settings),
         auth_service=get_auth_service(),
         audit_repository=_get_or_create_audit_repository(settings),
     )
@@ -301,20 +301,20 @@ def _get_or_create_temporary_password_repository(
         return _temporary_password_repository
 
 
-def _build_first_access_email_sender(settings: AuthSettings) -> FirstAccessEmailSender:
-    """O e-mail de primeiro acesso usa o mesmo envio do reset (ADR-026): mesmo backend,
-    SMTP e remetente, sem configuracao propria."""
+def _build_invitation_email_sender(settings: AuthSettings) -> InvitationEmailSender:
+    """O e-mail unico do convite usa o mesmo envio do reset (ADR-026): mesmo backend, SMTP e
+    remetente; o link de download vem de `APP_DOWNLOAD_URL` (TASK-AUTH-041)."""
 
     if settings.password_reset_email_sender_backend == "noop":
         if settings.sura_env == "production":
             raise ValueError(
-                "NoOpFirstAccessEmailSender nao e permitido em SURA_ENV=production. "
+                "NoOpInvitationEmailSender nao e permitido em SURA_ENV=production. "
                 "Configure PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp antes de habilitar producao."
             )
 
-        return NoOpFirstAccessEmailSender()
+        return NoOpInvitationEmailSender()
 
-    return SmtpFirstAccessEmailSender(
+    return SmtpInvitationEmailSender(
         mailer=SmtpMailer(
             host=settings.smtp_host,
             port=settings.smtp_port,
@@ -325,6 +325,7 @@ def _build_first_access_email_sender(settings: AuthSettings) -> FirstAccessEmail
             timeout_seconds=settings.smtp_timeout_seconds,
         ),
         sender_address=settings.password_reset_email_from,
+        app_download_url=settings.app_download_url,
     )
 
 

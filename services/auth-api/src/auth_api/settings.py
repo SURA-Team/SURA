@@ -74,6 +74,11 @@ DEFAULT_SMTP_PASSWORD = ""
 DEFAULT_SMTP_USE_TLS = False
 DEFAULT_SMTP_STARTTLS = False
 DEFAULT_SMTP_TIMEOUT_SECONDS = 10
+# Link de download do aplicativo no e-mail do convite, igual para todos os convites
+# (ADR-026, TASK-AUTH-041). Sem padrao: no local e no teste vem fixo do `.env`.
+DEFAULT_APP_DOWNLOAD_URL = ""
+# Ambientes em que o link pode faltar quando o e-mail nao e enviado (backend `noop`).
+APP_DOWNLOAD_URL_OPTIONAL_ENVS = frozenset({"local", "test"})
 # Servico de Usuarios (ADR-025): mesmos nomes e padroes do org-api (HLD 5.4).
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
@@ -149,6 +154,7 @@ class AuthSettings:
     smtp_use_tls: bool = DEFAULT_SMTP_USE_TLS
     smtp_starttls: bool = DEFAULT_SMTP_STARTTLS
     smtp_timeout_seconds: int = DEFAULT_SMTP_TIMEOUT_SECONDS
+    app_download_url: str = DEFAULT_APP_DOWNLOAD_URL
     users_api_base_url: str = DEFAULT_USERS_API_BASE_URL
     users_api_timeout_seconds: float = DEFAULT_USERS_API_TIMEOUT_SECONDS
     users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
@@ -198,6 +204,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         "PASSWORD_RESET_EMAIL_FROM",
         DEFAULT_PASSWORD_RESET_EMAIL_FROM,
     )
+    app_download_url = _read_string(source, "APP_DOWNLOAD_URL", DEFAULT_APP_DOWNLOAD_URL)
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -241,6 +248,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         sender_address=password_reset_email_from,
         smtp_use_tls=smtp_use_tls,
         smtp_starttls=smtp_starttls,
+    )
+    _validate_app_download_url(
+        sura_env=sura_env,
+        email_sender_backend=password_reset_email_sender_backend,
+        app_download_url=app_download_url,
     )
 
     return AuthSettings(
@@ -394,6 +406,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "SMTP_TIMEOUT_SECONDS",
             DEFAULT_SMTP_TIMEOUT_SECONDS,
         ),
+        app_download_url=app_download_url,
         users_api_base_url=_read_string(
             source,
             "USERS_API_BASE_URL",
@@ -765,3 +778,30 @@ def _validate_password_reset_pepper_in_production(*, sura_env: str, pepper: str)
 
     if pepper == DEFAULT_PASSWORD_RESET_PEPPER:
         raise ValueError("PASSWORD_RESET_PEPPER deve ser informado em SURA_ENV=production.")
+
+
+def _validate_app_download_url(
+    *,
+    sura_env: str,
+    email_sender_backend: str,
+    app_download_url: str,
+) -> None:
+    """Sem o link, a Auth API nao inicia, para o e-mail do convite nunca sair sem ele.
+
+    Fora do local e do teste (homologacao e producao), o link e sempre obrigatorio. No local
+    e no teste, so pode faltar com o envio `noop`, que nao monta e-mail; com `smtp`, vem o
+    link ficticio fixo do `.env` (decisao de 2026-10-22, ADR-026, TASK-AUTH-041).
+    """
+
+    if not app_download_url:
+        if sura_env in APP_DOWNLOAD_URL_OPTIONAL_ENVS and email_sender_backend == "noop":
+            return
+
+        raise ValueError(
+            "APP_DOWNLOAD_URL deve ser informado: o e-mail do convite leva o link de download "
+            "do aplicativo (ADR-026). So pode faltar com SURA_ENV local ou test e "
+            "PASSWORD_RESET_EMAIL_SENDER_BACKEND=noop."
+        )
+
+    if not app_download_url.startswith(("https://", "http://")):
+        raise ValueError("APP_DOWNLOAD_URL deve ser uma URL http:// ou https://.")
