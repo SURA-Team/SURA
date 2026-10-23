@@ -6,12 +6,14 @@ modulo: autenticacao-e-acessos
 area: frontend
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-040 — Consumir no aplicativo as permissões efetivas da Auth API
@@ -63,11 +65,11 @@ A Auth API já implementa `getCurrentUserPermissions` ([TASK-AUTH-018](../../09-
 
 ## Critérios de aceite
 
-- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, o aplicativo chama `GET /api/v1/auth/me/permissions` e não usa a tabela do mock.
-- [ ] Com `EXPO_PUBLIC_USE_MOCKS=true`, o comportamento atual se mantém, sem chamada HTTP.
-- [ ] Um usuário cujas permissões efetivas não incluem `structures.jobTitles.create` não vê "Cadastrar cargo", mesmo com o papel `admin` na sessão.
-- [ ] Com a consulta respondendo HTTP 503, a tela de cadastro mostra o estado de falha de carregamento, com "Tentar novamente", e não mostra o formulário.
-- [ ] Os testes automatizados cobrem o modo real com o cliente HTTP simulado: sucesso, 401 e 503.
+- [x] Com `EXPO_PUBLIC_USE_MOCKS=false`, o aplicativo chama `GET /api/v1/auth/me/permissions` e não usa a tabela do mock.
+- [x] Com `EXPO_PUBLIC_USE_MOCKS=true`, o comportamento atual se mantém, sem chamada HTTP.
+- [x] Um usuário cujas permissões efetivas não incluem `structures.jobTitles.create` não vê "Cadastrar cargo", mesmo com o papel `admin` na sessão.
+- [x] Com a consulta respondendo HTTP 503, a tela de cadastro mostra o estado de falha de carregamento, com "Tentar novamente", e não mostra o formulário.
+- [x] Os testes automatizados cobrem o modo real com o cliente HTTP simulado: sucesso, 401 e 503.
 
 ## Pendências
 

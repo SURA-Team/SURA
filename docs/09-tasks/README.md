@@ -73,7 +73,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-037](backend/task-auth-037-emitir-e-revogar-credencial-temporaria.md) | Backend | Emitir e revogar a credencial temporária do convite | `aprovado` · execução `concluida` |
 | [TASK-AUTH-038](backend/task-auth-038-propagar-correlacao-nas-consultas-de-identidade.md) | Backend | Propagar o identificador de correlação nas consultas de identidade e de autorização | `aprovado` · execução `concluida` |
 | [TASK-AUTH-039](backend/task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) | Backend | Concluir a troca de senha no primeiro acesso | `aprovado` · execução `concluida` |
-| [TASK-AUTH-040](frontend/task-auth-040-consumir-permissoes-efetivas-no-aplicativo.md) | Frontend | Consumir no aplicativo as permissões efetivas da Auth API | `aprovado` |
+| [TASK-AUTH-040](frontend/task-auth-040-consumir-permissoes-efetivas-no-aplicativo.md) | Frontend | Consumir no aplicativo as permissões efetivas da Auth API | `aprovado` · execução `concluida` |
 | [TASK-AUTH-041](backend/task-auth-041-enviar-e-mail-unico-do-convite.md) | Backend | Enviar o convite em um único e-mail pela Auth API | `aprovado` · execução `concluida` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
