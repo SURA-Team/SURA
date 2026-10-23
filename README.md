@@ -508,8 +508,11 @@ A composição roda as cargas fictícias do ambiente local nesta ordem
 
 1. `users-api-init` aplica as migrations do `users-api`; `users-api-catalogo`
    registra o catálogo de permissões de Usuários direto no banco
-   ([TASK-USER-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md)),
-   e só então o `users-api` sobe;
+   ([TASK-USER-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md)).
+   O `users-api` sobe depois das migrations, sem esperar o registro: como no
+   `org-api-catalogo`, uma falha do `users-api-catalogo` não impede o `users-api`
+   de subir, só a carga (PENDENTE: em homologação e produção, a falha do registro
+   deve barrar a implantação);
 2. os registros dos catálogos de permissões dos outros serviços rodam contra o
    `users-api` real. Hoje só existe o `org-api-catalogo`; o registro do catálogo de
    Arquivos
@@ -526,7 +529,7 @@ A composição roda as cargas fictícias do ambiente local nesta ordem
 
 As cargas são idempotentes e rodam a cada `up`. Se um registro de catálogo falhar,
 o `users-api-carga` não roda: confira o log do registro, corrija e repita com
-`up -d org-api-catalogo users-api-carga`.
+`up -d users-api-catalogo org-api-catalogo users-api-carga`.
 
 #### Aplicativo sem mocks
 

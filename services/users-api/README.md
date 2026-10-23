@@ -42,7 +42,7 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 
 ## Como rodar
 
-Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; depois sobe o `users-api`, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).
+Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; o `users-api` sobe depois das migrations, sem esperar o registro, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).
 
 Fora do Docker, da raiz do monorepo, com as variáveis de [`.env.example`](.env.example):
 
@@ -83,10 +83,10 @@ O comando usa as mesmas variáveis do serviço (`DATABASE_URL`, `SURA_ENV` e `AU
 
 Escopos aceitos: `users.invitations.create` e `users.users.transfer` aceitam `property` e `sector`; as demais, inclusive `users.adminRole.assign`, ficam com `allowedScopes: []`, por decisão de Eduardo Kipper de 2026-10-22. As rotas continuam exigindo a permissão sem escopo.
 
-No Compose, o serviço `users-api-catalogo` roda o comando a cada subida, depois de `users-api-init`; o `users-api` e o `users-api-carga` só sobem depois que ele termina com sucesso. Se falhar, confira `docker compose logs users-api-catalogo`, corrija e suba de novo, o que não duplica nada:
+No Compose, o serviço `users-api-catalogo` roda o comando a cada subida, depois de `users-api-init`. Como no `org-api-catalogo`, uma falha não impede o `users-api` de subir: só o `users-api-carga` espera que ele termine com sucesso. PENDENTE: em homologação e produção, a falha do registro deve barrar a implantação. Se falhar, confira `docker compose logs users-api-catalogo`, corrija e suba de novo, o que não duplica nada:
 
 ```powershell
-docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d users-api-catalogo users-api users-api-carga
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d users-api-catalogo users-api-carga
 ```
 
 A descontinuação de uma permissão chama a Auth API, e o `users-api-catalogo` não espera por ela: se ela ainda não estiver saudável, o registro falha e basta repetir o comando acima.
