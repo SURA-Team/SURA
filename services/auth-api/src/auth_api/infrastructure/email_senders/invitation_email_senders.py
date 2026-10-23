@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from email.message import EmailMessage
-
+from auth_api.infrastructure.email_senders.email_layout import build_message
 from auth_api.infrastructure.email_senders.invitation_email_templates import (
+    INVITATION_EMAIL_IMAGES,
     INVITATION_EMAIL_SUBJECT,
     render_invitation_email_html,
     render_invitation_email_text,
@@ -28,24 +28,21 @@ class SmtpInvitationEmailSender:
         self._app_download_url = app_download_url
 
     def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
-        message = EmailMessage()
-        message["Subject"] = INVITATION_EMAIL_SUBJECT
-        message["From"] = self._sender_address
-        message["To"] = email
-        message.set_content(
-            render_invitation_email_text(
-                email=email,
-                temporary_password=temporary_password,
-                app_download_url=self._app_download_url,
-            )
-        )
-        message.add_alternative(
-            render_invitation_email_html(
+        message = build_message(
+            subject=INVITATION_EMAIL_SUBJECT,
+            sender=self._sender_address,
+            recipient=email,
+            text=render_invitation_email_text(
                 email=email,
                 temporary_password=temporary_password,
                 app_download_url=self._app_download_url,
             ),
-            subtype="html",
+            html=render_invitation_email_html(
+                email=email,
+                temporary_password=temporary_password,
+                app_download_url=self._app_download_url,
+            ),
+            images=INVITATION_EMAIL_IMAGES,
         )
 
         self._mailer.send(message)

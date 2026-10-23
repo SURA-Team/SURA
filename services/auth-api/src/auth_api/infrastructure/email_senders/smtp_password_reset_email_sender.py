@@ -8,7 +8,10 @@ from datetime import datetime
 from email.message import EmailMessage
 from typing import Any
 
+from auth_api.infrastructure.email_senders.email_layout import build_message
 from auth_api.infrastructure.email_senders.password_reset_email_templates import (
+    PASSWORD_RESET_EMAIL_IMAGES,
+    PASSWORD_RESET_EMAIL_SUBJECT,
     render_password_reset_email_html,
     render_password_reset_email_text,
 )
@@ -55,14 +58,11 @@ class SmtpPasswordResetEmailSender:
         self._mailer.send(self._build_message(email=email, code=code))
 
     def _build_message(self, *, email: str, code: str) -> EmailMessage:
-        message = EmailMessage()
-        message["Subject"] = "Codigo de redefinicao de senha - SURA"
-        message["From"] = self._sender_address
-        message["To"] = email
-        message.set_content(render_password_reset_email_text(code=code))
-        message.add_alternative(
-            render_password_reset_email_html(code=code),
-            subtype="html",
+        return build_message(
+            subject=PASSWORD_RESET_EMAIL_SUBJECT,
+            sender=self._sender_address,
+            recipient=email,
+            text=render_password_reset_email_text(code=code),
+            html=render_password_reset_email_html(code=code),
+            images=PASSWORD_RESET_EMAIL_IMAGES,
         )
-
-        return message

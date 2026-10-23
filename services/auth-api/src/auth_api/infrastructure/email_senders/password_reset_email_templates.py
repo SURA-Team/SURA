@@ -1,92 +1,75 @@
-"""Conteudo (texto simples e HTML) do e-mail de redefinicao de senha.
+"""Conteudo (texto simples e HTML) do e-mail do codigo de redefinicao de senha (ADR-014).
 
-As cores abaixo replicam os tokens de marca usados pelo frontend
-(apps/web/src/styles/tokens/colors.css) para preservar a identidade visual SURA
-mesmo em clientes de e-mail que ignoram CSS externo, variaveis ou temas.
+Textos e layout seguem o frame `EMAIL 02 · Recuperação de senha — Código de seis dígitos`
+(`2506:4735`) do Figma, que e a unica fonte do conteudo deste e-mail ate existir um documento
+de conteudo proprio (TASK-UX-017). O botao "Copiar código" do frame fica de fora: clientes de
+e-mail nao executam scripts, e o codigo segue em texto selecionavel.
 """
 
 from __future__ import annotations
 
-from html import escape
+from auth_api.infrastructure.email_senders import email_layout as layout
 
-_FONT_STACK = "Arial, Helvetica, sans-serif"
-_COLOR_BRAND_NAVY = "#1a1265"
-_COLOR_BRAND_PURPLE = "#3a34a0"
-_COLOR_BRAND_PRIMARY = "#5e5ad9"
-_COLOR_TEXT = "#131927"
-_COLOR_TEXT_SOFT = "#4d5461"
-_COLOR_TEXT_MUTED = "#9ea2ae"
-_COLOR_SURFACE = "#f1f0ff"
-_COLOR_FOOTER_BG = "#f9fafb"
-_COLOR_WHITE = "#ffffff"
+PASSWORD_RESET_EMAIL_SUBJECT = "Seu código para redefinir a senha do S.U.R.A."
+PASSWORD_RESET_EMAIL_IMAGES = (layout.LOGO, layout.ICON_SHIELD)
+
+_TITLE = "Redefina a sua senha"
+_INTRO = (
+    "Recebemos um pedido para redefinir a senha do seu acesso ao S.U.R.A. Digite o código "
+    "abaixo no aplicativo para continuar."
+)
+_CODE_LABEL = "SEU CÓDIGO DE VERIFICAÇÃO"
+_VALIDITY = "Válido por 10 minutos."
+_LATEST_CODE = (
+    "Se você pedir um novo código, o anterior deixa de valer. Vale sempre o código mais recente."
+)
+_SECURITY_NOTE = (
+    "Por segurança, não compartilhe este código com ninguém. Se você não pediu a redefinição "
+    "de senha, ignore este e-mail."
+)
+_FOOTER_NOTE = "Este é um e-mail automático, por favor não responda."
 
 
 def render_password_reset_email_text(*, code: str) -> str:
     """Monta a versao em texto simples do e-mail com o codigo (ADR-014)."""
     return (
-        "SURA - Redefinicao de senha\n"
+        f"{layout.HEADER_BRAND} · {layout.HEADER_COMPANY}\n"
         "\n"
-        "Recebemos uma solicitacao para redefinir a senha da sua conta SURA.\n"
+        f"{_TITLE}\n"
         "\n"
-        "Informe este codigo no SURA para continuar:\n"
+        f"{_INTRO}\n"
+        "\n"
+        f"{_CODE_LABEL}\n"
         f"{code}\n"
         "\n"
-        "O codigo expira em 10 minutos. Um novo pedido invalida este codigo.\n"
+        f"{_VALIDITY}\n"
+        f"{_LATEST_CODE}\n"
         "\n"
-        "Se voce nao solicitou esta redefinicao, ignore esta mensagem - "
-        "sua senha atual continua valida.\n"
+        f"{_SECURITY_NOTE}\n"
         "\n"
         "--\n"
-        "Equipe SURA\n"
-        "Este e um e-mail automatico, por favor nao responda.\n"
+        f"{layout.FOOTER_BRAND}\n"
+        f"{_FOOTER_NOTE}\n"
     )
 
 
 def render_password_reset_email_html(*, code: str) -> str:
     """Monta a versao HTML (com estilos inline) do e-mail com o codigo (ADR-014)."""
-    safe_code = escape(code, quote=True)
+    card_rows = (
+        layout.card_row(layout.label(_CODE_LABEL), gap=8)
+        + layout.card_row(layout.secret_box(code, font_size=40, letter_spacing="0.16em"), gap=8)
+        + layout.card_row(layout.help_text(_VALIDITY), gap=8)
+        + layout.card_row(layout.help_text(_LATEST_CODE))
+    )
+    body_rows = (
+        layout.body_row(layout.title(_TITLE))
+        + layout.body_row(layout.paragraph(_INTRO))
+        + layout.body_row(layout.card(card_rows))
+        + layout.body_row(layout.security_notice(_SECURITY_NOTE), last=True)
+    )
 
-    return f"""<!DOCTYPE html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Redefinicao de senha - SURA</title>
-  </head>
-  <body style="margin:0;padding:0;background-color:{_COLOR_SURFACE};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{_COLOR_SURFACE};">
-      <tr>
-        <td align="center" style="padding:32px 16px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:{_COLOR_WHITE};border-radius:16px;border:2px solid {_COLOR_BRAND_NAVY};">
-            <tr>
-              <td style="padding:28px 32px;background-color:{_COLOR_BRAND_NAVY};border-radius:16px 16px 0 0;text-align:center;">
-                <span style="font-family:{_FONT_STACK};font-size:22px;font-weight:700;letter-spacing:0.12em;color:{_COLOR_WHITE};">SURA</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:32px;">
-                <h1 style="margin:0 0 16px;font-family:{_FONT_STACK};font-size:22px;line-height:28px;font-weight:700;color:{_COLOR_BRAND_PURPLE};text-align:center;">Redefinicao de senha</h1>
-                <p style="margin:0 0 16px;font-family:{_FONT_STACK};font-size:15px;line-height:22px;color:{_COLOR_TEXT};">Recebemos uma solicitacao para redefinir a senha da sua conta SURA. Informe o codigo abaixo no SURA para continuar.</p>
-                <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:8px auto 24px;">
-                  <tr>
-                    <td style="border-radius:12px;background-color:{_COLOR_BRAND_PRIMARY};">
-                      <span style="display:inline-block;padding:14px 28px;font-family:{_FONT_STACK};font-size:28px;line-height:34px;font-weight:700;letter-spacing:0.3em;color:{_COLOR_WHITE};">{safe_code}</span>
-                    </td>
-                  </tr>
-                </table>
-                <p style="margin:0 0 16px;font-family:{_FONT_STACK};font-size:13px;line-height:20px;color:{_COLOR_TEXT_SOFT};">O codigo expira em <strong style="color:{_COLOR_TEXT};">10 minutos</strong>. Um novo pedido invalida este codigo.</p>
-                <p style="margin:0;font-family:{_FONT_STACK};font-size:13px;line-height:20px;color:{_COLOR_TEXT_SOFT};">Se voce nao solicitou esta redefinicao, ignore este e-mail - sua senha atual continua valida.</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:20px 32px;background-color:{_COLOR_FOOTER_BG};border-radius:0 0 16px 16px;text-align:center;">
-                <p style="margin:0;font-family:{_FONT_STACK};font-size:12px;line-height:18px;color:{_COLOR_TEXT_MUTED};">Equipe SURA - Este e um e-mail automatico, por favor nao responda.</p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>
-"""
+    return layout.render_page(
+        title=PASSWORD_RESET_EMAIL_SUBJECT,
+        body_rows=body_rows,
+        footer_note=_FOOTER_NOTE,
+    )

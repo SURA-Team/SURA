@@ -128,3 +128,23 @@ def test_GeradorUsaOFormatoCurtoEmDoisBlocos() -> None:
         assert pattern.fullmatch(password), password
         assert len(password) == TEMPORARY_PASSWORD_LENGTH
         assert not set(password) & set("0O1lI")
+
+
+def test_HtmlLevaLogoEIconesComoImagensInline() -> None:
+    message = _send()
+    _, html = _bodies(message)
+    cids = [
+        part["Content-ID"].strip("<>")
+        for part in message.walk()
+        if part.get_content_maintype() == "image"
+    ]
+
+    assert sorted(cids) == [
+        "icone-confirmacao@sura",
+        "icone-download@sura",
+        "icone-seguranca@sura",
+        "logo-sura@sura",
+    ]
+    for cid in cids:
+        assert f'src="cid:{cid}"' in html
+    assert message.get_content_type() == "multipart/alternative"
