@@ -9,7 +9,13 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from property_contract_support import ADMIN_TOKEN, READER_TOKEN, ContractContext
+from property_contract_support import (
+    ADMIN_TOKEN,
+    READER_TOKEN,
+    ContractContext,
+    property_body,
+    property_update_body,
+)
 
 from org_api.domain.audit import AuditAction
 from org_api.domain.property import PropertyType
@@ -340,3 +346,62 @@ def test_ReativacaoExigeNovoResponsavelDepoisDoEncerramento(api: ContractContext
     assert (without.status_code, _error(without)["details"]) == (400, {"field": "managerId"})
     assert with_manager.status_code == 200
     assert with_manager.json()["data"]["managerId"] == "user-10"
+
+
+# --- Conferencia do responsavel (listPropertyManagerCandidates) --------------------------
+
+
+def test_CadastroComResponsavelQueNaoECandidatoRetorna400NoManagerId(api: ContractContext) -> None:
+    response = api.client.post(
+        "/api/v1/properties", json=property_body(managerId="user-99"), headers=api.headers()
+    )
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": "managerId"}
+    assert api.repository.list_selectable() == ()
+
+
+def test_CadastroComUsuariosForaDoArRetorna503SemGravar(api: ContractContext) -> None:
+    api.managers.available = False
+
+    response = api.client.post("/api/v1/properties", json=property_body(), headers=api.headers())
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.repository.list_selectable() == ()
+
+
+def test_EdicaoQueTrocaParaQuemNaoECandidatoRetorna400(api: ContractContext) -> None:
+    property_id = api.create()["id"]
+
+    response = api.raw_client.put(
+        f"/api/v1/properties/{property_id}",
+        json=property_update_body(managerId="user-99"),
+        headers=_headers(api, '"v1"'),
+    )
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "managerId"}
+    assert _property(api, property_id)["managerId"] == "user-10"
+
+
+def test_ReativacaoComQuemNaoECandidatoRetorna400SemReativar(api: ContractContext) -> None:
+    property_id = _inactive_property(api)
+
+    response = _activate_property(api, property_id, '"v2"', {"managerId": "user-99"})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "managerId"}
+    assert _property(api, property_id)["status"] == "inactive"
+
+
+def test_ReativacaoComUsuariosForaDoArRetorna503SemReativar(api: ContractContext) -> None:
+    property_id = _inactive_property(api)
+    api.managers.available = False
+
+    response = _activate_property(api, property_id, '"v2"')
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert _property(api, property_id)["status"] == "inactive"

@@ -135,7 +135,7 @@ def property_update(**overrides: object) -> PropertyUpdate:
     return PropertyUpdate(**values)  # type: ignore[arg-type]
 
 
-def build_context() -> ServiceContext:
+def build_context(manager_directory: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
@@ -151,6 +151,7 @@ def build_context() -> ServiceContext:
         photo_url_resolver=files,
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
+        manager_directory=manager_directory,  # type: ignore[arg-type]
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,

@@ -16,6 +16,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
+    PropertyManagerNotEligibleError,
     PropertyNotFoundError,
 )
 from org_api.application.pagination import Slice, paginate
@@ -35,6 +36,10 @@ from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesReader,
     PropertyJobTitlesUnavailableError,
 )
+from org_api.application.ports.property_manager_directory import (
+    PropertyManagerDirectory,
+    PropertyManagerDirectoryUnavailableError,
+)
 from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
@@ -51,6 +56,7 @@ from org_api.domain.property import (
     Property,
     PropertyAlreadyInactiveError,
     PropertyData,
+    PropertyNotInactiveError,
     PropertyStatus,
     PropertyType,
     PropertyUpdate,
@@ -59,6 +65,8 @@ from org_api.domain.property import (
 from org_api.domain.search_text import document_digits, normalize_search_text
 
 PROPERTY_RESOURCE_TYPE = "property"
+# Maior `limit` de `listPropertyManagerCandidates` no contrato de Usuarios.
+MANAGER_CANDIDATES_LIMIT = 50
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +118,7 @@ class PropertyService:
         photo_url_resolver: PhotoUrlResolver,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
+        manager_directory: PropertyManagerDirectory | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -121,6 +130,7 @@ class PropertyService:
         self._photo_url_resolver = photo_url_resolver
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
+        self._manager_directory = manager_directory
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -140,6 +150,8 @@ class PropertyService:
 
         if self._repository.get_by_document(data.document) is not None:
             raise PropertyAlreadyExistsError
+
+        self._ensure_manager_candidate(data.manager_id)
 
         now = self._clock()
         prop = Property(
@@ -177,6 +189,11 @@ class PropertyService:
         owner = self._repository.get_by_document(data.document)
         if owner is not None and owner.property_id != current.property_id:
             raise PropertyAlreadyExistsError
+
+        if data.manager_id != current.data.manager_id:
+            # So o responsavel novo e conferido: manter o atual nao depende do Servico de
+            # Usuarios (TASK-ORG-023).
+            self._ensure_manager_candidate(data.manager_id)
 
         updated = current.with_data(data, updated_at=self._clock())
         self._repository.save(updated)
@@ -256,6 +273,10 @@ class PropertyService:
         _require(principal, PROPERTIES_UPDATE)
 
         current = self._get_for_write(property_id, expected_version)
+        if not current.is_inactive:
+            raise PropertyNotInactiveError
+
+        self._ensure_manager_candidate(manager_id)
         active = current.activate(manager_id, updated_at=self._clock())
         self._repository.save(active)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
@@ -338,6 +359,33 @@ class PropertyService:
         _require(principal, PROPERTIES_READ)
 
         return self._repository.list_selectable()
+
+    def _ensure_manager_candidate(self, manager_id: str | None) -> None:
+        """Confere o responsavel em `listPropertyManagerCandidates` (TASK-ORG-023).
+
+        E candidato o usuario `active` com `structures.properties.manage`, como o
+        Servico de Usuarios calcula. A operacao nao busca por identificador: o `org-api`
+        pede a lista sem `query` e com o `limit` maximo e procura o `managerId` nela. Sem
+        resposta do Servico de Usuarios, a escrita e impedida (HTTP 503, fail closed); com
+        a lista cheia e sem o `managerId`, o resultado nao e conclusivo e a escrita tambem
+        e impedida (PENDENTE no contrato de Usuarios: busca por identificador).
+        """
+
+        if manager_id is None or self._manager_directory is None:
+            return
+
+        try:
+            candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
+        except PropertyManagerDirectoryUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        if any(candidate.id == manager_id for candidate in candidates):
+            return
+
+        if len(candidates) >= MANAGER_CANDIDATES_LIMIT:
+            raise DependencyUnavailableError
+
+        raise PropertyManagerNotEligibleError
 
     def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
         """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
