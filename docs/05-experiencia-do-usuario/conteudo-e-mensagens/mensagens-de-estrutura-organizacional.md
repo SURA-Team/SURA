@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-10-23
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-23
 tags:
   - status/aprovado
   - tipo/ux
@@ -25,7 +25,8 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 
 ### Incluído
 
-- Mensagens de sucesso, validação e falha das ações de cadastro, edição e inativação;
+- Mensagens de sucesso, validação e falha das ações de cadastro, edição, inativação e reativação;
+- mensagens da consulta do endereço pelo CEP no cadastro e na edição de propriedade;
 - mensagens de duplicidade de CNPJ, de nome de setor e de nome de cargo;
 - mensagens de bloqueio da inativação e da retirada de setor do tipo de propriedade;
 - mensagem do conflito de edição concorrente e da confirmação de descartar alterações;
@@ -67,7 +68,7 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 | Sem permissão de leitura da lista (texto) | **Fale com um administrador para liberar a visualização de propriedades.** (ou "de setores", ou "de cargos") | idem |
 | Sem permissão de leitura da lista (ação) | **Voltar ao início** | idem |
 | Ação recusada por falta de permissão (título) | **Sem permissão para esta ação** | PROP 07, 07.1 e 07.2, SET 07, 07.1 e 07.2, CARG 07, 07.1 e 07.2 |
-| Ação recusada por falta de permissão (texto) | **Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.** | idem |
+| Ação recusada por falta de permissão (texto) | **Seu perfil não permite <inativar, reativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.** | idem; a variante "reativar" ainda não tem frame |
 | Ação recusada por falta de permissão (ação) | **Entendi** | idem |
 
 A tela nunca mostra o nome técnico da permissão, mesmo que a API devolva `FORBIDDEN` com `details.requiredPermission`.
@@ -96,6 +97,9 @@ A ação do registro não encontrado é **Voltar à lista**.
 | Propriedade inativada | **Propriedade inativada.** | sem frame |
 | Setor inativado | **Setor inativado.** | sem frame |
 | Cargo inativado | **Cargo inativado.** | sem frame |
+| Propriedade reativada | **Propriedade reativada.** | sem frame |
+| Setor reativado | **Setor reativado.** | sem frame |
+| Cargo reativado | **Cargo reativado.** | sem frame |
 | Setores do tipo de propriedade atualizados | **Setores atualizados.** | sem frame |
 
 ### 3.4 Validação de campo
@@ -156,6 +160,11 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 | Orientação do formato e do tamanho da foto | **Use JPG ou PNG de até 10 MB** | PROP 02.4, 02.5 · Foto — Pré-visualização, 02.6 · Foto — Erro de envio, 04.4 e 04.9 |
 | Falha no envio da foto, por outro motivo | **Não foi possível enviar a foto. Tente novamente.** | sem frame |
 | Foto enviada, mas propriedade não salva | **A foto foi enviada, mas a propriedade não foi salva. Tente salvar de novo.** | sem frame |
+| Consultando o CEP, no campo CEP | **Buscando o endereço…** | sem frame; modelo USR 03.12 |
+| CEP encontrado, no campo CEP | **Endereço encontrado** | sem frame; modelo USR 03.2 |
+| CEP não encontrado, ou consulta sem resposta (`ADDRESS_NOT_FOUND`), no campo CEP | **CEP não encontrado. Preencha o endereço abaixo.** | sem frame; modelo USR 03.3 |
+
+Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), porque o cadastro e a edição de propriedade consultam o CEP no mesmo modelo, por decisão de Bianca Volpato de 2026-10-23, registrada na seção 5.2.1 da especificação de UX/UI. O CEP em formato inválido usa **Informe um CEP válido.**, da seção 3.4.
 
 ### 4.2 Foto indisponível e dados de serviços vizinhos
 
@@ -228,6 +237,25 @@ As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O val
 
 Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
+### 4.6 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar propriedade?** |
+| Mensagem | **Esta propriedade volta a ficar ativa e pode receber novos vínculos. Responsáveis, usuários e convites anteriores não são restaurados e precisam ser associados de novo.** |
+| Ação principal | **Reativar** |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8.
+
+**Já ativa** (sem frame)
+
+| Título | Mensagem |
+| --- | --- |
+| **Propriedade já ativa** | **Esta propriedade já está ativa. Atualizamos a tela com a situação atual.** |
+
 ## 5. Setores
 
 ### 5.1 Cadastro e edição
@@ -270,6 +298,25 @@ A tela de relatório de setores está desenhada, mas não entra no MVP por enqua
 
 O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não repete esses filtros.
 
+### 5.4 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar setor?** |
+| Mensagem | **Este setor volta a ficar ativo e pode receber novos vínculos. Os vínculos anteriores com propriedades, usuários e responsáveis não são restaurados.** |
+| Ação principal | **Reativar** |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-71`.
+
+**Já ativo** (sem frame)
+
+| Título | Mensagem |
+| --- | --- |
+| **Setor já ativo** | **Este setor já está ativo. Atualizamos a tela com a situação atual.** |
+
 ## 6. Cargos
 
 ### 6.1 Cadastro e edição
@@ -308,9 +355,28 @@ As ações do bloqueio são **Ver vínculos** e **Entendi**.
 
 O restante do detalhe do cargo aparece normalmente.
 
+### 6.4 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar cargo?** |
+| Mensagem | **Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.** |
+| Ação principal | **Reativar** |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-87`.
+
+**Já ativo** (`JOB_TITLE_ALREADY_ACTIVE`, sem frame)
+
+| Título | Mensagem |
+| --- | --- |
+| **Cargo já ativo** | **Este cargo já está ativo. Atualizamos a tela com a situação atual.** |
+
 ## 7. Textos que o Figma ainda não desenha
 
-Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
+Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. Também não têm frame a reativação de propriedade, setor e cargo (confirmação, sucesso e item já ativo), a variante "reativar" da ação sem permissão e os estados da consulta do CEP na propriedade. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
 
 ## 8. Pendências
 
@@ -329,11 +395,21 @@ A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 
+> **PENDENTE:** os textos de propriedade e setor já ativos (seções 4.6 e 5.4) dependem da [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md), que decide se a reativação de um item já ativo retorna `PROPERTY_ALREADY_ACTIVE` e `SECTOR_ALREADY_ACTIVE` ou é idempotente. No cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de item já ativo deixa de ser usado.
+
+> **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores da propriedade reativada sejam associados de novo, mas os setores vêm do tipo da propriedade (ADR-017). A confirmação da seção 4.6 não cita setores até a conciliação.
+
+O preenchimento pelo CEP no cadastro e na edição de propriedade foi decidido por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
+
+> **PENDENTE:** decidir se o CEP inválido usa o texto desta área ("Informe um CEP válido.") ou o do autocadastro ("CEP inválido. Confira os números digitados.").
+
 ## 9. Referências
 
 - [Especificação de UX/UI — Estrutura Organizacional](../especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), que usa estas mensagens;
 - [TASK-UX-014 — Definir o conteúdo e as mensagens das telas de Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md), Task deste documento;
 - [TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP](../../09-tasks/ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md);
+- [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md), origem das mensagens de reativação e do CEP;
+- [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), textos da consulta do CEP no autocadastro, e [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
 - [Inventário de wireframes](../figma/inventario-de-wireframes.md), com os links dos frames citados;
 - [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
 - [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão;

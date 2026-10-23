@@ -3,8 +3,8 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-22
-aprovado_por: Eduardo Kipper
+atualizado_em: 2026-10-23
+aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-23
 tags:
   - tipo/ux
@@ -27,6 +27,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - setores: lista com busca, filtros e relatório, cadastro, detalhe, edição e inativação ([FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) e [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md));
 - catálogo de cargos: lista com busca, cadastro, detalhe, edição e inativação ([FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md));
 - busca e filtros de cada lista ([FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md));
+- reativação de propriedade, setor e cargo inativos (5.8, 6.7 e 7.6) e preenchimento do endereço da propriedade pelo CEP (5.2.1), acrescentados pela [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md);
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão, confirmação, alteração salva e conflito de edição concorrente.
 
 ### Fora do escopo
@@ -52,6 +53,8 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) e [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 | em revisão, ainda não validado | Navegação e estados previstos |
 | [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md) | aprovado | Frames e componentes |
 | [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) | aprovado | Textos das mensagens que os frames não trazem |
+| [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode` | aprovado, decisão aceita; contrato vigente | Consulta do endereço pelo CEP (5.2.1). O ADR trata do autocadastro; o uso na propriedade foi decidido em 2026-10-23 e aguarda a confirmação do decisor do ADR |
+| [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), etapa Endereço do autocadastro | aprovado | Referência de comportamento e de textos da consulta do CEP |
 
 Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta especificação foram transcritos dos frames. As mensagens que os frames não trazem estão no [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), citado abaixo como "Mensagens".
 
@@ -104,7 +107,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 | Validação de campo | Mensagem associada ao campo recusado; o envio fica bloqueado enquanto houver erro. O erro do servidor identifica o campo, mas nunca devolve o valor (`VALIDATION_ERROR`). Os frames mostram o aviso "Corrija os campos destacados para continuar." acima do formulário e, nos campos recusados, "Campo obrigatório." ou "Selecione uma opção válida." | [PROP 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1435), [SET 02.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1705), [CARG 02.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1958) |
 | Enviando | O botão de envio mostra "Enviando…" com indicador e fica bloqueado enquanto a operação está em andamento; os demais botões ficam esmaecidos; texto na seção 3.2 das Mensagens | [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529), [SET 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [CARG 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2049) |
 | Alteração salva | O registro é atualizado e a tela de edição mostra o aviso "Alterações salvas" com "O histórico da propriedade foi atualizado.", "do setor" ou "do cargo"; texto na seção 3.3 das Mensagens | [PROP 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1619), [SET 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [CARG 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112) |
-| Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar"; textos nas seções 4.3, 4.4, 5.2 e 6.2 das Mensagens | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4) |
+| Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar"; textos nas seções 4.3, 4.4, 4.6, 5.2, 5.4, 6.2 e 6.4 das Mensagens | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4). Os pop-ups de reativação (5.8, 6.7 e 7.6) ainda não têm frame (seção 11) |
 | Conflito de edição concorrente | Ver 4.3. Não se aplica ao cargo | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica; textos na seção 3.1 das Mensagens, que cobre também a lista sem permissão de leitura | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569). O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.", com "Entendi". Há um frame para cada ação: cadastrar em [PROP 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2268), [SET 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2290) e [CARG 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2312); editar em [PROP 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2279), [SET 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2301) e [CARG 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2323) |
 | Cancelar | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando"; texto na seção 3.6 das Mensagens | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
@@ -166,7 +169,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
 | 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. Status: somente "Ativa", para a propriedade em funcionamento, ou "Em implantação", para a que está sendo implantada e já tem funcionários (`RN-ORG-199`) |
-| 2. Endereço | CEP; Estado; Cidade; Endereço completo | Todos obrigatórios (`RN-ORG-198`). Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor |
+| 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
 | 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
@@ -188,6 +191,59 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 > **PENDENTE:** as regras preveem vários responsáveis com um principal (`RN-ORG-33` e `RN-ORG-34`); o frame e o contrato (`managerId`) têm um único responsável. As opções do campo "Responsável" vêm de `listPropertyManagers`.
 
 > O frame de pré-visualização da foto mostra o nome e o tamanho do arquivo, "Trocar foto" e "Remover foto".
+
+#### 5.2.1 Preenchimento do endereço pelo CEP
+
+> **Decisão:** por Bianca Volpato em 2026-10-23, o cadastro e a edição de propriedade consultam o endereço pelo CEP, no modelo da etapa Endereço do autocadastro, descrita na [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md). A decisão responde à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md) e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
+
+> **PENDENTE:** o [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md), decidido por Eduardo Kipper, trata só do autocadastro. Confirmar com o decisor do ADR que a consulta pelo Serviço de Usuários também atende a propriedade, ou registrar essa extensão em novo ADR.
+
+**Frames:** ainda não desenhados para a propriedade (seção 11). Os frames equivalentes do autocadastro são [USR 03.12 · Cadastrar — Endereço — Consulta do CEP em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2470), [USR 03.2 · Cadastrar — Endereço — CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1262), [USR 03.3 · Cadastrar — Endereço — CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2555) e [USR 03.4 · Cadastrar — Endereço — CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696).
+
+**Fluxo:**
+
+1. Na etapa Endereço do cadastro (PROP 02.2) e na seção Endereço da edição (PROP 04.2), o colaborador informa o CEP, com a máscara "00000-000" da interface.
+2. Com o CEP em formato válido (8 dígitos), o aplicativo consulta o endereço pelo Serviço de Usuários (`lookupAddressByPostalCode`), nunca direto no ViaCEP (ADR-027). CEP em formato inválido é indicado sem consulta.
+3. O resultado preenche os campos conforme a tabela de correspondência abaixo.
+4. O colaborador confere o endereço, completa o que faltar e segue para a próxima etapa ou salva a seção.
+
+**Correspondência dos campos:**
+
+| Retorno da consulta | Campo da tela | Campo do contrato de Estrutura |
+| --- | --- | --- |
+| `postalCode` | CEP | `zipCode`, só com dígitos |
+| `state` (sigla da UF) | Estado | `stateCode` |
+| `city` | Cidade | `city` |
+| `street` | Logradouro | parte de `addressLine` |
+| — | Número | parte de `addressLine` |
+| — | Complemento (opcional) | parte de `addressLine` |
+| `district` | Bairro | parte de `addressLine` |
+
+**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo o complemento quando ele estiver vazio, como no exemplo do contrato: "Avenida Central, 120 — Centro". O contrato não muda.
+
+> **Decisão:** por Bianca Volpato em 2026-10-23, a etapa Endereço da propriedade troca "Endereço completo" pelos campos separados Logradouro, Número, Complemento (opcional) e Bairro, como no autocadastro, e o aplicativo compõe `addressLine` no formato acima. A decisão responde à pendência da TASK-UX-018 e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
+
+**Estados:**
+
+| Estado | Comportamento |
+| --- | --- |
+| Consultando o CEP | O campo CEP mostra "Buscando o endereço…"; Estado, Cidade, Logradouro, Número, Complemento e Bairro ficam esmaecidos, e "Próximo" ou "Salvar alterações" fica desabilitado até o resultado |
+| CEP encontrado | O campo CEP mostra "Endereço encontrado". Estado, Cidade, Logradouro e Bairro aparecem preenchidos, com aparência de campo bloqueado; para corrigi-los, o colaborador corrige o CEP. Número e Complemento, que a consulta não devolve (ADR-027), ficam editáveis |
+| CEP não encontrado, ou ViaCEP indisponível ou sem resposta | A consulta devolve `ADDRESS_NOT_FOUND` (HTTP 404) nos dois casos. O campo CEP fica em destaque de aviso, com o texto da seção 4.1 das Mensagens; Estado, Cidade, Logradouro, Número, Complemento e Bairro ficam vazios e editáveis, e o colaborador os preenche manualmente, sem bloqueio |
+| CEP em formato inválido | O campo CEP fica em destaque de erro, com "Informe um CEP válido." (seção 3.4 das Mensagens); não há consulta, e "Próximo" ou "Salvar alterações" fica desabilitado |
+
+**Regras:**
+
+- A consulta é uma ajuda ao preenchimento, e não uma validação obrigatória: o endereço gravado é o que o colaborador confirmar no formulário (ADR-027).
+- Na edição, abrir a seção Endereço não dispara a consulta nem substitui os valores atuais; a consulta só acontece quando o colaborador altera o CEP.
+- A região continua derivada do estado pelo servidor, e não pela consulta.
+- `lookupAddressByPostalCode` exige apenas autenticação, sem permissão própria. A consulta no backend é implementada na [TASK-USER-016 — Consultar endereço pelo CEP no Serviço de Usuários](../../09-tasks/backend/task-user-016-consultar-endereco-por-cep.md).
+
+> **PENDENTE:** a `RN-ORG-198` torna o logradouro obrigatório, mas não trata de número e bairro. Definir se Número e Bairro são obrigatórios na propriedade; no autocadastro, o número é opcional.
+
+> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima.
+
+> **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 
 ### 5.3 Detalhe da propriedade
 
@@ -316,6 +372,32 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
+### 5.8 Reativação de propriedade
+
+**Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
+
+**Fluxo** (`RN-ORG-10`):
+
+1. O colaborador encontra a propriedade inativa pelo filtro de situação da lista (4.1) e abre o detalhe.
+2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem a permissão.
+3. O aplicativo pede confirmação, informando que os vínculos anteriores não são restaurados. O texto está na seção 4.6 das Mensagens.
+4. Confirmada, a reativação é enviada (`activateProperty`).
+
+**Vínculos não restaurados:** a reativação não restaura os vínculos encerrados durante a inativação (`RN-ORG-27`). Responsáveis, usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`).
+
+| Resultado | Comportamento |
+| --- | --- |
+| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), a ação volta a ser "Inativar", e a propriedade volta à lista padrão. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Já ativa | A tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens. Código: ver pendência |
+| Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
+| Sem permissão | `FORBIDDEN`; segue 4.2 |
+| Falha ao salvar ou serviço indisponível | Nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+| Versão desatualizada | Ver 4.3, se a operação exigir `If-Match` (ver pendência) |
+
+> **PENDENTE:** `activateProperty` ainda não existe no contrato. A operação, a permissão (proposta: `structures.properties.update`), o código de propriedade já ativa (proposta: `PROPERTY_ALREADY_ACTIVE`, HTTP 409), a exigência de `If-Match` e a situação de retorno (`active` ou também `implementation`) são definidos na [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). Atualizar esta seção quando o contrato for publicado.
+
+> **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra com o ADR. Até lá, a mensagem de confirmação não cita setores.
+
 ## 6. Setores
 
 ### 6.1 Lista de setores
@@ -415,6 +497,32 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões (em revisão) pede controle de exportação separado da visualização.
 
+### 6.7 Reativação de setor
+
+**Frames:** ainda não desenhados (seção 11). A ação fica no detalhe do setor inativo ([SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441)).
+
+**Fluxo** (FEAT-ORG-003 e `RN-ORG-70`):
+
+1. O colaborador encontra o setor inativo pelo filtro de situação da lista (4.1) e abre o detalhe.
+2. No detalhe do setor inativo, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem a permissão.
+3. O aplicativo pede confirmação, informando que os vínculos anteriores não são restaurados. O texto está na seção 5.4 das Mensagens.
+4. Confirmada, a reativação é enviada (`activateSector`).
+
+**Vínculos não restaurados:** a reativação não restaura os vínculos anteriores com propriedades, usuários ou responsáveis (`RN-ORG-71`). O setor reativado não volta a nenhum tipo de propriedade: a presença continua vazia até que ele seja incluído de novo em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e "Presente em" mostra o texto de setor sem presença da seção 5.1 das Mensagens.
+
+| Resultado | Comportamento |
+| --- | --- |
+| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar", e o setor volta à lista padrão e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Já ativo | A tela recarrega a situação atual, com o texto da seção 5.4 das Mensagens. Código: ver pendência |
+| Setor inexistente | `SECTOR_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
+| Sem permissão | `FORBIDDEN`; segue 4.2 |
+| Falha ao salvar ou serviço indisponível | Nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+| Versão desatualizada | Ver 4.3, se a operação exigir `If-Match` (ver pendência) |
+
+> **PENDENTE:** `activateSector` ainda não existe no contrato. A operação, a permissão (proposta: `structures.sectors.update`), o código de setor já ativo (proposta: `SECTOR_ALREADY_ACTIVE`, HTTP 409) e a exigência de `If-Match` são definidos na [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). Atualizar esta seção quando o contrato for publicado.
+
+> **PENDENTE:** o detalhe do setor não mostra os botões de editar e inativar (6.3), e por isso também não tem onde mostrar "Reativar". Desenhar a ação no detalhe junto com os demais botões (seção 11).
+
 ## 7. Cargos
 
 ### 7.1 Lista de cargos
@@ -487,6 +595,29 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 
 > A API exclui só o cargo que nunca entrou em uso e recusa o cargo em uso com `JOB_TITLE_IN_USE` (`RN-ORG-96`, decisão de 2026-10-06 na TASK-DOC-038). Por decisão de Eduardo Kipper de 2026-10-13, a tela não oferece exclusão no MVP: o cargo sai de uso pela inativação.
 
+### 7.6 Reativação de cargo
+
+**Frames:** ainda não desenhados (seção 11). A ação fica no detalhe do cargo inativo ([CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20747)), no lugar de "Inativar cargo".
+
+**Fluxo** (FEAT-ORG-005 e `RN-ORG-83`):
+
+1. O colaborador encontra o cargo inativo pelo filtro de situação da lista (4.1) e abre o detalhe.
+2. No detalhe do cargo inativo, a ação "Reativar cargo" aparece no lugar de "Inativar cargo", somente para quem tem `structures.jobTitles.update`.
+3. O aplicativo pede confirmação, informando que os ocupantes anteriores não são restaurados. O texto está na seção 6.4 das Mensagens.
+4. Confirmada, a reativação é enviada (`activateJobTitle`, `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match`, porque o cargo não tem controle otimista).
+
+**Vínculos não restaurados:** a reativação não restaura os vínculos anteriores com usuários (`RN-ORG-87`). Os colaboradores que ocupavam o cargo não voltam a ele; o cargo volta a poder ser atribuído a novos colaboradores.
+
+| Resultado | Comportamento |
+| --- | --- |
+| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar cargo", e o cargo volta à lista padrão e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Já ativo | `JOB_TITLE_ALREADY_ACTIVE` (HTTP 409); a tela recarrega a situação atual, com o texto da seção 6.4 das Mensagens |
+| Cargo inexistente | `JOB_TITLE_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
+| Sem permissão | `FORBIDDEN`; segue 4.2 |
+| Permissão não resolvida | `SERVICE_UNAVAILABLE` (HTTP 503); nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+
+> O código `JOB_TITLE_ALREADY_ACTIVE` e o uso de `structures.jobTitles.update` na reativação ainda são desenho provisório no contrato (`x-sura-pendencias` de `activateJobTitle`). Se o contrato tornar a operação idempotente, o estado "Já ativo" deixa de existir.
+
 ## 8. Permissões por ação
 
 | Ação | Permissão no contrato ou ADR | Perfis na Matriz (em revisão) |
@@ -494,14 +625,17 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
 | Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
+| Reativar propriedade | PENDENTE na TASK-DOC-047 (proposta: `structures.properties.update`) | RH e Administrador ("Ativar/Inativar Propriedade") |
+| Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | Nenhuma; `lookupAddressByPostalCode` exige apenas autenticação | Não consta da Matriz |
 | Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
 | Editar e inativar setor | `structures.sectors.update` | Editar: RH e Administrador; inativar: Administrador |
+| Reativar setor | PENDENTE na TASK-DOC-047 (proposta: `structures.sectors.update`) | Administrador ("Ativar/Inativar Setor") |
 | Alterar a lista de cargos do setor, em Vínculos → Setores | `structures.sectorJobTitles.update` | RH e Administrador |
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
-| Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; inativar: Administrador |
+| Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; ativar e inativar: Administrador |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 
@@ -549,6 +683,11 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
+| Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
+| Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação, aviso de reativada e propriedade já ativa (5.8) |
+| Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
+| Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
+| Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
 
 > **PENDENTE:** desenhar os itens acima no Figma antes da aprovação desta especificação, conforme a pendência da TASK-UX-011. Os frames são desenhados por Bianca Volpato (decisão de 2026-10-08).
 
@@ -577,6 +716,16 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Nenhuma tela oferece exclusão de propriedade, setor ou cargo.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade aparece sem foto; com o Serviço de Usuários indisponível, as contagens não aparecem e a tela continua funcionando.
 - [ ] A situação é identificável por texto, e não apenas por cor.
+- [ ] O detalhe de uma propriedade, de um setor e de um cargo inativos oferece a ação de reativar no lugar da de inativar, somente para quem tem a permissão.
+- [ ] A reativação pede confirmação, e o texto da confirmação informa que os vínculos anteriores não são restaurados.
+- [ ] Depois da reativação, a situação aparece como "Ativa" na propriedade e "Ativo" no setor e no cargo, e o item volta à lista padrão.
+- [ ] Depois da reativação, a propriedade não recupera responsáveis, usuários nem convites, o setor continua sem presença, e o cargo não recupera ocupantes.
+- [ ] Reativar um item já ativo não altera nada e recarrega a situação atual.
+- [ ] No cadastro e na edição da propriedade, um CEP encontrado preenche Estado, Cidade, Logradouro e Bairro, bloqueados, e deixa Número e Complemento editáveis.
+- [ ] Um CEP não encontrado, ou a consulta sem resposta, deixa Estado, Cidade, Logradouro, Número, Complemento e Bairro vazios e editáveis, e não bloqueia o cadastro.
+- [ ] O cadastro com Logradouro "Avenida Central", Número "120", sem Complemento e com Bairro "Centro" envia `addressLine` igual a "Avenida Central, 120 — Centro".
+- [ ] Um CEP em formato inválido mostra a mensagem de CEP inválido sem consultar o endereço.
+- [ ] Na edição da propriedade, abrir a seção Endereço não substitui o endereço gravado.
 
 ## 13. Referências
 
@@ -584,5 +733,8 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [TASK-ORG-006 — Ajustar o aplicativo às decisões de Estrutura Organizacional](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md), foto, presença, `ETag` e relatório;
 - [TASK-ORG-012 — Implementar as telas de propriedades](../../09-tasks/frontend/task-org-012-telas-de-propriedades.md) e [TASK-ORG-013 — Implementar as telas de setores e cargos](../../09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md), desbloqueadas por esta especificação;
 - [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), textos das mensagens;
+- [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md), origem das seções 5.2.1, 5.8, 6.7 e 7.6;
+- [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) e [TASK-ORG-024 — Reativar cargo, setor e propriedade no aplicativo](../../09-tasks/frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md), contrato e implementação da reativação;
+- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), consulta do CEP;
 - [Referências do Figma](../figma/referencias-do-figma.md), [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md);
 - [Wireframe — MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209).
