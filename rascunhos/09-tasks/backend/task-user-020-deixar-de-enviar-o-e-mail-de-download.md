@@ -4,6 +4,7 @@ status: rascunho
 identificador: TASK-USER-020
 modulo: usuarios
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-020 — Deixar de enviar o e-mail de download no convite
@@ -55,7 +57,7 @@ Na `dev` do `SURA`, em 2026-10-23, o `users-api` envia o e-mail "Convite para o 
 
 ## Critérios de aceite
 
-- [ ] Um convite na composição local não gera nenhum e-mail do `users-api` no Mailpit; só o e-mail único da Auth API chega.
+- [x] Um convite na composição local não gera nenhum e-mail do `users-api` no Mailpit; só o e-mail único da Auth API chega.
 - [x] O reenvio também não gera e-mail do `users-api`.
 - [x] Com a Auth API indisponível, o convite continua sem ser apresentado como enviado, como hoje.
 - [x] Nenhum código, configuração ou teste do envio de download fica sem uso no `users-api`.
