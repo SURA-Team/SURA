@@ -36,6 +36,7 @@ async function flushPromises() {
 
 beforeEach(() => {
   getUserPermissions.mockReset();
+  mockAuth.user = { roles: ["hr"] };
 });
 
 describe("useUserPermissionsState", () => {
@@ -89,5 +90,41 @@ describe("useUserPermissionsState", () => {
     expect(getUserPermissions).toHaveBeenCalledTimes(1);
     expect(result.current.isLoaded).toBe(true);
     expect(result.current.permissions).toBe(loaded);
+  });
+
+  // TASK-AUTH-040: com os mocks desligados, a consulta é `GET /auth/me/permissions`.
+  // Sem sessão, ela iria sem token e dispararia a recuperação do HTTP 401.
+  it("no logout, limpa a lista na hora e não consulta sem sessão", async () => {
+    getUserPermissions.mockResolvedValue(["users.users.read"]);
+
+    const result = renderHook();
+    await flushPromises();
+    expect(result.current.permissions).toEqual(["users.users.read"]);
+
+    mockAuth.user = null;
+    result.rerender();
+    await flushPromises();
+
+    expect(getUserPermissions).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ permissions: [], isLoaded: true, hasError: false });
+  });
+
+  it("consulta de novo quando entra outro usuário com os mesmos papéis", async () => {
+    getUserPermissions
+      .mockResolvedValueOnce(["users.users.read"])
+      .mockResolvedValueOnce(["structures.sectors.read"]);
+    mockAuth.user = { id: "user-a", roles: ["hr"] };
+
+    const result = renderHook();
+    await flushPromises();
+
+    mockAuth.user = { id: "user-b", roles: ["hr"] };
+    result.rerender();
+    expect(result.current).toMatchObject({ permissions: [], isLoaded: false });
+
+    await flushPromises();
+
+    expect(getUserPermissions).toHaveBeenCalledTimes(2);
+    expect(result.current.permissions).toEqual(["structures.sectors.read"]);
   });
 });

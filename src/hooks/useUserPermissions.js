@@ -4,8 +4,17 @@ import { getUserPermissions } from "../services/permissions/permissions-service"
 
 const LOADING_STATE = Object.freeze({
   permissions: [],
-  rolesKey: undefined,
+  sessionKey: undefined,
   isLoaded: false,
+  hasError: false,
+});
+
+// Sem sessão (por exemplo, logo depois do logout), nenhuma permissão: nada é
+// consultado, para não chamar `GET /auth/me/permissions` sem token e disparar a
+// recuperação de sessão do HTTP 401 (TASK-AUTH-040).
+const SIGNED_OUT_STATE = Object.freeze({
+  permissions: [],
+  isLoaded: true,
   hasError: false,
 });
 
@@ -20,6 +29,17 @@ export function rolesKeyOf(roles) {
 }
 
 /**
+ * Chave da lista carregada: o usuário e os papéis, pelo conteúdo. Com os mocks
+ * desligados, as permissões efetivas são do usuário do token, e não só dos
+ * papéis (TASK-AUTH-040): outro usuário com os mesmos papéis consulta de novo.
+ * Sem `user`, `null`.
+ */
+function sessionKeyOf(user) {
+  if (!user) return null;
+  return JSON.stringify([user.id ?? null, user.roles ?? null]);
+}
+
+/**
  * Permissões do usuário e se elas já chegaram.
  *
  * `isLoaded` separa "ainda carregando" de "sem permissão": sem ele, uma tela que
@@ -29,37 +49,41 @@ export function rolesKeyOf(roles) {
  */
 export function useUserPermissionsState() {
   const { user } = useAuth();
-  const rolesKey = rolesKeyOf(user?.roles);
-  // `rolesKey` guarda para quais papéis a lista foi carregada: trocar de sessão
-  // volta a "carregando" sem precisar limpar o estado dentro do efeito.
+  const sessionKey = sessionKeyOf(user);
+  // `sessionKey` guarda para qual sessão a lista foi carregada: trocar de
+  // sessão volta a "carregando" sem precisar limpar o estado dentro do efeito.
   const [state, setState] = useState(LOADING_STATE);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let isMounted = true;
-    const roles = JSON.parse(rolesKey) ?? undefined;
+    if (sessionKey === null) return undefined;
 
-    getUserPermissions({ roles })
+    let isMounted = true;
+    const [, roles] = JSON.parse(sessionKey);
+
+    getUserPermissions({ roles: roles ?? undefined })
       .then((nextPermissions) => {
         if (isMounted) {
-          setState({ permissions: nextPermissions, rolesKey, isLoaded: true, hasError: false });
+          setState({ permissions: nextPermissions, sessionKey, isLoaded: true, hasError: false });
         }
       })
       .catch(() => {
-        if (isMounted) setState({ permissions: [], rolesKey, isLoaded: true, hasError: true });
+        if (isMounted) setState({ permissions: [], sessionKey, isLoaded: true, hasError: true });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [reloadKey, rolesKey]);
+  }, [reloadKey, sessionKey]);
 
   const reload = useCallback(() => {
     setState(LOADING_STATE);
     setReloadKey((key) => key + 1);
   }, []);
 
-  const isCurrent = state.rolesKey === rolesKey;
+  if (sessionKey === null) return { ...SIGNED_OUT_STATE, reload };
+
+  const isCurrent = state.sessionKey === sessionKey;
 
   return {
     permissions: isCurrent ? state.permissions : [],
