@@ -26,7 +26,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-06 |
 | Decisores | Eduardo Kipper |
-| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões de Eduardo Kipper de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link) |
+| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões de Eduardo Kipper de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
 
 ## Contexto
 
@@ -42,7 +42,7 @@ O [ADR-025 — Dados de usuário na autenticação](ADR-025-dados-de-usuario-na-
 
 A [FEAT-USER-003 — Link de acesso para o novo usuário](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) deixou em aberto o canal de envio, a validade do acesso temporário, a troca obrigatória de senha, o reenvio e o módulo dono do envio.
 
-No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit, como previa a versão anterior desta decisão: um com o link de download, enviado pelo Serviço de Usuários, e outro com a senha temporária, enviado pela Auth API. A tela do e-mail de boas-vindas no Figma, [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064), reúne a senha e o download numa só mensagem. Em 2026-10-23, Eduardo Kipper decidiu que o convite segue o Figma, com um único e-mail, conforme a TASK-DOC-048. Em 2026-10-22, ele decidiu também que o link de download vem da configuração própria da Auth API, sem mudança no corpo da emissão, porque o link é o mesmo para todos os convites.
+No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit, como previa a versão anterior desta decisão: um com o link de download, enviado pelo Serviço de Usuários, e outro com a senha temporária, enviado pela Auth API. A tela do e-mail de boas-vindas no Figma, [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064), reúne a senha e o download numa só mensagem. Em 2026-10-23, Eduardo Kipper decidiu que o convite segue o Figma, com um único e-mail, conforme a TASK-DOC-048. Em 2026-10-22, ele decidiu também que o link de download vem da configuração própria da Auth API, sem mudança no corpo da emissão, porque o link é o mesmo para todos os convites, e que, em homologação e produção, a Auth API não inicia sem o link configurado.
 
 No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o Mailpit, sem conexão externa nem credencial, conforme o [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md) e o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md). O provedor definitivo de e-mail é escolhido na [TASK-INFRA-007](../../09-tasks/infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md).
 
@@ -60,6 +60,8 @@ No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o
 | Exigir a troca de senha antes de qualquer outro uso da sessão | Auth API |
 
 A senha temporária nasce e é enviada na Auth API, e não passa pelo Serviço de Usuários. Assim, a regra de credencial do ADR-025 permanece intacta. Por isso, quem envia o e-mail único é a Auth API, que conhece a senha. O link de download não é segredo e é o mesmo para todos os convites: ele fica na configuração da Auth API, e o Serviço de Usuários não o informa na emissão. O Serviço de Usuários não envia e-mail no convite.
+
+**Link não configurado.** Por decisão de Eduardo Kipper de 2026-10-22, em homologação e produção a Auth API não inicia sem o link de download configurado. No ambiente local e no de teste, o link pode ser fictício, com valor fixo no `.env` e no `.env.example`. Assim, o e-mail do convite nunca sai sem o link.
 
 ### Comando de emissão da credencial temporária
 
@@ -144,7 +146,7 @@ Este ADR complementa o ADR-025 sem revogar nenhuma de suas decisões:
 - O catálogo de erros passa a ter uma exceção à regra do 403 do ADR-019.
 - `changePassword` passa a ser o caminho do primeiro acesso. Isso antecipa a necessidade da [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
 - O Serviço de Usuários não envia e-mail no convite. O envio do e-mail de download, implementado antes da revisão de 2026-10-23, é retirado na [TASK-USER-020](../../09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md), e o e-mail único é implementado na [TASK-AUTH-041](../../09-tasks/backend/task-auth-041-enviar-e-mail-unico-do-convite.md). As duas Tasks chegam juntas à `dev`, para que o convidado não receba o link duas vezes nem nenhuma.
-- A Auth API passa a manter o link de download do aplicativo na própria configuração, por ambiente.
+- A Auth API passa a manter o link de download do aplicativo na própria configuração, por ambiente, e não inicia em homologação nem em produção sem ele. No ambiente local e no de teste, o `.env` e o `.env.example` trazem um link fictício fixo.
 - Todo serviço que verifica a sessão passa a respeitar a restrição da troca obrigatória.
 - A credencial temporária trafega em texto claro dentro do e-mail. Por isso, a retenção do conteúdo pelo provedor de e-mail continua sendo um critério de escolha na TASK-INFRA-007.
 
@@ -173,9 +175,7 @@ Sobre a transição para o cadastro pendente:
 
 ## Pendências
 
-> **PENDENTE:** definir o valor definitivo do link de download do aplicativo em cada ambiente, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md). A origem do valor, a configuração da Auth API, está decidida.
-
-> **PENDENTE:** definir o comportamento da Auth API quando o link de download não estiver configurado: não iniciar, ou recusar a emissão sem enviar e-mail. Em nenhum dos casos o e-mail sai sem o link. A TASK-AUTH-041 depende desta definição.
+> **PENDENTE:** definir o valor definitivo do link de download do aplicativo em cada ambiente, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md). A origem do valor, a configuração da Auth API, e o comportamento sem o link configurado estão decididos.
 
 
 ## Referências

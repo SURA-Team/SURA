@@ -8,7 +8,7 @@
 # Revisor: Eduardo Kipper
 # Status: rascunho
 # Task: TASK-DOC-048
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `issueTemporaryPassword` envia um único e-mail de convite, com a senha temporária e o link de download da configuração da Auth API, sem mudança no corpo
+# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `issueTemporaryPassword` envia um único e-mail de convite, com a senha temporária e o link de download da configuração da Auth API, sem mudança no corpo; em homologação e produção, a Auth API não inicia sem o link configurado
 # Branch: docs/task-doc-048-e-mail-unico-do-convite
 
 openapi: 3.0.3
@@ -848,6 +848,11 @@ paths:
         O link vem da configuração da Auth API, igual para todos os convites, e não é
         informado pelo Serviço de Usuários. O Serviço de Usuários não envia outro e-mail
         no convite (ADR-026).
+
+        **Link não configurado.** Em homologação e produção, a Auth API não inicia sem o
+        link de download configurado, e por isso esta operação nunca envia o e-mail sem
+        o link. No ambiente local e no de teste, o link pode ser fictício, com valor fixo
+        no `.env` e no `.env.example` (decisão de Eduardo Kipper de 2026-10-22, ADR-026).
 
         **Reemissão.** Uma nova emissão para o mesmo usuário, com outra `Idempotency-Key`,
         invalida a senha temporária anterior e gera outra, com nova validade e um novo

@@ -2,6 +2,7 @@
 tipo: task
 status: rascunho
 identificador: TASK-DOC-048
+execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
@@ -12,6 +13,7 @@ aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
+  - execucao/concluida
   - area/documentacao
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -68,7 +70,7 @@ Para não fazer a senha passar pelo Serviço de Usuários, a forma que preserva 
 - [x] A revisão mantém que a senha temporária não passa pelo Serviço de Usuários.
 - [x] `issueTemporaryPassword`, `inviteUser` e `resendInvitation` descrevem um único e-mail, e o reenvio manda de novo o mesmo e-mail único.
 - [x] O Conteúdo e Mensagens — E-mails do Convite traz um só texto, com senha, link de download e o link do frame do Figma, sem a pendência do desdobramento.
-- [ ] Os dois arquivos OpenAPI alterados passam na validação usada no repositório.
+- [x] Os dois arquivos OpenAPI alterados passam na validação usada no repositório.
 
 ## Pendências
 
