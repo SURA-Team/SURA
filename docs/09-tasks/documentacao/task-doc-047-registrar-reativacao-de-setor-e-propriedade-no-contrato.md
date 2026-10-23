@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-047
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -43,7 +45,9 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 
 ## Escopo
 
-- Acrescentar `activateSector` (`POST /sectors/{id}/activate`) e `activateProperty` (`POST /properties/{id}/activate`), sem corpo, no modelo de `activateJobTitle` e das inativações correspondentes: permissão, controle otimista, respostas 200, 400, 401, 403, 404, 409 e 503, regras ligadas em `x-sura-regras` e exemplos coerentes com o schema;
+- Acrescentar `activateSector` (`POST /sectors/{id}/activate`) e `activateProperty` (`POST /properties/{id}/activate`) no modelo de `activateJobTitle` e das inativações correspondentes: permissão, controle otimista, respostas 200, 400, 401, 403, 404, 409 e 503, regras ligadas em `x-sura-regras` e exemplos coerentes com o schema. `activateSector` não tem corpo; `activateProperty` recebe no corpo o responsável (`managerId`), obrigatório, e responde HTTP 400 `VALIDATION_ERROR` sem ele (`RN-ORG-31` e ADR-011), por decisão de Eduardo Kipper de 2026-10-22;
+- registrar em `inactivateProperty` que a inativação encerra o responsável da propriedade (`RN-ORG-21`), que passa a sair sem `managerId`, com o histórico do encerramento preservado na auditoria (`RN-ORG-23`), por decisão de Eduardo Kipper de 2026-10-23;
+- registrar em `createProperty`, `updateProperty` e `activateProperty` que o `managerId` é conferido em `listPropertyManagerCandidates` do contrato de Usuários, com HTTP 400 `VALIDATION_ERROR` em `managerId` para quem não é candidato e HTTP 503 `SERVICE_UNAVAILABLE`, sem gravar, quando o Serviço de Usuários não responde, por decisão de Eduardo Kipper de 2026-10-23 (implementação na TASK-ORG-023);
 - registrar que a propriedade reativada volta à situação `active` (`RN-ORG-10`) e que a reativação não restaura vínculos, responsáveis nem convites (`RN-ORG-27` a `RN-ORG-30` e `RN-ORG-71`);
 - atualizar `x-sura-status` de `activateJobTitle` para a situação real, já implementada no `org-api`;
 - remover a pendência da reativação da propriedade da seção 5.4 da Especificação de UX/UI de Estrutura Organizacional, apontando para a nova operação.
@@ -64,12 +68,12 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 
 ## Critérios de aceite
 
-- [ ] O contrato tem `activateSector` e `activateProperty`, com permissão, `If-Match`, respostas e regras declaradas, e o arquivo passa na validação OpenAPI usada no repositório.
-- [ ] A descrição das duas operações diz que a reativação não restaura vínculos, responsáveis nem convites, com as regras citadas por identificador.
-- [ ] `activateProperty` declara que a propriedade volta à situação `active`.
-- [ ] `activateJobTitle` tem `x-sura-status` igual à situação no `org-api`.
-- [ ] A seção 5.4 da Especificação de UX/UI de Estrutura Organizacional não traz mais a pendência da reativação da propriedade.
-- [ ] Cada escolha da lista de pendências abaixo está registrada no contrato com o nome de quem decidiu e a data, ou continua como `x-sura-pendencias`.
+- [x] O contrato tem `activateSector` e `activateProperty`, com permissão, `If-Match`, respostas e regras declaradas, e o arquivo passa na validação OpenAPI usada no repositório.
+- [x] A descrição das duas operações diz que a reativação não restaura vínculos, responsáveis nem convites, com as regras citadas por identificador.
+- [x] `activateProperty` declara que a propriedade volta à situação `active`.
+- [x] `activateJobTitle` tem `x-sura-status` igual à situação no `org-api`.
+- [x] A seção 5.4 da Especificação de UX/UI de Estrutura Organizacional não traz mais a pendência da reativação da propriedade.
+- [x] Cada escolha da lista de pendências abaixo está registrada no contrato com o nome de quem decidiu e a data, ou continua como `x-sura-pendencias`.
 
 ## Pendências
 

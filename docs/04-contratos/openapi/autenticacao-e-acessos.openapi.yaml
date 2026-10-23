@@ -1,14 +1,15 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-21
+# Data: 2026-10-23
 # Responsável: Eduardo Kipper
-# aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-10-21
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-23
 # Revisor: Eduardo Kipper
 # Status: Autorizado
-# Task: TASK-AUTH-032
-# Branch: feature/task-auth-032-alterar-senha-autenticada
+# Task: TASK-DOC-048
+# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `issueTemporaryPassword` envia um único e-mail de convite, com a senha temporária e o link de download da configuração da Auth API, sem mudança no corpo; em homologação e produção, a Auth API não inicia sem o link configurado
+# Branch: docs/task-doc-048-e-mail-unico-do-convite
 
 openapi: 3.0.3
 
@@ -836,13 +837,26 @@ paths:
 
         A Auth API consulta o e-mail e a situação do usuário no Serviço de Usuários
         (ADR-025), gera a senha temporária, grava somente o hash e a validade, envia o
-        e-mail de primeiro acesso e só então responde. A validade é fixa em 24 horas a partir
+        e-mail do convite e só então responde. A validade é fixa em 24 horas a partir
         da emissão e definida pela Auth API (`RN-AUTH-39`): o Serviço de Usuários não a
         informa, recebe o valor em `expiresAt` e o guarda para tratar o convite como
         expirado quando ele passar.
 
+        **E-mail do convite.** É um único e-mail, com a senha temporária e o link de
+        download do aplicativo, no texto do Conteúdo e Mensagens — E-mails do Convite
+        (`docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md`).
+        O link vem da configuração da Auth API, igual para todos os convites, e não é
+        informado pelo Serviço de Usuários. O Serviço de Usuários não envia outro e-mail
+        no convite (ADR-026).
+
+        **Link não configurado.** Em homologação e produção, a Auth API não inicia sem o
+        link de download configurado, e por isso esta operação nunca envia o e-mail sem
+        o link. No ambiente local e no de teste, o link pode ser fictício, com valor fixo
+        no `.env` e no `.env.example` (decisão de Eduardo Kipper de 2026-10-22, ADR-026).
+
         **Reemissão.** Uma nova emissão para o mesmo usuário, com outra `Idempotency-Key`,
-        invalida a senha temporária anterior e gera outra, com nova validade e novo e-mail.
+        invalida a senha temporária anterior e gera outra, com nova validade e um novo
+        e-mail do convite, igual ao primeiro, com a nova senha e o mesmo link.
 
         **Idempotente.** Repetir a solicitação com a mesma `Idempotency-Key`, inclusive
         depois de um timeout, não gera outra senha nem envia outro e-mail, e devolve o
@@ -873,7 +887,7 @@ paths:
           example: convite-user-001-0001
       responses:
         '200':
-          description: Senha temporária emitida e e-mail de primeiro acesso aceito para envio.
+          description: Senha temporária emitida e e-mail do convite aceito para envio.
           content:
             application/json:
               schema:

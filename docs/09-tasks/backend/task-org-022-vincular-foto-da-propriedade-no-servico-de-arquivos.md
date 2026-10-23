@@ -6,15 +6,17 @@ modulo:
   - estrutura-organizacional
   - arquivos
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-ORG-022 — Vincular a foto da propriedade no Serviço de Arquivos
@@ -62,19 +64,19 @@ Na `dev` do `SURA`, em 2026-10-23, o `org-api` grava `photoFileId` e resolve `ph
 ## Requisitos técnicos
 
 - `linkFile` e `unlinkFile` são idempotentes, então a retentativa é segura;
-- um arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND` no `linkFile`; o tratamento segue a pendência abaixo;
+- um arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND` no `linkFile`; o tratamento segue a decisão registrada em Pendências;
 - os testes cobrem o cliente com transporte HTTP simulado e a composição local com o `files-api` real.
 
 ## Critérios de aceite
 
-- [ ] Um cadastro com `photoFileId` registra o vínculo no Serviço de Arquivos, e a foto continua disponível depois da rotina de órfãos executada com a janela vencida.
-- [ ] Uma edição que troca a foto vincula a nova e desfaz o vínculo da anterior.
-- [ ] Uma edição que retira a foto desfaz o vínculo da anterior.
-- [ ] Uma edição sem mudança de `photoFileId` não chama o Serviço de Arquivos.
-- [ ] A chamada tem timeout configurado e abre o circuito depois de falhas sucessivas.
+- [x] Um cadastro com `photoFileId` registra o vínculo no Serviço de Arquivos, e a foto continua disponível depois da rotina de órfãos executada com a janela vencida. (Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23, com o `files-api` real: `POST /properties` 201 com a foto liberada gravou o vínculo `property` em `file_links`; com a janela das duas fotos de teste vencida (25 h a menos em `unlinked_at`), `python -m files_api.jobs.remove_orphan_files` removeu só a foto de controle sem vínculo (`removedCount: 1`), e a vinculada continuou `released`, com `getProperty` 200 e a `photoUrl` baixando a imagem.)
+- [x] Uma edição que troca a foto vincula a nova e desfaz o vínculo da anterior.
+- [x] Uma edição que retira a foto desfaz o vínculo da anterior.
+- [x] Uma edição sem mudança de `photoFileId` não chama o Serviço de Arquivos.
+- [x] A chamada tem timeout configurado e abre o circuito depois de falhas sucessivas.
 
 ## Pendências
 
-> **PENDENTE:** definir o que o `org-api` faz quando `linkFile` falha (HTTP 404 `FILE_NOT_FOUND` ou Serviço de Arquivos indisponível): recusar o cadastro ou a edição, ou salvar a propriedade e registrar a falha. O contrato de Arquivos não define, e a escolha muda a resposta de `createProperty` e `updateProperty`.
+> **Decidido por Eduardo Kipper em 2026-10-22:** quando `linkFile` falha (HTTP 404 `FILE_NOT_FOUND` ou Serviço de Arquivos indisponível), o `org-api` salva a propriedade, registra a falha em log estruturado e na auditoria e responde sucesso. A implementação aplica o mesmo tratamento à falha de `unlinkFile`.
 
 > **PENDENTE:** definir se a inativação da propriedade desfaz o vínculo da foto. O contrato não trata o caso.
