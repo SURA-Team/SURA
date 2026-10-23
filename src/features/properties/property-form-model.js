@@ -207,9 +207,12 @@ export function splitAddressLine(addressLine) {
   const line = separator >= 0 ? text.slice(0, separator) : text;
   const district = separator >= 0 ? text.slice(separator + 3).trim() : "";
   const [street, number, ...complement] = line.split(",").map((part) => part.trim());
-  // Travessão ou hífen solto fora do separador do bairro é formato antigo, como
-  // "R. Bento Viana, 1250 – Batel".
-  const hasLooseDash = /\s[–—-]\s/.test(line);
+  // Travessão ou hífen solto no logradouro ou no número, ou travessão no
+  // complemento, é formato antigo, como "R. Bento Viana, 1250 – Batel". O
+  // hífen no complemento é do próprio texto: "Bloco B - Apto 3".
+  const hasLooseDash =
+    [street, number].some((part) => /\s[–—-]\s/.test(part ?? "")) ||
+    complement.some((part) => /\s[–—]\s/.test(part));
 
   if (!street || !number || hasLooseDash || complement.some((part) => !part)) {
     return { street: text, number: "", complement: "", district: "" };

@@ -414,6 +414,12 @@ describe("endereço em campos separados", () => {
       complement: "",
       district: "Centro",
     });
+    expect(splitAddressLine("Rua X, 10, Bloco B - Apto 3 — Centro")).toEqual({
+      street: "Rua X",
+      number: "10",
+      complement: "Bloco B - Apto 3",
+      district: "Centro",
+    });
   });
 
   it("põe inteiro em Logradouro o endereço fora do formato", () => {
