@@ -251,6 +251,19 @@ export function getInvitationErrorFeedback(error) {
 
       return { type: INVITATION_FEEDBACK.UNAVAILABLE };
     }
+    case "JOB_TITLE_WITHOUT_ROLES":
+      // Seção 5.6 da especificação de UX/UI de Usuários: repetir o envio seria
+      // recusado de novo, então a recusa vai para o cargo, e não para o alerta
+      // de conexão. O link para os perfis do cargo depende da permissão, que a
+      // tela confere.
+      return {
+        type: INVITATION_FEEDBACK.FIELD,
+        field: INVITATION_FIELDS.JOB_TITLE,
+        tone: "error",
+        message:
+          "Este cargo ainda não tem perfil e não pode receber convites. Escolha outro cargo ou vincule perfis a ele em Vínculos → Cargos.",
+        showJobTitleRolesLink: true,
+      };
     case "FORBIDDEN":
       return { type: INVITATION_FEEDBACK.FORBIDDEN };
     default:

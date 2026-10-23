@@ -295,6 +295,15 @@ describe("inviteUser (FEAT-USER-012)", () => {
     });
   });
 
+  it("recusa o cargo sem perfil com 409 JOB_TITLE_WITHOUT_ROLES, sem gravar", async () => {
+    await expect(
+      inviteUser(invitation({ email: "sem-perfil@gmail.com" }), MANAGER),
+    ).rejects.toMatchObject({ status: 409, code: "JOB_TITLE_WITHOUT_ROLES" });
+    expect((await listInvitations({}, MANAGER)).items.map((item) => item.email)).not.toContain(
+      "sem-perfil@gmail.com",
+    );
+  });
+
   it("aceita de novo o e-mail de um convite cancelado", async () => {
     const result = await inviteUser(invitation({ email: "convite.cancelado@gmail.com" }), MANAGER);
 

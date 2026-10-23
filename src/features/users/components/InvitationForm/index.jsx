@@ -17,8 +17,11 @@ import { colors, fontVariants, typography } from "@/theme";
  * pelo escopo já preenchidos.
  *
  * @param {Record<string, { message: string, tone?: string, hint?: string,
- *   showPendingInvitationsLink?: boolean }>} errors recusas por campo.
+ *   showPendingInvitationsLink?: boolean, showJobTitleRolesLink?: boolean }>}
+ *   errors recusas por campo.
  * @param {boolean} disabled durante o envio: campos esmaecidos e sem edição.
+ * @param {() => void} [onOpenJobTitleRoles] abre os perfis do cargo em
+ *   Vínculos → Cargos; sem ele, o link "Vincular perfis ao cargo" não aparece.
  */
 export default function InvitationForm({
   values,
@@ -27,12 +30,14 @@ export default function InvitationForm({
   disabled,
   onChange,
   onOpenPendingInvitations,
+  onOpenJobTitleRoles,
 }) {
   const scope = options.scope ?? {};
   const locked = getLockedFields(scope);
   const lockedDescription = describeLockedFields(scope);
   const choices = getInvitationChoices(options.properties, values);
   const emailError = errors.email;
+  const jobTitleError = errors[INVITATION_FIELDS.JOB_TITLE];
 
   function selectOrLocked({ field, label, placeholder, items, selected, lockedNote }) {
     if (locked[field]) {
@@ -64,7 +69,7 @@ export default function InvitationForm({
       ) : null}
 
       <View pointerEvents={disabled ? "none" : "auto"} style={[styles.fields, disabled && styles.dimmed]}>
-        <View style={styles.emailGroup}>
+        <View style={styles.fieldGroup}>
           <TextField
             autoCapitalize="none"
             autoComplete="email"
@@ -110,13 +115,25 @@ export default function InvitationForm({
           selected: choices.sector,
         })}
 
-        {selectOrLocked({
-          field: INVITATION_FIELDS.JOB_TITLE,
-          items: choices.jobTitles,
-          label: "Cargo",
-          placeholder: values.sectorId ? "Selecione o cargo" : "Escolha o setor primeiro",
-          selected: choices.jobTitle,
-        })}
+        <View style={styles.fieldGroup}>
+          {selectOrLocked({
+            field: INVITATION_FIELDS.JOB_TITLE,
+            items: choices.jobTitles,
+            label: "Cargo",
+            placeholder: values.sectorId ? "Selecione o cargo" : "Escolha o setor primeiro",
+            selected: choices.jobTitle,
+          })}
+          {jobTitleError?.showJobTitleRolesLink && onOpenJobTitleRoles ? (
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={onOpenJobTitleRoles}
+              style={styles.linkButton}
+            >
+              <Text style={styles.link}>Vincular perfis ao cargo</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <TextField
           editable={!disabled}
@@ -137,7 +154,7 @@ export default function InvitationForm({
 const styles = StyleSheet.create({
   fields: { gap: 16 },
   dimmed: { opacity: 0.55 },
-  emailGroup: { gap: 6 },
+  fieldGroup: { gap: 6 },
   warningHint: {
     ...typography.small,
     ...fontVariants.inter.regular,
