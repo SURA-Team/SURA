@@ -30,6 +30,9 @@ class AuditAction(StrEnum):
     TEMPORARY_PASSWORD_REVOKED = "TemporaryPasswordRevoked"
     # Transferencia de propriedade ou de setor (TASK-USER-017).
     USER_TRANSFERRED = "UserTransferred"
+    # Primeiro acesso (TASK-USER-021): passagem a cadastro pendente e autocadastro.
+    USER_REGISTRATION_STARTED = "UserRegistrationStarted"
+    USER_REGISTRATION_COMPLETED = "UserRegistrationCompleted"
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,420 @@
+"""`getMyProfile` e `completeMyRegistration` do contrato de Usuarios (TASK-USER-021).
+
+Banco SQLite em memoria com os repositorios reais; Estrutura Organizacional, a Auth API,
+o Servico de Arquivos e a auditoria sao dubles.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from users_api.api.dependencies import (
+    get_audit_trail,
+    get_permission_resolver,
+    get_structure_directory,
+    get_user_directory,
+)
+from users_api.api.self_registration import (
+    get_files_api_links_client,
+    get_self_profile_repository,
+)
+from users_api.application.errors import InvalidFieldError, ProfilePhotoUnavailableError
+from users_api.application.ports.invitation import StructureReadDeniedError
+from users_api.application.ports.permission_resolver import PasswordChangeRequiredError
+from users_api.domain.audit import AuditAction
+from users_api.domain.invitation import LinkNames, NamedRef
+from users_api.domain.permissions import Principal
+from users_api.infrastructure.audit_trail import InMemoryAuditTrail
+from users_api.infrastructure.database import (
+    Base,
+    UserModel,
+    UserOfficialLinkModel,
+    create_database_engine,
+    create_session_factory,
+)
+from users_api.infrastructure.postgres_self_profile_repository import (
+    PostgresSelfProfileRepository,
+)
+from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
+from users_api.main import app
+
+SENT_AT = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
+LINK = ("property-1", "sector-1", "jt-1")
+NAMES = {"property-1": "Sede Curitiba", "sector-1": "Recepção", "jt-1": "Recepcionista"}
+
+# (id, situacao, CPF ja gravado)
+USERS = [
+    ("convidado", "invited", None),
+    ("pendente", "registration_pending", None),
+    ("ativo", "active", "52998224725"),
+    ("inativo", "inactive", None),
+]
+
+VALID = {
+    "firstName": "Adriana",
+    "lastName": "Almeida",
+    "cpf": "11144477735",
+    "phone": "+5541999998888",
+    "address": {
+        "postalCode": "80010000",
+        "street": "Rua XV de Novembro",
+        "district": "Centro",
+        "city": "Curitiba",
+        "state": "PR",
+    },
+}
+
+
+class FakeResolver:
+    """O token e o proprio id do usuario; `restrito` simula a sessao do primeiro acesso."""
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        del correlation_id
+        if access_token == "restrito":
+            raise PasswordChangeRequiredError
+        return Principal((), user_id=None if access_token == "sem-sub" else access_token)
+
+
+@dataclass
+class FakeStructure:
+    error: Exception | None = None
+    calls: list[str] = field(default_factory=list)
+
+    def names(self, property_ids, sector_ids, job_title_ids, access_token, correlation_id):
+        self.calls.append(f"names:{access_token}")
+        if self.error is not None:
+            raise self.error
+        return LinkNames(
+            properties={p: NAMES[p] for p in property_ids},
+            sectors={s: NAMES[s] for s in sector_ids},
+            job_titles={j: NAMES[j] for j in job_title_ids},
+            managers={"property-1": NamedRef("user-20", "Bruno Costa")},
+        )
+
+
+@dataclass
+class FakeLinks:
+    error: Exception | None = None
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def for_request(self, access_token: str, correlation_id: str | None) -> FakeLinks:
+        del correlation_id
+        self.token = access_token
+        return self
+
+    def link(self, file_id: str, user_id: str) -> None:
+        self.calls.append((file_id, user_id, self.token))
+        if self.error is not None:
+            raise self.error
+
+
+@dataclass
+class Api:
+    client: TestClient
+    factory: sessionmaker[Session]
+    structure: FakeStructure
+    links: FakeLinks
+    audit: InMemoryAuditTrail
+
+    def me(self, token: str, query: str = ""):
+        return self.client.get(
+            f"/api/v1/users/me{query}", headers={"Authorization": f"Bearer {token}"}
+        )
+
+    def register(self, token: str, body: dict):
+        return self.client.post(
+            "/api/v1/users/me/registration",
+            json=body,
+            headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+        )
+
+    def user(self, user_id: str) -> UserModel:
+        with self.factory() as session:
+            return session.get(UserModel, user_id)
+
+    def actions(self) -> list[AuditAction]:
+        return [event.action for event in self.audit.events]
+
+
+@pytest.fixture
+def api() -> Iterator[Api]:
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        for user_id, status, cpf in USERS:
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=f"{user_id}@exemplo.com",
+                    status=status,
+                    cpf=cpf,
+                    invitation_sent_at=SENT_AT,
+                )
+            )
+        session.flush()
+        for user_id, _, _ in USERS:
+            session.add(UserOfficialLinkModel(user_id=user_id, property_id=LINK[0], sector_id=LINK[1], job_title_id=LINK[2]))
+
+    structure, links, audit = FakeStructure(), FakeLinks(), InMemoryAuditTrail()
+    app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
+    app.dependency_overrides[get_self_profile_repository] = lambda: PostgresSelfProfileRepository(factory)
+    app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_structure_directory] = lambda: structure
+    app.dependency_overrides[get_files_api_links_client] = lambda: links
+    app.dependency_overrides[get_audit_trail] = lambda: audit
+
+    try:
+        yield Api(TestClient(app), factory, structure, links, audit)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _error(response) -> dict:
+    return response.json()["error"]
+
+
+def _with(**changes) -> dict:
+    return {**VALID, **changes}
+
+
+def _with_address(**changes) -> dict:
+    return {**VALID, "address": {**VALID["address"], **changes}}
+
+
+# getMyProfile ------------------------------------------------------------------------
+
+
+def test_primeira_consulta_do_convidado_passa_a_cadastro_pendente(api: Api) -> None:
+    response = api.me("convidado")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "registration_pending"
+    assert api.user("convidado").status == "registration_pending"
+    assert api.actions() == [AuditAction.USER_REGISTRATION_STARTED]
+
+
+def test_consulta_repetida_nao_registra_a_passagem_de_novo(api: Api) -> None:
+    api.me("convidado")
+    api.me("convidado")
+
+    assert api.actions() == [AuditAction.USER_REGISTRATION_STARTED]
+
+
+def test_sessao_restrita_nao_passa_o_convidado_a_cadastro_pendente(api: Api) -> None:
+    response = api.me("restrito")
+
+    assert response.status_code == 403
+    assert _error(response)["code"] == "AUTH_PASSWORD_CHANGE_REQUIRED"
+    assert api.user("convidado").status == "invited"
+
+
+def test_perfil_do_ativo_traz_os_dados_pessoais_e_nao_muda_a_situacao(api: Api) -> None:
+    response = api.me("ativo")
+
+    data = response.json()["data"]
+    assert response.status_code == 200
+    assert data["status"] == "active"
+    assert data["cpf"] == "52998224725"
+    assert data["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
+    assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
+    assert api.structure.calls == ["names:ativo"]
+    assert api.actions() == []
+
+
+def test_estrutura_recusando_a_leitura_devolve_o_perfil_sem_vinculo(api: Api) -> None:
+    api.structure.error = StructureReadDeniedError("structures.properties.read")
+
+    response = api.me("convidado")
+
+    data = response.json()["data"]
+    assert response.status_code == 200
+    assert data["status"] == "registration_pending"
+    assert "officialLink" not in data
+    assert "manager" not in data
+
+
+def test_perfil_sem_token_responde_401(api: Api) -> None:
+    response = api.client.get("/api/v1/users/me")
+
+    assert response.status_code == 401
+
+
+def test_token_sem_usuario_responde_401(api: Api) -> None:
+    assert api.me("sem-sub").status_code == 401
+
+
+def test_token_de_usuario_inexistente_responde_401(api: Api) -> None:
+    assert api.me("fantasma").status_code == 401
+
+
+def test_perfil_com_parametro_de_consulta_responde_400(api: Api) -> None:
+    response = api.me("ativo", "?x=1")
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+
+
+# completeMyRegistration --------------------------------------------------------------
+
+
+def test_autocadastro_valido_sem_foto_leva_a_ativo(api: Api) -> None:
+    api.me("convidado")
+
+    response = api.register("convidado", VALID)
+
+    data = response.json()["data"]
+    assert response.status_code == 200
+    assert data["status"] == "active"
+    assert data["name"] == "Adriana Almeida"
+    assert data["cpf"] == "11144477735"
+    assert data["phone"] == "+5541999998888"
+    assert data["address"] == VALID["address"]
+    assert "photoFileId" not in data
+    user = api.user("convidado")
+    assert user.status == "active"
+    assert user.registered_at is not None
+    assert api.links.calls == []
+
+
+def test_autocadastro_registra_auditoria_sem_dados_pessoais(api: Api) -> None:
+    api.register("pendente", VALID)
+
+    [event] = [e for e in api.audit.events if e.action == AuditAction.USER_REGISTRATION_COMPLETED]
+    assert event.user_id == "pendente"
+    assert event.resource_id == "pendente"
+    assert event.correlation_id == "corr-1"
+    assert event.metadata == {"withPhoto": False}
+    assert "11144477735" not in repr(event)
+
+
+def test_autocadastro_direto_do_convidado_tambem_e_aceito(api: Api) -> None:
+    response = api.register("convidado", VALID)
+
+    assert response.status_code == 200
+    assert api.actions() == [
+        AuditAction.USER_REGISTRATION_STARTED,
+        AuditAction.USER_REGISTRATION_COMPLETED,
+    ]
+
+
+def test_numero_e_complemento_podem_faltar_ou_vir_preenchidos(api: Api) -> None:
+    response = api.register("pendente", _with_address(number="100", complement="Sala 3"))
+
+    assert response.status_code == 200
+    assert response.json()["data"]["address"]["number"] == "100"
+    assert response.json()["data"]["address"]["complement"] == "Sala 3"
+
+
+def test_endereco_preenchido_manualmente_e_aceito(api: Api) -> None:
+    # Sem consulta ao ViaCEP: o servico so confere o formato (ADR-027).
+    body = _with_address(postalCode="99999999", street="Rua Manual", district="Bairro", city="Cidade", state="SC")
+
+    assert api.register("pendente", body).status_code == 200
+
+
+def test_foto_e_vinculada_ao_perfil_com_o_token_do_usuario(api: Api) -> None:
+    response = api.register("pendente", _with(photoFileId="file-1"))
+
+    assert response.status_code == 200
+    assert response.json()["data"]["photoFileId"] == "file-1"
+    assert api.links.calls == [("file-1", "pendente", "pendente")]
+
+
+def test_foto_inexistente_responde_400_e_nada_e_gravado(api: Api) -> None:
+    api.links.error = InvalidFieldError("photoFileId")
+
+    response = api.register("pendente", _with(photoFileId="file-x"))
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "photoFileId"}
+    user = api.user("pendente")
+    assert user.status == "registration_pending"
+    assert user.cpf is None
+
+
+def test_arquivos_indisponivel_responde_503_e_nada_e_gravado(api: Api) -> None:
+    api.links.error = ProfilePhotoUnavailableError()
+
+    response = api.register("pendente", _with(photoFileId="file-1"))
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.user("pendente").status == "registration_pending"
+
+
+@pytest.mark.parametrize("cpf", ["11144477736", "11111111111", "1114447773", "111.444.777-35"])
+def test_cpf_invalido_responde_400(api: Api, cpf: str) -> None:
+    response = api.register("pendente", _with(cpf=cpf))
+
+    assert response.status_code == 400
+    assert _error(response) == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "cpf"},
+    }
+
+
+def test_cpf_de_outro_usuario_responde_409(api: Api) -> None:
+    response = api.register("pendente", _with(cpf="52998224725"))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_CPF_ALREADY_IN_USE"
+    assert _error(response)["message"] == "Este CPF já está cadastrado."
+    assert api.user("pendente").status == "registration_pending"
+
+
+@pytest.mark.parametrize(
+    "body, field_name",
+    [
+        ({k: v for k, v in VALID.items() if k != "firstName"}, "firstName"),
+        (_with(lastName="   "), "lastName"),
+        ({k: v for k, v in VALID.items() if k != "phone"}, "phone"),
+        ({k: v for k, v in VALID.items() if k != "address"}, "address"),
+        (_with_address(postalCode="80010-000"), "address.postalCode"),
+        (_with_address(state="pr"), "address.state"),
+        (_with_address(city=""), "address.city"),
+        (_with(email="x@exemplo.com"), "email"),
+    ],
+)
+def test_campo_ausente_invalido_ou_desconhecido_responde_400(
+    api: Api, body: dict, field_name: str
+) -> None:
+    response = api.register("pendente", body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": field_name}
+
+
+@pytest.mark.parametrize("user_id", ["ativo", "inativo"])
+def test_fora_de_cadastro_pendente_responde_409(api: Api, user_id: str) -> None:
+    response = api.register(user_id, _with(cpf="11144477735"))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_INVALID_STATE"
+
+
+def test_autocadastro_repetido_responde_409(api: Api) -> None:
+    api.register("pendente", VALID)
+
+    assert api.register("pendente", VALID).status_code == 409
+
+
+def test_autocadastro_sem_token_responde_401(api: Api) -> None:
+    assert api.client.post("/api/v1/users/me/registration", json=VALID).status_code == 401
+
+
+def test_me_nao_e_lido_como_identificador_de_getuser(api: Api) -> None:
+    # Sem `users.users.read`, `getUser` responderia 403; `getMyProfile` so exige o token.
+    assert api.me("ativo").status_code == 200

@@ -20,6 +20,8 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
 | `listPermissions` | `GET /api/v1/permissions?service=&includeDiscontinued=` | aplicativo |
 | `lookupAddressByPostalCode` | `GET /api/v1/users/address-lookup?postalCode=` | aplicativo, pelo gateway |
+| `getMyProfile` | `GET /api/v1/users/me` | aplicativo, pelo gateway |
+| `completeMyRegistration` | `POST /api/v1/users/me/registration` | aplicativo, pelo gateway |
 | `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
 
@@ -67,6 +69,16 @@ O ViaCEP é opcional. CEP não encontrado, ViaCEP sem resposta no tempo limite, 
 O ambiente local chama o ViaCEP real (decisão de 2026-10-22): para o preenchimento automático, o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP por um dublê.
 
 O log da falha do ViaCEP não grava o CEP consultado.
+
+### Perfil próprio e autocadastro
+
+`getMyProfile` e `completeMyRegistration` ([TASK-USER-021](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-021-perfil-proprio-e-autocadastro.md), [FEAT-USER-013](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md)) só exigem um token válido. O usuário é o da claim `sub`; sem ela, ou com um usuário que não existe aqui, a resposta é 401.
+
+- A primeira chamada a uma das duas passa o usuário de `invited` a `registration_pending` (ADR-026), com o evento de auditoria `UserRegistrationStarted`. A sessão restrita do primeiro acesso é recusada antes, pela Auth API (403 `AUTH_PASSWORD_CHANGE_REQUIRED`).
+- `getMyProfile` devolve o `User` com CPF, telefone, endereço e `photoFileId`. Os nomes do vínculo vêm de Estrutura com o token do próprio usuário; se Estrutura recusar ou não responder, o perfil sai sem `officialLink` e sem `manager`.
+- `completeMyRegistration` exige `registration_pending` (senão, 409 `USER_INVALID_STATE`), valida o CPF (11 dígitos, verificadores, não repetidos) e recusa campo desconhecido com 400 `VALIDATION_ERROR`, com o caminho completo em `details.field` (por exemplo, `address.postalCode`). CPF de outro usuário responde 409 `USER_CPF_ALREADY_IN_USE`. O telefone só precisa não ser vazio, porque a validação está PENDENTE na FEAT-USER-013.
+- Com `photoFileId`, o serviço chama `linkFile` do Serviço de Arquivos (`PUT /files/{fileId}/links/userProfile/{userId}`, `FILES_API_*` no [`.env.example`](.env.example)) antes de confirmar a transação: arquivo inexistente responde 400 com `details.field` igual a `photoFileId`, e o serviço fora do ar, 503; nos dois casos nada é gravado.
+- Concluído, o usuário passa a `active`, e o evento `UserRegistrationCompleted` registra só se houve foto, sem CPF, telefone ou endereço.
 
 ### Transferência
 

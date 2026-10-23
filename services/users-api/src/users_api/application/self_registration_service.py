@@ -1,0 +1,163 @@
+"""Perfil proprio e autocadastro do primeiro acesso (TASK-USER-021, FEAT-USER-013).
+
+As duas operacoes so exigem autenticacao. O usuario e o da claim `sub` do token: sem
+ela, a requisicao e tratada como token recusado.
+
+A passagem de `invited` a `registration_pending` (ADR-026) acontece na primeira chamada a
+uma das duas operacoes, que e a primeira que o aplicativo faz depois da troca da senha
+temporaria; a sessao restrita e negada antes, pela Auth API.
+
+Os nomes do vinculo oficial vem de Estrutura com o token do proprio usuario. Quando
+Estrutura recusa ou nao responde, o perfil sai sem `officialLink` e sem `manager`, para
+nao travar o primeiro acesso de quem ainda nao tem permissao de leitura de Estrutura.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.invitation import (
+    StructureDirectory,
+    StructureReadDeniedError,
+    StructureUnavailableError,
+)
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
+from users_api.application.ports.self_registration import (
+    ProfilePhotoLinks,
+    SelfProfileRepository,
+)
+from users_api.application.ports.user_directory import UserDirectory
+from users_api.application.user_queries import UserView
+from users_api.domain.audit import AuditAction, AuditEvent
+from users_api.domain.permissions import Principal
+from users_api.domain.registration import PersonalData, Registration
+
+
+@dataclass(frozen=True, slots=True)
+class SelfProfileView:
+    """O proprio usuario, com os dados pessoais que so ele ve em `getMyProfile`."""
+
+    view: UserView
+    personal: PersonalData
+
+
+class SelfRegistrationService:
+    def __init__(
+        self,
+        repository: SelfProfileRepository,
+        users: UserDirectory,
+        structure: StructureDirectory,
+        audit_trail: AuditTrail,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self._repository = repository
+        self._users = users
+        self._structure = structure
+        self._audit_trail = audit_trail
+        self._clock = clock or (lambda: datetime.now(UTC))
+
+    def my_profile(
+        self,
+        principal: Principal,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> SelfProfileView:
+        """`getMyProfile`, em qualquer situacao que permita sessao."""
+
+        user_id = _user_id(principal)
+        self._start_registration(user_id, correlation_id)
+
+        return self._view(user_id, access_token, correlation_id)
+
+    def complete(
+        self,
+        principal: Principal,
+        registration: Registration,
+        photo_links: ProfilePhotoLinks,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> SelfProfileView:
+        """`completeMyRegistration`: grava os dados e passa o usuario a `active`.
+
+        A foto, quando informada, e vinculada ao perfil no Servico de Arquivos antes da
+        confirmacao: se o vinculo falhar, nada e gravado.
+        """
+
+        user_id = _user_id(principal)
+        self._start_registration(user_id, correlation_id)
+
+        def link_photo() -> None:
+            if registration.photo_file_id is not None:
+                photo_links.link(registration.photo_file_id, user_id)
+
+        self._repository.complete(user_id, registration, self._clock(), link_photo)
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=AuditAction.USER_REGISTRATION_COMPLETED,
+                resource_type="user",
+                resource_id=user_id,
+                user_id=user_id,
+                correlation_id=correlation_id,
+                # Sem CPF, telefone ou endereco em texto claro.
+                metadata={"withPhoto": registration.photo_file_id is not None},
+            )
+        )
+
+        return self._view(user_id, access_token, correlation_id)
+
+    def _start_registration(self, user_id: str, correlation_id: str | None) -> None:
+        if self._repository.start_registration(user_id):
+            self._audit_trail.record(
+                AuditEvent(
+                    event_id=str(uuid.uuid4()),
+                    action=AuditAction.USER_REGISTRATION_STARTED,
+                    resource_type="user",
+                    resource_id=user_id,
+                    user_id=user_id,
+                    correlation_id=correlation_id,
+                )
+            )
+
+    def _view(
+        self, user_id: str, access_token: str, correlation_id: str | None
+    ) -> SelfProfileView:
+        record = self._users.get(user_id)
+        personal = self._repository.personal_data(user_id)
+        if record is None or personal is None:
+            # O token e valido, mas o usuario nao existe aqui: sessao inconsistente.
+            raise AccessTokenRejectedError
+
+        if record.link is None:
+            return SelfProfileView(UserView(record, None, None), personal)
+
+        link = record.link
+        try:
+            names = self._structure.names(
+                [link.property_id],
+                [link.sector_id],
+                [link.job_title_id],
+                access_token,
+                correlation_id,
+            )
+        except (StructureReadDeniedError, StructureUnavailableError):
+            return SelfProfileView(UserView(record, None, None), personal)
+
+        view = UserView(
+            record,
+            names.link(link.property_id, link.sector_id, link.job_title_id),
+            names.managers.get(link.property_id),
+        )
+
+        return SelfProfileView(view, personal)
+
+
+def _user_id(principal: Principal) -> str:
+    if not principal.user_id:
+        raise AccessTokenRejectedError
+
+    return principal.user_id

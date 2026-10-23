@@ -42,6 +42,20 @@ class UserModel(Base):
     invited_by: Mapped[str | None] = mapped_column(String(64))
     invitation_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     invitation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Autocadastro (TASK-USER-021, FEAT-USER-013); nulos enquanto ele nao e concluido.
+    # CPF unico entre os usuarios (`USER_CPF_ALREADY_IN_USE`).
+    cpf: Mapped[str | None] = mapped_column(String(11), unique=True, index=True)
+    phone: Mapped[str | None] = mapped_column(Text)
+    address_postal_code: Mapped[str | None] = mapped_column(String(8))
+    address_street: Mapped[str | None] = mapped_column(Text)
+    address_number: Mapped[str | None] = mapped_column(Text)
+    address_complement: Mapped[str | None] = mapped_column(Text)
+    address_district: Mapped[str | None] = mapped_column(Text)
+    address_city: Mapped[str | None] = mapped_column(Text)
+    address_state: Mapped[str | None] = mapped_column(String(2))
+    # So a referencia ao arquivo do Servico de Arquivos (ADR-015).
+    photo_file_id: Mapped[str | None] = mapped_column(String(64))
+    registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     def to_domain(self) -> UserIdentity:
         return UserIdentity(user_id=self.id, email=self.email, status=UserStatus(self.status))
