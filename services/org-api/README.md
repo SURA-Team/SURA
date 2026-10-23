@@ -26,6 +26,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `listJobTitles` | `GET /api/v1/job-titles` |
 | `createJobTitle` | `POST /api/v1/job-titles` |
 | `getJobTitle` | `GET /api/v1/job-titles/{id}` |
+| `getJobTitleAncestors` | `GET /api/v1/job-titles/{id}/ancestors` (consumo interno do Serviço de Usuários) |
 | `updateJobTitle` | `PUT /api/v1/job-titles/{id}` |
 | `deleteJobTitle` | `DELETE /api/v1/job-titles/{id}` |
 | `activateJobTitle` | `POST /api/v1/job-titles/{id}/activate` |
@@ -68,6 +69,12 @@ O catálogo é único em todo o SURA: o cargo não pertence a um setor, e os set
 - **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo que consta da lista de algum setor responde HTTP 409 com `JOB_TITLE_IN_USE` e `details.sectorsCount`, e a saída é retirá-lo das listas ou inativá-lo.
 
 Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.jobTitles.create` para cadastrar, `structures.jobTitles.update` para editar, ativar e inativar, e `structures.jobTitles.delete` para excluir. Sem a permissão, a resposta é HTTP 403 com `details.requiredPermission`.
+
+### Árvore de cargos
+
+Pela [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md), o cargo guarda o cargo superior (`parent_job_title_id`, nulo no topo; migration `20261023_user017b`), conforme o ADR-030. O cargo novo nasce no topo e a edição não muda o superior. `GET /job-titles/{id}/ancestors` (`getJobTitleAncestors`) devolve `jobTitleId` e `ancestors`, do superior imediato ao topo, sem o próprio cargo, cada um como `JobTitle` com `parentJobTitleId`; os superiores inativos entram com a situação. Exige `structures.jobTitles.read` sem escopo; cargo inexistente responde 404 `JOB_TITLE_NOT_FOUND`. É consumida pelo Serviço de Usuários nas travas da transferência, repassando o Bearer de quem chama. Um ciclo na árvore interrompe a cadeia.
+
+Ainda não há rota para definir o superior (`PUT /job-titles/{id}/parent`, `updateJobTitleParent`): até ela existir, todos os cargos ficam no topo e a cadeia vem vazia.
 
 ## Setores
 

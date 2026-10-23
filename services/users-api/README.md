@@ -20,6 +20,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
 | `listPermissions` | `GET /api/v1/permissions?service=&includeDiscontinued=` | aplicativo |
 | `lookupAddressByPostalCode` | `GET /api/v1/users/address-lookup?postalCode=` | aplicativo, pelo gateway |
+| `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
@@ -66,6 +67,17 @@ O ViaCEP é opcional. CEP não encontrado, ViaCEP sem resposta no tempo limite, 
 O ambiente local chama o ViaCEP real (decisão de 2026-10-22): para o preenchimento automático, o `users-api` precisa de saída para a internet. Não existe implementação simulada escolhida por configuração; os testes automatizados trocam o transporte HTTP por um dublê.
 
 O log da falha do ViaCEP não grava o CEP consultado.
+
+### Transferência
+
+`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário como no `getUser`. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
+
+- Exige `users.users.transfer`. Sem escopo, vale para qualquer destino; com `property` ou `sector`, a origem (vínculo atual) e o destino precisam estar na propriedade (ou na propriedade e no setor) de quem transfere, e o cargo de destino precisa estar abaixo do cargo dele na árvore de cargos. Quem não tem o `admin` só transfere quem está abaixo dele na árvore, e só quem tem o `admin` transfere um `admin` ou um usuário sem vínculo. Recusas respondem 403 `FORBIDDEN`.
+- A árvore vem de `getJobTitleAncestors` do org-api (`GET /job-titles/{id}/ancestors`), pelo mesmo cliente da validação do vínculo; resposta inutilizável responde 503. A transferência do `admin` com a permissão sem escopo não a consulta.
+- O destino é validado em Estrutura Organizacional pela mesma consulta do convite. Destino igual ao vínculo atual responde 409 `TRANSFER_SAME_DESTINATION`, sem histórico; convite pendente responde 409 `USER_INVALID_STATE`.
+- Na troca de cargo, `roles` é obrigatório e substitui os perfis, mantendo o `admin` que o usuário já tenha; a lista vazia só é aceita para quem tem o `admin` (sem ele, 409 `USER_WITHOUT_ROLES`).
+- Em toda transferência, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada. Depois do commit, repete a chamada como melhor esforço: a falha só gera log.
+- Cada transferência gera o evento de auditoria `UserTransferred`, com o vínculo anterior, o novo e, quando mudam, os perfis.
 
 ## Como rodar
 

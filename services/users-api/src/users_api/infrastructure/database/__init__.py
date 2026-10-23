@@ -11,6 +11,7 @@ from users_api.infrastructure.database.models import (
     RolePermissionModel,
     UserInactivationModel,
     UserModel,
+    UserOfficialLinkHistoryModel,
     UserOfficialLinkModel,
     UserRoleModel,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "RolePermissionModel",
     "UserInactivationModel",
     "UserModel",
+    "UserOfficialLinkHistoryModel",
     "UserOfficialLinkModel",
     "UserRoleModel",
     "create_database_engine",

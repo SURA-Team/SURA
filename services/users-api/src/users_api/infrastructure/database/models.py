@@ -61,6 +61,25 @@ class UserOfficialLinkModel(Base):
     job_title_id: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
+class UserOfficialLinkHistoryModel(Base):
+    """Vinculo oficial encerrado por transferencia (TASK-USER-017, FEAT-USER-005).
+
+    O vinculo vigente continua em `user_official_links`, um por usuario; aqui fica o
+    anterior, com a data e o autor do encerramento. `ended_by` nao tem FK, como
+    `invited_by`: o autor vem do token.
+    """
+
+    __tablename__ = "user_official_link_history"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    property_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    sector_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    job_title_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    ended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_by: Mapped[str | None] = mapped_column(String(64))
+
+
 class UserInactivationModel(Base):
     """Inativacao do usuario (TASK-USER-002). Sem `revoked_at`, a revogacao das sessoes
     ainda nao foi confirmada pela Auth API, e o `id` e a chave idempotente da repeticao."""

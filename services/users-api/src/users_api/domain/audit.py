@@ -28,6 +28,8 @@ class AuditAction(StrEnum):
     INVITATION_RESENT = "InvitationResent"
     INVITATION_CANCELLED = "InvitationCancelled"
     TEMPORARY_PASSWORD_REVOKED = "TemporaryPasswordRevoked"
+    # Transferencia de propriedade ou de setor (TASK-USER-017).
+    USER_TRANSFERRED = "UserTransferred"
 
 
 @dataclass(frozen=True, slots=True)

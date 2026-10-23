@@ -12,7 +12,11 @@ from org_api.api.dependencies import (
     get_job_title_service,
     get_principal,
 )
-from org_api.api.job_title_presenters import present_job_title, present_job_title_list
+from org_api.api.job_title_presenters import (
+    present_job_title,
+    present_job_title_ancestors,
+    present_job_title_list,
+)
 from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery
 from org_api.api.schemas.listing import SortOrder
 from org_api.application.job_title_service import JobTitleService
@@ -66,6 +70,19 @@ def get_job_title(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     return build_success_response(present_job_title(service.get(principal, job_title_id)))
+
+
+@router.get("/{job_title_id}/ancestors", operation_id="getJobTitleAncestors", tags=["Interno"])
+def get_job_title_ancestors(
+    job_title_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Cargos superiores, do imediato ao topo; consumo interno do Servico de Usuarios."""
+
+    ancestors = service.ancestors(principal, job_title_id)
+
+    return build_success_response(present_job_title_ancestors(job_title_id, ancestors))
 
 
 @router.put("/{job_title_id}", operation_id="updateJobTitle")

@@ -1,0 +1,279 @@
+"""`transferUser`: transferencia de propriedade ou de setor (TASK-USER-017, FEAT-USER-005).
+
+Na ordem, para nada mudar numa recusa:
+
+1. permissao `users.users.transfer`, com ou sem escopo (403);
+2. usuario (404) e situacao (409 `USER_ALREADY_INACTIVE` ou `USER_INVALID_STATE`);
+3. trava do `admin`, local (403);
+4. destino igual ao vinculo atual (409 `TRANSFER_SAME_DESTINATION`);
+5. corpo, local: `roles` na troca de cargo, `admin` e perfil inexistente (400) e lista
+   vazia de quem nao tem o `admin` (409 `USER_WITHOUT_ROLES`);
+6. destino em Estrutura Organizacional, pela mesma consulta do convite (400 ou 503);
+7. alcance do escopo e trava do cargo inferior, pela arvore de cargos (403 ou 503);
+8. gravacao numa so transacao. Em toda transferencia, a invalidacao do cache de
+   autorizacao do usuario na Auth API roda antes da confirmacao (ADR-030); sem ela, 503
+   e nada muda. Depois do commit, a invalidacao e repetida como melhor esforco, como em
+   `replaceRolePermissions` e no registro do catalogo.
+
+As travas seguem o ADR-030: o cargo atual do transferido precisa ser inferior ao de quem
+transfere, exceto para quem tem o `admin`, e um usuario com o `admin` so e transferido por
+quem tambem o tem. Com escopo, a origem e o destino precisam estar no alcance (a propria
+propriedade, ou a propria propriedade e o proprio setor), e o cargo de destino precisa
+ser inferior ao de quem transfere. Regras decididas por Eduardo Kipper em 2026-10-23.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from users_api.application.errors import (
+    AuthorizationCacheUnavailableError,
+    InvalidFieldError,
+    PermissionDeniedError,
+    TransferSameDestinationError,
+    UserAlreadyInactiveError,
+    UserInvalidStateError,
+    UserNotFoundError,
+    UserWithoutRolesError,
+)
+from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.authorization_cache_invalidator import (
+    AuthorizationCacheInvalidator,
+)
+from users_api.application.ports.invitation import StructureDirectory
+from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
+from users_api.application.ports.user_directory import UserDirectory
+from users_api.application.user_queries import UserView
+from users_api.domain.audit import AuditAction, AuditEvent
+from users_api.domain.authorization import ADMIN_ROLE_CODE
+from users_api.domain.permissions import USERS_TRANSFER, Principal
+from users_api.domain.transfer import (
+    TRANSFER_SCOPES,
+    TRANSFERABLE_STATUSES,
+    Requester,
+    TransferRequest,
+    TransferResult,
+    TransferSubject,
+    in_scope,
+)
+from users_api.domain.user import UserStatus
+from users_api.domain.user_query import OfficialLinkIds
+
+logger = logging.getLogger(__name__)
+
+
+class UserTransferService:
+    def __init__(
+        self,
+        repository: TransferRepository,
+        users: UserDirectory,
+        structure: StructureDirectory,
+        hierarchy: JobTitleHierarchy,
+        invalidator: AuthorizationCacheInvalidator,
+        audit_trail: AuditTrail,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self._repository = repository
+        self._users = users
+        self._structure = structure
+        self._hierarchy = hierarchy
+        self._invalidator = invalidator
+        self._audit_trail = audit_trail
+        self._clock = clock or (lambda: datetime.now(UTC))
+
+    def transfer(
+        self,
+        principal: Principal,
+        user_id: str,
+        request: TransferRequest,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UserView:
+        scopes = principal.scopes_of(USERS_TRANSFER)
+        if None not in scopes and not scopes & TRANSFER_SCOPES:
+            raise PermissionDeniedError(USERS_TRANSFER)
+
+        subject = self._repository.subject(user_id)
+        if subject is None:
+            raise UserNotFoundError
+        if subject.status == UserStatus.INACTIVE:
+            raise UserAlreadyInactiveError
+        if subject.status not in TRANSFERABLE_STATUSES:
+            raise UserInvalidStateError
+
+        requester = self._repository.requester(principal.user_id)
+        # Trava 2 do ADR-030, local: o `admin` so e transferido por quem tem o `admin`.
+        if subject.is_admin and not requester.is_admin:
+            raise PermissionDeniedError(USERS_TRANSFER)
+        # Nada a transferir: sem historico novo (decisao de 2026-10-23).
+        if subject.link == request.target:
+            raise TransferSameDestinationError
+
+        final_roles = self._final_roles(subject, request)
+
+        # Valida o destino; sem Estrutura, StructureUnavailableError sobe: HTTP 503.
+        link = self._structure.resolve_link(
+            request.property_id,
+            request.sector_id,
+            request.job_title_id,
+            access_token,
+            correlation_id,
+        )
+        self._authorize(scopes, requester, subject, request.target, access_token, correlation_id)
+        # O gestor vem do responsavel da propriedade de destino (RN-ORG-118), lido antes de
+        # gravar: sem Estrutura, nada muda.
+        manager = self._structure.names(
+            [request.property_id], [], [], access_token, correlation_id
+        ).managers.get(request.property_id)
+
+        transfer_id = str(uuid.uuid4())
+
+        # Toda transferencia invalida o cache do usuario (ADR-030): o alcance das
+        # permissoes com escopo depende do vinculo, e nao so dos perfis.
+        def invalidate(result: TransferResult) -> None:
+            try:
+                self._invalidator.invalidate_users([user_id], correlation_id)
+            except AuthorizationCacheUnavailableError:
+                self._record(principal, user_id, request, result, transfer_id, correlation_id, success=False)
+                raise
+
+        result = self._repository.transfer(
+            subject, request.target, final_roles, principal.user_id, self._clock(), invalidate
+        )
+        # Entre a primeira invalidacao e o commit, a Auth API pode ter recarregado o cache
+        # com o vinculo e os perfis anteriores. A segunda, depois do commit, fecha essa
+        # janela; e de melhor esforco, porque a transferencia ja foi gravada.
+        try:
+            self._invalidator.invalidate_users([user_id], correlation_id)
+        except AuthorizationCacheUnavailableError:
+            logger.warning(
+                "Segunda invalidacao do cache de autorizacao falhou",
+                extra={"correlationId": correlation_id, "userId": user_id},
+            )
+        self._record(principal, user_id, request, result, transfer_id, correlation_id)
+
+        record = self._users.get(user_id)
+        if record is None:  # pragma: no cover - o usuario acabou de ser gravado
+            raise UserNotFoundError
+
+        return UserView(record, link, manager)
+
+    def _final_roles(
+        self, subject: TransferSubject, request: TransferRequest
+    ) -> frozenset[str] | None:
+        """A lista final de perfis na troca de cargo; None quando o cargo nao muda.
+
+        Sem vinculo, ha troca de cargo: o usuario passa a ter um. O `admin` que o usuario
+        ja tem e mantido, e a transferencia nunca o atribui (ADR-030).
+        """
+
+        job_title_changes = subject.link is None or subject.link.job_title_id != request.job_title_id
+        if not job_title_changes:
+            if request.roles is not None:
+                raise InvalidFieldError("roles")
+            return None
+
+        if request.roles is None or ADMIN_ROLE_CODE in request.roles:
+            raise InvalidFieldError("roles")
+        if self._repository.unknown_roles(request.roles):
+            raise InvalidFieldError("roles")
+        # Com o `admin` mantido, a lista vazia nao deixa o usuario sem perfil (decisao de
+        # 2026-10-23).
+        if not request.roles and not subject.is_admin:
+            raise UserWithoutRolesError
+
+        kept_admin = {ADMIN_ROLE_CODE} if subject.is_admin else set()
+
+        return frozenset(request.roles) | kept_admin
+
+    def _authorize(
+        self,
+        scopes: frozenset[str | None],
+        requester: Requester,
+        subject: TransferSubject,
+        target: OfficialLinkIds,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        """Alcance do escopo e trava do cargo inferior (ADR-030); recusa com 403.
+
+        So consulta a arvore de cargos quando precisa: quem tem o `admin` e a permissao sem
+        escopo nao depende dela.
+        """
+
+        def above(requester_link: OfficialLinkIds, job_title_id: str) -> bool:
+            ancestors = self._hierarchy.ancestors(job_title_id, access_token, correlation_id)
+            return requester_link.job_title_id in ancestors
+
+        if None not in scopes:
+            if requester.link is None or subject.link is None:
+                raise PermissionDeniedError(USERS_TRANSFER)
+            # Origem e destino no alcance do mesmo escopo (decisao de 2026-10-23).
+            reachable = any(
+                in_scope(scope, requester.link, target)
+                and in_scope(scope, requester.link, subject.link)
+                for scope in scopes
+                if scope
+            )
+            if not reachable or not above(requester.link, target.job_title_id):
+                raise PermissionDeniedError(USERS_TRANSFER)
+
+        # Trava 1: quem nao tem o `admin` so transfere quem esta abaixo dele na arvore.
+        if not requester.is_admin:
+            if requester.link is None or subject.link is None:
+                raise PermissionDeniedError(USERS_TRANSFER)
+            if not above(requester.link, subject.link.job_title_id):
+                raise PermissionDeniedError(USERS_TRANSFER)
+
+    def _record(
+        self,
+        principal: Principal,
+        user_id: str,
+        request: TransferRequest,
+        result: TransferResult,
+        transfer_id: str,
+        correlation_id: str | None,
+        *,
+        success: bool = True,
+    ) -> None:
+        """Campos do ADR-008, com o vinculo anterior, o novo e os perfis, sem segredo."""
+
+        metadata: dict[str, Any] = {
+            "transferId": transfer_id,
+            "previousLink": _link(result.previous_link),
+            "officialLink": _link(request.target),
+            "rolesChanged": result.roles_changed,
+        }
+        if result.roles_changed:
+            metadata |= {
+                "previousRoles": sorted(result.previous_roles),
+                "roles": sorted(result.roles),
+            }
+
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=AuditAction.USER_TRANSFERRED,
+                resource_type="user",
+                resource_id=user_id,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+                success=success,
+                metadata=metadata,
+            )
+        )
+
+
+def _link(link: OfficialLinkIds | None) -> dict[str, str] | None:
+    if link is None:
+        return None
+
+    return {
+        "propertyId": link.property_id,
+        "sectorId": link.sector_id,
+        "jobTitleId": link.job_title_id,
+    }

@@ -13,6 +13,7 @@ from users_api.api.routes import (
     roles_router,
     router,
 )
+from users_api.api.transfer import register_transfer_error_handlers, transfer_router
 from users_api.infrastructure.access_log import install_access_log_filter
 
 install_access_log_filter()
@@ -23,6 +24,8 @@ app.include_router(catalog_router)
 app.include_router(job_title_roles_router)
 app.include_router(roles_router)
 app.include_router(permissions_router)
+register_transfer_error_handlers(app)
+app.include_router(transfer_router)
 
 
 @app.get("/health", tags=["health"])

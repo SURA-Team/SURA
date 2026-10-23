@@ -79,6 +79,9 @@ class JobTitle:
     status: JobTitleStatus
     created_at: datetime
     updated_at: datetime
+    # Cargo superior na arvore de cargos (ADR-030); nulo no topo. O cargo nasce no topo,
+    # e a definicao do superior (`updateJobTitleParent`) ainda nao existe no servico.
+    parent_job_title_id: str | None = None
 
     @classmethod
     def new(

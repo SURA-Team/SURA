@@ -105,3 +105,10 @@ class TemporaryPasswordRevocationUnavailableError(Exception):
 class AddressNotFoundError(Exception):
     """CEP nao encontrado, ou ViaCEP sem resposta ou com o circuito aberto (ADR-027)."""
 
+
+class UserWithoutRolesError(Exception):
+    """A operacao deixaria o usuario sem perfil (`USER_WITHOUT_ROLES`, RN-AUTH-12)."""
+
+
+class TransferSameDestinationError(Exception):
+    """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""

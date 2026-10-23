@@ -94,3 +94,14 @@ class Principal:
             permission.code == code and permission.scope is None
             for permission in self.permissions
         )
+
+    def scopes_of(self, code: str) -> frozenset[str | None]:
+        """Escopos com que a permissao foi concedida; `None` e a concessao sem escopo.
+
+        Usado pela transferencia (TASK-USER-017), que avalia os escopos `property` e
+        `sector` (ADR-030). As demais operacoes continuam em `has_unrestricted`.
+        """
+
+        return frozenset(
+            permission.scope for permission in self.permissions if permission.code == code
+        )

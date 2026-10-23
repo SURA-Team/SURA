@@ -25,6 +25,18 @@ def present_job_title(job_title: JobTitle) -> dict[str, Any]:
     return body
 
 
+def present_job_title_ancestors(job_title_id: str, ancestors: tuple[JobTitle, ...]) -> dict[str, Any]:
+    """`data` de `getJobTitleAncestors`, com `parentJobTitleId` em cada superior."""
+
+    return {
+        "jobTitleId": job_title_id,
+        "ancestors": [
+            present_job_title(ancestor) | {"parentJobTitleId": ancestor.parent_job_title_id}
+            for ancestor in ancestors
+        ],
+    }
+
+
 def present_job_title_list(result: JobTitleListResult) -> dict[str, Any]:
     """Monta `data` da listagem, com `items` e `pagination`."""
 
