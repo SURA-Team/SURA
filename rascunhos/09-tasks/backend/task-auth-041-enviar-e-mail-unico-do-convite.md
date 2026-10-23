@@ -4,6 +4,7 @@ status: rascunho
 identificador: TASK-AUTH-041
 modulo: autenticacao-e-acessos
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-041 — Enviar o convite em um único e-mail pela Auth API
@@ -57,7 +59,7 @@ Na `dev` do `SURA`, em 2026-10-23, o `auth-api` envia o e-mail "Primeiro acesso 
 
 ## Critérios de aceite
 
-- [ ] Um convite na composição local gera, no Mailpit, um único e-mail da Auth API, com o assunto do documento de conteúdo, a senha temporária e o link de download.
+- [x] Um convite na composição local gera, no Mailpit, um único e-mail da Auth API, com o assunto do documento de conteúdo, a senha temporária e o link de download.
 - [x] O reenvio do convite gera um novo e-mail único, com a nova senha, e a senha anterior deixa de valer.
 - [x] Sem o link de download configurado, a Auth API não sobe ou recusa a emissão conforme a TASK-DOC-048 definir, sem enviar e-mail incompleto.
 - [x] Com falha no envio do e-mail, a emissão não é confirmada, como hoje.
