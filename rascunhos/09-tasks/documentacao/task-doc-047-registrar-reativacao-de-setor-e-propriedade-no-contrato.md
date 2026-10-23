@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-047
 execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
