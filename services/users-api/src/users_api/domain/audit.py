@@ -35,6 +35,9 @@ class AuditAction(StrEnum):
     # (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028).
     ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
     ACCESS_FORBIDDEN = "AccessForbidden"
+    # Primeiro acesso (TASK-USER-021): passagem a cadastro pendente e autocadastro.
+    USER_REGISTRATION_STARTED = "UserRegistrationStarted"
+    USER_REGISTRATION_COMPLETED = "UserRegistrationCompleted"
 
 
 @dataclass(frozen=True, slots=True)

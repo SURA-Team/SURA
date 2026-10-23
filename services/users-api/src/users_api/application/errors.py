@@ -112,3 +112,11 @@ class UserWithoutRolesError(Exception):
 
 class TransferSameDestinationError(Exception):
     """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""
+
+
+class CpfAlreadyInUseError(Exception):
+    """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`)."""
+
+
+class ProfilePhotoUnavailableError(Exception):
+    """O Servico de Arquivos nao confirmou o vinculo da foto de perfil (TASK-USER-021)."""

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from email.message import EmailMessage
 from typing import Self
 
 import pytest
 
 from auth_api.application.temporary_password_generator import (
+    TEMPORARY_PASSWORD_LENGTH,
     generate_temporary_password,
 )
 from auth_api.infrastructure.email_senders import SmtpInvitationEmailSender, SmtpMailer
@@ -115,3 +117,34 @@ def test_SemLinkOEmailNaoEMontado() -> None:
 
 def test_GeradorNaoRepeteSenhas() -> None:
     assert len({generate_temporary_password() for _ in range(200)}) == 200
+
+
+def test_GeradorUsaOFormatoCurtoEmDoisBlocos() -> None:
+    # TASK-AUTH-042: `Kmpt-4829`, sem caracteres ambiguos.
+    pattern = re.compile(r"^[A-HJ-NP-Z][a-km-z]{3}-[2-9]{4}$")
+
+    for _ in range(200):
+        password = generate_temporary_password()
+        assert pattern.fullmatch(password), password
+        assert len(password) == TEMPORARY_PASSWORD_LENGTH
+        assert not set(password) & set("0O1lI")
+
+
+def test_HtmlLevaLogoEIconesComoImagensInline() -> None:
+    message = _send()
+    _, html = _bodies(message)
+    cids = [
+        part["Content-ID"].strip("<>")
+        for part in message.walk()
+        if part.get_content_maintype() == "image"
+    ]
+
+    assert sorted(cids) == [
+        "icone-confirmacao@sura",
+        "icone-download@sura",
+        "icone-seguranca@sura",
+        "logo-sura@sura",
+    ]
+    for cid in cids:
+        assert f'src="cid:{cid}"' in html
+    assert message.get_content_type() == "multipart/alternative"

@@ -696,9 +696,10 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
 
 
 def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
-    """`User` do contrato. CPF, endereco, telefone, foto e documentos ainda nao existem no
-    servico: ficam de fora, e `documentFileIds` vem vazio. O inativo traz o motivo em
-    `inactivationReason` (TASK-USER-007)."""
+    """`User` do contrato. CPF, endereco, telefone e foto ficam de fora: so o proprio usuario
+    os ve, em `getMyProfile` (TASK-USER-021), e `users.personalData.read` ainda nao e
+    avaliada aqui. Documentos ainda nao existem no servico, e `documentFileIds` vem vazio.
+    O inativo traz o motivo em `inactivationReason` (TASK-USER-007)."""
 
     record = view.record
     item: dict[str, Any] = {"id": record.user_id}
