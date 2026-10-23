@@ -145,3 +145,38 @@ def test_NaoAutenticaQuandoUsernameAusente() -> None:
     _send(_build_sender(client))
 
     assert client.LoginCalls == []
+
+
+def test_AssuntoETextosSeguemOFrameEmail02() -> None:
+    client = FakeSmtpClient()
+
+    _send(_build_sender(client))
+
+    message = client.SentMessages[0]
+    assert message["Subject"] == "Seu código para redefinir a senha do S.U.R.A."
+    for body in (_plain_text_body(message), _html_body(message)):
+        assert "Redefina a sua senha" in body
+        assert "SEU CÓDIGO DE VERIFICAÇÃO" in body
+        assert "Vale sempre o código mais recente." in body
+        assert "S.U.R.A. · Rede Andrade Hotéis" in body
+
+
+def test_HtmlLevaLogoEIconeComoImagensInline() -> None:
+    # O logo e o icone do aviso vao como anexos `cid:`, dentro de um multipart/related.
+    client = FakeSmtpClient()
+
+    _send(_build_sender(client))
+
+    message = client.SentMessages[0]
+    html = _html_body(message)
+    images = {
+        part["Content-ID"]: part
+        for part in message.walk()
+        if part.get_content_maintype() == "image"
+    }
+
+    assert set(images) == {"<logo-sura@sura>", "<icone-seguranca@sura>"}
+    for cid, part in images.items():
+        assert f'src="cid:{cid.strip("<>")}"' in html
+        assert part.get_content_type() == "image/png"
+        assert part.get_payload(decode=True).startswith(b"\x89PNG")
