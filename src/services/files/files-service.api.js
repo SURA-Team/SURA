@@ -70,17 +70,29 @@ export async function createFile({ name, contentType, sizeBytes, purpose }) {
 }
 
 /**
+ * Lê o arquivo antes do `createFile`, para que `sizeBytes` seja o tamanho do
+ * conteúdo realmente lido, e não o informado pelo seletor (TASK-ARQ-007). A
+ * leitura que falha recusa com `FILE_READ_FAILED` sem criar o registro.
+ */
+export async function readFileContent({ uri }) {
+  const content = await readLocalFile(uri);
+  return { content, sizeBytes: content.size };
+}
+
+/**
  * Segunda etapa: o binário vai direto ao armazenamento pela URL assinada, sem
  * passar pelos serviços (ADR-015). Por isso não usa `apiRequest`: a URL é
  * absoluta e não leva o access token.
  *
- * O contrato ainda não define o método nem os cabeçalhos exigidos (pendência
- * do contrato de Arquivos); o app envia `PUT` com o `Content-Type` declarado,
- * que é o padrão das URLs assinadas de escrita do S3 (ADR-003).
+ * `content` é o lido por `readFileContent`: os mesmos bytes cujo tamanho foi
+ * declarado no `createFile`. O contrato ainda não define o método nem os
+ * cabeçalhos exigidos (pendência do contrato de Arquivos); o app envia `PUT`
+ * com o mesmo `Content-Type` declarado no `createFile`, que a assinatura das
+ * URLs de escrita do S3 exige (ADR-003).
  */
-export async function uploadFileContent({ uploadUrl, uri, contentType }) {
-  const content = await readLocalFile(uri);
-  await sendBinary(uploadUrl, { content, contentType });
+export async function uploadFileContent({ uploadUrl, uri, content, contentType }) {
+  const body = content ?? (await readLocalFile(uri));
+  await sendBinary(uploadUrl, { content: body, contentType });
 }
 
 /**
@@ -93,8 +105,10 @@ export async function uploadFileContent({ uploadUrl, uri, contentType }) {
  * O contrato não fixa o método da URL assinada; usamos `PUT`, o padrão das URLs
  * de escrita assinadas. PENDENTE no contrato de Arquivos.
  */
-export async function uploadImage({ uri, name, contentType, sizeBytes }) {
-  // O seletor nem sempre informa tipo e tamanho; o próprio arquivo informa.
+export async function uploadImage({ uri, name, contentType }) {
+  // O tipo pode vir do seletor; o tamanho vem sempre do conteúdo lido, que é o
+  // que vai ao armazenamento (TASK-ARQ-007). A leitura que falha recusa com
+  // `FILE_READ_FAILED` antes do `POST /files`.
   const content = await readLocalFile(uri);
   const resolvedType = normalizeImageContentType(contentType || content.type);
 
@@ -114,7 +128,7 @@ export async function uploadImage({ uri, name, contentType, sizeBytes }) {
     body: {
       ...(name ? { name } : {}),
       contentType: resolvedType,
-      sizeBytes: sizeBytes ?? content.size,
+      sizeBytes: content.size,
       purpose: "general",
     },
   });
@@ -129,7 +143,7 @@ async function sendBinary(uploadUrl, { content, contentType }) {
     const response = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentType },
-      body: content,
+      body: content.body,
     });
 
     if (!response.ok) {

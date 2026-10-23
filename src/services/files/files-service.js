@@ -1,4 +1,3 @@
-import { ApiRequestError } from "../http/errors";
 import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./files-service.api";
 import * as mockImplementation from "./files-service.mock";
@@ -56,7 +55,8 @@ function canReuseUpload(pendingUpload) {
  *
  * @param {{ uri: string, name?: string, contentType: string, sizeBytes?: number | null,
  *   purpose?: "general" | "profilePhoto" }} file `purpose` padrão `general`;
- *   a foto de perfil usa `profilePhoto` e fica fora da busca (contrato). Sem
+ *   a foto de perfil usa `profilePhoto` e fica fora da busca (contrato). Na
+ *   API, `sizeBytes` é sempre o tamanho do conteúdo lido; no mock, sem
  *   `sizeBytes`, o tamanho é lido do próprio arquivo.
  * @param {object} context
  * @param {{ pendingUpload?: object }} [options] registro de uma tentativa que
@@ -70,15 +70,20 @@ export async function sendFile(
   context,
   { pendingUpload } = {},
 ) {
-  // O contrato exige `sizeBytes`; o seletor nem sempre o informa.
-  const resolvedSize = Number.isFinite(sizeBytes)
-    ? sizeBytes
-    : await readLocalFileSize(uri);
-  if (resolvedSize === null) {
-    throw new ApiRequestError("Não foi possível ler o arquivo.", {
-      status: 0,
-      code: "FILE_READ_FAILED",
-    });
+  // A leitura vem antes do `createFile`: `sizeBytes` é o tamanho do conteúdo
+  // lido, e uma leitura que falha não cria o registro nem chama o envio
+  // (TASK-ARQ-007). No mock, vale o tamanho informado pelo seletor.
+  let content;
+  let resolvedSize;
+  try {
+    ({ content, sizeBytes: resolvedSize } = await implementation().readFileContent(
+      { uri, sizeBytes },
+      context,
+    ));
+  } catch (error) {
+    // O registro de uma tentativa anterior continua reaproveitável.
+    if (canReuseUpload(pendingUpload)) error.pendingUpload = pendingUpload;
+    throw error;
   }
 
   const created = canReuseUpload(pendingUpload)
@@ -92,6 +97,7 @@ export async function sendFile(
     await implementation().uploadFileContent({
       uploadUrl: created.uploadUrl,
       uri,
+      content,
       contentType,
     });
   } catch (error) {
