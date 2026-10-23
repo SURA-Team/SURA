@@ -15,6 +15,7 @@ import {
   INVITATION_FEEDBACK,
   applyInvitationScope,
   changeInvitationField,
+  clearChangedFieldErrors,
   getInvitationErrorFeedback,
   isInvitationDirty,
   normalizeEmail,
@@ -85,14 +86,10 @@ export default function InviteUserScreen() {
   useHardwareBackAction(handleCancel);
 
   function handleChange(field, value) {
-    setEditedValues((current) =>
-      changeInvitationField(current ?? initialValues, field, value, options?.scope),
-    );
-    setErrors((current) => {
-      if (!current[field]) return current;
-      const { [field]: _removed, ...rest } = current;
-      return rest;
-    });
+    const previous = values;
+    const next = changeInvitationField(previous, field, value, options?.scope);
+    setEditedValues(next);
+    setErrors((current) => clearChangedFieldErrors(current, field, previous, next));
   }
 
   async function sendInvitation() {

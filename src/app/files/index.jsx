@@ -233,6 +233,7 @@ export default function FilesScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader
