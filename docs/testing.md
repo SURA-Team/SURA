@@ -402,6 +402,20 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
       console.
 
+### Endereço da propriedade pelo CEP
+
+- [ ] Com mocks e sem mocks, digitar um CEP completo na etapa Endereço do
+      cadastro de propriedade mostra "Buscando o endereço…", preenche Estado,
+      Cidade, Logradouro e Bairro bloqueados e deixa Número e Complemento livres
+      (TASK-ORG-025). No mock, use 80010-000 ou 01310-100.
+- [ ] Um CEP inexistente mostra "CEP não encontrado. Preencha o endereço
+      abaixo." e o cadastro segue com o endereço digitado.
+- [ ] Sem mocks, com o users-api parado, o preenchimento manual continua e o
+      cadastro é salvo.
+- [ ] Na edição, abrir a seção Endereço não consulta o CEP e mostra o endereço
+      gravado nos campos separados.
+- [ ] Sem mocks, o CEP do autocadastro também é consultado na API real.
+
 ### Área segura inferior
 
 - [ ] Num Android com a navegação de três botões, o "Concluir" do cadastro de

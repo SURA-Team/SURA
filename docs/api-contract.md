@@ -188,6 +188,12 @@ autenticadas.
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
 
+- `addressLine` é composto dos campos Logradouro, Número, Complemento e Bairro
+  no formato `<logradouro>, <número>, <complemento> — <bairro>`, sem as partes
+  vazias (seção 5.2.1 da especificação, TASK-ORG-025). Na edição, o texto
+  gravado nesse formato volta aos campos; o que não segue o formato vai inteiro
+  para Logradouro. Uma recusa em `addressLine` aponta Logradouro.
+
 - CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
 - a UF vai em `stateCode`; a região é derivada pelo servidor;
 - opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
@@ -390,10 +396,14 @@ Divergências conhecidas:
   propriedade e uma `getSectorJobTitles` por setor, em paralelo, o que pesa em
   rede móvel e no limite de requisições. Fica junto da pendência das operações
   que faltam no contrato.
-- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode` usam o
-  mock nos dois modos, porque o backend ainda não expõe `/users/me`,
-  `/users/me/registration` nem `/users/address-lookup`. `uploadProfilePhoto`
-  também, até o autocadastro consumir o Serviço de Arquivos (ADR-015).
+- `lookupAddressByPostalCode` chama `GET /users/address-lookup?postalCode=` no
+  modo real (TASK-ORG-025), no autocadastro e no endereço da propriedade.
+  `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao preenchimento manual
+  (ADR-027).
+- `getMyProfile` e `completeMyRegistration` usam o mock nos dois modos, porque o
+  backend ainda não expõe `/users/me` nem `/users/me/registration`.
+  `uploadProfilePhoto` também, até o autocadastro consumir o Serviço de Arquivos
+  (ADR-015).
 
 ## Cargos
 

@@ -58,17 +58,24 @@ export async function getUserFilterOptions() {
   return implementation().getUserFilterOptions();
 }
 
-// Perfil próprio e autocadastro (`getMyProfile`, `lookupAddressByPostalCode` e
-// `completeMyRegistration`) recebem `{ userId, email }` da sessão. O backend
-// ainda não expõe `/users/me`, `/users/me/registration` nem
-// `/users/address-lookup`, então os dois modos usam o mock; quando existirem,
-// passar essas operações para `users-service.api.js`. `uploadProfilePhoto` faz
-// as vezes do Serviço de Arquivos (ADR-015), que o autocadastro ainda não
-// consome.
+/**
+ * `lookupAddressByPostalCode` (ADR-027): o endereço do CEP, sem número nem
+ * complemento. Usada no autocadastro e no endereço da propriedade
+ * (TASK-ORG-025). `ADDRESS_NOT_FOUND` também cobre o ViaCEP indisponível.
+ */
+export async function lookupAddressByPostalCode(postalCode) {
+  return implementation().lookupAddressByPostalCode(postalCode);
+}
+
+// Perfil próprio e autocadastro (`getMyProfile` e `completeMyRegistration`)
+// recebem `{ userId, email }` da sessão. O backend ainda não expõe `/users/me`
+// nem `/users/me/registration`, então os dois modos usam o mock; quando
+// existirem, passar essas operações para `users-service.api.js`.
+// `uploadProfilePhoto` faz as vezes do Serviço de Arquivos (ADR-015), que o
+// autocadastro ainda não consome.
 export {
   completeMyRegistration,
   getMyProfile,
-  lookupAddressByPostalCode,
   uploadProfilePhoto,
 } from "./users-service.mock";
 export { USER_STATUS, USER_STATUS_LABELS } from "./user-status";

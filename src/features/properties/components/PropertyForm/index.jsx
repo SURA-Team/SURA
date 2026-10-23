@@ -15,6 +15,7 @@ import {
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
+import usePropertyAddressLookup from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fontVariants } from "@/theme";
@@ -30,6 +31,7 @@ import {
 
 const SLIDE_DURATION_MS = 320;
 const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
+const ADDRESS_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "address");
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
@@ -71,6 +73,7 @@ export default function PropertyForm({
   // O estado só chega ao botão na próxima renderização; um toque duplo antes
   // disso enviaria o cadastro duas vezes.
   const isSubmittingRef = useRef(false);
+  const addressLookup = usePropertyAddressLookup();
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -239,6 +242,7 @@ export default function PropertyForm({
       <StepComponent
         errors={step === currentStep ? errors : {}}
         notice={step === currentStep ? getFormErrorNotice(errors) : null}
+        addressLookup={addressLookup}
         onChange={updateValue}
         options={options}
         values={values}
@@ -290,6 +294,8 @@ export default function PropertyForm({
           textStyle={styles.actionText}
         />
         <Button
+          // Seção 5.2.1: "Próximo" espera a consulta do CEP.
+          disabled={currentStep === ADDRESS_STEP && addressLookup.isLookingUp}
           label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
           loading={isSubmitting}
           loadingLabel="Enviando…"

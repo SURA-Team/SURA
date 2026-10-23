@@ -217,3 +217,14 @@ export async function getInvitationOptions() {
     })),
   };
 }
+
+/**
+ * `lookupAddressByPostalCode`: `GET /users/address-lookup?postalCode=`, só com
+ * autenticação (TASK-ORG-025). Devolve `AddressLookup` (`postalCode`, `street`,
+ * `district`, `city` e `state`).
+ */
+export async function lookupAddressByPostalCode(postalCode) {
+  return apiRequest(`/users/address-lookup${toQueryString({ postalCode })}`, {
+    authenticated: true,
+  });
+}

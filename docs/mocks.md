@@ -690,8 +690,8 @@ armazenamento local do dispositivo e não dependem de rede.
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
 - As operações do setor na propriedade e o perfil
-  próprio com o autocadastro (`getMyProfile`, `completeMyRegistration`,
-  `lookupAddressByPostalCode` e `uploadProfilePhoto`) ainda usam a
+  próprio com o autocadastro (`getMyProfile`, `completeMyRegistration` e
+  `uploadProfilePhoto`) ainda usam a
   implementação local nos dois modos. Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.

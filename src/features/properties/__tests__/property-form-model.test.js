@@ -18,6 +18,8 @@ const {
   readSubmitError,
   getFormErrorNotice,
   validatePropertyFormStep,
+  composeAddressLine,
+  splitAddressLine,
 } = require("../property-form-model");
 const {
   MOCK_PROPERTIES,
@@ -32,7 +34,10 @@ const VALID_VALUES = Object.freeze({
   zipCode: "80420-100",
   stateCode: "PR",
   city: "Curitiba",
-  addressLine: "R. Bento Viana, 1250",
+  street: "R. Bento Viana",
+  number: "1250",
+  complement: "",
+  district: "",
   managerId: "manager-ana-prado",
   managerName: "Ana Prado",
   managerQuery: "Ana Prado",
@@ -371,5 +376,63 @@ describe("edição por seção", () => {
       ...VALID_VALUES,
       city: "Londrina",
     });
+  });
+});
+
+// TASK-ORG-025; seção 5.2.1 da especificação de UX/UI.
+describe("endereço em campos separados", () => {
+  it("exige Logradouro e Número; Complemento e Bairro são opcionais", () => {
+    const errors = validatePropertyFormStep(1, { ...VALID_VALUES, street: " ", number: "" });
+
+    expect(errors).toEqual({ street: "Campo obrigatório.", number: "Campo obrigatório." });
+  });
+
+  it("compõe `addressLine` como `<logradouro>, <número>, <complemento> — <bairro>`", () => {
+    const address = { street: "Rua XV", number: "10", complement: "Sala 2", district: "Centro" };
+
+    expect(composeAddressLine(address)).toBe("Rua XV, 10, Sala 2 — Centro");
+    expect(composeAddressLine({ ...address, complement: " " })).toBe("Rua XV, 10 — Centro");
+    expect(composeAddressLine({ ...address, complement: "", district: "" })).toBe("Rua XV, 10");
+  });
+
+  it("o `PropertyInput` leva o `addressLine` composto", () => {
+    const values = { ...VALID_VALUES, complement: "Bloco B", district: "Batel" };
+
+    expect(toPropertyInput(values).addressLine).toBe("R. Bento Viana, 1250, Bloco B — Batel");
+  });
+
+  it("separa o endereço gravado no formato composto", () => {
+    expect(splitAddressLine("Rua XV, 10, Sala 2 — Centro")).toEqual({
+      street: "Rua XV",
+      number: "10",
+      complement: "Sala 2",
+      district: "Centro",
+    });
+    expect(splitAddressLine("Avenida Central, 120 — Centro")).toEqual({
+      street: "Avenida Central",
+      number: "120",
+      complement: "",
+      district: "Centro",
+    });
+  });
+
+  it("põe inteiro em Logradouro o endereço fora do formato", () => {
+    expect(splitAddressLine("Rodovia BR-101 km 20")).toEqual({
+      street: "Rodovia BR-101 km 20",
+      number: "",
+      complement: "",
+      district: "",
+    });
+  });
+
+  it("aponta Logradouro quando o servidor recusa `addressLine`", () => {
+    const { ApiRequestError } = require("../../../services/http/errors");
+    const error = new ApiRequestError("x", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "addressLine" },
+    });
+
+    expect(readSubmitError(error)).toEqual(expect.objectContaining({ field: "street" }));
   });
 });
