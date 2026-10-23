@@ -6,7 +6,7 @@
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017 e TASK-DOC-047
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023)
 # Branch: docs/task-doc-047-reativacao-de-setor-e-propriedade
 
 openapi: 3.0.3
@@ -191,6 +191,14 @@ paths:
       description: |
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
         conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
+
+        **Responsável conferido.** O `managerId` informado é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
       requestBody:
         required: true
         content:
@@ -207,7 +215,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, parâmetro de
-            consulta desconhecido ou referência de arquivo inválida.
+            consulta desconhecido, referência de arquivo inválida ou responsável
+            (`managerId`) que não é candidato.
           content:
             application/json:
               schema:
@@ -228,7 +237,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/form-options:
     get:
@@ -460,6 +481,15 @@ paths:
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /properties/{id}` (ADR-017).
+
+        **Responsável conferido.** O `managerId` é conferido só quando muda: manter o
+        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -481,7 +511,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, inclusive `type`,
-            ou parâmetro de consulta desconhecido.
+            parâmetro de consulta desconhecido ou responsável (`managerId`) novo que não é
+            candidato.
           content:
             application/json:
               schema:
@@ -498,7 +529,19 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '409':
@@ -599,6 +642,14 @@ paths:
         `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
         Eduardo Kipper de 2026-10-22.
 
+        **Responsável conferido.** O `managerId` informado é conferido em
+        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
+        contrato de Usuários: é candidato o usuário `active` com
+        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
+        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
+        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+
         A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
         setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
         setores, responsáveis, usuários e demais vínculos são associados de novo de forma
@@ -636,7 +687,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
-            inclusive a falta do responsável (`managerId`, RN-ORG-31), conforme o ADR-011.
+            inclusive a falta do responsável (`managerId`, RN-ORG-31) ou o responsável que
+            não é candidato, conforme o ADR-011.
           content:
             application/json:
               schema:
@@ -672,7 +724,19 @@ paths:
         '428':
           $ref: '#/components/responses/PreconditionRequired'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
+            (`managerId`), e nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/{id}/linked-users:
     parameters:
