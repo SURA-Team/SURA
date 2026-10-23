@@ -243,6 +243,18 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Registro do catálogo de permissões de Usuários no próprio banco (ADR-007, TASK-USER-014);
+  # roda uma vez, depois das migrations e antes de o users-api atender, e encerra. Uma
+  # falha aparece no log e no código de saída deste serviço, e o users-api não sobe.
+  users-api-catalogo:
+    build: *users-api-build
+    command: ["python", "-m", "users_api.register_permission_catalog"]
+    environment: *users-api-env
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
+    restart: "no"
+
   users-api:
     build: *users-api-build
     environment: *users-api-env
@@ -250,6 +262,8 @@ services:
       - "127.0.0.1:8020:8020"
     depends_on:
       users-api-init:
+        condition: service_completed_successfully
+      users-api-catalogo:
         condition: service_completed_successfully
     healthcheck:
       test:
@@ -276,6 +290,8 @@ services:
     depends_on:
       users-api:
         condition: service_healthy
+      users-api-catalogo:
+        condition: service_completed_successfully
       org-api-catalogo:
         condition: service_completed_successfully
     restart: "no"
