@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-022
 execucao: concluida
 modulo: usuarios
@@ -10,7 +10,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/usuarios
   - execucao/concluida
