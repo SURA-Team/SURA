@@ -1,0 +1,662 @@
+"""`transferUser` do contrato de Usuarios (TASK-USER-017, FEAT-USER-005, ADR-016, ADR-030).
+
+Banco SQLite em memoria com o repositorio real; Estrutura Organizacional, a arvore de
+cargos, a Auth API e a auditoria sao dubles.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from users_api.api.dependencies import (
+    get_audit_trail,
+    get_authorization_cache_invalidator,
+    get_permission_resolver,
+    get_structure_directory,
+    get_user_directory,
+    get_user_link_repository,
+)
+from users_api.api.transfer import get_job_title_hierarchy, get_transfer_repository
+from users_api.application.errors import (
+    AuthorizationCacheUnavailableError,
+    InvalidFieldError,
+)
+from users_api.application.ports.invitation import (
+    StructureReadDeniedError,
+    StructureUnavailableError,
+)
+from users_api.domain.audit import AuditAction
+from users_api.domain.invitation import LinkNames, NamedRef, OfficialLinkNames
+from users_api.domain.permissions import (
+    LINKS_READ,
+    USERS_TRANSFER,
+    GrantedPermission,
+    Principal,
+)
+from users_api.infrastructure.audit_trail import InMemoryAuditTrail
+from users_api.infrastructure.database import (
+    Base,
+    RoleModel,
+    UserModel,
+    UserOfficialLinkHistoryModel,
+    UserOfficialLinkModel,
+    UserRoleModel,
+    create_database_engine,
+    create_session_factory,
+)
+from users_api.infrastructure.postgres_transfer_repository import (
+    PostgresTransferRepository,
+)
+from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
+from users_api.infrastructure.postgres_user_link_repository import (
+    PostgresUserLinkRepository,
+)
+from users_api.main import app
+
+# Arvore de cargos: cargo -> superior imediato.
+PARENTS = {
+    "jt-recep": "jt-gerente-recep",
+    "jt-gerente-recep": "jt-gerente-hotel",
+    "jt-cozinheiro": "jt-gerente-hotel",
+    "jt-aux-recep": "jt-recep",
+}
+NAMES = {
+    "property-1": "Sede Curitiba",
+    "property-2": "Hotel Rede Andrade Centro",
+    "sector-reception": "Recepção",
+    "sector-kitchen": "Cozinha",
+    "jt-recep": "Recepcionista",
+    "jt-aux-recep": "Auxiliar de recepção",
+    "jt-gerente-recep": "Gerente de recepção",
+    "jt-cozinheiro": "Cozinheiro",
+}
+MANAGER = NamedRef("user-20", "Bruno Costa")
+
+# (id, situacao, perfis, vinculo)
+USERS = [
+    ("admin-1", "active", ("admin",), None),
+    ("admin-2", "active", ("admin",), None),
+    ("gerente", "active", ("gerencia",), ("property-1", "sector-reception", "jt-gerente-recep")),
+    ("recep", "active", ("recepcao",), ("property-1", "sector-reception", "jt-recep")),
+    ("cozinheiro", "active", ("cozinha",), ("property-1", "sector-kitchen", "jt-cozinheiro")),
+    ("pendente", "registration_pending", ("recepcao",), ("property-1", "sector-reception", "jt-recep")),
+    ("bloqueado", "blocked", ("recepcao",), ("property-1", "sector-reception", "jt-recep")),
+    ("inativo", "inactive", ("recepcao",), None),
+    ("convidado", "invited", ("recepcao",), ("property-1", "sector-reception", "jt-recep")),
+    ("admin-colab", "active", ("admin", "recepcao"), ("property-1", "sector-reception", "jt-recep")),
+    ("sem-vinculo", "active", ("recepcao",), None),
+]
+
+SAME_JOB = {"propertyId": "property-2", "sectorId": "sector-reception", "jobTitleId": "jt-recep"}
+NEW_JOB = {"propertyId": "property-1", "sectorId": "sector-kitchen", "jobTitleId": "jt-cozinheiro"}
+
+
+class FakeResolver:
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        del correlation_id
+        grants = {
+            "admin": ((GrantedPermission(USERS_TRANSFER), GrantedPermission(LINKS_READ)), "admin-1"),
+            "sem-escopo": ((GrantedPermission(USERS_TRANSFER),), "gerente"),
+            "escopo-property": ((GrantedPermission(USERS_TRANSFER, "property"),), "gerente"),
+            "escopo-sector": ((GrantedPermission(USERS_TRANSFER, "sector"),), "gerente"),
+            "escopo-team": ((GrantedPermission(USERS_TRANSFER, "team"),), "gerente"),
+            "escopo-sem-vinculo": ((GrantedPermission(USERS_TRANSFER, "property"),), "sem-vinculo"),
+        }
+        permissions, user_id = grants.get(access_token, ((), "recep"))
+        return Principal(permissions, user_id=user_id)
+
+
+@dataclass
+class FakeStructure:
+    error: Exception | None = None
+    calls: list[str] = field(default_factory=list)
+
+    def resolve_link(self, property_id, sector_id, job_title_id, access_token, correlation_id):
+        self.calls.append(f"resolve:{access_token}:{correlation_id}")
+        if self.error is not None:
+            raise self.error
+        if sector_id == "sector-inativo":
+            raise InvalidFieldError("sectorId")
+        if job_title_id == "jt-outro-setor":
+            raise InvalidFieldError("jobTitleId")
+        return OfficialLinkNames(
+            NamedRef(property_id, NAMES[property_id]),
+            NamedRef(sector_id, NAMES[sector_id]),
+            NamedRef(job_title_id, NAMES[job_title_id]),
+        )
+
+    def names(self, property_ids, sector_ids, job_title_ids, access_token, correlation_id):
+        self.calls.append("names")
+        if self.error is not None:
+            raise self.error
+        props = list(property_ids)
+        return LinkNames(
+            properties={p: NAMES[p] for p in props},
+            sectors={s: NAMES[s] for s in sector_ids},
+            job_titles={j: NAMES[j] for j in job_title_ids},
+            managers={p: MANAGER for p in props if p == "property-2"},
+        )
+
+
+@dataclass
+class FakeHierarchy:
+    error: Exception | None = None
+    calls: list[str] = field(default_factory=list)
+
+    def ancestors(self, job_title_id, access_token, correlation_id):
+        self.calls.append(job_title_id)
+        if self.error is not None:
+            raise self.error
+        chain = []
+        current = PARENTS.get(job_title_id)
+        while current is not None:
+            chain.append(current)
+            current = PARENTS.get(current)
+        return tuple(chain)
+
+
+@dataclass
+class FakeInvalidator:
+    failing: bool = False
+    calls: list[tuple[str, ...]] = field(default_factory=list)
+
+    def invalidate_all(self, correlation_id):  # pragma: no cover - nao usado aqui
+        raise AssertionError("A transferencia invalida so o usuario")
+
+    def invalidate_users(self, user_ids, correlation_id):
+        self.calls.append(tuple(user_ids))
+        if self.failing:
+            raise AuthorizationCacheUnavailableError
+
+
+@dataclass
+class Api:
+    client: TestClient
+    factory: sessionmaker[Session]
+    structure: FakeStructure
+    hierarchy: FakeHierarchy
+    invalidator: FakeInvalidator
+    audit: InMemoryAuditTrail
+
+    def transfer(self, user_id: str, body: dict, token: str = "admin", query: str = ""):
+        return self.client.post(
+            f"/api/v1/users/{user_id}/transfer{query}",
+            json=body,
+            headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+        )
+
+    def link(self, user_id: str) -> tuple[str, str, str] | None:
+        with self.factory() as session:
+            link = session.get(UserOfficialLinkModel, user_id)
+            return (link.property_id, link.sector_id, link.job_title_id) if link else None
+
+    def links(self, user_id: str) -> int:
+        with self.factory() as session:
+            return len(
+                list(
+                    session.scalars(
+                        select(UserOfficialLinkModel).where(UserOfficialLinkModel.user_id == user_id)
+                    )
+                )
+            )
+
+    def history(self, user_id: str) -> list[UserOfficialLinkHistoryModel]:
+        with self.factory() as session:
+            return list(
+                session.scalars(
+                    select(UserOfficialLinkHistoryModel).where(
+                        UserOfficialLinkHistoryModel.user_id == user_id
+                    )
+                )
+            )
+
+    def roles(self, user_id: str) -> set[str]:
+        with self.factory() as session:
+            return set(
+                session.scalars(select(UserRoleModel.role_code).where(UserRoleModel.user_id == user_id))
+            )
+
+    def events(self) -> list:
+        return [e for e in self.audit.events if e.action == AuditAction.USER_TRANSFERRED]
+
+
+@pytest.fixture
+def api() -> Iterator[Api]:
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        for code in ("admin", "gerencia", "recepcao", "cozinha"):
+            session.add(RoleModel(code=code, name=code.title(), protected=code == "admin"))
+        for user_id, status, _, _ in USERS:
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=f"{user_id}@exemplo.com",
+                    status=status,
+                    first_name="Nome",
+                    last_name=user_id,
+                )
+            )
+        session.flush()
+        for user_id, _, roles, link in USERS:
+            session.add_all(UserRoleModel(user_id=user_id, role_code=role) for role in roles)
+            if link is not None:
+                session.add(UserOfficialLinkModel(user_id=user_id, property_id=link[0], sector_id=link[1], job_title_id=link[2]))
+
+    structure, hierarchy = FakeStructure(), FakeHierarchy()
+    invalidator, audit = FakeInvalidator(), InMemoryAuditTrail()
+    app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
+    app.dependency_overrides[get_transfer_repository] = lambda: PostgresTransferRepository(factory)
+    app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_user_link_repository] = lambda: PostgresUserLinkRepository(factory)
+    app.dependency_overrides[get_structure_directory] = lambda: structure
+    app.dependency_overrides[get_job_title_hierarchy] = lambda: hierarchy
+    app.dependency_overrides[get_authorization_cache_invalidator] = lambda: invalidator
+    app.dependency_overrides[get_audit_trail] = lambda: audit
+
+    try:
+        yield Api(TestClient(app), factory, structure, hierarchy, invalidator, audit)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _error(response) -> dict:
+    return response.json()["error"]
+
+
+# Criterio 1 e 2: transferencia valida, vinculo unico e historico ---------------------
+
+
+def test_transferencia_valida_devolve_200_com_o_novo_vinculo(api: Api) -> None:
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    data = body["data"]
+    assert data["id"] == "recep"
+    assert data["status"] == "active"
+    assert data["officialLink"] == {
+        "property": {"id": "property-2", "name": "Hotel Rede Andrade Centro"},
+        "sector": {"id": "sector-reception", "name": "Recepção"},
+        "jobTitle": {"id": "jt-recep", "name": "Recepcionista"},
+    }
+    # Gestor derivado do responsavel da propriedade de destino (RN-ORG-118).
+    assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+    assert api.links("recep") == 1
+
+
+def test_vinculo_anterior_fica_no_historico_com_data_e_autor(api: Api) -> None:
+    api.transfer("recep", SAME_JOB)
+
+    [previous] = api.history("recep")
+    assert (previous.property_id, previous.sector_id, previous.job_title_id) == (
+        "property-1",
+        "sector-reception",
+        "jt-recep",
+    )
+    assert previous.ended_by == "admin-1"
+    assert previous.ended_at is not None
+
+
+def test_duas_transferencias_guardam_os_dois_vinculos_anteriores(api: Api) -> None:
+    api.transfer("recep", SAME_JOB)
+    api.transfer("recep", {**SAME_JOB, "propertyId": "property-1"})
+
+    assert len(api.history("recep")) == 2
+    assert api.links("recep") == 1
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+
+
+def test_usuario_sem_vinculo_recebe_o_primeiro_vinculo_sem_historico(api: Api) -> None:
+    response = api.transfer("sem-vinculo", {**SAME_JOB, "roles": ["recepcao"]})
+
+    assert response.status_code == 200
+    assert api.link("sem-vinculo") == ("property-2", "sector-reception", "jt-recep")
+    assert api.history("sem-vinculo") == []
+
+
+@pytest.mark.parametrize("user_id", ["pendente", "bloqueado"])
+def test_colaborador_pendente_ou_bloqueado_tambem_e_transferido(api: Api, user_id: str) -> None:
+    assert api.transfer(user_id, SAME_JOB).status_code == 200
+
+
+# Criterio 3: destino invalido -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("override", "field_name"),
+    [({"sectorId": "sector-inativo"}, "sectorId"), ({"jobTitleId": "jt-outro-setor"}, "jobTitleId")],
+)
+def test_destino_incompativel_retorna_400_sem_alterar(api: Api, override: dict, field_name: str) -> None:
+    body = {**SAME_JOB, **override}
+    if "jobTitleId" in override:
+        body["roles"] = ["recepcao"]
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": field_name}
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+    assert api.history("recep") == []
+
+
+@pytest.mark.parametrize("missing", ["propertyId", "sectorId", "jobTitleId"])
+def test_destino_incompleto_retorna_400_sem_chamar_estrutura(api: Api, missing: str) -> None:
+    body = {k: v for k, v in SAME_JOB.items() if k != missing}
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": missing}
+    assert api.structure.calls == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {**SAME_JOB, "managerId": "user-20"},
+        {**SAME_JOB, "propertyId": ""},
+        {**NEW_JOB, "roles": None},
+        {**NEW_JOB, "roles": ["recepcao", "recepcao"]},
+        {**NEW_JOB, "roles": ["Recepcao"]},
+    ],
+)
+def test_corpo_invalido_retorna_400_sem_chamar_estrutura(api: Api, body: dict) -> None:
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert api.structure.calls == []
+
+
+def test_parametro_de_consulta_desconhecido_retorna_400(api: Api) -> None:
+    assert api.transfer("recep", SAME_JOB, query="?x=1").status_code == 400
+
+
+# Criterio 4 e 5: perfis --------------------------------------------------------------
+
+
+def test_troca_de_cargo_com_roles_substitui_os_perfis_e_invalida_o_cache(api: Api) -> None:
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
+
+    assert response.status_code == 200
+    assert api.roles("recep") == {"cozinha"}
+    assert api.invalidator.calls == [("recep",)]
+
+
+def test_admin_do_usuario_e_mantido_na_troca_de_cargo(api: Api) -> None:
+    response = api.transfer("admin-colab", {**NEW_JOB, "roles": ["cozinha"]})
+
+    assert response.status_code == 200
+    assert api.roles("admin-colab") == {"admin", "cozinha"}
+
+
+def test_sem_troca_de_cargo_os_perfis_nao_mudam_e_o_cache_nao_e_invalidado(api: Api) -> None:
+    api.transfer("recep", SAME_JOB)
+
+    assert api.roles("recep") == {"recepcao"}
+    assert api.invalidator.calls == []
+
+
+def test_troca_de_cargo_com_os_mesmos_perfis_nao_invalida_o_cache(api: Api) -> None:
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["recepcao"]})
+
+    assert response.status_code == 200
+    assert api.invalidator.calls == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        NEW_JOB,  # troca de cargo sem roles
+        {**SAME_JOB, "roles": ["recepcao"]},  # roles sem troca de cargo
+        {**NEW_JOB, "roles": ["admin"]},
+        {**NEW_JOB, "roles": ["cozinha", "admin"]},
+        {**NEW_JOB, "roles": ["inexistente"]},
+    ],
+)
+def test_roles_recusado_retorna_400_com_o_campo(api: Api, body: dict) -> None:
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response) == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "roles"},
+    }
+    assert api.structure.calls == []
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+
+
+def test_roles_vazio_na_troca_de_cargo_retorna_409_user_without_roles(api: Api) -> None:
+    response = api.transfer("recep", {**NEW_JOB, "roles": []})
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_WITHOUT_ROLES"
+    assert api.roles("recep") == {"recepcao"}
+
+
+def test_usuario_inativo_retorna_409_user_already_inactive(api: Api) -> None:
+    response = api.transfer("inativo", {**SAME_JOB, "roles": ["recepcao"]})
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_ALREADY_INACTIVE"
+
+
+def test_convite_pendente_retorna_409_user_invalid_state(api: Api) -> None:
+    response = api.transfer("convidado", SAME_JOB)
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_INVALID_STATE"
+
+
+def test_usuario_inexistente_retorna_404(api: Api) -> None:
+    response = api.transfer("ninguem", SAME_JOB)
+
+    assert response.status_code == 404
+    assert _error(response)["code"] == "USER_NOT_FOUND"
+
+
+# Criterio 6: permissao, alcance e travas ---------------------------------------------
+
+
+@pytest.mark.parametrize("token", ["sem-permissao", "escopo-team"])
+def test_sem_a_permissao_retorna_403(api: Api, token: str) -> None:
+    response = api.transfer("recep", SAME_JOB, token=token)
+
+    assert response.status_code == 403
+    assert _error(response) == {
+        "code": "FORBIDDEN",
+        "message": "Você não tem permissão para realizar esta ação.",
+        "details": {"requiredPermission": USERS_TRANSFER},
+    }
+    assert api.structure.calls == []
+
+
+def test_sem_escopo_e_sem_admin_transfere_quem_esta_abaixo(api: Api) -> None:
+    response = api.transfer("recep", SAME_JOB, token="sem-escopo")
+
+    assert response.status_code == 200
+    assert "jt-recep" in api.hierarchy.calls
+
+
+def test_trava_do_cargo_inferior_retorna_403(api: Api) -> None:
+    # O cozinheiro nao esta abaixo do gerente de recepcao na arvore.
+    response = api.transfer("cozinheiro", SAME_JOB | {"roles": ["recepcao"]}, token="sem-escopo")
+
+    assert response.status_code == 403
+    assert _error(response)["code"] == "FORBIDDEN"
+    assert api.link("cozinheiro") == ("property-1", "sector-kitchen", "jt-cozinheiro")
+
+
+def test_trava_do_cargo_inferior_recusa_usuario_sem_vinculo(api: Api) -> None:
+    response = api.transfer("sem-vinculo", {**SAME_JOB, "roles": ["recepcao"]}, token="sem-escopo")
+
+    assert response.status_code == 403
+
+
+def test_trava_do_admin_retorna_403_sem_consultar_estrutura(api: Api) -> None:
+    response = api.transfer("admin-colab", SAME_JOB, token="sem-escopo")
+
+    assert response.status_code == 403
+    assert api.structure.calls == []
+
+
+def test_admin_transfere_outro_admin_sem_consultar_a_arvore(api: Api) -> None:
+    response = api.transfer("admin-colab", SAME_JOB)
+
+    assert response.status_code == 200
+    assert api.hierarchy.calls == []
+
+
+def test_escopo_property_transfere_para_cargo_inferior_na_propria_propriedade(api: Api) -> None:
+    body = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
+    response = api.transfer("recep", body, token="escopo-property")
+
+    assert response.status_code == 200
+
+
+def test_escopo_property_recusa_outra_propriedade(api: Api) -> None:
+    response = api.transfer("recep", SAME_JOB, token="escopo-property")
+
+    assert response.status_code == 403
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+
+
+def test_escopo_recusa_cargo_de_destino_que_nao_e_inferior(api: Api) -> None:
+    # O cozinheiro esta abaixo do gerente de hotel, nao do gerente de recepcao.
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]}, token="escopo-property")
+
+    assert response.status_code == 403
+    assert api.roles("recep") == {"recepcao"}
+
+
+def test_escopo_sector_recusa_outro_setor_da_mesma_propriedade(api: Api) -> None:
+    body = {"propertyId": "property-1", "sectorId": "sector-kitchen", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
+    response = api.transfer("recep", body, token="escopo-sector")
+
+    assert response.status_code == 403
+
+
+def test_escopo_sector_transfere_no_proprio_setor(api: Api) -> None:
+    body = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-aux-recep", "roles": ["recepcao"]}
+
+    assert api.transfer("recep", body, token="escopo-sector").status_code == 200
+
+
+def test_escopo_sem_vinculo_de_quem_transfere_retorna_403(api: Api) -> None:
+    response = api.transfer("recep", SAME_JOB, token="escopo-sem-vinculo")
+
+    assert response.status_code == 403
+
+
+def test_estrutura_recusa_quem_chama_retorna_403(api: Api) -> None:
+    api.structure.error = StructureReadDeniedError("structures.properties.read")
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "structures.properties.read"}
+
+
+# Criterio 7 e 8: dependencias indisponiveis ----------------------------------------
+
+
+def test_auth_api_indisponivel_com_perfis_alterados_retorna_503_sem_mudar_nada(api: Api) -> None:
+    api.invalidator.failing = True
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+    assert api.roles("recep") == {"recepcao"}
+    assert api.history("recep") == []
+    [event] = api.events()
+    assert event.success is False
+
+
+def test_auth_api_indisponivel_sem_mudar_perfis_nao_impede_a_transferencia(api: Api) -> None:
+    api.invalidator.failing = True
+
+    assert api.transfer("recep", SAME_JOB).status_code == 200
+
+
+def test_estrutura_indisponivel_retorna_503_sem_mudar_o_vinculo(api: Api) -> None:
+    api.structure.error = StructureUnavailableError()
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+
+
+def test_arvore_de_cargos_indisponivel_retorna_503_sem_mudar_o_vinculo(api: Api) -> None:
+    api.hierarchy.error = StructureUnavailableError()
+    response = api.transfer("recep", SAME_JOB, token="sem-escopo")
+
+    assert response.status_code == 503
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+
+
+# Criterio 9: auditoria ----------------------------------------------------------------
+
+
+def test_transferencia_gera_evento_de_auditoria_sem_segredo(api: Api) -> None:
+    api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
+
+    [event] = api.events()
+    assert event.success is True
+    assert event.resource_type == "user"
+    assert event.resource_id == "recep"
+    assert event.user_id == "admin-1"
+    assert event.correlation_id == "corr-1"
+    assert event.metadata["previousLink"] == {
+        "propertyId": "property-1",
+        "sectorId": "sector-reception",
+        "jobTitleId": "jt-recep",
+    }
+    assert event.metadata["officialLink"] == {
+        "propertyId": "property-1",
+        "sectorId": "sector-kitchen",
+        "jobTitleId": "jt-cozinheiro",
+    }
+    assert event.metadata["previousRoles"] == ["recepcao"]
+    assert event.metadata["roles"] == ["cozinha"]
+    assert not any("token" in key.lower() for key in event.metadata)
+
+
+def test_repasse_do_token_e_da_correlacao_a_estrutura(api: Api) -> None:
+    api.transfer("recep", SAME_JOB)
+
+    assert api.structure.calls[0] == "resolve:admin:corr-1"
+
+
+# Criterio 10: o setor de destino passa a ter o colaborador --------------------------
+
+
+def test_contagem_por_setor_mostra_o_colaborador_transferido(api: Api) -> None:
+    def count() -> int:
+        response = api.client.get(
+            "/api/v1/users/sector-link-counts",
+            params={"sectorId": "sector-reception", "propertyId": "property-2"},
+            headers={"Authorization": "Bearer admin"},
+        )
+        assert response.status_code == 200
+        items = response.json()["data"]["items"]
+        return sum(item["linkedUsersCount"] for item in items)
+
+    assert count() == 0
+    api.transfer("recep", SAME_JOB)
+    assert count() == 1

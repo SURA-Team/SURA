@@ -15,6 +15,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
@@ -39,6 +40,15 @@ Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia,
 As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
+
+### Transferência
+
+`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário como no `getUser`. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
+
+- Exige `users.users.transfer`. Sem escopo, vale para qualquer destino; com `property` ou `sector`, o destino precisa estar na propriedade (ou na propriedade e no setor) de quem transfere, e o cargo de destino precisa estar abaixo do cargo dele na árvore de cargos. Quem não tem o `admin` só transfere quem está abaixo dele na árvore, e só quem tem o `admin` transfere um `admin`. Recusas respondem 403 `FORBIDDEN`.
+- A árvore vem de `getJobTitleAncestors` do org-api (`GET /job-titles/{id}/ancestors`), pelo mesmo cliente da validação do vínculo. Enquanto o org-api não tiver essa rota, a transferência que depende da árvore responde 503; a do `admin` com a permissão sem escopo não a consulta.
+- O destino é validado em Estrutura Organizacional pela mesma consulta do convite. Na troca de cargo, `roles` é obrigatório e substitui os perfis, mantendo o `admin` que o usuário já tenha; com os perfis alterados, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada.
+- Cada transferência gera o evento de auditoria `UserTransferred`, com o vínculo anterior, o novo e, quando mudam, os perfis.
 
 ## Como rodar
 

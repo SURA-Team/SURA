@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 LINKS_READ = "users.links.read"
 USERS_INACTIVATE = "users.users.inactivate"
+USERS_TRANSFER = "users.users.transfer"
 ROLES_READ = "users.roles.read"
 JOB_TITLE_ROLES_UPDATE = "users.jobTitleRoles.update"
 INVITATIONS_CREATE = "users.invitations.create"
@@ -41,4 +42,15 @@ class Principal:
         return any(
             permission.code == code and permission.scope is None
             for permission in self.permissions
+        )
+
+    def scopes_of(self, code: str) -> frozenset[str | None]:
+        """Escopos com que a permissao foi concedida; `None` e a concessao sem escopo.
+
+        Usado pela transferencia (TASK-USER-017), que avalia os escopos `property` e
+        `sector` (ADR-030). As demais operacoes continuam em `has_unrestricted`.
+        """
+
+        return frozenset(
+            permission.scope for permission in self.permissions if permission.code == code
         )

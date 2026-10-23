@@ -89,3 +89,7 @@ class DownloadEmailUnavailableError(Exception):
 class TemporaryPasswordRevocationUnavailableError(Exception):
     """A Auth API nao confirmou a revogacao da senha temporaria; o cancelamento fica
     pendente."""
+
+
+class UserWithoutRolesError(Exception):
+    """A operacao deixaria o usuario sem perfil (`USER_WITHOUT_ROLES`, RN-AUTH-12)."""
