@@ -47,7 +47,7 @@ tela nova que busca dados, o agente pode usar mais de uma.
 | `expo-router` | Criar ou mudar rotas em `src/app`, navegação entre telas, abas, modais, cabeçalhos | “Adicione a rota de edição de setor dentro do grupo de propriedades, abrindo como modal” |
 | `expo-native-ui` | Montar ou ajustar a aparência de telas e componentes, ícones, imagens, efeitos visuais | “Ajuste a lista de propriedades para usar cores semânticas e ícones do `expo-symbols`” |
 | `expo-data-fetching` | Escrever ou corrigir chamadas em `src/services`, tratar erro de rede, estados de carregamento, vazio e erro | “Revise o serviço de setores: falta o estado de erro quando a API devolve 403” |
-| `expo-upgrade` | Atualizar o SDK do Expo ou resolver conflito de versão de dependência | “Verifique o que muda para subir do SDK 57 para o próximo e liste as dependências afetadas” |
+| `expo-upgrade` | Atualizar o SDK do Expo ou resolver conflito de versão de dependência | “Verifique o que muda para subir do SDK 58 para o próximo e liste as dependências afetadas” |
 | `react-native-best-practices` | Investigar lentidão, travamentos, listas pesadas, re-renderizações, tamanho do app | “A lista de propriedades trava ao rolar com muitos itens; encontre a causa” |
 
 As skills ensinam como fazer no Expo e no React Native, mas não sabem o que o
@@ -61,7 +61,7 @@ esta ordem:
 1. Task, Feature Spec, regras, requisitos, ADRs e contratos aprovados no
    [`docs-sura`](https://github.com/SURA-Team/docs-sura) definem o que fazer e
    como a arquitetura funciona.
-2. A [documentação do Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/)
+2. A [documentação do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
    define o uso das APIs do Expo, como exige o [`AGENTS.md`](../AGENTS.md).
 3. As skills entram depois, como boas práticas para o que as duas fontes acima
    não cobrem.

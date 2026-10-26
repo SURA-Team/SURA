@@ -4,7 +4,7 @@ Aplicativo Expo/React Native do SURA — Sistema Unificado Rede Andrade —, par
 
 ## Expo
 
-O Expo mudou. Leia a documentação versionada em https://docs.expo.dev/versions/v57.0.0/ antes de escrever código ou de alterar dependências, configuração ou APIs do Expo.
+O Expo mudou. Leia a documentação versionada em https://docs.expo.dev/versions/v58.0.0/ antes de escrever código ou de alterar dependências, configuração ou APIs do Expo.
 
 ## Documentação do projeto: `docs-sura`
 

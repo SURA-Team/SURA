@@ -3,7 +3,7 @@
 ## Antes de começar
 
 1. Leia o [README](README.md) e a [arquitetura](docs/architecture.md).
-2. Consulte a [documentação exata do Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/)
+2. Consulte a [documentação exata do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
    antes de alterar código, configuração ou dependências do Expo.
 3. Verifique o [estado do produto](docs/product-status.md) para distinguir fluxos
    integrados de protótipos.
@@ -46,7 +46,7 @@ reformatar arquivos não relacionados.
 `.claude/skills` guarda skills de terceiros que o Claude Code carrega neste
 repositório. O [guia de skills](docs/skills.md) lista as skills, explica quando
 usar cada uma e como atualizá-las. Quando uma skill divergir da documentação do
-Expo SDK 57 ou de um ADR aprovado no `docs-sura`, valem a documentação e o ADR.
+Expo SDK 58 ou de um ADR aprovado no `docs-sura`, valem a documentação e o ADR.
 
 ## Commits e pull requests
 
