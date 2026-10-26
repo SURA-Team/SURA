@@ -33,14 +33,14 @@ notificações, lembretes e atividade recente são estáticos, sem integração.
 
 ## Tecnologias principais
 
-- Expo SDK 57
-- React Native 0.86
-- React 19.2
+- Expo SDK 58
+- React Native 0.88
+- React 19.3
 - Expo Router
 - Expo SecureStore
 - JavaScript/JSX, com configuração TypeScript ainda parcial
 
-Use sempre a [documentação versionada do Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/)
+Use sempre a [documentação versionada do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
 ao alterar dependências, configuração ou APIs do Expo.
 
 ## Pré-requisitos

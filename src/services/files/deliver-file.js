@@ -29,7 +29,7 @@ export async function deliverFile({ bytes, fileName, mimeType, uti, dialogTitle 
   const file = new File(Paths.cache, safeFileName(fileName));
   if (file.exists) file.delete();
   file.create();
-  file.write(bytes);
+  await file.write(bytes);
 
   await Sharing.shareAsync(file.uri, { mimeType, UTI: uti, dialogTitle });
 
