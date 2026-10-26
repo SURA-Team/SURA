@@ -18,5 +18,5 @@ export async function ensureFreshInstallState() {
   await deleteDeviceIdentifier();
 
   marker.create();
-  marker.write("1");
+  await marker.write("1");
 }
