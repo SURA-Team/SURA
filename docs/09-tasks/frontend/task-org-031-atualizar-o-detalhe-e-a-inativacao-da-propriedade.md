@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-031
 modulo: estrutura-organizacional
 area: frontend
@@ -9,7 +9,7 @@ aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-27
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
 ---
