@@ -5,8 +5,8 @@ identificador: TASK-ORG-029
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-10-27
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-27
 tags:
   - tipo/task
   - status/rascunho
