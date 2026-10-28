@@ -9,8 +9,8 @@ modulo:
   - arquivos
 area: ux-ui
 atualizado_em: 2026-10-28
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/rascunho
