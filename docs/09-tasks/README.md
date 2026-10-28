@@ -170,6 +170,11 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-042](frontend/task-org-042-atualizar-o-cadastro-de-cargo.md) | Frontend | Atualizar o cadastro de cargo conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-043](frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md) | Frontend | Atualizar o detalhe e a inativação de cargo conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-044](frontend/task-org-044-atualizar-a-edicao-de-cargo.md) | Frontend | Atualizar a edição de cargo conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-045](frontend/task-org-045-atualizar-o-menu-e-os-tipos-de-vinculo.md) | Frontend | Atualizar o menu e os tipos de vínculo conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-046](frontend/task-org-046-atualizar-os-setores-do-tipo-de-propriedade-em-vinculos.md) | Frontend | Atualizar os setores do tipo de propriedade em Vínculos conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-047](frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md) | Frontend | Atualizar os cargos do setor em Vínculos conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-048](frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md) | Frontend | Atualizar o cargo superior em Vínculos conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-049](frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md) | Frontend | Ajustar os cadastros de setor e de cargo sem os vínculos conforme a revisão de telas | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
