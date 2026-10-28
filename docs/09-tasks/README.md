@@ -215,6 +215,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-UX-017](ux-ui/task-ux-017-wireframe-do-e-mail-do-codigo-de-recuperacao.md) | UX/UI | Criar o wireframe do e-mail do código de recuperação de senha | `aprovado` · execução `concluida` |
 | [TASK-UX-018](ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md) | UX/UI | Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional | `aprovado` |
 | [TASK-UX-019](ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md) | UX/UI | Especificar a transferência de usuário | `aprovado` |
+| [TASK-UX-020](ux-ui/task-ux-020-aplicar-as-leis-de-ux-nas-telas.md) | UX/UI | Atualizar as telas para cumprirem as leis de UX | `aprovado` · execução `concluida` |
 
 As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
 
