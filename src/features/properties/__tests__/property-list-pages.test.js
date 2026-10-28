@@ -1,6 +1,7 @@
 // Carregamento acumulado da lista de propriedades (TASK-ORG-029; PROP 01).
 const {
   PROPERTY_LIST_PAGE_SIZE,
+  formatLoadMoreLabel,
   formatLoadedSummary,
   hasMoreProperties,
   mergePropertyPages,
@@ -25,6 +26,11 @@ describe("carregamento acumulado da lista de propriedades", () => {
 
   it("monta \"Mostrando X de Y propriedades\"", () => {
     expect(formatLoadedSummary(10, 70)).toBe("Mostrando 10 de 70 propriedades");
+  });
+
+  it("\"Mostrar mais N\" diz quantas a próxima carga traz, até 10", () => {
+    expect(formatLoadMoreLabel(10, 70)).toBe("Mostrar mais 10");
+    expect(formatLoadMoreLabel(10, 15)).toBe("Mostrar mais 5");
   });
 
   it("oferece \"Mostrar mais\" só enquanto faltam propriedades", () => {

@@ -54,6 +54,13 @@ function properties(from, to) {
   }));
 }
 
+function findLoadMore() {
+  const Button = require("@/components/ui/Button").default;
+  return renderer.root.findAll(
+    (node) => node.type === Button && String(node.props.label).startsWith("Mostrar mais"),
+  )[0];
+}
+
 function findButton(label) {
   const Button = require("@/components/ui/Button").default;
   return renderer.root.findAll((node) => node.type === Button && node.props.label === label)[0];
@@ -114,7 +121,7 @@ describe("estados da lista de propriedades", () => {
 
     expect(hasText("Sede Curitiba")).toBe(true);
     expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
-    expect(findButton("Mostrar mais")).toBeUndefined();
+    expect(findLoadMore()).toBeUndefined();
   });
 
   it("vazio: bloco com o botão de adicionar dentro, sem o botão do topo", async () => {
@@ -193,16 +200,18 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
 
     expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 10 }));
     expect(hasText("Mostrando 10 de 15 propriedades")).toBe(true);
+    // Faltam 5: o botão diz quantas a próxima carga traz.
+    expect(findLoadMore().props.label).toBe("Mostrar mais 5");
 
     await act(async () => {
-      findButton("Mostrar mais").props.onPress();
+      findLoadMore().props.onPress();
     });
 
     expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, pageSize: 10 }));
     expect(hasText("Propriedade 1")).toBe(true);
     expect(hasText("Propriedade 15")).toBe(true);
     expect(hasText("Mostrando 15 de 15 propriedades")).toBe(true);
-    expect(findButton("Mostrar mais")).toBeUndefined();
+    expect(findLoadMore()).toBeUndefined();
   });
 
   it("falha na carga seguinte: mantém as carregadas e oferece \"Tentar novamente\"", async () => {
@@ -214,7 +223,7 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
 
     await render();
     await act(async () => {
-      findButton("Mostrar mais").props.onPress();
+      findLoadMore().props.onPress();
     });
 
     expect(hasText("Propriedade 10")).toBe(true);
@@ -237,7 +246,7 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
 
     await render();
     await act(async () => {
-      findButton("Mostrar mais").props.onPress();
+      findLoadMore().props.onPress();
     });
     const searchInput = renderer.root.find(
       (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,

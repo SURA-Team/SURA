@@ -18,6 +18,7 @@ import {
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
+  formatLoadMoreLabel,
   formatLoadedSummary,
   hasMoreProperties,
   mergePropertyPages,
@@ -260,10 +261,12 @@ export default function PropertiesScreen() {
           ) : hasMoreProperties(items.length, totalItems) ? (
             <Button
               buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Mostrar mais"
+              label={formatLoadMoreLabel(items.length, totalItems)}
               loading={loadingMore}
               onPress={handleLoadMore}
               size={BUTTON_SIZES.LARGE}
+              style={styles.loadMoreButton}
+              textStyle={styles.loadMoreButtonText}
             />
           ) : null}
         </View>
@@ -353,10 +356,21 @@ const styles = StyleSheet.create({
   addButton: { borderRadius: 8 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   loadMore: { gap: 12 },
+  // "Mostrando X de Y propriedades" e "Mostrar mais N" como no PROP 01.
   loadedSummary: {
-    ...typography.small,
+    ...typography.body,
     ...fontVariants.inter.regular,
     textAlign: "center",
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[600],
+  },
+  loadMoreButton: {
+    borderRadius: 8,
+    borderColor: colors.palette.primary[50],
+    backgroundColor: colors.palette.primary[50],
+  },
+  loadMoreButtonText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    color: colors.brand.primary,
   },
 });

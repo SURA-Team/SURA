@@ -23,6 +23,12 @@ export function formatLoadedSummary(loadedCount, totalItems) {
   return `Mostrando ${loadedCount} de ${totalItems} propriedades`;
 }
 
+/** "Mostrar mais N": as que a próxima carga traz, até 10 (PROP 01). */
+export function formatLoadMoreLabel(loadedCount, totalItems) {
+  const nextCount = Math.min(PROPERTY_LIST_PAGE_SIZE, Math.max(0, totalItems - loadedCount));
+  return `Mostrar mais ${nextCount}`;
+}
+
 export function hasMoreProperties(loadedCount, totalItems) {
   return loadedCount < totalItems;
 }
