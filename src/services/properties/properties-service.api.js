@@ -6,17 +6,24 @@ import { toQueryString } from "../http/query-string";
 // servidor: ele os deriva do access token. Por isso `context` é ignorado aqui e
 // só existe na assinatura para o mock.
 
-/** `listProperties`: sem `status`, o servidor não devolve as inativas. */
+/**
+ * `listProperties`: sem `status`, o servidor não devolve as inativas. Com
+ * `sortOrder`, ordena pelo nome (`sortBy=name`); sem ele, vale o padrão do
+ * contrato, que também é o nome em ordem crescente.
+ */
 export async function listProperties({
   page = 1,
   pageSize,
   search = "",
   filters = {},
+  sortOrder,
 } = {}) {
   return apiRequest(
     `/properties${toQueryString({
       page,
       pageSize,
+      sortBy: sortOrder ? "name" : undefined,
+      sortOrder,
       search: search.trim(),
       type: filters.type,
       region: filters.region,

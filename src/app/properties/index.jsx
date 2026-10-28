@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
+import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
@@ -18,10 +19,14 @@ import {
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
+  PROPERTY_SORT_ORDERS,
+  formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
+  formatSortLabel,
   hasMoreProperties,
   mergePropertyPages,
+  toggleSortOrder,
 } from "@/features/properties/property-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -50,6 +55,7 @@ export default function PropertiesScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
+  const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
   // Propriedades carregadas até aqui e o total da consulta (PROP 01).
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -80,6 +86,7 @@ export default function PropertiesScreen() {
             pageSize: PROPERTY_LIST_PAGE_SIZE,
             search: debouncedSearch,
             filters: appliedFilters,
+            sortOrder,
           }),
         ),
       )
@@ -100,7 +107,7 @@ export default function PropertiesScreen() {
       return () => {
         isMounted = false;
       };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
 
   useFocusEffect(loadList);
 
@@ -116,6 +123,7 @@ export default function PropertiesScreen() {
       pageSize: PROPERTY_LIST_PAGE_SIZE,
       search: debouncedSearch,
       filters: appliedFilters,
+      sortOrder,
     })
       .then((response) => {
         // Uma busca ou um filtro novo começou enquanto esta carga corria.
@@ -141,6 +149,12 @@ export default function PropertiesScreen() {
 
   function handleSearchChange(value) {
     setSearch(value);
+    resetLoadedPages();
+  }
+
+  // Outra ordem também começa da primeira carga.
+  function handleSortPress() {
+    setSortOrder(toggleSortOrder);
     resetLoadedPages();
   }
 
@@ -175,6 +189,7 @@ export default function PropertiesScreen() {
   const isFiltering = Boolean(debouncedSearch) || hasActiveFilters(appliedFilters);
   const isEmpty = loadState === "ready" && totalItems === 0 && !isFiltering;
   const isWithoutResults = loadState === "ready" && totalItems === 0 && isFiltering;
+  const hasList = !permissionsFailed && loadState === "ready" && totalItems > 0;
 
   function renderContent() {
     if (!permissionsLoaded) {
@@ -312,6 +327,22 @@ export default function PropertiesScreen() {
                 values={draftFilters}
               />
             ) : null}
+            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros. */}
+            {hasList ? (
+              <View style={styles.listHeader}>
+                <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
+                <Pressable
+                  accessibilityHint="Alterna a ordem dos nomes entre A–Z e Z–A"
+                  accessibilityRole="button"
+                  hitSlop={4}
+                  onPress={handleSortPress}
+                  style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.sortText}>{formatSortLabel(sortOrder)}</Text>
+                  <Icon color={colors.brand.primary} name="chevron-down" size={16} />
+                </Pressable>
+              </View>
+            ) : null}
             <FilterChips
               chips={buildFilterChips(appliedFilters)}
               onClear={handleClearFilters}
@@ -349,6 +380,17 @@ const styles = StyleSheet.create({
   },
   addButton: { borderRadius: 8 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  // "70 propriedades" e "Ordenar: A–Z" (PROP 01).
+  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  listTotal: {
+    ...fontVariants.inter.semiBold,
+    flexShrink: 1,
+    fontSize: 14,
+    color: colors.palette.grey[900],
+  },
+  sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
+  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  pressed: { opacity: 0.7 },
   loadMore: { gap: 12 },
   // "Mostrando X de Y propriedades" e "Mostrar mais N" como no PROP 01.
   loadedSummary: {

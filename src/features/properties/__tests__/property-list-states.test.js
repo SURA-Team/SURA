@@ -260,4 +260,33 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     );
     expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
   });
+
+  it("mostra o total e alterna a ordem dos nomes, voltando à primeira carga", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 70))
+      .mockResolvedValueOnce(page(properties(11, 20), 70, 2))
+      .mockResolvedValue(page(properties(1, 10), 70));
+
+    await render();
+
+    expect(hasText("70 propriedades")).toBe(true);
+    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ sortOrder: "asc" }));
+
+    await act(async () => {
+      findLoadMore().props.onPress();
+    });
+    const sort = renderer.root.find(
+      (node) => node.props.accessibilityRole === "button" && node.props.accessibilityHint?.startsWith("Alterna a ordem"),
+    );
+    await act(async () => {
+      sort.props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortOrder: "desc" }),
+    );
+    expect(hasText("Ordenar: Z–A")).toBe(true);
+    expect(hasText("Mostrando 10 de 70 propriedades")).toBe(true);
+  });
 });

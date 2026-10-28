@@ -32,3 +32,27 @@ export function formatLoadMoreLabel(loadedCount, totalItems) {
 export function hasMoreProperties(loadedCount, totalItems) {
   return loadedCount < totalItems;
 }
+
+// Ordenação pelo nome (`sortBy=name`): "Ordenar: A–Z" alterna com "Z–A".
+export const PROPERTY_SORT_ORDERS = Object.freeze({ ASC: "asc", DESC: "desc" });
+
+export function formatSortLabel(sortOrder) {
+  return sortOrder === PROPERTY_SORT_ORDERS.DESC ? "Ordenar: Z–A" : "Ordenar: A–Z";
+}
+
+export function toggleSortOrder(sortOrder) {
+  return sortOrder === PROPERTY_SORT_ORDERS.DESC
+    ? PROPERTY_SORT_ORDERS.ASC
+    : PROPERTY_SORT_ORDERS.DESC;
+}
+
+/**
+ * Total acima da lista: "70 propriedades" (PROP 01) ou, com busca ou filtros,
+ * "3 propriedades encontradas" (PROP 01.8).
+ */
+export function formatListTotal(totalItems, isFiltering) {
+  if (totalItems === 1) return isFiltering ? "1 propriedade encontrada" : "1 propriedade";
+  return isFiltering
+    ? `${totalItems} propriedades encontradas`
+    : `${totalItems} propriedades`;
+}
