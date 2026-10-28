@@ -12,13 +12,15 @@ tags:
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional
 
 ## Objetivo
 
-Revisar a [Matriz de Permissões — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão) até que ela não tenha pendências abertas sem destino, esteja coerente com os Casos de uso e possa ser submetida ao autor para aprovação.
+Revisar a [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão) até que ela não tenha pendências abertas sem destino, esteja coerente com os Casos de uso e possa ser submetida ao autor para aprovação.
 
 ## Contexto
 
@@ -28,7 +30,7 @@ Situação do documento:
 
 - o status é `em-revisao`, mas `aprovado_por` e `aprovado_em` estão preenchidos (Guilherme Fischer, 2026-10-21);
 - há `PENDENTE` na linha 145 (`users.invitations.create` para Coordenação e Suporte) e na linha 211 (leitura parcial em Vínculos → Cargos);
-- diverge dos [Casos de Uso — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/casos-de-uso.md) (status: em revisão) sobre quem inativa a propriedade;
+- diverge dos [Casos de Uso — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/casos-de-uso.md) (status: em revisão) sobre quem inativa a propriedade;
 - não registra a decisão de 2026-10-22 que restringe perfis e permissões ao `admin`, hoje aplicada no aplicativo (`sura-app`, `src/features/links/link-permissions.js:24`).
 
 ## Repositório e branch
@@ -55,10 +57,10 @@ Situação do documento:
 
 ## Regras e referências
 
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [Casos de Uso — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/casos-de-uso.md) (status: em revisão);
-- [Especificação de UX/UI — Vínculos](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md).
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [Casos de Uso — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/casos-de-uso.md) (status: em revisão);
+- [Especificação de UX/UI — Vínculos](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md).
 
 ## Dependências
 
@@ -67,14 +69,26 @@ Situação do documento:
 
 ## Critérios de aceite
 
-- [ ] Os `PENDENTE` das linhas 145 e 211 estão resolvidos, com quem decidiu e a data, ou têm responsável e documento de destino.
-- [ ] Quem inativa e reativa propriedade, setor e cargo está definido na Matriz e é igual ao dos Casos de uso.
-- [ ] A decisão de 2026-10-22 sobre perfis e permissões está registrada com quem decidiu e a fonte.
-- [ ] Status e aprovação estão coerentes, conforme a escolha do autor: reaprovação registrada por ele ou campos de aprovação vazios.
-- [ ] A revisão foi submetida ao autor, e nenhum campo de aprovação foi preenchido pela IA.
+- [x] Os `PENDENTE` das linhas 145 e 211 estão resolvidos, com quem decidiu e a data, ou têm responsável e documento de destino.
+- [x] Quem inativa e reativa propriedade, setor e cargo está definido na Matriz e é igual ao dos Casos de uso.
+- [x] A decisão de 2026-10-22 sobre perfis e permissões está registrada com quem decidiu e a fonte.
+- [x] Status e aprovação estão coerentes, conforme a escolha do autor: reaprovação registrada por ele ou campos de aprovação vazios.
+- [x] A revisão foi submetida ao autor, e nenhum campo de aprovação foi preenchido pela IA.
 
 ## Pendências
 
-> **PENDENTE:** identificar quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin`, e a fonte da decisão.
+> **Registro — pendências desta Task resolvidas.** Quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin` foi Eduardo Kipper; a fonte é a seção "Recorte do MVP para perfis" da [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md) (aprovada). A autoria da Matriz foi resolvida em 2026-10-28: os campos de aprovação da versão anterior foram esvaziados, e Eduardo Kipper reaprovou a versão revisada como autor, em 2026-10-28.
 
-> **PENDENTE:** confirmar com Guilherme Fischer se ele é o autor do documento ou apenas registrou a aprovação.
+- **Registro — entrega.** Evidências dos critérios, na branch `docs/task-doc-051-matriz-de-permissoes-da-estrutura`:
+  - critério 1: o `PENDENTE` da linha 145 deixou de existir com a nota da seção 1 da Matriz (pode convidar quem recebe `users.invitations.create` do administrador); o da linha 211 foi resolvido na seção 6. Ambos por decisão de Eduardo Kipper de 2026-10-28;
+  - critério 2: seção 4 da Matriz e regra de leitura da seção 2 dos Casos de uso: inativa e reativa quem tem a permissão de edição da entidade (`structures.properties.update`, `structures.sectors.update` ou `structures.jobTitles.update`), por decisão de Eduardo Kipper de 2026-10-28;
+  - critério 3: seção 1 da Matriz, com a TASK-ORG-018 como fonte;
+  - critérios 4 e 5: a Matriz foi submetida ao autor, que preencheu `aprovado_por` e `aprovado_em` em 2026-10-28; a IA não preencheu campos de aprovação.
+
+> **Registro — ampliação do escopo.** Por decisão de Eduardo Kipper de 2026-10-28, esta Task também:
+>
+> - reorganizou a Matriz pelas permissões, com o que cada uma permite, as operações, os escopos aceitos e a tabela de perfis, hoje só com o `admin`, e retirou as colunas de perfis do material de origem e o rodapé dos mapas descontinuados;
+> - acrescentou aos Casos de uso, editados no lugar, a regra de leitura de que os atores são do material de origem, antecipando parte da TASK-DOC-050;
+> - definiu os escopos aceitos das permissões `structures.*` e `users.*`, inclusive `property` em `structures.properties.read` e `structures.properties.manage`, o que alterou o item "alterações no catálogo de permissões do contrato", antes fora do escopo, para uma decisão registrada nas matrizes; o registro nos contratos ficou na TASK-DOC-081;
+> - criou a [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md) e a [Matriz de Permissões — Arquivos](../../03-modulos/arquivos/matriz-de-permissoes.md);
+> - criou a [TASK-DOC-081](../../09-tasks/documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md), a [TASK-DOC-082](../../09-tasks/documentacao/task-doc-082-definir-o-acesso-por-pastas-em-arquivos.md) e a [TASK-DOC-083](../../09-tasks/documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md), com as questões em aberto de cada assunto.
