@@ -122,9 +122,6 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
 > **PENDENTE:** os frames PROP 01.1, PROP 01.7 e PROP 01.9 não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11).
-
-> **PENDENTE:** o padrão "Todas", com os inativos, contraria a `RN-ORG-170`, que deixa os setores e cargos inativos disponíveis só mediante filtro. A `RN-ORG-170` está fora do escopo da TASK-DOC-057 e precisa ser revista em outra Task.
-
 ### 4.2 Estados dos formulários e das ações
 
 | Estado | Comportamento | Frames |
@@ -516,7 +513,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Comportamento** (ADR-018 e FEAT-ORG-003):
 
-- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação.
+- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=active&status=inactive`, como a lista (4.1).
 - O arquivo é CSV, com as colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, e abre no Excel em português do Brasil.
 - O download é feito com o cabeçalho `Authorization` e salvo a partir da resposta, sem token em URL (TASK-ORG-006).
 - Quem não tem `structures.sectors.read` não vê a ação.

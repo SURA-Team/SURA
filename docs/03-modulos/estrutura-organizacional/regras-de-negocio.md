@@ -1488,7 +1488,7 @@ Deve ser possível consultar o setor global e identificar em quais propriedades 
 
 ### RN-ORG-167 — Registros inativos nas listagens
 
-Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais.
+Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais. Exceção: as listas de propriedades, setores e cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). Nas demais listagens, como a de usuários, os Inativos continuam fora do padrão. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
 
 ### RN-ORG-168 — Filtro por situação
 
@@ -1504,7 +1504,11 @@ Texto anterior, mantido por histórico: na listagem de propriedades devem ser pr
 
 ### RN-ORG-170 — Setores e cargos operacionais por padrão
 
-Setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+Setores e cargos Ativos devem ser priorizados nas consultas operacionais. Nas listas de setores e de cargos, o filtro de situação começa em "Todas", que traz os Ativos e os Inativos, e as opções "Ativas" e "Inativas" restringem a listagem à situação escolhida. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
+
+Texto anterior, mantido por histórico: setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+
+> **PENDENTE:** o título "Setores e cargos operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-I`).
 
 ### RN-ORG-171 — Vínculos encerrados
 
