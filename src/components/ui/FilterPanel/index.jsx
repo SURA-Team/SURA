@@ -14,6 +14,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {React.ReactNode} [leading] filtros de outro tipo antes dos seletores.
  * @param {React.ReactNode} [children] filtros de outro tipo depois dos
  *   seletores, antes dos botões.
+ * @param {string} [clearButtonStyle] estilo do botão de limpar, como
+ *   `BUTTON_STYLES.OUTLINE`.
+ * @param {boolean} [fillApply] o botão de aplicar ocupa o espaço que sobra e o
+ *   de limpar fica do tamanho do texto, como no PROP 01.1 revisado.
  */
 export default function FilterPanel({
   title = "Filtrar",
@@ -26,6 +30,8 @@ export default function FilterPanel({
   applyLabel = "Aplicar filtros",
   leading,
   children,
+  clearButtonStyle = BUTTON_STYLES.CLEAR,
+  fillApply = false,
   style,
 }) {
   // Um seletor por vez: abrir um fecha o anterior, para que a lista expandida
@@ -55,17 +61,17 @@ export default function FilterPanel({
 
       <View style={styles.actions}>
         <Button
-          buttonStyle={BUTTON_STYLES.CLEAR}
+          buttonStyle={clearButtonStyle}
           label={clearLabel}
           onPress={onClear}
           size={BUTTON_SIZES.MEDIUM}
-          style={styles.actionButton}
+          style={fillApply ? styles.clearButtonFit : styles.actionButton}
         />
         <Button
           label={applyLabel}
           onPress={onApply}
           size={BUTTON_SIZES.MEDIUM}
-          style={styles.actionButton}
+          style={fillApply ? styles.applyButtonFill : styles.actionButton}
         />
       </View>
     </View>
@@ -99,4 +105,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   actionButton: { width: 148, maxWidth: "48%" },
+  clearButtonFit: { alignSelf: "auto", paddingHorizontal: 12, borderRadius: 8 },
+  applyButtonFill: { flex: 1, alignSelf: "auto", borderRadius: 8 },
 });

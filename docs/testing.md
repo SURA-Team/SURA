@@ -145,7 +145,9 @@ inclusive os que o mock não reproduz, e o "Mostrar mais" (TASK-ORG-029), que
 pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se a
 carga falhar, mantém as carregadas com "Tentar novamente";
 `property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
-propriedades". `property-routes-without-permission.test.js`
+propriedades". O mesmo `property-list-states.test.js` cobre o painel de
+filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
+fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
 pede login.
@@ -306,7 +308,12 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
       "Inativas"; as inativas só aparecem com "Inativas", e os filtros
       aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
-      mesmo vale para setores e cargos.
+      mesmo vale para setores e cargos. Na lista de propriedades, a situação
+      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
+- [ ] No painel "Filtrar propriedades", "Ver N propriedades" mostra quantas a
+      busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
+      conta tipo, região e "Inativas", volta tudo ao padrão e já aplica na
+      lista (PROP 01.1, TASK-ORG-029).
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.

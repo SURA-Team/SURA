@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import ChipGroup from "@/components/ui/ChipGroup";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
@@ -13,9 +14,14 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
 import {
   EMPTY_PROPERTY_FILTERS,
-  PROPERTY_FILTER_FIELDS,
+  PROPERTY_SELECT_FILTER_FIELDS,
+  PROPERTY_STATUS_CHIP_OPTIONS,
   buildFilterChips,
+  formatClearFiltersLabel,
+  formatPreviewLabel,
   hasActiveFilters,
+  statusChipKey,
+  statusFromChipKey,
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
@@ -56,6 +62,9 @@ export default function PropertiesScreen() {
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
+  // Total que o painel vai mostrar, para "Ver N propriedades" (PROP 01.1),
+  // guardado com a consulta que o contou: vale só enquanto ela não muda.
+  const [preview, setPreview] = useState({ query: null, total: null });
   // Propriedades carregadas até aqui e o total da consulta (PROP 01).
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -110,6 +119,36 @@ export default function PropertiesScreen() {
   }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
 
   useFocusEffect(loadList);
+
+  const previewQuery = JSON.stringify({ search: debouncedSearch, filters: draftFilters });
+
+  // Com o painel aberto, conta o que as escolhas dele vão mostrar, com a
+  // busca digitada, antes de aplicar. Só o total interessa: pede um item.
+  useEffect(() => {
+    if (!filtersVisible || !canRead) return undefined;
+
+    let isCurrent = true;
+    const query = previewQuery;
+
+    listProperties({
+      page: 1,
+      pageSize: 1,
+      search: debouncedSearch,
+      filters: draftFilters,
+      sortOrder,
+    })
+      .then((response) => {
+        if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
+      })
+      .catch(() => {
+        if (isCurrent) setPreview({ query, total: null });
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sortOrder]);
+  const previewTotal = preview.query === previewQuery ? preview.total : null;
 
   // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
   function handleLoadMore() {
@@ -313,8 +352,27 @@ export default function PropertiesScreen() {
               value={search}
             />
             {filtersVisible ? (
+              // PROP 01.1: situação em chips, tipo e região em seletores.
+              // "Limpar (n)" volta tudo ao padrão e já aplica na lista.
               <FilterPanel
-                fields={PROPERTY_FILTER_FIELDS}
+                applyLabel={formatPreviewLabel(previewTotal)}
+                clearButtonStyle={BUTTON_STYLES.OUTLINE}
+                clearLabel={formatClearFiltersLabel(draftFilters)}
+                fields={PROPERTY_SELECT_FILTER_FIELDS}
+                fillApply
+                leading={
+                  <ChipGroup
+                    label="Situação"
+                    onChange={(key) =>
+                      setDraftFilters((current) => ({
+                        ...current,
+                        status: statusFromChipKey(key),
+                      }))
+                    }
+                    options={PROPERTY_STATUS_CHIP_OPTIONS}
+                    value={statusChipKey(draftFilters.status)}
+                  />
+                }
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -327,8 +385,9 @@ export default function PropertiesScreen() {
                 values={draftFilters}
               />
             ) : null}
-            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros. */}
-            {hasList ? (
+            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros.
+                Com o painel aberto, a lista vem logo abaixo dele (PROP 01.1). */}
+            {hasList && !filtersVisible ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
                 <Pressable

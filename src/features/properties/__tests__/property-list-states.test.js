@@ -342,3 +342,97 @@ describe("botão fixo \"Adicionar propriedade\" (TASK-ORG-029; PROP 01)", () => 
     expect(addButtons()).toHaveLength(0);
   });
 });
+
+describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
+  async function openPanel() {
+    const filters = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Exibir filtros" && node.props.onPress,
+    );
+    await act(async () => {
+      filters.props.onPress();
+    });
+  }
+
+  function chip(label) {
+    return renderer.root.find(
+      (node) => node.props.accessibilityRole === "radio" && node.props.onPress
+        && node.findAll((child) => child.props.children === label).length > 0,
+    );
+  }
+
+  it("situação em chips; \"Ver N propriedades\" conta com a busca antes de aplicar", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockImplementation(async ({ pageSize, filters }) =>
+      pageSize === 1
+        ? page([], filters.status === "inactive" ? 12 : 58)
+        : page([PROPERTY], 58),
+    );
+
+    await render();
+    const searchInput = renderer.root.find(
+      (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,
+    );
+    await act(async () => {
+      searchInput.props.onChangeText("Rede");
+    });
+    await openPanel();
+
+    expect(hasText("Filtrar propriedades")).toBe(true);
+    expect(chip("Ativas").props.accessibilityState).toEqual({ checked: true });
+    expect(
+      renderer.root.findAll((node) => node.props.accessibilityRole === "radio" && node.props.onPress),
+    ).toHaveLength(2);
+    expect(hasText("Ver 58 propriedades")).toBe(true);
+    // Com o painel aberto, o total e a ordenação saem de cima da lista.
+    expect(texts()).not.toContain("58 propriedades encontradas");
+
+    const listCallsBefore = listProperties.mock.calls.filter(([args]) => args.pageSize !== 1).length;
+    await act(async () => {
+      chip("Inativas").props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageSize: 1, search: "Rede", filters: expect.objectContaining({ status: "inactive" }) }),
+    );
+    expect(hasText("Ver 12 propriedades")).toBe(true);
+    expect(hasText("Limpar (1)")).toBe(true);
+    // A lista só muda ao aplicar.
+    expect(listProperties.mock.calls.filter(([args]) => args.pageSize !== 1)).toHaveLength(listCallsBefore);
+
+    const Button = require("@/components/ui/Button").default;
+    await act(async () => {
+      renderer.root.find((node) => node.type === Button && node.props.label === "Ver 12 propriedades").props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, pageSize: 10, filters: expect.objectContaining({ status: "inactive" }) }),
+    );
+  });
+
+  it("\"Limpar (n)\" volta ao padrão e aplica na lista", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockImplementation(async () => page([PROPERTY], 58));
+
+    await render();
+    await openPanel();
+    await act(async () => {
+      chip("Inativas").props.onPress();
+    });
+    const Button = require("@/components/ui/Button").default;
+    await act(async () => {
+      renderer.root.find((node) => node.type === Button && node.props.label === "Ver 58 propriedades").props.onPress();
+    });
+    await openPanel();
+
+    expect(hasText("Limpar (1)")).toBe(true);
+    await act(async () => {
+      renderer.root.find((node) => node.type === Button && node.props.label === "Limpar (1)").props.onPress();
+    });
+
+    expect(hasText("Limpar (1)")).toBe(false);
+    expect(chip("Ativas").props.accessibilityState).toEqual({ checked: true });
+    expect(listProperties).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "" }) }),
+    );
+  });
+});
