@@ -290,3 +290,55 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(hasText("Mostrando 10 de 70 propriedades")).toBe(true);
   });
 });
+
+describe("botão fixo \"Adicionar propriedade\" (TASK-ORG-029; PROP 01)", () => {
+  function addButtons() {
+    const Button = require("@/components/ui/Button").default;
+    return renderer.root.findAll(
+      (node) => node.type === Button && node.props.label === "Adicionar propriedade",
+    );
+  }
+
+  function scrollArea() {
+    const ScrollView = require("@/components/layout/KeyboardAwareScrollView");
+    return renderer.root.find((node) => node.type === ScrollView);
+  }
+
+  it("fica fora da área que rola, no rodapé", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(MANAGER));
+    listProperties.mockResolvedValue(page([PROPERTY]));
+
+    await render();
+
+    expect(addButtons()).toHaveLength(1);
+    const Button = require("@/components/ui/Button").default;
+    expect(scrollArea().findAll((node) => node.type === Button && node.props.label === "Adicionar propriedade"))
+      .toHaveLength(0);
+  });
+
+  it("aparece ao carregar e no erro de carregamento (PROP 01.4 e 01.5)", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(MANAGER));
+    listProperties.mockReturnValue(new Promise(() => {}));
+    await render();
+    expect(addButtons()).toHaveLength(1);
+    act(() => renderer.unmount());
+
+    listProperties.mockRejectedValue(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
+    await render();
+    expect(hasText("Não foi possível carregar as propriedades")).toBe(true);
+    expect(addButtons()).toHaveLength(1);
+  });
+
+  it("não aparece sem a permissão de cadastro nem sem a de leitura (PROP 01.6)", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([PROPERTY]));
+    await render();
+    expect(addButtons()).toHaveLength(0);
+    act(() => renderer.unmount());
+
+    useUserPermissionsState.mockReturnValue(permissionsState(["structures.properties.create"]));
+    await render();
+    expect(hasText("Você não tem acesso a esta área")).toBe(true);
+    expect(addButtons()).toHaveLength(0);
+  });
+});

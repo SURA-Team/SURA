@@ -349,21 +349,27 @@ export default function PropertiesScreen() {
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />
             {/* PROP 01.3: no estado vazio o botão fica dentro do cartão. */}
-            {canCreate && !isEmpty ? (
-              <Button
-                iconLeft="plus"
-                iconSize={16}
-                label="Adicionar propriedade"
-                onPress={() => router.push("/properties/new")}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.addButton}
-                textStyle={styles.addButtonText}
-              />
-            ) : null}
             {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (PROP 01). Não aparece no
+          vazio, que traz o botão no cartão (PROP 01.3), nem sem permissão de
+          leitura (PROP 01.6). A área segura inferior fica com o layout. */}
+      {canCreate && !isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="plus"
+            iconSize={20}
+            label="Adicionar propriedade"
+            onPress={() => router.push("/properties/new")}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.addButton}
+            textStyle={styles.addButtonText}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -378,8 +384,20 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  addButton: { borderRadius: 8 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   // "70 propriedades" e "Ordenar: A–Z" (PROP 01).
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   listTotal: {

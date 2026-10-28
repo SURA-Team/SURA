@@ -297,6 +297,9 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
       encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
       ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
+- [ ] "Adicionar propriedade" fica numa barra fixa no rodapé enquanto a lista
+      rola, e não aparece no estado vazio, que traz o botão no cartão
+      (PROP 01 e 01.3, TASK-ORG-029).
 - [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
       "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
       quando todas estão na tela (PROP 01, TASK-ORG-029).
