@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-007
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-28
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-28
 tags:
   - tipo/feature
   - status/aprovado
@@ -31,7 +31,7 @@ Permitir encontrar propriedades, setores e cargos por texto e filtros, com resul
 ## Fluxo principal
 
 1. O colaborador abre a lista da entidade e informa um texto de busca ou filtros.
-2. O sistema devolve os registros que correspondem, paginados, ocultando os inativos, a menos que o filtro de situação os peça.
+2. O sistema devolve os registros que correspondem, paginados, conforme o filtro de situação. O filtro começa em "Todas", que inclui os inativos.
 3. O colaborador abre o detalhe de um registro encontrado.
 4. O colaborador pode limpar os filtros.
 
@@ -49,8 +49,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RN-ORG-167` e `RN-ORG-168` | Inativos ocultos por padrão e filtro por situação |
-| `RN-ORG-169` e `RN-ORG-170` | Listagens priorizam registros operacionais e ativos |
+| `RN-ORG-167` e `RN-ORG-168` | Inativos consultáveis e filtro por situação; nas listas desta feature, os inativos aparecem por padrão |
+| `RN-ORG-169` e `RN-ORG-170` | Filtro de situação começa em "Todas"; listagens priorizam registros operacionais e ativos |
 
 ## Estados e validações
 
@@ -66,8 +66,9 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A busca de propriedades por CNPJ encontra a propriedade com ou sem a máscara do CNPJ.
 - [ ] A busca de propriedades por nome não diferencia maiúsculas nem acentos.
 - [ ] A busca de cargos por trecho do nome devolve os cargos que contêm o trecho, ordenados por nome.
-- [ ] Registros inativos não aparecem sem o filtro de situação.
-- [ ] Com o filtro de situação inativa, os registros inativos aparecem.
+- [ ] Com o filtro de situação em "Todas", o padrão, os registros de todas as situações aparecem, inclusive os inativos.
+- [ ] Com o filtro de situação em "Ativas", os registros inativos não aparecem.
+- [ ] Com o filtro de situação inativa, só os registros inativos aparecem.
 - [ ] O resultado informa o total de itens e de páginas.
 
 ## Referências
@@ -83,5 +84,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 > **PENDENTE:** o contrato não tem filtro de situação nem parâmetro de ordenação em nenhuma listagem, embora `RN-ORG-168` exija filtro por situação.
 
 > **PENDENTE:** definir o tamanho máximo de página, que está pendente no contrato, e o comportamento do texto de busca de setores, que o contrato não descreve.
+
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, registrada na [TASK-DOC-057](../../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos começa em "Todas", que inclui os inativos. As opções de cada lista estão na seção 4.1 da [Especificação de UX/UI — Estrutura Organizacional](../../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md).
 
 > **Decisão:** no recorte do MVP, feito por Bianca Volpato em 2026-10-02, a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).

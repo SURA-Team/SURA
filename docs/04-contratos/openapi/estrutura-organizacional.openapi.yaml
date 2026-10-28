@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-23
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
+# Data: 2026-10-28
+# aprovado_por: Bianca Volpato
+# aprovado_em: 2026-10-28
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-057
+# Origem da alteração: TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; alterações anteriores: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
 # Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
@@ -120,6 +120,12 @@ paths:
         apenas as situações `active` e `implementation`. Com `status: inactive`, as
         inativas são devolvidas (RN-ORG-167, RN-ORG-168 e RN-ORG-169).
 
+        `status` aceita mais de um valor, repetindo o parâmetro, e a listagem devolve as
+        propriedades de qualquer das situações informadas. A opção "Todas" do aplicativo,
+        padrão da lista (RN-ORG-169), envia
+        `status=active&status=implementation&status=inactive`. Decisão de Bianca Volpato e
+        Eduardo Kipper de 2026-10-28 (TASK-DOC-057).
+
         Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
         `desc`. O padrão é `name` em ordem `asc`.
       parameters:
@@ -131,10 +137,16 @@ paths:
           in: query
           required: false
           description: |
-            Situação das propriedades devolvidas. Quando omitido, as inativas não são
-            devolvidas.
+            Situações das propriedades devolvidas. Aceita um ou mais valores, repetindo o
+            parâmetro. Quando omitido, as inativas não são devolvidas.
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/PropertyStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/PropertyStatus'
+          example: [active, implementation, inactive]
         - name: search
           in: query
           required: false
@@ -959,9 +971,17 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos setores devolvidos. Quando omitido, os inativos não são devolvidos.
+          description: |
+            Situações dos setores devolvidos. Aceita um ou mais valores, repetindo o
+            parâmetro. Quando omitido, os inativos não são devolvidos.
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/SectorStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/SectorStatus'
+          example: [active, inactive]
         - name: search
           in: query
           required: false
@@ -1277,9 +1297,18 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos setores exportados. Quando omitido, os inativos não são exportados.
+          description: |
+            Situações dos setores exportados. Aceita um ou mais valores, repetindo o
+            parâmetro, como `listSectors`, para que o relatório use os mesmos filtros da
+            lista. Quando omitido, os inativos não são exportados.
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/SectorStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/SectorStatus'
+          example: [active, inactive]
         - name: search
           in: query
           required: false
@@ -1748,9 +1777,17 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos cargos devolvidos. Quando omitido, os inativos não são devolvidos.
+          description: |
+            Situações dos cargos devolvidos. Aceita um ou mais valores, repetindo o
+            parâmetro. Quando omitido, os inativos não são devolvidos.
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/JobTitleStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/JobTitleStatus'
+          example: [active, inactive]
         - name: search
           in: query
           required: false

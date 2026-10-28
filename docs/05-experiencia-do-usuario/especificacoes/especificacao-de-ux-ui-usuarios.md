@@ -5,9 +5,9 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-23
+atualizado_em: 2026-10-28
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-23
+aprovado_em: 2026-10-28
 tags:
   - tipo/ux
   - status/aprovado
@@ -317,7 +317,7 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 | Filtro (rótulo no frame) | Opções |
 | --- | --- |
-| Status | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente" |
+| Status | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", conforme a tabela de situação abaixo |
 | Setor | "Todos os setores" e os setores ativos |
 | Cargo | "Todos os cargos" e os cargos ativos |
 | Propriedade | "Todas as propriedades" e as propriedades ativas dentro do escopo |
@@ -327,7 +327,21 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 **Inativos.** Aparecem só com o filtro de situação "Inativo" (`RN-ORG-168`).
 
-> **PENDENTE:** o filtro "Convite pendente" reúne as situações convidado e convite expirado, que o contrato filtra em `status` separadamente, e esses usuários e os de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
+**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, em uma única requisição:
+
+| Opção | Parâmetro enviado | Resultado |
+| --- | --- | --- |
+| Todos (padrão) | `status` omitido | Os usuários de todas as situações, exceto os inativos |
+| Ativo | `status=active` | Só os usuários ativos |
+| Inativo | `status=inactive` | Só os usuários inativos |
+| Convite pendente | `status=invited&status=invitation_expired` | Os usuários nas situações convidado e convite expirado |
+| Cadastro pendente | `status=registration_pending` | Só os usuários em cadastro pendente |
+
+"Limpar" volta a situação para "Todos".
+
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", e o parâmetro `status` de `listUsers` passa a aceitar mais de um valor. "Convite pendente" é atendido em uma única requisição, com as duas situações, e o aplicativo deixa de fazer uma requisição por situação e juntar as páginas. Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+
+> **PENDENTE:** os usuários de "Convite pendente" e de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta (FEAT-USER-004 e FEAT-USER-008) e se o CPF vale como filtro.
 
@@ -533,7 +547,6 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | Frame | Divergência | Fonte |
 | --- | --- | --- |
 | USR 04.4 | Usuário inativo mostra a propriedade do vínculo e não mostra o motivo | Contrato e `RN-USER-82` |
-| USR 01.1 e 01.7 | Opção "Convite pendente", que reúne duas situações do contrato | Contrato |
 | PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |
 
 ## 15. Componentes do Design System

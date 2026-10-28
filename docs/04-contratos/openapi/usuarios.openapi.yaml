@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-23
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016 e TASK-USER-017
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# atualizado_em: 2026-10-28
+# aprovado_por: Bianca Volpato
+# aprovado_em: 2026-10-28
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017 e TASK-DOC-057
+# Origem da alteração: TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; alterações anteriores: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -217,9 +217,20 @@ paths:
           in: query
           required: false
           description: |
-            Situação do usuário. Sem este filtro, os usuários inativos não são devolvidos.
+            Situações do usuário. Aceita um ou mais valores, repetindo o parâmetro, e a
+            listagem devolve os usuários de qualquer das situações informadas. Sem este
+            filtro, os usuários inativos não são devolvidos. O filtro "Convite pendente" do
+            aplicativo envia `status=invited&status=invitation_expired` em uma única
+            requisição. Decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28
+            (TASK-DOC-057).
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/UserStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/UserStatus'
+          example: [invited, invitation_expired]
         - name: role
           in: query
           required: false
