@@ -30,16 +30,20 @@ describe("carregamento acumulado da lista de propriedades", () => {
 
   it("monta \"Mostrando X de Y propriedades\"", () => {
     expect(formatLoadedSummary(10, 70)).toBe("Mostrando 10 de 70 propriedades");
+    expect(formatLoadedSummary(1, 1)).toBe("Mostrando 1 de 1 propriedade");
   });
 
   it("\"Mostrar mais N\" diz quantas a próxima carga traz, até 10", () => {
-    expect(formatLoadMoreLabel(10, 70)).toBe("Mostrar mais 10");
-    expect(formatLoadMoreLabel(10, 15)).toBe("Mostrar mais 5");
+    // Conta pelas páginas carregadas: 1 página de 10.
+    expect(formatLoadMoreLabel(1, 70)).toBe("Mostrar mais 10");
+    expect(formatLoadMoreLabel(1, 15)).toBe("Mostrar mais 5");
+    // Com a página seguinte ainda devida, nunca "Mostrar mais 0".
+    expect(formatLoadMoreLabel(2, 20)).toBe("Mostrar mais 1");
   });
 
   it("oferece \"Mostrar mais\" só enquanto faltam propriedades", () => {
-    expect(hasMoreProperties(10, 70)).toBe(true);
-    expect(hasMoreProperties(70, 70)).toBe(false);
+    expect(hasMoreProperties(1, 7)).toBe(true);
+    expect(hasMoreProperties(7, 7)).toBe(false);
   });
 
   it("\"70 propriedades\" sem busca nem filtros e \"3 propriedades encontradas\" com eles", () => {

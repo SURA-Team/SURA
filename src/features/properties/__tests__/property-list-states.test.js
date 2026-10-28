@@ -120,7 +120,7 @@ describe("estados da lista de propriedades", () => {
     await render();
 
     expect(hasText("Sede Curitiba")).toBe(true);
-    expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
+    expect(hasText("Mostrando 1 de 1 propriedade")).toBe(true);
     expect(findLoadMore()).toBeUndefined();
   });
 
@@ -237,6 +237,28 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(hasText("Mostrando 15 de 15 propriedades")).toBe(true);
   });
 
+  it("não trava quando um item volta repetido entre duas cargas (revisão do #54)", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    // Um cadastro entre as cargas desloca a ordem: a página 2 repete o item 10
+    // e o total passa a 21, mas as páginas acabam na 3.
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 20))
+      .mockResolvedValueOnce(page(properties(10, 19), 21, 2))
+      .mockResolvedValueOnce(page(properties(20, 21), 21, 3));
+
+    await render();
+    await act(async () => {
+      findLoadMore().props.onPress();
+    });
+    await act(async () => {
+      findLoadMore().props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3 }));
+    expect(hasText("Mostrando 21 de 21 propriedades")).toBe(true);
+    expect(findLoadMore()).toBeUndefined();
+  });
+
   it("uma busca nova volta para a primeira carga", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties
@@ -258,7 +280,7 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(listProperties).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, search: "Propriedade 1" }),
     );
-    expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
+    expect(hasText("Mostrando 1 de 1 propriedade")).toBe(true);
   });
 
   it("mostra o total e alterna a ordem dos nomes, voltando à primeira carga", async () => {

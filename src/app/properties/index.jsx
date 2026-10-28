@@ -68,6 +68,9 @@ export default function PropertiesScreen() {
   // Propriedades carregadas até aqui e o total da consulta (PROP 01).
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
+  // Páginas carregadas e total de páginas da última resposta: decidem o
+  // "Mostrar mais".
+  const [pages, setPages] = useState({ loaded: 1, total: 1 });
   const [loadState, setLoadState] = useState("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
@@ -105,7 +108,9 @@ export default function PropertiesScreen() {
           setItems(
             responses.reduce((loaded, response) => mergePropertyPages(loaded, response.items), []),
           );
-          setTotalItems(responses[responses.length - 1].pagination.totalItems);
+          const { pagination } = responses[responses.length - 1];
+          setTotalItems(pagination.totalItems);
+          setPages({ loaded: responses.length, total: pagination.totalPages });
           setLoadState("ready");
         })
         .catch((error) => {
@@ -171,6 +176,7 @@ export default function PropertiesScreen() {
         loadedPagesRef.current = nextPage;
         setItems((current) => mergePropertyPages(current, response.items));
         setTotalItems(response.pagination.totalItems);
+        setPages({ loaded: nextPage, total: response.pagination.totalPages });
       })
       .catch(() => {
         if (requestId === requestIdRef.current) setLoadMoreFailed(true);
@@ -306,10 +312,10 @@ export default function PropertiesScreen() {
               title="Não foi possível carregar as propriedades"
               tone={STATE_CARD_TONES.WARNING}
             />
-          ) : hasMoreProperties(items.length, totalItems) ? (
+          ) : hasMoreProperties(pages.loaded, pages.total) ? (
             <Button
               buttonStyle={BUTTON_STYLES.OUTLINE}
-              label={formatLoadMoreLabel(items.length, totalItems)}
+              label={formatLoadMoreLabel(pages.loaded, totalItems)}
               loading={loadingMore}
               onPress={handleLoadMore}
               size={BUTTON_SIZES.LARGE}

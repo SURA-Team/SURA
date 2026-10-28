@@ -18,19 +18,27 @@ export function mergePropertyPages(currentItems, nextItems) {
   ];
 }
 
-/** "Mostrando X de Y propriedades". */
+/** "Mostrando X de Y propriedades", ou "propriedade" quando o total é 1. */
 export function formatLoadedSummary(loadedCount, totalItems) {
-  return `Mostrando ${loadedCount} de ${totalItems} propriedades`;
+  return `Mostrando ${loadedCount} de ${totalItems} ${totalItems === 1 ? "propriedade" : "propriedades"}`;
 }
 
-/** "Mostrar mais N": as que a próxima carga traz, até 10 (PROP 01). */
-export function formatLoadMoreLabel(loadedCount, totalItems) {
-  const nextCount = Math.min(PROPERTY_LIST_PAGE_SIZE, Math.max(0, totalItems - loadedCount));
-  return `Mostrar mais ${nextCount}`;
+/**
+ * "Mostrar mais N": as que a próxima página traz, até 10 (PROP 01). Conta pelas
+ * páginas, e não pelos itens na tela, que podem ter perdido repetidos.
+ */
+export function formatLoadMoreLabel(loadedPages, totalItems) {
+  const remaining = totalItems - loadedPages * PROPERTY_LIST_PAGE_SIZE;
+  return `Mostrar mais ${Math.min(PROPERTY_LIST_PAGE_SIZE, Math.max(1, remaining))}`;
 }
 
-export function hasMoreProperties(loadedCount, totalItems) {
-  return loadedCount < totalItems;
+/**
+ * Há página seguinte enquanto a última carregada não é a última do contrato.
+ * Comparar a contagem de itens travaria o botão quando um cadastro entre duas
+ * cargas desloca a ordem e um item volta repetido.
+ */
+export function hasMoreProperties(loadedPages, totalPages) {
+  return loadedPages < totalPages;
 }
 
 // Ordenação pelo nome (`sortBy=name`): "Ordenar: A–Z" alterna com "Z–A".
