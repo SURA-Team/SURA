@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-029
+execucao: concluida
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-27
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-27
+atualizado_em: 2026-10-28
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-029 — Atualizar a lista de propriedades conforme a revisão de telas
@@ -77,14 +79,41 @@ A [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-proprieda
 
 Nenhuma Task bloqueante identificada.
 
+## Estado da entrega
+
+O código está na branch `feature/task-org-029-atualizar-a-lista-de-propriedades` do `sura-app`, criada a partir da `dev`, em seis commits. O link do PR de código entra aqui quando ele for aberto.
+
+Os critérios foram verificados por testes automatizados e, em 2026-10-28, no aplicativo rodando na web em modo mock, com tela de 390 px e o perfil RH, comparado aos frames da página REVIEW TELAS do Figma. Vazio, erro de carregamento e sem permissão não têm cenário no mock de cliente e foram verificados só pelos testes, conforme o registro da [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md) sobre critérios verificados contra o mock de cliente.
+
 ## Critérios de aceite
 
-- [ ] A lista, os cards, a paginação e o botão fixo seguem o frame PROP 01.
-- [ ] O painel de filtros mostra situação, tipo e região, e **Ver N propriedades** mostra o total que será exibido antes de aplicar.
-- [ ] **Limpar (n)** mostra a quantidade de filtros ativos e limpa todos.
-- [ ] A lista filtrada e as listas de opções seguem os frames PROP 01.7 a 01.10.
-- [ ] Cada estado (carregando, vazio, sem resultados, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames PROP 01.2 a 01.6.
+- [x] A lista, os cards, a paginação e o botão fixo seguem o frame PROP 01.
+- [x] O painel de filtros mostra situação, tipo e região, e **Ver N propriedades** mostra o total que será exibido antes de aplicar.
+- [x] **Limpar (n)** mostra a quantidade de filtros ativos e limpa todos.
+- [x] A lista filtrada e as listas de opções seguem os frames PROP 01.7 a 01.10.
+- [x] Cada estado (carregando, vazio, sem resultados, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames PROP 01.2 a 01.6.
 
 ## Pendências
 
-Nenhuma.
+- **Registro — entrega.** Evidências dos critérios marcados, no `sura-app`:
+  - critério 1: o total ("70 propriedades"), "Ordenar: A–Z", o card com a seta, o selo de situação no rodapé e a propriedade inativa esmaecida, "Mostrando X de Y propriedades", "Mostrar mais N" e o botão fixo fora da área que rola (testes `property-card.test.js`, `property-list-pages.test.js` e `property-list-states.test.js`);
+  - critério 2: a situação em chips, o tipo e a região, e "Ver N propriedades" contado com a busca e as escolhas do painel antes de aplicar, sem mudar a lista (`property-list-filters.test.js` e `property-list-states.test.js`);
+  - critério 3: "Limpar (n)" conta tipo, região e "Inativas", volta tudo ao padrão e aplica na lista (`property-list-filters.test.js` e `property-list-states.test.js`);
+  - critério 4: os chips dos filtros aplicados com "Limpar filtros", "N propriedades encontradas" e as listas de opções de tipo e de região, conferidos no aplicativo contra o PROP 01.8 a 01.10;
+  - critério 5: carregando, vazio, sem resultados, erro de carregamento e sem permissão (`property-list-states.test.js`), com a barra fixa só onde os frames a mostram.
+
+> **Registro — decisões de execução.** Por decisão de Guilherme Fischer em 2026-10-28, responsável pela Task:
+> - a lista carrega 10 propriedades por vez, e o botão diz quantas a próxima carga traz ("Mostrar mais 10"); o PROP 01 mostra 6;
+> - a situação oferece só "Ativas", o padrão, e "Inativas", sem a opção "Todas" do escopo, conforme a decisão de Bianca Volpato de 2026-10-23 na seção 4.1 da [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e o contrato, que aceita uma situação por vez;
+> - o card mostra a seta para o detalhe e não tem o lápis de edição, como o PROP 01 revisado; a edição fica no detalhe da propriedade;
+> - "Ordenar" alterna entre A–Z e Z–A pelo nome (`sortBy=name` e `sortOrder` de `listProperties`), porque nenhum frame desenha as opções;
+> - "Limpar (n)" conta só o que difere do padrão (tipo, região e "Inativas"), volta tudo ao padrão e já aplica na lista; sem nada a limpar, fica "Limpar";
+> - "Ver N propriedades" considera a busca digitada.
+
+> **Registro — critério 4.** Marcado com ressalva, por decisão de Guilherme Fischer em 2026-10-28. O PROP 01.7 desenha a situação num seletor com "Todas", substituído pelos chips do PROP 01.1, conforme o registro anterior. O PROP 01.10 desenha as opções de região como "Região — PENDENTE", e o aplicativo mantém as cinco regiões do país que já usava (Norte, Nordeste, Centro-Oeste, Sudeste e Sul).
+
+> **PENDENTE:** vocabulário de `region`. O contrato e o PROP 01.10 ainda não definem as opções de região.
+> - **O que destrava:** a definição do vocabulário de `region` no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e o desenho das opções no Figma.
+> - **O que muda quando destravar:** as opções do filtro de região no aplicativo.
+
+> **PENDENTE:** a seção 5.1 da [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) ainda cita o lápis no card, a contagem "Mostrando X–Y de Z" com paginação numerada e o painel com "Limpar" e "Aplicar filtros", que esta Task mudou. A atualização da especificação depende de decisão de UX/UI.
