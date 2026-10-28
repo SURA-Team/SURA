@@ -166,6 +166,10 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-038](frontend/task-org-038-atualizar-o-detalhe-e-a-inativacao-do-setor.md) | Frontend | Atualizar o detalhe e a inativação de setor conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-039](frontend/task-org-039-atualizar-a-edicao-de-setor.md) | Frontend | Atualizar a edição de setor conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-040](frontend/task-org-040-atualizar-o-relatorio-de-setores.md) | Frontend | Atualizar o relatório de setores conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-041](frontend/task-org-041-atualizar-a-lista-de-cargos.md) | Frontend | Atualizar a lista de cargos conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-042](frontend/task-org-042-atualizar-o-cadastro-de-cargo.md) | Frontend | Atualizar o cadastro de cargo conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-043](frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md) | Frontend | Atualizar o detalhe e a inativação de cargo conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-044](frontend/task-org-044-atualizar-a-edicao-de-cargo.md) | Frontend | Atualizar a edição de cargo conforme a revisão de telas | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
