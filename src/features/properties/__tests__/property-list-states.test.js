@@ -39,11 +39,24 @@ function permissionsState(permissions, overrides = {}) {
   return { permissions, isLoaded: true, hasError: false, reload: jest.fn(), ...overrides };
 }
 
-function page(items, totalItems = items.length) {
+function page(items, totalItems = items.length, number = 1) {
   return {
     items,
-    pagination: { page: 1, pageSize: 6, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / 6)) },
+    pagination: { page: number, pageSize: 10, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / 10)) },
   };
+}
+
+function properties(from, to) {
+  return Array.from({ length: to - from + 1 }, (_, index) => ({
+    ...PROPERTY,
+    id: `property-${from + index}`,
+    name: `Propriedade ${from + index}`,
+  }));
+}
+
+function findButton(label) {
+  const Button = require("@/components/ui/Button").default;
+  return renderer.root.findAll((node) => node.type === Button && node.props.label === label)[0];
 }
 
 const PROPERTY = {
@@ -93,14 +106,15 @@ describe("estados da lista de propriedades", () => {
     expect(renderer.root.findAll((node) => node.props.placeholder === "Buscar propriedade").length).toBeGreaterThan(0);
   });
 
-  it("preenchido: cartões e contagem da paginação", async () => {
+  it("preenchido: cartões e \"Mostrando X de Y propriedades\"", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties.mockResolvedValue(page([PROPERTY]));
 
     await render();
 
     expect(hasText("Sede Curitiba")).toBe(true);
-    expect(hasText("Mostrando")).toBe(true);
+    expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
+    expect(findButton("Mostrar mais")).toBeUndefined();
   });
 
   it("vazio: bloco com o botão de adicionar dentro, sem o botão do topo", async () => {
@@ -165,5 +179,76 @@ describe("estados da lista de propriedades", () => {
     expect(hasText("Voltar ao início")).toBe(true);
     expect(renderer.root.findAll((node) => node.props.placeholder === "Buscar propriedade")).toHaveLength(0);
     expect(listProperties).not.toHaveBeenCalled();
+  });
+});
+
+describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
+  it("pede 10 por vez e junta a página seguinte às já carregadas", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 15))
+      .mockResolvedValueOnce(page(properties(11, 15), 15, 2));
+
+    await render();
+
+    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 10 }));
+    expect(hasText("Mostrando 10 de 15 propriedades")).toBe(true);
+
+    await act(async () => {
+      findButton("Mostrar mais").props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, pageSize: 10 }));
+    expect(hasText("Propriedade 1")).toBe(true);
+    expect(hasText("Propriedade 15")).toBe(true);
+    expect(hasText("Mostrando 15 de 15 propriedades")).toBe(true);
+    expect(findButton("Mostrar mais")).toBeUndefined();
+  });
+
+  it("falha na carga seguinte: mantém as carregadas e oferece \"Tentar novamente\"", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 15))
+      .mockRejectedValueOnce(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }))
+      .mockResolvedValueOnce(page(properties(11, 15), 15, 2));
+
+    await render();
+    await act(async () => {
+      findButton("Mostrar mais").props.onPress();
+    });
+
+    expect(hasText("Propriedade 10")).toBe(true);
+    expect(hasText("Não foi possível carregar as propriedades")).toBe(true);
+
+    await act(async () => {
+      findButton("Tentar novamente").props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    expect(hasText("Mostrando 15 de 15 propriedades")).toBe(true);
+  });
+
+  it("uma busca nova volta para a primeira carga", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 15))
+      .mockResolvedValueOnce(page(properties(11, 15), 15, 2))
+      .mockResolvedValue(page(properties(1, 1), 1));
+
+    await render();
+    await act(async () => {
+      findButton("Mostrar mais").props.onPress();
+    });
+    const searchInput = renderer.root.find(
+      (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,
+    );
+    await act(async () => {
+      searchInput.props.onChangeText("Propriedade 1");
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, search: "Propriedade 1" }),
+    );
+    expect(hasText("Mostrando 1 de 1 propriedades")).toBe(true);
   });
 });

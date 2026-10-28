@@ -141,7 +141,11 @@ conferida só à mão (checklist abaixo).
 `src/features/properties/__tests__/property-list-states.test.js` cobre os estados
 da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
 preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão,
-inclusive os que o mock não reproduz. `property-routes-without-permission.test.js`
+inclusive os que o mock não reproduz, e o "Mostrar mais" (TASK-ORG-029), que
+pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se a
+carga falhar, mantém as carregadas com "Tentar novamente";
+`property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
+propriedades". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
 pede login.
@@ -288,8 +292,11 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 [inventário de wireframes](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md):
 
-- [ ] Abrir, buscar, filtrar e trocar de página mostram os cartões em esqueleto
-      e "Carregando propriedades…" (PROP 01.5).
+- [ ] Abrir, buscar e filtrar mostram os cartões em esqueleto e "Carregando
+      propriedades…" (PROP 01.5).
+- [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
+      "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
+      quando todas estão na tela (PROP 01, TASK-ORG-029).
 - [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
       "Inativas"; as inativas só aparecem com "Inativas", e os filtros
       aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O

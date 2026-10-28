@@ -1,12 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -15,21 +14,23 @@ import {
   EMPTY_PROPERTY_FILTERS,
   PROPERTY_FILTER_FIELDS,
   buildFilterChips,
-  findPageOutOfRange,
   hasActiveFilters,
 } from "@/features/properties/property-list-filters";
+import {
+  PROPERTY_LIST_PAGE_SIZE,
+  formatLoadedSummary,
+  hasMoreProperties,
+  mergePropertyPages,
+} from "@/features/properties/property-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { listProperties } from "@/services/properties/properties-service";
-import { colors, fontVariants } from "@/theme";
-
-// Seis por página, como o PROP 01 ("Mostrando 1–6 de 70 propriedades").
-const PAGE_SIZE = 6;
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Lista de propriedades (TASK-ORG-012; PROP 01 a 01.9).
+ * Lista de propriedades (TASK-ORG-012 e TASK-ORG-029; PROP 01 a 01.10).
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
  * vazio, nenhum resultado, erro de carregamento e sem permissão.
@@ -44,63 +45,109 @@ export default function PropertiesScreen() {
   const canRead = permissions.includes(PERMISSIONS.PROPERTIES_READ);
   const canCreate = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
   const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
-  const [response, setResponse] = useState(null);
+  // Propriedades carregadas até aqui e o total da consulta (PROP 01).
+  const [items, setItems] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
   const [loadState, setLoadState] = useState("loading");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  // Quantas cargas de "Mostrar mais" já foram feitas. Fica em ref para que
+  // recarregar ao voltar à tela não dependa dela.
+  const loadedPagesRef = useRef(1);
+  const requestIdRef = useRef(0);
 
-  // Recarrega a cada foco: ao voltar do cadastro, a lista mostra a nova.
-  // "Tentar novamente" chama o mesmo carregamento.
+  // Recarrega a cada foco: ao voltar do cadastro, a lista mostra a nova. As
+  // páginas já abertas por "Mostrar mais" são pedidas de novo, para a lista
+  // não encolher. "Tentar novamente" chama o mesmo carregamento.
   const loadList = useCallback(() => {
       if (!permissionsLoaded || !canRead) return undefined;
 
       let isMounted = true;
+      const requestId = ++requestIdRef.current;
+      const pages = Array.from({ length: loadedPagesRef.current }, (_, index) => index + 1);
       setLoadState("loading");
+      setLoadMoreFailed(false);
 
-      listProperties({
-        page,
-        pageSize: PAGE_SIZE,
-        search: debouncedSearch,
-        filters: appliedFilters,
-      })
-        .then((nextResponse) => {
-          if (!isMounted) return;
+      Promise.all(
+        pages.map((page) =>
+          listProperties({
+            page,
+            pageSize: PROPERTY_LIST_PAGE_SIZE,
+            search: debouncedSearch,
+            filters: appliedFilters,
+          }),
+        ),
+      )
+        .then((responses) => {
+          if (!isMounted || requestId !== requestIdRef.current) return;
 
-          // A página aberta deixou de existir: pede a última, que recarrega.
-          const lastPage = findPageOutOfRange(nextResponse.pagination, page);
-          if (lastPage !== null) {
-            setPage(lastPage);
-            return;
-          }
-
-          setResponse(nextResponse);
+          setItems(
+            responses.reduce((loaded, response) => mergePropertyPages(loaded, response.items), []),
+          );
+          setTotalItems(responses[responses.length - 1].pagination.totalItems);
           setLoadState("ready");
         })
         .catch((error) => {
-          if (!isMounted) return;
+          if (!isMounted || requestId !== requestIdRef.current) return;
           setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
         });
 
       return () => {
         isMounted = false;
       };
-  }, [appliedFilters, canRead, debouncedSearch, page, permissionsLoaded]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded]);
 
   useFocusEffect(loadList);
 
+  // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
+  function handleLoadMore() {
+    const nextPage = loadedPagesRef.current + 1;
+    const requestId = requestIdRef.current;
+    setLoadingMore(true);
+    setLoadMoreFailed(false);
+
+    listProperties({
+      page: nextPage,
+      pageSize: PROPERTY_LIST_PAGE_SIZE,
+      search: debouncedSearch,
+      filters: appliedFilters,
+    })
+      .then((response) => {
+        // Uma busca ou um filtro novo começou enquanto esta carga corria.
+        if (requestId !== requestIdRef.current) return;
+
+        loadedPagesRef.current = nextPage;
+        setItems((current) => mergePropertyPages(current, response.items));
+        setTotalItems(response.pagination.totalItems);
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setLoadMoreFailed(true);
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoadingMore(false);
+      });
+  }
+
+  // Busca e filtros novos começam da primeira carga.
+  function resetLoadedPages() {
+    loadedPagesRef.current = 1;
+    setLoadingMore(false);
+  }
+
   function handleSearchChange(value) {
     setSearch(value);
-    setPage(1);
+    resetLoadedPages();
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    setPage(1);
+    resetLoadedPages();
   }
 
   function handleClearFilters() {
@@ -126,10 +173,8 @@ export default function PropertiesScreen() {
   const isForbidden =
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering = Boolean(debouncedSearch) || hasActiveFilters(appliedFilters);
-  const isEmpty =
-    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
-  const isWithoutResults =
-    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const isEmpty = loadState === "ready" && totalItems === 0 && !isFiltering;
+  const isWithoutResults = loadState === "ready" && totalItems === 0 && isFiltering;
 
   function renderContent() {
     if (!permissionsLoaded) {
@@ -198,13 +243,30 @@ export default function PropertiesScreen() {
               : undefined
           }
           onPress={(property) => router.push(`/properties/${property.id}`)}
-          properties={response.items}
+          properties={items}
         />
-        <Pagination
-          {...response.pagination}
-          itemLabel="propriedades"
-          onPageChange={setPage}
-        />
+        <View style={styles.loadMore}>
+          <Text style={styles.loadedSummary}>{formatLoadedSummary(items.length, totalItems)}</Text>
+          {loadMoreFailed ? (
+            // A carga seguinte falhou: as já carregadas ficam, com o erro de
+            // carregamento da seção 4.1 da especificação de UX/UI.
+            <StateCard
+              action={{ label: "Tentar novamente", onPress: handleLoadMore }}
+              description="Verifique sua conexão e tente novamente."
+              icon="alert-circle"
+              title="Não foi possível carregar as propriedades"
+              tone={STATE_CARD_TONES.WARNING}
+            />
+          ) : hasMoreProperties(items.length, totalItems) ? (
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Mostrar mais"
+              loading={loadingMore}
+              onPress={handleLoadMore}
+              size={BUTTON_SIZES.LARGE}
+            />
+          ) : null}
+        </View>
       </>
     );
   }
@@ -290,4 +352,11 @@ const styles = StyleSheet.create({
   },
   addButton: { borderRadius: 8 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  loadMore: { gap: 12 },
+  loadedSummary: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    textAlign: "center",
+    color: colors.palette.grey[800],
+  },
 });
