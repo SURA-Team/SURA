@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ARQ-010
 modulo: arquivos
 area: frontend
@@ -9,7 +9,7 @@ aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-28
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/arquivos
 ---
