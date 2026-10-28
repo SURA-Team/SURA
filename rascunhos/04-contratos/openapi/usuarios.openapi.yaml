@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
 # atualizado_em: 2026-10-28
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Bianca Volpato
+# aprovado_em: 2026-10-28
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-USER-014, TASK-ARQ-006 e TASK-DOC-057
 # Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28. Este rascunho partiu de uma versão anterior à aprovada em 2026-10-23 (TASK-DOC-048, TASK-USER-016 e TASK-USER-017) e precisa ser conciliado com ela antes da promoção
 
