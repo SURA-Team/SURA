@@ -1488,7 +1488,7 @@ Deve ser possível consultar o setor global e identificar em quais propriedades 
 
 ### RN-ORG-167 — Registros inativos nas listagens
 
-Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais. Exceção: as listas de propriedades, setores e cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). Nas demais listagens, como a de usuários, os Inativos continuam fora do padrão. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
+Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais. Exceção: as listas principais das telas Propriedades, Setores e Cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). Nas demais listagens, como a de usuários e as listas de seleção de setores, cargos e perfis, inclusive as do menu Vínculos, os Inativos continuam fora do padrão. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md); a delimitação às listas principais, sem as listas de seleção, é decisão de Bianca Volpato de 2026-10-28.
 
 ### RN-ORG-168 — Filtro por situação
 

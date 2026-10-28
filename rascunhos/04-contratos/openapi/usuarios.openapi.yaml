@@ -5,8 +5,8 @@
 # atualizado_em: 2026-10-28
 # aprovado_por: Bianca Volpato
 # aprovado_em: 2026-10-28
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006 e TASK-DOC-057
-# Origem da alteração: TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030 (TASK-USER-014 e TASK-ARQ-006): `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; alterações anteriores: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017 e TASK-DOC-057
+# Origem da alteração: TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; alterações anteriores: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -2455,16 +2455,6 @@ paths:
         à Auth API a invalidação de todo o cache de autorização e só devolve sucesso
         depois da confirmação; com a Auth API indisponível, a resposta é
         `SERVICE_UNAVAILABLE`, nada muda e a implantação pode repetir o registro.
-
-        **Inclusão.** Uma permissão ausente do catálogo registrado antes é incluída. Como o
-        `admin` recebe todas as permissões registradas, quando o registro inclui ao menos
-        uma permissão o Serviço de Usuários solicita à Auth API a invalidação do cache de
-        autorização dos usuários com o `admin` e só devolve sucesso depois da confirmação;
-        com a Auth API indisponível, a resposta é `SERVICE_UNAVAILABLE`, nada muda e a
-        implantação pode repetir o registro (ADR-030). Um registro que inclui e
-        descontinua permissões invalida o cache de todos, o que abrange os
-        administradores. Repetir o mesmo catálogo não inclui nem descontinua nada e não
-        solicita invalidação.
 
         Gera evento de auditoria com as permissões incluídas e descontinuadas (ADR-008).
       requestBody:
