@@ -197,6 +197,13 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-020](backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md) | Backend | Deixar de enviar o e-mail de download no convite | `aprovado` · execução `concluida` |
 | [TASK-USER-021](backend/task-user-021-perfil-proprio-e-autocadastro.md) | Backend | Implementar o perfil próprio e o autocadastro no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-022](frontend/task-user-022-autocadastro-na-api-real.md) | Frontend | Consumir o perfil próprio e o autocadastro reais no aplicativo | `aprovado` · execução `concluida` |
+| [TASK-USER-023](frontend/task-user-023-atualizar-a-lista-de-usuarios.md) | Frontend | Atualizar a lista de usuários conforme a revisão de telas | `aprovado` |
+| [TASK-USER-024](frontend/task-user-024-atualizar-o-convite-de-colaborador.md) | Frontend | Atualizar o convite de colaborador conforme a revisão de telas | `aprovado` |
+| [TASK-USER-025](frontend/task-user-025-atualizar-os-convites-pendentes.md) | Frontend | Atualizar os convites pendentes conforme a revisão de telas | `aprovado` |
+| [TASK-USER-026](frontend/task-user-026-atualizar-o-detalhe-do-usuario.md) | Frontend | Atualizar o detalhe do usuário conforme a revisão de telas | `aprovado` |
+| [TASK-USER-027](frontend/task-user-027-implementar-a-edicao-do-usuario.md) | Frontend | Implementar a edição do usuário conforme a revisão de telas | `aprovado` |
+| [TASK-USER-028](frontend/task-user-028-atualizar-a-inativacao-do-usuario.md) | Frontend | Atualizar a inativação do usuário conforme a revisão de telas | `aprovado` |
+| [TASK-USER-029](frontend/task-user-029-atualizar-o-autocadastro-no-primeiro-acesso.md) | Frontend | Atualizar o autocadastro no primeiro acesso conforme a revisão de telas | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
 | [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional do MVP | `aprovado` · execução `concluida` |
