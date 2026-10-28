@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-10-28
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Bianca Volpato
+# aprovado_em: 2026-10-28
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-057
 # Origem da alteração: TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; alterações anteriores: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
