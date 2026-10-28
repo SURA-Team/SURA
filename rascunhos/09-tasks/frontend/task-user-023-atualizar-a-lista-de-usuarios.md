@@ -5,8 +5,8 @@ identificador: TASK-USER-023
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-10-28
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/rascunho
