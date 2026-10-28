@@ -161,6 +161,11 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-033](frontend/task-org-033-atualizar-os-setores-do-tipo-de-propriedade.md) | Frontend | Atualizar a tela de setores do tipo de propriedade conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-034](frontend/task-org-034-atualizar-colaboradores-vinculados-e-transferencia.md) | Frontend | Atualizar os colaboradores vinculados e a transferência conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-035](frontend/task-org-035-atualizar-o-setor-na-propriedade.md) | Frontend | Atualizar as telas de setor na propriedade conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-036](frontend/task-org-036-atualizar-a-lista-de-setores.md) | Frontend | Atualizar a lista de setores conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-037](frontend/task-org-037-atualizar-o-cadastro-de-setor.md) | Frontend | Atualizar o cadastro de setor conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-038](frontend/task-org-038-atualizar-o-detalhe-e-a-inativacao-do-setor.md) | Frontend | Atualizar o detalhe e a inativação de setor conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-039](frontend/task-org-039-atualizar-a-edicao-de-setor.md) | Frontend | Atualizar a edição de setor conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-040](frontend/task-org-040-atualizar-o-relatorio-de-setores.md) | Frontend | Atualizar o relatório de setores conforme a revisão de telas | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
