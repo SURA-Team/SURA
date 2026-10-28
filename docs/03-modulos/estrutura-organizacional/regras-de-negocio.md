@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-28
 aprovado_por:
 aprovado_em:
 tags:
@@ -1496,7 +1496,11 @@ As listagens devem permitir filtrar registros por status, inclusive para localiz
 
 ### RN-ORG-169 — Propriedades operacionais por padrão
 
-Na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+Na listagem de propriedades, o filtro de situação começa em "Todas", que traz as propriedades Ativas, Em implantação e Inativas. As propriedades Em implantação e Ativas continuam priorizadas na ordenação. As opções "Ativas", "Em implantação" e "Inativas" restringem a listagem à situação escolhida, e a situação Em implantação aparece como opção própria do filtro e como selo da propriedade. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
+
+Texto anterior, mantido por histórico: na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+
+> **PENDENTE:** o título "Propriedades operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-H`).
 
 ### RN-ORG-170 — Setores e cargos operacionais por padrão
 

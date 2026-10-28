@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
-# atualizado_em: 2026-10-22
+# atualizado_em: 2026-10-28
 # aprovado_por:
 # aprovado_em:
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-USER-014 e TASK-ARQ-006
-# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-USER-014, TASK-ARQ-006 e TASK-DOC-057
+# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28. Este rascunho partiu de uma versão anterior à aprovada em 2026-10-23 (TASK-DOC-048, TASK-USER-016 e TASK-USER-017) e precisa ser conciliado com ela antes da promoção
 
 openapi: 3.0.3
 
@@ -217,9 +217,20 @@ paths:
           in: query
           required: false
           description: |
-            Situação do usuário. Sem este filtro, os usuários inativos não são devolvidos.
+            Situações do usuário. Aceita um ou mais valores, repetindo o parâmetro, e a
+            listagem devolve os usuários de qualquer das situações informadas. Sem este
+            filtro, os usuários inativos não são devolvidos. O filtro "Convite pendente" do
+            aplicativo envia `status=invited&status=invitation_expired` em uma única
+            requisição. Decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28
+            (TASK-DOC-057).
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/UserStatus'
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/UserStatus'
+          example: [invited, invitation_expired]
         - name: role
           in: query
           required: false
