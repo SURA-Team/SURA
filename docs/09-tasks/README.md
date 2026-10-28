@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-23
+atualizado_em: 2026-10-28
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -51,6 +51,8 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ARQ-008](frontend/task-arq-008-atualizar-a-lista-e-a-busca-de-arquivos.md) | Frontend | Atualizar a lista e a busca de arquivos conforme a revisão de telas | `aprovado` |
 | [TASK-ARQ-009](frontend/task-arq-009-atualizar-o-envio-de-arquivo.md) | Frontend | Atualizar o envio de arquivo conforme a revisão de telas | `aprovado` |
 | [TASK-ARQ-010](frontend/task-arq-010-atualizar-a-pre-visualizacao-de-arquivo.md) | Frontend | Atualizar a pré-visualização de arquivo conforme a revisão de telas | `aprovado` |
+| [TASK-ARQ-011](backend/task-arq-011-responsavel-pelo-envio-e-disparo-da-verificacao.md) | Backend | Expor o responsável pelo envio e disparar a verificação ao fim do envio | `aprovado` |
+| [TASK-ARQ-012](frontend/task-arq-012-emitir-o-progresso-e-permitir-nova-tentativa-do-envio.md) | Frontend | Emitir o progresso do envio de arquivo e permitir nova tentativa | `aprovado` |
 | [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `aprovado` |
 | [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `aprovado` · execução `concluida` |
 | [TASK-AUTH-016](backend/task-auth-016-refresh-token-por-dispositivo.md) | Backend | Vincular o refresh token ao dispositivo | `aprovado` · execução `concluida` |
@@ -112,6 +114,38 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-046](documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md) | Documentação | Declarar nos contratos de Usuários e de Estrutura Organizacional a contagem de vínculos por setor e os cargos distintos por propriedade | `aprovado` · execução `concluida` |
 | [TASK-DOC-047](documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) | Documentação | Registrar no contrato a reativação de setor e de propriedade | `aprovado` · execução `concluida` |
 | [TASK-DOC-048](documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md) | Documentação | Unificar o convite em um e-mail, como no Figma | `aprovado` · execução `concluida` |
+| [TASK-DOC-049](documentacao/task-doc-049-finalizar-o-modelo-de-dados-conceitual-inicial.md) | Documentação | Finalizar o Modelo de dados conceitual inicial | `aprovado` |
+| [TASK-DOC-050](documentacao/task-doc-050-finalizar-os-casos-de-uso-da-estrutura-organizacional.md) | Documentação | Finalizar os Casos de uso da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-051](documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) | Documentação | Finalizar a Matriz de permissões da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-052](documentacao/task-doc-052-finalizar-as-regras-de-negocio-da-estrutura-organizacional.md) | Documentação | Finalizar as Regras de negócio da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-053](documentacao/task-doc-053-finalizar-o-readme-dos-contratos-openapi.md) | Documentação | Finalizar o README dos contratos OpenAPI | `aprovado` |
+| [TASK-DOC-054](documentacao/task-doc-054-finalizar-o-mapa-do-modulo-de-cadastros-acessos-e-arquivos.md) | Documentação | Finalizar o Mapa do módulo Gestão de cadastros, acessos e arquivos | `aprovado` |
+| [TASK-DOC-055](documentacao/task-doc-055-finalizar-os-fluxos-principais-da-estrutura-organizacional.md) | Documentação | Finalizar os Fluxos principais do usuário da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-056](documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md) | Documentação | Registrar os padrões transversais das telas revisadas | `aprovado` |
+| [TASK-DOC-057](documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md) | Documentação | Definir o filtro de situação e o status múltiplo nas listagens | `aprovado` |
+| [TASK-DOC-058](documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) | Documentação | Definir o endereço da propriedade e a busca por CEP | `aprovado` |
+| [TASK-DOC-059](documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) | Documentação | Definir a situação inicial e as transições da propriedade | `aprovado` |
+| [TASK-DOC-060](documentacao/task-doc-060-vocabulario-de-regiao.md) | Documentação | Definir o vocabulário de região | `aprovado` |
+| [TASK-DOC-061](documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) | Documentação | Definir o nome sugerido pelo CNPJ | `aprovado` |
+| [TASK-DOC-062](documentacao/task-doc-062-formato-e-validacao-de-cnpj-cep-e-telefone.md) | Documentação | Registrar as regras de formato e validação de CNPJ, CEP e telefone | `aprovado` |
+| [TASK-DOC-063](documentacao/task-doc-063-formatos-de-imagem-aceitos.md) | Documentação | Unificar os formatos de imagem aceitos | `aprovado` |
+| [TASK-DOC-064](documentacao/task-doc-064-historico-e-ver-alteracoes.md) | Documentação | Definir o histórico e o "Ver alterações" da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-065](documentacao/task-doc-065-dados-agregados-e-contadores-exibidos.md) | Documentação | Definir os dados agregados e os contadores exibidos | `aprovado` |
+| [TASK-DOC-066](documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) | Documentação | Definir os bloqueios de inativação e de retirada de vínculo | `aprovado` |
+| [TASK-DOC-067](documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md) | Documentação | Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores | `aprovado` |
+| [TASK-DOC-068](documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md) | Documentação | Decidir as ações do setor dentro da propriedade | `aprovado` |
+| [TASK-DOC-069](documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md) | Documentação | Decidir a transferência em lote e a cardinalidade do vínculo do colaborador | `aprovado` |
+| [TASK-DOC-070](documentacao/task-doc-070-resolver-as-divergencias-das-telas-de-cargos.md) | Documentação | Resolver as divergências das telas de Cargos | `aprovado` |
+| [TASK-DOC-071](documentacao/task-doc-071-resolver-as-divergencias-das-telas-de-vinculos.md) | Documentação | Resolver as divergências das telas de Vínculos | `aprovado` |
+| [TASK-DOC-072](documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md) | Documentação | Decidir a edição de usuário por terceiros e a reativação | `aprovado` |
+| [TASK-DOC-073](documentacao/task-doc-073-descrever-as-operacoes-de-opcoes-de-usuarios.md) | Documentação | Descrever no contrato as operações de opções de filtro, convite e transferência de Usuários | `aprovado` |
+| [TASK-DOC-074](documentacao/task-doc-074-propor-o-adr-031-de-autenticacao-entre-servicos.md) | Documentação | Propor o ADR-031 de autenticação entre serviços e rotas internas | `aprovado` |
+| [TASK-DOC-075](documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md) | Documentação | Definir a avaliação do escopo das permissões no backend e no aplicativo | `aprovado` |
+| [TASK-DOC-076](documentacao/task-doc-076-resolver-as-divergencias-das-telas-de-arquivos.md) | Documentação | Resolver as divergências das telas de Arquivos | `aprovado` |
+| [TASK-DOC-077](documentacao/task-doc-077-atualizar-as-referencias-do-figma-para-a-review-telas.md) | Documentação | Atualizar as referências do Figma para a página REVIEW TELAS | `aprovado` |
+| [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código | `aprovado` |
+| [TASK-DOC-079](documentacao/task-doc-079-rever-as-tasks-visuais-com-pendencias-ou-conflitos.md) | Documentação | Rever as Tasks visuais aprovadas com pendências resolvidas ou conflitantes | `aprovado` |
+| [TASK-DOC-080](documentacao/task-doc-080-higiene-do-acervo.md) | Documentação | Corrigir a higiene do acervo | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` · execução `concluida` |
@@ -178,6 +212,24 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-047](frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md) | Frontend | Atualizar os cargos do setor em Vínculos conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-048](frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md) | Frontend | Atualizar o cargo superior em Vínculos conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-049](frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md) | Frontend | Ajustar os cadastros de setor e de cargo sem os vínculos conforme a revisão de telas | `aprovado` |
+| [TASK-ORG-050](backend/task-org-050-status-multiplo-nas-listagens.md) | Backend | Aceitar status múltiplo nas listagens | `aprovado` |
+| [TASK-ORG-051](backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md) | Backend | Implementar o endereço estruturado e a busca de CEP da propriedade | `aprovado` |
+| [TASK-ORG-052](backend/task-org-052-transicao-de-situacao-da-propriedade.md) | Backend | Implementar a transição de situação da propriedade | `aprovado` |
+| [TASK-ORG-053](backend/task-org-053-vocabulario-de-regiao.md) | Backend | Aplicar o vocabulário de região da propriedade | `aprovado` |
+| [TASK-ORG-054](backend/task-org-054-consulta-de-cnpj.md) | Backend | Implementar a consulta de CNPJ | `aprovado` |
+| [TASK-ORG-055](backend/task-org-055-validacoes-de-formato-no-backend.md) | Backend | Validar CNPJ, CEP e telefone no backend | `aprovado` |
+| [TASK-ORG-056](backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md) | Backend | Adequar o org-api ao contrato de Propriedades | `aprovado` |
+| [TASK-ORG-057](backend/task-org-057-arvore-de-cargos.md) | Backend | Implementar a árvore de cargos | `aprovado` |
+| [TASK-ORG-058](backend/task-org-058-operacoes-de-historico.md) | Backend | Implementar o histórico de propriedades, setores e cargos | `aprovado` |
+| [TASK-ORG-059](backend/task-org-059-dados-agregados-e-contadores.md) | Backend | Disponibilizar os dados agregados e os contadores das telas | `aprovado` |
+| [TASK-ORG-060](backend/task-org-060-bloqueios-de-inativacao-e-retirada.md) | Backend | Completar os bloqueios de inativação e de retirada de vínculo | `aprovado` |
+| [TASK-ORG-061](backend/task-org-061-filtro-por-propriedade-e-relatorio-de-setores.md) | Backend | Implementar o filtro por propriedade e o relatório de setores decididos | `aprovado` |
+| [TASK-ORG-062](backend/task-org-062-coluna-propriedades-no-csv-de-setores.md) | Backend | Preencher a coluna Propriedades no CSV de setores | `aprovado` |
+| [TASK-ORG-063](backend/task-org-063-setor-na-propriedade.md) | Backend | Implementar as operações do setor na propriedade | `aprovado` |
+| [TASK-ORG-064](frontend/task-org-064-implementar-o-mecanismo-de-rascunho-dos-formularios.md) | Frontend | Implementar o mecanismo de rascunho dos formulários | `aprovado` |
+| [TASK-ORG-065](frontend/task-org-065-remover-mocks-e-vocabularios-fixos-do-codigo-de-producao.md) | Frontend | Remover dependências de mock e vocabulários fixos do código de produção | `aprovado` |
+| [TASK-ORG-066](frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md) | Frontend | Integrar o setor na propriedade com a API real | `aprovado` |
+| [TASK-ORG-067](frontend/task-org-067-excluir-descendentes-do-seletor-de-cargo-superior.md) | Frontend | Excluir o próprio cargo e os descendentes do seletor de cargo superior | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
@@ -204,6 +256,15 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-027](frontend/task-user-027-implementar-a-edicao-do-usuario.md) | Frontend | Implementar a edição do usuário conforme a revisão de telas | `aprovado` |
 | [TASK-USER-028](frontend/task-user-028-atualizar-a-inativacao-do-usuario.md) | Frontend | Atualizar a inativação do usuário conforme a revisão de telas | `aprovado` |
 | [TASK-USER-029](frontend/task-user-029-atualizar-o-autocadastro-no-primeiro-acesso.md) | Frontend | Atualizar o autocadastro no primeiro acesso conforme a revisão de telas | `aprovado` |
+| [TASK-USER-030](backend/task-user-030-transferencia-em-lote.md) | Backend | Implementar a transferência em lote | `aprovado` |
+| [TASK-USER-031](backend/task-user-031-edicao-e-reativacao-de-usuario.md) | Backend | Implementar a edição e a reativação de usuário | `aprovado` |
+| [TASK-USER-032](backend/task-user-032-conformidade-do-users-api-com-o-contrato-de-usuarios.md) | Backend | Adequar o users-api ao contrato de Usuários | `aprovado` |
+| [TASK-USER-033](backend/task-user-033-operacoes-de-opcoes-de-filtro-convite-e-transferencia.md) | Backend | Implementar as opções de filtro, de convite e de transferência | `aprovado` |
+| [TASK-USER-034](backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md) | Backend | Proteger as rotas internas com a autenticação entre serviços | `aprovado` |
+| [TASK-USER-035](backend/task-user-035-avaliacao-do-escopo-das-permissoes.md) | Backend | Avaliar o escopo das permissões no org-api e no users-api | `aprovado` |
+| [TASK-USER-036](frontend/task-user-036-aplicar-permissoes-e-escopo-no-aplicativo.md) | Frontend | Aplicar as permissões e o escopo no aplicativo | `aprovado` |
+| [TASK-USER-037](frontend/task-user-037-usar-as-operacoes-de-opcoes-e-o-status-multiplo.md) | Frontend | Usar as operações de opções e o status múltiplo do servidor | `aprovado` |
+| [TASK-USER-038](frontend/task-user-038-integrar-a-edicao-e-a-reativacao-de-usuario.md) | Frontend | Integrar a edição e a reativação de usuário | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
 | [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional do MVP | `aprovado` · execução `concluida` |
