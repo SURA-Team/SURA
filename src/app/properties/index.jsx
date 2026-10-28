@@ -45,7 +45,6 @@ export default function PropertiesScreen() {
   } = useUserPermissionsState();
   const canRead = permissions.includes(PERMISSIONS.PROPERTIES_READ);
   const canCreate = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
-  const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
@@ -238,11 +237,6 @@ export default function PropertiesScreen() {
     return (
       <>
         <PropertyList
-          onEdit={
-            canUpdate
-              ? (property) => router.push(`/properties/${property.id}/edit`)
-              : undefined
-          }
           onPress={(property) => router.push(`/properties/${property.id}`)}
           properties={items}
         />

@@ -234,7 +234,7 @@ cai no perfil comum. Com os mocks desligados, elas vêm de
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
 área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
 e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
-`structures.properties.update`, o lápis do card e as ações do detalhe somem, e a
+`structures.properties.update`, as ações do detalhe somem, e a
 rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que
 não foi concedido; recusar a operação continua sendo do servidor.
 

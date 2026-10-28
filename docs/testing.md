@@ -304,8 +304,11 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.
-- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade", o lápis nem
-      as ações do detalhe.
+- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade" nem as ações
+      do detalhe.
+- [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
+      propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
+      TASK-ORG-029).
 - [ ] Avançar uma etapa com campo vazio mostra o aviso e as mensagens dos campos
       (PROP 02.5); o "Status" do cadastro só oferece Ativa e Em implantação.
 - [ ] Concluir com o CNPJ de outra propriedade volta à etapa 1 com o campo em
