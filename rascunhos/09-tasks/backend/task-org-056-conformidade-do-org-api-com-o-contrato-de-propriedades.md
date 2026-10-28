@@ -5,8 +5,8 @@ identificador: TASK-ORG-056
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-28
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/rascunho

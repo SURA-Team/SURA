@@ -5,8 +5,8 @@ identificador: TASK-USER-033
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-28
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/rascunho
