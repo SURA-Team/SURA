@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-UX-020
 execucao: concluida
 modulo:
@@ -13,7 +13,7 @@ aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-28
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
