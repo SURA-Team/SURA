@@ -7,6 +7,7 @@ import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
+import SectionSelect from "@/components/ui/SectionSelect";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
@@ -44,6 +45,14 @@ import { colors, fontVariants, typography } from "@/theme";
  * vinculado" do CARG 04. A situação muda por "Inativar cargo", no detalhe, e o
  * cargo do catálogo não tem setor (RN-ORG-201; TASK-DOC-043).
  */
+/**
+ * Seções do "Seção da edição" (CARG 04). O frame só traz "Dados gerais": os
+ * perfis e o cargo superior ficam em Vínculos → Cargos (TASK-ORG-018).
+ */
+const EDIT_SECTION_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Dados gerais", value: "data" }),
+]);
+
 export default function EditJobTitleScreen() {
   const { id } = useLocalSearchParams();
   const jobTitleId = Array.isArray(id) ? id[0] : id;
@@ -62,6 +71,7 @@ export default function EditJobTitleScreen() {
   const isSubmittingRef = useRef(false);
   const [showSaved, setShowSaved] = useState(false);
   const [dialog, setDialog] = useState(null);
+  const [section, setSection] = useState(EDIT_SECTION_OPTIONS[0].value);
 
   useEffect(() => {
     let isMounted = true;
@@ -239,6 +249,13 @@ export default function EditJobTitleScreen() {
                 {getJobTitleStatusPresentation(jobTitle.status).label}
               </Text>
             </Card>
+
+            <SectionSelect
+              label="Seção da edição"
+              onChange={setSection}
+              options={EDIT_SECTION_OPTIONS}
+              value={section}
+            />
 
             <JobTitleDataFields
               errors={errors}

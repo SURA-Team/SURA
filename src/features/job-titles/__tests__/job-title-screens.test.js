@@ -44,6 +44,7 @@ const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const SectionSelect = require("@/components/ui/SectionSelect").default;
 const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
 const JobTitlesScreen = require("../../../app/job-titles/index").default;
 const NewJobTitleScreen = require("../../../app/job-titles/new").default;
@@ -267,6 +268,15 @@ describe("edição de cargo revisada", () => {
 
     expect(summaryTexts).toEqual(["Recepcionista", "Ativo"]);
     expect(showsInternalCode()).toBe(false);
+  });
+
+  it("\"Seção da edição\" começa em Dados gerais, a única seção", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const sectionSelect = renderer.root.findByType(SectionSelect);
+
+    expect(sectionSelect.props.label).toBe("Seção da edição");
+    expect(sectionSelect.props.options.map((option) => option.label)).toEqual(["Dados gerais"]);
+    expect(texts()).toContain("Dados gerais");
   });
 
   it("traz os textos do cabeçalho e da seção do CARG 04", async () => {
