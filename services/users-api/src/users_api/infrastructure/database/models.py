@@ -160,6 +160,8 @@ class RoleModel(Base):
 
     code: Mapped[str] = mapped_column(String(50), primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Descricao opcional, informada no cadastro e na edicao (TASK-USER-032).
+    description: Mapped[str | None] = mapped_column(Text)
     # `true` somente para o `admin` (ADR-030).
     protected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 

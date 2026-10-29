@@ -29,6 +29,8 @@ from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import CatalogPermission, Grant, Role
 from users_api.domain.permissions import (
     ADMIN_ROLE_ASSIGN,
+    ROLES_CREATE,
+    ROLES_DELETE,
     ROLES_READ,
     ROLES_UPDATE,
     Principal,
@@ -84,6 +86,69 @@ class RoleService:
             raise RoleNotFoundError
 
         return role
+
+    def create_role(
+        self,
+        principal: Principal,
+        code: str,
+        name: str,
+        description: str | None,
+        correlation_id: str | None,
+    ) -> Role:
+        """Cadastra um perfil sem permissoes. Codigo repetido lanca RoleAlreadyExistsError."""
+
+        require_unrestricted(principal, ROLES_CREATE)
+
+        role = self._repository.create_role(code, name, description)
+        self._record(AuditAction.ROLE_CREATED, code, principal, correlation_id)
+
+        return role
+
+    def update_role(
+        self,
+        principal: Principal,
+        code: str,
+        name: str,
+        description: str | None,
+        correlation_id: str | None,
+    ) -> Role:
+        """Substitui nome e descricao do perfil, sem mudar o codigo."""
+
+        require_unrestricted(principal, ROLES_UPDATE)
+
+        role = self._repository.update_role(code, name, description)
+        self._record(AuditAction.ROLE_UPDATED, code, principal, correlation_id)
+
+        return role
+
+    def delete_role(
+        self, principal: Principal, code: str, correlation_id: str | None
+    ) -> None:
+        """Exclui um perfil sem uso. Lanca RoleNotFoundError, RoleDeletionProtectedError e
+        RoleInUseError sem alterar nada."""
+
+        require_unrestricted(principal, ROLES_DELETE)
+
+        self._repository.delete_role(code)
+        self._record(AuditAction.ROLE_DELETED, code, principal, correlation_id)
+
+    def _record(
+        self,
+        action: AuditAction,
+        code: str,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=action,
+                resource_type="role",
+                resource_id=code,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+            )
+        )
 
     def list_permissions(
         self, principal: Principal, service: str | None, include_discontinued: bool

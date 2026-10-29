@@ -22,6 +22,15 @@ class AuditAction(StrEnum):
     USER_SESSIONS_REVOKED = "UserSessionsRevoked"
     JOB_TITLE_ROLES_REPLACED = "JobTitleRolesReplaced"
     ROLE_PERMISSIONS_REPLACED = "RolePermissionsReplaced"
+    # Cadastro, edicao e exclusao de perfis (TASK-USER-032).
+    ROLE_CREATED = "RoleCreated"
+    ROLE_UPDATED = "RoleUpdated"
+    ROLE_DELETED = "RoleDeleted"
+    # Perfis de um usuario, um evento por perfil incluido ou retirado (TASK-USER-032).
+    USER_ROLE_ASSIGNED = "UserRoleAssigned"
+    USER_ROLE_REVOKED = "UserRoleRevoked"
+    # Edicao do proprio perfil (TASK-USER-032).
+    USER_PROFILE_UPDATED = "UserProfileUpdated"
     # Convite (TASK-USER-005): o registro do convidado e o resultado de cada envio.
     USER_INVITED = "UserInvited"
     INVITATION_SENT = "InvitationSent"

@@ -79,6 +79,8 @@ class Role:
     name: str
     protected: bool
     permissions: tuple[Grant, ...]
+    # Descricao opcional do perfil, informada no cadastro e na edicao (TASK-USER-032).
+    description: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

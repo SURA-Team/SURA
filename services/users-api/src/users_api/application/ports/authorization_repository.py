@@ -58,6 +58,19 @@ class RoleRepository(Protocol):
 
     def get_role(self, code: str) -> Role | None: ...
 
+    def create_role(self, code: str, name: str, description: str | None) -> Role:
+        """Cadastra um perfil sem permissoes; lanca RoleAlreadyExistsError no codigo repetido."""
+        ...
+
+    def update_role(self, code: str, name: str, description: str | None) -> Role:
+        """Substitui nome e descricao; lanca RoleNotFoundError se o perfil nao existe."""
+        ...
+
+    def delete_role(self, code: str) -> None:
+        """Exclui o perfil sem uso; lanca RoleNotFoundError, RoleDeletionProtectedError
+        (o `admin`) e RoleInUseError com as contagens de cargos e usuarios."""
+        ...
+
     def list_catalog(
         self, service: str | None, include_discontinued: bool
     ) -> tuple[CatalogPermission, ...]:

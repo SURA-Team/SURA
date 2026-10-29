@@ -38,6 +38,28 @@ class RolePermissionsProtectedError(RoleIsProtectedError):
     message = "O perfil de administrador não pode ser alterado desta forma."
 
 
+class RoleDeletionProtectedError(RoleIsProtectedError):
+    """O `admin` nao pode ser excluido (`deleteRole`)."""
+
+    message = "O perfil admin não pode ser excluído."
+
+
+class RoleAlreadyExistsError(Exception):
+    """Ja existe um perfil com o codigo informado (`createRole`, `ROLE_ALREADY_EXISTS`)."""
+
+
+class RoleInUseError(Exception):
+    """O perfil esta vinculado a cargo ou atribuido a usuario (`deleteRole`, `ROLE_IN_USE`).
+
+    `job_titles_count` e `users_count` vao em `details` (contrato de Usuarios).
+    """
+
+    def __init__(self, job_titles_count: int, users_count: int) -> None:
+        super().__init__()
+        self.job_titles_count = job_titles_count
+        self.users_count = users_count
+
+
 class RoleNotFoundError(Exception):
     """O perfil consultado nao existe."""
 

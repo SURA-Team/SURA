@@ -21,6 +21,8 @@ from users_api.application.errors import (
     InvalidFieldError,
     InvitationConflictError,
     PermissionDeniedError,
+    RoleAlreadyExistsError,
+    RoleInUseError,
     RoleIsProtectedError,
     RoleNotFoundError,
     SessionRevocationUnavailableError,
@@ -29,6 +31,7 @@ from users_api.application.errors import (
     UserAlreadyInactiveError,
     UserInvalidStateError,
     UserNotFoundError,
+    UserWithoutRolesError,
 )
 from users_api.application.ports.invitation import (
     StructureReadDeniedError,
@@ -57,6 +60,12 @@ USER_ADMIN_MINIMUM_MESSAGE = "O sistema precisa manter ao menos dois administrad
 ROLE_IS_PROTECTED_CODE = "ROLE_IS_PROTECTED"
 ROLE_NOT_FOUND_CODE = "ROLE_NOT_FOUND"
 ROLE_NOT_FOUND_MESSAGE = "Perfil não encontrado."
+ROLE_ALREADY_EXISTS_CODE = "ROLE_ALREADY_EXISTS"
+ROLE_ALREADY_EXISTS_MESSAGE = "Já existe um perfil com este código."
+ROLE_IN_USE_CODE = "ROLE_IN_USE"
+ROLE_IN_USE_MESSAGE = "O perfil está em uso e não pode ser excluído."
+USER_WITHOUT_ROLES_CODE = "USER_WITHOUT_ROLES"
+USER_WITHOUT_ROLES_MESSAGE = "O usuário precisa ter ao menos um perfil."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -148,6 +157,35 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_404_NOT_FOUND,
             ROLE_NOT_FOUND_CODE,
             ROLE_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_role_already_exists(
+        request: Request, exc: RoleAlreadyExistsError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            ROLE_ALREADY_EXISTS_CODE,
+            ROLE_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_role_in_use(request: Request, exc: RoleInUseError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            ROLE_IN_USE_CODE,
+            ROLE_IN_USE_MESSAGE,
+            {"jobTitlesCount": exc.job_titles_count, "usersCount": exc.users_count},
+        )
+
+    async def on_user_without_roles(
+        request: Request, exc: UserWithoutRolesError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_WITHOUT_ROLES_CODE,
+            USER_WITHOUT_ROLES_MESSAGE,
         )
 
     # Tambem trata InvalidCatalogError, que herda de InvalidFieldError.
@@ -259,6 +297,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(RoleIsProtectedError, on_role_is_protected)
     app.add_exception_handler(RoleNotFoundError, on_role_not_found)
+    app.add_exception_handler(RoleAlreadyExistsError, on_role_already_exists)
+    app.add_exception_handler(RoleInUseError, on_role_in_use)
+    app.add_exception_handler(UserWithoutRolesError, on_user_without_roles)
     app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
     app.add_exception_handler(InvitationConflictError, on_invitation_conflict)
     app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)

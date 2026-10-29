@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Path, Request
+from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
@@ -54,8 +54,10 @@ from users_api.api.schemas import (
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
     RoleCodesInput,
+    RoleInput,
     RoleListQuery,
     RolePermissionsInput,
+    RoleUpdateInput,
     SectorLinkCountsQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
@@ -157,6 +159,57 @@ def get_role(
     return build_success_response(_present_role(service.get_role(principal, code)))
 
 
+@roles_router.post("", operation_id="createRole", status_code=201)
+def create_role(
+    request: Request,
+    body: Annotated[RoleInput, Body()],
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cadastra um perfil sem permissoes; codigo repetido responde 409 (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    role = service.create_role(
+        principal, body.code, body.name, body.description, correlation_id
+    )
+
+    return build_success_response(_present_role(role))
+
+
+@roles_router.put("/{code}", operation_id="updateRole")
+def update_role(
+    request: Request,
+    code: RoleCodePath,
+    body: Annotated[RoleUpdateInput, Body()],
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui nome e descricao do perfil; o codigo nao muda (ADR-013)."""
+
+    _validate_query(NoQuery, request)
+    role = service.update_role(principal, code, body.name, body.description, correlation_id)
+
+    return build_success_response(_present_role(role))
+
+
+@roles_router.delete("/{code}", operation_id="deleteRole", status_code=204)
+def delete_role(
+    request: Request,
+    code: RoleCodePath,
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Exclui um perfil sem uso; o `admin` e os perfis em uso respondem 409 (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    service.delete_role(principal, code, correlation_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @roles_router.put("/{code}/permissions", operation_id="replaceRolePermissions")
 def replace_role_permissions(
     request: Request,
@@ -194,9 +247,9 @@ def list_permissions(
 
 
 def _present_role(role: Role) -> dict[str, Any]:
-    """`Role` do contrato. Sem `description`, que o servico ainda nao guarda."""
+    """`Role` do contrato; `description` so aparece quando o perfil tem uma."""
 
-    return {
+    item: dict[str, Any] = {
         "code": role.code,
         "name": role.name,
         "protected": role.protected,
@@ -207,6 +260,10 @@ def _present_role(role: Role) -> dict[str, Any]:
             for grant in role.permissions
         ],
     }
+    if role.description is not None:
+        item["description"] = role.description
+
+    return item
 
 
 def _present_catalog_permission(permission: CatalogPermission) -> dict[str, Any]:

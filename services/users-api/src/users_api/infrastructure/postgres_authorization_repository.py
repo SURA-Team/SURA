@@ -7,9 +7,16 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from users_api.application.errors import InvalidCatalogError
+from users_api.application.errors import (
+    InvalidCatalogError,
+    RoleAlreadyExistsError,
+    RoleDeletionProtectedError,
+    RoleInUseError,
+    RoleNotFoundError,
+)
 from users_api.domain.authorization import (
     CatalogChange,
     CatalogPermission,
@@ -20,6 +27,7 @@ from users_api.domain.authorization import (
 )
 from users_api.domain.user import PropertyManagerCandidate, UserStatus
 from users_api.infrastructure.database import (
+    JobTitleRoleModel,
     PermissionModel,
     RoleModel,
     RolePermissionModel,
@@ -265,6 +273,71 @@ class PostgresAuthorizationRepository:
 
             return role, user_ids
 
+    def create_role(self, code: str, name: str, description: str | None) -> Role:
+        """Cadastra um perfil sem permissoes. Codigo repetido lanca RoleAlreadyExistsError."""
+
+        try:
+            with self._session_factory.begin() as session:
+                if session.get(RoleModel, code) is not None:
+                    raise RoleAlreadyExistsError
+                session.add(
+                    RoleModel(code=code, name=name, description=description, protected=False)
+                )
+        except IntegrityError as exc:
+            # Outro cadastro gravou o mesmo codigo entre a conferencia e a confirmacao.
+            raise RoleAlreadyExistsError from exc
+
+        return Role(code=code, name=name, protected=False, permissions=(), description=description)
+
+    def update_role(self, code: str, name: str, description: str | None) -> Role:
+        """Substitui nome e descricao, inclusive do `admin`. O codigo nao muda."""
+
+        with self._session_factory.begin() as session:
+            model = session.get(RoleModel, code)
+            if model is None:
+                raise RoleNotFoundError
+            model.name = name
+            model.description = description
+            session.flush()
+
+            return _role(model, _grants_of(session, [code]).get(code, ()))
+
+    def delete_role(self, code: str) -> None:
+        """Exclui um perfil sem uso. Lanca RoleNotFoundError, RoleDeletionProtectedError
+        (o `admin`) e RoleInUseError com as contagens de cargos e usuarios."""
+
+        with self._session_factory.begin() as session:
+            model = session.get(RoleModel, code)
+            if model is None:
+                raise RoleNotFoundError
+            if model.protected:
+                raise RoleDeletionProtectedError
+
+            job_titles_count = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(JobTitleRoleModel)
+                    .where(JobTitleRoleModel.role_code == code)
+                )
+                or 0
+            )
+            users_count = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(UserRoleModel)
+                    .where(UserRoleModel.role_code == code)
+                )
+                or 0
+            )
+            if job_titles_count or users_count:
+                raise RoleInUseError(job_titles_count, users_count)
+
+            # As permissoes do proprio perfil saem com ele; nao sao "uso" (so cargo e usuario).
+            session.execute(
+                delete(RolePermissionModel).where(RolePermissionModel.role_code == code)
+            )
+            session.delete(model)
+
 
 def _grants_of(session: Session, role_codes: Sequence[str]) -> dict[str, tuple[Grant, ...]]:
     """Permissoes nao descontinuadas de cada perfil, ordenadas por `code` e escopo."""
@@ -300,4 +373,5 @@ def _role(model: RoleModel, grants: tuple[Grant, ...]) -> Role:
         name=model.name,
         protected=model.protected,
         permissions=() if model.protected else grants,
+        description=model.description,
     )
