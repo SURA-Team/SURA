@@ -362,6 +362,31 @@ describe("edição de cargo revisada", () => {
     });
     expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
   });
+
+  it("a recusa do servidor ao salvar mostra o \"Sem permissão para esta ação\" do CARG 07.2", async () => {
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const update = jest
+      .spyOn(jobTitlesService, "updateJobTitle")
+      .mockRejectedValue(Object.assign(new Error("Proibido"), { code: "FORBIDDEN" }));
+
+    try {
+      await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+      await act(async () => {
+        renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+      });
+      await pressButton("Salvar alterações");
+      const modal = renderer.root.findByType(AppModal);
+
+      expect(modal.props.visible).toBe(true);
+      expect(modal.props.title).toBe("Sem permissão para esta ação");
+      expect(modal.props.description).toBe(
+        "Seu perfil não permite editar cargos. Fale com o administrador do SURA.",
+      );
+      expect(modal.props.primaryAction.label).toBe("Entendi");
+    } finally {
+      update.mockRestore();
+    }
+  });
 });
 
 // TASK-ORG-024; seção 7.6 da especificação de UX/UI.
