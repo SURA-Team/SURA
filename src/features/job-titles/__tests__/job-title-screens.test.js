@@ -267,6 +267,19 @@ describe("edição de cargo revisada", () => {
     expect(summaryTexts).toEqual(["Recepcionista", "Ativo"]);
     expect(showsInternalCode()).toBe(false);
   });
+
+  it("traz os textos do cabeçalho e da seção do CARG 04", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Editar cargo",
+        "Atualize as informações e mantenha o cadastro completo.",
+        "Dados do cargo",
+        "Atualize as informações do cargo.",
+      ]),
+    );
+  });
 });
 
 // TASK-ORG-024; seção 7.6 da especificação de UX/UI.

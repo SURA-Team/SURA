@@ -215,7 +215,9 @@ export default function EditJobTitleScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para o cargo"
           onBack={handleCancel}
-          subtitle={canShowForm ? `Atualize as informações do cargo ${jobTitle.name}.` : undefined}
+          subtitle={
+            canShowForm ? "Atualize as informações e mantenha o cadastro completo." : undefined
+          }
           title="Editar cargo"
         />
 

@@ -36,7 +36,7 @@ export default function JobTitleDataFields({
       appearance={appearance}
       description={
         isEditing
-          ? "Atualize o nome e a descrição do cargo."
+          ? "Atualize as informações do cargo."
           : "Preencha as informações básicas do cargo."
       }
       title="Dados do cargo"
