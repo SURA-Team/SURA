@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-28
+atualizado_em: 2026-10-29
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -122,7 +122,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-054](documentacao/task-doc-054-finalizar-o-mapa-do-modulo-de-cadastros-acessos-e-arquivos.md) | Documentação | Finalizar o Mapa do módulo Gestão de cadastros, acessos e arquivos | `aprovado` |
 | [TASK-DOC-055](documentacao/task-doc-055-finalizar-os-fluxos-principais-da-estrutura-organizacional.md) | Documentação | Finalizar os Fluxos principais do usuário da Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-056](documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md) | Documentação | Registrar os padrões transversais das telas revisadas | `aprovado` |
-| [TASK-DOC-057](documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md) | Documentação | Definir o filtro de situação e o status múltiplo nas listagens | `aprovado` |
+| [TASK-DOC-057](documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md) | Documentação | Definir o filtro de situação e o status múltiplo nas listagens | `aprovado` · execução `concluida` |
 | [TASK-DOC-058](documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) | Documentação | Definir o endereço da propriedade e a busca por CEP | `aprovado` |
 | [TASK-DOC-059](documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) | Documentação | Definir a situação inicial e as transições da propriedade | `aprovado` |
 | [TASK-DOC-060](documentacao/task-doc-060-vocabulario-de-regiao.md) | Documentação | Definir o vocabulário de região | `aprovado` |

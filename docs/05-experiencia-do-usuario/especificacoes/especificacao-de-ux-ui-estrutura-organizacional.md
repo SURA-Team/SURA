@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-28
+atualizado_em: 2026-10-29
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+aprovado_em: 2026-10-29
 tags:
   - tipo/ux
   - status/aprovado
@@ -113,7 +113,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 **Selo de situação.** O card de propriedade mostra o selo "Em implantação" para a propriedade em `implementation`, além dos selos de ativa e inativa. O selo não depende só de cor (5.1).
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames PROP 01.1, SET 01.7 e CARG 01.7, e "Todas" é o padrão e inclui os inativos. Na lista de propriedades, "Em implantação" é uma opção própria do filtro e aparece como selo no card. O parâmetro `status` das listagens passa a aceitar mais de um valor. A decisão substitui a de 2026-10-23, abaixo.
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. Na lista de propriedades, "Em implantação" é uma opção própria do filtro e aparece como selo no card. O parâmetro `status` das listagens passa a aceitar mais de um valor. A decisão substitui a de 2026-10-23, abaixo.
 
 > **Decisão substituída:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 
@@ -121,7 +121,10 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
-> **PENDENTE:** os frames PROP 01.1, PROP 01.7 e PROP 01.9 não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11).
+> **PENDENTE:** na página REVIEW TELAS, os frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502) e [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8949) não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11). O [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9814) não mostra o campo "Situação" no painel.
+
+> **PENDENTE:** com "Todas" como padrão, os inativos entram nas listas. A `RN-ORG-169` e a `RN-ORG-170` priorizam na ordenação as propriedades Em implantação e Ativas e os setores e cargos ativos (5.1 e 6.1), mas o contrato só ordena por `name` ou `createdAt`, com padrão `name` em ordem `asc`, e o catálogo de cargos é ordenado por nome (7.1 e ADR-020). Definir se a prioridade por situação vale na ordenação das listas e, se valer, como o contrato a expressa (Produto e Tech Lead).
+
 ### 4.2 Estados dos formulários e das ações
 
 | Estado | Comportamento | Frames |
@@ -705,7 +708,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 | Tela | Estados ou telas sem frame |
 | --- | --- |
-| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; opção "Em implantação" no campo "Situação" de PROP 01.1, PROP 01.7 e PROP 01.9, e selo "Em implantação" no card de propriedade (4.1) |
+| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; opção "Em implantação" no campo "Situação" de PROP 01.1 e PROP 01.7, campo "Situação" no painel de PROP 01.9, e selo "Em implantação" no card de propriedade (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
