@@ -124,7 +124,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-056](documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md) | Documentação | Registrar os padrões transversais das telas revisadas | `aprovado` |
 | [TASK-DOC-057](documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md) | Documentação | Definir o filtro de situação e o status múltiplo nas listagens | `aprovado` |
 | [TASK-DOC-058](documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) | Documentação | Definir o endereço da propriedade e a busca por CEP | `aprovado` |
-| [TASK-DOC-059](documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) | Documentação | Definir a situação inicial e as transições da propriedade | `aprovado` |
+| [TASK-DOC-059](documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) | Documentação | Definir a situação inicial e as transições da propriedade | `aprovado` · execução `concluida` |
 | [TASK-DOC-060](documentacao/task-doc-060-vocabulario-de-regiao.md) | Documentação | Definir o vocabulário de região | `aprovado` |
 | [TASK-DOC-061](documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) | Documentação | Definir o nome sugerido pelo CNPJ | `aprovado` |
 | [TASK-DOC-062](documentacao/task-doc-062-formato-e-validacao-de-cnpj-cep-e-telefone.md) | Documentação | Registrar as regras de formato e validação de CNPJ, CEP e telefone | `aprovado` |
