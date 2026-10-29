@@ -295,6 +295,27 @@ describe("edição de cargo revisada", () => {
     expect(labels(scroll)).not.toContain("Salvar alterações");
     expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
   });
+
+  it("salvar mostra \"Alterações salvas\" acima do resumo, com o nome novo", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Salvar alterações");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining(["Alterações salvas", "O histórico do cargo foi atualizado."]),
+    );
+    expect(shown.indexOf("Alterações salvas")).toBeLessThan(
+      shown.indexOf("Recepcionista bilíngue"),
+    );
+    expect(
+      renderer.root
+        .findByType(Card)
+        .findAll((node) => typeof node.type === "string" && node.props.children === "Recepcionista bilíngue"),
+    ).toHaveLength(1);
+  });
 });
 
 // TASK-ORG-024; seção 7.6 da especificação de UX/UI.
