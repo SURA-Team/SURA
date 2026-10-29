@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-28
+atualizado_em: 2026-10-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -1502,6 +1502,8 @@ Texto anterior, mantido por histórico: na listagem de propriedades devem ser pr
 
 > **PENDENTE:** o título "Propriedades operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-H`).
 
+> **PENDENTE:** com "Todas" como padrão, as Inativas entram na listagem, mas o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) só ordena `listProperties` por `name` ou `createdAt`, com padrão `name` em ordem `asc`, e não prevê a prioridade das Em implantação e Ativas. Definir se a prioridade vale na ordenação da listagem e, se valer, como o contrato a expressa (Produto e Tech Lead).
+
 ### RN-ORG-170 — Setores e cargos operacionais por padrão
 
 Setores e cargos Ativos devem ser priorizados nas consultas operacionais. Nas listas de setores e de cargos, o filtro de situação começa em "Todas", que traz os Ativos e os Inativos, e as opções "Ativas" e "Inativas" restringem a listagem à situação escolhida. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
@@ -1509,6 +1511,8 @@ Setores e cargos Ativos devem ser priorizados nas consultas operacionais. Nas li
 Texto anterior, mantido por histórico: setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
 
 > **PENDENTE:** o título "Setores e cargos operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-I`).
+
+> **PENDENTE:** com "Todas" como padrão, os Inativos entram nas listas de setores e de cargos, mas o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) só ordena `listSectors` e `listJobTitles` por `name` ou `createdAt`, com padrão `name` em ordem `asc`, e o catálogo de cargos é ordenado por nome (ADR-020). Definir se a prioridade dos Ativos vale na ordenação dessas listas e, se valer, como o contrato a expressa (Produto e Tech Lead).
 
 ### RN-ORG-171 — Vínculos encerrados
 
