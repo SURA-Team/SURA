@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-23
+# Data: 2026-10-29
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
+# aprovado_em: 2026-10-29
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-059
+# Origem da alteração: TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente. Alteração anterior — TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
 # Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
@@ -465,6 +465,9 @@ paths:
       operationId: updateProperty
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
+      x-sura-pendencias:
+        - >-
+          Não está definido se a edição pode passar a propriedade de `active` para `implementation` (RN-ORG-08). Aguarda decisão do PO (TASK-DOC-059).
       description: |
         **Substituição completa.** O corpo representa a propriedade inteira, e não apenas
         os campos alterados: o `PUT` substitui todos os dados editáveis. Um campo opcional
@@ -475,6 +478,13 @@ paths:
         Não altera colaboradores nem setores: os setores da propriedade são os do seu
         tipo, mantidos por `PUT /property-types/{type}/sectors`. A inativação usa rota
         própria.
+
+        **Situação.** A propriedade passa de `implementation` para `active` por esta
+        operação, com a mesma permissão da edição (RN-ORG-08). A edição não leva a
+        propriedade para `inactive` nem a tira de `inactive`: um `status` que faça uma
+        dessas mudanças é recusado com HTTP 400, `VALIDATION_ERROR` e `details.field` igual
+        a `status`. A inativação usa `inactivateProperty`, e a reativação,
+        `activateProperty`. Decisão de Bianca Volpato de 2026-10-29 (TASK-DOC-059).
 
         O tipo (`type`) é definido no cadastro e é imutável: não é aceito nesta operação e,
         se enviado, é recusado com HTTP 400 (ADR-017 e ADR-011).
@@ -2592,6 +2602,9 @@ components:
 
         Como o `PUT` substitui a propriedade inteira, os campos obrigatórios são os de
         `PropertyInput`, exceto `type`. Um campo opcional omitido é apagado.
+
+        `status` não leva a propriedade para `inactive` nem a tira de `inactive`; essas
+        mudanças usam `inactivateProperty` e `activateProperty` (ver `updateProperty`).
       properties:
         name:
           type: string

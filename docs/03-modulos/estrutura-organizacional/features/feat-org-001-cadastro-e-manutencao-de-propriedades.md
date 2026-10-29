@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-29
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-29
 tags:
   - tipo/feature
   - status/aprovado
@@ -48,7 +48,7 @@ Listar e consultar:
 
 Editar:
 
-1. O colaborador altera os dados da propriedade.
+1. O colaborador altera os dados da propriedade. A situação pode passar de Em implantação para Ativa nesse momento; a inativação e a reativação têm ações próprias.
 2. O sistema confere se outra pessoa alterou a propriedade no meio tempo, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 3. A alteração é salva e registrada no histórico.
 
@@ -65,6 +65,7 @@ Inativar:
 | CNPJ já cadastrado | O cadastro é recusado, e o colaborador é informado da duplicidade |
 | Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
+| Edição que leva a propriedade para Inativa ou a tira de Inativa | A edição é recusada: a inativação e a reativação têm ações próprias |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
 | Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes |
 | Inativação com convites pendentes | A inativação é bloqueada, e o colaborador é informado da quantidade de convites pendentes |
@@ -93,6 +94,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | --- | --- |
 | Obrigatórios | Tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
 | Situação na criação | Ativa ou Em implantação, escolhida por quem cadastra |
+| Situação na edição | Editável; passa de Em implantação para Ativa com a mesma permissão da edição. Inativa só pelas ações de inativar e reativar |
 | Código interno | Gerado pelo sistema no formato `PRO-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |
 | Foto | JPEG, PNG, WebP ou HEIC, até 10 MB, conforme o ADR-015 |
 | CNPJ | Único entre as propriedades |
@@ -108,6 +110,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A propriedade cadastrada recebe um código interno no formato `PRO-0001`, que não aparece nas telas.
 - [ ] O detalhe mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
 - [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
+- [ ] Uma propriedade Em implantação passa a Ativa pela edição, e a mudança fica registrada no histórico.
+- [ ] Uma edição que leva a propriedade para Inativa ou a tira de Inativa é recusada.
 - [ ] A inativação de propriedade com usuários de vínculo ativo ou convites pendentes é bloqueada, com a quantidade de usuários e de convites informada.
 - [ ] Uma propriedade inativa continua consultável e não aparece para seleção em novos vínculos.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade é exibida sem a foto.
@@ -125,6 +129,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+A situação na criação foi mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, e a passagem de Em implantação para Ativa pela edição, com a permissão da edição, foi decidida por Bianca Volpato em 2026-10-29. As duas decisões estão registradas na [TASK-DOC-059](../../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) (`RN-ORG-08` e `RN-ORG-199`).
+
+> **PENDENTE:** definir se a situação pode passar de Ativa para Em implantação na edição (PO). Registro na `RN-ORG-08`.
 
 > **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
 

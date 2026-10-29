@@ -6,9 +6,9 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-29
 tags:
   - tipo/regra
   - status/em-revisao
@@ -195,6 +195,10 @@ O sistema deve permitir, no mínimo, as seguintes transições:
 
 As transições que envolviam a suspensão temporária foram retiradas por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
+A transição de Em implantação para Ativa é feita na edição da propriedade, pelo campo de situação, por quem pode editar a propriedade. A edição não leva a propriedade para Inativa nem a tira de Inativa: a inativação e a reativação (`RN-ORG-10`) têm ações próprias. Fonte: decisão de Bianca Volpato de 2026-10-29, registrada na [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
+
+> **PENDENTE:** definir se a transição de Ativa para Em implantação é permitida na edição (PO). Registro nesta regra e no contrato (`updateProperty`).
+
 ### ~~RN-ORG-09 — Suspensão sem prazo~~ (descontinuada)
 
 > **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária, não há prazo de suspensão. O identificador não deve ser reutilizado.
@@ -237,7 +241,7 @@ Na criação, quem cadastra escolhe a situação da propriedade entre:
 - Ativa, para a propriedade em funcionamento;
 - Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
 
-A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), e mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
 
 ### 5.1 Inativação de propriedade
 
