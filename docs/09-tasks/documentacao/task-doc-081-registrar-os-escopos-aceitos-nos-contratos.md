@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: em-revisao
+status: aprovado
 identificador: TASK-DOC-081
 modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-29
 tags:
   - tipo/task
-  - status/em-revisao
+  - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
