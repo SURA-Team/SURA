@@ -11,7 +11,10 @@ import SectionSelect from "@/components/ui/SectionSelect";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
-import { jobTitleForbiddenDialog } from "@/features/job-titles/job-title-dialogs";
+import {
+  jobTitleDiscardChangesDialog,
+  jobTitleForbiddenDialog,
+} from "@/features/job-titles/job-title-dialogs";
 import {
   hasJobTitleChanges,
   readJobTitleSubmitError,
@@ -20,7 +23,6 @@ import {
   validateJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -32,7 +34,7 @@ import {
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Edição de cargo (TASK-ORG-013 e TASK-ORG-044; CARG 04, 04.1 e 04.3). Sem
+ * Edição de cargo (TASK-ORG-013 e TASK-ORG-044; CARG 04, 04.1, 04.3 e 07.2). Sem
  * controle otimista nem estado de conflito: o CARG 04.2 não é usado
  * (TASK-DOC-042). A troca de nome com ocupantes ativos é permitida e não gera
  * aviso (RN-ORG-103).
@@ -116,7 +118,7 @@ export default function EditJobTitleScreen() {
   }, [jobTitleId]);
 
   const handleCancel = useCallback(() => {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+    if (isDirty) setDialog(jobTitleDiscardChangesDialog(leaveForm));
     else leaveForm();
   }, [isDirty, leaveForm]);
 

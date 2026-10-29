@@ -42,6 +42,7 @@ const {
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
+const AppModal = require("@/components/ui/AppModal").default;
 const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const SectionSelect = require("@/components/ui/SectionSelect").default;
@@ -325,6 +326,41 @@ describe("edição de cargo revisada", () => {
         .findByType(Card)
         .findAll((node) => typeof node.type === "string" && node.props.children === "Recepcionista bilíngue"),
     ).toHaveLength(1);
+  });
+
+  it("Cancelar sem alterações sai sem perguntar", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await pressButton("Cancelar");
+
+    expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
+  });
+
+  it("Cancelar com alterações pede o \"Descartar alterações?\" do CARG 04.3", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Cancelar");
+    const modal = renderer.root.findByType(AppModal);
+
+    expect(modal.props.visible).toBe(true);
+    expect(modal.props.title).toBe("Descartar alterações?");
+    expect(modal.props.description).toBe(
+      "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
+    );
+    expect(modal.props.primaryAction.label).toBe("Sim, descartar");
+    expect(modal.props.secondaryAction.label).toBe("Continuar editando");
+    expect(router.replace).not.toHaveBeenCalled();
+
+    await act(async () => {
+      modal.props.primaryAction.onPress();
+    });
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
   });
 });
 

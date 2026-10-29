@@ -15,6 +15,26 @@ export function jobTitleForbiddenDialog(action) {
   };
 }
 
+/**
+ * CARG 04.3 da página REVIEW TELAS (TASK-ORG-044): sair da edição com
+ * alterações não salvas. O frame diz "Sim, descartar", e não o "Descartar" do
+ * pop-up compartilhado de propriedades e setores.
+ */
+export function jobTitleDiscardChangesDialog(onDiscard) {
+  return {
+    iconName: "alert",
+    title: "Descartar alterações?",
+    description:
+      "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
+    primaryAction: {
+      label: "Sim, descartar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onDiscard,
+    },
+    secondaryAction: { label: "Continuar editando" },
+  };
+}
+
 /** CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
