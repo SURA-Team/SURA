@@ -5,9 +5,9 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-23
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-23
+atualizado_em: 2026-10-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-29
 tags:
   - tipo/ux
   - status/aprovado
@@ -80,8 +80,8 @@ Valem para a lista de usuários (seção 9) e, nas partes aplicáveis, para a de
 
 | Estado | Quando ocorre | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Carregando | Ao abrir a lista, buscar, filtrar ou trocar de página | Cards em esqueleto no lugar dos registros e o texto "Carregando usuários…"; busca e "Convidar colaborador" permanecem visíveis | [USR 01.6 · Lista — Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-2602) |
-| Preenchido | A consulta retorna registros | Cards, contagem "Mostrando 1–6 de 122 usuários" e paginação | [USR 01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-667) |
+| Carregando | Ao abrir a lista, buscar, filtrar ou ordenar | Cards em esqueleto no lugar dos registros e o texto "Carregando usuários…"; busca e "Convidar colaborador" permanecem visíveis | [USR 01.6 · Lista — Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-2602) |
+| Preenchido | A consulta retorna registros | Cards, contagem acumulada "Mostrando 10 de 122 usuários", controle "Ordenar" e o botão "Mostrar mais" (4.3) | [USR 01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-667) |
 | Vazio | Não há nenhum usuário cadastrado | "Nenhum usuário ainda" / "Convide o primeiro colaborador para liberar o acesso à rede." e o botão "Convidar colaborador" dentro do bloco | [USR 01.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-1408) |
 | Nenhum resultado | A busca ou os filtros não retornam registros | "Nenhum usuário encontrado" / "Não encontramos usuários para “<termo>”. Revise a busca ou limpe os filtros." e o botão "Limpar busca", que limpa a busca e os filtros aplicados, em coerência com o texto do frame e com a decisão de 2026-10-08 para as listas de Estrutura Organizacional (proposto) | [USR 01.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-1193) |
 | Erro de carregamento | A consulta falha | "Não foi possível carregar os usuários" / "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | [USR 01.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-1624) |
@@ -93,11 +93,37 @@ Valem para a lista de usuários (seção 9) e, nas partes aplicáveis, para a de
 | --- | --- |
 | Validação de campo | Mensagem junto ao campo recusado, com o campo em destaque (borda e ícone de erro) e a mensagem abaixo dele; o envio fica bloqueado enquanto houver erro. O servidor identifica o campo em `details.field`, mas nunca devolve o valor (`VALIDATION_ERROR`, ADR-011). Exemplos em [USR 02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5647) e [USR 03.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2584) |
 | Enviando | O botão de envio mostra o gerúndio da ação ("Enviando convite…", "Criando conta…", "Inativando…", "Transferindo…") e fica bloqueado; os campos e os demais botões ficam esmaecidos. Frames: [USR 02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5916), [USR 03.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788) e [USR 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3265) |
-| Cancelar | "Cancelar" sai do fluxo sem salvar. No convite, na inativação e na transferência, com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (proposto, padrão de [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232)) |
+| Cancelar no convite | "Cancelar" sai do convite sem enviar e sem pedir confirmação, e mantém o rascunho no aparelho (4.3) |
+| Cancelar na inativação e na transferência | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (proposto, padrão de [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232)) |
 | Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED` leva ao login, conforme a [Especificação de UX/UI — Retomada de Acesso](especificacao-de-ux-ui-retomada-de-acesso.md) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica. O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar usuários ou convidar colaboradores>. Fale com o administrador do SURA.", com "Entendi", em [USR 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3677) e [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) |
 | Serviço indisponível | `SERVICE_UNAVAILABLE`: a ação não é concluída, a tela informa a indisponibilidade e permite tentar de novo. Mensagem do contrato: "Serviço temporariamente indisponível. Tente novamente." Cada ação tem texto próprio nas seções 5 a 12 |
 | Alteração salva | **Não se aplica no MVP:** não há edição de usuário. O resultado das ações concluídas é mostrado pelas telas e pop-ups de sucesso de cada seção |
+
+### 4.3 Padrões das telas revisadas
+
+As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, do tempo estimado e do rascunho estão nas seções 4.4 e 4.5 da [Especificação de UX/UI — Estrutura Organizacional](especificacao-de-ux-ui-estrutura-organizacional.md) e valem para Usuários, com as particularidades abaixo. As decisões são de Eduardo Kipper e Bianca Volpato, em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
+
+**Listas.** A lista de usuários (seção 9) e a de convites pendentes (seção 6) carregam 10 itens por vez (`pageSize=10`), com "Mostrar mais" e a contagem acumulada, como "Mostrando 10 de 122 usuários". O botão do painel de filtros da lista de usuários mostra "Ver <N> usuários".
+
+| Lista | Opções de "Ordenar" | Padrão |
+| --- | --- | --- |
+| Usuários (`listUsers`) | "Nome" (`name`) e "Data" (`createdAt`), com a seta para cima (`asc`) ou para baixo (`desc`) | "Nome" com a seta para cima, de A a Z |
+| Convites pendentes (`listInvitations`) | "Nome" e "Data", com a seta, depois da mudança no contrato abaixo | Do mais recente para o mais antigo (seção 6) |
+
+> **PENDENTE:** `listInvitations` não tem `sortBy` nem `sortOrder`. A ordenação na lista de convites pendentes foi decidida por Eduardo Kipper em 2026-10-29 e exige mudança no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) (Tech Lead).
+
+**Tempo estimado.** O convite mostra "Etapa única · cerca de 1 min". O autocadastro mostra "Etapa <X> de 4 · cerca de 3 min" em todas as etapas, com o tempo da primeira etapa do [USR 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1118). Os tempos "2 min", "1 min" e "menos de 1 min" das demais etapas do autocadastro deixam de ser usados.
+
+> **Decisão:** por Bianca Volpato em 2026-10-29, pela TASK-DOC-056, o convite, que tem uma etapa só, mantém "Etapa única".
+
+> **PENDENTE:** nos frames, o texto da etapa do autocadastro está em maiúsculas, e o dos demais cadastros, não. Alinhar no Figma (UX).
+
+**Rascunho do convite.** O convite guarda o rascunho no aparelho, conforme a seção 4.5 da Especificação de UX/UI — Estrutura Organizacional: salvo a cada campo, um rascunho de convite, válido por 7 dias, retomado pelo aviso "Continuar de onde parou?" e mantido ao tocar em "Cancelar". O rascunho do convite guarda dados pessoais de outra pessoa, o e-mail e a data de admissão do convidado.
+
+> **PENDENTE:** avaliação do Jurídico sobre guardar no aparelho, por até 7 dias, o e-mail e a data de admissão do convidado (LGPD), antes da implementação do rascunho, na TASK-ORG-064.
+
+> **PENDENTE:** os frames do autocadastro não mostram o selo "Rascunho salvo", e a decisão de 2026-10-29 não trata do autocadastro. Definir se ele tem rascunho (UX).
 
 ## 5. Convite de funcionário
 
@@ -181,7 +207,7 @@ O convite é recusado com HTTP 409 e `JOB_TITLE_WITHOUT_ROLES` quando o cargo es
 
 **Permissão:** `users.invitations.create`. A lista mostra só os convites enviados pelo próprio colaborador.
 
-**Conteúdo** ("Convites pendentes" / "Acompanhe os convites enviados e reenvie ou cancele quando precisar."). Um resumo mostra a contagem, como "3 convites • 2 pendentes • 1 expirado". Cada card mostra o e-mail, "<Cargo> • <Setor>", "<Propriedade> • Enviado em <data> às <hora> • expira em <data> às <hora>" (no expirado, "expirou em") e um selo de situação, com os botões "Reenviar convite" e "Cancelar convite". O selo usa os rótulos do frame, "Pendente" para a situação convidado e "Expirado" para convite expirado, e não depende só de cor. Os convites aparecem do mais recente para o mais antigo, com paginação (`pageSize` 20) e, opcionalmente, o filtro por uma das duas situações. O convite não tem nome, porque o convidado ainda não fez o autocadastro.
+**Conteúdo** ("Convites pendentes" / "Acompanhe os convites enviados e reenvie ou cancele quando precisar."). Um resumo mostra a contagem, como "3 convites • 2 pendentes • 1 expirado". Cada card mostra o e-mail, "<Cargo> • <Setor>", "<Propriedade> • Enviado em <data> às <hora> • expira em <data> às <hora>" (no expirado, "expirou em") e um selo de situação, com os botões "Reenviar convite" e "Cancelar convite". O selo usa os rótulos do frame, "Pendente" para a situação convidado e "Expirado" para convite expirado, e não depende só de cor. Os convites aparecem do mais recente para o mais antigo, com "Mostrar mais" (`pageSize` 10, seção 4.3) e, opcionalmente, o filtro por uma das duas situações. O convite não tem nome, porque o convidado ainda não fez o autocadastro.
 
 **Situações e ações.** A lista mostra só as situações convidado e convite expirado. Usuários em cadastro pendente e convites cancelados não aparecem.
 
@@ -312,12 +338,12 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 1. O colaborador abre "Usuários" ("Consulte, pesquise e gerencie os usuários da rede.").
 2. A lista mostra os usuários cadastrados, por nome crescente, com os inativos ocultos (`RN-ORG-167`).
 3. O colaborador busca em "Buscar usuário" pelo nome ou pelo e-mail.
-4. Em "Filtros", o painel "Filtrar usuários" oferece os filtros da tabela abaixo, com "Limpar" e "Aplicar filtros". Os filtros se combinam, e a lista só é filtrada ao aplicar.
+4. Em "Filtros", o painel "Filtrar usuários" oferece os filtros da tabela abaixo, com "Limpar" e o botão "Ver <N> usuários", que aplica os filtros (4.3). Os filtros se combinam, e a lista só é filtrada ao aplicar.
 5. Tocar em um card abre o detalhe (seção 10).
 
 | Filtro (rótulo no frame) | Opções |
 | --- | --- |
-| Status | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente" |
+| Status | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", conforme a tabela de situação abaixo |
 | Setor | "Todos os setores" e os setores ativos |
 | Cargo | "Todos os cargos" e os cargos ativos |
 | Propriedade | "Todas as propriedades" e as propriedades ativas dentro do escopo |
@@ -327,7 +353,21 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 **Inativos.** Aparecem só com o filtro de situação "Inativo" (`RN-ORG-168`).
 
-> **PENDENTE:** o filtro "Convite pendente" reúne as situações convidado e convite expirado, que o contrato filtra em `status` separadamente, e esses usuários e os de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
+**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, em uma única requisição:
+
+| Opção | Parâmetro enviado | Resultado |
+| --- | --- | --- |
+| Todos (padrão) | `status` omitido | Os usuários de todas as situações, exceto os inativos |
+| Ativo | `status=active` | Só os usuários ativos |
+| Inativo | `status=inactive` | Só os usuários inativos |
+| Convite pendente | `status=invited&status=invitation_expired` | Os usuários nas situações convidado e convite expirado |
+| Cadastro pendente | `status=registration_pending` | Só os usuários em cadastro pendente |
+
+"Limpar" volta a situação para "Todos".
+
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", e o parâmetro `status` de `listUsers` passa a aceitar mais de um valor. "Convite pendente" é atendido em uma única requisição, com as duas situações, e o aplicativo deixa de fazer uma requisição por situação e juntar as páginas. Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+
+> **PENDENTE:** os usuários de "Convite pendente" e de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta (FEAT-USER-004 e FEAT-USER-008) e se o CPF vale como filtro.
 
@@ -520,10 +560,10 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 
 | Tela | Estados sem frame |
 | --- | --- |
-| Convite | Propriedade não escolhida; data fora do intervalo; setor não ativo na propriedade e cargo de outro setor; descartar alterações; cargo sem perfil (`JOB_TITLE_WITHOUT_ROLES`), com e sem o link "Vincular perfis ao cargo" (5.6) |
+| Convite | Propriedade não escolhida; data fora do intervalo; setor não ativo na propriedade e cargo de outro setor; aviso "Continuar de onde parou?" (4.3); cargo sem perfil (`JOB_TITLE_WITHOUT_ROLES`), com e sem o link "Vincular perfis ao cargo" (5.6) |
 | Convites pendentes | Reenviando; `USER_INVALID_STATE` |
 | Autocadastro | Nome ou sobrenome vazio |
-| Lista | Período de datas inválido |
+| Lista | Período de datas inválido; "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 itens; estados de carregando e de erro do "Mostrar mais"; controle "Ordenar" e suas opções; botão de filtros com 0 e sem número (4.3) |
 | Detalhe | Botão "Transferir usuário" no Resumo; usuário sem vínculo oficial |
 | Inativação | Descartar alterações; pop-up "Inativado com sucesso" com o destino de "Fechar" |
 | Transferência | Formulário com vínculo atual e novo vínculo; campos travados pelo escopo; destino igual ao atual; mensagens de validação; perfis do novo cargo (carregando, sugestão marcada, cargo sem perfis, nenhum perfil marcado com e sem o `admin`, falha ao carregar); confirmação com e sem troca de cargo; transferindo; transferência concluída; sem permissão; colaborador já no vínculo; situação que não permite a transferência; usuário inativo; usuário sem vínculo oficial; indisponibilidade; falha de conexão; carregando e erro das opções; descartar alterações |
@@ -533,7 +573,6 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | Frame | Divergência | Fonte |
 | --- | --- | --- |
 | USR 04.4 | Usuário inativo mostra a propriedade do vínculo e não mostra o motivo | Contrato e `RN-USER-82` |
-| USR 01.1 e 01.7 | Opção "Convite pendente", que reúne duas situações do contrato | Contrato |
 | PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |
 
 ## 15. Componentes do Design System
@@ -550,7 +589,7 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 | Cards de usuário e de convite | Card |
 | Situação do usuário, selos e opções de status | Badge & Chip |
 | Iniciais do usuário | Avatar |
-| Paginação das listas | Pagination |
+| "Mostrar mais" das listas, no lugar da paginação (4.3) | **PENDENTE**: `Pagination` deixa de ser usado, e o componente do botão não está definido |
 | Etapas do autocadastro | Stepper |
 | Confirmações e resultados | Pop-Up |
 | Avisos e erros | Alert |
@@ -593,4 +632,5 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 - FEAT-USER-004, FEAT-USER-005, FEAT-USER-006, FEAT-USER-008, FEAT-USER-012 e FEAT-USER-013, citadas na seção 1;
 - [Fluxo do Usuário — Convite e Primeiro Acesso](../userflows/fluxo-de-convite-e-primeiro-acesso.md);
 - [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml);
+- [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md), origem da seção 4.3;
 - [Referências do Figma](../figma/referencias-do-figma.md) e [Inventário de wireframes](../figma/inventario-de-wireframes.md).
