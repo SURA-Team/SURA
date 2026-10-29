@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
@@ -17,6 +18,7 @@ import {
   toJobTitleInput,
   validateJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
+import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
@@ -29,9 +31,14 @@ import {
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Edição de cargo (TASK-ORG-013; CARG 04, 04.1 e 04.3). Sem controle otimista
- * nem estado de conflito: o CARG 04.2 não é usado (TASK-DOC-042). A troca de
- * nome com ocupantes ativos é permitida e não gera aviso (RN-ORG-103).
+ * Edição de cargo (TASK-ORG-013 e TASK-ORG-044; CARG 04, 04.1 e 04.3). Sem
+ * controle otimista nem estado de conflito: o CARG 04.2 não é usado
+ * (TASK-DOC-042). A troca de nome com ocupantes ativos é permitida e não gera
+ * aviso (RN-ORG-103).
+ *
+ * O resumo do CARG 04 mostra só o nome e a situação: o setor e o código
+ * (`CAR-0012`) do frame ficam de fora, pendentes na TASK-ORG-044 (RN-ORG-88 e
+ * RN-ORG-201).
  *
  * PENDENTE na especificação (seção 7.4): o "Status" selecionável e o "Setor
  * vinculado" do CARG 04. A situação muda por "Inativar cargo", no detalhe, e o
@@ -222,6 +229,15 @@ export default function EditJobTitleScreen() {
               />
             ) : null}
 
+            <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
+              <Text numberOfLines={2} style={styles.summaryTitle}>
+                {jobTitle.name}
+              </Text>
+              <Text style={styles.summaryMeta}>
+                {getJobTitleStatusPresentation(jobTitle.status).label}
+              </Text>
+            </Card>
+
             <JobTitleDataFields
               errors={errors}
               isEditing
@@ -281,6 +297,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 16,
+  },
+  summary: { gap: 6 },
+  summaryTitle: {
+    ...typography.h4,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
+  },
+  summaryMeta: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
   },
   actions: { gap: 16 },
   actionButton: { borderRadius: 8 },

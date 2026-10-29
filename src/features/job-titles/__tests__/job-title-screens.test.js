@@ -41,6 +41,7 @@ const {
   resetJobTitleRoles,
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
+const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
 const JobTitlesScreen = require("../../../app/job-titles/index").default;
@@ -251,6 +252,20 @@ describe("detalhe e edição de cargo", () => {
 
     // O perfil não lê o catálogo: a leitura do cargo já é recusada.
     expect(texts()).toContain("Sem permissão para esta ação");
+  });
+});
+
+// TASK-ORG-044; frames CARG 04, 04.1, 04.3 e 07.2 da página REVIEW TELAS.
+describe("edição de cargo revisada", () => {
+  it("o resumo mostra o nome e a situação, sem setor nem código interno", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const summary = renderer.root.findByType(Card);
+    const summaryTexts = summary
+      .findAll((node) => typeof node.type === "string" && typeof node.props.children === "string")
+      .map((node) => node.props.children);
+
+    expect(summaryTexts).toEqual(["Recepcionista", "Ativo"]);
+    expect(showsInternalCode()).toBe(false);
   });
 });
 
