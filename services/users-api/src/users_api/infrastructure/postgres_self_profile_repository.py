@@ -14,7 +14,15 @@ from users_api.application.errors import (
     UserInvalidStateError,
     UserNotFoundError,
 )
-from users_api.domain.registration import PersonalAddress, PersonalData, Registration
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
+from users_api.application.ports.self_registration import ProfilePrevious
+from users_api.domain.registration import (
+    PersonalAddress,
+    PersonalData,
+    ProfileUpdate,
+    Registration,
+    _Unset,
+)
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import UserModel
 
@@ -47,7 +55,40 @@ class PostgresSelfProfileRepository:
                 address=_address(model),
                 photo_file_id=model.photo_file_id,
                 registered_at=model.registered_at,
+                birth_date=model.birth_date,
             )
+
+    def update_profile(self, user_id: str, update: ProfileUpdate) -> ProfilePrevious:
+        with self._session_factory.begin() as session:
+            model = session.get(UserModel, user_id, with_for_update=True)
+            if model is None:
+                # Token valido, mas o usuario nao existe aqui: sessao inconsistente (401).
+                raise AccessTokenRejectedError
+            if model.status != UserStatus.ACTIVE.value:
+                raise UserInvalidStateError
+
+            previous = ProfilePrevious(
+                phone=model.phone,
+                birth_date=model.birth_date,
+                photo_file_id=model.photo_file_id,
+            )
+            if not isinstance(update.phone, _Unset):
+                model.phone = update.phone
+            if not isinstance(update.address, _Unset):
+                address = update.address
+                model.address_postal_code = address.postal_code
+                model.address_street = address.street
+                model.address_number = address.number
+                model.address_complement = address.complement
+                model.address_district = address.district
+                model.address_city = address.city
+                model.address_state = address.state
+            if not isinstance(update.photo_file_id, _Unset):
+                model.photo_file_id = update.photo_file_id
+            if not isinstance(update.birth_date, _Unset):
+                model.birth_date = update.birth_date
+
+            return previous
 
     def complete(
         self,

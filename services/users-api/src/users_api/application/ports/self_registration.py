@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Protocol
 
-from users_api.domain.registration import PersonalData, Registration
+from users_api.domain.registration import PersonalData, ProfileUpdate, Registration
+
+
+@dataclass(frozen=True, slots=True)
+class ProfilePrevious:
+    """Valores anteriores usados na auditoria de `updateMyProfile`, sem CPF nem endereco."""
+
+    phone: str | None
+    birth_date: date | None
+    photo_file_id: str | None
 
 
 class SelfProfileRepository(Protocol):
@@ -33,6 +43,14 @@ class SelfProfileRepository(Protocol):
         Lanca UserNotFoundError, UserInvalidStateError fora de `registration_pending` e
         CpfAlreadyInUseError. `before_commit` roda antes da confirmacao; se lancar, nada
         muda.
+        """
+        ...
+
+    def update_profile(self, user_id: str, update: ProfileUpdate) -> ProfilePrevious:
+        """Aplica so os campos enviados em `updateMyProfile` e devolve os valores anteriores.
+
+        Lanca AccessTokenRejectedError se o usuario nao existe e UserInvalidStateError fora
+        de `active`, sem alterar nada.
         """
         ...
 

@@ -55,6 +55,8 @@ class UserModel(Base):
     address_state: Mapped[str | None] = mapped_column(String(2))
     # So a referencia ao arquivo do Servico de Arquivos (ADR-015).
     photo_file_id: Mapped[str | None] = mapped_column(String(64))
+    # Data de nascimento, editavel em `updateMyProfile` (TASK-USER-032); opcional.
+    birth_date: Mapped[date | None] = mapped_column(Date)
     registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     def to_domain(self) -> UserIdentity:

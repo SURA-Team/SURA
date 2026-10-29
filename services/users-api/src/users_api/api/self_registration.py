@@ -7,11 +7,13 @@ tratamento do `USER_CPF_ALREADY_IN_USE`. O router entra no app antes do de `/{id
 
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Body, Depends, FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import (
     BaseModel,
@@ -19,6 +21,7 @@ from pydantic import (
     StringConstraints,
     ValidationError,
     field_validator,
+    model_validator,
 )
 from sura_common.responses import SuccessResponse, build_success_response
 
@@ -57,7 +60,9 @@ from users_api.domain.registration import (
     CPF_PATTERN,
     REGISTRATION_POSTAL_CODE_PATTERN,
     STATE_PATTERN,
+    UNSET,
     PersonalAddress,
+    ProfileUpdate,
     Registration,
     is_valid_cpf,
 )
@@ -94,6 +99,17 @@ class AddressInput(BaseModel):
     district: Text
     city: Text
     state: Annotated[str, StringConstraints(pattern=STATE_PATTERN)]
+
+    def to_domain(self) -> PersonalAddress:
+        return PersonalAddress(
+            postal_code=self.postalCode,
+            street=self.street,
+            district=self.district,
+            city=self.city,
+            state=self.state,
+            number=self.number,
+            complement=self.complement,
+        )
 
 
 class RegistrationInput(BaseModel):
@@ -136,6 +152,46 @@ class RegistrationInput(BaseModel):
                 complement=address.complement,
             ),
             photo_file_id=self.photoFileId,
+        )
+
+
+class ProfileUpdateInput(BaseModel):
+    """`ProfileUpdateInput` do contrato: so os campos que o proprio usuario altera.
+
+    Nome, sobrenome, CPF, e-mail, vinculo e admissao nao fazem parte do corpo e sao
+    recusados (ADR-011). Os documentos e os demais dados opcionais ficam fora desta
+    entrega (INV-001, TASK-USER-032). So os campos enviados sao alterados: `phone` e
+    `address` nunca vem nulos; `photoFileId` e `birthDate` aceitam `null` para remover.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    phone: Text | None = None
+    address: AddressInput | None = None
+    photoFileId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+    birthDate: date | None = None
+
+    @field_validator("phone", "address", mode="before")
+    @classmethod
+    def _sem_nulo(cls, value: object) -> object:
+        # `phone` e `address` nao aceitam `null`: o campo omitido ja nao e enviado.
+        if value is None:
+            raise ValueError("Campo nulo.")
+        return value
+
+    @model_validator(mode="after")
+    def _ao_menos_um_campo(self) -> ProfileUpdateInput:
+        if not self.model_fields_set:
+            raise ValueError("Informe ao menos um campo.")
+        return self
+
+    def to_domain(self) -> ProfileUpdate:
+        sent = self.model_fields_set
+        return ProfileUpdate(
+            phone=self.phone if "phone" in sent else UNSET,
+            address=self.address.to_domain() if self.address is not None else UNSET,
+            photo_file_id=self.photoFileId if "photoFileId" in sent else UNSET,
+            birth_date=self.birthDate if "birthDate" in sent else UNSET,
         )
 
 
@@ -193,6 +249,26 @@ def get_my_profile(
     return build_success_response(_present_self(profile))
 
 
+@self_registration_router.patch("/me", operation_id="updateMyProfile")
+def update_my_profile(
+    request: Request,
+    body: Annotated[dict[str, Any], Body()],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: ServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Edita os dados do proprio perfil; exige a situacao `active` (FEAT-USER-014)."""
+
+    _validate_query(NoQuery, request)
+    update = _validate_profile_update(body)
+    profile = service.update_profile(
+        principal, update.to_domain(), access_token, correlation_id
+    )
+
+    return build_success_response(_present_self(profile))
+
+
 @self_registration_router.post("/me/registration", operation_id="completeMyRegistration")
 def complete_my_registration(
     request: Request,
@@ -216,6 +292,19 @@ def complete_my_registration(
     )
 
     return build_success_response(_present_self(profile))
+
+
+def _validate_profile_update(body: dict[str, Any]) -> ProfileUpdateInput:
+    """Valida o corpo e informa o campo recusado; sem campo (corpo vazio) vira 400 simples."""
+
+    try:
+        return ProfileUpdateInput.model_validate(body)
+    except ValidationError as exc:
+        [first, *_] = exc.errors()
+        field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
+        if not field:
+            raise RequestValidationError(exc.errors()) from exc
+        raise InvalidFieldError(field) from exc
 
 
 def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
@@ -252,6 +341,8 @@ def _present_self(profile: SelfProfileView) -> dict[str, Any]:
         }
     if personal.photo_file_id is not None:
         item["photoFileId"] = personal.photo_file_id
+    if personal.birth_date is not None:
+        item["birthDate"] = personal.birth_date.isoformat()
 
     return item
 
