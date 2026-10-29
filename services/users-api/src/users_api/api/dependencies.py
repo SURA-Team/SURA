@@ -58,6 +58,7 @@ from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries
+from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
 from users_api.infrastructure.auth_api_cache_invalidator import (
@@ -218,6 +219,16 @@ def get_role_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> RoleService:
     return RoleService(repository, invalidator, audit_trail)
+
+
+def get_user_roles_service(
+    repository: Annotated[RoleRepository, Depends(get_authorization_repository)],
+    invalidator: Annotated[
+        AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> UserRolesService:
+    return UserRolesService(repository, invalidator, audit_trail)
 
 
 def get_inactivation_repository() -> InactivationRepository:

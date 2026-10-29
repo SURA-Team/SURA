@@ -39,6 +39,7 @@ from users_api.api.dependencies import (
     get_user_inactivation_service,
     get_user_link_queries,
     get_user_queries,
+    get_user_roles_service,
 )
 from users_api.api.schemas import (
     ROLE_CODE_PATTERN,
@@ -76,6 +77,7 @@ from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries, UserView
+from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.address import normalize_postal_code
 from users_api.domain.authorization import (
     CatalogPermission,
@@ -123,6 +125,7 @@ AccessTokenDep = Annotated[str, Depends(get_access_token)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
+UserRolesServiceDep = Annotated[UserRolesService, Depends(get_user_roles_service)]
 RoleCodePath = Annotated[str, Path(alias="code", pattern=ROLE_CODE_PATTERN)]
 
 
@@ -542,6 +545,48 @@ def get_user_authorization(
     _validate_query(NoQuery, request)
 
     return build_success_response(_present_authorization(queries.get(user_id)))
+
+
+@router.get("/{id}/roles", operation_id="getUserRoles")
+def get_user_roles(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    principal: PrincipalDep,
+    service: UserRolesServiceDep,
+) -> SuccessResponse:
+    """Perfis do usuario, do vinculo entre usuario e perfil (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(
+        _present_user_roles(user_id, service.get(principal, user_id))
+    )
+
+
+@router.put("/{id}/roles", operation_id="replaceUserRoles")
+def replace_user_roles(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    body: Annotated[RoleCodesInput, Body()],
+    principal: PrincipalDep,
+    service: UserRolesServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui os perfis do usuario e so responde depois da invalidacao do cache (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.replace(principal, user_id, body.roles, correlation_id)
+
+    return build_success_response(_present_user_roles(user_id, roles))
+
+
+def _present_user_roles(user_id: str, roles: tuple[RoleRef, ...]) -> dict[str, Any]:
+    """`UserRolesEnvelope` do contrato."""
+
+    return {
+        "userId": user_id,
+        "roles": [{"code": role.code, "name": role.name} for role in roles],
+    }
 
 
 @router.post("/{id}/invitation/resend", operation_id="resendInvitation")

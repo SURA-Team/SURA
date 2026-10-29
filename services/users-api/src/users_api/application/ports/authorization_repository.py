@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from users_api.domain.authorization import (
@@ -12,7 +13,17 @@ from users_api.domain.authorization import (
     PermissionDefinition,
     Role,
 )
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.user import PropertyManagerCandidate
+
+
+@dataclass(frozen=True, slots=True)
+class ReplaceUserRolesResult:
+    """Resultado de `replaceUserRoles`: os perfis finais e o que mudou (para a auditoria)."""
+
+    roles: tuple[RoleRef, ...]
+    added: tuple[str, ...]
+    removed: tuple[str, ...]
 
 
 class AuthorizationRepository(Protocol):
@@ -69,6 +80,27 @@ class RoleRepository(Protocol):
     def delete_role(self, code: str) -> None:
         """Exclui o perfil sem uso; lanca RoleNotFoundError, RoleDeletionProtectedError
         (o `admin`) e RoleInUseError com as contagens de cargos e usuarios."""
+        ...
+
+    def get_user_roles(self, user_id: str) -> tuple[RoleRef, ...] | None:
+        """Perfis do usuario, com nome, ordenados; None se o usuario nao existe."""
+        ...
+
+    def replace_user_roles(
+        self,
+        user_id: str,
+        role_codes: Sequence[str],
+        admin_assign_allowed: bool,
+        before_commit: Callable[[tuple[str, ...]], None],
+    ) -> ReplaceUserRolesResult:
+        """Substitui os perfis do usuario em uma transacao (ADR-030).
+
+        Lanca, sem alterar nada: UserNotFoundError; UserWithoutRolesError (lista vazia);
+        InvalidFieldError(`roles`) (perfil inexistente); PermissionDeniedError
+        (`users.adminRole.assign`) quando inclui ou retira o `admin` sem a permissao;
+        UserInvalidStateError (inativo ou convite cancelado); AdminMinimumError. Chama
+        `before_commit` com o usuario antes da confirmacao; se levantar, nada muda.
+        """
         ...
 
     def list_catalog(

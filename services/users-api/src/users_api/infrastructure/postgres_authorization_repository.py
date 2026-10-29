@@ -11,13 +11,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.errors import (
+    AdminMinimumError,
     InvalidCatalogError,
+    InvalidFieldError,
+    PermissionDeniedError,
     RoleAlreadyExistsError,
     RoleDeletionProtectedError,
     RoleInUseError,
     RoleNotFoundError,
+    UserInvalidStateError,
+    UserNotFoundError,
+    UserWithoutRolesError,
 )
+from users_api.application.ports.authorization_repository import ReplaceUserRolesResult
 from users_api.domain.authorization import (
+    ADMIN_ROLE_CODE,
     CatalogChange,
     CatalogPermission,
     Grant,
@@ -25,6 +33,9 @@ from users_api.domain.authorization import (
     PermissionScope,
     Role,
 )
+from users_api.domain.inactivation import ADMIN_MINIMUM
+from users_api.domain.job_title_roles import RoleRef
+from users_api.domain.permissions import ADMIN_ROLE_ASSIGN
 from users_api.domain.user import PropertyManagerCandidate, UserStatus
 from users_api.infrastructure.database import (
     JobTitleRoleModel,
@@ -337,6 +348,107 @@ class PostgresAuthorizationRepository:
                 delete(RolePermissionModel).where(RolePermissionModel.role_code == code)
             )
             session.delete(model)
+
+    def get_user_roles(self, user_id: str) -> tuple[RoleRef, ...] | None:
+        with self._session_factory() as session:
+            if session.get(UserModel, user_id) is None:
+                return None
+
+            return _user_role_refs(session, user_id)
+
+    def replace_user_roles(
+        self,
+        user_id: str,
+        role_codes: Sequence[str],
+        admin_assign_allowed: bool,
+        before_commit: Callable[[tuple[str, ...]], None],
+    ) -> ReplaceUserRolesResult:
+        with self._session_factory.begin() as session:
+            # Serializa substituicoes simultaneas dos perfis do mesmo usuario. So no PostgreSQL.
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext(f"user-roles:{user_id}")))
+                )
+            user = session.get(UserModel, user_id, with_for_update=True)
+            if user is None:
+                raise UserNotFoundError
+            # A lista chega sem repeticao do schema; `dict.fromkeys` so garante a ordem.
+            requested = list(dict.fromkeys(role_codes))
+            if not requested:
+                raise UserWithoutRolesError
+
+            existing = set(
+                session.scalars(select(RoleModel.code).where(RoleModel.code.in_(requested)))
+            )
+            if any(code not in existing for code in requested):
+                raise InvalidFieldError("roles")
+
+            current = set(
+                session.scalars(
+                    select(UserRoleModel.role_code).where(UserRoleModel.user_id == user_id)
+                )
+            )
+            new_set = set(requested)
+            admin_added = ADMIN_ROLE_CODE in new_set and ADMIN_ROLE_CODE not in current
+            admin_removed = ADMIN_ROLE_CODE in current and ADMIN_ROLE_CODE not in new_set
+            if (admin_added or admin_removed) and not admin_assign_allowed:
+                raise PermissionDeniedError(ADMIN_ROLE_ASSIGN)
+
+            if user.status in _ROLE_CHANGE_BLOCKED_STATUSES:
+                raise UserInvalidStateError
+
+            # So os administradores `active` contam para o minimo (ADR-030).
+            if admin_removed and user.status == UserStatus.ACTIVE.value:
+                active_admins = (
+                    session.scalar(
+                        select(func.count())
+                        .select_from(UserModel)
+                        .where(
+                            UserModel.status == UserStatus.ACTIVE.value,
+                            UserModel.id.in_(
+                                select(UserRoleModel.user_id).where(
+                                    UserRoleModel.role_code == ADMIN_ROLE_CODE
+                                )
+                            ),
+                        )
+                    )
+                    or 0
+                )
+                if active_admins - 1 < ADMIN_MINIMUM:
+                    raise AdminMinimumError
+
+            session.execute(delete(UserRoleModel).where(UserRoleModel.user_id == user_id))
+            session.add_all(
+                UserRoleModel(user_id=user_id, role_code=code) for code in requested
+            )
+            session.flush()
+            result = ReplaceUserRolesResult(
+                roles=_user_role_refs(session, user_id),
+                added=tuple(sorted(new_set - current)),
+                removed=tuple(sorted(current - new_set)),
+            )
+            before_commit((user_id,))
+
+            return result
+
+
+# Situacoes que recusam a troca de perfis (`USER_INVALID_STATE`, contrato de Usuarios).
+_ROLE_CHANGE_BLOCKED_STATUSES = frozenset(
+    {UserStatus.INACTIVE.value, UserStatus.INVITATION_CANCELLED.value}
+)
+
+
+def _user_role_refs(session: Session, user_id: str) -> tuple[RoleRef, ...]:
+    """Perfis do usuario, com nome, ordenados por `name` e `code`."""
+
+    rows = session.execute(
+        select(RoleModel.code, RoleModel.name)
+        .join(UserRoleModel, UserRoleModel.role_code == RoleModel.code)
+        .where(UserRoleModel.user_id == user_id)
+        .order_by(RoleModel.name, RoleModel.code)
+    )
+
+    return tuple(RoleRef(code, name) for code, name in rows)
 
 
 def _grants_of(session: Session, role_codes: Sequence[str]) -> dict[str, tuple[Grant, ...]]:
