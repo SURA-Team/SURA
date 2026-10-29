@@ -19,7 +19,7 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
   return ({ children }) => require("react").createElement(View, null, children);
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
-jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
+jest.mock("@/hooks/useDebouncedValue", () => jest.fn((value) => value));
 jest.mock("@/hooks/useUserPermissions", () => ({ useUserPermissionsState: jest.fn() }));
 jest.mock("@/services/properties/properties-service", () => ({
   ...jest.requireActual("@/services/properties/properties-service"),
@@ -257,6 +257,44 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3 }));
     expect(hasText("Mostrando 21 de 21 propriedades")).toBe(true);
     expect(findLoadMore()).toBeUndefined();
+  });
+
+  it("uma página que chega depois de uma busca nova não volta a contar (revisão do #54)", async () => {
+    const useDebouncedValue = require("@/hooks/useDebouncedValue");
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    let resolvePage2;
+    listProperties
+      .mockResolvedValueOnce(page(properties(1, 10), 30))
+      .mockReturnValueOnce(new Promise((resolve) => { resolvePage2 = resolve; }))
+      .mockResolvedValue(page(properties(1, 10), 30));
+
+    await render();
+    await act(async () => {
+      findLoadMore().props.onPress();
+    });
+
+    // A busca muda, mas o debounce ainda não a entregou.
+    useDebouncedValue.mockImplementation(() => "");
+    const searchInput = renderer.root.find(
+      (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,
+    );
+    await act(async () => {
+      searchInput.props.onChangeText("Rede");
+    });
+    await act(async () => {
+      resolvePage2(page(properties(11, 20), 30, 2));
+    });
+
+    // O debounce entrega a busca, sem outra tecla: só a primeira página é pedida.
+    useDebouncedValue.mockImplementation((value) => value);
+    listProperties.mockClear();
+    await act(async () => {
+      renderer.update(React.createElement(PropertiesScreen));
+    });
+
+    expect(listProperties).toHaveBeenCalledTimes(1);
+    expect(listProperties).toHaveBeenCalledWith(expect.objectContaining({ page: 1, search: "Rede" }));
+    expect(hasText("Mostrando 10 de 30 propriedades")).toBe(true);
   });
 
   it("uma busca nova volta para a primeira carga", async () => {

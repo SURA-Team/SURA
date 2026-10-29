@@ -188,6 +188,9 @@ export default function PropertiesScreen() {
 
   // Busca e filtros novos começam da primeira carga.
   function resetLoadedPages() {
+    // Invalida um "Mostrar mais" em andamento: a busca só recarrega depois do
+    // debounce, e a página que chegasse nesse intervalo voltaria a contar.
+    requestIdRef.current += 1;
     loadedPagesRef.current = 1;
     setLoadingMore(false);
   }
