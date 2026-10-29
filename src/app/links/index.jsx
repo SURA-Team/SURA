@@ -148,7 +148,8 @@ export default function LinksScreen() {
       return <LinkLoadError entity="os tipos de vínculo" onRetry={reloadPermissions} />;
     }
 
-    if (!permissionsLoaded) return <LinkLoading entity="tipos de vínculo" />;
+    // VINC 02.2 revisado: cinco cartões e "Carregando os tipos de vínculo…".
+    if (!permissionsLoaded) return <LinkLoading count={5} entity="os tipos de vínculo" />;
 
     if (!canSeeLinks(permissions)) {
       return <LinkNoAccess access="o acesso aos tipos de vínculo" />;

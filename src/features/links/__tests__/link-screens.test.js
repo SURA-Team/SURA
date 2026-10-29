@@ -37,6 +37,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const SkeletonList = require("@/components/ui/SkeletonList").default;
 const AppHeader = require("@/components/layout/AppHeader").default;
 const {
   getJobTitleRoles,
@@ -227,6 +228,19 @@ describe("menu e tipos de vínculo", () => {
         "Você vê só os tipos que pode consultar ou editar.",
       ]),
     );
+  });
+
+  it("enquanto carrega, mostra cinco cartões e \"Carregando os tipos de vínculo…\"", () => {
+    mockSession.user = { id: "user-admin", roles: ["admin"] };
+    mockSession.params = {};
+    // Sem esperar as promessas: a tela ainda não tem as permissões.
+    act(() => {
+      renderer = create(React.createElement(LinksScreen));
+    });
+    const skeleton = renderer.root.findByType(SkeletonList);
+
+    expect(skeleton.props.count).toBe(5);
+    expect(skeleton.props.label).toBe("Carregando os tipos de vínculo…");
   });
 
   it("no acesso parcial, \"Só consulta\" tem o cadeado", async () => {
