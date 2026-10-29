@@ -4,8 +4,8 @@ status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-10-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-29
 tags:
   - tipo/ux
   - status/rascunho
