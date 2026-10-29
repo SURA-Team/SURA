@@ -116,7 +116,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-048](documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md) | Documentação | Unificar o convite em um e-mail, como no Figma | `aprovado` · execução `concluida` |
 | [TASK-DOC-049](documentacao/task-doc-049-finalizar-o-modelo-de-dados-conceitual-inicial.md) | Documentação | Finalizar o Modelo de dados conceitual inicial | `aprovado` |
 | [TASK-DOC-050](documentacao/task-doc-050-finalizar-os-casos-de-uso-da-estrutura-organizacional.md) | Documentação | Finalizar os Casos de uso da Estrutura Organizacional | `aprovado` |
-| [TASK-DOC-051](documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) | Documentação | Finalizar a Matriz de permissões da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-051](documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) | Documentação | Finalizar a Matriz de permissões da Estrutura Organizacional | `em-revisao` |
 | [TASK-DOC-052](documentacao/task-doc-052-finalizar-as-regras-de-negocio-da-estrutura-organizacional.md) | Documentação | Finalizar as Regras de negócio da Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-053](documentacao/task-doc-053-finalizar-o-readme-dos-contratos-openapi.md) | Documentação | Finalizar o README dos contratos OpenAPI | `aprovado` |
 | [TASK-DOC-054](documentacao/task-doc-054-finalizar-o-mapa-do-modulo-de-cadastros-acessos-e-arquivos.md) | Documentação | Finalizar o Mapa do módulo Gestão de cadastros, acessos e arquivos | `aprovado` |
@@ -146,7 +146,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código | `aprovado` |
 | [TASK-DOC-079](documentacao/task-doc-079-rever-as-tasks-visuais-com-pendencias-ou-conflitos.md) | Documentação | Rever as Tasks visuais aprovadas com pendências resolvidas ou conflitantes | `aprovado` |
 | [TASK-DOC-080](documentacao/task-doc-080-higiene-do-acervo.md) | Documentação | Corrigir a higiene do acervo | `aprovado` |
-| [TASK-DOC-081](documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md) | Documentação | Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-081](documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md) | Documentação | Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional | `em-revisao` |
 | [TASK-DOC-082](documentacao/task-doc-082-definir-o-acesso-por-pastas-em-arquivos.md) | Documentação | Definir o acesso por pastas em Arquivos | `aprovado` |
 | [TASK-DOC-083](documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) | Documentação | Definir os responsáveis de propriedade e de setor | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |

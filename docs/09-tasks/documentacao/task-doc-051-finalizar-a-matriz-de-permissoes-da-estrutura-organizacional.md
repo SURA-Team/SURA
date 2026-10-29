@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: aprovado
+status: em-revisao
 identificador: TASK-DOC-051
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-29
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/em-revisao
   - area/documentacao
   - modulo/estrutura-organizacional
   - execucao/concluida
@@ -77,13 +77,13 @@ Situação do documento:
 
 ## Pendências
 
-> **Registro — pendências desta Task resolvidas.** Quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin` foi Eduardo Kipper; a fonte é a seção "Recorte do MVP para perfis" da [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md) (aprovada). A autoria da Matriz foi resolvida em 2026-10-28: os campos de aprovação da versão anterior foram esvaziados, e Eduardo Kipper reaprovou a versão revisada como autor, em 2026-10-28.
+> **Registro — pendências desta Task resolvidas.** Quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin` foi Eduardo Kipper; a fonte é a seção "Recorte do MVP para perfis" da [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md) (aprovada). A autoria da Matriz foi confirmada por Guilherme Fischer em 2026-10-29, na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223): o autor é Eduardo Kipper, e Guilherme Fischer havia preenchido `aprovado_por` e `aprovado_em` (2026-10-21) apenas como responsável pela TASK-DOC-045, que renomeou as permissões para três partes. Eduardo Kipper confirmou a autoria no mesmo PR. Os campos de aprovação da versão anterior foram esvaziados, e Eduardo Kipper aprovou a versão revisada como autor.
 
 - **Registro — entrega.** Evidências dos critérios, na branch `docs/task-doc-051-matriz-de-permissoes-da-estrutura`:
   - critério 1: o `PENDENTE` da linha 145 deixou de existir com a nota da seção 1 da Matriz (pode convidar quem recebe `users.invitations.create` do administrador); o da linha 211 foi resolvido na seção 6. Ambos por decisão de Eduardo Kipper de 2026-10-28;
   - critério 2: seção 4 da Matriz e regra de leitura da seção 2 dos Casos de uso: inativa e reativa quem tem a permissão de edição da entidade (`structures.properties.update`, `structures.sectors.update` ou `structures.jobTitles.update`), por decisão de Eduardo Kipper de 2026-10-28;
   - critério 3: seção 1 da Matriz, com a TASK-ORG-018 como fonte;
-  - critérios 4 e 5: a Matriz foi submetida ao autor, que preencheu `aprovado_por` e `aprovado_em` em 2026-10-28; a IA não preencheu campos de aprovação.
+  - critérios 4 e 5: a autoria foi confirmada por Guilherme Fischer em 2026-10-29, conforme o registro acima; a Matriz foi submetida ao autor, Eduardo Kipper, que preencheu `aprovado_por` e `aprovado_em`; a IA não preencheu campos de aprovação.
 
 > **Registro — ampliação do escopo.** Por decisão de Eduardo Kipper de 2026-10-28, esta Task também:
 >

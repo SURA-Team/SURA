@@ -2,15 +2,15 @@
 tipo: referencia
 aliases:
   - Matriz de Permissões — Estrutura Organizacional
-status: aprovado
+status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-29
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/referencia
-  - status/aprovado
+  - status/em-revisao
   - modulo/estrutura-organizacional
   - area/produto
 ---
@@ -83,7 +83,7 @@ Hoje, todas as permissões `structures.*` ainda são registradas sem escopos ace
 
 ## 5. Permissões de Usuários usadas pela Estrutura Organizacional
 
-As permissões abaixo são do Serviço de Usuários, dono dos dados de colaboradores, perfis e convites, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). A Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários. Elas aparecem aqui porque as telas da Estrutura Organizacional dependem delas. A fonte completa delas é a Matriz de Permissões — Usuários, elaborada na TASK-DOC-051; depois que ela for promovida, esta seção passa a ser apenas uma referência a ela, na TASK-DOC-081.
+As permissões abaixo são do Serviço de Usuários, dono dos dados de colaboradores, perfis e convites, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). A Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários. Elas aparecem aqui porque as telas da Estrutura Organizacional dependem delas. A fonte completa delas é a [Matriz de Permissões — Usuários](../usuarios/matriz-de-permissoes.md), inclusive as travas de cargo inferior e de `admin` da transferência e da inativação. A redução desta seção a uma referência àquela matriz fica na [TASK-DOC-081 — Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional](../../09-tasks/documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md).
 
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |

@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: aprovado
+status: em-revisao
 identificador: TASK-DOC-081
 modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-29
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/em-revisao
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -43,6 +43,19 @@ O [README dos contratos OpenAPI](../../04-contratos/openapi/README.md) e a descr
 
 A [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e a [TASK-USER-006](../../09-tasks/backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) têm a pendência "definir o escopo de cada perfil na consulta", que se apoiava nas marcações por perfil da versão anterior da Matriz de Estrutura Organizacional.
 
+Na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223), Guilherme Fischer apontou, em 2026-10-29, outros documentos que continuam citando os perfis da versão anterior da Matriz (Recursos Humanos, Coordenação, Direção e outros), uma pendência resolvida pela TASK-DOC-051 ou o status "em revisão" da Matriz:
+
+| Documento | Ponto |
+| --- | --- |
+| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | Linhas 1445, 2117 e 2161: "desenho provisório" que aguardava a decisão sobre quem inativa e reativa |
+| [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Linha 67: perfis avaliados pela Matriz |
+| [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) | Linha 131: `PENDENTE` sobre quem inativa, resolvido na TASK-DOC-051 |
+| [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md) | Linhas 26 e 83: atores por perfil e status "em revisão" |
+| [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md) | Linha 81 |
+| [FEAT-USER-007 — Histórico de usuários e perfis](../../03-modulos/usuarios/features/feat-user-007-historico-de-usuarios-e-perfis.md) | Linha 27: ator por perfil e status "em revisão" |
+| [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) | Linha 652: "RH e Administrador" |
+| [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md) | Hipótese H4: perfis da Matriz |
+
 ## Repositório e branch
 
 - **Repositório:** `SURA-Team/docs-sura`
@@ -57,7 +70,8 @@ A [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios
 - registrar no contrato de Usuários o efeito do escopo em `users.users.read` e em `users.links.read`;
 - atualizar o README dos contratos OpenAPI e a descrição do contrato de Usuários para apontar para as matrizes de Usuários, de Estrutura Organizacional e de Arquivos;
 - resolver a pendência de escopo da FEAT-USER-004 e da TASK-USER-006 por nova versão em `rascunhos/`, apontando para a Matriz de Usuários;
-- reduzir a seção 5 da [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) a uma referência à Matriz de Usuários, depois que esta for promovida;
+- reduzir a seção 5 da Matriz de Permissões — Estrutura Organizacional a uma referência à Matriz de Permissões — Usuários;
+- atualizar os documentos da tabela do Contexto, trocando os perfis da versão anterior da Matriz pelas permissões, retirando o "desenho provisório" e o `PENDENTE` já decididos e corrigindo o status citado da Matriz;
 - criar em `rascunhos/09-tasks/backend/` as Tasks de atualização dos catálogos do `org-api` e do `users-api`.
 
 Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelhado, para aprovação do autor.
@@ -72,7 +86,7 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), seção "Escopo das permissões condicionais";
 - [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- Matriz de Permissões — Estrutura Organizacional (status: em revisão) e as matrizes de Usuários e de Arquivos criadas na TASK-DOC-051;
+- [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md) e [Matriz de Permissões — Arquivos](../../03-modulos/arquivos/matriz-de-permissoes.md);
 - [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e [TASK-ORG-020](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), que registraram os catálogos.
 
 ## Dependências
@@ -87,6 +101,7 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 - [ ] O contrato de Usuários descreve o efeito do escopo em `users.users.read` e em `users.links.read`.
 - [ ] Nenhum documento de `docs/` diz que Usuários não tem matriz de permissões.
 - [ ] A FEAT-USER-004 e a TASK-USER-006 não têm mais a pendência de escopo por perfil na consulta, em nova versão submetida aos autores.
+- [ ] Nenhum documento da tabela do Contexto cita os perfis da versão anterior da Matriz, o `PENDENTE` sobre quem inativa, o "desenho provisório" da inativação ou o status "em revisão" da Matriz de Estrutura Organizacional.
 - [ ] As Tasks de backend de atualização dos catálogos do `org-api` e do `users-api` existem em `rascunhos/09-tasks/backend/`.
 - [ ] Os campos de aprovação dos documentos alterados não foram preenchidos pela IA.
 

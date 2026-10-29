@@ -2,15 +2,15 @@
 tipo: referencia
 aliases:
   - Matriz de Permissões — Usuários
-status: aprovado
+status: em-revisao
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-29
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/referencia
-  - status/aprovado
+  - status/em-revisao
   - modulo/usuarios
   - area/produto
 ---
@@ -35,7 +35,10 @@ Cada permissão concedida a um perfil é um par formado pelo código da permiss�
 - com escopo, a permissão vale apenas dentro dele. O vocabulário é fechado: `self`, `team`, `sector`, `property` e `managementChain`;
 - o escopo só pode ser um dos que a permissão aceita no catálogo (`allowedScopes`). "Nenhum" indica que a permissão só pode ser concedida sem escopo.
 
-Nas permissões de convite e de transferência, o escopo `property` ou `sector` também limita o cargo: só alcança cargos inferiores ao de quem executa, na árvore de cargos de Estrutura Organizacional. Sem escopo, alcança qualquer cargo, conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
+Conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seções "Convite" e "Transferência e inativação":
+
+- **convite e cargo de destino da transferência:** com escopo `property` ou `sector`, só alcançam cargos inferiores ao de quem executa, na árvore de cargos de Estrutura Organizacional, dentro da própria propriedade ou do próprio setor. Sem escopo, alcançam qualquer cargo, em qualquer propriedade e setor;
+- **transferência e inativação:** valem duas travas, mesmo para a permissão sem escopo. O cargo atual do usuário transferido ou inativado precisa ser inferior ao cargo de quem executa, e quem tem o `admin` está isento desta trava. Um usuário com o `admin` só é transferido ou inativado por quem também tem o `admin`, respeitando o mínimo de dois administradores.
 
 A regra de avaliação do escopo no backend e no aplicativo é definida na [TASK-DOC-075 — Definir a avaliação do escopo das permissões no backend e no aplicativo](../../09-tasks/documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md).
 
@@ -51,8 +54,8 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e 
 | `users.personalData.read` | Ver CPF, endereço e documentos de outros usuários. Sem ela, esses campos são omitidos nas respostas de `listUsers` e `getUser`. | Nenhuma própria. Complementa `listUsers` e `getUser` | Nenhum |
 | `users.links.read` | Listar os vínculos dos colaboradores de uma propriedade, contar os colaboradores por propriedade e por setor e listar os cargos de quem tem vínculo oficial em cada propriedade. | `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles` | `property` |
 | `users.invitations.create` | Convidar funcionário e consultar, reenviar e cancelar os convites enviados pela própria pessoa. O escopo trava os campos do vínculo no convite. | `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation` | `property` e `sector` |
-| `users.users.transfer` | Transferir o usuário de propriedade ou de setor. | `transferUser` | `property` e `sector` |
-| `users.users.inactivate` | Inativar o usuário e encerrar o vínculo organizacional dele. | `inactivateUser` | Nenhum |
+| `users.users.transfer` | Transferir o usuário de propriedade ou de setor, respeitando as travas de cargo inferior e de `admin` da seção 1. | `transferUser` | `property` e `sector` |
+| `users.users.inactivate` | Inativar o usuário e encerrar o vínculo organizacional dele, respeitando as travas de cargo inferior e de `admin` da seção 1. | `inactivateUser` | Nenhum |
 
 Com escopo, `users.users.read` só alcança os usuários da propriedade ou do setor de quem a recebe, e `users.links.read`, os vínculos e as contagens da propriedade de quem a recebe. `users.personalData.read` não aceita escopo: quem a recebe vê os dados pessoais de todos os usuários que consegue consultar.
 
