@@ -41,6 +41,7 @@ const {
   resetJobTitleRoles,
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
+const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
@@ -279,6 +280,20 @@ describe("edição de cargo revisada", () => {
         "Atualize as informações do cargo.",
       ]),
     );
+  });
+
+  it("a barra com Cancelar e Salvar alterações fica fora da rolagem", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const actionBar = renderer.root.findByProps({ testID: "job-title-edit-action-bar" });
+    const scroll = renderer.root.findByType(KeyboardAwareScrollView);
+    const labels = (node) =>
+      node.findAll((child) => typeof child.props.label === "string").map((child) => child.props.label);
+
+    expect(labels(actionBar)).toEqual(
+      expect.arrayContaining(["Cancelar", "Salvar alterações"]),
+    );
+    expect(labels(scroll)).not.toContain("Salvar alterações");
+    expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
   });
 });
 

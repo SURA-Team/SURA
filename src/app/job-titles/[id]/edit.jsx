@@ -250,28 +250,6 @@ export default function EditJobTitleScreen() {
 
             {submitError ? <InlineNotice message={submitError} /> : null}
 
-            <View style={styles.actions}>
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                disabled={isSubmitting}
-                label="Cancelar"
-                onPress={handleCancel}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-              <Button
-                disabled={!isDirty}
-                label="Salvar alterações"
-                loading={isSubmitting}
-                loadingLabel="Enviando…"
-                onPress={handleSubmit}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, !isDirty && !isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-            </View>
-
             <Text style={styles.footnote}>
               As alterações serão registradas no histórico do cargo.
             </Text>
@@ -280,6 +258,37 @@ export default function EditJobTitleScreen() {
           renderBlocked()
         )}
       </KeyboardAwareScrollView>
+
+      {canShowForm ? (
+        // Fora da rolagem, a barra fica fixa no rodapé (CARG 04).
+        <View style={styles.actionBar} testID="job-title-edit-action-bar">
+          <View style={styles.actions}>
+            <Button
+              buttonStyle={BUTTON_STYLES.CLEAR}
+              disabled={isSubmitting}
+              label="Cancelar"
+              onPress={handleCancel}
+              size={BUTTON_SIZES.LARGE}
+              style={[styles.actionButton, isSubmitting && styles.dimmed]}
+              textStyle={styles.actionText}
+            />
+            <Button
+              disabled={!isDirty}
+              label="Salvar alterações"
+              loading={isSubmitting}
+              loadingLabel="Enviando…"
+              onPress={handleSubmit}
+              size={BUTTON_SIZES.LARGE}
+              style={[
+                styles.actionButton,
+                styles.submitButton,
+                !isDirty && !isSubmitting && styles.dimmed,
+              ]}
+              textStyle={styles.actionText}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -311,8 +320,23 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
-  actions: { gap: 16 },
+  actionBar: {
+    backgroundColor: colors.surface.default,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
   actionButton: { borderRadius: 8 },
+  submitButton: { flex: 1 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
   footnote: {
