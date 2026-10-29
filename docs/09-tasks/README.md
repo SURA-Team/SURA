@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-28
+atualizado_em: 2026-10-29
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -154,7 +154,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-ORG-026](backend/task-org-026-contagem-de-colaboradores-e-ranking-de-presenca-dos-setores.md) | Backend | Contar colaboradores dos setores e expor o ranking de presença | `aprovado` · execução `concluida` |
 | [TASK-ORG-027](frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) | Frontend | Ajustes do aplicativo de Estrutura vistos no teste sem mocks | `aprovado` · execução `concluida` |
-| [TASK-ORG-029](frontend/task-org-029-atualizar-a-lista-de-propriedades.md) | Frontend | Atualizar a lista de propriedades conforme a revisão de telas | `aprovado` · execução `concluida` |
+| [TASK-ORG-029](frontend/task-org-029-atualizar-a-lista-de-propriedades.md) | Frontend | Atualizar a lista de propriedades conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-030](frontend/task-org-030-atualizar-o-cadastro-de-propriedade.md) | Frontend | Atualizar o cadastro de propriedade conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-031](frontend/task-org-031-atualizar-o-detalhe-e-a-inativacao-da-propriedade.md) | Frontend | Atualizar o detalhe e a inativação de propriedade conforme a revisão de telas | `aprovado` |
 | [TASK-ORG-032](frontend/task-org-032-atualizar-a-edicao-de-propriedade.md) | Frontend | Atualizar a edição de propriedade conforme a revisão de telas | `aprovado` |
