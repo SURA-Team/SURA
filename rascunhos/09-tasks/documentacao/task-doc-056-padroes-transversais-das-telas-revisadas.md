@@ -84,7 +84,7 @@ Seis Tasks aprovadas exigem "Rascunho salvo" sem registrar o conflito: [TASK-ORG
 - [x] O tamanho de página e o comportamento de "Mostrar mais" estão registrados, com o valor de `pageSize` usado nas chamadas.
 - [x] A origem da contagem de "Ver N resultados" está registrada: `totalItems` de uma chamada ou outra operação.
 - [x] As opções de "Ordenar" estão listadas por tela e correspondem a valores de `sortBy` e `sortOrder` dos contratos, ou a mudança necessária no contrato está registrada.
-- [ ] O rascunho está definido: local ou no servidor, validade, comportamento de "Cancelar", tratamento de arquivo já escolhido e avaliação de LGPD; ou a decisão de não ter rascunho está registrada.
+- [x] O rascunho está definido: local ou no servidor, validade, comportamento de "Cancelar", tratamento de arquivo já escolhido e avaliação de LGPD; ou a decisão de não ter rascunho está registrada.
 - [x] A estimativa de tempo das etapas está registrada como fixa ou calculada, ou como removida.
 - [x] Cada decisão traz quem decidiu e a data; o que não foi decidido continua como `PENDENTE`.
 - [x] As novas versões dos documentos aprovados estão em `rascunhos/`, sem `aprovado_por` nem `aprovado_em` preenchidos.
@@ -103,7 +103,9 @@ As decisões são de Eduardo Kipper e Bianca Volpato, em 2026-10-29, salvo onde 
 
 ## Pendências
 
-> **PENDENTE:** avaliação de LGPD do rascunho guardado no aparelho, a cargo do Jurídico, antes da TASK-ORG-064. Por isso o critério de aceite do rascunho não está marcado. Lembrete para Eduardo Kipper no Suricato, para 2026-11-02.
+> **Decisão:** por Eduardo Kipper em 2026-10-29, para esta Task, basta que a avaliação de LGPD do rascunho esteja encaminhada ao Jurídico para que o critério de aceite do rascunho seja considerado atendido.
+
+> **PENDENTE:** avaliação de LGPD do rascunho guardado no aparelho, a cargo do Jurídico, antes da TASK-ORG-064. Lembrete para Eduardo Kipper no Suricato, para 2026-11-02.
 
 > **PENDENTE:** responsável por esta Task, ainda não registrado na seção Repositório e branch.
 
