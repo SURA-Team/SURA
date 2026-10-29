@@ -36,6 +36,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
+const LinkCard = require("@/features/links/components/LinkCard").default;
 const AppHeader = require("@/components/layout/AppHeader").default;
 const {
   getJobTitleRoles,
@@ -191,6 +192,51 @@ describe("menu e tipos de vínculo", () => {
     expect(texts()).not.toContain("Perfis");
     expect(texts()).not.toContain("Pode editar");
     expect(texts()).not.toContain("Só existe um administrador");
+  });
+
+  // TASK-ORG-045; VINC 02 e 02.1 da página REVIEW TELAS.
+  function typeCards() {
+    return renderer.root.findAllByType(LinkCard).map((card) => ({
+      title: card.props.title,
+      icon: card.props.icon,
+      badge: card.props.badges[0],
+      meta: card.props.meta,
+    }));
+  }
+
+  it("cada cartão de tipo tem o ícone, a descrição, o selo com ícone e a contagem", async () => {
+    await render(LinksScreen);
+    const cards = typeCards();
+
+    expect(cards.map((card) => [card.title, card.icon])).toEqual([
+      ["Propriedades", "building"],
+      ["Setores", "grid"],
+      ["Cargos", "briefcase"],
+      ["Perfis", "users"],
+    ]);
+    expect(cards.every((card) => card.badge.label === "Pode editar" && card.badge.icon === "edit")).toBe(
+      true,
+    );
+    expect(cards[0].meta).toBe("2 tipos");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Setores de cada tipo de propriedade",
+        "Cargos de cada setor",
+        "Perfis e cargo superior de cada cargo",
+        "Permissões de cada perfil",
+        "Você vê só os tipos que pode consultar ou editar.",
+      ]),
+    );
+  });
+
+  it("no acesso parcial, \"Só consulta\" tem o cadeado", async () => {
+    await render(LinksScreen, { roles: ["manager"] });
+    const cards = typeCards();
+
+    expect(cards.map((card) => card.title)).toEqual(["Propriedades", "Setores"]);
+    expect(cards.every((card) => card.badge.label === "Só consulta" && card.badge.icon === "lock")).toBe(
+      true,
+    );
   });
 
   it("mostra \"Você não tem acesso a esta área\" sem nenhuma permissão de vínculo", async () => {
