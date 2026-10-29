@@ -115,7 +115,11 @@ Os critérios foram verificados por testes automatizados e, em 2026-10-28, no ap
 > - **O que destrava:** o ajuste do sura-app#54 ao filtro de situação e à ordenação novos.
 > - **O que muda quando destravar:** os chips de situação, "Limpar (n)", o selo do card, o serviço e o mock do aplicativo.
 
-> **PENDENTE:** conflitos entre os frames PROP 01.1 e PROP 01.7 a 01.10 (situação, "Limpar", formato de "Mostrando"), as opções de "Ordenar", a quantidade por carga (6 no PROP 01, 10 no aplicativo) e o desenho de "Em implantação" no filtro e no card. A decisão é de UX/UI.
+> **PENDENTE:** conflitos entre os frames PROP 01.1 e PROP 01.7 a 01.10 (situação, "Limpar", formato de "Mostrando"), as opções de "Ordenar", e a quantidade por carga (6 no PROP 01, 10 no aplicativo). A decisão é de UX/UI.
+
+> **PENDENTE:** desenho de "Em implantação" como opção do filtro de situação e como selo no card. Bianca Volpato vai desenhar a opção nas telas, conforme confirmado com Guilherme Fischer em 2026-10-29.
+> - **O que destrava:** os frames da lista de propriedades com "Em implantação".
+> - **O que muda quando destravar:** o chip de situação e o selo do card no aplicativo, que hoje usa a escala amarela escolhida na TASK-ORG-012.
 
 > **PENDENTE:** vocabulário de `region`. O contrato e o PROP 01.10 ainda não definem as opções de região.
 > - **O que destrava:** a TASK-DOC-060, a TASK-ORG-053 e a TASK-ORG-065, que definem e aplicam o vocabulário de `region` no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), e o desenho das opções no Figma.
