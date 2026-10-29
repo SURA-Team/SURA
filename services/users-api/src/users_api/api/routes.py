@@ -89,7 +89,8 @@ from users_api.domain.authorization import (
 from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
-from users_api.domain.permissions import Principal
+from users_api.domain.permissions import PERSONAL_DATA_READ, Principal
+from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
     UserIdentity,
@@ -702,7 +703,13 @@ def get_user(
     _validate_query(NoQuery, request)
     view = queries.get(principal, user_id, access_token, correlation_id)
 
-    return build_success_response(_present_user(view, with_manager=True))
+    return build_success_response(
+        _present_user(
+            view,
+            with_manager=True,
+            with_personal_data=principal.has_unrestricted(PERSONAL_DATA_READ),
+        )
+    )
 
 
 @catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
@@ -797,11 +804,14 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
     return item | {"documentFileIds": [], "createdAt": _utc(user.created_at)}
 
 
-def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
-    """`User` do contrato. CPF, endereco, telefone e foto ficam de fora: so o proprio usuario
-    os ve, em `getMyProfile` (TASK-USER-021), e `users.personalData.read` ainda nao e
-    avaliada aqui. Documentos ainda nao existem no servico, e `documentFileIds` vem vazio.
-    O inativo traz o motivo em `inactivationReason` (TASK-USER-007)."""
+def _present_user(
+    view: UserView, *, with_manager: bool, with_personal_data: bool = False
+) -> dict[str, Any]:
+    """`User` do contrato. CPF e endereco so saem com `with_personal_data`
+    (`users.personalData.read`, TASK-USER-032); senao, ficam de fora. Telefone e foto so o
+    proprio usuario os ve, em `getMyProfile`. Documentos ainda nao existem no servico, e
+    `documentFileIds` vem sempre vazio. O inativo traz o motivo em `inactivationReason`
+    (TASK-USER-007)."""
 
     record = view.record
     item: dict[str, Any] = {"id": record.user_id}
@@ -835,11 +845,32 @@ def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
             "expiresAt": _utc(record.expires_at),
         }
 
+    if with_personal_data:
+        if record.cpf is not None:
+            item["cpf"] = record.cpf
+        if record.address is not None:
+            item["address"] = _present_address(record.address)
+
+    # Documentos ainda nao existem no servico: `documentFileIds` vem sempre vazio.
     item |= {"documentFileIds": [], "createdAt": _utc(record.created_at)}
     if record.inactivation_reason is not None:
         item["inactivationReason"] = record.inactivation_reason
 
     return item
+
+
+def _present_address(address: PersonalAddress) -> dict[str, str]:
+    """`Address` do contrato; numero e complemento so aparecem quando preenchidos."""
+
+    return {
+        "postalCode": address.postal_code,
+        "street": address.street,
+        **({"number": address.number} if address.number is not None else {}),
+        **({"complement": address.complement} if address.complement is not None else {}),
+        "district": address.district,
+        "city": address.city,
+        "state": address.state,
+    }
 
 
 def _utc(value: datetime) -> str:

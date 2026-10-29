@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy import ColumnElement, Select, and_, exists, func, not_, or_, select
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
+from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import (
     OfficialLinkIds,
@@ -172,4 +173,21 @@ def _record(
         sent_at=user.invitation_sent_at,
         expires_at=user.invitation_expires_at,
         inactivation_reason=inactivation_reason if inactive else None,
+        cpf=user.cpf,
+        address=_address(user),
+    )
+
+
+def _address(user: UserModel) -> PersonalAddress | None:
+    if user.address_postal_code is None:
+        return None
+
+    return PersonalAddress(
+        postal_code=user.address_postal_code,
+        street=user.address_street or "",
+        district=user.address_district or "",
+        city=user.address_city or "",
+        state=user.address_state or "",
+        number=user.address_number,
+        complement=user.address_complement,
     )
