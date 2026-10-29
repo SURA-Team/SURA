@@ -78,6 +78,9 @@ export default function PropertiesScreen() {
   // recarregar ao voltar à tela não dependa dela.
   const loadedPagesRef = useRef(1);
   const requestIdRef = useRef(0);
+  // Busca, filtros e ordem da última carga: quando mudam, a lista volta para
+  // a primeira página.
+  const queryKeyRef = useRef(null);
 
   // Recarrega a cada foco: ao voltar do cadastro, a lista mostra a nova. As
   // páginas já abertas por "Mostrar mais" são pedidas de novo, para a lista
@@ -86,10 +89,17 @@ export default function PropertiesScreen() {
       if (!permissionsLoaded || !canRead) return undefined;
 
       let isMounted = true;
+      // Invalida qualquer carga em andamento, inclusive a de "Mostrar mais".
       const requestId = ++requestIdRef.current;
+      const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder });
+      if (queryKey !== queryKeyRef.current) {
+        queryKeyRef.current = queryKey;
+        loadedPagesRef.current = 1;
+      }
       const pages = Array.from({ length: loadedPagesRef.current }, (_, index) => index + 1);
       setLoadState("loading");
       setLoadMoreFailed(false);
+      setLoadingMore(false);
 
       Promise.all(
         pages.map((page) =>
@@ -186,30 +196,19 @@ export default function PropertiesScreen() {
       });
   }
 
-  // Busca e filtros novos começam da primeira carga.
-  function resetLoadedPages() {
-    // Invalida um "Mostrar mais" em andamento: a busca só recarrega depois do
-    // debounce, e a página que chegasse nesse intervalo voltaria a contar.
-    requestIdRef.current += 1;
-    loadedPagesRef.current = 1;
-    setLoadingMore(false);
-  }
-
+  // Busca, ordem e filtros novos voltam para a primeira página no
+  // `loadList`, que roda quando a consulta efetiva muda (depois do debounce).
   function handleSearchChange(value) {
     setSearch(value);
-    resetLoadedPages();
   }
 
-  // Outra ordem também começa da primeira carga.
   function handleSortPress() {
     setSortOrder(toggleSortOrder);
-    resetLoadedPages();
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    resetLoadedPages();
   }
 
   function handleClearFilters() {

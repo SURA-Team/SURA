@@ -297,6 +297,27 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(hasText("Mostrando 10 de 30 propriedades")).toBe(true);
   });
 
+  it("um espaço digitado durante a carga não deixa a lista presa (revisão do #54)", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    let resolveFirst;
+    listProperties.mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }));
+
+    await render();
+    const searchInput = renderer.root.find(
+      (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,
+    );
+    // A busca efetiva continua vazia (`search.trim()`): não há carga nova.
+    await act(async () => {
+      searchInput.props.onChangeText(" ");
+    });
+    await act(async () => {
+      resolveFirst(page(properties(1, 10), 30));
+    });
+
+    expect(listProperties).toHaveBeenCalledTimes(1);
+    expect(hasText("Mostrando 10 de 30 propriedades")).toBe(true);
+  });
+
   it("uma busca nova volta para a primeira carga", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties
