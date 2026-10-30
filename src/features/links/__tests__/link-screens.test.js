@@ -276,6 +276,38 @@ describe("menu e tipos de vínculo", () => {
     expect(texts()).toContain("Você não tem acesso a esta área");
     expect(texts()).toContain("Fale com um administrador para liberar o acesso aos tipos de vínculo.");
   });
+
+  // TASK-ORG-045; VINC 02.3 da página REVIEW TELAS.
+  it("na falha ao carregar as permissões, mostra o erro com \"Tentar novamente\", que recarrega os tipos", async () => {
+    const permissionsService = require("@/services/permissions/permissions-service");
+    const getUserPermissions = jest
+      .spyOn(permissionsService, "getUserPermissions")
+      .mockRejectedValueOnce(new Error("Serviço temporariamente indisponível."));
+
+    try {
+      await render(LinksScreen);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Não foi possível carregar os tipos de vínculo",
+          "Verifique sua conexão e tente novamente.",
+        ]),
+      );
+      expect(renderer.root.findAllByType(LinkCard)).toHaveLength(0);
+
+      await pressButton("Tentar novamente");
+
+      expect(texts()).not.toContain("Não foi possível carregar os tipos de vínculo");
+      expect(renderer.root.findAllByType(LinkCard).map((card) => card.props.title)).toEqual([
+        "Propriedades",
+        "Setores",
+        "Cargos",
+        "Perfis",
+      ]);
+    } finally {
+      getUserPermissions.mockRestore();
+    }
+  });
 });
 
 describe("Propriedades → setores do tipo", () => {
