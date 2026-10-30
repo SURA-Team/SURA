@@ -19,6 +19,10 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
   const { View } = require("react-native");
   return ({ children }) => require("react").createElement(View, null, children);
 });
+jest.mock("@/services/properties/properties-service", () => ({
+  ...jest.requireActual("@/services/properties/properties-service"),
+  createProperty: jest.fn(),
+}));
 jest.mock("@/hooks/useAuth", () => {
   const user = { roles: ["hr"] };
   return () => ({ user });
@@ -120,5 +124,41 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
 
     expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
     expect(texts()).toContain("Corrija os campos destacados para continuar.");
+  });
+
+  it("ao concluir, mostra o pop-up do PROP 02.8 com as três ações", async () => {
+    const { router } = require("expo-router");
+    const { createProperty } = require("@/services/properties/properties-service");
+    createProperty.mockResolvedValue({ id: "property-99", name: "Sede Curitiba", type: "headquarters" });
+    await render();
+    const PropertyForm = require("../components/PropertyForm").default;
+    const AppModal = require("@/components/ui/AppModal").default;
+
+    await act(async () => {
+      const { INITIAL_PROPERTY_FORM_VALUES } = require("../property-form-model");
+      await renderer.root.findByType(PropertyForm).props.onSubmit(INITIAL_PROPERTY_FORM_VALUES);
+    });
+    const modal = renderer.root.findByType(AppModal).props;
+
+    expect(modal.visible).toBe(true);
+    expect(modal.title).toBe("Sede Curitiba cadastrada!");
+    expect(modal.description).toBe(
+      "Ela já aparece na lista. Próximo passo: vincular os setores para começar a receber colaboradores.",
+    );
+    expect(modal.primaryAction.label).toBe("Vincular setores agora");
+    expect(modal.secondaryAction.label).toBe("Ver propriedade");
+    expect(modal.tertiaryAction.label).toBe("Cadastrar outra propriedade");
+
+    modal.primaryAction.onPress();
+    expect(router.replace).toHaveBeenLastCalledWith("/links/properties/headquarters");
+    modal.secondaryAction.onPress();
+    expect(router.replace).toHaveBeenLastCalledWith("/properties/property-99");
+
+    // "Cadastrar outra" remonta o formulário vazio.
+    const before = renderer.root.findByType(PropertyForm);
+    await act(async () => {
+      modal.tertiaryAction.onPress();
+    });
+    expect(renderer.root.findByType(PropertyForm)).not.toBe(before);
   });
 });

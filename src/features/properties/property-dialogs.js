@@ -147,13 +147,19 @@ export function removePhotoDialog(onRemove) {
   };
 }
 
-/** PROP 02.8. */
-export function createdDialog(name, onShowProperty) {
+/**
+ * Cadastro concluído (PROP 02.8 revisado, TASK-ORG-030): vincular os setores,
+ * ver a propriedade ou cadastrar outra.
+ */
+export function createdDialog(name, { onLinkSectors, onShowProperty, onCreateAnother }) {
   return {
     iconName: "confirmed",
-    title: "Propriedade cadastrada",
-    description: `${name} foi cadastrada e já aparece na lista de propriedades.`,
-    primaryAction: { label: "Ver propriedade", onPress: onShowProperty },
+    title: `${name} cadastrada!`,
+    description:
+      "Ela já aparece na lista. Próximo passo: vincular os setores para começar a receber colaboradores.",
+    primaryAction: { label: "Vincular setores agora", onPress: onLinkSectors },
+    secondaryAction: { label: "Ver propriedade", onPress: onShowProperty },
+    tertiaryAction: { label: "Cadastrar outra propriedade", onPress: onCreateAnother },
   };
 }
 

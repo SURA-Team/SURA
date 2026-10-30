@@ -10,7 +10,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
- * Uma ação com `disabled` aparece desabilitada.
+ * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
+ * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8).
  */
 export default function AppModal({
   visible,
@@ -21,6 +22,7 @@ export default function AppModal({
   description,
   primaryAction,
   secondaryAction,
+  tertiaryAction,
   onRequestClose,
   children,
 }) {
@@ -86,6 +88,7 @@ export default function AppModal({
         {[
           [primaryAction, "primary", BUTTON_STYLES.PRIMARY],
           [secondaryAction, "secondary", BUTTON_STYLES.OUTLINE],
+          [tertiaryAction, "tertiary", BUTTON_STYLES.CLEAR],
         ].map(([action, actionKey, defaultStyle]) => {
           if (!action) return null;
 
