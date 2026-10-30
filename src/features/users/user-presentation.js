@@ -151,11 +151,14 @@ export const STATUS_FILTER_OPTIONS = Object.freeze([
 export function describeInvitationSummary({ total, invited, expired }) {
   const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`;
 
+  // Situação sem convites fica de fora: "2 convites • 2 pendentes" (USR 08.7).
   return [
     plural(total, "convite", "convites"),
-    plural(invited, "pendente", "pendentes"),
-    plural(expired, "expirado", "expirados"),
-  ].join(" • ");
+    invited > 0 && plural(invited, "pendente", "pendentes"),
+    expired > 0 && plural(expired, "expirado", "expirados"),
+  ]
+    .filter(Boolean)
+    .join(" • ");
 }
 
 /**

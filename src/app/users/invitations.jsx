@@ -47,10 +47,12 @@ async function loadInvitationSummary(context) {
   };
 }
 
-// Textos de cada ação: o aviso de sucesso e o de falha.
+// Textos de cada ação: o aviso de sucesso, com o tom dele, e o de falha. O
+// convite cancelado é informativo, não de sucesso (USR 08, TASK-USER-025).
 const ACTIONS = Object.freeze({
   resend: {
     call: resendInvitation,
+    successTone: ALERT_TONES.SUCCESS,
     success: (invitation) => ({
       title: "Convite reenviado",
       description: `Enviamos um novo e-mail para ${invitation.email}. O prazo foi renovado por 24 horas.`,
@@ -62,6 +64,7 @@ const ACTIONS = Object.freeze({
   },
   cancel: {
     call: cancelInvitation,
+    successTone: ALERT_TONES.INFO,
     success: (invitation) => ({
       title: "Convite cancelado",
       description: `O convite para ${invitation.email} foi cancelado e a senha temporária deixou de valer.`,
@@ -113,17 +116,17 @@ export default function InvitationsScreen() {
 
   // Só informa sucesso depois da resposta.
   async function runAction(action, invitation) {
-    const { call, success, failure } = ACTIONS[action];
+    const { call, success, successTone, failure } = ACTIONS[action];
     setBusy({ id: invitation.id, action });
     setNotice(null);
 
     try {
       await call(invitation.id, context);
-      setNotice({ tone: ALERT_TONES.SUCCESS, ...success(invitation) });
+      setNotice({ tone: successTone, ...success(invitation) });
       refreshAfterAction();
     } catch (actionError) {
       if (actionError?.code === "USER_INVALID_STATE") {
-        setNotice({ tone: ALERT_TONES.WARNING, title: INVALID_STATE_MESSAGE });
+        setNotice({ tone: ALERT_TONES.DANGER, title: INVALID_STATE_MESSAGE });
         refreshAfterAction();
       } else {
         setNotice({ tone: ALERT_TONES.DANGER, ...failure });
