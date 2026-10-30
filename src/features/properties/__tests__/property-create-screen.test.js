@@ -68,4 +68,29 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     // A situação inicial segue em aberto (TASK-DOC-059).
     expect(texts().join(" ")).not.toContain("entra como Ativa");
   });
+
+  it("indica os campos opcionais do contato (PROP 02.9)", async () => {
+    const { createElement } = React;
+    const PropertyContactStep = require("../components/PropertyContactStep").default;
+    let step;
+    await act(async () => {
+      step = create(createElement(PropertyContactStep, {
+        errors: {},
+        onChange: jest.fn(),
+        options: { types: [], statuses: [] },
+        values: {},
+      }));
+    });
+    const labels = step.root
+      .findAll((node) => typeof node.props.children === "string")
+      .map((node) => node.props.children);
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "Responsável",
+      "Telefone de contato (opcional)",
+      "E-mail (opcional)",
+      "Observações (opcional)",
+    ]));
+    act(() => step.unmount());
+  });
 });
