@@ -37,6 +37,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const Icon = require("@/components/ui/Icon").default;
 const SkeletonList = require("@/components/ui/SkeletonList").default;
 const AppHeader = require("@/components/layout/AppHeader").default;
 const {
@@ -165,6 +166,22 @@ describe("menu e tipos de vínculo", () => {
 
     await openMenu(["structures.jobTitles.read"]);
     expect(texts()).toContain("Vínculos");
+  });
+
+  // TASK-ORG-045; VINC 01 da página REVIEW TELAS.
+  it("Vínculos fica abaixo de Estruturas, selecionado e com o ícone de 24 px", async () => {
+    await openMenu(["structures.sectors.read", "structures.jobTitles.read", "users.users.read"]);
+    const labels = texts();
+    const links = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        node.props.accessibilityState?.selected === true &&
+        typeof node.props.onPress === "function",
+    );
+
+    expect(labels.indexOf("Vínculos")).toBeGreaterThan(labels.indexOf("Estruturas"));
+    expect(labels.indexOf("Vínculos")).toBeLessThan(labels.indexOf("Usuários"));
+    expect(links.findByType(Icon).props).toMatchObject({ name: "link", size: 24 });
   });
 
   it("não mostra o tipo Perfis a quem não é admin", async () => {
