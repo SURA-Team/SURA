@@ -131,25 +131,25 @@ export default function NewPropertyScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        {canShowForm ? (
-          <PropertyForm
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            options={formOptions}
-          />
-        ) : (
-          <>
-            <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
-            {renderBlocked()}
-          </>
-        )}
-      </KeyboardAwareScrollView>
+      {/* O formulário tem a própria rolagem, com a barra de ação fixa abaixo
+          dela (TASK-ORG-030). */}
+      {canShowForm ? (
+        <PropertyForm
+          onCancel={handleCancel}
+          onDirtyChange={setIsDirty}
+          onSubmit={handleSubmit}
+          options={formOptions}
+        />
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

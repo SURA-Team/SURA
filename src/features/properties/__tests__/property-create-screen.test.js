@@ -93,4 +93,32 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     ]));
     act(() => step.unmount());
   });
+
+  it("a barra fixa fica fora da rolagem, com \"Cancelar\" e \"Continuar: Endereço\" (PROP 02.1)", async () => {
+    await render();
+    const Button = require("@/components/ui/Button").default;
+    const ScrollView = require("@/components/layout/KeyboardAwareScrollView");
+    const buttons = renderer.root.findAll((node) => node.type === Button).map((node) => node.props);
+    const scroll = renderer.root.find((node) => node.type === ScrollView);
+
+    expect(buttons.map((props) => props.label)).toEqual(
+      expect.arrayContaining(["Cancelar", "Continuar: Endereço"]),
+    );
+    expect(buttons.find((props) => props.label === "Continuar: Endereço").iconRight).toBe("arrow-right");
+    expect(buttons.find((props) => props.label === "Continuar: Endereço").loadingLabel).toBe("Cadastrando…");
+    expect(scroll.findAll((node) => node.type === Button && node.props.label === "Continuar: Endereço"))
+      .toHaveLength(0);
+  });
+
+  it("um campo obrigatório vazio impede avançar e mostra o aviso (PROP 02.5)", async () => {
+    await render();
+    const Button = require("@/components/ui/Button").default;
+    await act(async () => {
+      renderer.root.find((node) => node.type === Button && node.props.label === "Continuar: Endereço")
+        .props.onPress();
+    });
+
+    expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
+    expect(texts()).toContain("Corrija os campos destacados para continuar.");
+  });
 });
