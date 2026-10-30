@@ -122,7 +122,7 @@ def test_RelatorioTrazAContagemNaColunaColaboradores(ctx: SectorContext) -> None
 
     content = ctx.service.export_report(SECTOR_ADMIN).decode("utf-8-sig").split("\r\n")
 
-    assert content[1:3] == ["Cozinha;Operacional;;;0;Ativo", "Recepção;Operacional;;;12;Ativo"]
+    assert content[1:3] == ["Cozinha;Operacional;;0;0;Ativo", "Recepção;Operacional;;0;12;Ativo"]
     assert ctx.collaborators.calls == [[kitchen, reception]]
 
 
@@ -132,7 +132,7 @@ def test_RelatorioComServicoDeUsuariosForaDoArDeixaAColunaVazia(ctx: SectorConte
 
     content = ctx.service.export_report(SECTOR_ADMIN).decode("utf-8-sig").split("\r\n")
 
-    assert content[1] == "Recepção;Operacional;;;;Ativo"
+    assert content[1] == "Recepção;Operacional;;0;;Ativo"
 
 
 def test_RankingSemMetricaOrdenaPorPropriedadesSoComSetoresAtivos(ctx: SectorContext) -> None:
