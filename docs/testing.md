@@ -191,6 +191,14 @@ transferência sem troca de cargo (sem `roles`), a troca de cargo com os perfis
 sugeridos e ajustados, a lista vazia bloqueada, `FORBIDDEN`, 503 e a falha de
 conexão.
 
+`src/features/users/__tests__/invitations-screen.test.js` abre os convites
+pendentes sobre o mock (TASK-USER-025): a barra fixa "Convidar colaborador",
+desabilitada enquanto a lista carrega e ausente no estado vazio e sem permissão,
+o aviso de sucesso no reenvio, o informativo no cancelamento e o de erro em
+`USER_INVALID_STATE`. `invitation-card.test.js` confere o card do USR 08: selos
+com contorno, "Cancelar convite" em texto vermelho e as ações bloqueadas
+enquanto uma está em andamento.
+
 `src/features/properties/__tests__/property-photo-cache.test.js` confere que o
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
 
@@ -433,6 +441,17 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
       cargo marcados; desmarcar todos desabilita "Transferir".
 - [ ] Sem mocks, o usuário transferido aparece no setor de destino no resumo da
       propriedade (TASK-USER-018).
+
+### Convites pendentes
+
+- [ ] Com `admin@sura.test`, Usuários → Convites pendentes mostra o resumo sem
+      a situação zerada, como "2 convites • 2 pendentes" (TASK-USER-025).
+- [ ] "Convidar colaborador" fica fixo no rodapé ao rolar a lista, com o ícone
+      de pessoa com "+", e abre o formulário de convite.
+- [ ] Reenviar mostra o aviso verde; cancelar mostra o aviso informativo e o
+      convite sai da lista.
+- [ ] Cancelar o convite de `ja.aceito@gmail.com` mostra o aviso vermelho
+      "Esta ação não está disponível para a situação atual do usuário.".
 
 ### Área segura inferior
 
