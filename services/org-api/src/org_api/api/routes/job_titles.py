@@ -17,7 +17,11 @@ from org_api.api.job_title_presenters import (
     present_job_title_ancestors,
     present_job_title_list,
 )
-from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery
+from org_api.api.schemas.job_title import (
+    JobTitleInput,
+    JobTitleListQuery,
+    JobTitleParentInput,
+)
 from org_api.api.schemas.listing import SortOrder
 from org_api.application.job_title_service import JobTitleService
 from org_api.domain.permissions import Principal
@@ -46,6 +50,7 @@ def list_job_titles(
         sort_by=query.sortBy,
         descending=query.sortOrder is SortOrder.DESC,
         sector_type=SectorType(query.sectorType.value) if query.sectorType else None,
+        descendant_of=query.descendantOf,
     )
 
     return build_success_response(present_job_title_list(result))
@@ -97,6 +102,26 @@ def update_job_title(
         principal,
         job_title_id,
         body.to_domain(),
+        correlation_id=correlation_id,
+    )
+
+    return build_success_response(present_job_title(job_title))
+
+
+@router.put("/{job_title_id}/parent", operation_id="updateJobTitleParent")
+def update_job_title_parent(
+    job_title_id: str,
+    body: JobTitleParentInput,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    """Define o cargo superior na arvore de cargos (ADR-030); so altera o superior."""
+
+    job_title = service.update_parent(
+        principal,
+        job_title_id,
+        body.parentJobTitleId,
         correlation_id=correlation_id,
     )
 

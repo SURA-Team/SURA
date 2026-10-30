@@ -75,6 +75,25 @@ class JobTitleHasLinkedUsersError(Exception):
         self.pending_invitations_count = pending_invitations_count
 
 
+class InvalidJobTitleParentError(Exception):
+    """O cargo superior informado nao existe, esta inativo ou e o proprio cargo (HTTP 400,
+    `VALIDATION_ERROR` no campo `parentJobTitleId`; ADR-030)."""
+
+
+class JobTitleHierarchyCycleError(Exception):
+    """O cargo superior informado esta abaixo do cargo na arvore e formaria ciclo
+    (HTTP 409, `JOB_TITLE_HIERARCHY_CYCLE`; ADR-030)."""
+
+
+class JobTitleHasActiveSubordinatesError(Exception):
+    """O cargo tem cargos inferiores ativos e nao pode ser inativado (HTTP 409,
+    `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, com `details.subordinatesCount`; ADR-030)."""
+
+    def __init__(self, subordinates_count: int) -> None:
+        super().__init__(subordinates_count)
+        self.subordinates_count = subordinates_count
+
+
 class SectorAlreadyExistsError(Exception):
     """Nome de setor ja usado, ignorando caixa e acento (HTTP 409,
     `SECTOR_ALREADY_EXISTS`)."""

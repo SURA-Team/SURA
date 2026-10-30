@@ -45,6 +45,17 @@ class JobTitleInput(BaseModel):
         return JobTitleData(name=self.name, description=self.description)
 
 
+class JobTitleParentInput(BaseModel):
+    """Corpo de `updateJobTitleParent` (`JobTitleParentInput`); `null` coloca o cargo no topo.
+
+    O campo e obrigatorio mesmo para o topo: o corpo vazio e recusado com HTTP 400.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    parentJobTitleId: str | None = Field(min_length=1)
+
+
 class SectorTypeFilter(str, Enum):
     """Valores de `sector.type` aceitos pelo filtro `sectorType` do contrato."""
 
@@ -56,7 +67,8 @@ class SectorTypeFilter(str, Enum):
 class JobTitleListQuery(BaseModel):
     """Parametros da listagem de cargos; os desconhecidos sao recusados (ADR-011).
 
-    `sectorType` filtra pelos setores ativos que listam o cargo (TASK-ORG-017).
+    `sectorType` filtra pelos setores ativos que listam o cargo (TASK-ORG-017), e
+    `descendantOf`, pelos cargos abaixo do informado na arvore (TASK-ORG-057).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -68,3 +80,4 @@ class JobTitleListQuery(BaseModel):
     status: JobTitleStatus | None = None
     search: str | None = None
     sectorType: SectorTypeFilter | None = None
+    descendantOf: str | None = Field(default=None, min_length=1)

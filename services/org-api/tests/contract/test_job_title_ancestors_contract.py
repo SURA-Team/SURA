@@ -17,7 +17,8 @@ from job_title_contract_support import (
 
 
 def _set_parent(jt: JobTitleContractContext, job_title_id: str, parent_id: str | None) -> None:
-    # `updateJobTitleParent` ainda nao existe: o teste grava o superior no repositorio.
+    # Grava direto no repositorio, sem as recusas de `updateJobTitleParent`: o caso do
+    # ciclo precisa de uma arvore que a rota nao deixaria montar.
     jt.repository.save(replace(jt.repository.get_by_id(job_title_id), parent_job_title_id=parent_id))
 
 

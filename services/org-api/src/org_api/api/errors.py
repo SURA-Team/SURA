@@ -17,9 +17,12 @@ from sura_common.responses import build_error_response
 from org_api.api.access_audit import record_access_denied
 from org_api.application.errors import (
     DependencyUnavailableError,
+    InvalidJobTitleParentError,
     InvalidStatusChangeError,
     JobTitleAlreadyExistsError,
+    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
+    JobTitleHierarchyCycleError,
     JobTitleInUseError,
     JobTitleNotFoundError,
     PermissionDeniedError,
@@ -100,6 +103,10 @@ JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
 JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
 JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
 JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
+JOB_TITLE_HIERARCHY_CYCLE_CODE = "JOB_TITLE_HIERARCHY_CYCLE"
+JOB_TITLE_HIERARCHY_CYCLE_MESSAGE = "O cargo superior escolhido está abaixo deste cargo."
+JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE = "JOB_TITLE_HAS_ACTIVE_SUBORDINATES"
+JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE = "O cargo possui cargos inferiores ativos."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -390,6 +397,33 @@ def register_error_handlers(app: FastAPI) -> None:
             },
         )
 
+    async def on_invalid_job_title_parent(
+        request: Request, exc: InvalidJobTitleParentError
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "parentJobTitleId")}])
+
+    async def on_job_title_hierarchy_cycle(
+        request: Request, exc: JobTitleHierarchyCycleError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_HIERARCHY_CYCLE_CODE,
+            JOB_TITLE_HIERARCHY_CYCLE_MESSAGE,
+        )
+
+    async def on_job_title_active_subordinates(
+        request: Request, exc: JobTitleHasActiveSubordinatesError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE,
+            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE,
+            {"subordinatesCount": exc.subordinates_count},
+        )
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -434,6 +468,11 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(JobTitleAlreadyInactiveError, on_job_title_already_inactive)
     app.add_exception_handler(JobTitleHasLinkedUsersError, on_job_title_linked_users)
     app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
+    app.add_exception_handler(InvalidJobTitleParentError, on_invalid_job_title_parent)
+    app.add_exception_handler(JobTitleHierarchyCycleError, on_job_title_hierarchy_cycle)
+    app.add_exception_handler(
+        JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
+    )
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 

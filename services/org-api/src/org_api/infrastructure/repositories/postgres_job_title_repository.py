@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, func, select
+from datetime import datetime
+
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import JobTitleAlreadyExistsError, JobTitleInUseError
+from org_api.application.errors import (
+    JobTitleAlreadyExistsError,
+    JobTitleHierarchyCycleError,
+    JobTitleInUseError,
+    JobTitleNotFoundError,
+)
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
@@ -85,6 +92,44 @@ class PostgresJobTitleRepository:
                 total_items=total_items,
             )
 
+    def descendant_ids(self, job_title_id: str) -> frozenset[str]:
+        with self._session_factory() as session:
+            return _descendant_ids(session, job_title_id)
+
+    def update_parent(
+        self,
+        job_title_id: str,
+        parent_job_title_id: str | None,
+        updated_at: datetime,
+    ) -> JobTitle:
+        """Confere o ciclo e grava o superior na mesma transacao, sob uma trava da arvore.
+
+        Sem a trava, "A abaixo de B" e "B abaixo de A", gravados ao mesmo tempo, passariam
+        os dois pela conferencia e formariam um ciclo, ou terminariam em deadlock entre a
+        trava da linha e a da chave estrangeira. A trava e de transacao: o PostgreSQL
+        a solta no commit ou no rollback. O SQLite dos testes unitarios nao tem essa
+        funcao e ja serializa as escritas.
+        """
+
+        with self._session_factory.begin() as session:
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    text("SELECT pg_advisory_xact_lock(:key)"),
+                    {"key": _JOB_TITLE_TREE_LOCK_KEY},
+                )
+            model = session.get(JobTitleModel, job_title_id, with_for_update=True)
+            if model is None:
+                raise JobTitleNotFoundError
+            if parent_job_title_id is not None and parent_job_title_id in _descendant_ids(
+                session, job_title_id
+            ):
+                raise JobTitleHierarchyCycleError
+
+            model.parent_job_title_id = parent_job_title_id
+            model.updated_at = updated_at
+            session.flush()
+            return model.to_domain()
+
     def delete(self, job_title_id: str) -> None:
         """Apaga o cargo; o que entrou na lista de um setor depois da conferencia do uso e recusado.
 
@@ -114,6 +159,31 @@ class PostgresJobTitleRepository:
 
 # Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).
 _SECTOR_LIST_FK = "fk_sector_job_titles_job_title_id_job_titles"
+
+# Chave da trava de transacao que serializa as mudancas da arvore de cargos; o numero so
+# precisa ser unico entre as travas do banco de Estrutura Organizacional.
+_JOB_TITLE_TREE_LOCK_KEY = 57_001
+
+
+def _descendant_ids(session: Session, job_title_id: str) -> frozenset[str]:
+    """Cargos abaixo do informado, por consulta recursiva.
+
+    O `UNION`, e nao o `UNION ALL`, descarta as linhas repetidas e faz a consulta parar
+    mesmo diante de um ciclo gravado fora do servico.
+    """
+
+    tree = (
+        select(JobTitleModel.id)
+        .where(JobTitleModel.parent_job_title_id == job_title_id)
+        .cte("descendants", recursive=True)
+    )
+    tree = tree.union(
+        select(JobTitleModel.id).join(tree, JobTitleModel.parent_job_title_id == tree.c.id)
+    )
+    found = set(session.scalars(select(tree.c.id)))
+    found.discard(job_title_id)
+
+    return frozenset(found)
 
 
 def _order_by(query: JobTitleQuery):
