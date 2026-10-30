@@ -32,10 +32,21 @@ export function getUserStatusPresentation(status) {
   return { label: USER_STATUS_LABELS[status] ?? "Situação desconhecida", ...STATUS_COLORS[tone] };
 }
 
-// Na lista de convites o selo é mais curto: "Pendente" e "Expirado" (USR 08).
+// Na lista de convites o selo é mais curto, "Pendente" e "Expirado", e tem
+// contorno (USR 08 revisado, TASK-USER-025).
 const INVITATION_BADGES = Object.freeze({
-  [USER_STATUS.INVITED]: { label: "Pendente", ...STATUS_COLORS.warning },
-  [USER_STATUS.INVITATION_EXPIRED]: { label: "Expirado", ...STATUS_COLORS.danger },
+  [USER_STATUS.INVITED]: {
+    label: "Pendente",
+    background: colors.status.pendingBadgeBackground,
+    border: colors.status.pendingBadgeBorder,
+    color: colors.status.pendingBadgeText,
+  },
+  [USER_STATUS.INVITATION_EXPIRED]: {
+    label: "Expirado",
+    background: colors.status.expiredBadgeBackground,
+    border: colors.status.expiredBadgeBorder,
+    color: colors.status.expiredBadgeText,
+  },
 });
 
 export function getInvitationBadge(status) {
