@@ -1,17 +1,19 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-USER-032
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+execucao: concluida
+atualizado_em: 2026-10-29
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-032 — Adequar o users-api ao contrato de Usuários
@@ -79,15 +81,15 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 
 ## Critérios de aceite
 
-- [ ] `PATCH /users/me` de usuário `active` altera só os campos enviados e devolve o `UserEnvelope`; em `registration_pending`, retorna HTTP 409 com `USER_INVALID_STATE`; com `cpf` ou `email` no corpo, retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `POST /roles` cria o perfil sem permissões e devolve HTTP 201; código repetido retorna HTTP 409 com `ROLE_ALREADY_EXISTS`.
-- [ ] `PUT /roles/{code}` altera nome e descrição sem mudar o código.
-- [ ] `DELETE /roles/{code}` de perfil sem uso devolve HTTP 204; perfil vinculado a cargo ou usuário retorna HTTP 409 com `ROLE_IN_USE` e as contagens; o `admin` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
-- [ ] `GET /users/{id}/roles` devolve os perfis do usuário.
-- [ ] `PUT /users/{id}/roles` substitui os perfis e invalida o cache de autorização antes de responder; lista vazia retorna `USER_WITHOUT_ROLES`; retirar o `admin` deixando menos de dois administradores ativos retorna `USER_ADMIN_MINIMUM`; incluir ou retirar o `admin` sem `users.adminRole.assign` retorna HTTP 403; com a Auth API indisponível, HTTP 503 e nada muda.
+- [x] `PATCH /users/me` de usuário `active` altera só os campos enviados e devolve o `UserEnvelope`; em `registration_pending`, retorna HTTP 409 com `USER_INVALID_STATE`; com `cpf` ou `email` no corpo, retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `POST /roles` cria o perfil sem permissões e devolve HTTP 201; código repetido retorna HTTP 409 com `ROLE_ALREADY_EXISTS`.
+- [x] `PUT /roles/{code}` altera nome e descrição sem mudar o código.
+- [x] `DELETE /roles/{code}` de perfil sem uso devolve HTTP 204; perfil vinculado a cargo ou usuário retorna HTTP 409 com `ROLE_IN_USE` e as contagens; o `admin` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
+- [x] `GET /users/{id}/roles` devolve os perfis do usuário.
+- [x] `PUT /users/{id}/roles` substitui os perfis e invalida o cache de autorização antes de responder; lista vazia retorna `USER_WITHOUT_ROLES`; retirar o `admin` deixando menos de dois administradores ativos retorna `USER_ADMIN_MINIMUM`; incluir ou retirar o `admin` sem `users.adminRole.assign` retorna HTTP 403; com a Auth API indisponível, HTTP 503 e nada muda.
 - [ ] Inativar o último responsável ativo de uma propriedade retorna HTTP 409 com `USER_IS_LAST_PROPERTY_MANAGER` e `details.propertyIds`, sem alterar a situação.
-- [ ] Com `users.personalData.read`, `getUser` devolve `cpf` e `address`; sem ela, os campos não existem no objeto e `documentFileIds` vem vazio.
-- [ ] Cada alteração gera evento de auditoria, sem CPF ou endereço em texto claro.
+- [x] Com `users.personalData.read`, `getUser` devolve `cpf` e `address`; sem ela, os campos não existem no objeto e `documentFileIds` vem vazio.
+- [x] Cada alteração gera evento de auditoria, sem CPF ou endereço em texto claro.
 - [ ] Os testes de contrato cobrem os casos acima.
 
 ## Pendências
@@ -95,3 +97,5 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 > **PENDENTE:** `updateMyProfile` traz em `x-sura-pendencia` a lista de dados opcionais além da data de nascimento e a lista, os tipos e o tamanho dos documentos aceitos (INV-001). Esses campos ficam fora desta Task até serem definidos no contrato.
 
 > **PENDENTE:** o levantamento aponta que a inclusão de permissões no catálogo não invalida o cache do `admin`. O contrato de `registerPermissionCatalog` só exige a invalidação quando uma permissão é descontinuada. Exigir a invalidação também na inclusão depende de decisão registrada no contrato de Usuários; documento de destino: TASK-DOC-078 ou Task de documentação a definir.
+
+> **PENDENTE:** o bloqueio do último responsável de propriedade em `inactivateUser` (`USER_IS_LAST_PROPERTY_MANAGER`, `RN-USER-85`) não foi implementado nesta entrega. A responsabilidade por propriedade pertence à Estrutura Organizacional, e o contrato dela não expõe hoje uma operação que diga em quais propriedades um usuário é responsável nem quem são os responsáveis ativos de uma propriedade (`listProperties` não filtra por `managerId`), então o Serviço de Usuários não tem como fazer a checagem — a mesma lacuna observada na TASK-USER-002 e na TASK-USER-006. Depende de a Estrutura Organizacional expor essa consulta (Task a definir no `org-api`/contrato de Estrutura). Decisão de João Emanuel Danielski, 2026-10-29. Os critérios de aceite do último responsável e da cobertura de testes correspondente ficam, por isso, pendentes.
