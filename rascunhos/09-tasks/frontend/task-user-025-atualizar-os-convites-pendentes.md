@@ -6,8 +6,8 @@ execucao: concluida
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-10-30
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-30
 tags:
   - tipo/task
   - status/rascunho
