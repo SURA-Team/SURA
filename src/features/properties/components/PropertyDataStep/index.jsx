@@ -12,6 +12,9 @@ import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service
 /**
  * Dados básicos (PROP 02.1, 02.5, 02.7 e 04.1).
  *
+ * No cadastro, o CNPJ vem primeiro, como no PROP 02.1 revisado (TASK-ORG-030);
+ * a edição mantém nome, tipo e CNPJ, nessa ordem.
+ *
  * Na edição, o tipo é só leitura (ADR-017). A situação continua selecionável,
  * exceto na propriedade inativa: a reativação não existe no contrato.
  */
@@ -25,6 +28,17 @@ export default function PropertyDataStep({
   notice,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  const documentField = (
+    <TextField
+      appearance={appearance}
+      error={errors.document}
+      keyboardType="number-pad"
+      label="CNPJ"
+      onChangeText={(value) => onChange("document", maskDocument(value))}
+      placeholder="Ex.: 10.039.558/0001-64"
+      value={values.document}
+    />
+  );
 
   return (
     <FormSection
@@ -33,6 +47,8 @@ export default function PropertyDataStep({
       title="Dados básicos"
     >
       {notice ? <InlineNotice message={notice} /> : null}
+
+      {isEditing ? null : documentField}
 
       <TextField
         appearance={appearance}
@@ -62,15 +78,7 @@ export default function PropertyDataStep({
         />
       )}
 
-      <TextField
-        appearance={appearance}
-        error={errors.document}
-        keyboardType="number-pad"
-        label="CNPJ"
-        onChangeText={(value) => onChange("document", maskDocument(value))}
-        placeholder="Ex.: 10.039.558/0001-64"
-        value={values.document}
-      />
+      {isEditing ? documentField : null}
 
       {isEditing && !isStatusEditable(currentStatus) ? (
         <TextField

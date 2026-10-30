@@ -54,4 +54,18 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     expect(texts()).toContain("Cadastrar nova propriedade");
     expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
   });
+
+  it("a etapa 1 pede CNPJ, nome, tipo e situação, nessa ordem (PROP 02.1)", async () => {
+    await render();
+    // Cada rótulo aparece em mais de um nó (texto e rótulo acessível).
+    const labels = [...new Set(texts().filter((text) =>
+      ["CNPJ", "Nome da propriedade", "Tipo de propriedade", "Status"].includes(text),
+    ))];
+
+    expect(labels).toEqual(["CNPJ", "Nome da propriedade", "Tipo de propriedade", "Status"]);
+    // Sem a consulta de CNPJ (TASK-DOC-061), a tela não promete o nome.
+    expect(texts().join(" ")).not.toContain("preenchemos o nome");
+    // A situação inicial segue em aberto (TASK-DOC-059).
+    expect(texts().join(" ")).not.toContain("entra como Ativa");
+  });
 });
