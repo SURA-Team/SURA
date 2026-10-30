@@ -1,0 +1,57 @@
+// Cadastro de propriedade revisado (TASK-ORG-030; PROP 02.1 a 02.10), sobre o
+// mock de cliente.
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+// A primeira renderização carrega o formulário inteiro e passa dos 5 s padrão
+// em máquina lenta.
+jest.setTimeout(20000);
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  useFocusEffect: () => {},
+}));
+jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, null, children);
+});
+jest.mock("@/hooks/useAuth", () => {
+  const user = { roles: ["hr"] };
+  return () => ({ user });
+});
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const NewPropertyScreen = require("../../../app/properties/new").default;
+
+let renderer;
+
+async function render() {
+  await act(async () => {
+    renderer = create(React.createElement(NewPropertyScreen));
+  });
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  jest.clearAllMocks();
+});
+
+describe("cadastro de propriedade (TASK-ORG-030)", () => {
+  it("mostra \"Etapa 1 de 4 · cerca de 2 min\" acima do indicador (PROP 02.1)", async () => {
+    await render();
+
+    expect(texts()).toContain("Cadastrar nova propriedade");
+    expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
+  });
+});

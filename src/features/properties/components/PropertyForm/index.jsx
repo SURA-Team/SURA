@@ -9,6 +9,7 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import {
   findFirstInvalidStep,
   findStepByField,
+  formatStepProgress,
   getFormErrorNotice,
   INITIAL_PROPERTY_FORM_VALUES,
   PROPERTY_FORM_STEPS,
@@ -20,13 +21,14 @@ import usePropertyAddressLookup, {
 } from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
-import { fontVariants } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 import { useCallback, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   Keyboard,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -262,6 +264,7 @@ export default function PropertyForm({
     <View style={styles.container}>
       {/* "Voltar" recua uma etapa; na primeira, sai como "Cancelar". */}
       <PageHeading onBack={goBack} title={title} />
+      <Text style={styles.progress}>{formatStepProgress(currentStep)}</Text>
       <Stepper
         currentStep={currentStep}
         furthestStep={furthestStep}
@@ -318,6 +321,8 @@ export default function PropertyForm({
 }
 
 const styles = StyleSheet.create({
+  // "Etapa X de 4 · cerca de 2 min" (PROP 02.1).
+  progress: { ...fontVariants.inter.semiBold, fontSize: 13, color: colors.brand.deep },
   container: { gap: 16, paddingBottom: 20 },
   // A margem negativa devolve à sombra do card o espaço que o recorte da
   // transição tiraria dela.
