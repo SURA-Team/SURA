@@ -258,7 +258,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-029](frontend/task-user-029-atualizar-o-autocadastro-no-primeiro-acesso.md) | Frontend | Atualizar o autocadastro no primeiro acesso conforme a revisão de telas | `aprovado` |
 | [TASK-USER-030](backend/task-user-030-transferencia-em-lote.md) | Backend | Implementar a transferência em lote | `aprovado` |
 | [TASK-USER-031](backend/task-user-031-edicao-e-reativacao-de-usuario.md) | Backend | Implementar a edição e a reativação de usuário | `aprovado` |
-| [TASK-USER-032](backend/task-user-032-conformidade-do-users-api-com-o-contrato-de-usuarios.md) | Backend | Adequar o users-api ao contrato de Usuários | `aprovado` |
+| [TASK-USER-032](backend/task-user-032-conformidade-do-users-api-com-o-contrato-de-usuarios.md) | Backend | Adequar o users-api ao contrato de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-033](backend/task-user-033-operacoes-de-opcoes-de-filtro-convite-e-transferencia.md) | Backend | Implementar as opções de filtro, de convite e de transferência | `aprovado` |
 | [TASK-USER-034](backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md) | Backend | Proteger as rotas internas com a autenticação entre serviços | `aprovado` |
 | [TASK-USER-035](backend/task-user-035-avaliacao-do-escopo-das-permissoes.md) | Backend | Avaliar o escopo das permissões no org-api e no users-api | `aprovado` |

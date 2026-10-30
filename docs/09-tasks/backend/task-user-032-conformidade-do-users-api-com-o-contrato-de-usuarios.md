@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-032
 modulo: usuarios
 area: backend
@@ -10,7 +10,7 @@ aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - execucao/concluida
