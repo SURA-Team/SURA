@@ -10,6 +10,9 @@ import { colors } from "@/theme";
  *
  * `keyboardAware` para telas com campos de texto, que precisam subir acima do
  * teclado.
+ *
+ * `footer`: barra de ação fixa abaixo da rolagem, como "Convidar colaborador"
+ * no USR 08. A área segura inferior já fica no layout de Usuários.
  */
 export default function UsersScreenFrame({
   title,
@@ -18,6 +21,7 @@ export default function UsersScreenFrame({
   backLabel,
   keyboardAware = false,
   overlays,
+  footer,
   children,
 }) {
   const body = (
@@ -43,6 +47,7 @@ export default function UsersScreenFrame({
           {body}
         </ScrollView>
       )}
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
       {overlays}
     </View>
   );
@@ -58,5 +63,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 16,
+  },
+  // Medidas da "Barra de ação fixa" do USR 08 (TASK-USER-025).
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
   },
 });

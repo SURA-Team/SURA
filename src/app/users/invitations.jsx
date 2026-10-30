@@ -142,15 +142,24 @@ export default function InvitationsScreen() {
     runAction("cancel", invitation);
   }
 
-  const inviteButton = (
+  // Barra fixa do USR 08: aparece com a lista e, desabilitada, enquanto ela
+  // carrega. O estado vazio tem o próprio botão; erro e sem permissão, nenhum.
+  const items = response?.items ?? [];
+  const showsInviteBar =
+    !isLoadingPermissions &&
+    canInvite &&
+    error?.code !== "FORBIDDEN" &&
+    (isLoading ? !response || items.length > 0 : !error && items.length > 0);
+  const inviteBar = showsInviteBar ? (
     <Button
       disabled={isLoading}
+      iconLeft="user-plus"
       label="Convidar colaborador"
       onPress={() => router.push("/users/invite")}
       size={BUTTON_SIZES.LARGE}
       style={styles.inviteButton}
     />
-  );
+  ) : null;
 
   function renderBody() {
     if (isLoadingPermissions) return <SkeletonList count={3} label="Carregando convites…" />;
@@ -165,19 +174,13 @@ export default function InvitationsScreen() {
     }
 
     if (isLoading && !response) {
-      return (
-        <>
-          <SkeletonList count={3} label="Carregando convites…" />
-          {inviteButton}
-        </>
-      );
+      return <SkeletonList count={3} label="Carregando convites…" />;
     }
 
     if (error && !isLoading) {
       return <LoadErrorState onRetry={reload} title="Não foi possível carregar os convites" />;
     }
 
-    const items = response?.items ?? [];
     const alert = notice ? <InlineAlert {...notice} /> : null;
 
     if (items.length === 0) {
@@ -213,7 +216,6 @@ export default function InvitationsScreen() {
         {response.pagination.totalPages > 1 ? (
           <Pagination {...response.pagination} itemLabel="convites" onPageChange={setPage} />
         ) : null}
-        {inviteButton}
       </>
     );
   }
@@ -221,6 +223,7 @@ export default function InvitationsScreen() {
   return (
     <UsersScreenFrame
       backLabel="Voltar para usuários"
+      footer={inviteBar}
       onBack={leave}
       overlays={
         <AppModal
