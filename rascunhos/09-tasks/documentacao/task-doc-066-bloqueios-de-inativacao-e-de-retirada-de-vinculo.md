@@ -40,7 +40,7 @@ Hoje é possível inativar cargo e setor com pessoas vinculadas.
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-066-bloqueios-de-inativacao`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Guilherme Fischer
 
 ## Escopo
 
