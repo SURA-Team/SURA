@@ -5,8 +5,8 @@ identificador: TASK-DOC-066
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-31
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-31
 tags:
   - tipo/task
   - status/rascunho
