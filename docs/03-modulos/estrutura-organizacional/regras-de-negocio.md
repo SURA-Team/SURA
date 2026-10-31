@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-31
 aprovado_por:
 aprovado_em:
 tags:
@@ -642,6 +642,16 @@ Texto original, mantido por histórico: um cargo não deve ser transferido diret
 O cargo é cadastrado no catálogo de cargos e pode constar da lista de cargos de vários setores. A lista de cargos de cada setor é mantida pelo próprio setor, que inclui ou retira cargos ativos do catálogo, conforme o [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml). Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 A lista de cargos do setor é mantida em Vínculos → Setores, e não no cadastro do setor (`RN-ORG-200`), conforme a [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-92`, `RN-ORG-105` e `RN-ORG-107` foram alinhadas ao catálogo na mesma Task.
+
+### RN-ORG-203 — Retirada de cargo da lista do setor
+
+Um cargo não deve ser retirado da lista de cargos de um setor (`RN-ORG-201`) enquanto houver, em qualquer propriedade em que o setor está presente, usuários ativos que ocupam esse cargo nesse setor ou convites pendentes para esse cargo nesse setor. A recusa não altera a lista e identifica cada cargo que a impediu, com a quantidade de ocupantes ativos e a de convites pendentes. Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)).
+
+Fonte: decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), que confirma o comportamento da [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). Motivo: PENDENTE. Opção não escolhida: identificar as quantidades por cargo e também por propriedade.
+
+> **PENDENTE:** o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem a contagem de ocupantes ativos e de convites pendentes por setor e cargo, necessária para aplicar esta regra. A contagem fica para Task própria, conforme a TASK-ORG-060.
+
+> **PENDENTE:** o código de erro da recusa depende da decisão de Eduardo Kipper sobre o código do cargo, registrada como pendência na TASK-DOC-066.
 
 ### RN-ORG-92 — Novo cargo em transferência de setor
 
@@ -1315,6 +1325,8 @@ Também devem impedir a alteração, quando dependentes da estrutura afetada, pr
 - transferências aguardando análise ou aceite;
 - transferências já aceitas e ainda não efetivadas;
 - transferências agendadas.
+
+As transferências aguardando análise ou aceite, aceitas e ainda não efetivadas ou agendadas não impedem a inativação de propriedade, de setor e de cargo, a retirada de setor do tipo de propriedade nem a retirada de cargo da lista de cargos do setor. Fonte: decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Motivo: a transferência é imediata, conforme a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), por decisão de Eduardo Kipper de 2026-10-06, e não há transferência pendente que possa impedir essas operações. Se a transferência com aceite ou agendada vier a ser adotada, a efetivação segue a revalidação das `RN-USER-69` a `RN-USER-72`. Opção não escolhida: as transferências pendentes impedirem essas cinco operações.
 
 ### RN-ORG-138 — Regularização obrigatória
 
