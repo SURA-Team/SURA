@@ -204,7 +204,9 @@ Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de 
 | Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.** |
 | Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
 
-As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` é a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, por decisão de Eduardo Kipper de 2026-10-13. Enquanto o serviço não informar os convites pendentes, `{n}` conta só os usuários.
+As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` é a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, por decisão de Eduardo Kipper de 2026-10-13. Enquanto o serviço não informar os convites pendentes, `{n}` conta só os usuários. A soma em um único número foi confirmada por Guilherme Fischer em 2026-10-31, na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), que alinha a FEAT-ORG-001 a esta seção; opção não escolhida: informar usuários e convites separados.
+
+> **PENDENTE:** nome e destino da ação do bloqueio ("Ver vínculos", aqui, ou "Ver colaboradores", no frame PROP 03.2). Aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 ### 4.5 Setores do tipo de propriedade
 
@@ -234,6 +236,8 @@ As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O val
 | Mensagem | **<Setor> tem usuários ativos ou convites pendentes em propriedades do tipo {Hotel ou Sede}. Resolva esses vínculos antes de remover o setor do tipo.** |
 | Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos e de convites pendentes}.** |
 | Ação | **Entendi** |
+
+Os frames de Vínculos seguem esta seção, com a lista das propriedades que impediram a retirada, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: esta seção adotar o texto do VINC 12.1.
 
 Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
@@ -287,6 +291,8 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 | Título | **Não é possível inativar** |
 | Mensagem | **Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.** |
 | Ações | **Ver vínculos** e **Entendi** |
+
+> **PENDENTE:** o destino de "Ver vínculos" e os impedimentos por responsabilidades ativas e por cargos ativos na lista do setor aguardam decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 
 ### 5.3 Relatório
 
@@ -349,6 +355,12 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 
 As ações do bloqueio são **Ver vínculos** e **Entendi**.
 
+Os cargos inferiores ativos na árvore de cargos também bloqueiam a inativação (ADR-030), no mesmo código, com `details.subordinatesCount`, por decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+
+> **PENDENTE:** texto do bloqueio por cargos inferiores ativos, sozinho ou junto com colaboradores e convites, por decisão de Guilherme Fischer de 2026-10-31.
+
+> **PENDENTE:** destino de "Ver vínculos" no bloqueio do cargo. Aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+
 ### 6.3 Colaboradores do cargo indisponíveis
 
 | Situação | Mensagem |
@@ -389,7 +401,7 @@ Decididos desde a versão anterior, e registrados na [TASK-DOC-042](../../09-tas
 - o nome de cargo duplicado é recusado com `JOB_TITLE_ALREADY_EXISTS`;
 - o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`).
 
-> **PENDENTE:** o código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, ainda é desenho provisório no contrato, conforme a [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A mensagem de 6.2 segue esse código até a decisão.
+> **PENDENTE:** o código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, ainda é desenho provisório no contrato, conforme a [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A decisão está com Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). A mensagem de 6.2 segue esse código até a decisão.
 
 A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`) é redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
