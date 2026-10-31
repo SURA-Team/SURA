@@ -85,7 +85,8 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | Colaborador sem nenhuma permissão de vínculo | O item Vínculos não aparece no menu |
 | Colaborador que só pode ver um tipo de vínculo | O tipo aparece sem as ações de edição |
 | Retirada de setor com usuários ativos ou convites pendentes em alguma propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
-| Retirada de cargo com ocupantes ativos ou convites pendentes no setor | Nada é alterado, e o colaborador vê quais cargos impediram a retirada |
+| Retirada de cargo com ocupantes ativos ou convites pendentes no setor, em qualquer propriedade em que ele está presente | Nada é alterado, e o colaborador vê quais cargos impediram a retirada, com a quantidade de ocupantes e de convites de cada um |
+| Transferência pendente envolvendo o setor ou o cargo retirado | Não impede a retirada (`RN-ORG-137`) |
 | Setor inativo | Não recebe cargos |
 | Setores do tipo ou cargos do setor alterados por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
 | Cargo sem nenhum perfil na seleção | Não é possível salvar; o cargo nunca fica sem perfil |
@@ -103,6 +104,8 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | `RN-ORG-201` (em revisão) | O cargo é do catálogo e pode constar da lista de cargos de vários setores |
 | `RN-ORG-200` e `RN-ORG-107` (em revisão) | Os cadastros de setor e de cargo não mantêm vínculos |
 | `RN-ORG-55` a `RN-ORG-58` (em revisão) | Usuários ativos e convites pendentes bloqueiam a retirada do setor do tipo |
+| `RN-ORG-203` (em revisão) | Ocupantes ativos e convites pendentes no setor bloqueiam a retirada do cargo da lista do setor |
+| `RN-ORG-137` (em revisão) | Transferências pendentes não impedem as retiradas |
 | ADR-030 | Perfis do cargo como modelo, cargo com ao menos um perfil, `admin` fora dos cargos e árvore de cargos sem ciclo |
 | ADR-007 | Permissões do perfil com escopo opcional, entre os aceitos pela permissão |
 
@@ -129,7 +132,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 - [ ] Mudar os perfis de um cargo não altera os perfis de quem já o ocupa.
 - [ ] Em Perfis, as permissões do `admin` não são editáveis, e cada permissão só oferece os escopos que aceita.
 - [ ] A retirada de setor com usuários ativos ou convites pendentes nas propriedades do tipo é bloqueada, e o colaborador vê as propriedades que a impediram.
-- [ ] A retirada de cargo com ocupantes ativos ou convites pendentes no setor é bloqueada, sem alterar a lista.
+- [ ] A retirada de cargo com ocupantes ativos ou convites pendentes no setor é bloqueada, sem alterar a lista, e o colaborador vê os cargos que a impediram, com a quantidade de ocupantes e de convites de cada um.
 - [ ] Uma edição dos setores do tipo ou dos cargos do setor feita sobre uma versão desatualizada é recusada.
 - [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente.
 
@@ -145,6 +148,12 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 - [TASK-ORG-018 — Telas de Vínculos](../../../09-tasks/frontend/task-org-018-telas-de-vinculos.md)
 
 ## Pendências
+
+A retirada de cargo da lista do setor segue a `RN-ORG-203`, com as quantidades por cargo, por decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão de Bianca Volpato de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+
+> **PENDENTE:** as `RN-ORG-55` a `RN-ORG-58` ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+
+> **PENDENTE:** a contagem de ocupantes e de convites por setor e cargo, necessária à `RN-ORG-203`, não existe no Contrato OpenAPI de Usuários e fica para Task própria, conforme a TASK-ORG-060.
 
 > **PENDENTE:** definir os filtros das listas de setores, de cargos e de perfis. Os esboços de 2026-10-09 mostram filtro nas três listas, sem dizer por quais campos.
 
