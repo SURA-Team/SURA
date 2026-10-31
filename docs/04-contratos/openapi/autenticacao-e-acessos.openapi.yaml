@@ -1,15 +1,15 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-23
+# Data: 2026-10-31
 # Responsável: Eduardo Kipper
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
+# aprovado_por: João Emanuel Danielski
+# aprovado_em: 2026-10-31
 # Revisor: Eduardo Kipper
 # Status: Autorizado
-# Task: TASK-DOC-048
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `issueTemporaryPassword` envia um único e-mail de convite, com a senha temporária e o link de download da configuração da Auth API, sem mudança no corpo; em homologação e produção, a Auth API não inicia sem o link configurado
-# Branch: docs/task-doc-048-e-mail-unico-do-convite
+# Task: TASK-DOC-029
+# Origem da alteração: TASK-DOC-029: as respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE` (Serviço de Usuários indisponível, ADR-025) ao lado de `AUTH_RATE_LIMIT_UNAVAILABLE`; no `forgotPassword`, nenhum código de redefinição é enviado
+# Branch: docs/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato
 
 openapi: 3.0.3
 
@@ -208,7 +208,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu, e nenhuma sessão
+            é criada (ADR-025).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/password/forgot:
     post:
@@ -255,7 +276,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu (ADR-025). Nos
+            dois casos, nenhum código de redefinição é enviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/password/verify-code:
     post:
@@ -527,7 +569,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu, e o acesso não é
+            renovado (ADR-025).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/me:
     get:
