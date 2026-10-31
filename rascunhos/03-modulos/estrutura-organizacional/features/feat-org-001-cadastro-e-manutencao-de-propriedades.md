@@ -55,7 +55,7 @@ Editar:
 Inativar:
 
 1. O colaborador escolhe inativar a propriedade e confirma.
-2. O sistema verifica se não há usuários com vínculo ativo nem convites pendentes.
+2. O sistema verifica se não há usuários com vínculo ativo nem convites pendentes. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 3. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
 
 ## Fluxos alternativos e exceções
@@ -66,8 +66,7 @@ Inativar:
 | Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
-| Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes |
-| Inativação com convites pendentes | A inativação é bloqueada, e o colaborador é informado da quantidade de convites pendentes |
+| Inativação com usuários de vínculo ativo ou convites pendentes | A inativação é bloqueada, e o colaborador é informado, em um único número, da soma dos usuários a transferir ou inativar e dos convites a cancelar |
 | Propriedade já inativa | A inativação é recusada |
 | Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
 | Serviço de Usuários indisponível | A quantidade de colaboradores não é exibida, e a tela não deixa de funcionar |
@@ -86,6 +85,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | ` | Responsável obrigatório desde o cadastro, com um principal |
 | ` | Validação de impactos antes de alteração estrutural |
 | `RN-ORG-163` e `RN-ORG-169` | Conteúdo do detalhe e ordem da listagem |
+| `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 
 ## Estados e validações
 
@@ -108,7 +108,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A propriedade cadastrada recebe um código interno no formato `PRO-0001`, que não aparece nas telas.
 - [ ] O detalhe mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
 - [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
-- [ ] A inativação de propriedade com usuários de vínculo ativo ou convites pendentes é bloqueada, com a quantidade de usuários e de convites informada.
+- [ ] A inativação de propriedade com usuários de vínculo ativo ou convites pendentes é bloqueada, com a soma de usuários e de convites informada em um único número.
+- [ ] Uma transferência pendente não impede a inativação da propriedade.
 - [ ] Uma propriedade inativa continua consultável e não aparece para seleção em novos vínculos.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade é exibida sem a foto.
 - [ ] Cadastro, edição e inativação ficam registrados no histórico.
@@ -125,6 +126,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+A soma de usuários e convites em um único número no bloqueio da inativação foi decidida por Guilherme Fischer em 2026-10-31, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Motivo: não ajustar as Mensagens de Estrutura Organizacional nem o frame PROP 03.2. Opção não escolhida: informar a quantidade de usuários e a de convites separadas.
+
+> **PENDENTE:** nome e destino da ação do bloqueio da inativação ("Ver colaboradores", no frame PROP 03.2, ou "Ver vínculos", nas Mensagens). Aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 > **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
 
