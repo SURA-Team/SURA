@@ -5,9 +5,9 @@
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
-# Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-066
+# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`. Um único código 409 por operação, com as contagens que bloquearam em `details`, por decisão de Eduardo Kipper de 2026-10-30, adotada por Guilherme Fischer em 2026-10-31; cargos inferiores ativos no código único do cargo, com `details.subordinatesCount`, e `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` retirado, por decisão de Guilherme Fischer de 2026-10-31; transferências pendentes não impedem as cinco operações (RN-ORG-137) e retirada de cargo do setor pela RN-ORG-203, com `details` por cargo, por decisões de Guilherme Fischer de 2026-10-31
+# Branch: docs/task-doc-066-bloqueios-de-inativacao
 
 openapi: 3.0.3
 
@@ -564,7 +564,21 @@ paths:
       operationId: inactivateProperty
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
+      x-sura-pendencias:
+        - >-
+          Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+      x-sura-regras: [RN-ORG-13, RN-ORG-16, RN-ORG-21, RN-ORG-23, RN-ORG-137]
       description: |
+        **Impedimentos.** A inativação é recusada enquanto a propriedade tiver usuários com
+        vínculo ativo (RN-ORG-13) ou convites pendentes (RN-ORG-16). Com mais de um impedimento ao mesmo tempo, a resposta é um único 409 com as
+        contagens que bloquearam em `details`, por decisão de Eduardo Kipper de 2026-10-30,
+        adotada por Guilherme Fischer em 2026-10-31 (TASK-DOC-066). Opção não escolhida: um
+        código por resposta, com ordem de precedência. Transferências pendentes não impedem
+        a operação (RN-ORG-137), por decisão de Guilherme Fischer de 2026-10-31.
+        A interface mostra a soma de `details.linkedUsersCount` e
+        `details.pendingInvitationsCount` em um único número, por decisão de Guilherme
+        Fischer de 2026-10-31; opção não escolhida: mostrar as duas quantidades separadas.
+
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
         o `ETag` obtido em `GET /properties/{id}` (ADR-017).
 
@@ -602,7 +616,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `PROPERTY_ALREADY_INACTIVE` | Já inativa |
-            | `PROPERTY_HAS_LINKED_USERS` | Possui colaboradores com vínculo ativo ou convites pendentes (RN-ORG-13 e RN-ORG-16); inclui `details.linkedUsersCount` e `details.pendingInvitationsCount` |
+            | `PROPERTY_HAS_LINKED_USERS` | Possui usuários com vínculo ativo ou convites pendentes (RN-ORG-13 e RN-ORG-16); `details.linkedUsersCount` e `details.pendingInvitationsCount` informam as contagens que bloquearam |
           content:
             application/json:
               schema:
@@ -833,6 +847,12 @@ paths:
       operationId: replacePropertyTypeSectors
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.propertyTypeSectors.update
+      x-sura-pendencias:
+        - >-
+          Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+        - >-
+          As RN-ORG-56 a RN-ORG-58 (em revisão) ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066; a conciliação fica com a TASK-DOC-052.
+      x-sura-regras: [RN-ORG-137]
       description: |
         Substitui atomicamente a lista completa de setores do tipo de propriedade. A
         alteração vale para todas as propriedades do tipo, inclusive as cadastradas
@@ -847,6 +867,11 @@ paths:
         | Identificadores repetidos | Tratados como conjunto, sem erro |
         | Retirada de setor com usuários ativos ou convites pendentes em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado |
         | Retirada de setor com o Serviço de Usuários indisponível | HTTP 503 com `SERVICE_UNAVAILABLE`, nada é aplicado |
+
+        Transferências pendentes não impedem a retirada (RN-ORG-137), por decisão de
+        Guilherme Fischer de 2026-10-31 (TASK-DOC-066). A interface mostra a lista das
+        propriedades que impediram a retirada, com as contagens, conforme a seção 4.5 das
+        Mensagens de Estrutura Organizacional, por decisão de Bianca Volpato de 2026-10-30.
 
         As contagens da retirada vêm de `countSectorUserLinks`, do contrato de Usuários,
         por setor retirado e propriedade do tipo (TASK-DOC-046). A substituição que só
@@ -1443,12 +1468,24 @@ paths:
           Desenho provisório: inativar um setor já inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar a operação idempotente, com HTTP 200 e sem o código. Aguarda decisão do responsável.
         - >-
           Desenho provisório: a inativação de setor exige `structures.sectors.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Setor" só para o Administrador e "Editar Setor" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
-      x-sura-regras: [RN-ORG-61, RN-ORG-62, RN-ORG-63, RN-ORG-64, RN-ORG-65]
+        - >-
+          Responsabilidades ativas impedem a inativação (RN-ORG-64, em revisão) ou são encerradas automaticamente? Nenhum contrato fornece hoje a contagem `activeResponsibilitiesCount`. Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+        - >-
+          Cargos ativos na lista de cargos do setor impedem a inativação? O frame SET 03.2 os cita, e nenhuma regra os trata como impedimento. Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+        - >-
+          Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+      x-sura-regras: [RN-ORG-61, RN-ORG-62, RN-ORG-63, RN-ORG-64, RN-ORG-65, RN-ORG-137]
       description: |
         Sem corpo. A inativação é recusada enquanto o setor tiver vínculos ativos: estar
         vinculado a algum tipo de propriedade, ou ter usuários ativos, convites pendentes
         ou responsabilidades ativas (RN-ORG-61 a RN-ORG-64). O histórico é
         preservado (RN-ORG-65).
+
+        Com mais de um impedimento ao mesmo tempo, a resposta é um único 409 com as
+        contagens que bloquearam em `details`, por decisão de Eduardo Kipper de 2026-10-30,
+        adotada por Guilherme Fischer em 2026-10-31 (TASK-DOC-066). Opção não escolhida: um
+        código por resposta, com ordem de precedência. Transferências pendentes não impedem
+        a operação (RN-ORG-137), por decisão de Guilherme Fischer de 2026-10-31.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /sectors/{id}` (ADR-017).
@@ -1611,7 +1648,11 @@ paths:
           Desenho provisório: a recusa por ocupantes ativos ou convites pendentes usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
         - >-
           Desenho provisório: vincular cargos a setor inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `SECTOR_INACTIVE`, para a recusa de operação sobre setor inativo. Aguarda decisão do responsável.
-      x-sura-regras: [RN-ORG-98]
+        - >-
+          O contrato de Usuários não tem a contagem de ocupantes ativos e de convites pendentes por setor e cargo, necessária para a recusa da RN-ORG-203. A contagem fica para Task própria, conforme a TASK-ORG-060.
+        - >-
+          Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+      x-sura-regras: [RN-ORG-98, RN-ORG-137, RN-ORG-203]
       description: |
         Substitui atomicamente a lista completa de cargos de um setor já existente. Os
         cargos vêm do catálogo de `GET /job-titles`, e um mesmo cargo pode constar da
@@ -1628,7 +1669,12 @@ paths:
         | Identificador inexistente ou de cargo inativo | HTTP 400, nada é aplicado (RN-ORG-98) |
         | Identificadores repetidos | Tratados como conjunto, sem erro |
         | Setor inativo | HTTP 409 com `SECTOR_ALREADY_INACTIVE`, nada é aplicado |
-        | Retirada de cargo com ocupantes ativos ou convites pendentes no setor | HTTP 409 com `JOB_TITLE_HAS_LINKED_USERS`, nada é aplicado |
+        | Retirada de cargo com ocupantes ativos ou convites pendentes no setor, em qualquer propriedade em que ele está presente (RN-ORG-203) | HTTP 409 com `JOB_TITLE_HAS_LINKED_USERS`, nada é aplicado |
+
+        `details.jobTitles` identifica cada cargo que impediu a retirada, com as contagens
+        do setor, sem separá-las por propriedade, por decisão de Guilherme Fischer de
+        2026-10-31 (TASK-DOC-066). Opção não escolhida: contagens por cargo e por propriedade.
+        Transferências pendentes não impedem a retirada (RN-ORG-137).
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
@@ -2156,14 +2202,28 @@ paths:
         - >-
           Desenho provisório: ativar um cargo já ativo ou inativar um cargo já inativo retorna HTTP 409 com `JOB_TITLE_ALREADY_ACTIVE` ou `JOB_TITLE_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar as operações idempotentes, com HTTP 200 e sem esses códigos. Aguarda decisão do responsável.
         - >-
-          Desenho provisório: a recusa por ocupantes ativos ou convites pendentes usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
+          Desenho provisório: a recusa por ocupantes ativos, convites pendentes ou cargos inferiores ativos usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativas: `JOB_TITLE_IN_USE` nas duas operações, ou `JOB_TITLE_IN_USE` na inativação e `JOB_TITLE_HAS_LINKED_USERS` na retirada. Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
         - >-
           Desenho provisório: a ativação e a inativação de cargo exigem `structures.jobTitles.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Cargo" só para o Administrador e "Editar Cargo" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
-      x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-100]
+        - >-
+          Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
+      x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-100, RN-ORG-137]
       description: |
         Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos ou
         convites pendentes (RN-ORG-84 e RN-ORG-100), ou cargos inferiores ativos na árvore
-        de cargos (ADR-030). O cargo inativo deixa de
+        de cargos (ADR-030). Com mais de um impedimento ao mesmo tempo, a resposta é um único 409 com as
+        contagens que bloquearam em `details`, por decisão de Eduardo Kipper de 2026-10-30,
+        adotada por Guilherme Fischer em 2026-10-31 (TASK-DOC-066). Opção não escolhida: um
+        código por resposta, com ordem de precedência. Transferências pendentes não impedem
+        a operação (RN-ORG-137), por decisão de Guilherme Fischer de 2026-10-31.
+
+        Os cargos inferiores ativos entram no mesmo código, com `details.subordinatesCount`,
+        por decisão de Guilherme Fischer de 2026-10-31, com base na decisão de Eduardo
+        Kipper de 2026-10-30 (TASK-DOC-066). Opção não escolhida: código próprio,
+        `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que exigiria uma nova versão do catálogo do
+        ADR-019.
+
+        O cargo inativo deixa de
         estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
         ele continua nas listas de cargos dos setores, sem poder ser escolhido de novo.
       responses:
@@ -2186,8 +2246,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `JOB_TITLE_ALREADY_INACTIVE` | Já inativo |
-            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos ou convites pendentes; `details` informa as contagens |
-            | `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` | Possui cargos inferiores ativos na árvore de cargos; `details.subordinatesCount` informa a contagem (ADR-030) |
+            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos, convites pendentes ou cargos inferiores ativos na árvore de cargos (ADR-030); `details.linkedUsersCount`, `details.pendingInvitationsCount` e `details.subordinatesCount` informam as contagens que bloquearam |
           content:
             application/json:
               schema:
@@ -2196,10 +2255,11 @@ paths:
                 success: false
                 error:
                   code: JOB_TITLE_HAS_LINKED_USERS
-                  message: O cargo possui ocupantes ativos.
+                  message: O cargo possui ocupantes ativos, convites pendentes ou cargos inferiores ativos.
                   details:
                     linkedUsersCount: 15
                     pendingInvitationsCount: 1
+                    subordinatesCount: 2
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
