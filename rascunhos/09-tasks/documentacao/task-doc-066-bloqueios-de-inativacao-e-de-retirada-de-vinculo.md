@@ -45,7 +45,7 @@ Hoje é possível inativar cargo e setor com pessoas vinculadas.
 ## Escopo
 
 - Levar ao PO as perguntas da seção Pendências e registrar as respostas, com quem decidiu e a data;
-- registrar os impedimentos na seção de inativação das [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), sem reutilizar identificadores descontinuados;
+- registrar os impedimentos no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e nas Feature Specs. Nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), só entram a ressalva da `RN-ORG-137` e a regra nova da retirada de cargo do setor, sem reutilizar identificadores descontinuados. As `RN-ORG-56` a `RN-ORG-58`, `RN-ORG-61` a `RN-ORG-64`, `RN-ORG-84`, `RN-ORG-85`, `RN-ORG-100` e `RN-ORG-101` não são alteradas, e a conciliação delas fica para a [TASK-DOC-052 — Finalizar as Regras de negócio da Estrutura Organizacional](../../../docs/09-tasks/documentacao/task-doc-052-finalizar-as-regras-de-negocio-da-estrutura-organizacional.md);
 - registrar o comportamento nas Feature Specs [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md);
 - registrar os textos nas [Conteúdo e Mensagens — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) e nas [Conteúdo e Mensagens — Vínculos](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md);
 - registrar no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) os códigos de erro e os campos de `details` das respostas 409 de cada caso;
@@ -87,3 +87,5 @@ Hoje é possível inativar cargo e setor com pessoas vinculadas.
 > **PENDENTE:** impedimentos à retirada de setor do tipo e de cargo do setor com ocupantes ou convites (PO). Registro nas regras de negócio e na FEAT-ORG-008.
 
 > **PENDENTE:** destino de "Ver vínculos" e "Ver colaboradores" (UX/PO). Registro na especificação de UX/UI.
+
+Decisão de Guilherme Fischer de 2026-10-31: as regras de negócio citadas no Escopo não são alteradas nesta Task. Motivo: as decisões já tomadas não contradizem o texto delas, e as que dependem de Eduardo Kipper seguem para a TASK-DOC-052. Opção não escolhida: registrar os impedimentos nessas regras.
