@@ -36,7 +36,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 1. O colaborador abre o catálogo de cargos, paginado e ordenado por nome, conforme o [ADR-020](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 2. Para cadastrar, o colaborador informa o nome, escolhe ao menos um perfil e, se quiser, informa a descrição; o código é gerado pelo sistema. O cargo não tem setor: os setores o escolhem no catálogo, em Vínculos → Setores. O cadastro grava em duas etapas, conforme o [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md): cria o cargo e, em seguida, grava os perfis dele no Serviço de Usuários.
 3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico. Os perfis do cargo e o cargo superior na árvore de cargos são editados em Vínculos → Cargos, conforme a [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md).
-4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos nem convites pendentes.
+4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos, convites pendentes nem cargos inferiores ativos na árvore de cargos (ADR-030). Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 5. Para excluir, o cargo precisa nunca ter entrado em uso: não constar da lista de cargos de nenhum setor e não ter ocupantes. O cargo em uso é inativado, e não excluído.
 6. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
 
@@ -52,6 +52,7 @@ A edição e a inativação de cargo não têm controle otimista de concorrênci
 | Inativação ou exclusão de cargo com cargos inferiores ativos na árvore de cargos | É bloqueada (ADR-030) |
 | Inativação com ocupantes ativos | A inativação é bloqueada |
 | Inativação com convites pendentes | A inativação é bloqueada, com alerta |
+| Inativação com mais de um impedimento ao mesmo tempo | Uma única recusa informa todos os impedimentos encontrados, com a quantidade de cada um |
 | Cargo inativo | Não aparece para seleção em novos vínculos e continua no histórico |
 | Exclusão de cargo que consta da lista de algum setor ou tem ocupantes | A exclusão é recusada; para tirar o cargo de uso, inativa-se |
 | Serviço de Usuários indisponível | Os ocupantes não são exibidos, e o restante do detalhe aparece normalmente |
@@ -70,6 +71,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-107` e `RN-ORG-201` | O cadastro do cargo não tem setor e exige ao menos um perfil |
 | ADR-030 | Perfis do cargo como modelo para convites e transferências futuros; cargo nunca sem perfil; `admin` fora dos cargos; árvore de cargos |
 | `RN-ORG-165` | Consulta dos ocupantes |
+| `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 
 ## Estados e validações
 
@@ -89,6 +91,9 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Um cargo com nome já existente é recusado.
 - [ ] A troca de nome de um cargo fica registrada no histórico.
 - [ ] A inativação de cargo com ocupantes ativos é bloqueada.
+- [ ] A inativação de cargo com convites pendentes é bloqueada.
+- [ ] A inativação de cargo com cargos inferiores ativos na árvore de cargos é bloqueada.
+- [ ] Com mais de um impedimento ao mesmo tempo, uma única recusa informa a quantidade de ocupantes, de convites e de cargos inferiores que bloquearam.
 - [ ] Um cargo inativo não aparece para seleção em novos vínculos.
 - [ ] A exclusão de um cargo que consta da lista de algum setor ou tem ocupantes é recusada.
 - [ ] O detalhe do cargo mostra os colaboradores que o ocupam.
@@ -110,5 +115,9 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida por Eduardo Kipper em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo sem setor e com ao menos um perfil foi decidido por Eduardo Kipper em 2026-10-09 e registrado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+Com mais de um impedimento ao mesmo tempo, a inativação é recusada com um único código e as quantidades que bloquearam, por decisão de Eduardo Kipper de 2026-10-30, adotada por Guilherme Fischer em 2026-10-31 e registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: um código por recusa, com ordem de precedência. Os cargos inferiores ativos entram nesse mesmo código, por decisão de Guilherme Fischer de 2026-10-31, com base na decisão de Eduardo Kipper de 2026-10-30. Opção não escolhida: código próprio para os cargos inferiores.
+
+> **PENDENTE:** o código da recusa, `JOB_TITLE_HAS_LINKED_USERS` ou `JOB_TITLE_IN_USE`, e o destino da ação "Ver vínculos" do bloqueio. Aguardam decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 > **PENDENTE:** o Serviço de Usuários não tem operação para listar os ocupantes de um cargo. A TASK-USER-003 consulta vínculos por propriedade.
