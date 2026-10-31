@@ -181,7 +181,9 @@ O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Or
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
-> **PENDENTE (conflito):** os frames VINC 14 e VINC 12.1 têm textos diferentes dos frames PROP 06.1 e PROP 06.2, transcritos na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional. A TASK-UX-016 manda reaproveitar a seção 4.5, e as Mensagens seguem a 4.5. O VINC 12.1 também não lista as propriedades que impediram a retirada, exigidas pela FEAT-ORG-008. Alinhar os frames de Vínculos à 4.5 ou rever a 4.5, por decisão de Bianca Volpato.
+O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, exigida pela FEAT-ORG-008, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+
+> **PENDENTE (conflito):** o frame VINC 14 tem texto diferente do frame PROP 06.1, transcrito na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional. A TASK-UX-016 manda reaproveitar a seção 4.5, e as Mensagens seguem a 4.5. Alinhar o VINC 14 à 4.5 ou rever a 4.5, por decisão de Bianca Volpato.
 
 > **PENDENTE:** definir de onde vem a quantidade de propriedades do tipo ("8 propriedades", no VINC 03.1 e no aviso de alcance do VINC 14). O contrato não a devolve em `getPropertyTypeSectors`, e `listProperties` exige `structures.properties.read`, que não está entre as permissões do tipo Propriedades.
 
@@ -301,7 +303,8 @@ Além dos ajustes já registrados na TASK-UX-016 (VINC 02, 02.1, 05.2, 07.3 e 07
 | VINC 05.1 | O subtítulo cita só o cargo superior; os cartões de "Coordenador Comercial" e "Gerente Financeiro" mostram "Sem cargo superior" e "Com cargo superior" ao mesmo tempo, no lugar da quantidade de perfis |
 | VINC 05.2 | Faltam o bloco de perfis do cargo, a opção "Sem cargo superior" e um "Salvar" por bloco |
 | VINC 06.2 e 06.2.2 | Falta o seletor de alcance; falta o estado do `admin` sem edição; o texto do 06.2.2 fala do perfil, e não do catálogo |
-| VINC 12.1 e 14 | Textos diferentes dos frames PROP 06.2 e PROP 06.1; o 12.1 não lista as propriedades que impediram a retirada (6.2) |
+| VINC 12.1 | Deve passar a usar o texto da seção 4.5 das Mensagens de Estrutura Organizacional e listar as propriedades que impediram a retirada, por decisão de Bianca Volpato de 2026-10-30 (6.2) |
+| VINC 14 | Texto diferente do frame PROP 06.1 (6.2) |
 | VINC 12.2 | Mostra um só cargo; falta a variação com vários cargos |
 | VINC 13.1 | O texto descreve o ciclo ao contrário e mistura o próprio cargo com o ciclo (6.4) |
 | VINC 17 | Oferece "Administrador" ao cargo, contra o ADR-030 |
