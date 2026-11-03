@@ -41,7 +41,11 @@ const {
   resetJobTitleRoles,
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
+const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
+const AppModal = require("@/components/ui/AppModal").default;
+const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const SectionSelect = require("@/components/ui/SectionSelect").default;
 const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
 const JobTitlesScreen = require("../../../app/job-titles/index").default;
 const NewJobTitleScreen = require("../../../app/job-titles/new").default;
@@ -251,6 +255,137 @@ describe("detalhe e edição de cargo", () => {
 
     // O perfil não lê o catálogo: a leitura do cargo já é recusada.
     expect(texts()).toContain("Sem permissão para esta ação");
+  });
+});
+
+// TASK-ORG-044; frames CARG 04, 04.1, 04.3 e 07.2 da página REVIEW TELAS.
+describe("edição de cargo revisada", () => {
+  it("o resumo mostra o nome e a situação, sem setor nem código interno", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const summary = renderer.root.findByType(Card);
+    const summaryTexts = summary
+      .findAll((node) => typeof node.type === "string" && typeof node.props.children === "string")
+      .map((node) => node.props.children);
+
+    expect(summaryTexts).toEqual(["Recepcionista", "Ativo"]);
+    expect(showsInternalCode()).toBe(false);
+  });
+
+  it("\"Seção da edição\" começa em Dados gerais, a única seção", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const sectionSelect = renderer.root.findByType(SectionSelect);
+
+    expect(sectionSelect.props.label).toBe("Seção da edição");
+    expect(sectionSelect.props.options.map((option) => option.label)).toEqual(["Dados gerais"]);
+    expect(texts()).toContain("Dados gerais");
+  });
+
+  it("traz os textos do cabeçalho e da seção do CARG 04", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Editar cargo",
+        "Atualize as informações e mantenha o cadastro completo.",
+        "Dados do cargo",
+        "Atualize as informações do cargo.",
+      ]),
+    );
+  });
+
+  it("a barra com Cancelar e Salvar alterações fica fora da rolagem", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const actionBar = renderer.root.findByProps({ testID: "job-title-edit-action-bar" });
+    const scroll = renderer.root.findByType(KeyboardAwareScrollView);
+    const labels = (node) =>
+      node.findAll((child) => typeof child.props.label === "string").map((child) => child.props.label);
+
+    expect(labels(actionBar)).toEqual(
+      expect.arrayContaining(["Cancelar", "Salvar alterações"]),
+    );
+    expect(labels(scroll)).not.toContain("Salvar alterações");
+    expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
+  });
+
+  it("salvar mostra \"Alterações salvas\" acima do resumo, com o nome novo", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Salvar alterações");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining(["Alterações salvas", "O histórico do cargo foi atualizado."]),
+    );
+    expect(shown.indexOf("Alterações salvas")).toBeLessThan(
+      shown.indexOf("Recepcionista bilíngue"),
+    );
+    expect(
+      renderer.root
+        .findByType(Card)
+        .findAll((node) => typeof node.type === "string" && node.props.children === "Recepcionista bilíngue"),
+    ).toHaveLength(1);
+  });
+
+  it("Cancelar sem alterações sai sem perguntar", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await pressButton("Cancelar");
+
+    expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
+  });
+
+  it("Cancelar com alterações pede o \"Descartar alterações?\" do CARG 04.3", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Cancelar");
+    const modal = renderer.root.findByType(AppModal);
+
+    expect(modal.props.visible).toBe(true);
+    expect(modal.props.title).toBe("Descartar alterações?");
+    expect(modal.props.description).toBe(
+      "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
+    );
+    expect(modal.props.primaryAction.label).toBe("Sim, descartar");
+    expect(modal.props.secondaryAction.label).toBe("Continuar editando");
+    expect(router.replace).not.toHaveBeenCalled();
+
+    await act(async () => {
+      modal.props.primaryAction.onPress();
+    });
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
+  });
+
+  it("a recusa do servidor ao salvar mostra o \"Sem permissão para esta ação\" do CARG 07.2", async () => {
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const update = jest
+      .spyOn(jobTitlesService, "updateJobTitle")
+      .mockRejectedValue(Object.assign(new Error("Proibido"), { code: "FORBIDDEN" }));
+
+    try {
+      await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+      await act(async () => {
+        renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+      });
+      await pressButton("Salvar alterações");
+      const modal = renderer.root.findByType(AppModal);
+
+      expect(modal.props.visible).toBe(true);
+      expect(modal.props.title).toBe("Sem permissão para esta ação");
+      expect(modal.props.description).toBe(
+        "Seu perfil não permite editar cargos. Fale com o administrador do SURA.",
+      );
+      expect(modal.props.primaryAction.label).toBe("Entendi");
+    } finally {
+      update.mockRestore();
+    }
   });
 });
 
