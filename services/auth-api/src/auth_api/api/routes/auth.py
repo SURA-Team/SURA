@@ -25,13 +25,13 @@ from sura_common.responses import (
     build_error_response,
     build_success_response,
 )
-from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.api.dependencies import (
     get_auth_context_allowing_restricted_session,
     get_auth_service,
     get_auth_settings,
     get_authorization_service,
+    get_correlation_id,
     get_current_access_token,
     get_current_auth_context,
     get_password_change_service,
@@ -105,7 +105,7 @@ def login(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Autentica usuario e retorna tokens vinculados a sessao."""
 
@@ -124,7 +124,7 @@ def login(
             request.email,
             request.password,
             device_identifier=request.deviceIdentifier,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     # Sem o Servico de Usuarios ou o cache dos perfis, nenhum token e emitido
     # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
@@ -141,7 +141,7 @@ def forgot_password(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`forgotPassword`: envia o codigo de seis digitos, sem exigir autenticacao (ADR-014)."""
 
@@ -170,7 +170,7 @@ def forgot_password(
     try:
         response = auth_service.request_password_reset(
             request.email,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     # Sem o Servico de Usuarios, nenhum codigo e enviado.
     except UserDirectoryUnavailableError:
@@ -189,7 +189,7 @@ def verify_password_code(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`verifyPasswordCode`: valida o codigo e emite o `resetToken` (ADR-014, TASK-AUTH-027)."""
 
@@ -215,7 +215,7 @@ def verify_password_code(
         response = auth_service.verify_password_code(
             request.email,
             request.code,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     # Sem o Servico de Usuarios, o codigo nao e conferido nem consome tentativa.
     except UserDirectoryUnavailableError:
@@ -240,7 +240,7 @@ def reset_password(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`resetPassword`: troca a senha com o `resetToken` de `verifyPasswordCode`."""
 
@@ -259,7 +259,7 @@ def reset_password(
         response = auth_service.confirm_password_reset(
             request.resetToken,
             request.newPassword,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     # A situacao atual tambem e conferida na confirmacao; sem ela, a senha nao muda.
     except UserDirectoryUnavailableError:
@@ -286,7 +286,7 @@ def change_password(
     ],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`changePassword`: alteracao de senha pelo usuario autenticado.
 
@@ -311,7 +311,7 @@ def change_password(
             auth_context,
             current_password=request.currentPassword,
             new_password=request.newPassword,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     # A falha ja foi auditada, e nada mudou: a senha anterior e as sessoes continuam.
     except Exception:  # noqa: BLE001
@@ -333,7 +333,7 @@ def refresh(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
 
@@ -355,7 +355,7 @@ def refresh(
         # O mesmo valor acompanha a identidade e a autorizacao (TASK-AUTH-038).
         response = auth_service.refresh(
             request.refreshToken,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
@@ -370,7 +370,7 @@ def me(
         AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
     ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
@@ -382,7 +382,7 @@ def me(
     try:
         current_user = auth_service.get_current_user(
             auth_context,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
         )
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
@@ -393,6 +393,7 @@ def me(
             path=http_request.url.path,
             user_id=auth_context.user_id,
             session_id=auth_context.session_id,
+            correlation_id=correlation_id,
         )
         return _access_token_failed_response()
 
@@ -406,7 +407,7 @@ def my_permissions(
     access_token: Annotated[str | None, Depends(get_current_access_token)],
     authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
-    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """`getCurrentUserPermissions`: permissoes efetivas do usuario (TASK-AUTH-018, ADR-019).
 
@@ -416,7 +417,7 @@ def my_permissions(
     try:
         authorization = authorization_service.resolve(
             auth_context.user_id,
-            correlation_id=get_or_create_correlation_id(correlation_id),
+            correlation_id=correlation_id,
             access_token=access_token,
         )
     except AuthorizationUnavailableError:
@@ -428,6 +429,7 @@ def my_permissions(
             path=http_request.url.path,
             user_id=auth_context.user_id,
             session_id=auth_context.session_id,
+            correlation_id=correlation_id,
         )
         return _access_token_failed_response()
 
@@ -442,10 +444,11 @@ def logout(
         AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
     ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Revoga a sessao autenticada atual; liberada a sessao restrita (`RN-AUTH-38`)."""
 
-    response = auth_service.logout(auth_context)
+    response = auth_service.logout(auth_context, correlation_id=correlation_id)
 
     return _auth_http_response(response, _to_logout_payload)
 
@@ -468,6 +471,7 @@ def revoke_user_sessions(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Operacao interna: revoga todas as sessoes do usuario na inativacao (TASK-AUTH-031).
 
@@ -476,7 +480,11 @@ def revoke_user_sessions(
     """
 
     try:
-        auth_service.revoke_user_on_inactivation(user_id, idempotency_key=idempotency_key)
+        auth_service.revoke_user_on_inactivation(
+            user_id,
+            idempotency_key=idempotency_key,
+            correlation_id=correlation_id,
+        )
     # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
     except Exception:  # noqa: BLE001
         return _service_unavailable_response()
@@ -493,6 +501,7 @@ def issue_temporary_password(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
 
@@ -501,7 +510,11 @@ def issue_temporary_password(
     """
 
     try:
-        issued = service.issue(user_id, idempotency_key=idempotency_key)
+        issued = service.issue(
+            user_id,
+            idempotency_key=idempotency_key,
+            correlation_id=correlation_id,
+        )
     except TemporaryPasswordUserNotFoundError:
         return _error_response(status.HTTP_404_NOT_FOUND, USER_NOT_FOUND_CODE, USER_NOT_FOUND_MESSAGE)
     except TemporaryPasswordInvalidStateError:
@@ -527,6 +540,7 @@ def revoke_temporary_password(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> SuccessResponse | JSONResponse:
     """Operacao interna `revokeTemporaryPassword` (TASK-AUTH-037, ADR-026).
 
@@ -535,7 +549,11 @@ def revoke_temporary_password(
     """
 
     try:
-        service.revoke(user_id, idempotency_key=idempotency_key)
+        service.revoke(
+            user_id,
+            idempotency_key=idempotency_key,
+            correlation_id=correlation_id,
+        )
     # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
     except Exception:  # noqa: BLE001
         return _service_unavailable_response()

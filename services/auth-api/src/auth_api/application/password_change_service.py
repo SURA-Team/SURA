@@ -29,7 +29,7 @@ from auth_api.application.ports.password_change_unit import (
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import AuditEvent, AuditEventType, audit_resource_type
 
 logger = logging.getLogger(__name__)
 
@@ -190,7 +190,8 @@ class PasswordChangeService:
         reason: str,
         metadata: dict[str, Any] | None = None,
     ) -> None:
-        """Evento com usuario, sessao e correlacao (ADR-008); falha nele nao interrompe a troca."""
+        """Evento com usuario, sessao, recurso e correlacao (ADR-008, TASK-AUTH-021); falha nele
+        nao interrompe a troca. O recurso e o usuario cuja senha muda."""
 
         if self._audit_repository is None:
             return
@@ -205,7 +206,10 @@ class PasswordChangeService:
                     session_id=context.session_id,
                     reason=reason,
                     success=success,
-                    metadata={"correlationId": correlation_id, **(metadata or {})},
+                    metadata=dict(metadata or {}),
+                    resource_type=audit_resource_type(event_type),
+                    resource_id=context.user_id,
+                    correlation_id=correlation_id,
                 )
             )
         except Exception:  # noqa: BLE001

@@ -24,7 +24,7 @@ from auth_api.application.ports.user_directory import UserDirectory
 from auth_api.application.temporary_password_generator import (
     generate_temporary_password,
 )
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import AuditEvent, AuditEventType, audit_resource_type
 from auth_api.domain.temporary_password import (
     INVITATION_CANCELLED_REASON,
     TemporaryPassword,
@@ -67,7 +67,13 @@ class TemporaryPasswordService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._password_generator = password_generator
 
-    def issue(self, user_id: str, *, idempotency_key: str) -> TemporaryPassword:
+    def issue(
+        self,
+        user_id: str,
+        *,
+        idempotency_key: str,
+        correlation_id: str | None = None,
+    ) -> TemporaryPassword:
         """Emite (ou reemite) a senha e envia o e-mail; so confirma depois do envio.
 
         A mesma chave devolve a emissao original, sem outra senha nem outro e-mail. Sem o
@@ -108,6 +114,7 @@ class TemporaryPasswordService:
                 if reissue
                 else AuditEventType.TEMPORARY_PASSWORD_ISSUED,
                 user_id=user_id,
+                correlation_id=correlation_id,
                 success=True,
                 metadata={
                     **_request_metadata(idempotency_key),
@@ -117,7 +124,13 @@ class TemporaryPasswordService:
 
         return issued
 
-    def revoke(self, user_id: str, *, idempotency_key: str) -> None:
+    def revoke(
+        self,
+        user_id: str,
+        *,
+        idempotency_key: str,
+        correlation_id: str | None = None,
+    ) -> None:
         """Invalida a senha temporaria e revoga todas as sessoes do usuario (cancelamento).
 
         Idempotente: repetir nao e erro e nao muda mais nada. A falha e auditada e sobe,
@@ -135,12 +148,14 @@ class TemporaryPasswordService:
                 user_id,
                 reason=INVITATION_CANCELLED_REASON,
                 audit_metadata=metadata,
+                correlation_id=correlation_id,
             )
         except Exception:
             logger.warning("Falha ao revogar a senha temporaria do convite.", exc_info=True)
             self._record(
                 AuditEventType.TEMPORARY_PASSWORD_REVOKED,
                 user_id=user_id,
+                correlation_id=correlation_id,
                 success=False,
                 metadata=metadata,
             )
@@ -149,6 +164,7 @@ class TemporaryPasswordService:
         self._record(
             AuditEventType.TEMPORARY_PASSWORD_REVOKED,
             user_id=user_id,
+            correlation_id=correlation_id,
             success=True,
             metadata={**metadata, "temporaryPasswordsInvalidated": invalidated},
         )
@@ -158,10 +174,14 @@ class TemporaryPasswordService:
         event_type: AuditEventType,
         *,
         user_id: str,
+        correlation_id: str | None,
         success: bool,
         metadata: dict[str, Any],
     ) -> None:
-        """Auditoria sem a senha nem o hash; falha nela nao interrompe o comando."""
+        """Auditoria sem a senha nem o hash; falha nela nao interrompe o comando.
+
+        O recurso e o usuario convidado, dono da senha temporaria (TASK-AUTH-021).
+        """
 
         if self._audit_repository is None:
             return
@@ -175,6 +195,9 @@ class TemporaryPasswordService:
                     user_id=user_id,
                     success=success,
                     metadata=metadata,
+                    resource_type=audit_resource_type(event_type),
+                    resource_id=user_id,
+                    correlation_id=correlation_id,
                 )
             )
         except Exception:  # noqa: BLE001

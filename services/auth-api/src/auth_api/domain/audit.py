@@ -91,9 +91,70 @@ class AuditEventType(str, Enum):
     PASSWORD_CHANGED = "passwordChanged"
 
 
+class AuditResourceType(str, Enum):
+    """Recurso sobre o qual a acao auditada age (secao 7 do HLD geral, ADR-008, TASK-AUTH-021).
+
+    O identificador do recurso nunca e dado de contato nem credencial: so identificadores
+    internos (sessao, refresh token, dispositivo, usuario, solicitacao) ou o caminho da rota.
+    """
+
+    SESSION = "session"
+    REFRESH_TOKEN = "refreshToken"
+    DEVICE = "device"
+    USER = "user"
+    PASSWORD_RESET_REQUEST = "passwordResetRequest"
+    # O mesmo nome do org-api para o acesso negado a uma rota (TASK-AUTH-028).
+    ROUTE = "route"
+
+
+# Um tipo de recurso fixo por tipo de evento: todo evento do catalogo tem recurso.
+AUDIT_EVENT_RESOURCE_TYPES: dict[AuditEventType, AuditResourceType] = {
+    AuditEventType.LOGIN_SUCCEEDED: AuditResourceType.SESSION,
+    AuditEventType.LOGIN_FAILED: AuditResourceType.SESSION,
+    AuditEventType.SESSION_CREATED: AuditResourceType.SESSION,
+    AuditEventType.SESSION_EXPIRED: AuditResourceType.SESSION,
+    AuditEventType.SESSION_LOGGED_OUT: AuditResourceType.SESSION,
+    AuditEventType.SESSION_REVOKED: AuditResourceType.SESSION,
+    AuditEventType.SESSION_COMPROMISED: AuditResourceType.SESSION,
+    AuditEventType.LOGOUT_SUCCEEDED: AuditResourceType.SESSION,
+    AuditEventType.LOGOUT_FAILED: AuditResourceType.SESSION,
+    AuditEventType.DEVICE_REVOKED: AuditResourceType.DEVICE,
+    AuditEventType.USER_SESSIONS_REVOKED: AuditResourceType.USER,
+    AuditEventType.TOKEN_REFRESH_SUCCEEDED: AuditResourceType.REFRESH_TOKEN,
+    AuditEventType.TOKEN_REFRESH_DENIED: AuditResourceType.REFRESH_TOKEN,
+    AuditEventType.REFRESH_TOKEN_ROTATED: AuditResourceType.REFRESH_TOKEN,
+    AuditEventType.REFRESH_TOKEN_REUSE_DETECTED: AuditResourceType.REFRESH_TOKEN,
+    AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED: AuditResourceType.ROUTE,
+    AuditEventType.PASSWORD_RESET_REQUESTED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.PASSWORD_RESET_REQUEST_DENIED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.PASSWORD_RESET_TOKEN_CREATED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.PASSWORD_RESET_CODE_VERIFIED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.PASSWORD_RESET_SUCCEEDED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.PASSWORD_RESET_DENIED: AuditResourceType.PASSWORD_RESET_REQUEST,
+    AuditEventType.TEMPORARY_PASSWORD_ISSUED: AuditResourceType.USER,
+    AuditEventType.TEMPORARY_PASSWORD_REISSUED: AuditResourceType.USER,
+    AuditEventType.TEMPORARY_PASSWORD_REVOKED: AuditResourceType.USER,
+    AuditEventType.TEMPORARY_PASSWORD_EXPIRED: AuditResourceType.USER,
+    AuditEventType.FIRST_ACCESS_PASSWORD_CHANGED: AuditResourceType.USER,
+    AuditEventType.PASSWORD_CHANGED: AuditResourceType.USER,
+}
+
+
+def audit_resource_type(event_type: AuditEventType) -> AuditResourceType:
+    """Tipo de recurso do evento; um tipo fora do mapa levanta KeyError, nunca fica sem recurso."""
+
+    return AUDIT_EVENT_RESOURCE_TYPES[event_type]
+
+
 @dataclass(frozen=True, slots=True)
 class AuditEvent:
-    """Evento de auditoria sem tokens, hashes ou credenciais."""
+    """Evento de auditoria sem tokens, hashes ou credenciais.
+
+    Registra usuario, acao (`event_type`), recurso, resultado (`success`), data e hora e
+    identificador de correlacao (secao 7 do HLD geral, ADR-008, TASK-AUTH-021). O
+    identificador do recurso fica vazio quando a acao nao chegou a ter um, como no login
+    recusado ou no token ausente.
+    """
 
     event_id: str
     # `str` so para ler linhas antigas: tipo removido do catalogo (TASK-AUTH-015) ou
@@ -106,6 +167,9 @@ class AuditEvent:
     reason: str | None = None
     success: bool | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    resource_type: AuditResourceType | None = None
+    resource_id: str | None = None
+    correlation_id: str | None = None
 
     def __repr__(self) -> str:
         return (
@@ -118,6 +182,9 @@ class AuditEvent:
             f"refresh_token_id={self.refresh_token_id!r}, "
             f"reason={self.reason!r}, "
             f"success={self.success!r}, "
+            f"resource_type={self.resource_type!r}, "
+            f"resource_id={self.resource_id!r}, "
+            f"correlation_id={self.correlation_id!r}, "
             "metadata=<redacted>"
             ")"
         )

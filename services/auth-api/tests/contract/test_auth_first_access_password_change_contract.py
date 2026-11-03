@@ -569,7 +569,9 @@ def test_TrocaGeraEventoDeAuditoriaSemSenhasNemHashes(harness: Harness, caplog) 
         USER_ID,
         current.session_id,
     )
-    assert changed.metadata["correlationId"] == "corr-039"
+    # Correlacao e recurso em campos proprios do evento (TASK-AUTH-021).
+    assert changed.correlation_id == "corr-039"
+    assert (changed.resource_type, changed.resource_id) == ("user", USER_ID)
     assert (changed.metadata["sessionsRevoked"], changed.metadata["refreshTokensRevoked"]) == (1, 1)
     secrets = (temporary, NEW_PASSWORD, "Errada#2026", temporary_hash, new_hash)
     for secret in secrets:

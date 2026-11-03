@@ -90,6 +90,9 @@ class StdoutAuditRepository:
                 "refreshTokenId": event.refresh_token_id,
                 "reason": event.reason,
                 "success": event.success,
+                "resourceType": _enum_value(event.resource_type),
+                "resourceId": event.resource_id,
+                "correlationId": event.correlation_id,
                 "metadata": _filter_sensitive_metadata(event.metadata),
             },
         )
@@ -100,6 +103,10 @@ def _event_type_value(event_type: object) -> str:
     como fazia o repositorio PostgreSQL."""
 
     return AuditEventType(getattr(event_type, "value", event_type)).value
+
+
+def _enum_value(value: object) -> object:
+    return getattr(value, "value", value)
 
 
 def _filter_sensitive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:

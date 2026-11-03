@@ -317,7 +317,9 @@ def test_AlteracaoGeraEventoDeAuditoriaSemAsSenhas(harness: Harness, caplog) -> 
     assert (denied.success, denied.reason) == (False, "invalid_current_password")
     assert (changed.success, changed.user_id, changed.reason) == (True, USER_ID, "password_changed")
     assert changed.session_id is not None
-    assert changed.metadata["correlationId"] == "corr-032"
+    # Correlacao e recurso em campos proprios do evento (TASK-AUTH-021).
+    assert changed.correlation_id == "corr-032"
+    assert (changed.resource_type, changed.resource_id) == ("user", USER_ID)
     # A troca obrigatoria do primeiro acesso tem outro evento.
     assert not [
         e

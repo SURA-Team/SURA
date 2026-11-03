@@ -55,6 +55,8 @@ from auth_api.domain.audit import (
     SENSITIVE_AUDIT_METADATA_KEYS,
     AuditEvent,
     AuditEventType,
+    AuditResourceType,
+    audit_resource_type,
 )
 from auth_api.domain.device import Device
 from auth_api.domain.password_reset_request import (
@@ -304,6 +306,7 @@ class AuthService:
         if not normalized_email:
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                correlation_id=correlation_id,
                 reason="invalid_email",
                 success=False,
             )
@@ -314,6 +317,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_REQUESTED,
+            correlation_id=correlation_id,
             reason="password_reset_requested",
             success=True,
         )
@@ -326,6 +330,7 @@ class AuthService:
         if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                correlation_id=correlation_id,
                 user_id=user.user_id if user is not None else None,
                 reason="user_not_eligible",
                 success=False,
@@ -338,6 +343,7 @@ class AuthService:
         ):
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                correlation_id=correlation_id,
                 user_id=user.user_id,
                 reason="password_reset_not_available",
                 success=False,
@@ -370,7 +376,9 @@ class AuthService:
             )
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                correlation_id=correlation_id,
                 user_id=user.user_id,
+                resource_id=reset_request.request_id,
                 reason=EMAIL_SEND_FAILED_REASON,
                 success=False,
                 metadata={"resetRequestId": reset_request.request_id},
@@ -384,7 +392,9 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_TOKEN_CREATED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
+            resource_id=reset_request.request_id,
             reason="password_reset_code_sent",
             success=True,
             metadata={
@@ -418,6 +428,7 @@ class AuthService:
             return self._deny_password_code(
                 CodeVerificationOutcome.INVALID,
                 reason="password_reset_not_available",
+                correlation_id=correlation_id,
             )
 
         if (
@@ -427,6 +438,7 @@ class AuthService:
             return self._deny_password_code(
                 CodeVerificationOutcome.ATTEMPTS_EXCEEDED,
                 reason="code_attempts_exceeded",
+                correlation_id=correlation_id,
             )
 
         user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
@@ -436,6 +448,7 @@ class AuthService:
             return self._deny_password_code(
                 CodeVerificationOutcome.INVALID,
                 reason="user_not_eligible",
+                correlation_id=correlation_id,
                 user_id=user.user_id if user is not None else None,
             )
 
@@ -457,13 +470,16 @@ class AuthService:
             return self._deny_password_code(
                 verification.outcome,
                 reason=f"code_{verification.outcome.value.lower()}",
+                correlation_id=correlation_id,
                 user_id=user.user_id,
                 request_id=request_id,
             )
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_CODE_VERIFIED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
+            resource_id=request_id,
             reason="password_reset_code_verified",
             success=True,
             metadata={"resetRequestId": request_id},
@@ -496,13 +512,18 @@ class AuthService:
             return self._deny_password_reset(
                 ResetTokenOutcome.INVALID,
                 reason="password_reset_not_available",
+                correlation_id=correlation_id,
             )
 
         reset_token_hash = self._hash_password_reset_token(reset_token)
         found = self._password_reset_request_repository.find_by_reset_token(reset_token_hash)
 
         if found is None:
-            return self._deny_password_reset(ResetTokenOutcome.INVALID, reason="reset_token_invalid")
+            return self._deny_password_reset(
+                ResetTokenOutcome.INVALID,
+                reason="reset_token_invalid",
+                correlation_id=correlation_id,
+            )
 
         user = self._user_repository.get_by_id(found.user_id, correlation_id=correlation_id)
 
@@ -510,6 +531,7 @@ class AuthService:
             return self._deny_password_reset(
                 ResetTokenOutcome.INVALID,
                 reason="user_not_eligible",
+                correlation_id=correlation_id,
                 user_id=found.user_id,
                 request_id=found.request_id,
             )
@@ -525,6 +547,7 @@ class AuthService:
             return self._deny_password_reset(
                 consumption.outcome,
                 reason=f"reset_token_{consumption.outcome.value.lower()}",
+                correlation_id=correlation_id,
                 user_id=found.user_id,
                 request_id=found.request_id,
             )
@@ -545,11 +568,17 @@ class AuthService:
             reason="password_reset_completed",
         )
 
-        revocation = self.revoke_user(user.user_id, reason="password_reset")
+        revocation = self.revoke_user(
+            user.user_id,
+            reason="password_reset",
+            correlation_id=correlation_id,
+        )
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
+            resource_id=reset_request.request_id,
             reason="password_reset_completed",
             success=True,
             metadata={
@@ -562,7 +591,13 @@ class AuthService:
 
         return build_success_response({"message": AUTH_PASSWORD_RESET_MESSAGE})
 
-    def revoke_session(self, session_id: str, *, reason: str) -> RevocationResult:
+    def revoke_session(
+        self,
+        session_id: str,
+        *,
+        reason: str,
+        correlation_id: str | None = None,
+    ) -> RevocationResult:
         """Revoga uma sessao ativa e os refresh tokens dela (TASK-AUTH-016, ADR-005)."""
 
         if self._session_repository is None or self._refresh_token_repository is None:
@@ -585,6 +620,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.SESSION_REVOKED,
+            correlation_id=correlation_id,
             user_id=session.user_id,
             session_id=session_id,
             reason=reason,
@@ -604,6 +640,7 @@ class AuthService:
         device_identifier: str,
         *,
         reason: str,
+        correlation_id: str | None = None,
     ) -> RevocationResult:
         """Revoga um dispositivo, suas sessoes e seus refresh tokens (TASK-AUTH-016).
 
@@ -638,7 +675,10 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.DEVICE_REVOKED,
+            correlation_id=correlation_id,
             user_id=user_id,
+            # O identificador interno do dispositivo, nunca o `deviceIdentifier` do cliente.
+            resource_id=device.device_id,
             reason=reason,
             success=True,
             metadata={
@@ -654,7 +694,13 @@ class AuthService:
             refresh_tokens_revoked=refresh_tokens_revoked,
         )
 
-    def revoke_user_on_inactivation(self, user_id: str, *, idempotency_key: str) -> RevocationResult:
+    def revoke_user_on_inactivation(
+        self,
+        user_id: str,
+        *,
+        idempotency_key: str,
+        correlation_id: str | None = None,
+    ) -> RevocationResult:
         """Revogacao interna pedida pelo Servico de Usuarios na inativacao (TASK-AUTH-031, ADR-025).
 
         Idempotente: repetir com a mesma chave, inclusive depois de um timeout, mantem o
@@ -669,11 +715,13 @@ class AuthService:
                 user_id,
                 reason="user_inactivated",
                 audit_metadata=request_metadata,
+                correlation_id=correlation_id,
             )
         except Exception:
             logger.warning("Falha ao revogar as sessoes do usuario na inativacao.", exc_info=True)
             self._record_audit_event(
                 AuditEventType.USER_SESSIONS_REVOKED,
+                correlation_id=correlation_id,
                 user_id=user_id,
                 reason="user_inactivated",
                 success=False,
@@ -687,6 +735,7 @@ class AuthService:
         *,
         reason: str,
         audit_metadata: dict[str, Any] | None = None,
+        correlation_id: str | None = None,
     ) -> RevocationResult:
         """Revoga todas as sessoes e refresh tokens ativos do usuario (TASK-AUTH-016).
 
@@ -717,6 +766,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.USER_SESSIONS_REVOKED,
+            correlation_id=correlation_id,
             user_id=user_id,
             reason=reason,
             success=True,
@@ -751,15 +801,15 @@ class AuthService:
         normalized_email = email.strip().lower()
 
         if not normalized_email:
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         if not password or password.isspace():
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
 
         if user is None:
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         if user.status != UserStatus.ACTIVE:
             # Convite expirado nao inicia sessao (RN-AUTH-01), mas a senha temporaria correta
@@ -767,9 +817,12 @@ class AuthService:
             # O Servico de Usuarios passa o convite a `invitation_expired` quando o
             # `expiresAt` passa, entao sem isto a resposta nunca chegaria ao convidado.
             if self._is_expired_temporary_password(user.user_id, password):
-                return self._deny_expired_temporary_password(user.user_id)
+                return self._deny_expired_temporary_password(
+                    user.user_id,
+                    correlation_id=correlation_id,
+                )
 
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         # Login com a senha temporaria abre sessao restrita (ADR-026, alternativa (a) da
         # TASK-AUTH-036): `passwordChangeRequired: true` ate a troca.
@@ -779,10 +832,13 @@ class AuthService:
             temporary_password = self._matching_temporary_password(user.user_id, password)
 
             if temporary_password is None:
-                return self._deny_login()
+                return self._deny_login(correlation_id=correlation_id)
 
             if temporary_password.is_expired(self._clock()):
-                return self._deny_expired_temporary_password(user.user_id)
+                return self._deny_expired_temporary_password(
+                    user.user_id,
+                    correlation_id=correlation_id,
+                )
 
             password_change_required = True
 
@@ -794,22 +850,24 @@ class AuthService:
         user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if user is None:
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._login_with_session(
                 user,
                 device_identifier,
                 password_change_required=password_change_required,
+                correlation_id=correlation_id,
             )
 
         # Sem sessao nao ha onde marcar a restricao: a senha temporaria nao emite token livre.
         if password_change_required:
-            return self._deny_login()
+            return self._deny_login(correlation_id=correlation_id)
 
         response = self._build_success_token_response(user)
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
             success=True,
         )
@@ -854,7 +912,7 @@ class AuthService:
         normalized_refresh_token = refresh_token.strip()
 
         if not normalized_refresh_token:
-            return self._deny_refresh("invalid_refresh_token")
+            return self._deny_refresh("invalid_refresh_token", correlation_id=correlation_id)
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._refresh_with_rotation(normalized_refresh_token, correlation_id=correlation_id)
@@ -862,31 +920,48 @@ class AuthService:
         try:
             user = self._token_service.validate_refresh_token(normalized_refresh_token)
         except ValueError:
-            return self._deny_refresh("invalid_refresh_token")
+            return self._deny_refresh("invalid_refresh_token", correlation_id=correlation_id)
 
         if user is None:
-            return self._deny_refresh("invalid_refresh_token")
+            return self._deny_refresh("invalid_refresh_token", correlation_id=correlation_id)
 
         if not self._current_status_allows_session(user.user_id, correlation_id=correlation_id):
-            return self._deny_refresh("inactive_user", user_id=user.user_id)
+            return self._deny_refresh(
+                "inactive_user",
+                correlation_id=correlation_id,
+                user_id=user.user_id,
+            )
 
         current_user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if current_user is None:
-            return self._deny_refresh("user_not_authorizable", user_id=user.user_id)
+            return self._deny_refresh(
+                "user_not_authorizable",
+                correlation_id=correlation_id,
+                user_id=user.user_id,
+            )
 
         user = current_user
         response = self._build_success_token_response(user)
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
             success=True,
         )
 
         return response
 
-    def get_authenticated_context(self, access_token: str) -> AuthenticatedContext | None:
-        """Valida access token e sessao vinculada sem renovar tokens ou sessao."""
+    def get_authenticated_context(
+        self,
+        access_token: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> AuthenticatedContext | None:
+        """Valida access token e sessao vinculada sem renovar tokens ou sessao.
+
+        `correlation_id` so acompanha o evento da sessao que expira nesta leitura.
+        """
 
         if self._session_repository is None:
             return None
@@ -929,7 +1004,7 @@ class AuthService:
         if session.user_id != normalized_user_id:
             return None
 
-        outcome, session = self._classify_session(session, now)
+        outcome, session = self._classify_session(session, now, correlation_id=correlation_id)
 
         if outcome != "valid":
             return None
@@ -992,27 +1067,35 @@ class AuthService:
         path: str,
         user_id: str | None = None,
         session_id: str | None = None,
+        correlation_id: str | None = None,
     ) -> None:
         """Acesso negado por falha de autenticacao, o 401 de uma rota protegida.
 
         Distinto da falta de permissao (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028). Nunca
-        recebe o token.
+        recebe o token. O recurso e a rota, como no org-api.
         """
 
         self._record_audit_event(
             AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED,
+            correlation_id=correlation_id,
             user_id=user_id,
             session_id=session_id,
+            resource_id=path,
             reason=reason,
             success=False,
             metadata={"path": path},
         )
 
-    def logout(self, auth_context: AuthenticatedContext) -> SuccessResponse | ErrorResponse:
+    def logout(
+        self,
+        auth_context: AuthenticatedContext,
+        *,
+        correlation_id: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
         """Revoga a sessao atual e seus refresh tokens ativos."""
 
         if self._session_repository is None or self._refresh_token_repository is None:
-            return self._deny_logout("logout_not_available")
+            return self._deny_logout("logout_not_available", correlation_id=correlation_id)
 
         now = self._clock()
         session = self._session_repository.get_by_id(auth_context.session_id)
@@ -1020,6 +1103,7 @@ class AuthService:
         if session is None:
             return self._deny_logout(
                 "session_not_found",
+                correlation_id=correlation_id,
                 user_id=auth_context.user_id,
                 session_id=auth_context.session_id,
             )
@@ -1027,16 +1111,18 @@ class AuthService:
         if session.user_id != auth_context.user_id:
             return self._deny_logout(
                 "session_user_mismatch",
+                correlation_id=correlation_id,
                 user_id=auth_context.user_id,
                 session_id=auth_context.session_id,
             )
 
         # Encerramento por decisao vem antes do tempo, para nao auditar como expirada uma sessao revogada.
-        outcome, session = self._classify_session(session, now)
+        outcome, session = self._classify_session(session, now, correlation_id=correlation_id)
 
         if outcome == "denied":
             return self._deny_logout(
                 self._session_denial_reason(session),
+                correlation_id=correlation_id,
                 user_id=session.user_id,
                 session_id=session.session_id,
             )
@@ -1044,6 +1130,7 @@ class AuthService:
         if outcome == "ended":
             return self._deny_logout(
                 "session_expired",
+                correlation_id=correlation_id,
                 user_id=session.user_id,
                 session_id=session.session_id,
             )
@@ -1053,6 +1140,7 @@ class AuthService:
         if not was_logged_out:
             return self._deny_logout(
                 "logout_failed",
+                correlation_id=correlation_id,
                 user_id=session.user_id,
                 session_id=session.session_id,
             )
@@ -1064,6 +1152,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.SESSION_LOGGED_OUT,
+            correlation_id=correlation_id,
             user_id=session.user_id,
             session_id=session.session_id,
             reason="logout",
@@ -1072,6 +1161,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.LOGOUT_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=session.user_id,
             session_id=session.session_id,
             success=True,
@@ -1090,6 +1180,7 @@ class AuthService:
         device_identifier: str | None = None,
         *,
         password_change_required: bool = False,
+        correlation_id: str | None,
     ) -> SuccessResponse:
         """Cria sessao e emite tokens vinculados a ela e ao dispositivo."""
 
@@ -1126,6 +1217,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.SESSION_CREATED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
@@ -1133,6 +1225,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
@@ -1188,18 +1281,23 @@ class AuthService:
         )
 
         if payload is None:
-            return self._deny_refresh("invalid_refresh_token")
+            return self._deny_refresh("invalid_refresh_token", correlation_id=correlation_id)
 
         token_hash = self._token_service.hash_refresh_token(refresh_token)
         refresh_token_record = self._refresh_token_repository.find_by_hash(token_hash)
 
         if refresh_token_record is None:
-            return self._deny_refresh("refresh_token_not_found")
+            return self._deny_refresh("refresh_token_not_found", correlation_id=correlation_id)
 
         if refresh_token_record.status in {RefreshTokenStatus.ROTATED, RefreshTokenStatus.REUSED}:
-            self._handle_refresh_token_reuse(refresh_token_record, now)
+            self._handle_refresh_token_reuse(
+                refresh_token_record,
+                now,
+                correlation_id=correlation_id,
+            )
             return self._deny_refresh(
                 "refresh_token_reuse_detected",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1208,6 +1306,7 @@ class AuthService:
         if refresh_token_record.status != RefreshTokenStatus.ACTIVE:
             return self._deny_refresh(
                 f"refresh_token_{refresh_token_record.status.value.lower()}",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1216,6 +1315,7 @@ class AuthService:
         if refresh_token_record.is_expired(now):
             return self._deny_refresh(
                 "refresh_token_expired",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1224,6 +1324,7 @@ class AuthService:
         if not self._payload_matches_refresh_record(payload, refresh_token_record):
             return self._deny_refresh(
                 "refresh_token_payload_mismatch",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1234,6 +1335,7 @@ class AuthService:
         if session is None:
             return self._deny_refresh(
                 "session_not_found",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1243,6 +1345,7 @@ class AuthService:
         if session.status not in {SessionStatus.ACTIVE, SessionStatus.EXPIRED}:
             return self._deny_refresh(
                 self._session_denial_reason(session),
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1257,6 +1360,7 @@ class AuthService:
         ):
             return self._deny_refresh(
                 "inactive_user",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1268,6 +1372,7 @@ class AuthService:
         if current_user is None:
             return self._deny_refresh(
                 "user_not_authorizable",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1279,6 +1384,7 @@ class AuthService:
         if device_denial_reason is not None:
             return self._deny_refresh(
                 device_denial_reason,
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1321,6 +1427,7 @@ class AuthService:
                 self._session_denial_reason(outcome.session)
                 if outcome.session is not None
                 else "session_not_found",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1329,6 +1436,7 @@ class AuthService:
         if outcome.kind == "conflict" or outcome.session is None or outcome.artifacts is None:
             return self._deny_refresh(
                 "refresh_token_rotation_conflict",
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1342,10 +1450,15 @@ class AuthService:
         # Auditoria e resposta, somente apos o commit.
         if outcome.kind == "new_session":
             if outcome.session_expired_now:
-                self._record_session_expired(session, outcome.decision_now)
+                self._record_session_expired(
+                    session,
+                    outcome.decision_now,
+                    correlation_id=correlation_id,
+                )
 
             self._record_audit_event(
                 AuditEventType.SESSION_CREATED,
+                correlation_id=correlation_id,
                 user_id=target_session.user_id,
                 session_id=target_session.session_id,
                 success=True,
@@ -1359,6 +1472,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.REFRESH_TOKEN_ROTATED,
+            correlation_id=correlation_id,
             user_id=refresh_token_record.user_id,
             session_id=refresh_token_record.session_id,
             refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1369,6 +1483,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_SUCCEEDED,
+            correlation_id=correlation_id,
             user_id=refresh_token_record.user_id,
             session_id=target_session.session_id,
             refresh_token_id=new_refresh_token_record.refresh_token_id,
@@ -1467,6 +1582,8 @@ class AuthService:
         self,
         session: Session,
         now: datetime,
+        *,
+        correlation_id: str | None,
     ) -> tuple[SessionOutcome, Session]:
         """Classifica em `valid`, `ended` (expirada por tempo) ou `denied`; rele uma vez se perder a disputa."""
 
@@ -1481,7 +1598,7 @@ class AuthService:
         if not session.is_expired(now):
             return "valid", session
 
-        if self._expire_session_if_due(session, now):
+        if self._expire_session_if_due(session, now, correlation_id=correlation_id):
             return "ended", session
 
         reloaded_session = self._session_repository.get_by_id(session.session_id)
@@ -1497,7 +1614,13 @@ class AuthService:
 
         return "denied", reloaded_session
 
-    def _expire_session_if_due(self, session: Session, now: datetime) -> bool:
+    def _expire_session_if_due(
+        self,
+        session: Session,
+        now: datetime,
+        *,
+        correlation_id: str | None,
+    ) -> bool:
         """Expira a sessao de forma condicional e audita somente a transicao efetivada."""
 
         assert self._session_repository is not None
@@ -1505,7 +1628,7 @@ class AuthService:
         if not self._session_repository.mark_expired_if_due(session.session_id, now):
             return False
 
-        self._record_session_expired(session, now)
+        self._record_session_expired(session, now, correlation_id=correlation_id)
 
         return True
 
@@ -1696,6 +1819,8 @@ class AuthService:
         self,
         refresh_token_record: RefreshToken,
         reused_at: datetime,
+        *,
+        correlation_id: str | None,
     ) -> None:
         """Marca o reuse e contem a cadeia, que atravessa sessoes porque o refresh cria sessao nova."""
 
@@ -1708,6 +1833,7 @@ class AuthService:
         )
         self._record_audit_event(
             AuditEventType.REFRESH_TOKEN_REUSE_DETECTED,
+            correlation_id=correlation_id,
             user_id=refresh_token_record.user_id,
             session_id=refresh_token_record.session_id,
             refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1729,6 +1855,7 @@ class AuthService:
             )
             self._record_audit_event(
                 AuditEventType.SESSION_COMPROMISED,
+                correlation_id=correlation_id,
                 user_id=refresh_token_record.user_id,
                 session_id=affected_session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -1761,7 +1888,12 @@ class AuthService:
 
         return temporary_password is not None and temporary_password.is_expired(self._clock())
 
-    def _deny_expired_temporary_password(self, user_id: str) -> ErrorResponse:
+    def _deny_expired_temporary_password(
+        self,
+        user_id: str,
+        *,
+        correlation_id: str | None,
+    ) -> ErrorResponse:
         """Senha temporaria correta, mas vencida: 401 proprio, para orientar o reenvio.
 
         So ocorre com a senha correta, entao nao revela o e-mail a quem nao foi convidado
@@ -1770,6 +1902,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.TEMPORARY_PASSWORD_EXPIRED,
+            correlation_id=correlation_id,
             user_id=user_id,
             reason="temporary_password_expired",
             success=False,
@@ -1780,11 +1913,12 @@ class AuthService:
             message=AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE,
         )
 
-    def _deny_login(self) -> ErrorResponse:
+    def _deny_login(self, *, correlation_id: str | None) -> ErrorResponse:
         """Audita falha de login sem revelar se o usuario existe."""
 
         self._record_audit_event(
             AuditEventType.LOGIN_FAILED,
+            correlation_id=correlation_id,
             reason="authentication_failed",
             success=False,
         )
@@ -1795,6 +1929,7 @@ class AuthService:
         self,
         reason: str,
         *,
+        correlation_id: str | None,
         user_id: str | None = None,
         session_id: str | None = None,
         refresh_token_id: str | None = None,
@@ -1803,6 +1938,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_DENIED,
+            correlation_id=correlation_id,
             user_id=user_id,
             session_id=session_id,
             refresh_token_id=refresh_token_id,
@@ -1816,6 +1952,7 @@ class AuthService:
         self,
         reason: str,
         *,
+        correlation_id: str | None,
         user_id: str | None = None,
         session_id: str | None = None,
     ) -> ErrorResponse:
@@ -1823,6 +1960,7 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.LOGOUT_FAILED,
+            correlation_id=correlation_id,
             user_id=user_id,
             session_id=session_id,
             reason=reason,
@@ -1831,11 +1969,18 @@ class AuthService:
 
         return self._build_logout_failed_response()
 
-    def _record_session_expired(self, session: Session, expired_at: datetime) -> None:
+    def _record_session_expired(
+        self,
+        session: Session,
+        expired_at: datetime,
+        *,
+        correlation_id: str | None,
+    ) -> None:
         """Audita expiracao observada de sessao ativa."""
 
         self._record_audit_event(
             AuditEventType.SESSION_EXPIRED,
+            correlation_id=correlation_id,
             user_id=session.user_id,
             session_id=session.session_id,
             reason="session_expired",
@@ -1847,18 +1992,34 @@ class AuthService:
         self,
         event_type: AuditEventType,
         *,
+        correlation_id: str | None,
         user_id: str | None = None,
         session_id: str | None = None,
         refresh_token_id: str | None = None,
+        resource_id: str | None = None,
         reason: str | None = None,
         success: bool | None = None,
         metadata: dict[str, Any] | None = None,
         created_at: datetime | None = None,
     ) -> None:
-        """Registra evento de auditoria sem permitir que falhas afetem autenticacao."""
+        """Registra evento de auditoria sem permitir que falhas afetem autenticacao.
+
+        `correlation_id` nao tem valor padrao, para nenhum ponto de emissao esquece-lo
+        (TASK-AUTH-021). O tipo do recurso vem do tipo do evento; sem `resource_id`, o
+        identificador e o campo do proprio recurso (sessao, refresh token ou usuario).
+        """
 
         if self._audit_repository is None:
             return
+
+        resource_type = audit_resource_type(event_type)
+
+        if resource_id is None:
+            resource_id = {
+                AuditResourceType.SESSION: session_id,
+                AuditResourceType.REFRESH_TOKEN: refresh_token_id,
+                AuditResourceType.USER: user_id,
+            }.get(resource_type)
 
         safe_metadata = self._filter_audit_metadata(metadata or {})
         event = AuditEvent(
@@ -1871,6 +2032,9 @@ class AuthService:
             success=success,
             metadata=safe_metadata,
             created_at=created_at or self._clock(),
+            resource_type=resource_type,
+            resource_id=resource_id,
+            correlation_id=correlation_id,
         )
 
         try:
@@ -1923,12 +2087,18 @@ class AuthService:
         outcome: CodeVerificationOutcome,
         *,
         reason: str,
+        correlation_id: str | None,
         user_id: str | None = None,
         request_id: str | None = None,
     ) -> ErrorResponse:
         """Audita a falha na validacao do codigo (`RN-AUTH-23`) sem o codigo."""
 
-        self._record_password_reset_denied(reason, user_id=user_id, request_id=request_id)
+        self._record_password_reset_denied(
+            reason,
+            correlation_id=correlation_id,
+            user_id=user_id,
+            request_id=request_id,
+        )
         code, message = _PASSWORD_CODE_ERRORS[outcome]
 
         return build_error_response(code=code, message=message)
@@ -1938,12 +2108,18 @@ class AuthService:
         outcome: ResetTokenOutcome,
         *,
         reason: str,
+        correlation_id: str | None,
         user_id: str | None = None,
         request_id: str | None = None,
     ) -> ErrorResponse:
         """Audita a falha no uso do `resetToken` (`RN-AUTH-23`) sem o token."""
 
-        self._record_password_reset_denied(reason, user_id=user_id, request_id=request_id)
+        self._record_password_reset_denied(
+            reason,
+            correlation_id=correlation_id,
+            user_id=user_id,
+            request_id=request_id,
+        )
         code, message = _PASSWORD_RESET_TOKEN_ERRORS[outcome]
 
         return build_error_response(code=code, message=message)
@@ -1952,6 +2128,7 @@ class AuthService:
         self,
         reason: str,
         *,
+        correlation_id: str | None,
         user_id: str | None,
         request_id: str | None,
     ) -> None:
@@ -1961,7 +2138,9 @@ class AuthService:
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_DENIED,
+            correlation_id=correlation_id,
             user_id=user_id,
+            resource_id=request_id,
             reason=reason,
             success=False,
             metadata=metadata,
