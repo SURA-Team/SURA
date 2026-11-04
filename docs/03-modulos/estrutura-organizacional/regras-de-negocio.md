@@ -645,13 +645,17 @@ A lista de cargos do setor é mantida em Vínculos → Setores, e não no cadast
 
 ### RN-ORG-203 — Retirada de cargo da lista do setor
 
-Um cargo não deve ser retirado da lista de cargos de um setor (`RN-ORG-201`) enquanto houver, em qualquer propriedade em que o setor está presente, usuários ativos que ocupam esse cargo nesse setor ou convites pendentes para esse cargo nesse setor. A recusa não altera a lista e identifica cada cargo que a impediu, com a quantidade de ocupantes ativos e a de convites pendentes. Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)).
+Um cargo não deve ser retirado da lista de cargos de um setor (`RN-ORG-201`) enquanto houver, em qualquer propriedade em que o setor está presente, usuários ativos que ocupam esse cargo nesse setor. A recusa não altera a lista e identifica cada cargo que a impediu, com a quantidade de ocupantes ativos.
 
-Fonte: decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), que confirma o comportamento da [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). Motivo: PENDENTE. Opção não escolhida: identificar as quantidades por cargo e também por propriedade.
+Os convites pendentes para esse cargo nesse setor não impedem a retirada: são cancelados automaticamente, e o solicitante é notificado com o motivo. O convidado pode receber novo convite. Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)).
 
-> **PENDENTE:** o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem a contagem de ocupantes ativos e de convites pendentes por setor e cargo, necessária para aplicar esta regra. A contagem fica para Task própria, conforme a TASK-ORG-060.
+Fonte: decisão de Eduardo Kipper de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md): a retirada é recusada por ocupantes, com regra própria, e os convites são cancelados com notificação ao solicitante. Opções não escolhidas: a retirada não ser recusada; os convites pendentes também impedirem a retirada, como previa a decisão de Guilherme Fischer de 2026-10-31. As quantidades são informadas por cargo, sem separação por propriedade, por decisão de Guilherme Fischer de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. Motivo: PENDENTE.
 
-> **PENDENTE:** o código de erro da recusa depende da decisão de Eduardo Kipper sobre o código do cargo, registrada como pendência na TASK-DOC-066.
+> **PENDENTE:** definir quem é o solicitante notificado, quem enviou o convite ou quem executou a operação, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+
+> **PENDENTE:** o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem a contagem de ocupantes ativos por setor e cargo nem o cancelamento de convites por setor e cargo, necessários para aplicar esta regra. Ficam para Task própria, conforme a TASK-ORG-060.
+
+> **PENDENTE (conflito):** as `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62`, `RN-ORG-63`, `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites pendentes, usuários ou responsabilidades como impedimentos, ao contrário das decisões de Eduardo Kipper de 2026-10-31 registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). A conciliação fica para a TASK-DOC-052.
 
 ### RN-ORG-92 — Novo cargo em transferência de setor
 
