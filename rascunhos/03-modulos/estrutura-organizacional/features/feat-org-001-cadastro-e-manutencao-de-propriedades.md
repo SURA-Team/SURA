@@ -54,9 +54,10 @@ Editar:
 
 Inativar:
 
-1. O colaborador escolhe inativar a propriedade e confirma.
-2. O sistema verifica se não há usuários com vínculo ativo nem convites pendentes. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
-3. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
+1. O colaborador escolhe inativar a propriedade.
+2. A confirmação informa quantos convites pendentes da propriedade serão cancelados, e o colaborador confirma.
+3. O sistema verifica se não há usuários com vínculo ativo. Os convites pendentes não impedem a inativação: são cancelados automaticamente, e o solicitante é notificado com o motivo. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+4. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
 
 ## Fluxos alternativos e exceções
 
@@ -66,7 +67,8 @@ Inativar:
 | Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
-| Inativação com usuários de vínculo ativo ou convites pendentes | A inativação é bloqueada, e o colaborador é informado, em um único número, da soma dos usuários a transferir ou inativar e dos convites a cancelar |
+| Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes. **Ver colaboradores** abre a tela de usuários filtrada pela propriedade |
+| Inativação com convites pendentes | A inativação não é bloqueada: os convites são cancelados, o solicitante é notificado com o motivo, e o convidado pode receber novo convite para outra propriedade |
 | Propriedade já inativa | A inativação é recusada |
 | Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
 | Serviço de Usuários indisponível | A quantidade de colaboradores não é exibida, e a tela não deixa de funcionar |
@@ -108,7 +110,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A propriedade cadastrada recebe um código interno no formato `PRO-0001`, que não aparece nas telas.
 - [ ] O detalhe mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
 - [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
-- [ ] A inativação de propriedade com usuários de vínculo ativo ou convites pendentes é bloqueada, com a soma de usuários e de convites informada em um único número.
+- [ ] A inativação de propriedade com usuários de vínculo ativo é bloqueada, com a quantidade de usuários informada.
+- [ ] No bloqueio da inativação, **Ver colaboradores** abre a tela de usuários filtrada pela propriedade.
+- [ ] A inativação de propriedade com convites pendentes é concluída, e esses convites passam à situação cancelado.
+- [ ] A confirmação da inativação informa, separada da de usuários, a quantidade de convites pendentes que serão cancelados.
 - [ ] Uma transferência pendente não impede a inativação da propriedade.
 - [ ] Uma propriedade inativa continua consultável e não aparece para seleção em novos vínculos.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade é exibida sem a foto.
@@ -127,9 +132,15 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-A soma de usuários e convites em um único número no bloqueio da inativação foi decidida por Guilherme Fischer em 2026-10-31, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Motivo: não ajustar as Mensagens de Estrutura Organizacional nem o frame PROP 03.2. Opção não escolhida: informar a quantidade de usuários e a de convites separadas.
+Os convites pendentes não impedem a inativação: são cancelados automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber novo convite para outra propriedade. A confirmação informa a quantidade de convites que serão cancelados, separada da de usuários. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes impedirem a inativação, como na `RN-ORG-16` (em revisão); a soma de usuários e convites em um único número, decidida por Guilherme Fischer em 2026-10-31.
 
-> **PENDENTE:** nome e destino da ação do bloqueio da inativação ("Ver colaboradores", no frame PROP 03.2, ou "Ver vínculos", nas Mensagens). Aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+**Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro da propriedade que se tentou inativar, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: a tela de colaboradores vinculados da TASK-ORG-034, com o rótulo "Ver colaboradores" ou "Ver vínculos", e o bloqueio sem ação.
+
+> **PENDENTE:** definir quem é o solicitante notificado pelo cancelamento dos convites, quem enviou o convite ou quem executou a inativação, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+
+> **PENDENTE:** validar com UX a confirmação que informa os convites a cancelar, como pedido por Eduardo Kipper em 2026-10-31, e definir de onde vem essa contagem antes da confirmação.
+
+> **PENDENTE (conflito):** a `RN-ORG-16` (em revisão) ainda trata os convites pendentes como impedimento. A conciliação fica para a TASK-DOC-052.
 
 > **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
 
