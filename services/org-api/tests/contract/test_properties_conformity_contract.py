@@ -81,6 +81,69 @@ def test_ListagemOmiteOsSetores(api: ContractContext) -> None:
     assert "sectors" not in response.json()["data"]["items"][0]
 
 
+# getProperty: managerName, pela lista de listPropertyManagerCandidates
+
+
+def test_DetalheDevolveOManagerNameDoResponsavel(api: ContractContext) -> None:
+    created = api.create(managerId="user-20")
+    api.managers.calls.clear()
+
+    response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+
+    assert response.json()["data"]["managerId"] == "user-20"
+    assert response.json()["data"]["managerName"] == "Responsável user-20"
+    assert api.managers.calls == [(None, 50)]
+
+
+def test_CadastroDevolveOManagerNameSemSegundaConsulta(api: ContractContext) -> None:
+    created = api.create(managerId="user-10")
+
+    assert created["managerName"] == "Responsável user-10"
+    assert len(api.managers.calls) == 1
+
+
+def test_ResponsavelForaDaListaSaiSemManagerName(api: ContractContext) -> None:
+    created = api.create(managerId="user-30")
+    api.managers.candidate_ids = ["user-10", "user-20"]
+
+    response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+
+    assert response.status_code == 200
+    assert response.json()["data"]["managerId"] == "user-30"
+    assert "managerName" not in response.json()["data"]
+
+
+def test_UsuariosForaDoArDetalheSaiSemManagerName(api: ContractContext) -> None:
+    created = api.create()
+    api.managers.available = False
+
+    response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+
+    assert response.status_code == 200
+    assert "managerName" not in response.json()["data"]
+
+
+def test_ListagemNaoConsultaOsResponsaveis(api: ContractContext) -> None:
+    api.create()
+    api.managers.calls.clear()
+
+    response = api.client.get("/api/v1/properties", headers=api.headers())
+
+    assert "managerName" not in response.json()["data"]["items"][0]
+    assert api.managers.calls == []
+
+
+def test_PropriedadeInativaNaoConsultaOsResponsaveis(api: ContractContext) -> None:
+    created = api.create()
+    api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers())
+    api.managers.calls.clear()
+
+    response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+
+    assert "managerName" not in response.json()["data"]
+    assert api.managers.calls == []
+
+
 # collaboratorsCount obrigatorio no schema Property
 
 

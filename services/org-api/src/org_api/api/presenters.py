@@ -33,6 +33,7 @@ def present_property(view: PropertyView) -> dict[str, Any]:
     }
     optional = {
         "managerId": data.manager_id,
+        "managerName": view.manager_name,
         "phone": data.phone,
         "email": data.email,
         "notes": data.notes,
