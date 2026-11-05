@@ -364,10 +364,30 @@ class PostgresAuthorizationRepository:
         before_commit: Callable[[tuple[str, ...]], None],
     ) -> ReplaceUserRolesResult:
         with self._session_factory.begin() as session:
+            is_postgres = session.get_bind().dialect.name == "postgresql"
             # Serializa substituicoes simultaneas dos perfis do mesmo usuario. So no PostgreSQL.
-            if session.get_bind().dialect.name == "postgresql":
+            if is_postgres:
                 session.execute(
                     select(func.pg_advisory_xact_lock(func.hashtext(f"user-roles:{user_id}")))
+                )
+            # A retirada do `admin` pega a mesma trava global da inativacao, para duas reducoes
+            # de administradores simultaneas (retiradas ou inativacoes) nao furarem o minimo.
+            # Ela vem antes da trava da linha do usuario, na mesma ordem da inativacao (trava
+            # global, depois a linha), para as duas nao se esperarem em deadlock. Os perfis
+            # atuais ja podem ser lidos aqui: so quem tem a trava acima os altera.
+            if (
+                is_postgres
+                and ADMIN_ROLE_CODE not in role_codes
+                and session.scalar(
+                    select(UserRoleModel.user_id).where(
+                        UserRoleModel.user_id == user_id,
+                        UserRoleModel.role_code == ADMIN_ROLE_CODE,
+                    )
+                )
+                is not None
+            ):
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext("user-inactivation")))
                 )
             user = session.get(UserModel, user_id, with_for_update=True)
             if user is None:
