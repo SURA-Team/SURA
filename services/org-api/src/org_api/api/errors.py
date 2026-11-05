@@ -28,6 +28,7 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyManagerNotEligibleError,
+    PropertyManagerRequiredError,
     PropertyNotFoundError,
     PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
@@ -147,7 +148,7 @@ def register_error_handlers(app: FastAPI) -> None:
         return validation_error_response([{"loc": ("body", "status")}])
 
     async def on_manager_not_eligible(
-        request: Request, exc: PropertyManagerNotEligibleError
+        request: Request, exc: PropertyManagerNotEligibleError | PropertyManagerRequiredError
     ) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("body", "managerId")}])
@@ -410,6 +411,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
     app.add_exception_handler(PropertyManagerNotEligibleError, on_manager_not_eligible)
+    app.add_exception_handler(PropertyManagerRequiredError, on_manager_not_eligible)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)

@@ -17,6 +17,7 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyManagerNotEligibleError,
+    PropertyManagerRequiredError,
     PropertyNotFoundError,
 )
 from org_api.application.pagination import Slice, paginate
@@ -227,6 +228,9 @@ class PropertyService:
 
         `expected_version` e a versao do `If-Match`; None quando o header nao veio
         (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
+
+        `managerId` e obrigatorio (HTTP 400), exceto na propriedade inativa, que fica sem
+        responsavel (`RN-ORG-21`), por decisao de Eduardo Kipper de 2026-11-05.
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -234,6 +238,8 @@ class PropertyService:
         current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
+        if data.manager_id is None and not current.is_inactive:
+            raise PropertyManagerRequiredError
 
         owner = self._repository.get_by_document(data.document)
         if owner is not None and owner.property_id != current.property_id:
@@ -420,8 +426,8 @@ class PropertyService:
         sem escopo; sem ela, o campo nao existe no item. Sem resposta do Servico de
         Usuarios, a consulta e impedida (HTTP 503).
 
-        PENDENTE: o `LinkedUser` do contrato preve `cpf` para quem tem a permissao, mas o
-        `UserLink` de `listPropertyUserLinks` nao traz o CPF, entao ele nao e devolvido.
+        O item nao tem `cpf`: por decisao de Eduardo Kipper de 2026-11-05, o campo sai do
+        `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` nao traz o CPF.
         """
 
         _require(principal, PROPERTIES_READ)

@@ -25,8 +25,8 @@ SECTORS_UPDATE = "structures.sectors.update"
 # Nome de tres partes da TASK-DOC-045: recurso aninhado em camelCase, sem quarta parte.
 SECTOR_JOB_TITLES_UPDATE = "structures.sectorJobTitles.update"
 
-# Permissao do Servico de Usuarios, fora do catalogo deste servico: decide se `cpf` e
-# `email` existem nos itens de `listPropertyLinkedUsers` (TASK-ORG-056).
+# Permissao do Servico de Usuarios, fora do catalogo deste servico: decide se `email`
+# existe nos itens de `listPropertyLinkedUsers` (TASK-ORG-056).
 USERS_PERSONAL_DATA_READ = "users.personalData.read"
 
 PERMISSION_CATALOG: tuple[str, ...] = (

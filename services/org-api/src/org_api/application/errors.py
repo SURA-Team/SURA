@@ -42,6 +42,11 @@ class PropertyManagerNotEligibleError(Exception):
     `VALIDATION_ERROR` no campo `managerId`; o contrato nao tem codigo proprio)."""
 
 
+class PropertyManagerRequiredError(Exception):
+    """A edicao de uma propriedade que nao esta inativa veio sem `managerId` (HTTP 400,
+    `VALIDATION_ERROR` no campo `managerId`, TASK-ORG-056)."""
+
+
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 

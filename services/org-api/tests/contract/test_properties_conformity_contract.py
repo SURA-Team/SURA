@@ -197,6 +197,66 @@ def test_EdicaoComManagerIdNuloOuVazioRetorna400(
     assert response.json()["error"]["details"] == {"field": "managerId"}
 
 
+def test_EdicaoDeImplantacaoSemManagerIdRetorna400(api: ContractContext) -> None:
+    created = api.create(status="implementation")
+    body = property_update_body(status="implementation")
+    del body["managerId"]
+
+    response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "managerId"}
+
+
+# Propriedade inativa: managerId opcional, por decisao de Eduardo Kipper de 2026-11-05
+
+
+def _create_inactive(api: ContractContext) -> dict:
+    created = api.create()
+    inactivated = api.client.post(
+        f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers()
+    )
+    assert inactivated.status_code == 200, inactivated.text
+    assert "managerId" not in inactivated.json()["data"]
+    return created
+
+
+@pytest.mark.parametrize("manager_id", ["ausente", None])
+def test_EdicaoDePropriedadeInativaSemManagerIdEAceita(
+    api: ContractContext, manager_id: str | None
+) -> None:
+    created = _create_inactive(api)
+    body = property_update_body(name="Hotel Antigo", status="inactive")
+    if manager_id == "ausente":
+        del body["managerId"]
+    else:
+        body["managerId"] = manager_id
+    api.managers.calls.clear()
+
+    response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["name"] == "Hotel Antigo"
+    assert data["status"] == "inactive"
+    assert "managerId" not in data
+    assert api.repository.get_by_id(created["id"]).data.manager_id is None
+    assert api.managers.calls == []
+
+
+def test_EdicaoDePropriedadeInativaComManagerIdVazioRetorna400(api: ContractContext) -> None:
+    created = _create_inactive(api)
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(status="inactive", managerId=""),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "managerId"}
+
+
 # listPropertyLinkedUsers
 
 
@@ -251,6 +311,8 @@ def test_ComDadosPessoaisOItemTrazEmail(api: ContractContext) -> None:
 
     [item] = response.json()["data"]["items"]
     assert item["email"] == "user-1@exemplo.com"
+    # O `cpf` sai do `LinkedUser` por decisao de Eduardo Kipper de 2026-11-05.
+    assert "cpf" not in item
 
 
 @pytest.mark.parametrize("token", [READER_TOKEN, SCOPED_PERSONAL_DATA_TOKEN])
