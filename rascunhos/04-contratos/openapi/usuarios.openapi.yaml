@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
-# atualizado_em: 2026-11-04
+# atualizado_em: 2026-11-05
 # aprovado_por:
 # aprovado_em:
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006 e TASK-DOC-078
-# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `users-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `getUser` e `inactivateUser` (TASK-USER-032), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles`, que não existem no código
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078 e TASK-ORG-056
+# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `users-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `getUser` e `inactivateUser` (TASK-USER-032), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles`, que não existem no código; TASK-ORG-056: `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05
 
 openapi: 3.0.3
 
@@ -840,12 +840,6 @@ paths:
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
-      x-sura-pendencia: >-
-        A operação `listPropertyLinkedUsers` de Estrutura Organizacional devolve `cpf`
-        quando o solicitante tem a permissão de dados pessoais. Por decisão de Eduardo
-        Kipper de 2026-10-07, essa permissão é `users.personalData.read`, declarada neste
-        contrato; o contrato de Estrutura Organizacional passa a citá-la no lugar de
-        `people.collaborators.personal-data.read` (subtask 041.5 da TASK-DOC-041).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
@@ -874,7 +868,7 @@ paths:
         propriedade, que pertence a Estrutura Organizacional.
 
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
-        não possuir `people.collaborators.personal-data.read`, conforme o contrato de
+        não possuir `users.personalData.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
 
         **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
@@ -3306,7 +3300,8 @@ components:
           format: email
           description: |
             Dado pessoal. O consumidor só o repassa a quem possuir
-            `people.collaborators.personal-data.read`.
+            `users.personalData.read`, por decisão de Eduardo Kipper de 2026-10-07,
+            confirmada em 2026-11-05 (TASK-ORG-056). O objeto não traz CPF.
           example: adriana.almeida@exemplo.com
         sectorId:
           type: string

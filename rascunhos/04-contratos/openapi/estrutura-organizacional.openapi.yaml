@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-04
+# Data: 2026-11-05
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-078
-# Origem da alteração: TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `org-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056), `listJobTitles`, `getJobTitle` e `inactivateJobTitle` (TASK-ORG-057) e `exportSectorsReport` (TASK-ORG-062), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `listPropertyLinkedUsers` e `updateJobTitleParent`, que não existem no código
-# Branch: docs/task-doc-078-x-sura-status-dos-contratos
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-078 e TASK-ORG-056
+# Origem da alteração: TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `org-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056), `listJobTitles`, `getJobTitle` e `inactivateJobTitle` (TASK-ORG-057) e `exportSectorsReport` (TASK-ORG-062), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `listPropertyLinkedUsers` e `updateJobTitleParent`, que não existem no código; TASK-ORG-056: `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056 (`SURA-Team/SURA#119`)
+# Branch: docs/task-doc-078-x-sura-status-dos-contratos e backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades
 
 openapi: 3.0.3
 
@@ -109,7 +109,7 @@ paths:
       tags: [Propriedades]
       summary: Listar propriedades
       operationId: listProperties
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-169]
       description: |
@@ -437,7 +437,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar propriedade
       operationId: getProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       responses:
         '200':
@@ -463,7 +463,7 @@ paths:
       tags: [Propriedades]
       summary: Editar propriedade
       operationId: updateProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       description: |
         **Substituição completa.** O corpo representa a propriedade inteira, e não apenas
@@ -490,6 +490,12 @@ paths:
         `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
         Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
         Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+
+        **Responsável obrigatório, exceto na propriedade inativa.** Sem `managerId`, ou com
+        `null`, a edição de uma propriedade `active` ou em `implementation` responde HTTP 400
+        com `VALIDATION_ERROR` e `details.field` igual a `managerId`, e nada é gravado. A
+        propriedade inativa fica sem responsável (`RN-ORG-21`), e a edição dela aceita o
+        corpo sem `managerId`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -745,12 +751,13 @@ paths:
       tags: [Propriedades]
       summary: Listar colaboradores vinculados à propriedade
       operationId: listPropertyLinkedUsers
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
-        Sem `users.personalData.read`, os campos `cpf` e `email` **não
-        existem no objeto**. Não devem ser retornados como `null`, mascarados ou ocultados
-        apenas pela interface.
+        Sem `users.personalData.read`, o campo `email` **não existe no objeto**. Não deve
+        ser retornado como `null`, mascarado ou ocultado apenas pela interface. O item não
+        traz CPF, porque o `UserLink` de `listPropertyUserLinks`, do contrato de Usuários, não
+        o fornece, por decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
 
         Operação somente de consulta. Movimentação e inativação de colaboradores pertencem
         ao Serviço de Usuários, conforme o ADR-016, pelas rotas `POST /users/{id}/transfer`
@@ -2584,7 +2591,7 @@ components:
     PropertyUpdateInput:
       type: object
       additionalProperties: false
-      required: [name, document, status, zipCode, stateCode, city, addressLine, managerId]
+      required: [name, document, status, zipCode, stateCode, city, addressLine]
       description: |
         Entrada da edição de propriedade. Igual a `PropertyInput`, exceto por `type`, que
         é imutável e é recusado com HTTP 400 se enviado (ADR-017). A foto é informada por
@@ -2592,6 +2599,11 @@ components:
 
         Como o `PUT` substitui a propriedade inteira, os campos obrigatórios são os de
         `PropertyInput`, exceto `type`. Um campo opcional omitido é apagado.
+
+        `managerId` é obrigatório na propriedade `active` ou em `implementation` (HTTP 400
+        `VALIDATION_ERROR` sem ele). A propriedade inativa fica sem responsável
+        (`RN-ORG-21`), e a edição dela aceita o corpo sem `managerId`. Por isso o campo não
+        está em `required`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
       properties:
         name:
           type: string
@@ -2907,9 +2919,9 @@ components:
       required: [id, sector]
       additionalProperties: false
       description: |
-        `cpf` e `email` somente existem no objeto quando o solicitante possuir
-        `users.personalData.read`. Sem a permissão, os campos são
-        ausentes, e não nulos ou mascarados.
+        `email` somente existe no objeto quando o solicitante possuir
+        `users.personalData.read`. Sem a permissão, o campo é ausente, e não nulo ou
+        mascarado. O objeto não traz CPF (TASK-ORG-056).
       properties:
         id:
           type: string
@@ -2920,10 +2932,6 @@ components:
             Ausente enquanto o colaborador não concluiu o autocadastro
             (`registration_pending`), conforme o `UserLink` do contrato de Usuários.
           example: Adriana Almeida
-        cpf:
-          type: string
-          description: Somente dígitos. Exige `users.personalData.read`.
-          example: '12345678909'
         email:
           type: string
           format: email
