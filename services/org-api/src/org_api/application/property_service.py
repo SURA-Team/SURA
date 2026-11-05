@@ -48,12 +48,22 @@ from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
 )
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
+from org_api.application.ports.property_user_links import (
+    PropertyUserLink,
+    PropertyUserLinks,
+    PropertyUserLinksUnavailableError,
+)
+from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    USERS_PERSONAL_DATA_READ,
     Principal,
 )
 from org_api.domain.property import (
@@ -79,12 +89,14 @@ class PropertyView:
 
     `collaborators_count` e `job_titles_count` sao None quando o Servico de Usuarios nao
     responde, e `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
+    `sectors` e None na listagem, que pode omiti-los (schema `Property`).
     """
 
     property: Property
     collaborators_count: int | None
     job_titles_count: int | None = None
     photo_url: str | None = None
+    sectors: tuple[SectorRef, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +104,27 @@ class PropertyListResult:
     """Pagina de propriedades no formato de `Pagination` do contrato."""
 
     items: tuple[PropertyView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUserView:
+    """Colaborador vinculado (`LinkedUser`); `email` e None sem `users.personalData.read`."""
+
+    user_id: str
+    sector: SectorRef
+    name: str | None = None
+    email: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUserListResult:
+    """Pagina de colaboradores vinculados, com a paginacao do Servico de Usuarios."""
+
+    items: tuple[LinkedUserView, ...]
     page: int
     page_size: int
     total_items: int
@@ -124,6 +157,9 @@ class PropertyService:
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         manager_directory: PropertyManagerDirectory | None = None,
+        type_sectors: PropertyTypeSectorRepository | None = None,
+        sector_catalog: SectorCatalog | None = None,
+        user_links: PropertyUserLinks | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -137,6 +173,9 @@ class PropertyService:
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._manager_directory = manager_directory
+        self._type_sectors = type_sectors
+        self._sector_catalog = sector_catalog
+        self._user_links = user_links
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -259,6 +298,7 @@ class PropertyService:
                 inactive.property_id
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
+            sectors=self._type_sector_refs(inactive),
         )
 
     def activate(
@@ -361,6 +401,49 @@ class PropertyService:
             total_pages=paged.total_pages,
         )
 
+    def list_linked_users(
+        self,
+        principal: Principal,
+        property_id: str,
+        page: int,
+        page_size: int,
+    ) -> LinkedUserListResult:
+        """Colaboradores com vinculo oficial vigente na propriedade (`listPropertyLinkedUsers`).
+
+        A fonte e `listPropertyUserLinks`, do Servico de Usuarios (ADR-016), que define o
+        criterio de colaborador, a ordem e a paginacao. O setor de cada item vem do cadastro
+        de setores deste servico. `email` so sai para quem tem `users.personalData.read`
+        sem escopo; sem ela, o campo nao existe no item. Sem resposta do Servico de
+        Usuarios, a consulta e impedida (HTTP 503).
+
+        PENDENTE: o `LinkedUser` do contrato preve `cpf` para quem tem a permissao, mas o
+        `UserLink` de `listPropertyUserLinks` nao traz o CPF, entao ele nao e devolvido.
+        """
+
+        _require(principal, PROPERTIES_READ)
+        self._get_existing(property_id)
+
+        if self._user_links is None or self._sector_catalog is None:
+            raise DependencyUnavailableError
+
+        try:
+            links = self._user_links.list_links(property_id, page, page_size)
+        except PropertyUserLinksUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        sectors = self._sector_catalog.find_by_ids([link.sector_id for link in links.items])
+        with_personal_data = principal.has_unrestricted(USERS_PERSONAL_DATA_READ)
+
+        return LinkedUserListResult(
+            items=tuple(
+                _linked_user(link, sectors, with_personal_data) for link in links.items
+            ),
+            page=links.page,
+            page_size=links.page_size,
+            total_items=links.total_items,
+            total_pages=links.total_pages,
+        )
+
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
         """Propriedades disponiveis para novos vinculos; a inativa fica de fora."""
 
@@ -425,7 +508,23 @@ class PropertyService:
                 prop.property_id
             ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
+            sectors=self._type_sector_refs(prop),
         )
+
+    def _type_sector_refs(self, prop: Property) -> tuple[SectorRef, ...] | None:
+        """Setores do tipo da propriedade, com nome (ADR-017).
+
+        Mesma lista de `getPropertyTypeSectors`, inclusive o setor vinculado que ficou
+        inativo. None quando o servico foi montado sem os setores.
+        """
+
+        if self._type_sectors is None or self._sector_catalog is None:
+            return None
+
+        sector_ids = self._type_sectors.get(prop.data.type).sector_ids
+        found = self._sector_catalog.find_by_ids(sector_ids) if sector_ids else {}
+
+        return tuple(found[sector_id] for sector_id in sector_ids if sector_id in found)
 
     def _count_job_titles_or_none(self, property_ids: list[str]) -> dict[str, int]:
         """`jobTitlesCount`: cargos distintos de quem tem vinculo oficial, sem os inativos.
@@ -594,6 +693,26 @@ class PropertyService:
             metadata=metadata or {},
             created_at=self._clock(),
         )
+
+
+def _linked_user(
+    link: PropertyUserLink,
+    sectors: Mapping[str, SectorRef],
+    with_personal_data: bool,
+) -> LinkedUserView:
+    """Monta o `LinkedUser`; um setor que este servico nao conhece e inconsistencia entre
+    os servicos, e a consulta e impedida (HTTP 503) em vez de devolver um setor sem nome."""
+
+    sector = sectors.get(link.sector_id)
+    if sector is None:
+        raise DependencyUnavailableError
+
+    return LinkedUserView(
+        user_id=link.user_id,
+        sector=sector,
+        name=link.name,
+        email=link.email if with_personal_data else None,
+    )
 
 
 def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:

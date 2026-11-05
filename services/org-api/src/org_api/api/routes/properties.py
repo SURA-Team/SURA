@@ -16,13 +16,18 @@ from org_api.api.dependencies import (
     get_property_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
-from org_api.api.presenters import present_property, present_property_list
+from org_api.api.presenters import (
+    present_linked_user_list,
+    present_property,
+    present_property_list,
+)
 from org_api.api.property_form_presenters import present_form_options, present_managers
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
     PropertyActivateInput,
     PropertyFormOptionsQuery,
     PropertyInput,
+    PropertyLinkedUsersQuery,
     PropertyListQuery,
     PropertyManagersQuery,
     PropertyUpdateInput,
@@ -107,6 +112,23 @@ def get_property(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     return _with_etag(response, service.get(principal, property_id))
+
+
+@router.get("/{property_id}/linked-users", operation_id="listPropertyLinkedUsers")
+def list_property_linked_users(
+    property_id: str,
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Colaboradores vinculados a propriedade, so leitura (ADR-016, TASK-ORG-056)."""
+
+    query = _validate_query(PropertyLinkedUsersQuery, request)
+    result = service.list_linked_users(
+        principal, property_id, page=query.page, page_size=query.pageSize
+    )
+
+    return build_success_response(present_linked_user_list(result))
 
 
 @router.put("/{property_id}", operation_id="updateProperty")
