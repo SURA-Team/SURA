@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -177,7 +177,7 @@ O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Or
 - a lista enviada é sempre a completa (`replacePropertyTypeSectors`, com `If-Match`);
 - ao menos um setor marcado: com nenhum, a gravação não é enviada e aparece a mensagem da seção 4 das Mensagens;
 - antes de gravar, o aviso de alcance pede confirmação, porque a lista vale para todas as propriedades do tipo;
-- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, e o solicitante é notificado com o motivo, por decisão de Eduardo Kipper de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
+- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão de Eduardo Kipper de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
@@ -199,7 +199,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 | --- | --- |
 | Sucesso | O setor passa a ter exatamente os cargos marcados; pop-up de 5.2 |
 | Nenhum cargo marcado | Permitido: o contrato aceita a lista vazia |
-| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados, e o solicitante é notificado com o motivo (`RN-ORG-203`, decisão de Eduardo Kipper de 2026-10-31). Texto em 5.1 das Mensagens |
+| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão de Eduardo Kipper de 2026-10-31). Texto em 5.1 das Mensagens |
 | Cargo inexistente ou inativo (HTTP 400) | Nada é alterado; texto em 5.1 das Mensagens |
 | Setor inativo (`SECTOR_ALREADY_INACTIVE`) | Nada é alterado; o setor inativo não recebe cargos; texto em 5.1 das Mensagens |
 | Versão desatualizada | Seção 5.4 |
@@ -207,7 +207,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 > O código `JOB_TITLE_HAS_LINKED_USERS` foi decidido por Eduardo Kipper em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); o uso de `SECTOR_ALREADY_INACTIVE` continua desenho provisório no contrato. As mensagens seguem esses códigos.
 
-> **PENDENTE:** definir, com UX, como as telas informam o cancelamento dos convites e a notificação ao solicitante, e quem é o solicitante notificado, como pedido por Eduardo Kipper em 2026-10-31.
+> **PENDENTE:** definir, com UX, como as telas informam o cancelamento dos convites e a notificação a quem enviou cada convite, como pedido por Eduardo Kipper em 2026-10-31. A notificação vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05.
 
 ### 6.4 Cargos
 
