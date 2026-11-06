@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-31
+# Data: 2026-11-06
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-066
-# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137)
+# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo
 # Branch: docs/task-doc-066-bloqueios-de-inativacao
 
 openapi: 3.0.3
@@ -568,7 +568,7 @@ paths:
         - >-
           Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
         - >-
-          Definir quem é o solicitante notificado pelo cancelamento dos convites — quem enviou o convite ou quem executou a operação — e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação (TASK-DOC-066).
+          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
         - >-
           A RN-ORG-16 (em revisão) ainda trata os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
         - >-
@@ -577,7 +577,7 @@ paths:
       description: |
         **Impedimentos.** A inativação é recusada enquanto a propriedade tiver usuários com
         vínculo ativo (RN-ORG-13). Os convites pendentes da propriedade não impedem a operação: são cancelados
-        automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber
+        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como na RN-ORG-16 (em revisão).
         Transferências pendentes não impedem a operação (RN-ORG-137), por decisão de
@@ -858,7 +858,7 @@ paths:
         - >-
           Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
         - >-
-          Definir quem é o solicitante notificado pelo cancelamento dos convites — quem enviou o convite ou quem executou a operação — e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação (TASK-DOC-066).
+          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
         - >-
           O ADR-017 (aprovado) define que convites pendentes também impedem a retirada. A decisão de Eduardo Kipper de 2026-10-31 os cancela; o ADR-017 precisa de nova versão (TASK-DOC-066).
         - >-
@@ -880,7 +880,7 @@ paths:
         | Retirada de setor com o Serviço de Usuários indisponível | HTTP 503 com `SERVICE_UNAVAILABLE`, nada é aplicado |
 
         Os convites pendentes do setor nas propriedades do tipo não impedem a operação: são cancelados
-        automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber
+        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como no ADR-017.
 
@@ -1484,7 +1484,7 @@ paths:
         - >-
           Desenho provisório: a inativação de setor exige `structures.sectors.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Setor" só para o Administrador e "Editar Setor" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
         - >-
-          Definir quem é o solicitante notificado pelo cancelamento dos convites — quem enviou o convite ou quem executou a operação — e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação (TASK-DOC-066).
+          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
         - >-
           `details` detalhado por tipo e por propriedade, decidido por Eduardo Kipper em 2026-10-31 (opção não escolhida: totais planos), e a forma de mostrar o bloqueio na tela, com um possível botão de detalhes, aguardam solicitação a UX, pedida na mesma decisão. Com o vínculo ao tipo como único impedimento, definir o conteúdo por propriedade.
         - >-
@@ -1503,7 +1503,7 @@ paths:
         lista do setor; manter as responsabilidades, com a fonte da contagem PENDENTE.
 
         Os convites pendentes ainda associados ao setor não impedem a operação: são cancelados
-        automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber
+        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação.
         Transferências pendentes não impedem a operação (RN-ORG-137), por decisão de
@@ -1683,7 +1683,7 @@ paths:
         - >-
           Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
         - >-
-          Definir quem é o solicitante notificado pelo cancelamento dos convites — quem enviou o convite ou quem executou a operação — e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação (TASK-DOC-066).
+          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
         - >-
           O comportamento com o Serviço de Usuários indisponível na retirada de cargo não foi decidido. A decisão de Eduardo Kipper de 2026-10-31 (503) cobre a inativação de setor e de cargo.
       x-sura-regras: [RN-ORG-98, RN-ORG-137, RN-ORG-203]
@@ -1711,7 +1711,7 @@ paths:
         Transferências pendentes não impedem a retirada (RN-ORG-137).
 
         Os convites pendentes para o cargo no setor não impedem a operação: são cancelados
-        automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber
+        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, decidida por Guilherme Fischer em 2026-10-31.
         O código `JOB_TITLE_HAS_LINKED_USERS` é decisão de Eduardo Kipper de 2026-10-31;
@@ -2089,9 +2089,14 @@ paths:
       x-sura-permissao: structures.jobTitles.delete
       description: |
         Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
-        quando o cargo consta da lista de cargos de algum setor, tem ocupantes ou tem
-        cargos inferiores na árvore de cargos (ADR-030); para tirar de uso um cargo
-        nessa situação, inativa-se o cargo.
+        quando o cargo consta da lista de cargos de algum setor ou tem ocupantes; para
+        tirar de uso um cargo nessa situação, inativa-se o cargo.
+
+        Os cargos inferiores ativos não impedem a exclusão: cada cargo diretamente abaixo
+        do cargo excluído passa a ter como cargo superior o cargo superior do cargo
+        excluído, como em `inactivateJobTitle`. Decisão de Eduardo Kipper de 2026-11-05
+        (TASK-DOC-066), que diverge do ADR-030 (aprovado); opção não escolhida: herança só
+        na inativação, com a exclusão ainda recusada por cargos inferiores.
 
         Regra decidida pelo responsável, Eduardo Kipper, em 2026-10-06. Diverge de
         `RN-ORG-96` (status: em revisão), que proíbe a exclusão definitiva de cargos em
@@ -2109,9 +2114,8 @@ paths:
           $ref: '#/components/responses/JobTitleNotFound'
         '409':
           description: |
-            `JOB_TITLE_IN_USE` — o cargo consta da lista de cargos de algum setor, tem
-            ocupantes ou tem cargos inferiores (`details.subordinatesCount`). Para tirá-lo
-            de uso, inative o cargo.
+            `JOB_TITLE_IN_USE` — o cargo consta da lista de cargos de algum setor ou tem
+            ocupantes. Para tirá-lo de uso, inative o cargo.
           content:
             application/json:
               schema:
@@ -2247,16 +2251,18 @@ paths:
         - >-
           Os campos de contagem com valor zero aparecem em `details` ou são omitidos? A decisão de Eduardo Kipper de 2026-10-30 fala em "todas as contagens que bloquearam". Aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066.
         - >-
-          Definir quem é o solicitante notificado pelo cancelamento dos convites — quem enviou o convite ou quem executou a operação — e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação (TASK-DOC-066).
+          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
         - >-
-          Conflito: em 2026-10-31, Eduardo Kipper registrou que os cargos inferiores ativos herdam automaticamente o cargo superior direto do cargo "excluído" (gerente financeiro > analista financeiro > auxiliar financeiro vira gerente financeiro > auxiliar financeiro). O ADR-030 (aprovado) proíbe inativar ou excluir cargo com cargos inferiores ativos, e este contrato segue o ADR-030. Confirmar com Eduardo Kipper se a herança vale para a inativação ou só para a exclusão; se valer, o ADR-030 precisa de nova versão (TASK-DOC-066).
+          A herança do cargo superior diverge do ADR-030 (aprovado), que proíbe inativar ou excluir cargo com cargos inferiores ativos. A nova versão do ADR-030 deve ser proposta em rascunhos/ (TASK-DOC-066).
+        - >-
+          A decisão de Eduardo Kipper de 2026-11-05 descreve só o cargo que tem cargo superior. Confirmar que, quando o cargo inativado está no topo da árvore, os cargos inferiores diretos passam ao topo (TASK-DOC-066).
         - >-
           As RN-ORG-100 e RN-ORG-101 (em revisão) ainda tratam os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
       x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-137]
       description: |
-        Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos (RN-ORG-84)
-        ou cargos inferiores ativos na árvore de cargos (ADR-030). Os convites pendentes para o cargo não impedem a operação: são cancelados
-        automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber
+        Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos (RN-ORG-84).
+        Os convites pendentes para o cargo não impedem a operação: são cancelados
+        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como na RN-ORG-100 (em revisão).
 
@@ -2269,11 +2275,14 @@ paths:
         código por resposta, com ordem de precedência. Transferências pendentes não impedem
         a operação (RN-ORG-137), por decisão de Guilherme Fischer de 2026-10-31.
 
-        Os cargos inferiores ativos entram no mesmo código, com `details.subordinatesCount`,
-        por decisão de Guilherme Fischer de 2026-10-31, com base na decisão de Eduardo
-        Kipper de 2026-10-30 (TASK-DOC-066). Opção não escolhida: código próprio,
-        `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que exigiria uma nova versão do catálogo do
-        ADR-019.
+        **Cargos inferiores.** Os cargos inferiores ativos não impedem a inativação. Cada
+        cargo diretamente abaixo do cargo inativado passa a ter como cargo superior o cargo
+        superior do cargo inativado: Gerente Financeiro > Analista Financeiro > Auxiliar
+        Financeiro, com o Analista Financeiro inativado, vira Gerente Financeiro > Auxiliar
+        Financeiro. Decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05
+        para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança
+        só na inativação; cargos inferiores bloqueando a operação, como no ADR-030. Com isso,
+        `details.subordinatesCount`, registrado nesta Task em 2026-10-31, deixa de existir.
 
         O cargo inativo deixa de
         estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
@@ -2298,7 +2307,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `JOB_TITLE_ALREADY_INACTIVE` | Já inativo |
-            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos ou cargos inferiores ativos na árvore de cargos (ADR-030); `details.linkedUsersCount` e `details.subordinatesCount` informam as contagens que bloquearam |
+            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos (RN-ORG-84); `details.linkedUsersCount` informa a contagem que bloqueou |
           content:
             application/json:
               schema:
@@ -2307,10 +2316,9 @@ paths:
                 success: false
                 error:
                   code: JOB_TITLE_HAS_LINKED_USERS
-                  message: O cargo possui ocupantes ativos ou cargos inferiores ativos.
+                  message: O cargo possui ocupantes ativos.
                   details:
                     linkedUsersCount: 15
-                    subordinatesCount: 2
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
