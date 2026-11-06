@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: produto
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -86,7 +86,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | Colaborador que só pode ver um tipo de vínculo | O tipo aparece sem as ações de edição |
 | Retirada de setor com usuários ativos em alguma propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
 | Retirada de cargo com ocupantes ativos no setor, em qualquer propriedade em que ele está presente | Nada é alterado, e o colaborador vê quais cargos impediram a retirada, com a quantidade de ocupantes de cada um |
-| Retirada de setor ou de cargo com convites pendentes | A retirada não é bloqueada: os convites são cancelados, e o solicitante é notificado com o motivo |
+| Retirada de setor ou de cargo com convites pendentes | A retirada não é bloqueada: os convites são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo |
 | Transferência pendente envolvendo o setor ou o cargo retirado | Não impede a retirada (`RN-ORG-137`) |
 | Setor inativo | Não recebe cargos |
 | Setores do tipo ou cargos do setor alterados por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
@@ -151,11 +151,13 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 
 ## Pendências
 
-Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e o solicitante é notificado com o motivo, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como no ADR-017 e na decisão de Guilherme Fischer de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões de Eduardo Kipper e de Guilherme Fischer de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão de Bianca Volpato de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como no ADR-017 e na decisão de Guilherme Fischer de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões de Eduardo Kipper e de Guilherme Fischer de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão de Bianca Volpato de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
 > **PENDENTE (conflito):** o [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) (aprovado) define que convites pendentes também impedem a retirada de setor do tipo. Com a decisão de Eduardo Kipper de 2026-10-31, o ADR-017 precisa de nova versão.
 
-> **PENDENTE:** definir quem é o solicitante notificado pelo cancelamento dos convites, quem enviou o convite ou quem executou a retirada, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+
+> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
 > **PENDENTE:** as `RN-ORG-55` a `RN-ORG-58` ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 

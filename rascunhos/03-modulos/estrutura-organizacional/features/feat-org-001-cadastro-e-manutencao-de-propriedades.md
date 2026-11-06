@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -56,7 +56,7 @@ Inativar:
 
 1. O colaborador escolhe inativar a propriedade.
 2. A confirmação informa quantos convites pendentes da propriedade serão cancelados, e o colaborador confirma.
-3. O sistema verifica se não há usuários com vínculo ativo. Os convites pendentes não impedem a inativação: são cancelados automaticamente, e o solicitante é notificado com o motivo. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+3. O sistema verifica se não há usuários com vínculo ativo. Os convites pendentes não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 4. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
 
 ## Fluxos alternativos e exceções
@@ -68,7 +68,7 @@ Inativar:
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
 | Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes. **Ver colaboradores** abre a tela de usuários filtrada pela propriedade |
-| Inativação com convites pendentes | A inativação não é bloqueada: os convites são cancelados, o solicitante é notificado com o motivo, e o convidado pode receber novo convite para outra propriedade |
+| Inativação com convites pendentes | A inativação não é bloqueada: os convites são cancelados, quem enviou cada convite é notificado no aplicativo, com o motivo, e o convidado pode receber novo convite para outra propriedade |
 | Propriedade já inativa | A inativação é recusada |
 | Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
 | Serviço de Usuários indisponível | A quantidade de colaboradores não é exibida, e a tela não deixa de funcionar |
@@ -132,11 +132,13 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-Os convites pendentes não impedem a inativação: são cancelados automaticamente, e o solicitante é notificado com o motivo; o convidado pode receber novo convite para outra propriedade. A confirmação informa a quantidade de convites que serão cancelados, separada da de usuários. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes impedirem a inativação, como na `RN-ORG-16` (em revisão); a soma de usuários e convites em um único número, decidida por Guilherme Fischer em 2026-10-31.
+Os convites pendentes não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber novo convite para outra propriedade. A confirmação informa a quantidade de convites que serão cancelados, separada da de usuários. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes impedirem a inativação, como na `RN-ORG-16` (em revisão); a soma de usuários e convites em um único número, decidida por Guilherme Fischer em 2026-10-31.
 
 **Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro da propriedade que se tentou inativar, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: a tela de colaboradores vinculados da TASK-ORG-034, com o rótulo "Ver colaboradores" ou "Ver vínculos", e o bloqueio sem ação.
 
-> **PENDENTE:** definir quem é o solicitante notificado pelo cancelamento dos convites, quem enviou o convite ou quem executou a inativação, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+
+> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
 > **PENDENTE:** validar com UX a confirmação que informa os convites a cancelar, como pedido por Eduardo Kipper em 2026-10-31, e definir de onde vem essa contagem antes da confirmação.
 
