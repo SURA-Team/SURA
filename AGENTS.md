@@ -30,7 +30,7 @@ Antes de uma tarefa extensa ou com alto consumo de tokens (baixar repositórios,
 3. A pasta `rascunhos/` foi descontinuada: não crie documentos nela nem a use como fonte.
 4. Uma decisão mora em um lugar só. Os outros documentos apontam para ela com link.
 
-> **PENDENTE:** as [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md) ainda distinguem `status: aprovado` de `em-revisao`. Falta decidir se a propriedade continua. Até lá, cite documento `em-revisao` com a ressalva de que não foi validado.
+5. `status` tem dois valores: `aprovado`, para o que está em `docs/` na `main` (entrou pelo merge), e `obsoleto`, para o que foi substituído. Documento novo nasce com `status: aprovado`. `rascunho` e `em-revisao` deixaram de existir: essa fase é o PR aberto.
 
 ## Decisão que falta
 
@@ -53,11 +53,11 @@ Na dúvida, é mão única. O resto é **mão dupla**.
 | Mão única | Eduardo Kipper (Tech Lead) | ADR de 1 página | Eduardo |
 | Tela, fluxo e layout | Bianca Volpato (UX/UI) | Página Decisões SURA | Bianca |
 | Escopo, prioridade e critérios de aceite | Papel de PO: Eduardo nas perguntas técnicas, Bianca nas não técnicas | Página Decisões SURA | Papel de PO, que também faz o merge de PR que muda regra |
-| O resto (mão dupla) | Quem executa | 2 ou 3 linhas no PR ou na tarefa: "Decisão / Motivo / Como desfazer" | Qualquer revisor que não seja o autor |
+| O resto (mão dupla) | Quem executa; com agente, quem pediu | 2 ou 3 linhas no PR: "Decisão / Motivo / Como desfazer" | Qualquer revisor que não seja o autor |
 
 ### Como agir
 
-1. **Mão dupla:** quem executa decide. O agente propõe a opção, e a escolha fica registrada no PR ou na tarefa, no formato "Decisão / Motivo / Como desfazer".
+1. **Mão dupla:** o agente propõe, quem pediu escolhe, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha.
 2. **Demais casos:** não abra tarefa de documentação. Diga quem decide e peça à pessoa que registre a decisão pendente na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), pelo botão "Nova decisão". O agente não tem acesso de escrita à página: ele redige o título, o contexto e as perguntas, prontos para colar, e segue com o que não depende da decisão.
 3. **Decisão já registrada:** consulte a resposta na página pelo id (`DOC-xxx`, `ORG-xxx` ou `DEC-xxx`). Só vale a resposta de quem decide; sugestões não valem. Mão dupla, tela e escopo valem assim que decididas. Mão única só vale depois de confirmada na reunião semanal de sexta ou antecipada pelo Eduardo. O ciclo semanal está no ADR-032.
 4. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Não escreva ADR de decisão ainda não confirmada.
@@ -77,7 +77,7 @@ Se faltar um arquivo, siga com as fontes disponíveis e registre a ausência qua
 2. Escreva o documento novo ou alterado direto no caminho final em `docs/`, numa branch própria, e abra PR em rascunho. O PR é o rascunho, e o diff mostra o que mudou.
 3. Documento aprovado é alterado no próprio arquivo, por PR.
 4. Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md). Os campos `aprovado_por` e `aprovado_em` deixaram de existir: nunca os preencha. Não crie rodapés nem links para mapas de área ou de módulo.
-5. O arquivo da Task não guarda status de execução: não preencha `execucao` nem a tag `execucao/*`.
+5. O arquivo da Task não guarda status de execução: não preencha `execucao` nem a tag `execucao/*` e não marque os critérios de aceite. A comprovação vai na descrição do PR, e o status fica no Suricato.
 6. Quando uma decisão mudar, liste no PR os documentos que citam o arquivo alterado.
 7. Documento com mais de 5 páginas começa com um resumo de 1 minuto.
 
@@ -139,7 +139,7 @@ As tarefas ficam no Suricato, que substitui o ClickUp. Siga o [Guia de tarefas n
 
 O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md) e no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
-1. O nome da branch começa com a chave da tarefa (ex.: `feat/TASK-ORG-053-regiao`). O PR é aberto em rascunho no primeiro commit, mirando a `main`.
+1. O nome da branch é o prefixo `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa no Suricato (ex.: `feat/TASK-ORG-053-regiao`), inclusive num Retoque. O PR é aberto em rascunho no primeiro commit, mirando a `main`.
 2. **A aprovação é o merge do PR**, feito por quem decide o assunto, conforme a tabela de [Quem decide](#quem-decide). O Git registra quem aprovou e quando.
 3. PRs, tarefas e ADRs citam o id da decisão e o link da página Decisões SURA.
 4. Não existe mais PR irmão. O status da tarefa fica no Suricato e é atualizado pelo webhook do GitHub quando o PR de código recebe merge. Só abra PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada; esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.

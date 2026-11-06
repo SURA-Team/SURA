@@ -1,18 +1,15 @@
 @AGENTS.md
-@docs/00-governanca/guia-para-agentes-de-ia.md
 
 # Instruções específicas do Claude Code
 
-Os arquivos importados acima são as instruções oficiais deste repositório e valem em todas as tarefas.
+O `AGENTS.md` importado acima é a instrução oficial deste repositório e vale em todas as tarefas.
 
 ## Regras em destaque
 
 - **A aprovação é o merge do PR.** Escreva direto no caminho final em `docs/`, numa branch própria, com PR em rascunho. Não existem mais `rascunhos/` nem os campos `aprovado_por` e `aprovado_em`. Vale como decisão o que está em `docs/` na `main`.
 - **A IA não altera `main` nem `dev`** sem pedido explícito na conversa para aquela ação específica.
 - A IA não faz merge.
-- Não substitua decisões ausentes por inferências próprias. Para classificar uma decisão (mão única ou mão dupla) e saber quem decide, use a skill `classificar-decisao`.
-
-> **PENDENTE:** a skill `classificar-decisao` ainda não existe no repositório. Até ela ser criada, aplique o teste de mão única e a tabela "Quem decide" do `AGENTS.md`.
+- Não substitua decisões ausentes por inferências próprias.
 
 ## Comportamento
 
