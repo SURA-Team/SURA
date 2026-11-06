@@ -8,7 +8,7 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-10-22
+atualizado_em: 2026-11-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -28,7 +28,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-08 |
 | Decisores | Eduardo Kipper |
-| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão de Eduardo Kipper, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md) |
+| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão de Eduardo Kipper, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Revisão de 2026-11-05: os cargos inferiores ativos deixam de impedir a inativação e a exclusão do cargo e herdam o cargo superior dele, por decisão de Eduardo Kipper, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
 
 ## Contexto
 
@@ -103,7 +103,7 @@ O SURA deve ter **ao menos dois usuários ativos com o `admin`**, para que o ace
 - Cada cargo do catálogo de Estrutura Organizacional pode ter **um único cargo superior**, formando uma árvore. Um cargo sem superior fica no topo;
 - a árvore é mantida em Vínculos → Cargos, por quem tem a permissão de editar cargos. O sistema recusa um cargo superior que forme ciclo, que seja o próprio cargo ou que esteja inativo;
 - "cargo inferior" significa um cargo descendente na árvore, em qualquer nível. Cargos de ramos diferentes não se comparam. Para que um cargo alcance outro de outra área, como o RH sobre a gestão dos hotéis, o segundo precisa estar abaixo do primeiro na árvore;
-- um cargo com cargos inferiores ativos não pode ser inativado nem excluído;
+- os cargos inferiores ativos não impedem a inativação nem a exclusão de um cargo. Cada cargo diretamente abaixo do cargo inativado ou excluído passa a ter como cargo superior o cargo superior dele: Gerente Financeiro > Analista Financeiro > Auxiliar Financeiro, com o Analista Financeiro inativado, vira Gerente Financeiro > Auxiliar Financeiro. Decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066);
 - mudar a árvore vale para convites, transferências e inativações futuros. Ninguém perde o cargo nem os perfis que já tem;
 - a árvore de cargos é distinta da hierarquia de pessoas da `RN-ORG-190` e serve apenas para as travas do convite, da transferência e da inativação. A cadeia de gestão do escopo `managementChain` continua formada pelas pessoas.
 
@@ -195,7 +195,11 @@ A permissão de consulta e exportação da auditoria exigida pelo ADR-008 é `au
 - o registro de catálogo que inclui permissões também depende da Auth API para ser concluído: com ela indisponível, a implantação recebe `SERVICE_UNAVAILABLE`, o catálogo não muda e o registro pode ser repetido. Por isso, a Auth API precisa estar disponível quando um serviço registrar permissões novas;
 - a revisão de 2026-10-22 precisa ser refletida na operação `registerPermissionCatalog` do contrato OpenAPI de Usuários e no registro do catálogo implementado no Serviço de Usuários pela [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), já concluída. A Task que fará essa implementação ainda não existe;
 - o vínculo oficial deixa de ser obrigatório para quem tem o `admin`, o que afeta o schema do usuário e as listagens por vínculo;
+- a herança do cargo superior não muda quem estava abaixo de cada cargo que continua na árvore: os cargos inferiores do cargo removido continuam inferiores aos cargos acima dele. Só deixam de existir as travas que dependiam do cargo removido;
+- com a revisão de 2026-11-05, a recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` deixa de existir no contrato de Estrutura Organizacional, e a [TASK-ORG-057](../../09-tasks/backend/task-org-057-arvore-de-cargos.md), que a implementa, precisa ser revista;
 - documentos que precisam refletir esta decisão: o [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), o de [Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), o de [Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md), a TASK-USER-004, a TASK-AUTH-018, a TASK-AUTH-021, a [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md), a [FEAT-USER-006 — Inativação de usuário](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md), a [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), a [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md), cujas pendências sobre o último perfil e sobre quem atribui o `admin` esta decisão resolve, a [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md), a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e a `RN-ORG-195`. Os documentos da subtask 041.7 da TASK-DOC-041 — o Fluxo de convite e primeiro acesso, o Mapa do Módulo, a TASK-USER-005, a TASK-USER-008 e a TASK-UX-012 — precisam incluir a trava pelo cargo inferior e o cargo sem perfil, e a pendência do Mapa do Módulo sobre quem atribui o perfil ao convidado passa a ser resolvida por esta decisão. As telas de Vínculos são tratadas na TASK-DOC-043.
+
+> **PENDENTE:** a decisão de Eduardo Kipper de 2026-11-05 descreve só o cargo que tem cargo superior. Confirmar que, quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo (TASK-DOC-066).
 
 ## Alternativas consideradas
 
@@ -220,6 +224,11 @@ Sobre as travas:
 - **Hierarquia de pessoas:** rejeitada porque o convidado ainda não está nela;
 - **Vários cargos superiores por cargo:** rejeitada em 2026-10-09 por simplicidade. A árvore com um único superior atende desde que a estrutura seja montada com as áreas que precisam agir sobre outras acima delas;
 - **Transferência sem nenhuma relação com os perfis:** rejeitada porque deixaria quem muda de cargo com as permissões do cargo anterior até uma revisão manual.
+
+Sobre o cargo com cargos inferiores ativos:
+
+- **Recusar a inativação e a exclusão, como na versão de 2026-10-09:** substituída pela herança do cargo superior, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066);
+- **Herança só na inativação, com a exclusão ainda recusada:** não escolhida por Eduardo Kipper em 2026-11-05 (TASK-DOC-066).
 
 Sobre os administradores:
 
