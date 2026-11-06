@@ -58,8 +58,7 @@ A aprovação é duplicada: o documento nasce em `rascunhos/` e só entra em `do
 - **PRs:** o PR em rascunho substitui `rascunhos/`, e o diff mostra o que mudou. Quem faz o merge segue a tabela da decisão 2, e o Git registra quem aprovou e quando. PRs citam o id da decisão e o link da página.
 - **Suricato:** decisão pendente não gera tarefa com pontos; a tarefa que depende dela cita o id.
 - **Documentos existentes:** documento aprovado é alterado no próprio arquivo, por PR. Os antigos não mudam de `status`, e os campos `aprovado_por` e `aprovado_em` ficam como estão: cada documento os perde na próxima vez em que for editado. `AGENTS.md`, `CLAUDE.md`, os guias de `docs/00-governanca/` e os modelos de `templates/` precisam refletir este ADR.
-
-> **PENDENTE:** destino dos arquivos que hoje estão em `rascunhos/` nas branches de trabalho.
+- **Arquivos em `rascunhos/`:** os que ainda estão em revisão viram PR em `docs/`; os abandonados vão para a limpeza do acervo.
 
 ## Alternativas consideradas
 
