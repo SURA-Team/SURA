@@ -52,7 +52,7 @@ Na dúvida, é mão única. O resto é **mão dupla**.
 | --- | --- | --- | --- |
 | Mão única | Eduardo Kipper (Tech Lead) | ADR de 1 página | Eduardo |
 | Tela, fluxo e layout | Bianca Volpato (UX/UI) | Página Decisões SURA | Bianca |
-| Escopo, prioridade e critérios de aceite | Papel de PO: Eduardo nas perguntas técnicas, Bianca nas não técnicas | Página Decisões SURA | Papel de PO, que também faz o merge de PR que muda regra |
+| Escopo, prioridade, critérios de aceite e regras de negócio | Papel de PO: Eduardo nas perguntas técnicas, Bianca nas não técnicas | Página Decisões SURA | Papel de PO |
 | O resto (mão dupla) | Quem executa; com agente, quem pediu | 2 ou 3 linhas no PR: "Decisão / Motivo / Como desfazer" | Qualquer revisor que não seja o autor |
 
 ### Como agir
