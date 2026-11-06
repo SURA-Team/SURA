@@ -18,7 +18,7 @@ tags:
 
 ## Objetivo
 
-Definir, na especificação de UX/UI e nas mensagens, como as telas avisam que uma inativação ou retirada vai cancelar convites pendentes e notificar quem enviou cada um, e como a pessoa vê o detalhe do que bloqueou a inativação de um setor.
+Definir, na especificação de UX/UI e nas mensagens, como as telas avisam que uma inativação ou retirada vai cancelar convites pendentes e notificar quem enviou cada um, e como a pessoa vê o detalhe do que bloqueou a inativação de um setor. Alinhar também aos frames as decisões da TASK-DOC-066 sobre os bloqueios de inativação e de retirada.
 
 ## Contexto
 
@@ -29,6 +29,21 @@ Decisões de Eduardo Kipper registradas na página de decisões da TASK-DOC-066:
 - **2026-10-31 (pergunta 12):** os convites pendentes não bloqueiam mais. Em qualquer inativação ou ação que cancele convites, e não só na propriedade, a tela informa a quantidade de convites pendentes e explica que eles serão cancelados e que sai uma notificação. Ele pediu uma solicitação à UX para validar essas telas.
 - **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade e por propriedade. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
 - **2026-11-05 (esclarecimento 3):** a notificação vai, no aplicativo, para quem enviou cada convite.
+
+Decisões sobre os frames dos bloqueios, registradas na mesma página:
+
+- **Eduardo Kipper e Bianca Volpato, 2026-11-03 (perguntas 13 a 15):** nos bloqueios de inativação de propriedade, setor e cargo, a ação é **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo que a pessoa tentou inativar.
+- **Bianca Volpato, 2026-10-30 (pergunta 16):** o frame VINC 12.1 segue a seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada.
+- **Bianca Volpato, 2026-10-30 (pergunta 17):** os títulos dos bloqueios de inativação seguem as Mensagens: "Não é possível inativar".
+
+Hoje, os frames [PROP 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9580), [SET 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12862), [CARG 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) e [VINC 12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172) mostram:
+
+| Frame | Situação, conferida em 2026-10-30 |
+| --- | --- |
+| PROP 03.2 | Título "Não é possível inativar"; um único número de colaboradores; **Ver colaboradores** |
+| SET 03.2 | Título "Não é possível inativar Financeiro"; cita "5 cargos ativos", que não impedem a inativação; **Ver vínculos** |
+| CARG 03.2 | Título "Não dá para inativar Analista Financeiro"; **Ver vínculos** |
+| VINC 12.1 | Total de pessoas e convites, sem a lista das propriedades; cita convites, que não impedem mais a retirada |
 
 As ações que cancelam convites, pelas decisões de Eduardo Kipper de 2026-10-31:
 
@@ -47,7 +62,7 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `ux/task-ux-022-aviso-de-convites-e-detalhe-dos-bloqueios`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Bianca Volpato
 
 ## Escopo
 
@@ -55,7 +70,9 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - como a tela informa, depois de concluída a ação, que os convites foram cancelados, se a UX decidir que esse aviso é necessário;
 - na recusa da inativação do setor, como a pessoa vê os tipos de propriedade e as propriedades que bloquearam: no próprio pop-up de bloqueio ou em uma ação de detalhes;
 - revisão dos textos de bloqueio e de retirada que ainda citam convites, nas Mensagens de Estrutura Organizacional e de Vínculos;
-- os frames novos ou alterados, listados na seção de frames que faltam desenhar de cada especificação.
+- os frames novos ou alterados, listados na seção de frames que faltam desenhar de cada especificação;
+- nos frames PROP 03.2, SET 03.2 e CARG 03.2, o título "Não é possível inativar" e a ação **Ver colaboradores**, e, no SET 03.2, a retirada dos cargos ativos como motivo do bloqueio;
+- no frame VINC 12.1, o texto da seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada e sem citar convites como impedimento.
 
 ## Fora do escopo
 
@@ -84,11 +101,12 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - [ ] A recusa da inativação do setor tem definido onde a pessoa vê os tipos de propriedade e as propriedades que bloquearam.
 - [ ] Nenhum texto de bloqueio ou de retirada nas Mensagens cita convites como impedimento.
 - [ ] Os frames novos ou alterados estão listados na seção de frames que faltam desenhar de cada especificação, ou desenhados no Figma com o link registrado.
+- [ ] Os frames PROP 03.2, SET 03.2 e CARG 03.2 têm o título "Não é possível inativar" e a ação **Ver colaboradores**.
+- [ ] O frame SET 03.2 não cita cargos ativos como motivo do bloqueio.
+- [ ] O frame VINC 12.1 mostra a lista das propriedades que impediram a retirada e não cita convites como impedimento.
 
 ## Pendências
 
 > **PENDENTE:** a fonte da quantidade de convites antes da confirmação. Nenhuma operação que o aplicativo pode chamar devolve essa contagem: `countPropertyUserLinks` e `countSectorUserLinks`, do contrato de Usuários, são de uso interno. A decisão está no esclarecimento 5 da TASK-DOC-066, ainda sem resposta.
 
 > **PENDENTE:** o que o bloqueio da inativação da propriedade mostra, se só usuários ou também os convites que seriam cancelados. A decisão está no esclarecimento 6 da TASK-DOC-066, ainda sem resposta.
-
-> **PENDENTE:** responsável pela Task. Pelo [Guia de tarefas no ClickUp](../../../docs/00-governanca/guia-de-tarefas-no-clickup.md), as Tasks de `ux-ui/` costumam ficar com Bianca Volpato; a atribuição depende de quem aprova esta Task.
