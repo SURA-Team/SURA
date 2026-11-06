@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -206,9 +206,9 @@ Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de 
 
 As ações do bloqueio por vínculos são **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, e **Entendi**, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, a tela de colaboradores vinculados da TASK-ORG-034 e o bloqueio sem ação.
 
-Os convites pendentes deixaram de bloquear a inativação: são cancelados, e o solicitante é notificado com o motivo. O bloqueio informa só os usuários, e a confirmação informa, separada, a quantidade de convites que serão cancelados, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida por Eduardo Kipper em 2026-10-13 e confirmada por Guilherme Fischer em 2026-10-31.
+Os convites pendentes deixaram de bloquear a inativação: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O bloqueio informa só os usuários, e a confirmação informa, separada, a quantidade de convites que serão cancelados, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida por Eduardo Kipper em 2026-10-13 e confirmada por Guilherme Fischer em 2026-10-31.
 
-> **PENDENTE:** revisar, com UX, os textos de bloqueio acima, que ainda citam convites, e a confirmação, que passa a informar os convites a cancelar e a notificação ao solicitante, como pedido por Eduardo Kipper em 2026-10-31. Até a revisão, os textos acima não refletem a decisão.
+> **PENDENTE:** revisar, com UX, os textos de bloqueio acima, que ainda citam convites, e a confirmação, que passa a informar os convites a cancelar e a notificação a quem enviou cada convite, como pedido por Eduardo Kipper em 2026-10-31. Até a revisão, os textos acima não refletem a decisão.
 
 ### 4.5 Setores do tipo de propriedade
 
@@ -239,7 +239,7 @@ Os convites pendentes deixaram de bloquear a inativação: são cancelados, e o 
 | Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos e de convites pendentes}.** |
 | Ação | **Entendi** |
 
-> **PENDENTE:** os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação ao solicitante, por decisão de Eduardo Kipper de 2026-10-31. Revisar, com UX, a mensagem e a lista acima, que ainda citam convites.
+> **PENDENTE:** os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão de Eduardo Kipper de 2026-10-31. Revisar, com UX, a mensagem e a lista acima, que ainda citam convites.
 
 Os frames de Vínculos seguem esta seção, com a lista das propriedades que impediram a retirada, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: esta seção adotar o texto do VINC 12.1.
 
@@ -298,7 +298,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 
 **Ver colaboradores** abre a tela de usuários filtrada pelo setor, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino em Vínculos → Propriedades ou no detalhe do setor, e o bloqueio sem ação.
 
-A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação ao solicitante, por decisões de Eduardo Kipper de 2026-10-31. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 
 > **PENDENTE:** revisar, com UX, a mensagem do bloqueio acima, que ainda cita colaboradores, convites e responsabilidades, e definir como mostrar o detalhamento por tipo e por propriedade, com um possível botão de detalhes, como pedido por Eduardo Kipper em 2026-10-31.
 
@@ -363,13 +363,12 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 
 As ações do bloqueio são **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo, e **Entendi**, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino nos colaboradores do detalhe do cargo ou em Vínculos → Cargos, e o bloqueio sem ação.
 
-Os convites pendentes para o cargo deixaram de bloquear a inativação: são cancelados, com notificação ao solicitante, por decisão de Eduardo Kipper de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
+Os convites pendentes para o cargo deixaram de bloquear a inativação: são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão de Eduardo Kipper de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
 
 > **PENDENTE:** revisar, com UX, os textos de bloqueio acima, que ainda citam convites.
 
-Os cargos inferiores ativos na árvore de cargos também bloqueiam a inativação (ADR-030), no mesmo código, com `details.subordinatesCount`, por decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida por Guilherme Fischer em 2026-10-31.
 
-> **PENDENTE:** texto do bloqueio por cargos inferiores ativos, sozinho ou junto com colaboradores e convites, por decisão de Guilherme Fischer de 2026-10-31.
 
 ### 6.3 Colaboradores do cargo indisponíveis
 
@@ -415,7 +414,9 @@ O código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada d
 
 Os títulos dos bloqueios de inativação seguem este documento, **Não é possível inativar**, e os frames SET 03.2 e CARG 03.2 devem ser revistos, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: este documento adotar os títulos dos frames.
 
-> **PENDENTE:** definir quem é o solicitante notificado pelo cancelamento dos convites, quem enviou o convite ou quem executou a operação, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+
+> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
 A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`) é redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
