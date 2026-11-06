@@ -3,8 +3,6 @@ tipo: modelo
 status: aprovado
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
 tags:
   - tipo/modelo
   - status/aprovado

@@ -3,8 +3,6 @@ tipo: modelo
 status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
   - status/aprovado
@@ -20,14 +18,14 @@ Antes de criar, pesquise o maior número já usado no prefixo `FEAT-<MODULO>-` e
 ```markdown
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-<MODULO>-<NNN>
 modulo: <modulo>
 area: produto
 atualizado_em: AAAA-MM-DD
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/<modulo>
   - area/produto
 ---

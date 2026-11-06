@@ -3,8 +3,6 @@ tipo: governanca
 status: aprovado
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
   - status/aprovado
@@ -74,7 +72,7 @@ Quando houver divergência, utilize a seguinte ordem de precedência:
 
 Inferências não podem substituir decisões do projeto. Quando fontes do mesmo nível entrarem em conflito, não escolha silenciosamente uma delas: apresente a inconsistência e indique os documentos envolvidos.
 
-Antes de aplicar essa precedência, verifique o campo `status` do documento consultado. Um documento com `status: em-revisao` pode ser citado, mas sempre com a ressalva de que ainda não foi validado; um documento com `status: rascunho` não entra na precedência em nenhum nível.
+Antes de aplicar essa precedência, verifique o campo `status` do documento consultado. Só vale o que está em `docs/` na `main` com `status: aprovado`; um documento `obsoleto` não entra na precedência. Um documento antigo que ainda tenha `status: em-revisao` pode ser citado, mas sempre com a ressalva de que não foi validado.
 
 ## 5. Hierarquia documental
 
@@ -124,7 +122,7 @@ A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se ap
 
 O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
-Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
+Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em` e `tags`. As tags repetem essas propriedades em cinco famílias — `status/`, `tipo/`, `area/`, `modulo/` e `decisao/` — que agrupam os documentos para leitura e busca. O `status` é `aprovado` ou `obsoleto`; a execução das Tasks fica no Suricato.
 
 Dois eixos classificam cada documento: a `area` diz de qual disciplina ele é, e o `modulo` diz de qual parte do produto — a sub-área. Documentos cujo nome de arquivo se repete entre módulos, como `hld-do-modulo.md` e `regras-de-negocio.md`, recebem também `aliases`. As regras de links, identificadores e âncoras estão na [seção 7 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#7-links-e-referências). O vocabulário completo, as tags e suas cores estão em [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), e o passo a passo de configuração está em [Configuração do Obsidian](configuracao-do-obsidian.md).
 
@@ -181,7 +179,7 @@ A estrutura de cada tipo está no modelo correspondente em `templates/`. Esta se
 | ADR | [`templates/adr.md`](../../templates/adr.md) |
 | Overview do módulo | [`templates/overview-do-modulo.md`](../../templates/overview-do-modulo.md) |
 
-> **PENDENTE:** a estrutura que esta seção repetia divergia dos modelos em alguns pontos (seções da Task, da Feature Spec, do HLD, do ADR e do Overview). Decidir se os modelos devem absorver algum desses pontos.
+Quando o modelo e o texto desta seção divergirem, vale o modelo.
 
 ### 8.1 Task ou Especificação de Desenvolvimento
 

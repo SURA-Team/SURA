@@ -3,8 +3,6 @@ tipo: governanca
 status: aprovado
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-30
 tags:
   - tipo/governanca
   - status/aprovado
@@ -97,7 +95,7 @@ A Task está concluída quando atende à [Definição de Pronto](definicoes-de-p
 
 Se um critério ficar travado há mais de 3 dias úteis, ele sai da Task e vira tarefa de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 
-> **PENDENTE:** definir se os critérios de aceite continuam sendo marcados no arquivo da Task depois do merge do código, e se o índice das [Tasks do SURA](../09-tasks/README.md) mantém a coluna de situação.
+Os critérios de aceite **não são marcados** no arquivo da Task: a comprovação vai na descrição do PR, e o status fica no Suricato. O índice das [Tasks do SURA](../09-tasks/README.md) não tem coluna de situação.
 
 ## 9. Revisão e merge
 
@@ -118,7 +116,7 @@ Depois que os revisores aprovarem, quem decide o assunto resolve os conflitos, q
 
 ## 11. Tasks aprovadas antes deste guia
 
-> **PENDENTE:** algumas Tasks aprovadas e não concluídas pedem entregáveis em `rascunhos/` ou com `status: rascunho`, o que contradiz o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md): a `TASK-DOC-016`, a `TASK-DOC-023` e a `TASK-DOC-028`. Definir se elas serão revistas antes da execução ou se prevalece este guia.
+Algumas Tasks escritas antes do [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) pedem entregáveis em `rascunhos/` ou com `status: rascunho`: a `TASK-DOC-016`, a `TASK-DOC-023` e a `TASK-DOC-028`. Elas ficam como estão; quando alguém pegar uma delas, vale a regra nova: o entregável é escrito direto em `docs/`, e a aprovação é o merge.
 
 ## 12. Referências
 

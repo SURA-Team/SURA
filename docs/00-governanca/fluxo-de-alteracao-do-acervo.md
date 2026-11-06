@@ -3,8 +3,6 @@ tipo: governanca
 status: aprovado
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
   - status/aprovado
@@ -41,8 +39,8 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 | Situação | O que fazer na branch |
 | --- | --- |
-| Documento novo | Criar no caminho final em `docs/` |
-| Alteração de documento existente | Editar o próprio arquivo |
+| Documento novo | Criar no caminho final em `docs/`, com `status: aprovado`: ele passa a valer com o merge |
+| Alteração de documento existente | Editar o próprio arquivo. Na mesma edição, retirar `aprovado_por`, `aprovado_em` e `execucao` e trocar `em-revisao` ou `rascunho` por `aprovado` |
 | Retirada de documento | Aplicar `status: obsoleto` e a tag `status/obsoleto`; o arquivo fica em `docs/` por histórico |
 | ADR | Criar com `decisao: aceito`: o merge é a aceitação |
 
@@ -103,7 +101,7 @@ Enquanto o PR não recebe merge, a versão da `main` continua valendo.
 ## 7. Verificação antes de pedir revisão
 
 - [ ] Os documentos estão no caminho final em `docs/`, sem arquivos novos em `rascunhos/`.
-- [ ] Nenhum documento novo tem `aprovado_por` ou `aprovado_em`.
+- [ ] Nenhum documento novo ou alterado tem `aprovado_por`, `aprovado_em` ou `execucao`, e o `status` é `aprovado` ou `obsoleto`.
 - [ ] Propriedades e tags estão sincronizadas, e `atualizado_em` foi atualizado.
 - [ ] Os links relativos adicionados ou afetados apontam para arquivos existentes.
 - [ ] A descrição do PR diz quem deve fazer o merge.
@@ -118,6 +116,4 @@ Enquanto o PR não recebe merge, a versão da `main` continua valendo.
 
 ## 9. Pendências
 
-> **PENDENTE:** definir o que `status: aprovado`, `em-revisao` e `rascunho` passam a significar sem os campos de aprovação e sem `rascunhos/`, e atualizar as [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md).
-
-> **PENDENTE:** definir o destino dos campos `aprovado_por` e `aprovado_em` nos documentos já aprovados, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+Não há pendências abertas.

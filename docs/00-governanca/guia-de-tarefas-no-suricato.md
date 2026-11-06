@@ -69,13 +69,11 @@ Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com que
 
 ## 5. Branch e pull request
 
-- O nome da branch começa com a chave da tarefa, depois do prefixo: `feat/TASK-ORG-053-regiao`.
+- O nome da branch é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto: `feat/TASK-ORG-053-regiao`. Um Retoque também usa a chave da tarefa dele.
 - O PR é aberto **em rascunho no primeiro commit**. No `docs-sura`, ele mira a `main`; nos repositórios de código (`SURA` e `sura-app`), a `dev`.
 - O PR cita a chave da tarefa e, quando houver, o id da decisão e o link da página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto).
 - A pessoa responsável cria a própria branch. O agente só cria branch quando a pessoa pedir.
 - A IA não altera `main` nem `dev` e não marca PR como pronto sem pedido explícito na conversa, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
-
-> **PENDENTE:** definir a lista de prefixos de branch (`feat/`, `docs/` e outros) e a chave usada por um Retoque, que não tem Task.
 
 ## 6. Quem faz o merge
 
@@ -92,7 +90,7 @@ A IA não faz merge.
 
 ## 7. Status da tarefa
 
-O status mora no Suricato. Ele é atualizado pelo webhook do GitHub quando o PR de código recebe merge. O arquivo da Task no `docs-sura` não guarda status de execução, e entregar código não exige PR no `docs-sura`.
+O status mora no Suricato. Ele é atualizado pelo webhook do GitHub quando o PR de código recebe merge. O arquivo da Task no `docs-sura` não guarda status de execução, os critérios de aceite não são marcados nele, e entregar código não exige PR no `docs-sura`. A comprovação de cada critério vai na descrição do PR.
 
 Só abre PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada. Esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.
 

@@ -2,14 +2,12 @@
 tipo: indice
 aliases:
   - SURA — Documentação
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-11-06
 tags:
   - tipo/indice
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -47,7 +45,9 @@ Princípio de leitura:
 │   │   ├── guia-para-agentes-de-ia.md
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
-│   │   ├── guia-de-tarefas-no-clickup.md
+│   │   ├── guia-de-tarefas-no-suricato.md
+│   │   ├── guia-de-tarefas-no-clickup.md   (obsoleto)
+│   │   ├── definicoes-de-pronto-e-preparado.md
 │   │   ├── fluxo-de-alteracao-do-acervo.md
 │   │   ├── guia-de-execucao-de-tasks.md
 │   │   └── glossario.md                  (previsto na TASK-DOC-023)
@@ -106,7 +106,7 @@ Princípio de leitura:
 │       ├── infraestrutura/
 │       ├── ux-ui/
 │       └── documentacao/
-├── rascunhos/
+├── rascunhos/                        (descontinuada)
 ├── templates/
 └── assets/
     ├── imagens/
@@ -120,12 +120,9 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 
 ## Acervo e elaboração
 
-| Pasta | Conteúdo | Uso |
-| --- | --- | --- |
-| `docs/` | Acervo do projeto, sob curadoria | Única fonte de contexto, respeitando o `status` de cada documento |
-| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana, apenas nas branches de trabalho | Único destino da criação de documentos novos |
+Vale como decisão o que está em `docs/` na `main`. Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria, e o PR em rascunho faz o papel de rascunho. A aprovação é o merge do PR, feito por quem decide o assunto, conforme o [ADR-032 — Quem decide e como se aprova](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A pasta [`rascunhos/`](rascunhos/README.md) foi descontinuada.
 
-Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana: quem aprova é o autor do documento ou, em uma Task, o responsável por ela. Todo documento chega à `main` por pull request, já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
+Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade.
 
 O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md); o passo a passo de configuração do aplicativo está em [Configuração do Obsidian](docs/00-governanca/configuracao-do-obsidian.md).
 
@@ -276,7 +273,7 @@ ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
 6. Inclua critérios de aceite objetivos quando o documento representar uma feature ou task.
 7. Revise links relativos, referências e pendências antes do pull request.
 
-O caminho completo — branch, rascunho, aprovação, promoção, pull request e merge — está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de Tasks, no `docs-sura` ou em repositórios externos, está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
+O caminho completo — branch, PR em rascunho, revisão e merge — está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de Tasks, no `docs-sura` ou em repositórios externos, está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
 ## Critérios de aceite
 
@@ -316,10 +313,10 @@ Cada pull request deve, preferencialmente:
 
 Todo pull request deve:
 
-- levar à `main` somente documentos aprovados e já promovidos para `docs/`, além de edições no lugar de documentos `em-revisao`;
-- não conter arquivos em `rascunhos/` além do README da pasta;
-- quando entregar uma Task, incluir a Task concluída, com os critérios de aceite marcados e a evidência de cada um na descrição;
-- receber o merge pelo revisor de merge, que também resolve os conflitos com a `main`, depois da aprovação de todos os revisores.
+- ser aberto em rascunho no primeiro commit, com os documentos no caminho final em `docs/`;
+- não criar arquivos em `rascunhos/`;
+- quando entregar uma Task, trazer a evidência de cada critério de aceite na descrição, sem marcar os critérios no arquivo da Task;
+- receber o merge de quem decide o assunto, conforme o [ADR-032](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ## Responsabilidade
 

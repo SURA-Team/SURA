@@ -3,8 +3,6 @@ tipo: indice
 status: obsoleto
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
 tags:
   - tipo/indice
   - status/obsoleto

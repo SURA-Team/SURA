@@ -1,10 +1,8 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-11-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 23/09/2026
 tags:
   - tipo/modelo
   - area/governanca
@@ -121,4 +119,5 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 - Cubra o fluxo de sucesso e os erros, exceções ou estados alternativos relevantes ao escopo.
 - A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Não há campos de aprovação.
 - O status de execução mora no Suricato. A Task não guarda `execucao` nem a tag `execucao/concluida`.
+- Os critérios de aceite não são marcados no arquivo da Task: a comprovação de cada um vai na descrição do PR da entrega.
 - Remova campos opcionais, linhas de exemplo e comentários antes de encaminhar o documento para revisão.

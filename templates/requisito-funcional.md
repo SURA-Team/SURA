@@ -1,11 +1,11 @@
 ---
 tipo: modelo
-status: em-revisao
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-21
 tags:
   - tipo/modelo
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
