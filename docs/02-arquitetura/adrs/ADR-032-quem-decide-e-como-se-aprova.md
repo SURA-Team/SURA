@@ -19,7 +19,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-11-06 |
 | Decisores | Eduardo Kipper |
-| Decisão na página | DEC-PENDENTE — "Quem decide e como se aprova", na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), de mão única, confirmada na reunião semanal. Falta só o número |
+| Decisão na página | DEC-001 — "Quem decide e como se aprova", na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), de mão única, confirmada na reunião semanal |
 
 ## Contexto
 
@@ -43,7 +43,7 @@ A aprovação é duplicada: o documento nasce em `rascunhos/` e só entra em `do
 |---|---|---|
 | Mão única | Eduardo Kipper (Tech Lead) | ADR de 1 página |
 | Tela, fluxo e layout | Bianca Volpato (UX/UI) | Página "Decisões SURA" |
-| Escopo, prioridade e critérios de aceite | Papel de PO: Eduardo (técnico) e Bianca (não técnico) | Página "Decisões SURA" |
+| Escopo, prioridade, critérios de aceite e regras de negócio | Papel de PO: Eduardo (técnico) e Bianca (não técnico) | Página "Decisões SURA" |
 | O resto (mão dupla) | Quem executa; o merge é de qualquer revisor que não seja o autor | 2 ou 3 linhas no PR ou na tarefa: "Decisão / Motivo / Como desfazer" |
 
 **3. Decisão pendente não vira tarefa com pontos.** Ela vai para a página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), registro único, com id `DOC-xxx`, `ORG-xxx` ou `DEC-xxx`. Quem decide responde lá. Toda sexta, às 8h30 (Brasília), a reunião semanal revisa as decididas e as pendentes: sem oposição, a decisão fica confirmada; uma objeção com motivo reabre. Pendente há 5 dias úteis sem resposta entra na pauta como travada. Mão dupla, tela e escopo liberam o código assim que decididas; mão única, só depois da confirmação na sexta (o Eduardo pode antecipar). Só as de mão única viram ADR.
