@@ -2,7 +2,7 @@
 tipo: modelo
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-28
+atualizado_em: 2026-11-06
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-28
 tags:
@@ -17,23 +17,21 @@ Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para regis
 
 Um ADR que decide algo de um módulo específico recebe `modulo` e a tag `modulo/<modulo>`. Um ADR que vale para todo o SURA permanece sem `modulo`.
 
-Nunca registre a decisão como `Aceito` sem confirmação ou evidência de aprovação: `status` diz se o documento foi validado, e `decisao` diz se a decisão foi aceita.
+Só decisões de mão única viram ADR, de 1 página. O ADR nasce com `decisao: aceito` no PR: a decisão já foi confirmada na reunião semanal de sexta, e o merge é a aceitação, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ```markdown
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-<NNN>
-decisao: proposto
+decisao: aceito
 modulo: <modulo, quando a decisão for de um módulo>
 area: arquitetura
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - modulo/<modulo>
   - area/arquitetura
 ---
@@ -42,9 +40,10 @@ tags:
 
 | Campo | Valor |
 | --- | --- |
-| Status | Proposto |
+| Status | Aceito |
 | Data | AAAA-MM-DD |
-| Decisores | PENDENTE |
+| Decisores | <quem decide, conforme o ADR-032> |
+| Decisão na página | <id `DOC-xxx`, `ORG-xxx` ou `DEC-xxx`> na [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto) |
 
 ## Contexto
 
@@ -52,9 +51,7 @@ tags:
 
 ## Decisão
 
-<a decisão proposta, em texto afirmativo>
-
-> **PENDENTE:** aprovar a decisão proposta acima.
+<a decisão confirmada, em texto afirmativo>
 
 ## Consequências
 

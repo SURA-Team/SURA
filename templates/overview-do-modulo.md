@@ -25,8 +25,6 @@ status: em-revisao
 modulo: <modulo>
 area: produto
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/overview
   - status/em-revisao

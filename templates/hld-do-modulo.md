@@ -27,8 +27,6 @@ status: em-revisao
 modulo: <modulo>
 area: arquitetura
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/hld
   - status/em-revisao

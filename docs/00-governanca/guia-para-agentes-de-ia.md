@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-29
+atualizado_em: 2026-11-06
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-29
 tags:
@@ -115,18 +115,16 @@ Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature 
 
 ### 5.3 Acervo, elaboração e propriedades
 
-O repositório separa o acervo sob curadoria dos documentos em elaboração:
+A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md):
 
-- `docs/` reúne o acervo do projeto e é a **única fonte de contexto** para pessoas e agentes;
-- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos. A pasta existe apenas nas branches de trabalho; na `main`, guarda somente o próprio README.
-
-Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Quem aprova é o autor do documento — em uma Task, o responsável por ela —, e os revisores aprovam o pull request que leva o documento à `main`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, na própria branch, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`. A promoção acontece antes da abertura do pull request, para que o diff mostre a alteração no arquivo de `docs/`.
-
-Documentos com `status: em-revisao` são editados no lugar e continuam `em-revisao`. A conclusão de uma Task aprovada segue o mesmo caminho: o agente cria em `rascunhos/` uma cópia da Task com os critérios marcados e `execucao: concluida`, e a promove depois que o responsável preencher a aprovação.
+- vale como decisão o que está em `docs/` na `main`. PR aberto e branch são propostas e não valem como fonte;
+- documento novo ou alterado é escrito direto no caminho final em `docs/`, em branch própria, com PR em rascunho;
+- a pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O agente nunca os preenche;
+- quem faz o merge é quem decide o assunto. O agente não faz merge.
 
 O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
-Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
+Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
 
 Dois eixos classificam cada documento: a `area` diz de qual disciplina ele é, e o `modulo` diz de qual parte do produto — a sub-área. Documentos cujo nome de arquivo se repete entre módulos, como `hld-do-modulo.md` e `regras-de-negocio.md`, recebem também `aliases`. As regras de links, identificadores e âncoras estão na [seção 7 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#7-links-e-referências). O vocabulário completo, as tags e suas cores estão em [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), e o passo a passo de configuração está em [Configuração do Obsidian](configuracao-do-obsidian.md).
 
@@ -169,31 +167,25 @@ Quando o conteúdo ultrapassar esses limites, identifique se assuntos diferentes
 
 ## 8. Regras por tipo documental
 
+A estrutura de cada tipo está no modelo correspondente em `templates/`. Esta seção não repete os modelos: traz só as regras de uso.
+
+| Tipo | Modelo |
+| --- | --- |
+| Retoque | [`templates/retoque.md`](../../templates/retoque.md) |
+| Task | [`templates/task.md`](../../templates/task.md) |
+| Feature Spec | [`templates/feature-spec.md`](../../templates/feature-spec.md) |
+| Regra de negócio | [`templates/regra-de-negocio.md`](../../templates/regra-de-negocio.md) |
+| Requisito funcional | [`templates/requisito-funcional.md`](../../templates/requisito-funcional.md) |
+| Requisito não funcional | [`templates/requisito-nao-funcional.md`](../../templates/requisito-nao-funcional.md) |
+| HLD do módulo | [`templates/hld-do-modulo.md`](../../templates/hld-do-modulo.md) |
+| ADR | [`templates/adr.md`](../../templates/adr.md) |
+| Overview do módulo | [`templates/overview-do-modulo.md`](../../templates/overview-do-modulo.md) |
+
+> **PENDENTE:** a estrutura que esta seção repetia divergia dos modelos em alguns pontos (seções da Task, da Feature Spec, do HLD, do ADR e do Overview). Decidir se os modelos devem absorver algum desses pontos.
+
 ### 8.1 Task ou Especificação de Desenvolvimento
 
-Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md).
-
-Estrutura recomendada:
-
-```markdown
-# TASK-<MODULO>-<NUMERO> — <Título>
-
-## Objetivo
-
-## Contexto
-
-## Escopo
-
-## Fora do escopo
-
-## Regras e referências
-
-## Requisitos técnicos
-
-## Critérios de aceite
-
-## Pendências
-```
+Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md). Tem no máximo 5 critérios de aceite e segue as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md).
 
 Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
 
@@ -205,55 +197,15 @@ Deve descrever uma funcionalidade específica sem incorporar todo o conteúdo do
 
 Concentre o documento no problema, objetivo, usuários, escopo, comportamento esperado, regras relacionadas, critérios de aceite e indicadores aplicáveis. Não o transforme em um documento técnico extenso: detalhes de arquitetura, contrato e implementação devem permanecer no HLD, ADR, OpenAPI ou Task correspondente.
 
-Estrutura recomendada:
-
-```markdown
-# FEAT-<MODULO>-<NUMERO> — <Título>
-
-## Objetivo
-
-## Atores
-
-## Pré-condições
-
-## Fluxo principal
-
-## Fluxos alternativos e exceções
-
-## Regras relacionadas
-
-## Estados e validações
-
-## Critérios de aceite
-
-## Referências
-```
-
 ### 8.3 Regras de negócio
 
 Cada regra deve ser pequena, independente, verificável e identificável.
 
-Exemplo:
-
-```markdown
-### RN-PROP-01 — Identificação única da propriedade
-
-Cada propriedade deve possuir um identificador único e imutável no SURA.
-```
-
-Não repita a regra completa em features e tasks. Referencie `RN-PROP-01` e acrescente somente o contexto necessário.
+Não repita a regra completa em features e tasks. Referencie o identificador da regra, como `RN-PROP-01`, e acrescente somente o contexto necessário.
 
 ### 8.4 Requisitos funcionais
 
 Registre capacidades do sistema sem definir detalhes desnecessários de implementação.
-
-Exemplo:
-
-```markdown
-### RF-PROP-01 — Cadastrar propriedade
-
-O sistema deve permitir o cadastro de uma propriedade.
-```
 
 ### 8.5 OpenAPI e contratos
 
@@ -286,28 +238,7 @@ Não inclua regras detalhadas de features, payloads completos ou tarefas de impl
 
 ### 8.7 ADR
 
-Crie um ADR quando uma decisão arquitetural relevante precisar de justificativa e histórico.
-
-Estrutura recomendada:
-
-```markdown
-# ADR-<NUMERO> — <Título>
-
-- Status: Proposto | Aceito | Substituído | Descontinuado
-- Data: AAAA-MM-DD
-
-## Contexto
-
-## Decisão
-
-## Consequências
-
-## Alternativas consideradas
-
-## Referências
-```
-
-Não marque o ADR como `Aceito` sem confirmação ou evidência de aprovação.
+Só as decisões de mão única viram ADR, de 1 página, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O ADR nasce com `decisao: aceito` no PR: a validação humana aconteceu na reunião semanal de sexta, e o merge é a aceitação. O ADR cita o id da decisão e o link da página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto).
 
 ### 8.8 Overview do módulo
 
@@ -386,7 +317,7 @@ Não invente uma solução para preencher lacunas. Use o padrão:
 > **PENDENTE:** definir a estratégia de isolamento dos ambientes na AWS.
 ```
 
-Quando possível, informe o impacto da pendência e o documento adequado para registrar a decisão. Se a pendência representar uma escolha arquitetural, proponha um ADR com status `Proposto`.
+Quando possível, informe o impacto da pendência e quem decide, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A decisão pendente não vira tarefa com pontos nem ADR `Proposto`: peça à pessoa que a registre na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), com título, contexto e perguntas redigidos pelo agente.
 
 ## 12. Alterações incrementais
 

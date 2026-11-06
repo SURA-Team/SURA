@@ -3,8 +3,6 @@ tipo: modelo
 status: em-revisao
 area: governanca
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/modelo
   - status/em-revisao

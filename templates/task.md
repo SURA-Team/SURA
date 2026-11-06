@@ -2,7 +2,7 @@
 tipo: modelo
 status: rascunho
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-11-06
 aprovado_por: Eduardo Kipper
 aprovado_em: 23/09/2026
 tags:
@@ -19,25 +19,22 @@ Antes de preencher:
 
 1. escolha uma única categoria de execução: `backend`, `frontend`, `testes`, `infraestrutura`, `ux-ui` ou `documentacao`;
 2. pesquise o prefixo `TASK-<MODULO-OU-AREA>-` no repositório e use o próximo número disponível, sem reutilizar identificadores removidos;
-3. crie o documento em `rascunhos/09-tasks/<categoria>/`, espelhando o destino futuro em `docs/09-tasks/<categoria>/`;
+3. crie o documento direto em `docs/09-tasks/<categoria>/`, em branch própria, com PR em rascunho, conforme o [Fluxo de alteração do acervo](../docs/00-governanca/fluxo-de-alteracao-do-acervo.md);
 4. identifique o repositório, a branch de trabalho e a branch base da entrega;
 5. substitua todos os marcadores entre `< >` e remova as instruções que não se aplicarem;
-6. registre como `PENDENTE` toda informação necessária que ainda dependa de decisão humana.
+6. registre como `PENDENTE` toda informação necessária que ainda dependa de decisão humana. Decisão pendente vai para a página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), e a Task cita o id dela.
 
 ````markdown
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-<MODULO-OU-AREA>-<NNN>
-execucao:
 modulo: <modulo>
 area: <backend|frontend|testes|infraestrutura|ux-ui|documentacao>
 atualizado_em: <AAAA-MM-DD>
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - modulo/<modulo>
   - area/<area>
 ---
@@ -99,10 +96,11 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 
 ## Critérios de aceite
 
-- [ ] <Condição objetiva que comprova o resultado principal.>
-- [ ] <Condição objetiva para um fluxo de erro, exceção ou estado alternativo relevante.>
+<!-- No máximo 5. Use Dado / Quando / Então quando couber. O que vale para toda tarefa está na Definição de Pronto e não se repete aqui. -->
+
+- [ ] Dado <situação>, quando <ação>, então <resultado principal observável>.
+- [ ] Dado <situação>, quando <ação>, então <resultado de um erro, exceção ou estado alternativo relevante>.
 - [ ] <Teste ou evidência verificável que demonstra a entrega, quando aplicável.>
-- [ ] <Referências diretamente afetadas foram atualizadas sem introduzir contradições.>
 
 ## Pendências
 
@@ -118,8 +116,9 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 - Referencie requisitos funcionais e regras de negócio por identificador; não copie seu conteúdo integral.
 - Informe o status de ADRs e de outros documentos que ainda não tenham sido aprovados.
 - Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
-- Escreva os critérios de aceite como checklist, com condições independentes, objetivas e verificáveis.
+- Escreva os critérios de aceite como checklist, com condições independentes, objetivas e verificáveis, **no máximo 5**, conforme as [Definições de Pronto e de Preparado](../docs/00-governanca/definicoes-de-pronto-e-preparado.md).
+- Critério que depende de outra tarefa é dependência, não critério.
 - Cubra o fluxo de sucesso e os erros, exceções ou estados alternativos relevantes ao escopo.
-- Não preencha `aprovado_por`, `aprovado_em` nem altere o documento para `status: aprovado`; esses passos dependem de validação humana.
-- Quando todos os critérios de aceite tiverem evidência, preencha `execucao: concluida` e acrescente a tag `execucao/concluida`; não use `status` para representar a execução.
+- A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Não há campos de aprovação.
+- O status de execução mora no Suricato. A Task não guarda `execucao` nem a tag `execucao/concluida`.
 - Remova campos opcionais, linhas de exemplo e comentários antes de encaminhar o documento para revisão.

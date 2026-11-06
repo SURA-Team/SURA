@@ -25,8 +25,6 @@ identificador: FEAT-<MODULO>-<NNN>
 modulo: <modulo>
 area: produto
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/feature
   - status/em-revisao
