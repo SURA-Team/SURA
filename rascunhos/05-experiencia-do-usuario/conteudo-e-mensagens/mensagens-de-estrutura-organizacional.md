@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -206,7 +206,9 @@ Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de 
 
 As ações do bloqueio por vínculos são **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, e **Entendi**, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, a tela de colaboradores vinculados da TASK-ORG-034 e o bloqueio sem ação.
 
-Os convites pendentes deixaram de bloquear a inativação: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O bloqueio informa só os usuários, e a confirmação informa, separada, a quantidade de convites que serão cancelados, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida por Eduardo Kipper em 2026-10-13 e confirmada por Guilherme Fischer em 2026-10-31.
+Os convites pendentes deixaram de bloquear a inativação: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. A confirmação informa a quantidade de convites que serão cancelados, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida por Eduardo Kipper em 2026-10-13 e confirmada por Guilherme Fischer em 2026-10-31.
+
+O bloqueio informa os usuários e, separados, os convites pendentes que seriam cancelados (`details.effects.pendingInvitationsCount`), por decisões de Guilherme Fischer de 2026-11-07 (esclarecimentos 2 e 6 da TASK-DOC-066). Opções não escolhidas: o bloqueio informar só os usuários; o 409 trazer só as contagens que bloqueiam. A fonte da quantidade de convites antes da confirmação fica PENDENTE até a TASK-UX-022, por decisão de Guilherme Fischer de 2026-11-07 (esclarecimento 5).
 
 > **PENDENTE:** revisar, com UX, os textos de bloqueio acima, que ainda citam convites, e a confirmação, que passa a informar os convites a cancelar e a notificação a quem enviou cada convite, como pedido por Eduardo Kipper em 2026-10-31. Até a revisão, os textos acima não refletem a decisão.
 
