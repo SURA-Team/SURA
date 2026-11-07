@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-06
+# Data: 2026-11-07
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-066
-# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo
+# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5)
 # Branch: docs/task-doc-066-bloqueios-de-inativacao
 
 openapi: 3.0.3
@@ -572,7 +572,9 @@ paths:
         - >-
           A RN-ORG-16 (em revisão) ainda trata os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
         - >-
-          A confirmação da inativação informa quantos convites pendentes serão cancelados, por decisão de Eduardo Kipper de 2026-10-31. Definir a fonte dessa contagem antes da confirmação e validar a tela com UX, como pedido na mesma decisão.
+          A confirmação da inativação informa quantos convites pendentes serão cancelados, por decisão de Eduardo Kipper de 2026-10-31. A operação de consulta prévia que daria essa contagem antes da confirmação fica PENDENTE neste contrato e será desenhada depois da TASK-UX-022, por decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 5). Opções não escolhidas: propor já a operação de consulta prévia, como desenho provisório; não ter consulta prévia e informar os convites cancelados só depois de concluída a ação.
+        - >-
+          O nome e a forma de `details.effects` são desenho provisório desta Task, para aprovação do responsável pelo contrato. Alternativa: campos informativos na raiz de `details`, com nome próprio, como `pendingInvitationsToCancelCount`.
       x-sura-regras: [RN-ORG-13, RN-ORG-21, RN-ORG-23, RN-ORG-137]
       description: |
         **Impedimentos.** A inativação é recusada enquanto a propriedade tiver usuários com
@@ -624,7 +626,9 @@ paths:
             | Código | Condição |
             |---|---|
             | `PROPERTY_ALREADY_INACTIVE` | Já inativa |
-            | `PROPERTY_HAS_LINKED_USERS` | Possui usuários com vínculo ativo (RN-ORG-13); `details.linkedUsersCount` informa a contagem |
+            | `PROPERTY_HAS_LINKED_USERS` | Possui usuários com vínculo ativo (RN-ORG-13); `details.linkedUsersCount` informa a contagem que bloqueou, e `details.effects.pendingInvitationsCount`, os convites pendentes que seriam cancelados |
+
+            Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam. O bloqueio mostra os usuários e, separados, os convites que seriam cancelados, por decisão de Guilherme Fischer de 2026-11-07 (esclarecimento 6); opção não escolhida: mostrar só os usuários.
           content:
             application/json:
               schema:
@@ -636,6 +640,8 @@ paths:
                   message: A propriedade possui colaboradores vinculados.
                   details:
                     linkedUsersCount: 120
+                    effects:
+                      pendingInvitationsCount: 3
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -936,7 +942,9 @@ paths:
             `SECTOR_HAS_LINKED_USERS` — a lista retira um setor que tem usuários ativos em
             ao menos uma propriedade do tipo. `details.sectors`
             identifica cada setor bloqueado e, em `properties`, as propriedades e as
-            contagens que bloquearam a retirada.
+            contagens que bloquearam a retirada. Em cada propriedade,
+            `effects.pendingInvitationsCount` informa os convites pendentes que seriam
+            cancelados, sem bloquear. Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam.
           content:
             application/json:
               schema:
@@ -954,6 +962,8 @@ paths:
                           - id: property-1
                             name: Sede Curitiba
                             linkedUsersCount: 12
+                            effects:
+                              pendingInvitationsCount: 1
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -1536,7 +1546,9 @@ paths:
             | Código | Condição |
             |---|---|
             | `SECTOR_ALREADY_INACTIVE` | Já inativo |
-            | `SECTOR_HAS_LINKED_USERS` | Está vinculado a algum tipo de propriedade; `details.propertyTypes` informa os tipos |
+            | `SECTOR_HAS_LINKED_USERS` | Está vinculado a algum tipo de propriedade; `details.propertyTypes` informa os tipos, e `details.effects.pendingInvitationsCount`, os convites pendentes ainda associados ao setor que seriam cancelados |
+
+            Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam.
           content:
             application/json:
               schema:
@@ -1548,6 +1560,8 @@ paths:
                   message: O setor possui vínculos ativos.
                   details:
                     propertyTypes: [hotel]
+                    effects:
+                      pendingInvitationsCount: 0
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -1761,7 +1775,9 @@ paths:
             | Código | Condição |
             |---|---|
             | `SECTOR_ALREADY_INACTIVE` | O setor está inativo e não recebe cargos |
-            | `JOB_TITLE_HAS_LINKED_USERS` | A lista retira um cargo que tem ocupantes ativos no setor; `details.jobTitles` identifica os cargos e as contagens que bloquearam |
+            | `JOB_TITLE_HAS_LINKED_USERS` | A lista retira um cargo que tem ocupantes ativos no setor; `details.jobTitles` identifica os cargos e as contagens que bloquearam e, em `effects.pendingInvitationsCount`, os convites pendentes que seriam cancelados |
+
+            Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam.
           content:
             application/json:
               schema:
@@ -1776,6 +1792,8 @@ paths:
                       - id: job-title-concierge
                         name: Concierge
                         linkedUsersCount: 4
+                        effects:
+                          pendingInvitationsCount: 2
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -2282,7 +2300,8 @@ paths:
         Financeiro. Decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05
         para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança
         só na inativação; cargos inferiores bloqueando a operação, como no ADR-030. Com isso,
-        `details.subordinatesCount`, registrado nesta Task em 2026-10-31, deixa de existir.
+        `details.subordinatesCount`, registrado nesta Task em 2026-10-31 como impedimento,
+        passa a `details.effects.subordinatesCount`, só informativo (esclarecimento 2).
 
         O cargo inativo deixa de
         estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
@@ -2307,7 +2326,9 @@ paths:
             | Código | Condição |
             |---|---|
             | `JOB_TITLE_ALREADY_INACTIVE` | Já inativo |
-            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos (RN-ORG-84); `details.linkedUsersCount` informa a contagem que bloqueou |
+            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos (RN-ORG-84); `details.linkedUsersCount` informa a contagem que bloqueou; `details.effects.pendingInvitationsCount` informa os convites pendentes que seriam cancelados, e `details.effects.subordinatesCount`, os cargos inferiores diretos que passariam a ter outro cargo superior |
+
+            Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam.
           content:
             application/json:
               schema:
@@ -2319,6 +2340,9 @@ paths:
                   message: O cargo possui ocupantes ativos.
                   details:
                     linkedUsersCount: 15
+                    effects:
+                      pendingInvitationsCount: 1
+                      subordinatesCount: 2
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
