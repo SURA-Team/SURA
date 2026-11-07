@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -29,6 +29,11 @@ Decisões de Eduardo Kipper registradas na página de decisões da TASK-DOC-066:
 - **2026-10-31 (pergunta 12):** os convites pendentes não bloqueiam mais. Em qualquer inativação ou ação que cancele convites, e não só na propriedade, a tela informa a quantidade de convites pendentes e explica que eles serão cancelados e que sai uma notificação. Ele pediu uma solicitação à UX para validar essas telas.
 - **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade e por propriedade. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
 - **2026-11-05 (esclarecimento 3):** a notificação vai, no aplicativo, para quem enviou cada convite.
+
+Decisões de Guilherme Fischer de 2026-11-07, na mesma página:
+
+- **Esclarecimento 5:** a operação de consulta prévia que dá a quantidade de convites antes da confirmação fica PENDENTE no contrato e é desenhada depois desta Task. Opções não escolhidas: propor já a operação, como desenho provisório; informar os convites só depois de concluída a ação.
+- **Esclarecimento 6:** o bloqueio da inativação da propriedade mostra os usuários e, separados, os convites pendentes que seriam cancelados. Opção não escolhida: mostrar só os usuários. A contagem vem em `details.effects.pendingInvitationsCount` do 409 (esclarecimento 2).
 
 Decisões sobre os frames dos bloqueios, registradas na mesma página:
 
@@ -107,6 +112,4 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 
 ## Pendências
 
-> **PENDENTE:** a fonte da quantidade de convites antes da confirmação. Nenhuma operação que o aplicativo pode chamar devolve essa contagem: `countPropertyUserLinks` e `countSectorUserLinks`, do contrato de Usuários, são de uso interno. A decisão está no esclarecimento 5 da TASK-DOC-066, ainda sem resposta.
-
-> **PENDENTE:** o que o bloqueio da inativação da propriedade mostra, se só usuários ou também os convites que seriam cancelados. A decisão está no esclarecimento 6 da TASK-DOC-066, ainda sem resposta.
+> **PENDENTE:** a operação de consulta prévia que dá a quantidade de convites antes da confirmação. Nenhuma operação que o aplicativo pode chamar devolve essa contagem: `countPropertyUserLinks` e `countSectorUserLinks`, do contrato de Usuários, são de uso interno. Por decisão de Guilherme Fischer de 2026-11-07, ela é desenhada no contrato depois desta Task; a especificação desta Task define o que a confirmação precisa mostrar.
