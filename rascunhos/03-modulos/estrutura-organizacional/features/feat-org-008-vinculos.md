@@ -7,8 +7,8 @@ modulo:
   - usuarios
 area: produto
 atualizado_em: 2026-11-06
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-11-09
 tags:
   - status/rascunho
   - tipo/feature
