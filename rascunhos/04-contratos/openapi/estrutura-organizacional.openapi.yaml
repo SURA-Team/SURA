@@ -1504,9 +1504,9 @@ paths:
         Sem corpo. A inativação é recusada enquanto o setor estiver vinculado a algum tipo de
         propriedade (RN-ORG-61 e ADR-017). Usuários, convites e responsabilidades não são
         impedimentos separados: enquanto o setor está em um tipo, o vínculo já bloqueia, e a
-        retirada do tipo é recusada com usuários ativos. Os cargos ativos da lista do setor
-        não impedem a inativação, e as responsabilidades do setor não impedem a inativação,
-        por decisão de Eduardo Kipper de 2026-11-09 (TASK-DOC-066).
+        retirada do tipo é recusada com usuários ativos. Os cargos ativos da lista do setor e as
+        responsabilidades do setor não impedem a inativação, estas por decisão de Eduardo
+        Kipper de 2026-11-09 (TASK-DOC-066).
         Decisões de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opções não escolhidas: os
         impedimentos das RN-ORG-61 a RN-ORG-64; esses impedimentos e os cargos ativos da
         lista do setor; manter as responsabilidades, com a fonte da contagem PENDENTE.
