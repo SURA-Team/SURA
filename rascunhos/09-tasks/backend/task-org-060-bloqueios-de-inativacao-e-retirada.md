@@ -58,7 +58,7 @@ Em todas as operações:
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api` (consultas ao `services/users-api`)
 - **Branch de trabalho:** `backend/task-org-060-bloqueios-de-inativacao-e-retirada`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
