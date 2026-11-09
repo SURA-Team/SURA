@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-05
+atualizado_em: 2026-11-09
 aprovado_por:
 aprovado_em:
 tags:
@@ -45,7 +45,7 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 | Tentativa de mudar o gestor pela edição | Não é permitida; o gestor é derivado da estrutura (`RN-ORG-113`) e muda só quando mudam a lotação ou os responsáveis |
 | Alteração do e-mail | O novo e-mail passa a valer no login ou na renovação seguintes, conforme o [ADR-025](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
 
-> Fonte: decisão tomada pelo agente de IA em 2026-11-05, por instrução de Guilherme Fischer, registrada na [TASK-DOC-072](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md). Opções consideradas: (a) a edição de outro usuário não altera lotação (propriedade, setor e cargo), situação nem gestor, que mudam pela transferência ([FEAT-USER-005](feat-user-005-transferencia-de-usuario.md)), pela inativação ([FEAT-USER-006](feat-user-006-inativacao-de-usuario.md)) e pela estrutura (`RN-ORG-113`); (b) a edição altera esses dados. Escolhida: (a). Motivo: confirma o [ADR-016](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), a linha acima desta tabela e a `RN-ORG-113` das [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão), já seguidos pelos frames USR 05 e USR 05.1, sem criar operação, permissão ou campo. Os demais dados da edição dependem das decisões pendentes abaixo.
+> Fonte: decisão tomada pelo agente de IA em 2026-11-05, por instrução de Guilherme Fischer, registrada na [TASK-DOC-072](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md). Opções consideradas: (a) a edição de outro usuário não altera lotação (propriedade, setor e cargo), situação nem gestor, que mudam pela transferência ([FEAT-USER-005](feat-user-005-transferencia-de-usuario.md)), pela inativação ([FEAT-USER-006](feat-user-006-inativacao-de-usuario.md)) e pela estrutura (`RN-ORG-113`); (b) a edição altera esses dados. Escolhida: (a). Motivo: confirma o [ADR-016](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), a linha acima desta tabela a `RN-ORG-113` das [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) e o `getUser` do [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), que deriva o gestor da estrutura no momento da consulta, já seguidos pelos frames USR 05 e USR 05.1, sem criar operação, permissão ou campo. Os demais dados da edição dependem das decisões pendentes abaixo.
 
 ## Regras relacionadas
 
@@ -77,10 +77,10 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 
 ## Pendências
 
-> **PENDENTE:** decidir se a edição de outro usuário entra no MVP ou fica no recorte `posterior`, conforme a [TASK-DOC-072](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md). A [Especificação de UX/UI — Usuários](../../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) (seções 1, 4.2 e 10) a coloca no recorte `posterior`, e o [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml) não tem a operação, mas `updateMyProfile` e `User.admissionDate` remetem a correção de dados a esta feature. Pergunta 1 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/JRornRcr6UfQe9CXuXf8uy). Responsável: Eduardo Kipper.
+> **PENDENTE:** decidir se a edição de outro usuário entra no MVP ou fica no recorte `posterior`, conforme a [TASK-DOC-072](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md). A [Especificação de UX/UI — Usuários](../../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) (seções 1, 4.2 e 10) a coloca no recorte `posterior`, e o [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml) não tem a operação, mas `updateMyProfile` e `User.admissionDate` remetem a correção de dados a esta feature. Pergunta 1 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/B4LxYdb46xGL9Ey9u9di8r). Responsável: Eduardo Kipper.
 
-> **PENDENTE:** se a edição entrar no MVP, definir a permissão e o alcance de quem edita, os dados de contato e de nome editáveis, a regra de correção do CPF, da data de admissão e do e-mail (inclusive o efeito na Auth API), o controle de concorrência e o registro do valor anterior e novo na auditoria sem dados pessoais em texto claro. Perguntas 2 a 8 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/JRornRcr6UfQe9CXuXf8uy). Responsável: Eduardo Kipper.
+> **PENDENTE:** se a edição entrar no MVP, definir a permissão e o alcance de quem edita, os dados de contato e de nome editáveis, a regra de correção do CPF, da data de admissão e do e-mail (inclusive o efeito na Auth API), o controle de concorrência e o registro do valor anterior e novo na auditoria sem dados pessoais em texto claro. Perguntas 2 a 8 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/B4LxYdb46xGL9Ey9u9di8r). Responsável: Eduardo Kipper.
 
-> **PENDENTE:** definir se o CPF mascarado da edição é produzido pelo servidor ou pelo aplicativo, com a avaliação de LGPD citada, e quem faz essa avaliação. Perguntas 9 e 10 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/JRornRcr6UfQe9CXuXf8uy). Responsável: Eduardo Kipper.
+> **PENDENTE:** definir se o CPF mascarado da edição é produzido pelo servidor ou pelo aplicativo, com a avaliação de LGPD citada, e quem faz essa avaliação. Perguntas 9 e 10 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/B4LxYdb46xGL9Ey9u9di8r). Responsável: Eduardo Kipper.
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta".
