@@ -5,9 +5,9 @@ identificador: TASK-USER-032
 modulo: usuarios
 area: backend
 execucao: concluida
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-09
 aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-29
+aprovado_em: 2026-11-09
 tags:
   - tipo/task
   - status/aprovado
@@ -39,7 +39,7 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/users-api`
 - **Branch de trabalho:** `backend/task-user-032-conformidade-do-users-api-com-o-contrato-de-usuarios`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** João Emanuel Danielski
 
 ## Escopo
 
@@ -87,10 +87,9 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 - [x] `DELETE /roles/{code}` de perfil sem uso devolve HTTP 204; perfil vinculado a cargo ou usuário retorna HTTP 409 com `ROLE_IN_USE` e as contagens; o `admin` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
 - [x] `GET /users/{id}/roles` devolve os perfis do usuário.
 - [x] `PUT /users/{id}/roles` substitui os perfis e invalida o cache de autorização antes de responder; lista vazia retorna `USER_WITHOUT_ROLES`; retirar o `admin` deixando menos de dois administradores ativos retorna `USER_ADMIN_MINIMUM`; incluir ou retirar o `admin` sem `users.adminRole.assign` retorna HTTP 403; com a Auth API indisponível, HTTP 503 e nada muda.
-- [ ] Inativar o último responsável ativo de uma propriedade retorna HTTP 409 com `USER_IS_LAST_PROPERTY_MANAGER` e `details.propertyIds`, sem alterar a situação.
 - [x] Com `users.personalData.read`, `getUser` devolve `cpf` e `address`; sem ela, os campos não existem no objeto e `documentFileIds` vem vazio.
 - [x] Cada alteração gera evento de auditoria, sem CPF ou endereço em texto claro.
-- [ ] Os testes de contrato cobrem os casos acima.
+- [x] Os testes de contrato cobrem os casos acima.
 
 ## Pendências
 
@@ -98,4 +97,4 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 
 > **PENDENTE:** o levantamento aponta que a inclusão de permissões no catálogo não invalida o cache do `admin`. O contrato de `registerPermissionCatalog` só exige a invalidação quando uma permissão é descontinuada. Exigir a invalidação também na inclusão depende de decisão registrada no contrato de Usuários; documento de destino: TASK-DOC-078 ou Task de documentação a definir.
 
-> **PENDENTE:** o bloqueio do último responsável de propriedade em `inactivateUser` (`USER_IS_LAST_PROPERTY_MANAGER`, `RN-USER-85`) não foi implementado nesta entrega. A responsabilidade por propriedade pertence à Estrutura Organizacional, e o contrato dela não expõe hoje uma operação que diga em quais propriedades um usuário é responsável nem quem são os responsáveis ativos de uma propriedade (`listProperties` não filtra por `managerId`), então o Serviço de Usuários não tem como fazer a checagem — a mesma lacuna observada na TASK-USER-002 e na TASK-USER-006. Depende de a Estrutura Organizacional expor essa consulta (Task a definir no `org-api`/contrato de Estrutura). Decisão de João Emanuel Danielski, 2026-10-29. Os critérios de aceite do último responsável e da cobertura de testes correspondente ficam, por isso, pendentes.
+> **Registro — critério removido.** Por decisão de Eduardo Kipper em 2026-11-06, saiu desta Task o critério "Inativar o último responsável ativo de uma propriedade retorna HTTP 409 com `USER_IS_LAST_PROPERTY_MANAGER` e `details.propertyIds`, sem alterar a situação" (`RN-USER-85`). A responsabilidade por propriedade pertence à Estrutura Organizacional, cujo contrato não expõe hoje quem são os responsáveis ativos de uma propriedade (`listProperties` não filtra por `managerId`), a mesma lacuna da TASK-USER-002 e da TASK-USER-006. A TASK-DOC-083 passa a permitir vários responsáveis por propriedade e decide o que acontece com a responsabilidade quando o responsável é desligado; o bloqueio do último responsável depende dessas decisões e da Task de implementação que vier delas. A TASK-USER-028 depende desse bloqueio.
