@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-09
 tags:
   - tipo/feature
   - status/aprovado
@@ -42,6 +40,7 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 | --- | --- |
 | Colaborador fora do escopo do usuário | O usuário não aparece na lista e não pode ser aberto |
 | Tentativa de mudar lotação ou situação pela edição | Não é permitida; transferência e inativação têm features próprias |
+| Tentativa de mudar o gestor pela edição | Não é permitida; o gestor é derivado da estrutura, conforme a `RN-ORG-113` das [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md), e muda só quando mudam a lotação ou os responsáveis |
 | Alteração do e-mail | O novo e-mail passa a valer no login ou na renovação seguintes, conforme o [ADR-025](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
 
 ## Regras relacionadas
@@ -70,9 +69,12 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
 - [ADR-025 — Dados de usuário na autenticação](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 11.3, 16 e 17 (status: em revisão)
+- [TASK-DOC-072 — Decidir a edição de usuário por terceiros e a reativação](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md)
 
 ## Pendências
 
-> **PENDENTE:** definir quais campos são editáveis e por quem.
+> **PENDENTE:** decidir se a edição de outro usuário entra no MVP ou fica no recorte `posterior`, levantado na [TASK-DOC-072](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md). A [Especificação de UX/UI — Usuários](../../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) (seções 1, 4.2 e 10) a coloca no recorte `posterior`, e o [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml) não tem a operação, mas `updateMyProfile` e `User.admissionDate` remetem a correção de dados a esta feature. Se entrar, falta definir a permissão e o alcance de quem edita, os dados de contato e de nome editáveis, a correção do CPF, da data de admissão e do e-mail (inclusive o efeito na Auth API), o controle de concorrência e o registro do valor anterior e novo na auditoria sem dados pessoais em texto claro. Decisão de mão única "Edição de outro usuário no MVP e suas regras", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Eduardo Kipper.
+
+> **PENDENTE:** definir se o CPF da edição é mascarado no servidor, no aplicativo ou não é mascarado, e quem faz a avaliação de LGPD dessa escolha. Decisão de mão única "CPF mascarado na edição de usuário e avaliação de LGPD", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Eduardo Kipper.
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta".
