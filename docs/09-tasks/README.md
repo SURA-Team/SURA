@@ -131,7 +131,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-063](documentacao/task-doc-063-formatos-de-imagem-aceitos.md) | Documentação | Unificar os formatos de imagem aceitos | `aprovado` |
 | [TASK-DOC-064](documentacao/task-doc-064-historico-e-ver-alteracoes.md) | Documentação | Definir o histórico e o "Ver alterações" da Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-065](documentacao/task-doc-065-dados-agregados-e-contadores-exibidos.md) | Documentação | Definir os dados agregados e os contadores exibidos | `aprovado` |
-| [TASK-DOC-066](documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) | Documentação | Definir os bloqueios de inativação e de retirada de vínculo | `aprovado` |
+| [TASK-DOC-066](documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) | Documentação | Definir os bloqueios de inativação e de retirada de vínculo | `aprovado` · execução `concluida` |
 | [TASK-DOC-067](documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md) | Documentação | Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores | `aprovado` |
 | [TASK-DOC-068](documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md) | Documentação | Decidir as ações do setor dentro da propriedade | `aprovado` |
 | [TASK-DOC-069](documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md) | Documentação | Decidir a transferência em lote e a cardinalidade do vínculo do colaborador | `aprovado` |
