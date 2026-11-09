@@ -568,7 +568,7 @@ paths:
         - >-
           A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
         - >-
-          Cancelar os convites pendentes da propriedade exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a Task que cria essa operação ainda não existe (TASK-DOC-066).
+          Cancelar os convites pendentes da propriedade exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086, em rascunho (TASK-DOC-066).
         - >-
           A RN-ORG-16 (em revisão) ainda trata os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
         - >-
@@ -862,7 +862,7 @@ paths:
         - >-
           A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
         - >-
-          Cancelar os convites pendentes do setor retirado em cada propriedade do tipo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a Task que cria essa operação ainda não existe (TASK-DOC-066).
+          Cancelar os convites pendentes do setor retirado em cada propriedade do tipo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086, em rascunho (TASK-DOC-066).
         - >-
           O ADR-017 (aprovado) define que convites pendentes também impedem a retirada. A decisão de Eduardo Kipper de 2026-10-31 os cancela; a nova versão do ADR-017 está proposta em rascunhos/ (TASK-DOC-066).
         - >-
@@ -1494,7 +1494,7 @@ paths:
         - >-
           A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
         - >-
-          Cancelar os convites pendentes do setor exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a Task que cria essa operação ainda não existe (TASK-DOC-066).
+          Cancelar os convites pendentes do setor exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086, em rascunho (TASK-DOC-066).
         - >-
           `details` detalhado por tipo e por propriedade, decidido por Eduardo Kipper em 2026-10-31 (opção não escolhida: totais planos), e a forma de mostrar o bloqueio na tela, com um possível botão de detalhes, aguardam solicitação a UX, pedida na mesma decisão. Com o vínculo ao tipo como único impedimento, definir o conteúdo por propriedade.
         - >-
@@ -1692,7 +1692,7 @@ paths:
         - >-
           Desenho provisório: vincular cargos a setor inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `SECTOR_INACTIVE`, para a recusa de operação sobre setor inativo. Aguarda decisão do responsável.
         - >-
-          O contrato de Usuários não tem a contagem de ocupantes ativos por setor e cargo nem o cancelamento dos convites pendentes por setor e cargo, necessários para a RN-ORG-203; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a Task que cria essas operações ainda não existe (TASK-DOC-066).
+          O contrato de Usuários não tem a contagem de ocupantes ativos por setor e cargo nem o cancelamento dos convites pendentes por setor e cargo, necessários para a RN-ORG-203; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e as operações serão propostas pela TASK-DOC-086, em rascunho (TASK-DOC-066).
         - >-
           A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
       x-sura-regras: [RN-ORG-98, RN-ORG-137, RN-ORG-203]
@@ -2281,7 +2281,7 @@ paths:
         - >-
           A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
         - >-
-          Cancelar os convites pendentes do cargo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a Task que cria essa operação ainda não existe (TASK-DOC-066).
+          Cancelar os convites pendentes do cargo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086, em rascunho (TASK-DOC-066).
         - >-
           A herança do cargo superior diverge do ADR-030 (aprovado), que proíbe inativar ou excluir cargo com cargos inferiores ativos. A nova versão do ADR-030 deve ser proposta em rascunhos/ (TASK-DOC-066).
         - >-
