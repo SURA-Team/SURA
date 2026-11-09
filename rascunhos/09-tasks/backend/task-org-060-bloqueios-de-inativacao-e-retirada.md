@@ -125,6 +125,6 @@ Conforme decidido na TASK-DOC-066:
 
 As pendências da versão de 2026-10-28 foram decididas na TASK-DOC-066: a lista fechada de impedimentos, os códigos, os campos de `details` e a escolha de `JOB_TITLE_HAS_LINKED_USERS` (Eduardo Kipper, 2026-10-31), e o comportamento com o Serviço de Usuários indisponível (Eduardo Kipper, 2026-10-31 e 2026-11-09).
 
-> **PENDENTE:** as operações de cancelamento de convites em lote e de contagem por cargo e por setor e cargo são propostas no contrato de Usuários pela [TASK-DOC-086](../../../rascunhos/09-tasks/documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md), em rascunho; a Task de backend que as implementa no `users-api` ainda não existe.
+> **PENDENTE:** as operações de cancelamento de convites em lote e de contagem por cargo e por setor e cargo são propostas no contrato de Usuários pela [TASK-DOC-086](../../../docs/09-tasks/documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md); a Task de backend que as implementa no `users-api` ainda não existe.
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia não estão documentados, e nenhuma Task os cria.

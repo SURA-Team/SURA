@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-086
 modulo:
   - usuarios
@@ -11,7 +11,7 @@ aprovado_por: Guilherme Fischer Mattos
 aprovado_em: 2026-11-09
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
