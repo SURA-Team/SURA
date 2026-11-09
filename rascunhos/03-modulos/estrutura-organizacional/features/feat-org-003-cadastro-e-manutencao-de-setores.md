@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-09
 aprovado_por:
 aprovado_em:
 tags:
@@ -118,7 +118,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 O detalhe, a edição e a inativação de setor estão no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). Os campos obrigatórios, o código interno e o formato da exportação foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites e responsabilidades não são impedimentos separados, os cargos ativos da lista do setor não impedem, e as responsabilidades do setor não fazem parte do MVP. Os convites pendentes ainda associados ao setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. Com o Serviço de Usuários indisponível, a inativação é recusada. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`; esses impedimentos e os cargos ativos da lista do setor; manter as responsabilidades, com a fonte da contagem pendente; concluir a inativação sem consultar o Serviço de Usuários.
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites e responsabilidades não são impedimentos separados, os cargos ativos da lista do setor não impedem, e as responsabilidades do setor não impedem a inativação, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240. Os convites pendentes ainda associados ao setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. Com o Serviço de Usuários indisponível, a inativação é recusada. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`; esses impedimentos e os cargos ativos da lista do setor; manter as responsabilidades como impedimento, com a fonte da contagem pendente; concluir a inativação sem consultar o Serviço de Usuários.
 
 **Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro do setor, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: Vínculos → Propriedades, o detalhe do setor e o bloqueio sem ação.
 
@@ -128,6 +128,6 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
-> **PENDENTE (conflito):** as `RN-ORG-62` a `RN-ORG-64` (em revisão) ainda tratam usuários, convites e responsabilidades como impedimentos da inativação. A conciliação fica para a TASK-DOC-052. Eduardo Kipper registrou que as responsabilidades do setor foram descontinuadas e podem ser removidas da documentação existente, o que vai além desta Task.
+> **PENDENTE (conflito):** as `RN-ORG-62` a `RN-ORG-64` (em revisão) ainda tratam usuários, convites e responsabilidades como impedimentos da inativação. A conciliação fica para a TASK-DOC-052. As responsabilidades do setor continuam existindo, conforme a decisão de Eduardo Kipper de 2026-10-28 (TASK-DOC-083), confirmada por ele em 2026-11-09, e não impedem a inativação.
 
 > **PENDENTE:** a Matriz de permissões (status: em revisão) pede controle de exportação separado da visualização; o ADR-018 usa a permissão de leitura de setores.

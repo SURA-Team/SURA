@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-07
+atualizado_em: 2026-11-09
 aprovado_por:
 aprovado_em:
 tags:
@@ -308,7 +308,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 
 **Ver colaboradores** abre a tela de usuários filtrada pelo setor, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino em Vínculos → Propriedades ou no detalhe do setor, e o bloqueio sem ação.
 
-A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31. As responsabilidades do setor continuam existindo e não impedem a inativação, por decisão de Eduardo Kipper de 2026-11-09. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 
 Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O tipo vem de `details.propertyTypes`, e `{m}`, de `details.effects.pendingInvitationsCount`.
 
