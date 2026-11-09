@@ -5,9 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-23
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-23
+atualizado_em: 2026-11-09
 tags:
   - tipo/ux
   - status/aprovado
@@ -45,6 +43,10 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - a transferência com aceite pelo destino, de recorte `posterior`, e a troca de cargo no mesmo setor e na mesma propriedade, ainda sem definição no contrato de Usuários (`x-sura-pendencia` de `transferUser`);
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 16.
+
+> **PENDENTE:** os frames revisados em 2026-10-28 na página REVIEW TELAS do Figma ([USR 05 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18843), [USR 05.1 · Editar — Campos travados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20013) e [USR 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19763)) desenham a edição de outro usuário, que esta especificação mantém no recorte `posterior`. A inclusão no MVP, levantada na [TASK-DOC-072](../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md), é a decisão de mão única "Edição de outro usuário no MVP e suas regras", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Eduardo Kipper. Até lá, o recorte desta seção continua valendo.
+
+> **PENDENTE:** a reativação de usuário inativo não aparece nem no escopo nem fora dele, embora a seção 5.3 e o frame USR 02.10 mandem reativar o usuário. Falta decidir se ela entra no MVP ou fica no recorte `posterior`: decisão de mão única "Reativação de usuário inativo", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Eduardo Kipper.
 
 ## 2. Fontes e situação delas
 
@@ -153,6 +155,8 @@ O convite é recusado com HTTP 409, e o formulário mantém os dados preenchidos
 | Usuário inativo | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` | "Este e-mail pertence a um usuário inativo." / "Para devolver o acesso, reative o usuário em vez de convidar de novo." (USR 02.10, campo em aviso) |
 
 Os textos dos frames valem no lugar dos textos do contrato. O e-mail de um convite cancelado é aceito: o mesmo usuário volta à situação convidado (FEAT-USER-012), e a tela segue o fluxo normal, sem mensagem de e-mail em uso.
+
+> **PENDENTE:** o texto do USR 02.10 orienta a reativar o usuário, ação que ainda não existe. Falta decidir de onde a reativação é iniciada, se entrar no MVP, ou como ficam os textos que a prometem, se ficar no recorte `posterior`: decisão de tela "Ponto de entrada e textos da reativação de usuário", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Bianca Volpato.
 
 ### 5.4 Falha no envio do convite
 
@@ -358,6 +362,10 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 > **PENDENTE:** o frame do usuário inativo mostra a propriedade do vínculo e não mostra o motivo, mas o contrato encerra o vínculo oficial do inativo (`RN-USER-82`) e devolve o motivo (`inactivationReason`). Definir o que o detalhe do inativo mostra.
 
 > **PENDENTE:** o contrato deixa pendente a resposta do detalhe quando Estrutura Organizacional está indisponível e o gestor e os nomes do vínculo não podem ser resolvidos.
+
+> **PENDENTE:** os frames revisados em 2026-10-28 ([USR 04 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18773), USR 05 e USR 05.1) tiram "Transferir usuário" do Resumo do detalhe, onde esta seção e a seção 12.1 o colocam, e o deixam só como atalho dentro da edição. Falta decidir onde fica a ação "Transferir", sem alterar as regras de transferência da [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md).
+
+> **PENDENTE:** se a edição entrar no MVP, falta decidir como a tela de edição mostra os dados que a pessoa não pode alterar: campos travados, como no USR 05.1, ou ausentes, como no USR 05. Com o lugar de "Transferir", é a decisão de tela "Lugar de Transferir e campos travados na edição de usuário", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Bianca Volpato. Se o CPF aparece mascarado, completo ou não aparece toca em LGPD e faz parte da decisão de mão única "CPF mascarado na edição de usuário e avaliação de LGPD", de Eduardo Kipper.
 
 ## 11. Inativação de usuário
 
@@ -583,6 +591,8 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 > **PENDENTE:** na transferência (seção 12), definir como o aplicativo conhece as travas do ADR-030 para um usuário específico, o escopo da permissão e a árvore de cargos que limitam o destino, e o comportamento sem `users.roles.read` quando o cargo muda.
 
 > **PENDENTE:** a TASK-UX-019 pede os textos novos "no documento de mensagens de Usuários", mas esse documento não existe: as mensagens de Usuários ficam nesta especificação, e a pasta de conteúdo e mensagens só tem os e-mails do convite e as mensagens de senha, de Estrutura Organizacional e de Vínculos. Os textos da transferência ficam na seção 12, como os das seções 5 a 11, por decisão de Bianca Volpato em 2026-10-23. Cabe a Produto decidir se é criado um documento de mensagens de Usuários.
+
+> **PENDENTE:** decisões levantadas na [TASK-DOC-072](../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md), a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto): a edição de outro usuário e a reativação no MVP, e o CPF na edição (seções 1 e 10, mão única, Eduardo Kipper); o lugar da ação "Transferir" e os campos travados (seção 10, tela, Bianca Volpato); e o ponto de entrada da reativação e os textos que a prometem (seção 5.3, tela, Bianca Volpato).
 
 ## Referências
 
