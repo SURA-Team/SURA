@@ -5,7 +5,7 @@ identificador: TASK-DOC-066
 execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-07
+atualizado_em: 2026-11-09
 aprovado_por:
 aprovado_em:
 tags:
@@ -94,13 +94,15 @@ As três pendências originais desta Task foram decididas na página de decisõe
 | Convites pendentes | Não impedem nenhuma das ações: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo | Eduardo Kipper, 2026-10-31 e 2026-11-05 |
 | Inativação de propriedade | Impedida por usuários com vínculo ativo; o bloqueio mostra os usuários e, separados, os convites que seriam cancelados | Eduardo Kipper, 2026-10-31; Guilherme Fischer, 2026-11-07 |
 | Inativação de setor | Impedida só pelo vínculo com tipo de propriedade | Eduardo Kipper, 2026-10-31 |
-| Inativação de cargo | Impedida só por ocupantes ativos; os cargos inferiores herdam o cargo superior, também na exclusão | Eduardo Kipper, 2026-10-31 e 2026-11-05 |
+| Inativação de cargo | Impedida só por ocupantes ativos; os cargos inferiores herdam o cargo superior, também na exclusão, e passam ao topo quando o cargo removido está no topo da árvore | Eduardo Kipper, 2026-10-31, 2026-11-05 e 2026-11-09 |
 | Retirada de setor do tipo | Impedida por usuários ativos em alguma propriedade do tipo | Eduardo Kipper, 2026-10-31 |
 | Retirada de cargo do setor | Impedida por ocupantes ativos no setor (`RN-ORG-203`) | Eduardo Kipper, 2026-10-31 |
 | Código do cargo | `JOB_TITLE_HAS_LINKED_USERS` na inativação e na retirada | Eduardo Kipper, 2026-10-31 |
-| `details` dos 409 | As contagens que bloqueiam e, à parte, em `details.effects`, o que seria cancelado ou reorganizado | Guilherme Fischer, 2026-11-07 |
+| `details` dos 409 | As contagens que bloqueiam e, à parte, em `details.effects`, o que seria cancelado ou reorganizado; nome e forma aprovados | Guilherme Fischer, 2026-11-07; Eduardo Kipper, 2026-11-09 |
+| Contagens com valor zero em `details` | Sempre aparecem | Eduardo Kipper, 2026-11-09 |
+| Retirada de cargo com o Serviço de Usuários indisponível | Recusa com 503 `SERVICE_UNAVAILABLE`, nada é aplicado | Eduardo Kipper, 2026-11-09 |
 | Destino da ação do bloqueio | **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo | Eduardo Kipper e Bianca Volpato, 2026-11-03 |
-| Responsabilidades do setor | Descontinuadas; a retirada do acervo fica para a TASK-DOC-085 | Eduardo Kipper, 2026-10-31; Guilherme Fischer, 2026-11-06 |
+| Responsabilidades do setor | Continuam existindo, conforme a TASK-DOC-083, e não impedem a inativação do setor. A decisão de 2026-10-31, que as descontinuava, e a TASK-DOC-085, criada por Guilherme Fischer em 2026-11-06 para retirá-las do acervo, foram substituídas | Eduardo Kipper, 2026-11-09, na revisão do PR #240 |
 | Quantidade de convites antes da confirmação | A operação de consulta prévia fica pendente no contrato até a TASK-UX-022 | Guilherme Fischer, 2026-11-07 |
 
 Decisão de Guilherme Fischer de 2026-10-31: as regras de negócio citadas no Escopo não são alteradas nesta Task. Motivo: as decisões já tomadas não contradizem o texto delas, e as que dependem de Eduardo Kipper seguem para a TASK-DOC-052. Opção não escolhida: registrar os impedimentos nessas regras.
@@ -113,22 +115,20 @@ Decisão de Guilherme Fischer de 2026-10-31: as regras de negócio citadas no Es
 > - critério 4: **Ver colaboradores** e o filtro de cada caso estão nas FEAT-ORG-001, 003 e 005 e nas Mensagens de Estrutura Organizacional, em rascunho;
 > - critério 5: a única regra nova é a `RN-ORG-203`, inédita; as regras descontinuadas, como a `RN-ORG-94`, não foram reutilizadas.
 
-> **Registro — critérios marcados com ressalvas.** O critério 2 foi marcado com o nome e a forma de `details.effects` como desenho provisório, para aprovação do responsável pelo contrato. O critério 3 foi marcado com textos propostos, que a [TASK-UX-022](../../../rascunhos/09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md) valida, inclusive a confirmação que informa os convites a cancelar.
+> **Registro — critério marcado com ressalva.** O critério 3 foi marcado com textos propostos, que a [TASK-UX-022](../../../rascunhos/09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md) valida, inclusive a confirmação que informa os convites a cancelar.
 
-> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou os rascunhos da [TASK-DOC-085](../../../rascunhos/09-tasks/documentacao/task-doc-085-retirar-as-responsabilidades-do-setor.md) e da TASK-UX-022. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`.
+> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-017 (convites deixam de impedir a retirada de setor do tipo), do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou o rascunho da TASK-UX-022. O rascunho da TASK-DOC-085 foi retirado em 2026-11-09, pela decisão sobre as responsabilidades do setor; o identificador não deve ser reutilizado. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`.
 
 > **Registro — impacto em outras Tasks**, sem alterá-las:
 >
-> - TASK-ORG-060: implementar os impedimentos acima, `details.effects`, o cancelamento dos convites com notificação e a herança do cargo superior; os convites e os cargos inferiores deixam de bloquear;
+> - TASK-ORG-060: implementar os impedimentos acima, `details.effects`, o cancelamento dos convites com notificação e a herança do cargo superior; os convites e os cargos inferiores deixam de bloquear; retirar `activeResponsibilitiesCount` do 409 de `inactivateSector`. Dependências que ainda não existem, a registrar na TASK-ORG-060: operações do contrato de Usuários para cancelar os convites pendentes por propriedade, por setor e por cargo no setor e para contar os ocupantes por setor e cargo (hoje há só `cancelInvitation`, um convite por vez), e o mecanismo de notificações no aplicativo, com o serviço que as envia;
 > - TASK-ORG-057: `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` saiu do contrato; a árvore passa a ter a herança do cargo superior na inativação e na exclusão;
 > - TASK-ORG-031, 038 e 043: os bloqueios passam a ter **Ver colaboradores** e o título "Não é possível inativar"; os convites e, no cargo, os cargos inferiores deixam de ser impedimento;
 > - TASK-ORG-046 e 047: as retiradas deixam de ser bloqueadas por convites, e o VINC 12.1 segue a seção 4.5 das Mensagens;
 > - TASK-DOC-052: conciliar com as decisões desta Task as `RN-ORG-16`, `RN-ORG-56` a `RN-ORG-58`, `RN-ORG-61` a `RN-ORG-64`, `RN-ORG-84`, `RN-ORG-85`, `RN-ORG-100` e `RN-ORG-101`.
 
-> **PENDENTE:** confirmar com Eduardo Kipper que, quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo.
-
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia não estão documentados.
 
 > **PENDENTE:** a operação de consulta prévia da quantidade de convites a cancelar, a desenhar no contrato depois da TASK-UX-022.
 
-> **PENDENTE:** os campos de contagem com valor zero aparecem em `details` ou são omitidos, registrado no contrato em rascunho.
+> **PENDENTE:** a Task que cria, no contrato de Usuários, as operações de cancelamento de convites em lote e de contagem de ocupantes por setor e cargo ainda não existe.
