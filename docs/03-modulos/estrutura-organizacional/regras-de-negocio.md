@@ -3,13 +3,15 @@ tipo: regra
 aliases:
   - Regras de Negócio — Estrutura Organizacional
   - Regras de Estrutura Organizacional
-status: aprovado
+status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-05
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/regra
-  - status/aprovado
+  - status/em-revisao
   - modulo/estrutura-organizacional
   - area/produto
 ---
@@ -1165,7 +1167,7 @@ Para reativar o usuário como efetivo, deve ser definido novo vínculo válido P
 
 Responsabilidades encerradas pela inativação não devem ser restauradas automaticamente. Qualquer nova atribuição deve ocorrer de forma explícita.
 
-> **PENDENTE:** as `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` definem os efeitos da reativação, mas não há Feature Spec nem operação no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) que a realizem, e a [TASK-USER-002](../../09-tasks/backend/task-user-002-inativar-usuario-com-revogacao-imediata.md) e a [TASK-USER-007](../../09-tasks/backend/task-user-007-registrar-motivo-na-inativacao.md) a deixaram no recorte `posterior`. Falta decidir, como levantado na [TASK-DOC-072](../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md), se a reativação entra no MVP e, se entrar, a situação em que o usuário volta, como recupera o acesso, quem pode reativar e se a lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) impede a reativação. Decisão de mão única "Reativação de usuário inativo", a registrar na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto). Decide: Eduardo Kipper. A seção 23.3 trata a reativação como definida apenas quanto a esses efeitos.
+> **PENDENTE:** as `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` definem os efeitos da reativação, mas não há Feature Spec nem operação no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) que a realizem, e a [TASK-USER-002](../../09-tasks/backend/task-user-002-inativar-usuario-com-revogacao-imediata.md) e a [TASK-USER-007](../../09-tasks/backend/task-user-007-registrar-motivo-na-inativacao.md) a deixaram no recorte `posterior`. Falta decidir, na [TASK-DOC-072](../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md), se a reativação entra no MVP e, se entrar, a situação em que o usuário volta, como recupera o acesso, quem pode reativar e se a lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) impede a reativação. Perguntas 11 a 13 da [página de decisões da TASK-DOC-072](https://claude.ai/artifact/JRornRcr6UfQe9CXuXf8uy). Responsável: Eduardo Kipper. A seção 23.3 trata a reativação como definida apenas quanto a esses efeitos.
 
 ## 13. Regras de Negócio — Gestor Organizacional
 
