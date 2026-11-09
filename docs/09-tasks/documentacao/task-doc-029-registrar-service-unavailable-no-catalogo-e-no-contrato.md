@@ -5,9 +5,9 @@ identificador: TASK-DOC-029
 modulo: autenticacao-e-acessos
 area: documentacao
 execucao: concluida
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-09
 aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-31
+aprovado_em: 2026-11-09
 tags:
   - tipo/task
   - status/aprovado
@@ -66,4 +66,4 @@ Versões atualizadas do ADR-019 e do contrato em `rascunhos/`, espelhando o cami
 
 ## Pendências
 
-Nenhuma.
+> **Registro — escopo ampliado.** Por decisão de Eduardo Kipper em 2026-11-09, esta Task também declara HTTP 503 com `SERVICE_UNAVAILABLE` em `getCurrentUser` (`GET /auth/me`), conforme a revisão de 2026-10-19 do ADR-025, posterior à aprovação da Task.

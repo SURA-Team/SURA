@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-31
+# Data: 2026-11-09
 # Responsável: Eduardo Kipper
 # aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-10-31
+# aprovado_em: 2026-11-09
 # Revisor: Eduardo Kipper
 # Status: Autorizado
 # Task: TASK-DOC-029
-# Origem da alteração: TASK-DOC-029: as respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE` (Serviço de Usuários indisponível, ADR-025) ao lado de `AUTH_RATE_LIMIT_UNAVAILABLE`; no `forgotPassword`, nenhum código de redefinição é enviado
+# Origem da alteração: TASK-DOC-029: as respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE` (Serviço de Usuários indisponível, ADR-025) ao lado de `AUTH_RATE_LIMIT_UNAVAILABLE`; no `forgotPassword`, nenhum código de redefinição é enviado; `getCurrentUser` (`GET /auth/me`) também declara o 503 `SERVICE_UNAVAILABLE` (revisão de 2026-10-19 do ADR-025)
 # Branch: docs/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato
 
 openapi: 3.0.3
@@ -638,6 +638,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /auth/logout:
     post:
