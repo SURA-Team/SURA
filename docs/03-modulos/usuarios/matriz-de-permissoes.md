@@ -2,7 +2,7 @@
 tipo: referencia
 aliases:
   - Matriz de Permissões — Usuários
-status: em-revisao
+status: aprovado
 modulo: usuarios
 area: produto
 atualizado_em: 2026-11-10
@@ -10,7 +10,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-11-10
 tags:
   - tipo/referencia
-  - status/em-revisao
+  - status/aprovado
   - modulo/usuarios
   - area/produto
 ---
