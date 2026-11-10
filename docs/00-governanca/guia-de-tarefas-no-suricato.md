@@ -43,7 +43,7 @@ Quem decide cada assunto, e quando a decisão libera o código, está no [ADR-03
 
 Não há tabela de indicação. O responsável e os revisores são combinados no time, caso a caso, por quem pede a tarefa.
 
-Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com quem pediu quem é quem no Suricato. Quem faz o merge segue a seção 6, e não mais o "revisor de merge".
+Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com quem pediu quem é quem no Suricato. Quem aprova e faz o merge segue a seção 6.
 
 > **PENDENTE:** decidir se as brincadeiras por pessoa da [seção 7 do Guia de tarefas no ClickUp](guia-de-tarefas-no-clickup.md#7-brincadeiras) continuam nas tarefas do Suricato.
 
@@ -57,7 +57,7 @@ Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com que
 
 ## 6. Quem faz o merge
 
-A aprovação é o merge do PR. Quem faz o merge é quem decide o assunto, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão). A tabela mora só no ADR. Na decisão de mão única, o merge só acontece depois de ao menos uma aprovação de alguém que não seja o autor.
+A aprovação é o merge do PR. Todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 A IA não faz merge.
 

@@ -52,7 +52,7 @@ flowchart TD
     PR --> Revisao{"Revisores aprovam?"}
     Revisao -- "pedem ajustes" --> Ajuste["Autor ajusta na branch"]
     Ajuste --> Revisao
-    Revisao -- "aprovam" --> Merge["Quem decide o assunto faz o merge"]
+    Revisao -- "aprovam" --> Merge["Quem aprovou faz o merge"]
 ```
 
 ## 5. Passo a passo
@@ -76,11 +76,11 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 - os identificadores afetados (`RF-...`, `RN-...`, `FEAT-...`, `TASK-...`, `ADR-...`);
 - o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), quando houver;
 - quando uma decisão muda, os documentos que citam o arquivo alterado;
-- as pendências abertas e quem deve fazer o merge.
+- as pendências abertas e quem deve aprovar.
 
 ### 5.4 Fazer o merge
 
-Quem faz o merge é quem decide o assunto, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão). A tabela mora só no ADR. Na decisão de mão única, o merge só acontece depois de ao menos uma aprovação de alguém que não seja o autor.
+Todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 Se houver conflito com a `main`, ele é resolvido na própria branch antes do merge.
 
@@ -97,7 +97,7 @@ Enquanto o PR não recebe merge, a versão da `main` continua valendo.
 - [ ] Nenhum documento novo ou alterado tem `aprovado_por`, `aprovado_em` ou `execucao`, e o `status` é `aprovado` ou `obsoleto`.
 - [ ] Propriedades e tags estão sincronizadas, e `atualizado_em` foi atualizado.
 - [ ] Os links relativos adicionados ou afetados apontam para arquivos existentes.
-- [ ] A descrição do PR diz quem deve fazer o merge.
+- [ ] A descrição do PR diz quem deve aprovar.
 
 ## 8. Referências
 

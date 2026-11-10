@@ -85,7 +85,7 @@ sequenceDiagram
     Resp->>Ext: abre o PR em rascunho no primeiro commit
     Resp->>Ext: implementa
     Rev->>Ext: revisa e aprova
-    Rev->>Ext: quem decide o assunto faz o merge
+    Rev->>Ext: quem aprovou faz o merge
     Ext-->>Sur: webhook atualiza o status da tarefa
 ```
 
@@ -104,7 +104,7 @@ Os revisores conferem, em cada PR:
 - o diff;
 - se cada critério tem evidência na descrição do PR.
 
-Depois que os revisores aprovarem, quem decide o assunto resolve os conflitos, quando houver, e faz o merge.
+Depois de 1 aprovação de alguém que não seja o autor, quem aprovou resolve os conflitos, quando houver, e faz o merge. No PR de um ADR, quem aprova é o Eduardo, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 ## 10. Verificação antes de pedir revisão
 
@@ -112,7 +112,7 @@ Depois que os revisores aprovarem, quem decide o assunto resolve os conflitos, q
 - [ ] O PR está em rascunho e cita a chave da tarefa.
 - [ ] Cada critério de aceite tem evidência na descrição do PR.
 - [ ] A Definição de Pronto foi atendida.
-- [ ] A descrição do PR diz quem deve fazer o merge.
+- [ ] A descrição do PR diz quem deve aprovar.
 
 ## 11. Tasks aprovadas antes deste guia
 
