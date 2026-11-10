@@ -81,7 +81,7 @@ O contrato não precisa de decisão para os três primeiros pontos. O quarto dep
 
 ## Critérios de aceite
 
-- [x] `getProperty` de uma propriedade com responsável devolve `managerName` igual ao nome do usuário de `managerId`.
+- [x] `getProperty` de uma propriedade com responsável devolve `managerName` igual ao nome do usuário de `managerId` quando o responsável está entre os 50 primeiros candidatos de `listPropertyManagerCandidates` e o Serviço de Usuários responde; nos demais casos, a resposta continua HTTP 200, sem o `managerName`, até a consulta por identificador da TASK-DOC-084.
 - [x] `getProperty` devolve `sectors` com os setores do tipo da propriedade, no formato `SectorRef`.
 - [x] Com o Serviço de Usuários disponível, `getProperty` e `listProperties` sempre trazem `collaboratorsCount`.
 - [x] `PUT /properties/{id}` de uma propriedade `active` ou em `implementation` sem `managerId` retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`, sem alterar a propriedade; na propriedade inativa, o corpo sem `managerId` é aceito, e um `managerId` informado retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`, sem alterar a propriedade.
