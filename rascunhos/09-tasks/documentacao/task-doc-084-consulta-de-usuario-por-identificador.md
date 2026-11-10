@@ -76,6 +76,7 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 
 - [ ] O Contrato OpenAPI de Usuários tem uma operação interna, com `x-sura-consumidor: estrutura-organizacional`, que recebe até 100 identificadores de usuário por chamada e devolve, para cada usuário existente, `id`, `name` e `managerCandidate`, pelo critério de `listPropertyManagerCandidates`; identificadores inexistentes não voltam e não geram erro, e mais de 100 identificadores retornam HTTP 400 com `VALIDATION_ERROR`.
 - [ ] A operação nova declara permissão ou a ausência dela, respostas de sucesso, erros com status HTTP e exemplos consistentes com o schema, e tem `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
+- [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no API Gateway, com o `PENDENTE` da autenticação entre serviços apontando para a TASK-DOC-074 (ADR-031).
 - [ ] O Contrato OpenAPI de Estrutura Organizacional cita a operação nova na conferência do responsável de `createProperty`, `updateProperty` e `activateProperty` e na origem do `managerName`, e prevê HTTP 503 só sem resposta do Serviço de Usuários.
 - [ ] Os dois contratos passam na validação OpenAPI usada no repositório.
 - [ ] A alteração segue o Fluxo de alteração do acervo e está submetida ao autor de cada contrato para aprovação.
