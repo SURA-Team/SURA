@@ -34,6 +34,7 @@ class AuditAction(str, Enum):
     JOB_TITLE_ACTIVATED = "JobTitleActivated"
     JOB_TITLE_INACTIVATED = "JobTitleInactivated"
     JOB_TITLE_DELETED = "JobTitleDeleted"
+    JOB_TITLE_PARENT_UPDATED = "JobTitleParentUpdated"
     SECTOR_CREATED = "SectorCreated"
     SECTOR_UPDATED = "SectorUpdated"
     SECTOR_INACTIVATED = "SectorInactivated"

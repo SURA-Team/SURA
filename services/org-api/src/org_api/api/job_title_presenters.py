@@ -10,13 +10,17 @@ from org_api.domain.job_title import JobTitle
 
 
 def present_job_title(job_title: JobTitle) -> dict[str, Any]:
-    """Monta o objeto `JobTitle` do contrato, omitindo a descricao quando nao ha."""
+    """Monta o objeto `JobTitle` do contrato, omitindo a descricao quando nao ha.
+
+    `parentJobTitleId` sai sempre, com `null` no topo da arvore (TASK-ORG-057).
+    """
 
     body: dict[str, Any] = {
         "id": job_title.job_title_id,
         "code": job_title.code,
         "name": job_title.name,
         "status": job_title.status.value,
+        "parentJobTitleId": job_title.parent_job_title_id,
     }
 
     if job_title.data.description is not None:
@@ -30,10 +34,7 @@ def present_job_title_ancestors(job_title_id: str, ancestors: tuple[JobTitle, ..
 
     return {
         "jobTitleId": job_title_id,
-        "ancestors": [
-            present_job_title(ancestor) | {"parentJobTitleId": ancestor.parent_job_title_id}
-            for ancestor in ancestors
-        ],
+        "ancestors": [present_job_title(ancestor) for ancestor in ancestors],
     }
 
 

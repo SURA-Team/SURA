@@ -6,10 +6,13 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
+    InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
+    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
     JobTitleInUseError,
     JobTitleNotFoundError,
@@ -164,6 +167,7 @@ class JobTitleService:
         sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
         descending: bool = False,
         sector_type: SectorType | None = None,
+        descendant_of: str | None = None,
     ) -> JobTitleListResult:
         """Lista o catalogo, paginado e ordenado por nome, ascendente, por padrao.
 
@@ -176,6 +180,10 @@ class JobTitleService:
         tipo (TASK-ORG-017): o cargo nao tem tipo proprio e herda o dos setores que o
         listam. Um cargo em setores de dois tipos aparece nos dois filtros, uma vez em
         cada; um cargo que nenhum setor ativo lista nao aparece em nenhum.
+
+        Com `descendant_of`, so entram os cargos abaixo do informado na arvore, em
+        qualquer nivel, sem ele (ADR-030, TASK-ORG-057); cargo inexistente devolve pagina
+        vazia. Os dois filtros se somam, e o total corresponde ao resultado filtrado.
         """
 
         _require(principal, JOB_TITLES_READ)
@@ -187,7 +195,10 @@ class JobTitleService:
             descending=descending,
             offset=(page - 1) * page_size,
             limit=page_size,
-            job_title_ids=self._job_titles_of(sector_type),
+            job_title_ids=_intersect(
+                self._job_titles_of(sector_type),
+                self._descendants_of(descendant_of),
+            ),
         )
         result = self._repository.list_page(query)
         total_pages = math.ceil(result.total_items / page_size)
@@ -224,6 +235,55 @@ class JobTitleService:
             return frozenset()
 
         return self._sector_job_titles.job_titles_of_sector_type(sector_type)
+
+    def _descendants_of(self, job_title_id: str | None) -> frozenset[str] | None:
+        """Base do filtro `descendantOf`; sem filtro, None (todos os cargos)."""
+
+        if job_title_id is None:
+            return None
+
+        return self._repository.descendant_ids(job_title_id)
+
+    def update_parent(
+        self,
+        principal: Principal,
+        job_title_id: str,
+        parent_job_title_id: str | None,
+        correlation_id: str | None = None,
+    ) -> JobTitle:
+        """`updateJobTitleParent`: posiciona o cargo abaixo de outro, ou no topo com None.
+
+        O superior precisa existir, estar ativo e nao ser o proprio cargo; um superior
+        que esta abaixo do cargo formaria ciclo (ADR-030). Nome, descricao, situacao,
+        vinculos e perfis nao mudam: a arvore so vale para convites e transferencias
+        futuros.
+        """
+
+        _require(principal, JOB_TITLES_UPDATE)
+
+        current = self._get_existing(job_title_id)
+        if parent_job_title_id is not None:
+            parent = self._repository.get_by_id(parent_job_title_id)
+            if parent_job_title_id == job_title_id or parent is None or not parent.is_active:
+                raise InvalidJobTitleParentError
+
+        updated = self._repository.update_parent(
+            job_title_id,
+            parent_job_title_id,
+            updated_at=self._clock(),
+        )
+        self._audit(
+            AuditAction.JOB_TITLE_PARENT_UPDATED,
+            updated,
+            principal,
+            correlation_id,
+            metadata={
+                "previousParentJobTitleId": current.parent_job_title_id,
+                "parentJobTitleId": updated.parent_job_title_id,
+            },
+        )
+
+        return updated
 
     def update(
         self,
@@ -272,7 +332,11 @@ class JobTitleService:
         job_title_id: str,
         correlation_id: str | None = None,
     ) -> JobTitle:
-        """Inativa o cargo sem ocupantes ativos nem convites pendentes (`RN-ORG-84` e `RN-ORG-100`).
+        """Inativa o cargo sem ocupantes ativos nem convites pendentes (`RN-ORG-84` e `RN-ORG-100`)
+        e sem cargos inferiores ativos na arvore (ADR-030).
+
+        Os cargos inferiores contam em qualquer nivel, como no filtro `descendantOf`. A
+        conferencia local vem antes da consulta ao Servico de Usuarios.
 
         O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
         ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
@@ -282,6 +346,10 @@ class JobTitleService:
 
         current = self._get_existing(job_title_id)
         inactive = current.inactivate(updated_at=self._clock())
+
+        subordinates_count = self._active_subordinates_count(job_title_id)
+        if subordinates_count > 0:
+            raise JobTitleHasActiveSubordinatesError(subordinates_count)
 
         usage = self._usage_inspector.inspect(job_title_id)
         if usage.linked_users_count > 0 or usage.pending_invitations_count > 0:
@@ -327,12 +395,21 @@ class JobTitleService:
 
         return job_title
 
+    def _active_subordinates_count(self, job_title_id: str) -> int:
+        descendant_ids = self._repository.descendant_ids(job_title_id)
+        if not descendant_ids:
+            return 0
+
+        descendants = self._repository.get_by_ids(tuple(sorted(descendant_ids)))
+        return sum(1 for job_title in descendants.values() if job_title.is_active)
+
     def _audit(
         self,
         action: AuditAction,
         job_title: JobTitle,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
@@ -344,6 +421,7 @@ class JobTitleService:
                 resource_id=job_title.job_title_id,
                 user_id=principal.user_id,
                 correlation_id=correlation_id,
+                metadata=metadata or {},
                 created_at=self._clock(),
             )
         )
@@ -352,3 +430,17 @@ class JobTitleService:
 def _require(principal: Principal, permission: str) -> None:
     if not principal.has_unrestricted(permission):
         raise PermissionDeniedError(permission)
+
+
+def _intersect(
+    first: frozenset[str] | None,
+    second: frozenset[str] | None,
+) -> frozenset[str] | None:
+    """Soma dois filtros por conjunto de cargos; None quer dizer "sem filtro"."""
+
+    if first is None:
+        return second
+    if second is None:
+        return first
+
+    return first & second

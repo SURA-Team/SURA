@@ -74,7 +74,12 @@ Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.j
 
 Pela [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md), o cargo guarda o cargo superior (`parent_job_title_id`, nulo no topo; migration `20261023_user017b`), conforme o ADR-030. O cargo novo nasce no topo e a edição não muda o superior. `GET /job-titles/{id}/ancestors` (`getJobTitleAncestors`) devolve `jobTitleId` e `ancestors`, do superior imediato ao topo, sem o próprio cargo, cada um como `JobTitle` com `parentJobTitleId`; os superiores inativos entram com a situação. Exige `structures.jobTitles.read` sem escopo; cargo inexistente responde 404 `JOB_TITLE_NOT_FOUND`. É consumida pelo Serviço de Usuários nas travas da transferência, repassando o Bearer de quem chama. Um ciclo na árvore interrompe a cadeia.
 
-Ainda não há rota para definir o superior (`PUT /job-titles/{id}/parent`, `updateJobTitleParent`): até ela existir, todos os cargos ficam no topo e a cadeia vem vazia.
+Pela [TASK-ORG-057](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-057-arvore-de-cargos.md):
+
+- **Definir o superior:** `PUT /job-titles/{id}/parent` (`updateJobTitleParent`), com corpo `{"parentJobTitleId": "<id>"}` ou `{"parentJobTitleId": null}` para o topo; o campo é obrigatório. Superior inexistente, inativo ou igual ao próprio cargo responde HTTP 400 `VALIDATION_ERROR` com `details.field` igual a `parentJobTitleId`; superior que está abaixo do cargo responde HTTP 409 `JOB_TITLE_HIERARCHY_CYCLE`, sem alterar a árvore. Exige `structures.jobTitles.update` e gera o evento `JobTitleParentUpdated`, com o superior anterior e o novo. Nome, descrição, situação, vínculos e perfis não mudam. A conferência do ciclo e a gravação acontecem na mesma transação, sob uma trava de transação do PostgreSQL (`pg_advisory_xact_lock`), para que duas definições simultâneas não formem ciclo.
+- **`parentJobTitleId`:** sai em todo `JobTitle` (detalhe, listagem, cargos do setor e cadeia de superiores), com `null` no topo.
+- **Filtro `descendantOf`:** `GET /job-titles?descendantOf=<id>` devolve os cargos abaixo do informado, em qualquer nível, sem ele; cargo inexistente ou sem inferiores devolve página vazia. Combina-se com os demais filtros, e o total corresponde ao resultado filtrado.
+- **Inativação:** cargo com cargos inferiores ativos, em qualquer nível, responde HTTP 409 `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` com `details.subordinatesCount`; inferiores inativos não impedem.
 
 ## Setores
 

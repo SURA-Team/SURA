@@ -53,4 +53,5 @@ def test_AcoesDeAuditoriaDoCargo() -> None:
         "JobTitleActivated",
         "JobTitleInactivated",
         "JobTitleDeleted",
+        "JobTitleParentUpdated",
     }

@@ -14,8 +14,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
 
-# Formato provisorio do codigo, igual ao exemplo do contrato (`CAR-0001`). O contrato
-# marca o formato como PENDENTE (RN-ORG-109 pede o padrao de identificacao do projeto).
+# Formato do codigo definido pelo schema `JobTitle` do contrato: `CAR-` e quatro digitos,
+# sem alterar os anteriores acima de 9999 (`RN-ORG-88`, `RN-ORG-109` e `RN-ORG-110`).
 JOB_TITLE_CODE_PREFIX = "CAR"
 
 
@@ -80,7 +80,7 @@ class JobTitle:
     created_at: datetime
     updated_at: datetime
     # Cargo superior na arvore de cargos (ADR-030); nulo no topo. O cargo nasce no topo,
-    # e a definicao do superior (`updateJobTitleParent`) ainda nao existe no servico.
+    # e o superior e definido por `updateJobTitleParent` (TASK-ORG-057).
     parent_job_title_id: str | None = None
 
     @classmethod

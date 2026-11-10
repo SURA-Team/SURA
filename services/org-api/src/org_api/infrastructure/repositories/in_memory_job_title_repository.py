@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from org_api.application.errors import JobTitleAlreadyExistsError
+from dataclasses import replace
+from datetime import datetime
+
+from org_api.application.errors import (
+    JobTitleAlreadyExistsError,
+    JobTitleHierarchyCycleError,
+    JobTitleNotFoundError,
+)
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
@@ -57,6 +64,39 @@ class InMemoryJobTitleRepository:
             items=tuple(matching[query.offset : query.offset + query.limit]),
             total_items=len(matching),
         )
+
+    def descendant_ids(self, job_title_id: str) -> frozenset[str]:
+        found: set[str] = set()
+        pending = [job_title_id]
+        while pending:
+            current = pending.pop()
+            for job_title in self._job_titles.values():
+                child_id = job_title.job_title_id
+                if job_title.parent_job_title_id == current and child_id not in found:
+                    found.add(child_id)
+                    pending.append(child_id)
+
+        # Um ciclo gravado fora do servico traria o proprio cargo de volta.
+        found.discard(job_title_id)
+        return frozenset(found)
+
+    def update_parent(
+        self,
+        job_title_id: str,
+        parent_job_title_id: str | None,
+        updated_at: datetime,
+    ) -> JobTitle:
+        current = self._job_titles.get(job_title_id)
+        if current is None:
+            raise JobTitleNotFoundError
+        if parent_job_title_id is not None and parent_job_title_id in self.descendant_ids(
+            job_title_id
+        ):
+            raise JobTitleHierarchyCycleError
+
+        updated = replace(current, parent_job_title_id=parent_job_title_id, updated_at=updated_at)
+        self._job_titles[job_title_id] = updated
+        return updated
 
     def delete(self, job_title_id: str) -> None:
         self._job_titles.pop(job_title_id, None)

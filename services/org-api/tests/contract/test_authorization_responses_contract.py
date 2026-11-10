@@ -72,6 +72,9 @@ ERROR_CODE_CATALOG = frozenset(
         # TASK-DOC-047 (docs-sura#175) e TASK-ORG-023 (docs-sura#185).
         "PROPERTY_NOT_INACTIVE",
         "SECTOR_ALREADY_ACTIVE",
+        # Arvore de cargos: contrato de Estrutura Organizacional e ADR-030 (TASK-ORG-057).
+        "JOB_TITLE_HIERARCHY_CYCLE",
+        "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
     }
 )
 

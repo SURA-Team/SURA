@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from job_title_fixtures import make_job_title
 
 from org_api.api.job_title_presenters import present_job_title, present_job_title_list
@@ -18,7 +20,14 @@ def test_CargoComDescricaoTemTodosOsCampos() -> None:
         "name": "Recepcionista",
         "description": "Atende.",
         "status": "active",
+        "parentJobTitleId": None,
     }
+
+
+def test_CargoAbaixoDeOutroApresentaOSuperior() -> None:
+    job_title = replace(make_job_title(1), parent_job_title_id="job-title-2")
+
+    assert present_job_title(job_title)["parentJobTitleId"] == "job-title-2"
 
 
 def test_CargoSemDescricaoOmiteOCampo() -> None:

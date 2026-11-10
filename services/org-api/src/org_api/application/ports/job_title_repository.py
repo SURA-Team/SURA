@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 from typing import Protocol
 
@@ -56,5 +57,26 @@ class JobTitleRepository(Protocol):
     def get_by_name_key(self, name_key: str) -> JobTitle | None: ...
 
     def list_page(self, query: JobTitleQuery) -> JobTitlePage: ...
+
+    def descendant_ids(self, job_title_id: str) -> frozenset[str]:
+        """Cargos abaixo do informado na arvore, em qualquer nivel, sem ele (ADR-030).
+
+        Cargo inexistente ou sem cargos inferiores devolve conjunto vazio.
+        """
+        ...
+
+    def update_parent(
+        self,
+        job_title_id: str,
+        parent_job_title_id: str | None,
+        updated_at: datetime,
+    ) -> JobTitle:
+        """Grava o cargo superior; recusa com `JobTitleHierarchyCycleError` o superior que
+        esta abaixo do cargo.
+
+        A conferencia do ciclo e a gravacao acontecem juntas, para que duas definicoes
+        simultaneas nao formem um ciclo entre si.
+        """
+        ...
 
     def delete(self, job_title_id: str) -> None: ...
