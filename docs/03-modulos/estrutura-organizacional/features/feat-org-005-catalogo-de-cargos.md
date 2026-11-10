@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-09
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-11-09
+atualizado_em: 2026-11-10
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-11-10
 tags:
   - tipo/feature
   - status/aprovado
@@ -36,7 +36,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 1. O colaborador abre o catálogo de cargos, paginado e ordenado por nome, conforme o [ADR-020](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 2. Para cadastrar, o colaborador informa o nome, escolhe ao menos um perfil e, se quiser, informa a descrição; o código é gerado pelo sistema. O cargo não tem setor: os setores o escolhem no catálogo, em Vínculos → Setores. O cadastro grava em duas etapas, conforme o [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md): cria o cargo e, em seguida, grava os perfis dele no Serviço de Usuários.
 3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico. Os perfis do cargo e o cargo superior na árvore de cargos são editados em Vínculos → Cargos, conforme a [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md).
-4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos. Os cargos inferiores ativos não impedem a inativação: cada cargo diretamente abaixo do cargo inativado passa a ter como cargo superior o cargo superior dele (ADR-030, nova versão em rascunho). Os convites pendentes para o cargo não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos. Os cargos inferiores ativos não impedem a inativação: cada cargo diretamente abaixo do cargo inativado passa a ter como cargo superior o cargo superior dele (ADR-030). Os convites pendentes para o cargo não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 5. Para excluir, o cargo precisa nunca ter entrado em uso: não constar da lista de cargos de nenhum setor e não ter ocupantes. O cargo em uso é inativado, e não excluído. Os cargos inferiores ativos não impedem a exclusão e herdam o cargo superior do cargo excluído, como na inativação.
 6. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
 
@@ -68,7 +68,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-96`, `RN-ORG-98`, `RN-ORG-99` e `RN-ORG-100` | Exclusão só do cargo que nunca entrou em uso; efeitos do cargo inativo; a `RN-ORG-100` ainda trata convites pendentes como impedimento, em conflito com a decisão de 2026-10-31 (ver Pendências) |
 | ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
 | `RN-ORG-107` e `RN-ORG-201` | O cadastro do cargo não tem setor e exige ao menos um perfil |
-| ADR-030 | Perfis do cargo como modelo para convites e transferências futuros; cargo nunca sem perfil; `admin` fora dos cargos; árvore de cargos; herança do cargo superior pelos cargos inferiores na inativação e na exclusão (nova versão em rascunho) |
+| ADR-030 | Perfis do cargo como modelo para convites e transferências futuros; cargo nunca sem perfil; `admin` fora dos cargos; árvore de cargos; herança do cargo superior pelos cargos inferiores na inativação e na exclusão |
 | `RN-ORG-165` | Consulta dos ocupantes |
 | `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 
@@ -121,7 +121,7 @@ Com mais de um impedimento ao mesmo tempo, a inativação é recusada com um ún
 
 Os convites pendentes para o cargo não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões de Eduardo Kipper de 2026-10-31 e de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem a inativação, como na `RN-ORG-100` (em revisão). A recusa usa `JOB_TITLE_HAS_LINKED_USERS`, por decisão de Eduardo Kipper de 2026-10-31. Opções não escolhidas: `JOB_TITLE_IN_USE`, ou um código próprio na retirada do cargo da lista do setor. **Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro do cargo, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03. Opções não escolhidas: os colaboradores no detalhe do cargo, Vínculos → Cargos e o bloqueio sem ação.
 
-Os cargos inferiores ativos não impedem a inativação nem a exclusão: herdam o cargo superior do cargo removido, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança só na inativação; cargos inferiores bloqueando a operação, como no ADR-030 (aprovado). A nova versão do ADR-030 está em `rascunhos/`, aguardando aprovação. Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240 (TASK-DOC-066).
+Os cargos inferiores ativos não impedem a inativação nem a exclusão: herdam o cargo superior do cargo removido, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança só na inativação; cargos inferiores bloqueando a operação, como na versão anterior do ADR-030. A herança está no ADR-030, revisto em 2026-11-05 e aprovado por Eduardo Kipper em 2026-11-09. Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240 (TASK-DOC-066).
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 

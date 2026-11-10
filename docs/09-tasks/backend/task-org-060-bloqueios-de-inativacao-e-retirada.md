@@ -6,9 +6,9 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: backend
-atualizado_em: 2026-11-09
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-11-09
+atualizado_em: 2026-11-10
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-11-10
 tags:
   - tipo/task
   - status/aprovado
@@ -35,7 +35,7 @@ Na `dev` do `SURA`, em 2026-10-28:
 - `replaceSectorJobTitles` não recusa a retirada de cargo com ocupantes (`application/sector_job_title_service.py:105`);
 - `api/errors.py` reutiliza o código `SECTOR_HAS_LINKED_USERS`.
 
-A [TASK-DOC-066](../../../docs/09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), concluída em 2026-11-09, fechou a lista de impedimentos, com quem decidiu e a data:
+A [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), concluída em 2026-11-09, fechou a lista de impedimentos, com quem decidiu e a data:
 
 | Operação | Impede | Não impede, mas tem efeito |
 | --- | --- | --- |
@@ -73,18 +73,18 @@ Conforme decidido na TASK-DOC-066:
 
 ## Fora do escopo
 
-- `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que saiu do contrato: os cargos inferiores deixam de impedir a inativação e a exclusão. A [TASK-ORG-057](../../../docs/09-tasks/backend/task-org-057-arvore-de-cargos.md) precisa ser revista;
+- `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que saiu do contrato: os cargos inferiores deixam de impedir a inativação e a exclusão. A [TASK-ORG-057](../../09-tasks/backend/task-org-057-arvore-de-cargos.md) precisa ser revista;
 - o destino da ação **Ver colaboradores** nas telas;
 - a criação, no contrato e no `users-api`, das operações de Usuários listadas em Dependências;
 - a consulta prévia da quantidade de convites a cancelar, que o contrato desenha depois da TASK-UX-022.
 
 ## Regras e referências
 
-- Contrato OpenAPI de Estrutura Organizacional, operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, na nova versão proposta pela TASK-DOC-066 em `rascunhos/04-contratos/openapi/`;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `countPropertyUserLinks`, `countSectorUserLinks` e `cancelInvitation`;
-- `RN-ORG-13`, `RN-ORG-84`, `RN-ORG-137` e `RN-ORG-203`, nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão). As `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites e responsabilidades como impedimento; a conciliação fica para a TASK-DOC-052, e esta Task segue a TASK-DOC-066;
-- [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), nas novas versões propostas pela TASK-DOC-066;
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), nas novas versões propostas pela TASK-DOC-066.
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, na versão da TASK-DOC-066;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `countPropertyUserLinks`, `countSectorUserLinks` e `cancelInvitation`;
+- `RN-ORG-13`, `RN-ORG-84`, `RN-ORG-137` e `RN-ORG-203`, nas [Regras de Negócio — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão). As `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites e responsabilidades como impedimento; a conciliação fica para a TASK-DOC-052, e esta Task segue a TASK-DOC-066;
+- [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), nas versões da TASK-DOC-066;
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), nas versões da TASK-DOC-066.
 
 ## Requisitos técnicos
 
@@ -95,17 +95,16 @@ Conforme decidido na TASK-DOC-066:
 
 ## Dependências
 
-- **Bloqueante:** aprovação e promoção da nova versão do contrato de Estrutura Organizacional, dos ADR-017 e ADR-030 e das Feature Specs propostos pela TASK-DOC-066.
 - **Bloqueante:** operações do Contrato OpenAPI de Usuários que ainda não existem. Hoje há só `cancelInvitation`, que cancela um convite por vez. Faltam:
   - cancelar em lote os convites pendentes de uma propriedade, de um setor e de um cargo no setor;
   - contar os ocupantes ativos e os convites pendentes por setor e cargo, para `replaceSectorJobTitles`, e por cargo, para `inactivateJobTitle`.
 - **Bloqueante:** mecanismo de notificações no aplicativo e serviço que as envie. Nenhum dos dois existe nem está documentado.
 - **Destrava** os critérios de bloqueio, contra a API real, de:
-  - [TASK-ORG-031](../../../docs/09-tasks/frontend/task-org-031-atualizar-o-detalhe-e-a-inativacao-da-propriedade.md);
-  - [TASK-ORG-038](../../../docs/09-tasks/frontend/task-org-038-atualizar-o-detalhe-e-a-inativacao-do-setor.md);
-  - [TASK-ORG-043](../../../docs/09-tasks/frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md);
-  - [TASK-ORG-046](../../../docs/09-tasks/frontend/task-org-046-atualizar-os-setores-do-tipo-de-propriedade-em-vinculos.md);
-  - [TASK-ORG-047](../../../docs/09-tasks/frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md).
+  - [TASK-ORG-031](../../09-tasks/frontend/task-org-031-atualizar-o-detalhe-e-a-inativacao-da-propriedade.md);
+  - [TASK-ORG-038](../../09-tasks/frontend/task-org-038-atualizar-o-detalhe-e-a-inativacao-do-setor.md);
+  - [TASK-ORG-043](../../09-tasks/frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md);
+  - [TASK-ORG-046](../../09-tasks/frontend/task-org-046-atualizar-os-setores-do-tipo-de-propriedade-em-vinculos.md);
+  - [TASK-ORG-047](../../09-tasks/frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md).
 
 ## Critérios de aceite
 
@@ -125,6 +124,6 @@ Conforme decidido na TASK-DOC-066:
 
 As pendências da versão de 2026-10-28 foram decididas na TASK-DOC-066: a lista fechada de impedimentos, os códigos, os campos de `details` e a escolha de `JOB_TITLE_HAS_LINKED_USERS` (Eduardo Kipper, 2026-10-31), e o comportamento com o Serviço de Usuários indisponível (Eduardo Kipper, 2026-10-31 e 2026-11-09).
 
-> **PENDENTE:** as operações de cancelamento de convites em lote e de contagem por cargo e por setor e cargo são propostas no contrato de Usuários pela [TASK-DOC-086](../../../docs/09-tasks/documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md); a Task de backend que as implementa no `users-api` ainda não existe.
+> **PENDENTE:** as operações de cancelamento de convites em lote e de contagem por cargo e por setor e cargo são propostas no contrato de Usuários pela [TASK-DOC-086](../../09-tasks/documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md); a Task de backend que as implementa no `users-api` ainda não existe.
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia não estão documentados, e nenhuma Task os cria.
