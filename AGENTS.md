@@ -48,14 +48,14 @@ Na dúvida, é mão única. O resto é **mão dupla**.
 
 ### Quem decide
 
-Quem decide cada assunto, onde a decisão fica registrada e quem faz o merge estão na decisão 2 do [ADR-032 — Quem decide e como se aprova](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A tabela mora só lá; não a copie para outros documentos.
+Quem decide cada assunto e onde a decisão fica registrada estão na decisão 2 do [ADR-032 — Quem decide e como se aprova](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A tabela mora só lá; não a copie para outros documentos.
 
 ### Como agir
 
 1. **Mão dupla:** o agente propõe, quem pediu escolhe, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha.
 2. **Demais casos:** não abra tarefa de documentação. Diga quem decide e peça à pessoa que registre a decisão pendente na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). O agente redige o título, o contexto e as perguntas, prontos para registrar, e segue com o que não depende da decisão.
 3. **Decisão já registrada:** consulte a resposta na aba Decisões do Suricato pelo id (`DEC-xxx`; as decisões criadas antes com outro prefixo mantêm o id), também pela conexão MCP do Suricato (`listar_decisoes` e `ver_decisao`). Só vale a resposta de quem decide; sugestões não valem. Mão dupla, tela e escopo valem assim que decididas. Mão única só vale depois de confirmada na reunião semanal de sexta ou antecipada pelo Eduardo. O ciclo semanal está no ADR-032.
-4. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Não escreva ADR de decisão ainda não confirmada. Quem escreve o ADR segue a decisão 2 do ADR-032: por padrão, quem levantou a questão ou executa a tarefa ligada a ela.
+4. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Não escreva ADR de decisão ainda não confirmada. Qualquer pessoa pode escrever o ADR.
 
 ## Leitura antes de alterar
 
@@ -135,7 +135,7 @@ As tarefas ficam no Suricato, que substitui o ClickUp. Siga o [Guia de tarefas n
 O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md) e no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
 1. O nome da branch é o prefixo `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa no Suricato (ex.: `feat/TASK-ORG-053-regiao`), inclusive num Retoque. O PR é aberto em rascunho no primeiro commit, mirando a `main`.
-2. **A aprovação é o merge do PR**, feito por quem decide o assunto, conforme a decisão 2 do ADR-032; na decisão de mão única, só depois de ao menos uma aprovação de alguém que não seja o autor. O Git registra quem aprovou e quando.
+2. **A aprovação é o merge do PR.** Todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa (decisão 2 do ADR-032). O Git registra quem aprovou e quando.
 3. PRs, tarefas e ADRs citam o id da decisão e o link da aba Decisões do Suricato.
 4. Não existe mais PR irmão. O status da tarefa fica no Suricato e é atualizado pelo webhook do GitHub quando o PR de código recebe merge. Só abra PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada; esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.
 
