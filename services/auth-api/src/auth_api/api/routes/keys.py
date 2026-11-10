@@ -3,9 +3,10 @@
 Os demais servicos verificam o access token com estas chaves, sem segredo compartilhado.
 Durante a janela de rotacao, a chave anterior continua publicada ao lado da vigente.
 
-PENDENTE: o contrato de Autenticacao e Acessos nao define a rota nem o formato. A rota
-segue a convencao JWK Set (RFC 7517) sob /api/v1 (ADR-012) e responde o JWK Set puro, sem o
-envelope do `sura-common`, porque bibliotecas de verificacao esperam esse formato.
+Operacao `getJwks` do contrato de Autenticacao e Acessos (rascunho em SURA-Team/docs-sura#245):
+JWK Set da RFC 7517 sob /api/v1 (ADR-012), sem o envelope do `sura-common`, porque bibliotecas
+de verificacao esperam esse formato. Nao e exposta no API Gateway. Decisao de Henrique Gravi de
+2026-11-10 (TASK-AUTH-014).
 """
 
 from __future__ import annotations
