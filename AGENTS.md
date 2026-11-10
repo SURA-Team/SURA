@@ -55,7 +55,7 @@ Quem decide cada assunto, onde a decisão fica registrada e quem faz o merge est
 1. **Mão dupla:** o agente propõe, quem pediu escolhe, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha.
 2. **Demais casos:** não abra tarefa de documentação. Diga quem decide e peça à pessoa que registre a decisão pendente na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). O agente redige o título, o contexto e as perguntas, prontos para registrar, e segue com o que não depende da decisão.
 3. **Decisão já registrada:** consulte a resposta na aba Decisões do Suricato pelo id (`DEC-xxx`; as decisões criadas antes com outro prefixo mantêm o id), também pela conexão MCP do Suricato (`listar_decisoes` e `ver_decisao`). Só vale a resposta de quem decide; sugestões não valem. Mão dupla, tela e escopo valem assim que decididas. Mão única só vale depois de confirmada na reunião semanal de sexta ou antecipada pelo Eduardo. O ciclo semanal está no ADR-032.
-4. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Não escreva ADR de decisão ainda não confirmada.
+4. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Não escreva ADR de decisão ainda não confirmada. Quem escreve o ADR segue a decisão 2 do ADR-032: por padrão, quem levantou a questão ou executa a tarefa ligada a ela.
 
 ## Leitura antes de alterar
 
