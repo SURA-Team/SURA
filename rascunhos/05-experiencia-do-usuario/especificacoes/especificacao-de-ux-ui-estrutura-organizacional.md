@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-10
 aprovado_por:
 aprovado_em:
 tags:
@@ -161,7 +161,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Situação | Comportamento |
 | --- | --- |
 | Carregando, vazio, nenhum resultado e erro de carregamento | Seguem 4.1 |
-| Sem `structures.history.read` | O histórico não é exibido, e a tela informa a falta de permissão, conforme a seção 8 |
+| Sem `structures.history.read` | O detalhe não mostra o bloco "Histórico recente", e nenhum aviso aparece no lugar dele. O aviso de falta de permissão, conforme a seção 8, fica só para o histórico completo. Sugestão de Bianca Volpato na revisão do SURA-Team/docs-sura#242, aceita por Henrique Gravi em 2026-11-10 |
 
 > O histórico vem de `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, e o "Histórico recente" da propriedade vem de `history` em `getProperty`, conforme a proposta de contrato da TASK-DOC-064.
 
@@ -405,6 +405,8 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 > **PENDENTE:** o frame PROP 05.1 é ambíguo quanto à quantidade de responsáveis. As regras preveem vários, com um principal (`RN-ORG-42` e `RN-ORG-43`). Definir como marcar o principal e como selecionar a pessoa, que não está desenhado.
 
 > **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
+
+> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.4). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, continua em decisão na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
 
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
