@@ -5,8 +5,8 @@ identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-11-10
-aprovado_por:
-aprovado_em:
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-11-10
 tags:
   - tipo/feature
   - status/rascunho
