@@ -125,7 +125,7 @@ jobs:
     name: Python lint/test sura-common
     needs: changes
     if: ${{ needs.changes.outputs.common_python == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -151,7 +151,7 @@ jobs:
     name: Python lint/test auth-api
     needs: changes
     if: ${{ needs.changes.outputs.auth_api == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -178,7 +178,7 @@ jobs:
     name: Python lint/test org-api
     needs: changes
     if: ${{ needs.changes.outputs.org_api == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -205,7 +205,7 @@ jobs:
     name: Python lint/test users-api
     needs: changes
     if: ${{ needs.changes.outputs.users_api == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -232,7 +232,7 @@ jobs:
     name: Python lint/test files-api
     needs: changes
     if: ${{ needs.changes.outputs.files_api == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -259,7 +259,7 @@ jobs:
     name: Testes de contrato
     needs: changes
     if: ${{ needs.changes.outputs.contracts == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
