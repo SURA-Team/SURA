@@ -30,7 +30,8 @@ class PropertyUpdateInput(BaseModel):
     `managerId` e obrigatorio, como no `PropertyUpdateInput` do contrato (TASK-ORG-056),
     exceto na propriedade inativa, que fica sem responsavel (`RN-ORG-21`), por decisao de
     Eduardo Kipper de 2026-11-05. Por isso o campo e opcional aqui, e a edicao confere
-    a ausencia conforme a situacao atual da propriedade. Vazio continua recusado.
+    a ausencia conforme a situacao atual da propriedade. Vazio continua recusado. Na
+    propriedade inativa, um `managerId` informado e recusado (decisao de 2026-11-06).
     """
 
     model_config = ConfigDict(extra="forbid")

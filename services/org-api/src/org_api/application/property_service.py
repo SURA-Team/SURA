@@ -16,6 +16,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
+    PropertyManagerNotAllowedError,
     PropertyManagerNotEligibleError,
     PropertyManagerRequiredError,
     PropertyNotFoundError,
@@ -230,7 +231,9 @@ class PropertyService:
         (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
 
         `managerId` e obrigatorio (HTTP 400), exceto na propriedade inativa, que fica sem
-        responsavel (`RN-ORG-21`), por decisao de Eduardo Kipper de 2026-11-05.
+        responsavel (`RN-ORG-21`), por decisao de Eduardo Kipper de 2026-11-05. Na
+        propriedade inativa, um `managerId` informado e recusado (HTTP 400): para definir
+        um responsavel, a propriedade e reativada (decisao de 2026-11-06).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -240,6 +243,8 @@ class PropertyService:
         _ensure_status_change_allowed(current.status, data.status)
         if data.manager_id is None and not current.is_inactive:
             raise PropertyManagerRequiredError
+        if data.manager_id is not None and current.is_inactive:
+            raise PropertyManagerNotAllowedError
 
         owner = self._repository.get_by_document(data.document)
         if owner is not None and owner.property_id != current.property_id:

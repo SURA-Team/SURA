@@ -47,6 +47,13 @@ class PropertyManagerRequiredError(Exception):
     `VALIDATION_ERROR` no campo `managerId`, TASK-ORG-056)."""
 
 
+class PropertyManagerNotAllowedError(Exception):
+    """A edicao de uma propriedade inativa veio com `managerId` (HTTP 400,
+    `VALIDATION_ERROR` no campo `managerId`): a propriedade inativa fica sem responsavel,
+    e para definir um e preciso reativa-la (decisao de Eduardo Kipper de 2026-11-06,
+    TASK-ORG-056)."""
+
+
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 

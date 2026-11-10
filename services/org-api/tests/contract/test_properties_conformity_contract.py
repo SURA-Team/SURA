@@ -257,6 +257,27 @@ def test_EdicaoDePropriedadeInativaComManagerIdVazioRetorna400(api: ContractCont
     assert response.json()["error"]["details"] == {"field": "managerId"}
 
 
+def test_EdicaoDePropriedadeInativaComManagerIdInformadoRetorna400(api: ContractContext) -> None:
+    # Decisao de Eduardo Kipper de 2026-11-06: a propriedade inativa nao recebe responsavel
+    # pela edicao; para definir um, ela e reativada.
+    created = _create_inactive(api)
+    before = api.repository.get_by_id(created["id"])
+    body = property_update_body(name="Hotel Antigo", status="inactive")
+    assert body["managerId"]
+    api.managers.calls.clear()
+
+    response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": "managerId"}
+    after = api.repository.get_by_id(created["id"])
+    assert after.data.manager_id is None
+    assert after.data.name == before.data.name
+    assert api.managers.calls == []
+
+
 # listPropertyLinkedUsers
 
 
