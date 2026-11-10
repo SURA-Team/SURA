@@ -6,8 +6,8 @@ execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-11-09
-aprovado_por:
-aprovado_em:
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-11-10
 tags:
   - tipo/task
   - status/rascunho
