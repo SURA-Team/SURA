@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -118,7 +116,7 @@ def LerSessionId(
 
     assert payload is not None
 
-    session_id = payload["session_id"]
+    session_id = payload["sessionId"]
 
     assert isinstance(session_id, str)
 
@@ -127,22 +125,22 @@ def LerSessionId(
 
 def CriarAccessTokenCustomizado(
     *,
-    Settings: AuthSettings,
+    TokenService: JwtTokenService,
     Payload: dict[str, Any],
 ) -> str:
+    """Monta um access token RS256 com payload livre, assinado pela chave vigente."""
+
+    signing_keys = TokenService.signing_keys
     encoded_header = CodificarSegmento(
         {
-            "alg": Settings.jwt_algorithm,
+            "alg": "RS256",
+            "kid": signing_keys.kid,
             "typ": "JWT",
         }
     )
     encoded_payload = CodificarSegmento(Payload)
     signing_input = f"{encoded_header}.{encoded_payload}"
-    signature = hmac.new(
-        Settings.jwt_secret.encode("utf-8"),
-        signing_input.encode("utf-8"),
-        hashlib.sha256,
-    ).digest()
+    signature = signing_keys.sign(signing_input.encode("ascii"))
     encoded_signature = base64.urlsafe_b64encode(signature).rstrip(b"=").decode("utf-8")
 
     return f"{signing_input}.{encoded_signature}"
@@ -194,15 +192,16 @@ def test_AccessTokenSemUserIdOuSessionIdNaoRetornaContexto() -> None:
     issued_at = int(relogio.CurrentTime.timestamp())
     expires_at = int((relogio.CurrentTime + timedelta(minutes=15)).timestamp())
 
+    # Assinado com a chave vigente: so a ausencia de `sub` deve recusar o contexto (ADR-005).
     token_sem_user_id = CriarAccessTokenCustomizado(
-        Settings=settings,
+        TokenService=token_service,
         Payload={
-            "sub": usuario.user_id,
-            "session_id": session_id,
+            "sessionId": session_id,
             "roles": ["operador"],
-            "token_type": "access",
             "iat": issued_at,
             "exp": expires_at,
+            "iss": settings.jwt_issuer,
+            "aud": settings.jwt_audience,
         },
     )
     token_sem_session_id = token_service.generate_access_token(

@@ -31,7 +31,7 @@ def _access_payload(auth_http_context, access_token: str) -> dict:
 
 def _session_id_from_access_token(auth_http_context, access_token: str) -> str:
     payload = _access_payload(auth_http_context, access_token)
-    session_id = payload["session_id"]
+    session_id = payload["sessionId"]
 
     assert isinstance(session_id, str)
 

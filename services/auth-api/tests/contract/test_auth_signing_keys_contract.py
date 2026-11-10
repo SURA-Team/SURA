@@ -1,0 +1,78 @@
+"""Access token RS256 nas requisicoes protegidas e publicacao da chave publica.
+
+ADR-005 e TASK-AUTH-014. PENDENTE: a rota do JWK Set ainda nao consta do contrato de
+Autenticacao e Acessos; estes testes fixam o comportamento proposto no PR.
+"""
+
+from __future__ import annotations
+
+from auth_api.application.signing_keys import SigningKeySet, generate_private_key
+from auth_api.application.token_service import JwtTokenService
+from auth_api.settings import AuthSettings
+
+JWKS_PATH = "/api/v1/.well-known/jwks.json"
+ME_PATH = "/api/v1/auth/me"
+
+
+def _bearer(access_token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {access_token}"}
+
+
+def _session_id(auth_http_context, access_token: str) -> str:
+    payload = auth_http_context.TokenService.validate_access_token(
+        access_token,
+        current_time=auth_http_context.Clock.CurrentTime,
+    )
+
+    assert payload is not None
+
+    return payload["sessionId"]
+
+
+def test_JwksPublicaAChaveQueVerificaOsTokensEmitidos(auth_http_context) -> None:
+    response = auth_http_context.Client.get(JWKS_PATH)
+    body = response.json()
+
+    assert response.status_code == 200
+    kids = [jwk["kid"] for jwk in body["keys"]]
+    assert auth_http_context.TokenService.signing_keys.kid in kids
+
+
+def test_JwksNaoExpoeNenhumDadoDaChavePrivada(auth_http_context) -> None:
+    # Criterio 6 da TASK-AUTH-014: a chave privada nao aparece em resposta.
+    body = auth_http_context.Client.get(JWKS_PATH).json()
+
+    for jwk in body["keys"]:
+        assert set(jwk) == {"kty", "use", "alg", "kid", "n", "e"}
+
+
+def test_RequisicaoProtegidaAceitaTokenDaChaveVigente(auth_http_context) -> None:
+    # Criterio 2 da TASK-AUTH-014.
+    access_token = auth_http_context.login()["accessToken"]
+
+    response = auth_http_context.Client.get(ME_PATH, headers=_bearer(access_token))
+
+    assert response.status_code == 200
+
+
+def test_RequisicaoProtegidaComTokenDeChaveNaoPublicadaRetorna401(auth_http_context) -> None:
+    # Criterio 3 da TASK-AUTH-014: mesma sessao e mesmas claims, outra chave privada.
+    access_token = auth_http_context.login()["accessToken"]
+    session_id = _session_id(auth_http_context, access_token)
+    emissor_estranho = JwtTokenService(
+        settings=AuthSettings(),
+        signing_keys=SigningKeySet(generate_private_key()),
+    )
+    token_estranho = emissor_estranho.generate_access_token(
+        auth_http_context.User,
+        session_id=session_id,
+        issued_at=auth_http_context.Clock.CurrentTime,
+    )
+
+    response = auth_http_context.Client.get(ME_PATH, headers=_bearer(token_estranho))
+    body = response.json()
+
+    assert response.status_code == 401
+    assert body["success"] is False
+    assert body["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
+    assert "PRIVATE" not in response.text

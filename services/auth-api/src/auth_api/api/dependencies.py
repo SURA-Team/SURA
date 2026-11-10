@@ -49,9 +49,13 @@ from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
+from auth_api.application.signing_keys import SigningKeySet, load_signing_key_set
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.infrastructure.clients import build_users_api_user_directory
+from auth_api.infrastructure.clients.aws_secrets_manager_reader import (
+    AwsSecretsManagerReader,
+)
 from auth_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -90,6 +94,11 @@ from auth_api.infrastructure.repositories import (
 )
 from auth_api.settings import AuthSettings, load_auth_settings
 
+# A chave do access token e lida uma vez por configuracao, e nao a cada requisicao
+# (ADR-005, TASK-AUTH-014).
+_signing_key_set: SigningKeySet | None = None
+_signing_key_set_config: tuple[object, ...] | None = None
+_signing_key_set_lock = RLock()
 _session_repository: SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
@@ -133,6 +142,33 @@ def get_auth_settings() -> AuthSettings:
     return load_auth_settings()
 
 
+def get_signing_key_set() -> SigningKeySet:
+    """Conjunto de chaves do access token, com o Secrets Manager fora do local (HLD 7)."""
+
+    return _get_or_create_signing_key_set(get_auth_settings())
+
+
+def _get_or_create_signing_key_set(settings: AuthSettings) -> SigningKeySet:
+    global _signing_key_set, _signing_key_set_config
+
+    config = (
+        settings.sura_env,
+        settings.jwt_private_key_secret_id,
+        settings.jwt_private_key_file,
+        settings.jwt_additional_public_key_files,
+    )
+
+    with _signing_key_set_lock:
+        if _signing_key_set is None or _signing_key_set_config != config:
+            _signing_key_set = load_signing_key_set(
+                settings,
+                secret_reader=AwsSecretsManagerReader(),
+            )
+            _signing_key_set_config = config
+
+        return _signing_key_set
+
+
 def get_auth_service() -> AuthService:
     """Monta AuthService com dependencias substituiveis nos testes HTTP."""
 
@@ -143,6 +179,7 @@ def get_auth_service() -> AuthService:
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
+        signing_keys=_get_or_create_signing_key_set(settings),
     )
 
     device_repository = _get_or_create_device_repository(settings)

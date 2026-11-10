@@ -20,9 +20,19 @@ DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604800
 # Codigo e `resetToken` valem 600 segundos cada (ADR-014, TASK-AUTH-027).
 DEFAULT_PASSWORD_RESET_CODE_TTL_SECONDS = DEFAULT_CODE_TTL_SECONDS
 DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = DEFAULT_RESET_TOKEN_TTL_SECONDS
-DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
-DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
+# Access token em RS256 (ADR-005, TASK-AUTH-014). A chave privada nunca vem de variavel de
+# ambiente: vem do AWS Secrets Manager ou, no local, de arquivo nao versionado (ADR-022).
+DEFAULT_JWT_PRIVATE_KEY_SECRET_ID = ""
+DEFAULT_JWT_PRIVATE_KEY_FILE = ""
+DEFAULT_JWT_ADDITIONAL_PUBLIC_KEY_FILES: tuple[str, ...] = ()
+# PENDENTE: o ADR-005 e o contrato citam as claims `iss` e `aud`, mas nenhum documento
+# aprovado define os valores. Estes sao provisorios ate a decisao (TASK-AUTH-014).
+DEFAULT_JWT_ISSUER = "sura-auth-api"
+DEFAULT_JWT_AUDIENCE = "sura"
+# Fora destes ambientes a chave privada vem obrigatoriamente do AWS Secrets Manager (HLD 7).
+# `development` entra porque o .env.example o usa para a auth-api fora do Docker.
+JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS = frozenset({"local", "test", "development"})
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
 # Chave do HMAC do codigo e do `resetToken`: sem ela, o hash de um codigo de seis
@@ -97,7 +107,11 @@ class AuthSettings:
     session_absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
     password_reset_code_ttl_seconds: int = DEFAULT_PASSWORD_RESET_CODE_TTL_SECONDS
     password_reset_token_ttl_seconds: int = DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS
-    jwt_secret: str = DEFAULT_JWT_SECRET
+    jwt_private_key_secret_id: str = DEFAULT_JWT_PRIVATE_KEY_SECRET_ID
+    jwt_private_key_file: str = DEFAULT_JWT_PRIVATE_KEY_FILE
+    jwt_additional_public_key_files: tuple[str, ...] = DEFAULT_JWT_ADDITIONAL_PUBLIC_KEY_FILES
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
+    jwt_audience: str = DEFAULT_JWT_AUDIENCE
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     refresh_token_pepper: str = field(default=DEFAULT_REFRESH_TOKEN_PEPPER, repr=False)
     password_reset_pepper: str = field(default=DEFAULT_PASSWORD_RESET_PEPPER, repr=False)
@@ -107,7 +121,6 @@ class AuthSettings:
     refresh_token_repository_backend: str = DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND
     audit_repository_backend: str = DEFAULT_AUDIT_REPOSITORY_BACKEND
     password_reset_token_repository_backend: str = DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND
-    jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
     authorization_cache_backend: str = DEFAULT_AUTHORIZATION_CACHE_BACKEND
@@ -205,6 +218,16 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         DEFAULT_PASSWORD_RESET_EMAIL_FROM,
     )
     app_download_url = _read_string(source, "APP_DOWNLOAD_URL", DEFAULT_APP_DOWNLOAD_URL)
+    jwt_private_key_secret_id = _read_string(
+        source,
+        "JWT_PRIVATE_KEY_SECRET_ID",
+        DEFAULT_JWT_PRIVATE_KEY_SECRET_ID,
+    )
+    jwt_private_key_file = _read_string(
+        source,
+        "JWT_PRIVATE_KEY_FILE",
+        DEFAULT_JWT_PRIVATE_KEY_FILE,
+    )
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -254,6 +277,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         email_sender_backend=password_reset_email_sender_backend,
         app_download_url=app_download_url,
     )
+    _validate_jwt_private_key_source(
+        sura_env=sura_env,
+        secret_id=jwt_private_key_secret_id,
+        key_file=jwt_private_key_file,
+    )
 
     return AuthSettings(
         access_token_ttl_seconds=_read_positive_int(
@@ -286,7 +314,15 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "PASSWORD_RESET_TOKEN_TTL_SECONDS",
             DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS,
         ),
-        jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
+        jwt_private_key_secret_id=jwt_private_key_secret_id,
+        jwt_private_key_file=jwt_private_key_file,
+        jwt_additional_public_key_files=_read_csv_tuple(
+            source,
+            "JWT_ADDITIONAL_PUBLIC_KEY_FILES",
+            DEFAULT_JWT_ADDITIONAL_PUBLIC_KEY_FILES,
+        ),
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
+        jwt_audience=_read_string(source, "JWT_AUDIENCE", DEFAULT_JWT_AUDIENCE),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
         refresh_token_pepper=refresh_token_pepper,
         password_reset_pepper=password_reset_pepper,
@@ -296,7 +332,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         refresh_token_repository_backend=refresh_token_repository_backend,
         audit_repository_backend=audit_repository_backend,
         password_reset_token_repository_backend=password_reset_token_repository_backend,
-        jwt_algorithm=_read_string(source, "JWT_ALGORITHM", DEFAULT_JWT_ALGORITHM),
         refresh_rotation_enabled=_read_bool(
             source,
             "REFRESH_ROTATION_ENABLED",
@@ -757,6 +792,29 @@ def _validate_password_reset_token_backend_in_production(
     if backend == "memory":
         raise ValueError(
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND=memory nao e permitido em SURA_ENV=production."
+        )
+
+
+def _validate_jwt_private_key_source(*, sura_env: str, secret_id: str, key_file: str) -> None:
+    """Em producao, a chave privada vem do AWS Secrets Manager (ADR-005, HLD 7).
+
+    O arquivo local e o meio de segredo do ambiente local (ADR-022); sem nenhum dos dois, os
+    demais ambientes usam uma chave temporaria do processo.
+    """
+
+    if sura_env in JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS:
+        return
+
+    if not secret_id:
+        raise ValueError(
+            f"JWT_PRIVATE_KEY_SECRET_ID deve ser informado em SURA_ENV={sura_env}: a chave "
+            "privada do access token fica no AWS Secrets Manager (ADR-005, TASK-AUTH-014)."
+        )
+
+    if key_file:
+        raise ValueError(
+            f"JWT_PRIVATE_KEY_FILE nao e aceito em SURA_ENV={sura_env}: a chave privada vem "
+            "de JWT_PRIVATE_KEY_SECRET_ID (ADR-022)."
         )
 
 

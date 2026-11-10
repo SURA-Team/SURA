@@ -16,7 +16,7 @@ def _session_id_do_access_token(auth_http_context, access_token: str) -> str:
 
     assert payload is not None
 
-    return payload["session_id"]
+    return payload["sessionId"]
 
 
 def test_auth_refresh_valido_retorna_novos_tokens_sem_authorization(auth_http_context) -> None:

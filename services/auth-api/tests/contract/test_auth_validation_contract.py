@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from auth_api.api.dependencies import get_auth_settings
-from auth_api.api.routes import auth_router
+from auth_api.api.routes import auth_router, keys_router
 from auth_api.api.validation import (
     StrictQueryRoute,
     has_strict_query_validation,
@@ -161,7 +161,7 @@ def test_handler_global_esta_registrado_no_app() -> None:
 
 
 def test_toda_rota_do_servico_recusa_parametro_de_consulta_desconhecido_pela_rota() -> None:
-    rotas_de_api = [*auth_router.routes, *health_router.routes]
+    rotas_de_api = [*auth_router.routes, *health_router.routes, *keys_router.routes]
 
     assert rotas_de_api
     assert all(isinstance(route, StrictQueryRoute) for route in rotas_de_api)

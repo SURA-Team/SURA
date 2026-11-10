@@ -1,8 +1,12 @@
 """Implementacao concreta de emissao e validacao de tokens do auth-api.
 
 Este modulo tem duas funcoes principais:
-- Gerar access tokens JWT para autorizacao de recursos.
+- Gerar access tokens JWT em RS256 para autorizacao de recursos (ADR-005, TASK-AUTH-014).
 - Gerar e validar refresh tokens opacos assinados para renovar sessao.
+
+O access token leva `alg: RS256` e o `kid` da chave no cabecalho, e as claims `sub`,
+`sessionId`, `roles`, `iat`, `exp`, `iss` e `aud`, sem permissoes (ADR-005, ADR-007).
+O refresh token segue assinado com HMAC; a mudanca dele e da TASK-AUTH-016.
 
 O refresh token e armazenado apenas como hash SHA-256 com pepper (HMAC), mantido em
 segredo gerenciado, para reduzir o risco de vazamento caso o armazenamento seja
@@ -19,6 +23,11 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
+from auth_api.application.signing_keys import (
+    ACCESS_TOKEN_ALGORITHM,
+    SigningKeySet,
+    load_signing_key_set,
+)
 from auth_api.domain.refresh_token import RefreshToken
 from auth_api.domain.user import User
 from auth_api.settings import AuthSettings, load_auth_settings
@@ -38,31 +47,33 @@ class RefreshTokenRepository(Protocol):
 
 
 class JwtTokenService:
-    """Emite access tokens JWT e refresh tokens assinados com HS256."""
+    """Emite access tokens JWT em RS256 e refresh tokens assinados com HMAC."""
 
     def __init__(
         self,
         secret_key: str | None = None,
-        algorithm: str | None = None,
         access_token_ttl_minutes: int | None = None,
         refresh_token_ttl_hours: int | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
         settings: AuthSettings | None = None,
-        jwt_secret: str | None = None,
         refresh_secret: str | None = None,
         access_token_ttl_seconds: int | None = None,
         refresh_token_ttl_seconds: int | None = None,
         refresh_token_pepper: str | None = None,
+        signing_keys: SigningKeySet | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
-        # secret_key e mantido para compatibilidade com chamadas antigas.
-        self._jwt_secret_key = (jwt_secret or secret_key or auth_settings.jwt_secret).encode("utf-8")
+        # secret_key e mantido para compatibilidade com chamadas antigas; so assina o refresh.
         self._refresh_secret_key = (refresh_secret or secret_key or auth_settings.refresh_secret).encode("utf-8")
         self._refresh_token_pepper = (
             refresh_token_pepper or auth_settings.refresh_token_pepper
         ).encode("utf-8")
-        self._algorithm = algorithm or auth_settings.jwt_algorithm
+        # Sem conjunto injetado, le a chave da configuracao (arquivo local ou chave temporaria);
+        # o Secrets Manager e ligado em api/dependencies.py.
+        self._signing_keys = signing_keys or load_signing_key_set(auth_settings)
+        self._issuer = auth_settings.jwt_issuer
+        self._audience = auth_settings.jwt_audience
         self._refresh_rotation_enabled = auth_settings.refresh_rotation_enabled
         self._access_token_ttl_seconds = (
             access_token_ttl_seconds
@@ -94,32 +105,39 @@ class JwtTokenService:
         session_id: str | None = None,
         issued_at: datetime | None = None,
     ) -> str:
-        """Gera um JWT com claims minimas para autorizacao."""
+        """Gera um JWT RS256 com as claims do ADR-005, sem permissoes (ADR-007)."""
 
         current_time = issued_at or datetime.now(UTC)
         expiration_time = current_time + timedelta(seconds=self._access_token_ttl_seconds)
 
-        # Header do JWT contendo o algoritmo e o tipo do token.
+        # O `kid` identifica a chave publica que verifica o token (TASK-AUTH-014).
         header = {
-            "alg": self._algorithm,
+            "alg": ACCESS_TOKEN_ALGORITHM,
+            "kid": self._signing_keys.kid,
             "typ": "JWT",
         }
         payload = {
             "sub": user.user_id,
-            "user_id": user.user_id,
-            "session_id": session_id,
+            "sessionId": session_id,
             "roles": list(user.roles),
-            "token_type": "access",
             "iat": int(current_time.timestamp()),
             "exp": int(expiration_time.timestamp()),
+            "iss": self._issuer,
+            "aud": self._audience,
         }
 
         encoded_header = self._encode_segment(header)
         encoded_payload = self._encode_segment(payload)
         signing_input = f"{encoded_header}.{encoded_payload}"
-        signature = self._sign(signing_input, self._jwt_secret_key)
+        signature = self._signing_keys.sign(signing_input.encode("ascii"))
 
-        return f"{signing_input}.{signature}"
+        return f"{signing_input}.{self._encode_bytes(signature)}"
+
+    @property
+    def signing_keys(self) -> SigningKeySet:
+        """Conjunto de chaves usado na emissao e na verificacao do access token."""
+
+        return self._signing_keys
 
     def generate_refresh_token(
         self,
@@ -152,7 +170,7 @@ class JwtTokenService:
             "exp": int(expiration_time.timestamp()),
         }
         encoded_payload = self._encode_segment(payload)
-        signature = self._sign(encoded_payload, self._refresh_secret_key)
+        signature = self._sign_refresh(encoded_payload)
         refresh_token = f"{encoded_payload}.{signature}"
         token_hash = self.hash_refresh_token(refresh_token)
 
@@ -306,35 +324,49 @@ class JwtTokenService:
         if not self._is_payload_valid_at(payload, now):
             return None
 
-        if payload.get("token_type") != "access":
+        # O token so vale para o emissor e o publico configurados (ADR-005).
+        if payload.get("iss") != self._issuer or not self._audience_matches(payload.get("aud")):
             return None
 
-        if user_id is not None and payload.get("user_id", payload.get("sub")) != user_id:
+        if user_id is not None and payload.get("sub") != user_id:
             return None
 
-        if session_id is not None and payload.get("session_id") != session_id:
+        if session_id is not None and payload.get("sessionId") != session_id:
             return None
 
         return payload
+
+    def _audience_matches(self, audience: Any) -> bool:
+        """Aceita `aud` como texto ou lista, como preve o JWT (RFC 7519)."""
+
+        if isinstance(audience, str):
+            return audience == self._audience
+
+        if isinstance(audience, list):
+            return self._audience in audience
+
+        return False
 
     def _encode_segment(self, value: dict[str, object]) -> str:
         """Serializa um segmento JWT em JSON compacto e base64url."""
 
         raw_bytes = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        return self._encode_bytes(raw_bytes)
+
+    def _encode_bytes(self, raw_bytes: bytes) -> str:
+        """Codifica bytes em base64url sem padding, como no JWT."""
+
         return base64.urlsafe_b64encode(raw_bytes).rstrip(b"=").decode("utf-8")
 
-    def _sign(self, signing_input: str, secret_key: bytes) -> str:
-        """Assina o conteudo do token usando HMAC SHA-256."""
-
-        if self._algorithm != "HS256":
-            raise ValueError("Apenas HS256 e suportado nesta etapa do RF-A02.")
+    def _sign_refresh(self, signing_input: str) -> str:
+        """Assina o refresh token com HMAC SHA-256 e o segredo de refresh."""
 
         signature = hmac.new(
-            secret_key,
+            self._refresh_secret_key,
             signing_input.encode("utf-8"),
             hashlib.sha256,
         ).digest()
-        return base64.urlsafe_b64encode(signature).rstrip(b"=").decode("utf-8")
+        return self._encode_bytes(signature)
 
     def hash_refresh_token(self, refresh_token: str) -> str:
         """Gera o hash persistivel do refresh token sem armazenar o valor bruto.
@@ -355,32 +387,50 @@ class JwtTokenService:
         return self.hash_refresh_token(refresh_token)
 
     def _decode_access_token(self, access_token: str) -> dict[str, Any] | None:
-        """Valida formato, assinatura e payload do access token."""
+        """Valida formato, cabecalho, assinatura RS256 e payload do access token.
+
+        O `alg` e fixo em RS256: um token com outro algoritmo, inclusive `none` ou HS256, e
+        recusado antes da verificacao, e um `kid` fora do conjunto publicado tambem.
+        """
 
         token_parts = access_token.split(".")
 
         if len(token_parts) != 3:
             return None
 
-        encoded_header, encoded_payload, provided_signature = token_parts
-        signing_input = f"{encoded_header}.{encoded_payload}"
-        expected_signature = self._sign(signing_input, self._jwt_secret_key)
+        encoded_header, encoded_payload, encoded_signature = token_parts
 
-        if not hmac.compare_digest(provided_signature, expected_signature):
+        try:
+            header = json.loads(self._decode_segment(encoded_header).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+        if not isinstance(header, dict):
+            return None
+
+        if header.get("alg") != ACCESS_TOKEN_ALGORITHM or header.get("typ") != "JWT":
+            return None
+
+        kid = header.get("kid")
+
+        if not isinstance(kid, str) or not kid:
             return None
 
         try:
-            header_bytes = self._decode_segment(encoded_header)
-            header = json.loads(header_bytes.decode("utf-8"))
-            payload_bytes = self._decode_segment(encoded_payload)
-            payload = json.loads(payload_bytes.decode("utf-8"))
-        except (ValueError, json.JSONDecodeError):
+            signature = self._decode_segment(encoded_signature)
+            signing_input = f"{encoded_header}.{encoded_payload}".encode("ascii")
+        except (ValueError, UnicodeEncodeError):
             return None
 
-        if not isinstance(header, dict) or not isinstance(payload, dict):
+        if not self._signing_keys.verify(kid, signing_input, signature):
             return None
 
-        if header.get("alg") != self._algorithm or header.get("typ") != "JWT":
+        try:
+            payload = json.loads(self._decode_segment(encoded_payload).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+        if not isinstance(payload, dict):
             return None
 
         return payload
@@ -394,7 +444,7 @@ class JwtTokenService:
             return None
 
         encoded_payload, provided_signature = token_parts
-        expected_signature = self._sign(encoded_payload, self._refresh_secret_key)
+        expected_signature = self._sign_refresh(encoded_payload)
 
         # Rejeita token manipulado sem expor qual parte falhou na validacao.
         if not hmac.compare_digest(provided_signature, expected_signature):

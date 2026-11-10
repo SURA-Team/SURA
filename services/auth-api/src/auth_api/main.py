@@ -16,7 +16,7 @@ from auth_api.api.dependencies import (
     authentication_required_exception_handler,
     password_change_required_exception_handler,
 )
-from auth_api.api.routes import auth_router
+from auth_api.api.routes import auth_router, keys_router
 from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
 from auth_api.settings import load_auth_settings
 
@@ -98,3 +98,4 @@ def health_check() -> SuccessResponse:
 
 app.include_router(health_router, prefix=API_V1_PREFIX)
 app.include_router(auth_router, prefix=API_V1_PREFIX)
+app.include_router(keys_router, prefix=API_V1_PREFIX)

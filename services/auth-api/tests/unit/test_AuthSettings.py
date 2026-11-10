@@ -42,7 +42,11 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         session_absolute_timeout_seconds=43200,
         password_reset_code_ttl_seconds=600,
         password_reset_token_ttl_seconds=600,
-        jwt_secret="dev-only-jwt-secret",
+        jwt_private_key_secret_id="",
+        jwt_private_key_file="",
+        jwt_additional_public_key_files=(),
+        jwt_issuer="sura-auth-api",
+        jwt_audience="sura",
         refresh_secret="dev-only-refresh-secret",
         database_url="",
         user_repository_backend="memory",
@@ -50,7 +54,6 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_token_repository_backend="memory",
         audit_repository_backend="stdout",
         password_reset_token_repository_backend="memory",
-        jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
         rate_limit_backend="redis",
         redis_url="redis://localhost:6379/0",
@@ -88,7 +91,10 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "PASSWORD_RESET_CODE_TTL_SECONDS": "601",
             "PASSWORD_RESET_TOKEN_TTL_SECONDS": "1801",
             "PASSWORD_RESET_PEPPER": "pepper-de-teste",
-            "JWT_SECRET": "jwt-secret-test",
+            "JWT_PRIVATE_KEY_FILE": "segredos/auth-jwt-private-key.pem",
+            "JWT_ADDITIONAL_PUBLIC_KEY_FILES": "segredos/anterior-1.pem, segredos/anterior-2.pem",
+            "JWT_ISSUER": "emissor-teste",
+            "JWT_AUDIENCE": "publico-teste",
             "REFRESH_SECRET": "refresh-secret-test",
             "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
             "USER_REPOSITORY_BACKEND": "postgres",
@@ -96,7 +102,6 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres",
             "AUDIT_REPOSITORY_BACKEND": "memory",
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
-            "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
             "RATE_LIMIT_BACKEND": "memory",
             "REDIS_URL": "redis://redis:6379/1",
@@ -129,7 +134,13 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.password_reset_code_ttl_seconds == 601
     assert settings.password_reset_token_ttl_seconds == 1801
     assert settings.password_reset_pepper == "pepper-de-teste"
-    assert settings.jwt_secret == "jwt-secret-test"
+    assert settings.jwt_private_key_file == "segredos/auth-jwt-private-key.pem"
+    assert settings.jwt_additional_public_key_files == (
+        "segredos/anterior-1.pem",
+        "segredos/anterior-2.pem",
+    )
+    assert settings.jwt_issuer == "emissor-teste"
+    assert settings.jwt_audience == "publico-teste"
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
     assert settings.user_repository_backend == "postgres"
@@ -137,7 +148,6 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_token_repository_backend == "postgres"
     assert settings.audit_repository_backend == "memory"
     assert settings.password_reset_token_repository_backend == "postgres"
-    assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
     assert settings.rate_limit_backend == "memory"
     assert settings.redis_url == "redis://redis:6379/1"
@@ -326,6 +336,7 @@ def test_SuraEnvLeVariavelDeAmbiente() -> None:
                 "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
                 "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
                 "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
+                "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
             }
         )
         assert settings.sura_env == env_value
@@ -355,6 +366,7 @@ def test_ProductionComPostgresEhAceito() -> None:
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
             "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
             "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
+            "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
         }
     )
 
@@ -602,6 +614,7 @@ _PRODUCTION_ENV = {
     "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
     "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
     "SMTP_HOST": "smtp.exemplo.com",
+    "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
 }
 
 

@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Chaves privadas locais, como a do access token da auth-api (ADR-022, TASK-AUTH-014)
+*.pem
+
 # Python
 __pycache__/
 *.py[codz]

@@ -909,8 +909,9 @@ class AuthService:
         if payload is None:
             return None
 
-        user_id = payload.get("user_id")
-        session_id = payload.get("session_id")
+        # Claims do ADR-005: o usuario vem em `sub` e a sessao em `sessionId` (TASK-AUTH-014).
+        user_id = payload.get("sub")
+        session_id = payload.get("sessionId")
 
         if not isinstance(user_id, str) or not user_id.strip():
             return None

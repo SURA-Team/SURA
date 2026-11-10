@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from auth_api.application.signing_keys import SigningKeySet, generate_private_key
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.user import User
@@ -100,10 +101,10 @@ def test_JwtTokenServiceUsaTtlsDaConfiguracaoCentral() -> None:
     assert LerCampo(registro, "expiresAt", "expires_at") == instante_de_emissao + timedelta(seconds=120)
 
 
-def test_JwtTokenServiceUsaRefreshSecretSeparadoDoJwtSecret() -> None:
+def test_JwtTokenServiceUsaRefreshSecretSeparadoDaChaveDoAccessToken() -> None:
     usuario = CriarUsuario()
     repositorio = InMemoryRefreshTokenRepository()
-    settings = AuthSettings(jwt_secret="jwt-secret", refresh_secret="refresh-secret")
+    settings = AuthSettings(refresh_secret="refresh-secret")
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=repositorio,
@@ -114,7 +115,7 @@ def test_JwtTokenServiceUsaRefreshSecretSeparadoDoJwtSecret() -> None:
     )
 
     token_service_com_outro_refresh_secret = JwtTokenService(
-        settings=AuthSettings(jwt_secret="jwt-secret", refresh_secret="outro-refresh-secret"),
+        settings=AuthSettings(refresh_secret="outro-refresh-secret"),
         refresh_token_repository=repositorio,
     )
     token_service_com_mesmo_refresh_secret = JwtTokenService(
@@ -218,10 +219,10 @@ def test_GenerateRefreshTokenIncluiClaimsDeSessaoTokenIdUsuarioETipo() -> None:
     assert payload["exp"] - payload["iat"] == 604800
 
 
-def test_ValidateRefreshTokenUsaRefreshSecretENaoJwtSecret() -> None:
+def test_ValidateRefreshTokenUsaRefreshSecretENaoAChaveDoAccessToken() -> None:
     usuario = CriarUsuario()
     repositorio = InMemoryRefreshTokenRepository()
-    settings = AuthSettings(jwt_secret="jwt-secret", refresh_secret="refresh-secret")
+    settings = AuthSettings(refresh_secret="refresh-secret")
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=repositorio,
@@ -232,12 +233,14 @@ def test_ValidateRefreshTokenUsaRefreshSecretENaoJwtSecret() -> None:
     )
 
     servico_com_refresh_errado = JwtTokenService(
-        settings=AuthSettings(jwt_secret="jwt-secret", refresh_secret="refresh-errado"),
+        settings=AuthSettings(refresh_secret="refresh-errado"),
         refresh_token_repository=repositorio,
     )
+    # Outra chave do access token (TASK-AUTH-014) nao interfere no refresh token.
     servico_com_jwt_errado = JwtTokenService(
-        settings=AuthSettings(jwt_secret="jwt-errado", refresh_secret="refresh-secret"),
+        settings=settings,
         refresh_token_repository=repositorio,
+        signing_keys=SigningKeySet(generate_private_key()),
     )
 
     assert (
