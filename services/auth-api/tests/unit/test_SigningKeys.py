@@ -40,21 +40,36 @@ def PemPublico(Chave: Any) -> bytes:
 
 
 class FakeSecretReader:
-    def __init__(self, Valor: str) -> None:
+    def __init__(self, Valor: str, Anterior: str | None = None) -> None:
         self.Valor = Valor
+        self.Anterior = Anterior
         self.SecretIds: list[str] = []
 
     def read_secret_string(self, secret_id: str) -> str:
         self.SecretIds.append(secret_id)
         return self.Valor
 
+    def read_previous_secret_string(self, secret_id: str) -> str | None:
+        return self.Anterior
+
+
+class ErroDoBoto(Exception):
+    """Imita o `ClientError` do botocore, que traz o codigo em `response["Error"]["Code"]`."""
+
+    def __init__(self, Codigo: str) -> None:
+        super().__init__(f"detalhe-interno-da-aws {Codigo}")
+        self.response = {"Error": {"Code": Codigo}}
+
 
 class FakeSecretsManagerClient:
     def __init__(self, Resposta: Any = None, Erro: Exception | None = None) -> None:
         self.Resposta = Resposta
         self.Erro = Erro
+        self.Chamadas: list[dict[str, str]] = []
 
-    def get_secret_value(self, SecretId: str) -> Any:
+    def get_secret_value(self, SecretId: str, **kwargs: str) -> Any:
+        self.Chamadas.append({"SecretId": SecretId, **kwargs})
+
         if self.Erro is not None:
             raise self.Erro
 
@@ -183,12 +198,90 @@ def test_ProducaoSemChaveConfiguradaNaoUsaChaveTemporaria() -> None:
         load_signing_key_set(AuthSettings(sura_env="production"))
 
 
-@pytest.mark.parametrize("ambiente", ["local", "test", "development"])
-def test_ForaDeProducaoSemChaveUsaAChaveTemporariaDoProcesso(ambiente: str) -> None:
+@pytest.mark.parametrize("ambiente", ["local", "test"])
+def test_LocalETestSemChaveUsamAChaveTemporariaDoProcesso(ambiente: str) -> None:
     primeiro = load_signing_key_set(AuthSettings(sura_env=ambiente))
     segundo = load_signing_key_set(AuthSettings(sura_env=ambiente))
 
     assert primeiro.kid == segundo.kid
+
+
+def test_DevelopmentSemChaveConfiguradaNaoUsaChaveTemporaria() -> None:
+    # Decisao de Henrique Gravi de 2026-11-10: a chave temporaria so vale em local e test.
+    with pytest.raises(SigningKeyError, match="JWT_PRIVATE_KEY_FILE"):
+        load_signing_key_set(AuthSettings(sura_env="development"))
+
+
+def test_DevelopmentComArquivoUsaAChaveDoArquivo(chave: rsa.RSAPrivateKey, tmp_path: Path) -> None:
+    arquivo = tmp_path / "privada.pem"
+    arquivo.write_bytes(PemPrivado(chave))
+
+    conjunto = load_signing_key_set(
+        AuthSettings(sura_env="development", jwt_private_key_file=str(arquivo))
+    )
+
+    assert conjunto.kid == compute_kid(chave.public_key())
+
+
+def test_VersaoAnteriorDoSegredoContinuaAceitaNaVerificacao(chave: rsa.RSAPrivateKey) -> None:
+    anterior = generate_private_key()
+    leitor = FakeSecretReader(
+        PemPrivado(chave).decode("utf-8"),
+        Anterior=PemPrivado(anterior).decode("utf-8"),
+    )
+
+    conjunto = load_signing_key_set(
+        AuthSettings(sura_env="production", jwt_private_key_secret_id="sura/auth/jwt"),
+        secret_reader=leitor,
+    )
+
+    assert conjunto.kid == compute_kid(chave.public_key())
+    assert set(conjunto.public_kids) == {
+        compute_kid(chave.public_key()),
+        compute_kid(anterior.public_key()),
+    }
+    assert len(conjunto.to_jwks()["keys"]) == 2
+    assert all("d" not in jwk for jwk in conjunto.to_jwks()["keys"])
+
+
+def test_SemVersaoAnteriorSoAChaveVigenteEAceita(chave: rsa.RSAPrivateKey) -> None:
+    leitor = FakeSecretReader(PemPrivado(chave).decode("utf-8"))
+
+    conjunto = load_signing_key_set(
+        AuthSettings(sura_env="production", jwt_private_key_secret_id="sura/auth/jwt"),
+        secret_reader=leitor,
+    )
+
+    assert conjunto.public_kids == (compute_kid(chave.public_key()),)
+
+
+def test_LeitorPedeAVersaoAWSPREVIOUS(chave: rsa.RSAPrivateKey) -> None:
+    pem = PemPrivado(chave).decode("utf-8")
+    cliente = FakeSecretsManagerClient(Resposta={"SecretString": pem})
+    leitor = AwsSecretsManagerReader(client=cliente)
+
+    assert leitor.read_previous_secret_string("sura/auth/jwt") == pem
+    assert cliente.Chamadas == [{"SecretId": "sura/auth/jwt", "VersionStage": "AWSPREVIOUS"}]
+
+
+def test_SemVersaoAnteriorOLeitorDevolveNone() -> None:
+    cliente = FakeSecretsManagerClient(Erro=ErroDoBoto("ResourceNotFoundException"))
+    leitor = AwsSecretsManagerReader(client=cliente)
+
+    assert leitor.read_previous_secret_string("sura/auth/jwt") is None
+
+
+def test_FalhaAoLerAVersaoAnteriorNaoVazaDetalhe(caplog: pytest.LogCaptureFixture) -> None:
+    leitor = AwsSecretsManagerReader(
+        client=FakeSecretsManagerClient(Erro=ErroDoBoto("AccessDeniedException"))
+    )
+
+    with caplog.at_level(logging.ERROR), pytest.raises(SigningKeyError) as erro:
+        leitor.read_previous_secret_string("sura/auth/jwt")
+
+    assert "detalhe-interno-da-aws" not in str(erro.value)
+    assert erro.value.__cause__ is None
+    assert "detalhe-interno-da-aws" not in caplog.text
 
 
 def test_LeitorDoSecretsManagerDevolveOSecretString(chave: rsa.RSAPrivateKey) -> None:

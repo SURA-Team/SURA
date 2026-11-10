@@ -12,3 +12,7 @@ class SecretReader(Protocol):
     """
 
     def read_secret_string(self, secret_id: str) -> str: ...
+
+    def read_previous_secret_string(self, secret_id: str) -> str | None:
+        """Valor da versao anterior do segredo (`AWSPREVIOUS`), ou `None` se nao houver."""
+        ...

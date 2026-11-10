@@ -26,12 +26,14 @@ DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_PRIVATE_KEY_SECRET_ID = ""
 DEFAULT_JWT_PRIVATE_KEY_FILE = ""
 DEFAULT_JWT_ADDITIONAL_PUBLIC_KEY_FILES: tuple[str, ...] = ()
-# PENDENTE: o ADR-005 e o contrato citam as claims `iss` e `aud`, mas nenhum documento
-# aprovado define os valores. Estes sao provisorios ate a decisao (TASK-AUTH-014).
+# Valores das claims `iss` e `aud` (ADR-005), iguais em todos os ambientes: o que separa
+# um ambiente do outro e a chave de assinatura propria de cada um. Decisao de Henrique Gravi
+# de 2026-11-10 (TASK-AUTH-014).
 DEFAULT_JWT_ISSUER = "sura-auth-api"
 DEFAULT_JWT_AUDIENCE = "sura"
 # Fora destes ambientes a chave privada vem obrigatoriamente do AWS Secrets Manager (HLD 7).
-# `development` entra porque o .env.example o usa para a auth-api fora do Docker.
+# `development` entra porque o .env.example o usa para a auth-api fora do Docker; nele a
+# chave vem de arquivo ou do Secrets Manager, sem chave temporaria (signing_keys.py).
 JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS = frozenset({"local", "test", "development"})
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
@@ -798,8 +800,8 @@ def _validate_password_reset_token_backend_in_production(
 def _validate_jwt_private_key_source(*, sura_env: str, secret_id: str, key_file: str) -> None:
     """Em producao, a chave privada vem do AWS Secrets Manager (ADR-005, HLD 7).
 
-    O arquivo local e o meio de segredo do ambiente local (ADR-022); sem nenhum dos dois, os
-    demais ambientes usam uma chave temporaria do processo.
+    O arquivo local e o meio de segredo do ambiente local (ADR-022); sem nenhum dos dois,
+    `local` e `test` usam uma chave temporaria do processo.
     """
 
     if sura_env in JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS:

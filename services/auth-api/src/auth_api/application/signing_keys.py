@@ -37,8 +37,9 @@ ACCESS_TOKEN_ALGORITHM = "RS256"
 MIN_RSA_KEY_SIZE_BITS = 2048
 RSA_PUBLIC_EXPONENT = 65537
 # Ambientes em que, sem chave configurada, o processo gera uma chave temporaria. Em
-# producao a chave vem sempre do AWS Secrets Manager (settings.py).
-EPHEMERAL_KEY_ENVS = frozenset({"local", "test", "development"})
+# `development` a chave vem de arquivo ou do Secrets Manager, e em producao sempre do
+# Secrets Manager (settings.py). Decisao de Henrique Gravi de 2026-11-10 (TASK-AUTH-014).
+EPHEMERAL_KEY_ENVS = frozenset({"local", "test"})
 
 
 class SigningKeyError(ValueError):
@@ -178,7 +179,9 @@ def load_signing_key_set(
     """Monta o conjunto de chaves a partir da configuracao.
 
     Ordem: AWS Secrets Manager (`JWT_PRIVATE_KEY_SECRET_ID`), arquivo local nao versionado
-    (`JWT_PRIVATE_KEY_FILE`, ADR-022) e, fora de producao, uma chave temporaria do processo. As chaves publicas da janela de rotacao vem de `JWT_ADDITIONAL_PUBLIC_KEY_FILES`.
+    (`JWT_PRIVATE_KEY_FILE`, ADR-022) e, so em `local` e `test`, uma chave temporaria do
+    processo. As chaves publicas da janela de rotacao vem de `JWT_ADDITIONAL_PUBLIC_KEY_FILES`
+    e, no Secrets Manager, da versao anterior do segredo (`AWSPREVIOUS`).
     """
 
     additional_public_keys = tuple(
@@ -195,6 +198,14 @@ def load_signing_key_set(
 
         secret_value = secret_reader.read_secret_string(settings.jwt_private_key_secret_id)
         private_key = load_private_key_pem(secret_value.encode("utf-8"))
+        previous_value = secret_reader.read_previous_secret_string(
+            settings.jwt_private_key_secret_id
+        )
+
+        if previous_value is not None:
+            previous_public_key = load_private_key_pem(previous_value.encode("utf-8")).public_key()
+            additional_public_keys = (*additional_public_keys, previous_public_key)
+
         return SigningKeySet(private_key, additional_public_keys)
 
     if settings.jwt_private_key_file:
@@ -206,9 +217,16 @@ def load_signing_key_set(
     if settings.sura_env in EPHEMERAL_KEY_ENVS:
         return SigningKeySet(_get_process_ephemeral_private_key(), additional_public_keys)
 
+    if settings.sura_env == "production":
+        raise SigningKeyError(
+            "Configure JWT_PRIVATE_KEY_SECRET_ID (AWS Secrets Manager) para assinar o access "
+            "token em SURA_ENV=production (ADR-005, TASK-AUTH-014)."
+        )
+
     raise SigningKeyError(
-        "Configure JWT_PRIVATE_KEY_SECRET_ID (AWS Secrets Manager) para assinar o access token "
-        f"em SURA_ENV={settings.sura_env} (ADR-005, TASK-AUTH-014)."
+        "Configure JWT_PRIVATE_KEY_FILE ou JWT_PRIVATE_KEY_SECRET_ID para assinar o access "
+        f"token em SURA_ENV={settings.sura_env}: a chave temporaria so vale em local e test "
+        "(TASK-AUTH-014)."
     )
 
 
