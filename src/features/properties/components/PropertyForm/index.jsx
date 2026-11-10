@@ -75,6 +75,7 @@ export default function PropertyForm({
   const [submitError, setSubmitError] = useState("");
   const [slide] = useState(() => new Animated.Value(1));
   const isSlidingRef = useRef(false);
+  const scrollRef = useRef(null);
   // O estado só chega ao botão na próxima renderização; um toque duplo antes
   // disso enviaria o cadastro duas vezes.
   const isSubmittingRef = useRef(false);
@@ -88,6 +89,9 @@ export default function PropertyForm({
       if (nextStep === currentStep || isSlidingRef.current) return;
 
       Keyboard.dismiss();
+      // A etapa nova começa do topo, com o título e o "Voltar" à vista, e não
+      // na posição em que a anterior estava rolada.
+      scrollRef.current?.scrollTo?.({ y: 0, animated: false });
       isSlidingRef.current = true;
       setDirection(nextStep > currentStep ? "forward" : "back");
       setOutgoingStep(currentStep);
@@ -269,6 +273,7 @@ export default function PropertyForm({
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.container}
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}

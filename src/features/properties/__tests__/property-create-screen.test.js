@@ -15,9 +15,14 @@ jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
+const mockScrollTo = jest.fn();
 jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const React = require("react");
   const { View } = require("react-native");
-  return ({ children }) => require("react").createElement(View, null, children);
+  return React.forwardRef(function MockScrollView({ children }, ref) {
+    React.useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return React.createElement(View, null, children);
+  });
 });
 jest.mock("@/services/properties/properties-service", () => ({
   ...jest.requireActual("@/services/properties/properties-service"),
@@ -31,6 +36,8 @@ jest.mock("@/hooks/useAuth", () => {
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const NewPropertyScreen = require("../../../app/properties/new").default;
+const PropertyForm = require("@/features/properties/components/PropertyForm").default;
+const { INITIAL_PROPERTY_FORM_VALUES: EMPTY_VALUES } = require("@/features/properties/property-form-model");
 
 let renderer;
 
@@ -112,6 +119,37 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     expect(buttons.find((props) => props.label === "Continuar: Endereço").loadingLabel).toBe("Cadastrando…");
     expect(scroll.findAll((node) => node.type === Button && node.props.label === "Continuar: Endereço"))
       .toHaveLength(0);
+  });
+
+  it("ao trocar de etapa, a rolagem volta ao topo", async () => {
+    await render();
+    const { options } = renderer.root.findByType(PropertyForm).props;
+    act(() => renderer.unmount());
+    await act(async () => {
+      renderer = create(
+        React.createElement(PropertyForm, {
+          options,
+          onSubmit: jest.fn(),
+          onCancel: jest.fn(),
+          initialValues: {
+            ...EMPTY_VALUES,
+            name: "Rede Andrade Curitiba",
+            type: "hotel",
+            document: "10.039.558/0001-64",
+            status: "active",
+          },
+        }),
+      );
+    });
+    const Button = require("@/components/ui/Button").default;
+    mockScrollTo.mockClear();
+    await act(async () => {
+      renderer.root.find((node) => node.type === Button && node.props.label === "Continuar: Endereço")
+        .props.onPress();
+    });
+
+    expect(texts()).toContain("Etapa 2 de 4 · cerca de 2 min");
+    expect(mockScrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 
   it("um campo obrigatório vazio impede avançar e mostra o aviso (PROP 02.5)", async () => {
