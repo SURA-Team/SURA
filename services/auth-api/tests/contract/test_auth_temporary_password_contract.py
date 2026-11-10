@@ -137,7 +137,9 @@ def harness() -> Iterator[Harness]:
         settings=settings,
         session_repository=sessions,
         refresh_token_repository=refresh_tokens,
-        session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
+        # O mesmo relógio fixo do AuthService: sem ele, a unidade decide pela data real, e o
+        # refresh token emitido em START vence 7 dias depois (TASK-AUTH-016).
+        session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens, clock=clock),
         password_reset_request_repository=InMemoryPasswordResetRequestRepository(),
         password_reset_email_sender=reset_sender,
         audit_repository=audit,
