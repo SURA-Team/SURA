@@ -5,9 +5,9 @@ identificador: TASK-DOC-066
 execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-10
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-11-09
+aprovado_em: 2026-11-10
 tags:
   - tipo/task
   - status/aprovado
@@ -109,15 +109,15 @@ Decisão de Guilherme Fischer de 2026-10-31: as regras de negócio citadas no Es
 
 > **Registro — conclusão.** Evidência de cada critério, nos documentos desta branch:
 >
-> - critério 1: os impedimentos de cada caso, com quem decidiu e a data, estão nas operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` do [contrato em rascunho](../../../rascunhos/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e nas FEAT-ORG-001, 003, 005 e 008 em `rascunhos/`; a tabela acima resume a lista;
-> - critério 2: cada 409 dessas operações tem o código (`PROPERTY_HAS_LINKED_USERS`, `SECTOR_HAS_LINKED_USERS` ou `JOB_TITLE_HAS_LINKED_USERS`), a descrição dos campos de `details` e um exemplo; o contrato em rascunho passa na validação OpenAPI;
+> - critério 1: os impedimentos de cada caso, com quem decidiu e a data, estão nas operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` do [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e nas FEAT-ORG-001, 003, 005 e 008; a tabela acima resume a lista;
+> - critério 2: cada 409 dessas operações tem o código (`PROPERTY_HAS_LINKED_USERS`, `SECTOR_HAS_LINKED_USERS` ou `JOB_TITLE_HAS_LINKED_USERS`), a descrição dos campos de `details` e um exemplo; o contrato passa na validação OpenAPI;
 > - critério 3: as mensagens de bloqueio de cada caso estão nas seções 4.4, 4.5, 5.2 e 6.2 das [Mensagens de Estrutura Organizacional](../../../rascunhos/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) e na seção 5.1 das [Mensagens de Vínculos](../../../rascunhos/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), em rascunho, como textos propostos;
-> - critério 4: **Ver colaboradores** e o filtro de cada caso estão nas FEAT-ORG-001, 003 e 005 e nas Mensagens de Estrutura Organizacional, em rascunho;
+> - critério 4: **Ver colaboradores** e o filtro de cada caso estão nas FEAT-ORG-001, 003 e 005 e nas Mensagens de Estrutura Organizacional, estas em rascunho;
 > - critério 5: a única regra nova é a `RN-ORG-203`, inédita; as regras descontinuadas, como a `RN-ORG-94`, não foram reutilizadas.
 
 > **Registro — critério marcado com ressalva.** O critério 3 foi marcado com textos propostos, que a [TASK-UX-022](../../../rascunhos/09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md) valida, inclusive a confirmação que informa os convites a cancelar.
 
-> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-017 (convites deixam de impedir a retirada de setor do tipo), do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou o rascunho da TASK-UX-022. O rascunho da TASK-DOC-085 foi retirado em 2026-11-09, pela decisão sobre as responsabilidades do setor; o identificador não deve ser reutilizado. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`.
+> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-017 (convites deixam de impedir a retirada de setor do tipo), do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou o rascunho da TASK-UX-022. As novas versões aprovadas por Eduardo Kipper em 2026-11-09 (contrato, ADR-017, ADR-030, FEAT-ORG-001, 003, 005 e 008 e TASK-ORG-060) foram promovidas para `docs/` em 2026-11-09. O rascunho da TASK-DOC-085 foi retirado em 2026-11-09, pela decisão sobre as responsabilidades do setor; o identificador não deve ser reutilizado. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`.
 
 > **Registro — impacto em outras Tasks**, sem alterá-las:
 >

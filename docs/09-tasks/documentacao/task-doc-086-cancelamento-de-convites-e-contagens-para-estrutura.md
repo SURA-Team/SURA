@@ -6,9 +6,9 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-09
-aprovado_por: Guilherme Fischer Mattos
-aprovado_em: 2026-11-09
+atualizado_em: 2026-11-10
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-11-10
 tags:
   - tipo/task
   - status/aprovado
@@ -39,7 +39,7 @@ Pelas decisões da TASK-DOC-066, as operações abaixo de Estrutura Organizacion
 
 Hoje o [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) tem só `cancelInvitation`, que cancela um convite por vez, é chamada pelo aplicativo e só pode ser usada por quem convidou. As operações internas para Estrutura Organizacional, como `countPropertyUserLinks` e `countSectorUserLinks`, são marcadas com `x-sura-consumidor: estrutura-organizacional`.
 
-A nova versão da TASK-ORG-060, proposta em `rascunhos/` pela TASK-DOC-066, registra essas operações como dependência bloqueante.
+A [TASK-ORG-060](../../../docs/09-tasks/backend/task-org-060-bloqueios-de-inativacao-e-retirada.md), na versão da TASK-DOC-066 aprovada em 2026-11-09, registra essas operações como dependência bloqueante.
 
 ## Repositório e branch
 
