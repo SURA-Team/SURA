@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
@@ -9,7 +9,7 @@ aprovado_por: Bianca Volpato
 aprovado_em: 2026-11-10
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Definir, na especificação de UX/UI e nas mensagens, como as telas avisam que u
 
 ## Contexto
 
-Categoria: UX/UI. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-066 — Definir os bloqueios de inativação e de retirada de vínculo](../../../docs/09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+Categoria: UX/UI. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-066 — Definir os bloqueios de inativação e de retirada de vínculo](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 Decisões de Eduardo Kipper registradas na página de decisões da TASK-DOC-066:
 
@@ -61,7 +61,7 @@ As ações que cancelam convites, pelas decisões de Eduardo Kipper de 2026-10-3
 | Retirar setor do tipo de propriedade, em Vínculos → Propriedades | VINC 14 (aviso de alcance) |
 | Retirar cargo da lista do setor, em Vínculos → Setores | Nenhuma confirmação na Especificação de UX/UI — Vínculos |
 
-Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os textos de bloqueio e de retirada ainda citam convites ([Mensagens de Estrutura Organizacional](../../../rascunhos/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), seções 4.4, 4.5, 5.2 e 6.2; [Mensagens de Vínculos](../../../rascunhos/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), seção 5.1; [Especificação de UX/UI — Vínculos](../../../rascunhos/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md)). Esses rascunhos ainda não estão aprovados.
+Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os textos de bloqueio e de retirada ainda citam convites ([Mensagens de Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), seções 4.4, 4.5, 5.2 e 6.2; [Mensagens de Vínculos](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), seção 5.1; [Especificação de UX/UI — Vínculos](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md)). Esses rascunhos ainda não estão aprovados.
 
 ## Repositório e branch
 
@@ -92,13 +92,13 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 
 - Depende da aprovação dos rascunhos da TASK-DOC-066 para os códigos de erro, os campos de `details` e as mensagens de partida;
 - depende da decisão sobre a fonte da quantidade de convites antes da confirmação (ver Pendências);
-- entrega a [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), a [Especificação de UX/UI — Vínculos](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md) e as Mensagens de Estrutura Organizacional e de Vínculos atualizadas, com os critérios de validação dos casos novos, e os frames no Figma.
+- entrega a [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), a [Especificação de UX/UI — Vínculos](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md) e as Mensagens de Estrutura Organizacional e de Vínculos atualizadas, com os critérios de validação dos casos novos, e os frames no Figma.
 
 ## Regras e referências
 
-- [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), com as novas versões em `rascunhos/` pela TASK-DOC-066;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, com a nova versão em `rascunhos/`;
-- [FEAT-USER-012 — Convite de funcionário](../../../docs/03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), para a definição de convite pendente.
+- [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), com as novas versões em `rascunhos/` pela TASK-DOC-066;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, com a nova versão em `rascunhos/`;
+- [FEAT-USER-012 — Convite de funcionário](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), para a definição de convite pendente.
 
 ## Critérios de aceite
 
