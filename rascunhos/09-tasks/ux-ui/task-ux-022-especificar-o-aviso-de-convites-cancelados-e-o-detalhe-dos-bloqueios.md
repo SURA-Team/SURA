@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-07
+atualizado_em: 2026-11-10
 aprovado_por:
 aprovado_em:
 tags:
@@ -38,6 +38,7 @@ Decisões de Guilherme Fischer de 2026-11-07, na mesma página:
 Decisões sobre os frames dos bloqueios, registradas na mesma página:
 
 - **Eduardo Kipper e Bianca Volpato, 2026-11-03 (perguntas 13 a 15):** nos bloqueios de inativação de propriedade, setor e cargo, a ação é **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo que a pessoa tentou inativar.
+- **Guilherme Fischer, 2026-11-10, na revisão do PR #240:** a ação do bloqueio da inativação do setor é revista nesta Task, junto com o detalhamento por tipo e por propriedade. Bianca Volpato apontou que os colaboradores não bloqueiam a inativação do setor e que **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
 - **Bianca Volpato, 2026-10-30 (pergunta 16):** o frame VINC 12.1 segue a seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada.
 - **Bianca Volpato, 2026-10-30 (pergunta 17):** os títulos dos bloqueios de inativação seguem as Mensagens: "Não é possível inativar".
 
@@ -74,9 +75,10 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - Em cada ação da tabela do Contexto, como a tela informa, antes de concluir, a quantidade de convites pendentes que serão cancelados e que quem enviou cada convite será notificado no aplicativo;
 - como a tela informa, depois de concluída a ação, que os convites foram cancelados, se a UX decidir que esse aviso é necessário;
 - na recusa da inativação do setor, como a pessoa vê os tipos de propriedade e as propriedades que bloquearam: no próprio pop-up de bloqueio ou em uma ação de detalhes;
+- na recusa da inativação do setor, a ação que leva ao que resolve o bloqueio, em lugar de **Ver colaboradores** ou junto com ela;
 - revisão dos textos de bloqueio e de retirada que ainda citam convites, nas Mensagens de Estrutura Organizacional e de Vínculos;
 - os frames novos ou alterados, listados na seção de frames que faltam desenhar de cada especificação;
-- nos frames PROP 03.2, SET 03.2 e CARG 03.2, o título "Não é possível inativar" e a ação **Ver colaboradores**, e, no SET 03.2, a retirada dos cargos ativos como motivo do bloqueio;
+- nos frames PROP 03.2, SET 03.2 e CARG 03.2, o título "Não é possível inativar" e, no PROP 03.2 e no CARG 03.2, a ação **Ver colaboradores**; no SET 03.2, a retirada dos cargos ativos como motivo do bloqueio;
 - no frame VINC 12.1, o texto da seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada e sem citar convites como impedimento.
 
 ## Fora do escopo
@@ -106,7 +108,8 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - [ ] A recusa da inativação do setor tem definido onde a pessoa vê os tipos de propriedade e as propriedades que bloquearam.
 - [ ] Nenhum texto de bloqueio ou de retirada nas Mensagens cita convites como impedimento.
 - [ ] Os frames novos ou alterados estão listados na seção de frames que faltam desenhar de cada especificação, ou desenhados no Figma com o link registrado.
-- [ ] Os frames PROP 03.2, SET 03.2 e CARG 03.2 têm o título "Não é possível inativar" e a ação **Ver colaboradores**.
+- [ ] Os frames PROP 03.2, SET 03.2 e CARG 03.2 têm o título "Não é possível inativar", e os frames PROP 03.2 e CARG 03.2 têm a ação **Ver colaboradores**.
+- [ ] A recusa da inativação do setor tem definida, na especificação e no frame SET 03.2, a ação que leva a remover o setor do tipo em Vínculos → Propriedades, ou o registro de que **Ver colaboradores** se mantém.
 - [ ] O frame SET 03.2 não cita cargos ativos como motivo do bloqueio.
 - [ ] O frame VINC 12.1 mostra a lista das propriedades que impediram a retirada e não cita convites como impedimento.
 

@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-10
 aprovado_por:
 aprovado_em:
 tags:
@@ -246,7 +246,7 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 | Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nessas propriedades serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
 | Ação | **Entendi** |
 
-Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão de Eduardo Kipper de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é a soma de `effects.pendingInvitationsCount` das propriedades de `details.sectors`.
+Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão de Eduardo Kipper de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
 
 > **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
 
@@ -307,6 +307,8 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 | Ações | **Ver colaboradores** e **Entendi** |
 
 **Ver colaboradores** abre a tela de usuários filtrada pelo setor, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino em Vínculos → Propriedades ou no detalhe do setor, e o bloqueio sem ação.
+
+> **PENDENTE:** a ação do bloqueio do setor. Os colaboradores não bloqueiam a inativação do setor, e **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades, como apontado por Bianca Volpato na revisão do PR #240, em 2026-11-10. Por decisão de Guilherme Fischer de 2026-11-10, o ponto é tratado na TASK-UX-022, junto com o detalhamento por tipo e por propriedade. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
 
 A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31. As responsabilidades do setor continuam existindo e não impedem a inativação, por decisão de Eduardo Kipper de 2026-11-09. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 
@@ -374,6 +376,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | Colaboradores ativos no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador. Transfira esse colaborador para outro cargo antes de inativá-lo.** |
 | Complemento, com convites pendentes | — | **Na inativação, {m} convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.** |
 | Complemento, com cargos inferiores | — | **Na inativação, {k} cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa a ficar abaixo do cargo superior dele.** |
+| Complemento, com cargos inferiores, quando o cargo está no topo | — | **Na inativação, {k} cargos diretamente abaixo deste passam ao topo da hierarquia.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa ao topo da hierarquia.** |
 
 As ações do bloqueio são **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo, e **Entendi**, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino nos colaboradores do detalhe do cargo ou em Vínculos → Cargos, e o bloqueio sem ação.
 
@@ -383,7 +386,7 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 
 > **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
 
-Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida por Guilherme Fischer em 2026-10-31.
+Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida por Guilherme Fischer em 2026-10-31. Quando o cargo inativado está no topo, sem cargo superior, os cargos diretamente abaixo passam ao topo, por decisão de Eduardo Kipper de 2026-11-09, e vale o complemento do cargo no topo, proposto em 2026-11-10, na revisão do PR #240.
 
 
 ### 6.3 Colaboradores do cargo indisponíveis

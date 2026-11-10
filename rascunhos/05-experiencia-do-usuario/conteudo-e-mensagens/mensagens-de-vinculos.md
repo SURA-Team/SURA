@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-07
+atualizado_em: 2026-11-10
 aprovado_por:
 aprovado_em:
 tags:
@@ -117,7 +117,7 @@ O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pe
 
 A recusa segue a `RN-ORG-203` (em revisão): só os ocupantes ativos do setor, em qualquer propriedade em que ele está presente, impedem a retirada, e `details.jobTitles` traz a quantidade de ocupantes por cargo, sem separá-la por propriedade. Os convites pendentes para o cargo no setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O código é `JOB_TITLE_HAS_LINKED_USERS`. Fonte: decisões de Eduardo Kipper e de Guilherme Fischer de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes também impedirem a retirada; quantidades por cargo e por propriedade; `JOB_TITLE_IN_USE` ou um código próprio na retirada.
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a soma de `effects.pendingInvitationsCount` dos cargos de `details.jobTitles` é maior que zero.
+Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando `details.effects.pendingInvitationsCount` é maior que zero. O valor de `{m}` é esse total, que conta os convites pendentes de todos os cargos retirados no setor, inclusive dos que não têm ocupantes e por isso não aparecem em `details.jobTitles`, por decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites dos cargos que bloquearam.
 
 > **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
 
@@ -224,7 +224,7 @@ Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso
 
 > **PENDENTE:** definir o destino do link "Ver perfis" do aviso de administrador único (Especificação de UX/UI — Vínculos, seção 6.1).
 
-> **PENDENTE:** os códigos `JOB_TITLE_HAS_LINKED_USERS` e o uso de `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` são desenho provisório no contrato; as mensagens de 5.1 seguem esses códigos até a decisão. O código do cargo, `JOB_TITLE_HAS_LINKED_USERS`, foi decidido por Eduardo Kipper em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); continua provisório só o uso de `SECTOR_ALREADY_INACTIVE`.
+> **PENDENTE:** o uso de `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` é desenho provisório no contrato; as mensagens de 5.1 seguem esse código até a decisão.
 
 ## 11. Referências
 
