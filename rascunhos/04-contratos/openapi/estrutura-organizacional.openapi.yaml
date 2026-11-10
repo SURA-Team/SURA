@@ -1,7 +1,7 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-05
+# Data: 2026-11-10
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
@@ -496,6 +496,12 @@ paths:
         com `VALIDATION_ERROR` e `details.field` igual a `managerId`, e nada é gravado. A
         propriedade inativa fica sem responsável (`RN-ORG-21`), e a edição dela aceita o
         corpo sem `managerId`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
+
+        **Sem responsável na propriedade inativa.** Na edição de uma propriedade inativa,
+        um `managerId` informado responde HTTP 400 com `VALIDATION_ERROR` e
+        `details.field` igual a `managerId`, sem consultar o Serviço de Usuários, e nada é
+        gravado. Para definir um responsável, a propriedade é reativada
+        (`activateProperty`). Decisão de Eduardo Kipper de 2026-11-06 (TASK-ORG-056).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -2603,7 +2609,10 @@ components:
         `managerId` é obrigatório na propriedade `active` ou em `implementation` (HTTP 400
         `VALIDATION_ERROR` sem ele). A propriedade inativa fica sem responsável
         (`RN-ORG-21`), e a edição dela aceita o corpo sem `managerId`. Por isso o campo não
-        está em `required`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
+        está em `required`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056). Na
+        propriedade inativa, um `managerId` informado é recusado com HTTP 400
+        `VALIDATION_ERROR`: o responsável é definido na reativação. Decisão de Eduardo
+        Kipper de 2026-11-06.
       properties:
         name:
           type: string

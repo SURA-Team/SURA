@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ORG-056
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-05
+atualizado_em: 2026-11-10
 aprovado_por:
 aprovado_em:
 tags:
@@ -95,4 +95,4 @@ O contrato não precisa de decisão para os três primeiros pontos. O quarto dep
 
 > **PENDENTE:** `listPropertyManagerCandidates` aceita `limit` de 1 a 50 e não busca por identificador. Por decisão de Eduardo Kipper de 2026-11-05, o contrato de Usuários ganha uma consulta de usuário por identificador(es) para Estrutura Organizacional. Até ela existir, conferir um responsável fora dos 50 primeiros candidatos responde HTTP 503, e `managerName` fica ausente quando o responsável não está entre os 50 primeiros, quando deixou de ser candidato ou quando o Serviço de Usuários não responde. Documento de destino: contrato de Usuários, na TASK-DOC-084 (rascunho em SURA-Team/docs-sura#236).
 
-> **PENDENTE:** na edição de uma propriedade inativa, um `managerId` informado é conferido em `listPropertyManagerCandidates` e gravado, e a propriedade inativa passa a ter responsável. A decisão de Eduardo Kipper de 2026-11-05 dispensa o campo na propriedade inativa, mas não define se um `managerId` informado deve ser recusado. Documento de destino: contrato de Estrutura Organizacional, `PropertyUpdateInput`.
+> **Registro — decisão de 2026-11-06.** Na edição de uma propriedade inativa, um `managerId` informado é recusado com HTTP 400 `VALIDATION_ERROR` em `managerId`, sem consultar o Serviço de Usuários: para definir um responsável, a propriedade é reativada (`activateProperty`). Decisão de Eduardo Kipper de 2026-11-06, registrada no Suricato (decisão ORG-056, item b1) e aplicada no `org-api` (SURA-Team/SURA#119) e no `PropertyUpdateInput` do contrato de Estrutura Organizacional.
