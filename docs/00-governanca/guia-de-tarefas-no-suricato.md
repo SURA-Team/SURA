@@ -37,7 +37,7 @@ Quando a tarefa depende de uma decisão que ainda não existe:
 2. registre a decisão na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), que dá a ela um id `DEC-xxx` (as decisões criadas antes com outro prefixo mantêm o id);
 3. a tarefa que depende dela cita o id e o link da aba.
 
-Quem decide cada assunto, e quando a decisão libera o código, está no [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Um agente de IA não escreve na página: ele redige título, contexto e perguntas para a pessoa colar.
+Quem decide cada assunto, e quando a decisão libera o código, está no [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Um agente de IA não registra a decisão sozinho: ele redige título, contexto e perguntas para a pessoa registrar na aba Decisões do Suricato.
 
 ## 4. Responsável e revisores
 
