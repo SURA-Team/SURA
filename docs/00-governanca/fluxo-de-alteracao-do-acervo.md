@@ -23,7 +23,7 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 - Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria.
 - O PR em rascunho é o rascunho. O diff mostra exatamente o que mudou em relação à versão aprovada.
-- Vale como decisão o que está em `docs/` na `main`. PR aberto é proposta; PR fechado sem merge não vale.
+- Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
 - A pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O Git registra quem aprovou e quando.
 
 ## 3. Papéis
@@ -59,7 +59,7 @@ flowchart TD
 
 ### 5.1 Criar a branch
 
-Parta da `main` atualizada. Com tarefa, o nome começa com a chave dela, conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#5-branch-e-pull-request). Sem tarefa, use `docs/<assunto>`.
+Parta da `main` atualizada. Com tarefa, o nome é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto, conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#5-branch-e-pull-request). Sem tarefa, use `docs/<assunto>`.
 
 ### 5.2 Escrever
 
@@ -74,20 +74,13 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 - o objetivo, de preferência um só;
 - os documentos criados, alterados ou retirados;
 - os identificadores afetados (`RF-...`, `RN-...`, `FEAT-...`, `TASK-...`, `ADR-...`);
-- o id da decisão e o link da página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), quando houver;
+- o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), quando houver;
 - quando uma decisão muda, os documentos que citam o arquivo alterado;
 - as pendências abertas e quem deve fazer o merge.
 
 ### 5.4 Fazer o merge
 
-Quem faz o merge é quem decide o assunto:
-
-| Assunto | Quem faz o merge |
-| --- | --- |
-| ADR e decisão de mão única | Eduardo Kipper |
-| Tela, fluxo e layout | Bianca Volpato |
-| Escopo, regra e critérios de aceite | Papel de PO: Eduardo (perguntas técnicas) ou Bianca (não técnicas) |
-| O resto | Qualquer revisor que não seja o autor |
+Quem faz o merge é quem decide o assunto, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão). A tabela mora só no ADR. Na decisão de mão única, o merge só acontece depois de ao menos uma aprovação de alguém que não seja o autor.
 
 Se houver conflito com a `main`, ele é resolvido na própria branch antes do merge.
 

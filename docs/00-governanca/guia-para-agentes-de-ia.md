@@ -115,7 +115,7 @@ Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature 
 
 A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md):
 
-- vale como decisão o que está em `docs/` na `main`. PR aberto e branch são propostas e não valem como fonte;
+- vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
 - documento novo ou alterado é escrito direto no caminho final em `docs/`, em branch própria, com PR em rascunho;
 - a pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O agente nunca os preenche;
 - quem faz o merge é quem decide o assunto. O agente não faz merge.
@@ -236,7 +236,7 @@ Não inclua regras detalhadas de features, payloads completos ou tarefas de impl
 
 ### 8.7 ADR
 
-Só as decisões de mão única viram ADR, de 1 página, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O ADR nasce com `decisao: aceito` no PR: a validação humana aconteceu na reunião semanal de sexta, e o merge é a aceitação. O ADR cita o id da decisão e o link da página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto).
+Só as decisões de mão única viram ADR, de 1 página, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O ADR nasce com `decisao: aceito` no PR: a validação humana aconteceu na reunião semanal de sexta ou na antecipação pelo Eduardo, e o merge é a aceitação. O ADR cita o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 
 ### 8.8 Overview do módulo
 
@@ -315,7 +315,7 @@ Não invente uma solução para preencher lacunas. Use o padrão:
 > **PENDENTE:** definir a estratégia de isolamento dos ambientes na AWS.
 ```
 
-Quando possível, informe o impacto da pendência e quem decide, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A decisão pendente não vira tarefa com pontos nem ADR `Proposto`: peça à pessoa que a registre na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), com título, contexto e perguntas redigidos pelo agente.
+Quando possível, informe o impacto da pendência e quem decide, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A decisão pendente não vira tarefa com pontos nem ADR `Proposto`: peça à pessoa que a registre na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com título, contexto e perguntas redigidos pelo agente.
 
 ## 12. Alterações incrementais
 

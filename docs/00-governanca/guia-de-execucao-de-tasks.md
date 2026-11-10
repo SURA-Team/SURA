@@ -53,7 +53,7 @@ A Task é um documento como outro qualquer: é escrita direto em `docs/09-tasks/
 
 ## 5. Etapa 2 — Tarefa no Suricato
 
-A tarefa é criada conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). Decisão pendente não vira tarefa com pontos: vai para a página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), e a tarefa que depende dela cita o id.
+A tarefa é criada conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). Decisão pendente não vira tarefa com pontos: vai para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), e a tarefa que depende dela cita o id.
 
 ## 6. Etapa 3 — Execução no `docs-sura`
 

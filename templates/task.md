@@ -20,7 +20,7 @@ Antes de preencher:
 3. crie o documento direto em `docs/09-tasks/<categoria>/`, em branch própria, com PR em rascunho, conforme o [Fluxo de alteração do acervo](../docs/00-governanca/fluxo-de-alteracao-do-acervo.md);
 4. identifique o repositório, a branch de trabalho e a branch base da entrega;
 5. substitua todos os marcadores entre `< >` e remova as instruções que não se aplicarem;
-6. registre como `PENDENTE` toda informação necessária que ainda dependa de decisão humana. Decisão pendente vai para a página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), e a Task cita o id dela.
+6. registre como `PENDENTE` toda informação necessária que ainda dependa de decisão humana. Decisão pendente vai para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), e a Task cita o id dela.
 
 ````markdown
 ---

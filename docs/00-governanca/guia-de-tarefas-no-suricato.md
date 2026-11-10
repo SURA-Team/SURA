@@ -34,8 +34,8 @@ Os critérios seguem as [Definições de Pronto e de Preparado](definicoes-de-pr
 Quando a tarefa depende de uma decisão que ainda não existe:
 
 1. não crie uma tarefa de documentação com pontos para ela;
-2. registre a decisão na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto), que dá a ela um id (`DOC-xxx`, `ORG-xxx` ou `DEC-xxx`);
-3. a tarefa que depende dela cita o id e o link da página.
+2. registre a decisão na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), que dá a ela um id `DEC-xxx` (as decisões criadas antes com outro prefixo mantêm o id);
+3. a tarefa que depende dela cita o id e o link da aba.
 
 Quem decide cada assunto, e quando a decisão libera o código, está no [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Um agente de IA não escreve na página: ele redige título, contexto e perguntas para a pessoa colar.
 
@@ -71,20 +71,13 @@ Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com que
 
 - O nome da branch é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto: `feat/TASK-ORG-053-regiao`. Um Retoque também usa a chave da tarefa dele.
 - O PR é aberto **em rascunho no primeiro commit**. No `docs-sura`, ele mira a `main`; nos repositórios de código (`SURA` e `sura-app`), a `dev`.
-- O PR cita a chave da tarefa e, quando houver, o id da decisão e o link da página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto).
+- O PR cita a chave da tarefa e, quando houver, o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - A pessoa responsável cria a própria branch. O agente só cria branch quando a pessoa pedir.
 - A IA não altera `main` nem `dev` e não marca PR como pronto sem pedido explícito na conversa, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ## 6. Quem faz o merge
 
-A aprovação é o merge do PR. Quem faz o merge é quem decide o assunto:
-
-| Assunto | Quem faz o merge |
-| --- | --- |
-| ADR e decisão de mão única | Eduardo Kipper |
-| Tela, fluxo e layout | Bianca Volpato |
-| Escopo, regra e critérios de aceite | Papel de PO: Eduardo (perguntas técnicas) ou Bianca (não técnicas) |
-| O resto | Qualquer revisor que não seja o autor |
+A aprovação é o merge do PR. Quem faz o merge é quem decide o assunto, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão). A tabela mora só no ADR. Na decisão de mão única, o merge só acontece depois de ao menos uma aprovação de alguém que não seja o autor.
 
 A IA não faz merge.
 

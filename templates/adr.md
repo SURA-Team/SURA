@@ -41,7 +41,7 @@ tags:
 | Status | Aceito |
 | Data | AAAA-MM-DD |
 | Decisores | <quem decide, conforme o ADR-032> |
-| Decisão na página | <id `DOC-xxx`, `ORG-xxx` ou `DEC-xxx`> na [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto) |
+| Decisão no Suricato | <id `DEC-xxx`> na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
 
 ## Contexto
 

@@ -360,10 +360,9 @@ No sentido inverso, a Feature Spec e o `README.md` do módulo devem apontar para
 3. Pesquise o prefixo do identificador e defina o próximo número.
 4. Crie o arquivo direto em `docs/09-tasks/<categoria>/`, em branch própria, e abra o PR em rascunho no primeiro commit.
 5. Escreva no máximo 5 critérios de aceite objetivos e verificáveis, cobrindo sucesso e erros relevantes.
-6. Registre a decisão que falta na página [Decisões SURA](https://claude.ai/artifact/Mq3T7q7YRgSxdLgKb13oto) e cite o id dela na Task.
+6. Registre a decisão que falta na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) e cite o id dela na Task.
 7. Inclua a task no índice deste documento.
 8. A aprovação é o merge do PR, conforme o [Fluxo de alteração do acervo](../00-governanca/fluxo-de-alteracao-do-acervo.md).
 
 ---
 
-**Área:** [Governança](../00-governanca/areas/area-governanca.md)
