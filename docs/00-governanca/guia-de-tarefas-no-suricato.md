@@ -41,27 +41,7 @@ Quem decide cada assunto, e quando a decisão libera o código, está no [ADR-03
 
 ## 4. Responsável e revisores
 
-Trazido do Guia de tarefas no ClickUp, que ficou obsoleto.
-
-| Pessoa | Função |
-| --- | --- |
-| Bianca Volpato | Designer UX/UI e Produto |
-| Eduardo Kipper | Tech Lead e Dev Fullstack |
-| Guilherme Fischer | Code Review, Qualidade e Dev Backend |
-| Henrique Gravi | Code Review, DevOps e Dev Backend |
-| João Emanuel | Dev Backend |
-
-| Categoria | Responsável indicado | Revisão de código | Revisão técnica | Produto/UX |
-| --- | --- | --- | --- | --- |
-| `backend/` | João ou Eduardo; Guilherme ou Henrique quando o escopo for pequeno | João, se o responsável for Eduardo; Guilherme ou Henrique, se for João; um revisa o outro, se for Guilherme ou Henrique | Eduardo, quando não for o responsável | Bianca, se houver impacto visível |
-| `frontend/` | Eduardo | Guilherme ou Henrique | — | Bianca |
-| `testes/` | Guilherme | Henrique | Eduardo, quando necessário | — |
-| `infraestrutura/` | Henrique | Guilherme | Eduardo | — |
-| `ux-ui/` | Bianca | — | Eduardo, se afetar contratos ou implementação | Eduardo |
-| `documentacao/` de Produto | Bianca | — | Eduardo | Eduardo |
-| `documentacao/` técnica | Quem responde pelo assunto: arquitetura e contratos, Eduardo; infraestrutura, Henrique; qualidade, Guilherme; backend, João | João, quando não for o responsável; Guilherme ou Henrique, quando for | Eduardo, quando não for o responsável; Bianca, quando for | — |
-
-Desempate: complexidade (arquitetura, segurança, autorização e contratos vão para Eduardo ou João com revisão de Eduardo), continuidade na mesma cadeia de tarefas, menor carga no Suricato e, em empate, o trainee com revisão técnica de Eduardo. Registre na prévia, em uma frase, por que a pessoa foi escolhida.
+Não há tabela de indicação. O responsável e os revisores são combinados no time, caso a caso, por quem pede a tarefa.
 
 Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com quem pediu quem é quem no Suricato. Quem faz o merge segue a seção 6, e não mais o "revisor de merge".
 
@@ -92,7 +72,7 @@ Só abre PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma 
 1. Leia a Task ou o pedido e decida o nível, conforme a seção 2.
 2. Procure no Suricato uma tarefa com a mesma chave. Se existir, não crie outra: informe e pergunte se deve ser atualizada.
 3. Para uma Tarefa, confira a [Definição de Preparado](definicoes-de-pronto-e-preparado.md#2-definição-de-preparado).
-4. Escolha responsável e revisores, conforme a seção 4.
+4. Pergunte a quem pediu quem é o responsável e quem revisa.
 5. Mostre a prévia a quem pediu, pergunte em qual lista criar e aguarde a confirmação.
 6. Crie a tarefa e informe o link.
 
