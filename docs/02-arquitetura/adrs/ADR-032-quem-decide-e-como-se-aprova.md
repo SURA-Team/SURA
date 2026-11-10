@@ -37,16 +37,16 @@ A aprovação é duplicada: o documento nasce em `rascunhos/` e só entra em `do
 - gera custo ou contrato com fornecedor?
 - desfazer levaria mais de 1 dia ou exigiria avisar usuários?
 
-**2. Quem decide e faz o merge.**
+**2. Quem decide.**
 
-| Assunto | Quem decide e faz o merge | Onde fica registrado |
+| Assunto | Quem decide | Onde fica registrado |
 |---|---|---|
-| Mão única | Eduardo Kipper (Tech Lead), com o merge só depois de ao menos uma aprovação no PR de alguém que não seja o autor | ADR de 1 página |
+| Mão única | Eduardo Kipper (Tech Lead) | ADR de 1 página |
 | Tela, fluxo e layout | Bianca Volpato (UX/UI) | Aba Decisões do Suricato |
 | Escopo, prioridade, critérios de aceite e regras de negócio | Papel de PO: Eduardo (técnico) e Bianca (não técnico) | Aba Decisões do Suricato |
-| O resto (mão dupla) | Quem executa; o merge é de qualquer revisor que não seja o autor | 2 ou 3 linhas no PR ou na tarefa: "Decisão / Motivo / Como desfazer" |
+| O resto (mão dupla) | Quem executa | 2 ou 3 linhas no PR ou na tarefa: "Decisão / Motivo / Como desfazer" |
 
-O ADR é escrito por quem levantou a questão ou por quem executa a tarefa ligada a ela, depois que a decisão é confirmada. O Eduardo decide, revisa e faz o merge, mas não é o autor por padrão.
+Todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. Qualquer pessoa pode escrever um ADR.
 
 **3. Decisão pendente não vira tarefa com pontos.** Ela vai para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), registro único, com id `DEC-xxx`; as decisões já criadas com outro prefixo mantêm o id. Quem decide responde lá. Toda sexta, às 8h30 (Brasília), a reunião semanal revisa as decididas e as pendentes: sem oposição, a decisão fica confirmada; uma objeção com motivo reabre. Pendente há 5 dias úteis sem resposta entra na pauta como travada. Mão dupla, tela e escopo liberam o código assim que decididas; mão única, só depois da confirmação na sexta (o Eduardo pode antecipar). Só as de mão única viram ADR.
 
@@ -57,7 +57,7 @@ O ADR é escrito por quem levantou a questão ou por quem executa a tarefa ligad
 ## Consequências
 
 - **Agentes:** aplicam o teste de mão única diante de uma lacuna e redigem a decisão pendente para a pessoa registrar na aba Decisões do Suricato; não preenchem campos de aprovação; usam como fonte `docs/` na `main` e, para as decisões de tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, a aba Decisões do Suricato, pelo id, que também pode ser consultada pela conexão MCP do Suricato.
-- **PRs:** o PR em rascunho substitui `rascunhos/`, e o diff mostra o que mudou. Quem faz o merge segue a tabela da decisão 2, e o Git registra quem aprovou e quando. PRs citam o id da decisão e o link da aba Decisões do Suricato.
+- **PRs:** o PR em rascunho substitui `rascunhos/`, e o diff mostra o que mudou. Todo PR tem 1 aprovação de quem não é o autor, conforme a decisão 2, e o Git registra quem aprovou e quando. PRs citam o id da decisão e o link da aba Decisões do Suricato.
 - **Suricato:** decisão pendente não gera tarefa com pontos; a tarefa que depende dela cita o id.
 - **Documentos existentes:** documento aprovado é alterado no próprio arquivo, por PR. Os antigos não mudam de `status`, e os campos `aprovado_por` e `aprovado_em` ficam como estão: cada documento os perde na próxima vez em que for editado. `AGENTS.md`, `CLAUDE.md`, os guias de `docs/00-governanca/` e os modelos de `templates/` precisam refletir este ADR.
 - **Arquivos em `rascunhos/`:** os que ainda estão em revisão viram PR em `docs/`; os abandonados vão para a limpeza do acervo.
