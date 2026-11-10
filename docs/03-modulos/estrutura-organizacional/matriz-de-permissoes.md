@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-21
+atualizado_em: 2026-11-09
 aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-21
 tags:
@@ -148,11 +148,11 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 
 | Área | Ação | RH | Admin. | Usuário | Suporte | Gestor | Sistema | Coord. | Direção | Observação |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Histórico e Auditoria | Consultar Histórico do Cargo | P | P | - | C | - | - | - | C | Consulta sensível: definir escopo e filtros. |
+| Histórico e Auditoria | Consultar Histórico do Cargo | - | P | - | - | - | - | - | - | No MVP, só o Administrador: permissão `structures.history.read`, escopo `property` (decisão de Eduardo Kipper de 2026-11-06, TASK-DOC-064). |
 | Histórico e Auditoria | Consultar Histórico Organizacional do Usuário | P | P | - | C | C | - | - | - | Consulta sensível: definir escopo e filtros. |
-| Histórico e Auditoria | Consultar Histórico do Setor | P | P | - | C | - | - | - | C | Consulta sensível: definir escopo e filtros. |
+| Histórico e Auditoria | Consultar Histórico do Setor | - | P | - | - | - | - | - | - | No MVP, só o Administrador: permissão `structures.history.read`, escopo `property` (decisão de Eduardo Kipper de 2026-11-06, TASK-DOC-064). |
 | Histórico e Auditoria | Auditar Alterações de Vínculo | P | P | - | C | - | - | - | C | Consulta sensível: definir escopo e filtros. |
-| Histórico e Auditoria | Consultar Histórico da Propriedade | P | P | - | C | C | - | - | - | Consulta sensível: definir escopo e filtros. |
+| Histórico e Auditoria | Consultar Histórico da Propriedade | - | P | - | - | - | - | - | - | No MVP, só o Administrador: permissão `structures.history.read`, escopo `property` (decisão de Eduardo Kipper de 2026-11-06, TASK-DOC-064). |
 
 ### Relatório e Consultas
 
@@ -182,10 +182,15 @@ A tabela registra os códigos de permissão das ações de setores e cargos que 
 | Cargos | Excluir Cargo | `structures.jobTitles.delete` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Vincular Cargo ao Setor | `structures.sectorJobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06; nome de três partes pela decisão de 2026-10-20 (TASK-DOC-045) |
 | Propriedades | Ser escolhido como responsável de propriedade | `structures.properties.manage` | Decisão de Eduardo Kipper, 2026-10-19 (TASK-ORG-020) |
+| Histórico e Auditoria | Consultar Histórico da Propriedade, do Setor e do Cargo | `structures.history.read`, escopo `property` | Decisão de Eduardo Kipper, 2026-11-06 ([TASK-DOC-064](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md)) |
 
 Observação: `structures.properties.manage` não autoriza nenhuma operação. Ela marca os usuários que aparecem na busca de responsáveis (`listPropertyManagers`), conforme a proposta de alteração do contrato de Estrutura Organizacional da TASK-ORG-020, ainda sem aprovação.
 
 Observação: na seção 4, "Ativar/Inativar Setor" e "Ativar/Inativar Cargo" marcam apenas o Administrador, enquanto "Editar Setor" e "Editar Cargo" marcam também Recursos Humanos. Com a mesma permissão para editar e inativar, essa distinção entre perfis não pode ser expressa pelo código da permissão.
+
+Observação: por decisão de Eduardo Kipper de 2026-11-06, registrada na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), a consulta ao histórico de propriedade, setor e cargo exige `structures.history.read`, e no MVP só o Administrador a recebe. Por isso, na seção 4, Recursos Humanos, Suporte, Gestor e Direção deixaram de constar nessas três ações. "Consultar Histórico Organizacional do Usuário" e "Auditar Alterações de Vínculo" não fazem parte dessa decisão e continuam como estavam.
+
+> **PENDENTE:** definir como o escopo `property` de `structures.history.read` se aplica ao histórico do setor, presente em várias propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade (`RN-ORG-201`).
 
 ## 6. Menu Vínculos
 
