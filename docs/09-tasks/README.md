@@ -219,7 +219,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-054](backend/task-org-054-consulta-de-cnpj.md) | Backend | Implementar a consulta de CNPJ | `aprovado` |
 | [TASK-ORG-055](backend/task-org-055-validacoes-de-formato-no-backend.md) | Backend | Validar CNPJ, CEP e telefone no backend | `aprovado` |
 | [TASK-ORG-056](backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md) | Backend | Adequar o org-api ao contrato de Propriedades | `aprovado` |
-| [TASK-ORG-057](backend/task-org-057-arvore-de-cargos.md) | Backend | Implementar a árvore de cargos | `aprovado` |
+| [TASK-ORG-057](backend/task-org-057-arvore-de-cargos.md) | Backend | Implementar a árvore de cargos | `aprovado` · execução `concluida` |
 | [TASK-ORG-058](backend/task-org-058-operacoes-de-historico.md) | Backend | Implementar o histórico de propriedades, setores e cargos | `aprovado` |
 | [TASK-ORG-059](backend/task-org-059-dados-agregados-e-contadores.md) | Backend | Disponibilizar os dados agregados e os contadores das telas | `aprovado` |
 | [TASK-ORG-060](backend/task-org-060-bloqueios-de-inativacao-e-retirada.md) | Backend | Completar os bloqueios de inativação e de retirada de vínculo | `aprovado` |
