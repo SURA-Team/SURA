@@ -84,7 +84,7 @@ O contrato não precisa de decisão para os três primeiros pontos. O quarto dep
 - [x] `getProperty` de uma propriedade com responsável devolve `managerName` igual ao nome do usuário de `managerId`.
 - [x] `getProperty` devolve `sectors` com os setores do tipo da propriedade, no formato `SectorRef`.
 - [x] Com o Serviço de Usuários disponível, `getProperty` e `listProperties` sempre trazem `collaboratorsCount`.
-- [x] `PUT /properties/{id}` de uma propriedade `active` ou em `implementation` sem `managerId` retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`, sem alterar a propriedade; na propriedade inativa, o corpo sem `managerId` é aceito.
+- [x] `PUT /properties/{id}` de uma propriedade `active` ou em `implementation` sem `managerId` retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`, sem alterar a propriedade; na propriedade inativa, o corpo sem `managerId` é aceito, e um `managerId` informado retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`, sem alterar a propriedade.
 - [x] `GET /properties/{id}/linked-users` devolve a página de colaboradores com `pagination`; com `users.personalData.read`, os itens trazem `email`; sem ela, o campo não existe no objeto; os itens não trazem `cpf`.
 - [x] `GET /properties/{id}/linked-users` de propriedade inexistente retorna HTTP 404 com `PROPERTY_NOT_FOUND`, e sem `structures.properties.read` retorna HTTP 403.
 - [x] Os testes de contrato cobrem os casos acima.
