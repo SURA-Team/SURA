@@ -2,15 +2,15 @@
 tipo: referencia
 aliases:
   - Matriz de Permissões — Usuários
-status: aprovado
+status: em-revisao
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
+atualizado_em: 2026-11-10
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/referencia
-  - status/aprovado
+  - status/em-revisao
   - modulo/usuarios
   - area/produto
 ---
@@ -38,7 +38,7 @@ Cada permissão concedida a um perfil é um par formado pelo código da permiss�
 Conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seções "Convite" e "Transferência e inativação":
 
 - **convite e cargo de destino da transferência:** com escopo `property` ou `sector`, só alcançam cargos inferiores ao de quem executa, na árvore de cargos de Estrutura Organizacional, dentro da própria propriedade ou do próprio setor. Sem escopo, alcançam qualquer cargo, em qualquer propriedade e setor;
-- **transferência e inativação:** valem duas travas, mesmo para a permissão sem escopo. O cargo atual do usuário transferido ou inativado precisa ser inferior ao cargo de quem executa, e quem tem o `admin` está isento desta trava. Um usuário com o `admin` só é transferido ou inativado por quem também tem o `admin`, respeitando o mínimo de dois administradores.
+- **transferência e inativação:** valem duas travas, mesmo para a permissão sem escopo. O cargo atual do usuário transferido ou inativado precisa ser inferior ao cargo de quem executa, e quem tem o `admin` está isento desta trava. Quem não tem vínculo oficial e não tem o `admin` não transfere nem inativa. Um usuário com o `admin` só é transferido ou inativado por quem também tem o `admin`, respeitando o mínimo de dois administradores.
 
 A regra de avaliação do escopo no backend e no aplicativo é definida na [TASK-DOC-075 — Definir a avaliação do escopo das permissões no backend e no aplicativo](../../09-tasks/documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md).
 

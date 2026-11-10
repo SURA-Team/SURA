@@ -116,7 +116,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-048](documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md) | Documentação | Unificar o convite em um e-mail, como no Figma | `aprovado` · execução `concluida` |
 | [TASK-DOC-049](documentacao/task-doc-049-finalizar-o-modelo-de-dados-conceitual-inicial.md) | Documentação | Finalizar o Modelo de dados conceitual inicial | `aprovado` |
 | [TASK-DOC-050](documentacao/task-doc-050-finalizar-os-casos-de-uso-da-estrutura-organizacional.md) | Documentação | Finalizar os Casos de uso da Estrutura Organizacional | `aprovado` |
-| [TASK-DOC-051](documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) | Documentação | Finalizar a Matriz de permissões da Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-051](documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) | Documentação | Finalizar a Matriz de permissões da Estrutura Organizacional | `aprovado` · execução `concluida` |
 | [TASK-DOC-052](documentacao/task-doc-052-finalizar-as-regras-de-negocio-da-estrutura-organizacional.md) | Documentação | Finalizar as Regras de negócio da Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-053](documentacao/task-doc-053-finalizar-o-readme-dos-contratos-openapi.md) | Documentação | Finalizar o README dos contratos OpenAPI | `aprovado` |
 | [TASK-DOC-054](documentacao/task-doc-054-finalizar-o-mapa-do-modulo-de-cadastros-acessos-e-arquivos.md) | Documentação | Finalizar o Mapa do módulo Gestão de cadastros, acessos e arquivos | `aprovado` |
