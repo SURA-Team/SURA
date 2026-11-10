@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
-# atualizado_em: 2026-11-05
+# atualizado_em: 2026-11-10
 # aprovado_por:
 # aprovado_em:
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078 e TASK-ORG-056
-# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `users-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `getUser` e `inactivateUser` (TASK-USER-032), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles`, que não existem no código; TASK-ORG-056: `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05
+# Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `users-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `getUser` e `inactivateUser` (TASK-USER-032), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles`, que não existem no código; TASK-ORG-056: `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05; ajuste da revisão do PR #80, trazido do PR #135 em 2026-11-10: o 403 de `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles` aceita `FORBIDDEN` e `AUTH_PASSWORD_CHANGE_REQUIRED` (`RN-AUTH-38`, ADR-026), como a descrição delas já dizia
 
 openapi: 3.0.3
 
@@ -921,7 +921,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1016,7 +1016,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1138,7 +1138,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1226,7 +1226,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -3456,6 +3456,57 @@ components:
               additionalProperties: true
               description: Nunca ecoa o valor recebido nem segredos.
 
+    ForbiddenError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [FORBIDDEN]
+            message:
+              type: string
+            details:
+              type: object
+              required: [requiredPermission]
+              additionalProperties: false
+              properties:
+                requiredPermission:
+                  type: string
+                  description: Código da permissão que bloqueou a operação.
+
+    PasswordChangeRequiredError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      description: |
+        Erro `AUTH_PASSWORD_CHANGE_REQUIRED` da sessão restrita (`RN-AUTH-38`, ADR-026).
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [AUTH_PASSWORD_CHANGE_REQUIRED]
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+
   responses:
 
     ValidationError:
@@ -3494,31 +3545,7 @@ components:
       content:
         application/json:
           schema:
-            type: object
-            required: [success, error]
-            additionalProperties: false
-            properties:
-              success:
-                type: boolean
-                enum: [false]
-              error:
-                type: object
-                required: [code, message, details]
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    enum: [FORBIDDEN]
-                  message:
-                    type: string
-                  details:
-                    type: object
-                    required: [requiredPermission]
-                    additionalProperties: false
-                    properties:
-                      requiredPermission:
-                        type: string
-                        description: Código da permissão que bloqueou a operação.
+            $ref: '#/components/schemas/ForbiddenError'
           example:
             success: false
             error:
@@ -3526,6 +3553,42 @@ components:
               message: Você não tem permissão para realizar esta ação.
               details:
                 requiredPermission: users.users.read
+
+    ForbiddenOrPasswordChangeRequired:
+      description: |
+        Uma de duas respostas HTTP 403:
+
+        - `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente, com
+          `details.requiredPermission`, conforme o ADR-019;
+        - `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária
+          do convite e a troca de senha ainda não foi concluída (`RN-AUTH-38`), como a
+          resposta `PasswordChangeRequired` do contrato de Autenticação e Acessos
+          (ADR-026).
+      content:
+        application/json:
+          schema:
+            # Os dois se excluem pelo `error.code`; `anyOf` porque o lint so compara o
+            # primeiro nivel dos schemas.
+            anyOf:
+              - $ref: '#/components/schemas/ForbiddenError'
+              - $ref: '#/components/schemas/PasswordChangeRequiredError'
+          examples:
+            semPermissao:
+              summary: Permissão ausente
+              value:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para realizar esta ação.
+                  details:
+                    requiredPermission: users.links.read
+            sessaoRestrita:
+              summary: Sessão aberta com a senha temporária
+              value:
+                success: false
+                error:
+                  code: AUTH_PASSWORD_CHANGE_REQUIRED
+                  message: Troque sua senha para continuar.
 
     UserNotFound:
       description: '`USER_NOT_FOUND` — usuário inexistente.'
