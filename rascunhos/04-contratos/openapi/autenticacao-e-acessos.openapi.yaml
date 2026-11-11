@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-11-10
+# Data: 2026-11-11
 # Responsável: Eduardo Kipper
 # aprovado_por:
 # aprovado_em:
 # Revisor: Eduardo Kipper
 # Status: rascunho
-# Task: TASK-DOC-048 e TASK-AUTH-014
-# Origem da alteração: TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims
+# Task: TASK-DOC-029 e TASK-AUTH-014
+# Origem da alteração: TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
 # Branch: backend/task-auth-014-migrar-assinatura-para-rs256
 
 openapi: 3.0.3
@@ -208,7 +208,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu, e nenhuma sessão
+            é criada (ADR-025).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/password/forgot:
     post:
@@ -255,7 +276,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu (ADR-025). Nos
+            dois casos, nenhum código de redefinição é enviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/password/verify-code:
     post:
@@ -527,7 +569,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível e a operação é impedida, em modo *fail closed* (ADR-009); ou
+            `SERVICE_UNAVAILABLE` — o Serviço de Usuários não respondeu, e o acesso não é
+            renovado (ADR-025).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                servicoDeUsuarios:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/me:
     get:
@@ -575,6 +638,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /auth/logout:
     post:
