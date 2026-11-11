@@ -2,9 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+atualizado_em: 2026-11-06
 tags:
   - tipo/governanca
   - status/aprovado
@@ -44,7 +42,7 @@ Esse é o caminho mais rápido para a leitura humana: `area/arquitetura` reúne 
 
 ## 3. Colorir o grafo
 
-A configuração está versionada em `.obsidian/graph.json` e já vem pronta: **cada documento ganha a cor do grupo a que pertence pelo `tipo`; o que saiu de uso fica cinza.** A situação documental (`aprovado`, `em-revisao`, `rascunho`) não muda a cor — ela continua visível nas tags e no painel de propriedades.
+A configuração está versionada em `.obsidian/graph.json` e já vem pronta: **cada documento ganha a cor do grupo a que pertence pelo `tipo`; o que saiu de uso fica cinza.** A situação `aprovado` não muda a cor — ela continua visível nas tags e no painel de propriedades.
 
 O grafo liga os documentos pelas **tags**, que aparecem como nós em índigo escuro `#540d6e`: servem só de ligação e não disputam atenção com as cores dos documentos. Os mapas de área e de módulo foram descontinuados; a navegação transversal depende das tags e dos links diretos entre documentos relacionados.
 
@@ -130,15 +128,13 @@ O plugin nativo **Bases** já está ativo neste vault e monta tabelas a partir d
 2. Procure por **Bases** e escolha o comando de criar uma nova base.
 3. Salve o arquivo como `docs/09-tasks/situacao.base` ou na raiz do vault, conforme preferir.
 4. Adicione um **filtro** pela propriedade `status`.
-5. Adicione as **colunas** `tipo`, `modulo`, `identificador`, `atualizado_em` e `aprovado_por`.
+5. Adicione as **colunas** `tipo`, `modulo`, `identificador` e `atualizado_em`.
 
 Sugestões de visões:
 
 | Visão | Filtro | Serve para |
 | --- | --- | --- |
 | Pronto para uso | `status` é `aprovado` | Saber o que pode ser citado como fonte |
-| Fila de validação | `status` é `em-revisao` | Priorizar o que precisa de revisão humana |
-| Em elaboração | `status` é `rascunho` | Acompanhar o que está sendo escrito |
 | Tasks de backend | `tipo` é `task` e `area` é `backend` | Backlog técnico do módulo |
 
 Os rótulos exatos dos menus de Bases mudam entre versões do Obsidian; se algum não bater com o descrito aqui, procure pelo campo equivalente na mesma tela.
