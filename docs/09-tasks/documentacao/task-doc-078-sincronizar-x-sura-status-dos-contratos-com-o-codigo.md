@@ -2,18 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-078
-execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: documentacao
-atualizado_em: 2026-11-11
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-11-11
+atualizado_em: 2026-10-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/aprovado
-  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -38,7 +36,7 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-078-x-sura-status-dos-contratos`
 - **Branch base:** `main`
-- **Responsável:** Henrique Gravi
+- **Responsável:** PENDENTE
 
 ## Escopo
 
@@ -66,34 +64,10 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 
 ## Critérios de aceite
 
-- [x] Cada operação dos contratos de Estrutura Organizacional e de Usuários tem `x-sura-status` igual ao estado da rota correspondente em `SURA/origin/dev`, com o commit conferido citado na descrição do pull request.
-- [x] Os dois arquivos passam na validação OpenAPI usada no repositório.
-- [x] A lista das operações do contrato que não existem no código está na descrição do pull request e foi entregue às TASK-ORG-056, TASK-ORG-057 e TASK-USER-032.
-- [x] A alteração segue o Fluxo de alteração do acervo e está submetida ao autor de cada contrato para aprovação.
-
-## Resultado
-
-Conferência feita em `SURA-Team/SURA`, `origin/dev`, no commit `fb3cb02`, de 2026-11-10. A primeira conferência, no commit `4df2e15`, foi refeita depois do merge da TASK-ORG-057 (SURA-Team/SURA#117), que levou `listJobTitles`, `getJobTitle`, `inactivateJobTitle` e `updateJobTitleParent` para `IMPLEMENTADO`. O `users-api` não mudou entre os dois commits.
-
-| Contrato | Operações | `IMPLEMENTADO` | `AJUSTE_APROVADO` | `APROVADO_NAO_IMPLEMENTADO` |
-| --- | ---: | ---: | ---: | ---: |
-| Estrutura Organizacional | 31 | 26 | 4 | 1 |
-| Usuários | 32 | 24 | 2 | 6 |
-
-`AJUSTE_APROVADO` marca a rota que existe, mas que uma Task aprovada e ainda não mergeada ajusta ao contrato: `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056), `exportSectorsReport` (TASK-ORG-062), `getUser` e `inactivateUser` (TASK-USER-032).
-
-Operações do contrato que não existem no código:
-
-| Operação | Task que a implementa |
-| --- | --- |
-| `listPropertyLinkedUsers` | TASK-ORG-056 |
-| `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` | TASK-USER-032 |
-
-`updateJobTitleParent`, que constava da lista no commit `4df2e15`, foi implementada pela TASK-ORG-057.
-
-Os dois rascunhos passam em `npx @redocly/cli@1 lint`, com a configuração do `redocly.yaml`, sem erros nem avisos (2026-11-11, commit `e77e393`).
-
-A lista está na descrição do [SURA-Team/docs-sura#234](https://github.com/SURA-Team/docs-sura/pull/234). Ela foi entregue à TASK-USER-032 em 2026-11-11, em comentário no [SURA-Team/docs-sura#227](https://github.com/SURA-Team/docs-sura/pull/227#issuecomment-6795457893), e à TASK-ORG-056 pelo SURA-Team/docs-sura#235, que parte deste pull request. A TASK-ORG-057 já foi concluída com `updateJobTitleParent`.
+- [ ] Cada operação dos contratos de Estrutura Organizacional e de Usuários tem `x-sura-status` igual ao estado da rota correspondente em `SURA/origin/dev`, com o commit conferido citado na descrição do pull request.
+- [ ] Os dois arquivos passam na validação OpenAPI usada no repositório.
+- [ ] A lista das operações do contrato que não existem no código está na descrição do pull request e foi entregue às TASK-ORG-056, TASK-ORG-057 e TASK-USER-032.
+- [ ] A alteração segue o Fluxo de alteração do acervo e está submetida ao autor de cada contrato para aprovação.
 
 ## Pendências
 
