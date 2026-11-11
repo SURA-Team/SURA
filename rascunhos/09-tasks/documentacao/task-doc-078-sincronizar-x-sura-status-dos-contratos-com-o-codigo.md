@@ -68,7 +68,7 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 
 - [x] Cada operação dos contratos de Estrutura Organizacional e de Usuários tem `x-sura-status` igual ao estado da rota correspondente em `SURA/origin/dev`, com o commit conferido citado na descrição do pull request.
 - [ ] Os dois arquivos passam na validação OpenAPI usada no repositório.
-- [ ] A lista das operações do contrato que não existem no código está na descrição do pull request e foi entregue às TASK-ORG-056, TASK-ORG-057 e TASK-USER-032.
+- [x] A lista das operações do contrato que não existem no código está na descrição do pull request e foi entregue às TASK-ORG-056, TASK-ORG-057 e TASK-USER-032.
 - [x] A alteração segue o Fluxo de alteração do acervo e está submetida ao autor de cada contrato para aprovação.
 
 ## Resultado
@@ -90,6 +90,8 @@ Operações do contrato que não existem no código:
 | `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` | TASK-USER-032 |
 
 `updateJobTitleParent`, que constava da lista no commit `4df2e15`, foi implementada pela TASK-ORG-057.
+
+A lista está na descrição do [SURA-Team/docs-sura#234](https://github.com/SURA-Team/docs-sura/pull/234). Ela foi entregue à TASK-USER-032 em 2026-11-11, em comentário no [SURA-Team/docs-sura#227](https://github.com/SURA-Team/docs-sura/pull/227#issuecomment-6795457893), e à TASK-ORG-056 pelo SURA-Team/docs-sura#235, que parte deste pull request. A TASK-ORG-057 já foi concluída com `updateJobTitleParent`.
 
 ## Pendências
 
