@@ -539,10 +539,11 @@ class SectorService:
         """Gera o CSV localizado de todos os setores que casam com os filtros.
 
         Usa os mesmos filtros da listagem, mas sem paginacao: o relatorio traz todas as
-        linhas, lidas em blocos. A coluna Propriedades sai vazia enquanto o vinculo de
-        setores a propriedade (TASK-ORG-002) nao alimenta o relatorio. A coluna
-        Colaboradores traz a contagem do Servico de Usuarios (TASK-ORG-026) e sai vazia
-        quando ele nao responde, como o `collaboratorsCount` null. A exportacao
+        linhas, lidas em blocos. A coluna Propriedades traz o mesmo `propertiesCount` de
+        `getSector`, que os filtros nao alteram (TASK-ORG-062); o setor sem tipo vinculado
+        tem 0. A coluna Colaboradores traz a contagem do Servico de Usuarios
+        (TASK-ORG-026) e sai vazia quando ele nao responde, como o `collaboratorsCount`
+        null. A exportacao
         gera evento de auditoria da categoria Seguranca (ADR-008) com os filtros e o
         numero de linhas, depois que o arquivo esta pronto.
         """
@@ -559,6 +560,9 @@ class SectorService:
         )
 
         types_by_sector = self._types_by_sector()
+        # Uma contagem de propriedades para o relatorio inteiro, como na listagem.
+        linked = any(sector.sector_id in types_by_sector for sector in sectors)
+        counts = self._property_counter.count_by_type() if linked else {}
         collaborators = (
             self._collaborators_or_none([sector.sector_id for sector in sectors])
             if sectors
@@ -572,7 +576,11 @@ class SectorService:
                     SECTOR_PRESENCE_LABELS[_PRESENCE_OF[item]]
                     for item in types_by_sector.get(sector.sector_id, ())
                 ),
-                "",
+                _count_cell(
+                    _derived_view(
+                        sector, types_by_sector.get(sector.sector_id, ()), counts
+                    ).properties_count
+                ),
                 _count_cell(collaborators.get(sector.sector_id)),
                 SECTOR_STATUS_LABELS[sector.status],
             )

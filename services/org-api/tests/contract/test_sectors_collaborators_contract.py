@@ -81,7 +81,7 @@ def test_RelatorioTrazAMesmaContagemNaColunaColaboradores(api: ContractContext) 
     response = api.client.get("/api/v1/sectors/report", headers=api.headers())
 
     lines = response.content.decode("utf-8-sig").split("\r\n")
-    assert lines[1] == "Recepção;Operacional;;;12;Ativo"
+    assert lines[1] == "Recepção;Operacional;;0;12;Ativo"
 
 
 def test_RankingSemMetricaOrdenaPorPropriedadesSoComAtivos(api: ContractContext) -> None:
