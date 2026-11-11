@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
 # atualizado_em: 2026-11-11
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-11-11
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006 e TASK-DOC-078
 # Origem da alteração: decisão de Eduardo Kipper de 2026-10-22, revisão do ADR-030: `registerPermissionCatalog` invalida o cache de autorização dos usuários com o `admin` quando o registro inclui permissões; TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `users-api` em `SURA-Team/SURA`, `origin/dev` (commit fb3cb02, de 2026-11-10; o `users-api` não mudou desde o 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `getUser` e `inactivateUser` (TASK-USER-032), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles`, que não existem no código; ajuste da revisão do PR #80, trazido do PR #135 em 2026-11-10: o 403 de `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles` aceita `FORBIDDEN` e `AUTH_PASSWORD_CHANGE_REQUIRED` (`RN-AUTH-38`, ADR-026), como a descrição delas já dizia
 
