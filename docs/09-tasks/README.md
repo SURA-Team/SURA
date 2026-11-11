@@ -96,6 +96,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `aprovado` · execução `concluida` |
 | [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` · execução `concluida` |
 | [TASK-DOC-028](documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md) | Documentação | Incorporar a documentação do backend e do aplicativo ao `docs-sura` | `aprovado` |
+| [TASK-DOC-029](documentacao/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md) | Documentação | Registrar `SERVICE_UNAVAILABLE` no catálogo e no contrato de Autenticação | `aprovado` · execução `concluida` |
 | [TASK-DOC-030](documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar perfis e permissões no contrato de Usuários | `aprovado` · execução `concluida` |
 | [TASK-DOC-032](documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md) | Documentação | Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca | `aprovado` · execução `concluida` |
@@ -219,7 +220,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-054](backend/task-org-054-consulta-de-cnpj.md) | Backend | Implementar a consulta de CNPJ | `aprovado` |
 | [TASK-ORG-055](backend/task-org-055-validacoes-de-formato-no-backend.md) | Backend | Validar CNPJ, CEP e telefone no backend | `aprovado` |
 | [TASK-ORG-056](backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md) | Backend | Adequar o org-api ao contrato de Propriedades | `aprovado` |
-| [TASK-ORG-057](backend/task-org-057-arvore-de-cargos.md) | Backend | Implementar a árvore de cargos | `aprovado` |
+| [TASK-ORG-057](backend/task-org-057-arvore-de-cargos.md) | Backend | Implementar a árvore de cargos | `aprovado` · execução `concluida` |
 | [TASK-ORG-058](backend/task-org-058-operacoes-de-historico.md) | Backend | Implementar o histórico de propriedades, setores e cargos | `aprovado` |
 | [TASK-ORG-059](backend/task-org-059-dados-agregados-e-contadores.md) | Backend | Disponibilizar os dados agregados e os contadores das telas | `aprovado` |
 | [TASK-ORG-060](backend/task-org-060-bloqueios-de-inativacao-e-retirada.md) | Backend | Completar os bloqueios de inativação e de retirada de vínculo | `aprovado` |
