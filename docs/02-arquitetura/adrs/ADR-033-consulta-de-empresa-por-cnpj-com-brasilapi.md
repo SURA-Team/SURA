@@ -1,8 +1,8 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-033
-decisao: proposto
+decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
 atualizado_em: 2026-11-09
@@ -10,8 +10,8 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-11-11
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - modulo/estrutura-organizacional
   - area/arquitetura
 ---
@@ -20,7 +20,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-11-09 |
 | Decisores | Eduardo Kipper |
 

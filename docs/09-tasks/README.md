@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-11
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -126,7 +126,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-058](documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) | Documentação | Definir o endereço da propriedade e a busca por CEP | `aprovado` |
 | [TASK-DOC-059](documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) | Documentação | Definir a situação inicial e as transições da propriedade | `aprovado` |
 | [TASK-DOC-060](documentacao/task-doc-060-vocabulario-de-regiao.md) | Documentação | Definir o vocabulário de região | `aprovado` |
-| [TASK-DOC-061](documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) | Documentação | Definir o nome sugerido pelo CNPJ | `aprovado` |
+| [TASK-DOC-061](documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) | Documentação | Definir o nome sugerido pelo CNPJ | `aprovado` · execução `concluida` |
 | [TASK-DOC-062](documentacao/task-doc-062-formato-e-validacao-de-cnpj-cep-e-telefone.md) | Documentação | Registrar as regras de formato e validação de CNPJ, CEP e telefone | `aprovado` |
 | [TASK-DOC-063](documentacao/task-doc-063-formatos-de-imagem-aceitos.md) | Documentação | Unificar os formatos de imagem aceitos | `aprovado` |
 | [TASK-DOC-064](documentacao/task-doc-064-historico-e-ver-alteracoes.md) | Documentação | Definir o histórico e o "Ver alterações" da Estrutura Organizacional | `aprovado` |
