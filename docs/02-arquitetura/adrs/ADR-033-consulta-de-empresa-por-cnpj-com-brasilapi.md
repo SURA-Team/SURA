@@ -1,17 +1,15 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-033
-decisao: proposto
+decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
 atualizado_em: 2026-11-11
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - modulo/estrutura-organizacional
   - area/arquitetura
 ---
@@ -20,7 +18,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-11-09 |
 | Decisores | Eduardo Kipper |
 
@@ -28,13 +26,13 @@ tags:
 
 O frame PROP 02.1 do cadastro de propriedade diz "Informe o CNPJ e preenchemos o nome". O [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) não tem consulta de CNPJ, e nenhum documento aprovado define uma integração com provedor externo para isso. O ponto foi levado ao PO na [TASK-DOC-061 — Definir o nome sugerido pelo CNPJ](../../09-tasks/documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md).
 
-Por decisão de Eduardo Kipper de 2026-11-06, registrada na TASK-DOC-061:
+Por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-061 da aba Decisões do Suricato:
 
 - o cadastro de propriedade **mantém** o preenchimento automático pelo CNPJ;
 - o provedor é a **BrasilAPI**, que é gratuita, mas não oferece acordo de nível de serviço;
 - por isso, a consulta **não é obrigatória**: é um auxílio assíncrono ao preenchimento.
 
-Por decisão de Eduardo Kipper de 2026-11-11, registrada na TASK-DOC-061:
+Por decisão de Eduardo Kipper de 2026-11-11, na revisão do [SURA-Team/docs-sura#244](https://github.com/SURA-Team/docs-sura/pull/244):
 
 - o **CEP decide o endereço**, porque os campos que ele preenche já ficam bloqueados ([ADR-027 — Consulta de endereço por CEP com ViaCEP](ADR-027-consulta-de-endereco-por-cep-com-viacep.md));
 - a consulta por CNPJ **sugere só o nome**: o nome fantasia ou, sem ele, a razão social;

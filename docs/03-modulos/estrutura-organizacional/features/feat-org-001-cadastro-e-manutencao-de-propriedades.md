@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+atualizado_em: 2026-11-11
 tags:
   - tipo/feature
   - status/aprovado
@@ -37,6 +35,7 @@ Permitir cadastrar, consultar, editar, listar e inativar as propriedades da Rede
 Cadastrar:
 
 1. O colaborador informa o tipo, o nome, o CNPJ, a situação, o endereço (CEP, UF, cidade e logradouro) e o responsável, que são obrigatórios, e, se quiser, o telefone, o e-mail, as observações e a foto.
+   - Ao informar o CNPJ, o sistema consulta a empresa e sugere o nome da propriedade: o nome fantasia ou, sem ele, a razão social. A sugestão só preenche o nome quando o campo está vazio e nunca substitui o que o colaborador digitou; o nome continua editável. O endereço vem do CEP, e não do CNPJ. A consulta é um auxílio e não impede o cadastro: sem resposta, o colaborador preenche o nome manualmente. Decisões de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato) e de 2026-11-11 (revisão do docs-sura#244), na [TASK-DOC-061](../../../09-tasks/documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md), conforme o [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../../02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md).
 2. O colaborador escolhe a situação entre Ativa, para a propriedade em funcionamento, e Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
 3. O sistema valida os dados e a unicidade do CNPJ.
 4. A propriedade é criada com o código interno gerado pelo sistema, e o cadastro fica registrado no histórico. O código não aparece nas telas.
@@ -63,6 +62,8 @@ Inativar:
 | Situação | Resultado esperado |
 | --- | --- |
 | CNPJ já cadastrado | O cadastro é recusado, e o colaborador é informado da duplicidade |
+| CNPJ não encontrado na consulta, ou consulta sem resposta | Nada é sugerido; o colaborador preenche o nome manualmente, e o cadastro continua |
+| Nome já digitado quando a consulta responde | O nome digitado é mantido, e a sugestão não o substitui |
 | Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
@@ -112,10 +113,15 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Uma propriedade inativa continua consultável e não aparece para seleção em novos vínculos.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade é exibida sem a foto.
 - [ ] Cadastro, edição e inativação ficam registrados no histórico.
+- [ ] No cadastro, com o campo Nome vazio, um CNPJ encontrado na consulta preenche o nome sugerido, que o colaborador pode editar antes de salvar.
+- [ ] Com o nome já digitado, a resposta da consulta por CNPJ não o substitui.
+- [ ] A consulta por CNPJ não preenche nenhum campo do endereço.
+- [ ] Com o CNPJ não encontrado ou a consulta sem resposta, o colaborador preenche o nome manualmente e conclui o cadastro.
 
 ## Referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listProperties`, `getProperty`, `createProperty`, `updateProperty` e `inactivateProperty`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listProperties`, `getProperty`, `createProperty`, `updateProperty`, `inactivateProperty` e `lookupCompanyByDocument`
+- [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../../02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md)
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), seção 4 (status: em revisão)
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
