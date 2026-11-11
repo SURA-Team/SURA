@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-031
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-11-10
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-11-11
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,7 +18,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-11-10 |
 | Decisores | Eduardo Kipper (decisões de 2026-11-06 e 2026-11-10); Henrique Gravi (nome do cabeçalho do token do usuário, delegado por Eduardo Kipper em 2026-11-10) |
 
