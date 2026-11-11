@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-11
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -143,7 +143,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-075](documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md) | Documentação | Definir a avaliação do escopo das permissões no backend e no aplicativo | `aprovado` |
 | [TASK-DOC-076](documentacao/task-doc-076-resolver-as-divergencias-das-telas-de-arquivos.md) | Documentação | Resolver as divergências das telas de Arquivos | `aprovado` |
 | [TASK-DOC-077](documentacao/task-doc-077-atualizar-as-referencias-do-figma-para-a-review-telas.md) | Documentação | Atualizar as referências do Figma para a página REVIEW TELAS | `aprovado` |
-| [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código | `aprovado` |
+| [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código | `aprovado` · execução `concluida` |
 | [TASK-DOC-079](documentacao/task-doc-079-rever-as-tasks-visuais-com-pendencias-ou-conflitos.md) | Documentação | Rever as Tasks visuais aprovadas com pendências resolvidas ou conflitantes | `aprovado` |
 | [TASK-DOC-080](documentacao/task-doc-080-higiene-do-acervo.md) | Documentação | Corrigir a higiene do acervo | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |

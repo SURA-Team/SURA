@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-23
+# Data: 2026-11-11
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
+# aprovado_em: 2026-11-11
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
-# Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-078
+# Origem da alteração: TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `org-api` em `SURA-Team/SURA`, `origin/dev` (commit fb3cb02, de 2026-11-10, já com a TASK-ORG-057); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056) e `exportSectorsReport` (TASK-ORG-062), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `listPropertyLinkedUsers`, que não existe no código
+# Branch: docs/task-doc-078-x-sura-status-dos-contratos
 
 openapi: 3.0.3
 
@@ -109,7 +109,7 @@ paths:
       tags: [Propriedades]
       summary: Listar propriedades
       operationId: listProperties
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-169]
       description: |
@@ -186,7 +186,7 @@ paths:
       tags: [Propriedades]
       summary: Cadastrar propriedade
       operationId: createProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.create
       description: |
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
@@ -256,7 +256,7 @@ paths:
       tags: [Propriedades]
       summary: Obter valores de preenchimento do formulário de propriedade
       operationId: getPropertyFormOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
         Valores de preenchimento do formulário de cadastro e de edição de propriedade.
@@ -331,7 +331,7 @@ paths:
       tags: [Propriedades]
       summary: Buscar responsáveis por propriedade
       operationId: listPropertyManagers
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
         Busca dos usuários que podem ser escolhidos como responsável da propriedade, no
@@ -437,7 +437,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar propriedade
       operationId: getProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.read
       responses:
         '200':
@@ -463,7 +463,7 @@ paths:
       tags: [Propriedades]
       summary: Editar propriedade
       operationId: updateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.update
       description: |
         **Substituição completa.** O corpo representa a propriedade inteira, e não apenas
@@ -562,7 +562,7 @@ paths:
       tags: [Propriedades]
       summary: Inativar propriedade
       operationId: inactivateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       description: |
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
@@ -627,7 +627,7 @@ paths:
       tags: [Propriedades]
       summary: Reativar propriedade
       operationId: activateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-regras: [RN-ORG-10, RN-ORG-21, RN-ORG-27, RN-ORG-28, RN-ORG-29, RN-ORG-30, RN-ORG-31]
       description: |
@@ -800,7 +800,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar os setores vinculados a um tipo de propriedade
       operationId: getPropertyTypeSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
         Devolve a lista vigente de setores do tipo de propriedade. Toda propriedade do
@@ -831,7 +831,7 @@ paths:
       tags: [Propriedades]
       summary: Substituir os setores vinculados a um tipo de propriedade
       operationId: replacePropertyTypeSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.propertyTypeSectors.update
       description: |
         Substitui atomicamente a lista completa de setores do tipo de propriedade. A
@@ -939,7 +939,7 @@ paths:
       tags: [Setores]
       summary: Listar setores
       operationId: listSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-170]
       description: |
@@ -1013,7 +1013,7 @@ paths:
       tags: [Setores]
       summary: Cadastrar setor
       operationId: createSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.create
       requestBody:
         required: true
@@ -1082,7 +1082,7 @@ paths:
       tags: [Setores]
       summary: Consultar o ranking de presença dos setores
       operationId: getSectorPresenceRanking
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
         Somente setores ativos participam. A ordenação é decrescente por `value`, com
@@ -1194,7 +1194,7 @@ paths:
       tags: [Setores]
       summary: Obter valores de preenchimento do formulário de setor
       operationId: getSectorFormOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: Cargos não fazem parte desta resposta; use `GET /job-titles` (ADR-020).
       responses:
@@ -1242,7 +1242,7 @@ paths:
       tags: [Setores]
       summary: Exportar o relatório de setores em CSV
       operationId: exportSectorsReport
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.sectors.read
       description: |
         Aceita `status`, `search`, `presence` e `type` com a mesma semântica da listagem,
@@ -1326,7 +1326,7 @@ paths:
       tags: [Setores]
       summary: Consultar setor
       operationId: getSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-regras: [RN-ORG-166]
       description: |
@@ -1374,7 +1374,7 @@ paths:
       tags: [Setores]
       summary: Editar setor
       operationId: updateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
@@ -1436,7 +1436,7 @@ paths:
       tags: [Setores]
       summary: Inativar setor
       operationId: inactivateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
@@ -1506,7 +1506,7 @@ paths:
       tags: [Setores]
       summary: Reativar setor
       operationId: activateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-regras: [RN-ORG-70, RN-ORG-71]
       description: |
@@ -1568,7 +1568,7 @@ paths:
       tags: [Setores]
       summary: Consultar os cargos vinculados ao setor
       operationId: getSectorJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-pendencias:
         - >-
@@ -1604,7 +1604,7 @@ paths:
       tags: [Setores]
       summary: Substituir os cargos vinculados ao setor
       operationId: replaceSectorJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectorJobTitles.update
       x-sura-pendencias:
         - >-
@@ -1701,7 +1701,7 @@ paths:
       tags: [Cargos]
       summary: Listar o catálogo de cargos
       operationId: listJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       description: |
         Catálogo de cargos organizacionais, paginado por número de página e tamanho
@@ -1820,7 +1820,7 @@ paths:
       tags: [Cargos]
       summary: Cadastrar cargo
       operationId: createJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.create
       x-sura-regras: [RN-ORG-78, RN-ORG-81, RN-ORG-106, RN-ORG-108, RN-ORG-109]
       description: |
@@ -1865,7 +1865,7 @@ paths:
       tags: [Interno]
       summary: Consultar os cargos superiores de um cargo
       operationId: getJobTitleAncestors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       x-sura-consumidor: usuarios
       description: |
@@ -1931,7 +1931,7 @@ paths:
       tags: [Cargos]
       summary: Consultar cargo
       operationId: getJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       description: Devolve o cargo, ativo ou inativo (RN-ORG-167).
       responses:
@@ -1956,7 +1956,7 @@ paths:
       tags: [Cargos]
       summary: Editar cargo
       operationId: updateJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-regras: [RN-ORG-78, RN-ORG-89, RN-ORG-90, RN-ORG-103, RN-ORG-104]
       description: |
@@ -1998,7 +1998,7 @@ paths:
       tags: [Cargos]
       summary: Excluir cargo
       operationId: deleteJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.delete
       description: |
         Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
@@ -2047,7 +2047,7 @@ paths:
       tags: [Cargos]
       summary: Definir o cargo superior
       operationId: updateJobTitleParent
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       description: |
         Define o cargo superior do cargo na árvore de cargos, em Vínculos → Cargos
@@ -2150,7 +2150,7 @@ paths:
       tags: [Cargos]
       summary: Inativar cargo
       operationId: inactivateJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-pendencias:
         - >-
