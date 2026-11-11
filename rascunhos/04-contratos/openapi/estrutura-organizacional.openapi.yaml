@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-11-11
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-11-11
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-078
 # Origem da alteração: TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `org-api` em `SURA-Team/SURA`, `origin/dev` (commit fb3cb02, de 2026-11-10, já com a TASK-ORG-057); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056) e `exportSectorsReport` (TASK-ORG-062), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `listPropertyLinkedUsers`, que não existe no código
