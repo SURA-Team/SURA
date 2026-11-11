@@ -2,16 +2,14 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-067
-execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-09
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-11-10
+atualizado_em: 2026-10-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/aprovado
-  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -36,7 +34,7 @@ Categoria: documentação. Módulo: Estrutura Organizacional. Origem: levantamen
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-067-setores-filtro-cargos-e-relatorio`
 - **Branch base:** `main`
-- **Responsável:** Henrique Gravi
+- **Responsável:** PENDENTE
 
 ## Escopo
 
@@ -70,24 +68,16 @@ Categoria: documentação. Módulo: Estrutura Organizacional. Origem: levantamen
 
 ## Critérios de aceite
 
-- [x] O filtro por propriedade está descrito em `listSectors` e `exportSectorsReport` no contrato, ou a decisão de removê-lo está registrada na especificação.
-- [x] A presença ou ausência de cargos no cadastro e na edição do setor está registrada na FEAT-ORG-003 e na especificação, coerente com o menu Vínculos da FEAT-ORG-008.
-- [x] O relatório de setores está definido como CSV direto, conforme o ADR-018, ou como tela com geração assíncrona, com nova versão do ADR-018 em `rascunhos/`.
-- [x] O conflito entre a TASK-ORG-049 e as TASK-ORG-037 e TASK-ORG-039, e o da TASK-ORG-040 com o ADR-018, estão registrados como resolvidos pela decisão.
-- [x] Cada decisão traz quem decidiu e a data.
-
-## Decisões registradas
-
-Por Eduardo Kipper em 2026-11-09:
-
-- **Filtro:** a lista de setores não tem filtro por propriedade. O filtro é por tipo de propriedade (Hotel ou Sede), que o contrato já oferece em `presence`, em `listSectors` e em `exportSectorsReport`; o contrato não muda. Registro na especificação, seção 6.1.
-- **Cargos:** escolhidos só no menu Vínculos, como decidido em 2026-10-09. Registro na FEAT-ORG-003 e na especificação, seções 6.2 e 6.4.
-- **Relatório:** arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, sem tela própria. O ADR-018 não muda. Registro na FEAT-ORG-003 e na especificação, seção 6.6.
-
-Tasks visuais conflitantes: prevalece a [TASK-ORG-049](../../../docs/09-tasks/frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md), com o setor sem cargos. A etapa e a seção de cargos da [TASK-ORG-037](../../../docs/09-tasks/frontend/task-org-037-atualizar-o-cadastro-de-setor.md) e da [TASK-ORG-039](../../../docs/09-tasks/frontend/task-org-039-atualizar-a-edicao-de-setor.md), a tela de relatório da [TASK-ORG-040](../../../docs/09-tasks/frontend/task-org-040-atualizar-o-relatorio-de-setores.md) e o filtro "Propriedade" da [TASK-ORG-036](../../../docs/09-tasks/frontend/task-org-036-atualizar-a-lista-de-setores.md) deixam de valer. A revisão do texto dessas Tasks é da TASK-DOC-079.
+- [ ] O filtro por propriedade está descrito em `listSectors` e `exportSectorsReport` no contrato, ou a decisão de removê-lo está registrada na especificação.
+- [ ] A presença ou ausência de cargos no cadastro e na edição do setor está registrada na FEAT-ORG-003 e na especificação, coerente com o menu Vínculos da FEAT-ORG-008.
+- [ ] O relatório de setores está definido como CSV direto, conforme o ADR-018, ou como tela com geração assíncrona, com nova versão do ADR-018 em `rascunhos/`.
+- [ ] O conflito entre a TASK-ORG-049 e as TASK-ORG-037 e TASK-ORG-039, e o da TASK-ORG-040 com o ADR-018, estão registrados como resolvidos pela decisão.
+- [ ] Cada decisão traz quem decidiu e a data.
 
 ## Pendências
 
-> **PENDENTE:** a [TASK-ORG-061](../../../docs/09-tasks/backend/task-org-061-filtro-por-propriedade-e-relatorio-de-setores.md) previa implementar o filtro por propriedade e as mudanças no relatório, se aprovados. Como nenhum dos dois foi aprovado, ela fica sem escopo. Decidir se é cancelada. Registro na própria TASK-ORG-061 e no Suricato.
+> **PENDENTE:** manter ou remover o filtro "Propriedade" na lista de setores (UX/PO). Registro na especificação, seção 6.1, e no contrato.
 
-> **PENDENTE:** ajustar o frame SET 01.9 ao filtro "Tipo de propriedade". Registro na seção 11 da especificação.
+> **PENDENTE:** cargos no cadastro e na edição do setor ou só no menu Vínculos (UX/PO). Registro na FEAT-ORG-003 e na especificação, seções 6.2 e 6.4.
+
+> **PENDENTE:** relatório como CSV direto ou tela com geração assíncrona e data de atualização (PO e Tech Lead). Registro na especificação, seção 6.6, e no ADR-018.

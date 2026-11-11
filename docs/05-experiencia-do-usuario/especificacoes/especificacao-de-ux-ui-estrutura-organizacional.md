@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-09
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-11-10
+atualizado_em: 2026-11-11
 tags:
   - tipo/ux
   - status/aprovado
@@ -430,7 +428,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Presença:** é uma lista derivada dos tipos de propriedade aos quais o setor está vinculado e pode estar vazia (ADR-017). "Presente em" mostra "Hotéis", "Sedes" ou "Hotéis e sedes"; um setor sem vínculo mostra presença vazia, com o texto da seção 5.1 das Mensagens.
 
-> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na [TASK-DOC-067 — Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores](../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), a lista de setores não tem filtro por propriedade. O filtro "Propriedade" do frame SET 01.9 passa a ser por tipo de propriedade (Hotel ou Sede), que o contrato já oferece em `presence`, em `listSectors` e em `exportSectorsReport`.
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, na [TASK-DOC-067 — Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores](../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), a lista de setores não tem filtro por propriedade. O filtro "Propriedade" do frame SET 01.9 passa a ser por tipo de propriedade (Hotel ou Sede), que o contrato já oferece em `presence`, em `listSectors` e em `exportSectorsReport`.
 
 > **PENDENTE:** o contrato não descreve o comportamento do texto de busca de setores (FEAT-ORG-007).
 
@@ -447,7 +445,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no `createSector`: o setor nasce sem cargos, e eles são escolhidos em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). O frame [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) deixa de ser usado, e o SET 02.3 deixa de mostrar os cargos selecionados; os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
-> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na TASK-DOC-067, os cargos do setor continuam escolhidos só no menu Vínculos, como decidido em 2026-10-09, apesar de a revisão de telas voltar a mostrar a etapa de cargos.
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, os cargos do setor continuam escolhidos só no menu Vínculos, como decidido em 2026-10-09, apesar de a revisão de telas voltar a mostrar a etapa de cargos.
 
 | Resultado | Comportamento |
 | --- | --- |
@@ -514,7 +512,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a tela de relatório (SET 05, SET 05.1 e SET 05.2) está desenhada, mas não entra no MVP por enquanto. Vale o "Exportar relatório" da lista, em CSV, conforme o ADR-018.
 
-> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na TASK-DOC-067, o relatório é um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, e não tem tela própria. Os frames SET 05, SET 05.1 e SET 05.2 deixam de ser usados, e não há "data da última atualização" nem geração em segundo plano.
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, o relatório é um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, e não tem tela própria. Os frames SET 05, SET 05.1 e SET 05.2 deixam de ser usados, e não há "data da última atualização" nem geração em segundo plano.
 
 > A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões (em revisão) pede controle de exportação separado da visualização.
 
