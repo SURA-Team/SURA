@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-11
 tags:
   - tipo/indice
   - status/aprovado
@@ -143,6 +143,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código |
 | [TASK-DOC-079](documentacao/task-doc-079-rever-as-tasks-visuais-com-pendencias-ou-conflitos.md) | Documentação | Rever as Tasks visuais aprovadas com pendências resolvidas ou conflitantes |
 | [TASK-DOC-080](documentacao/task-doc-080-higiene-do-acervo.md) | Documentação | Corrigir a higiene do acervo |
+| [TASK-DOC-084](documentacao/task-doc-084-consulta-de-usuario-por-identificador.md) | Documentação | Registrar a consulta de usuário por identificador para Estrutura Organizacional |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local |

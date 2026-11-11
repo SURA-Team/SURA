@@ -1,17 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-084
 modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-10
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-11-11
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -25,11 +23,11 @@ Registrar no contrato de Usuários uma consulta de usuário por identificador co
 
 ## Contexto
 
-Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Origem: decisão de Eduardo Kipper de 2026-11-05 na execução da [TASK-ORG-056 — Adequar o org-api ao contrato de Propriedades](../../../docs/09-tasks/backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md).
+Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Origem: decisão de Eduardo Kipper de 2026-11-05 na execução da [TASK-ORG-056 — Adequar o org-api ao contrato de Propriedades](../../09-tasks/backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md).
 
-Hoje, para saber algo de um usuário, Estrutura Organizacional só tem `listPropertyManagerCandidates` no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml). A operação aceita `limit` de 1 a 50, ordena por nome e não busca por identificador. Por isso o `org-api`:
+Hoje, para saber algo de um usuário, Estrutura Organizacional só tem `listPropertyManagerCandidates` no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). A operação aceita `limit` de 1 a 50, ordena por nome e não busca por identificador. Por isso o `org-api`:
 
-- responde HTTP 503 ao conferir um `managerId` que está fora dos 50 primeiros candidatos, embora o [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) preveja 503 só quando o Serviço de Usuários não responde (`createProperty`, `updateProperty` e `activateProperty`);
+- responde HTTP 503 ao conferir um `managerId` que está fora dos 50 primeiros candidatos, embora o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) preveja 503 só quando o Serviço de Usuários não responde (`createProperty`, `updateProperty` e `activateProperty`);
 - devolve `getProperty` sem `managerName` quando o responsável está fora dos 50 primeiros candidatos, quando deixou de ser candidato (por exemplo, bloqueado ou sem `structures.properties.manage`) e quando o Serviço de Usuários não responde.
 
 As duas lacunas estão registradas como PENDENTE na TASK-ORG-056.
@@ -49,7 +47,7 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
   - obter o nome do usuário, para o `managerName` de `getProperty`;
   - saber se o usuário é candidato a responsável de propriedade (`managerCandidate`), pelo mesmo critério de `listPropertyManagerCandidates` (situação `active` e perfis que concedem `structures.properties.manage`).
 - A operação recebe vários identificadores por chamada, até 100, e responde por qualquer usuário, devolvendo `id`, `name` e `managerCandidate`. Identificador que não existe não gera erro: só não volta na lista. Decisões de Eduardo Kipper de 2026-11-06 (ver Decisões registradas).
-- A operação nova com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, permissão, respostas, erros e exemplos, conforme a seção 8.5 do [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md).
+- A operação nova com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, permissão, respostas, erros e exemplos, conforme a seção 8.5 do [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md).
 - No Contrato OpenAPI de Estrutura Organizacional, a conferência do responsável em `createProperty`, `updateProperty` e `activateProperty` e a origem do `managerName` passam a citar a operação nova, e o HTTP 503 fica restrito à falta de resposta do Serviço de Usuários.
 
 ## Fora do escopo
@@ -60,11 +58,11 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listPropertyManagerCandidates` e `getUserIdentity` e schema `PropertyManagerCandidate`;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `createProperty`, `updateProperty`, `activateProperty` e `getProperty`;
-- [TASK-ORG-056 — Adequar o org-api ao contrato de Propriedades](../../../docs/09-tasks/backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md), seção Pendências;
-- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
-- [Fluxo de alteração do acervo](../../../docs/00-governanca/fluxo-de-alteracao-do-acervo.md).
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `listPropertyManagerCandidates` e `getUserIdentity` e schema `PropertyManagerCandidate`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `createProperty`, `updateProperty`, `activateProperty` e `getProperty`;
+- [TASK-ORG-056 — Adequar o org-api ao contrato de Propriedades](../../09-tasks/backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md), seção Pendências;
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md).
 
 ## Dependências
 
@@ -79,7 +77,6 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 - [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no API Gateway, com o `PENDENTE` da autenticação entre serviços apontando para a TASK-DOC-074 (ADR-031).
 - [ ] O Contrato OpenAPI de Estrutura Organizacional cita a operação nova na conferência do responsável de `createProperty`, `updateProperty` e `activateProperty` e na origem do `managerName`, e prevê HTTP 503 só sem resposta do Serviço de Usuários.
 - [ ] Os dois contratos passam na validação OpenAPI usada no repositório.
-- [ ] A alteração segue o Fluxo de alteração do acervo e está submetida ao autor de cada contrato para aprovação.
 
 ## Decisões registradas
 
@@ -91,4 +88,4 @@ Por Eduardo Kipper em 2026-11-06, registradas no Suricato (decisão ORG-056, ite
 
 ## Pendências
 
-> **PENDENTE:** a autenticação do serviço chamador depende do ADR-031, proposto na TASK-DOC-074, cujas lacunas estão em decisão no Suricato (DEC-002). Até lá, a operação segue o padrão de `listPropertyManagerCandidates`: sem credencial e sem exposição no API Gateway.
+> **PENDENTE:** a autenticação do serviço chamador depende do ADR-031, da TASK-DOC-074, que está no SURA-Team/docs-sura#246 e ainda não recebeu merge. Até lá, a operação segue o padrão de `listPropertyManagerCandidates`: sem credencial e sem exposição no API Gateway.
