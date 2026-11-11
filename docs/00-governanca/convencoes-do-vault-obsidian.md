@@ -2,9 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-11-06
 tags:
   - tipo/governanca
   - status/aprovado
@@ -17,14 +15,9 @@ Este documento define como a documentação do SURA é organizada dentro do Obsi
 
 Ele vale tanto para pessoas quanto para agentes de IA.
 
-## 1. Separação entre acervo e elaboração
+## 1. Acervo e elaboração
 
-| Pasta | Conteúdo | Uso pelos agentes de IA |
-| --- | --- | --- |
-| `docs/` | Acervo do projeto, sob curadoria | **Única fonte de contexto.** Respeitando o `status` de cada documento |
-| `rascunhos/` | Documentos em elaboração, ainda sem validação humana, existentes apenas nas branches de trabalho | **Único destino da escrita** de documentos novos. Nunca citado como decisão |
-
-Um agente não deve tratar um documento de `rascunhos/` como requisito, regra, contrato ou decisão. Na `main`, a pasta guarda somente o próprio README: todo documento chega à `main` já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md).
+`docs/` na `main` é a **única fonte de contexto**. A elaboração acontece no PR em rascunho: o documento é escrito direto no caminho final em `docs/`, numa branch própria, e passa a valer com o merge, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). PR aberto e branch são propostas e não valem como fonte. A pasta `rascunhos/` foi descontinuada.
 
 ## 2. Propriedades obrigatórias
 
@@ -33,17 +26,15 @@ Todo documento Markdown começa com um bloco de propriedades. O Obsidian as exib
 ```yaml
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-001
 modulo: autenticacao-e-acessos
 area: backend
 decisao: proposto
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - area/produto
   - modulo/autenticacao-e-acessos
 ---
@@ -58,13 +49,12 @@ tags:
 | `identificador` | Quando houver | `RF-...`, `RN-...`, `FEAT-...`, `TASK-...` ou `ADR-...` |
 | `modulo` | Quando aplicável | Módulo a que o documento pertence; define também a sub-área, conforme a seção 5.1 |
 | `decisao` | Somente em ADR | Situação da decisão: `proposto`, `aceito`, `substituido` ou `descontinuado` |
-| `execucao` | Somente em Task concluída | Resultado da execução da Task; use `concluida` quando todos os critérios de aceite tiverem evidência |
 | `atualizado_em` | Sim | Data da última alteração relevante, no formato `AAAA-MM-DD` |
-| `aprovado_por` | Sim | Pessoa que validou: o autor do documento ou, em uma Task, o responsável por ela; vazio enquanto não houver aprovação |
-| `aprovado_em` | Sim | Data da aprovação; vazio enquanto não houver aprovação |
 | `tags` | Sim | Espelho visual das propriedades, conforme a seção 6 |
 
-`status`, `decisao` e `execucao` são coisas diferentes: `status` diz se o **documento** foi validado; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita; `execucao` diz se a entrega descrita por uma **Task** foi concluída. Uma Task aprovada ainda pode não estar concluída, e uma conclusão deve ser registrada sem alterar o significado de `status`.
+`status` e `decisao` são coisas diferentes: `status` diz se o **documento** está em vigor; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita. A execução de uma Task não fica no documento: o status dela mora no Suricato. Quem aprovou e quando fica registrado no merge do PR.
+
+Os campos `aprovado_por`, `aprovado_em` e `execucao`, as tags `execucao/*` e os status `em-revisao` e `rascunho` que ainda existem em documentos antigos ficam como estão e somem na próxima edição de cada documento.
 
 ### 2.1 Nomes de arquivo genéricos e `aliases`
 
@@ -78,7 +68,7 @@ tipo: hld
 aliases:
   - HLD do módulo — Autenticação e Acessos
   - HLD Auth
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
 ---
@@ -127,12 +117,10 @@ Os tipos se agrupam assim na leitura do dia a dia:
 
 | Valor | Significado | Onde vive |
 | --- | --- | --- |
-| `aprovado` | Validado por pessoa responsável; vale como contexto e como decisão | `docs/` |
-| `em-revisao` | Está no acervo, mas ainda não foi validado | `docs/` |
-| `rascunho` | Em elaboração; não vale como decisão | `rascunhos/`, apenas nas branches de trabalho |
+| `aprovado` | Entrou na `main` pelo merge; vale como contexto e como decisão | `docs/` |
 | `obsoleto` | Substituído ou descontinuado; mantido por histórico | `docs/` |
 
-Hoje **nenhum** documento do repositório está `aprovado`. O acervo inteiro está `em-revisao` porque foi importado de fontes legadas e ainda depende de validação. Um agente que precise de uma decisão firme deve verificar o `status` antes de tratar o conteúdo como definitivo.
+Não existem mais `rascunho` nem `em-revisao`: a fase de elaboração e revisão é o PR aberto.
 
 ## 5. Vocabulário de `area`
 
@@ -184,16 +172,15 @@ Não crie, restaure ou valide rodapés e links para `area-<disciplina>.md`, `mod
 
 ## 6. Tags
 
-As tags espelham as propriedades e existem para a leitura visual: cor, painel de tags, busca e grafo. São seis famílias, cada uma respondendo a uma pergunta:
+As tags espelham as propriedades e existem para a leitura visual: cor, painel de tags, busca e grafo. São cinco famílias, cada uma respondendo a uma pergunta:
 
 | Família | Pergunta | Exemplos |
 | --- | --- | --- |
-| `status/` | Posso usar como fonte? | `status/aprovado`, `status/em-revisao`, `status/rascunho`, `status/obsoleto` |
+| `status/` | Posso usar como fonte? | `status/aprovado`, `status/obsoleto` |
 | `tipo/` | O que este documento é? | `tipo/adr`, `tipo/feature`, `tipo/task`, `tipo/hld` |
 | `area/` | De quem é? | `area/arquitetura`, `area/backend`, `area/produto`, `area/ux-ui` |
 | `modulo/` | De que parte do produto? É a sub-área da seção 5.1 | `modulo/autenticacao-e-acessos` |
 | `decisao/` | A decisão foi aceita? | `decisao/proposto`, `decisao/aceito` |
-| `execucao/` | A entrega da Task foi concluída? | `execucao/concluida` |
 
 Ao alterar uma propriedade, altere a tag correspondente na mesma edição. Propriedade e tag divergentes tornam a busca não confiável.
 
@@ -205,7 +192,7 @@ Fora das cinco famílias existe uma tag avulsa, `destaque`, para favoritar um do
 tags:
   - destaque
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - area/produto
   - modulo/autenticacao-e-acessos
 ```
@@ -216,7 +203,7 @@ Regras de uso:
 
 - `destaque` não substitui nenhuma outra tag: um documento em destaque continua tendo seu tipo, sua situação e sua área;
 - é temporária. Ao sair do foco, remova a tag, em vez de deixá-la acumular;
-- não altera o valor do documento. Um rascunho em destaque continua sendo um rascunho e não vale como fonte;
+- não altera o valor do documento. Um documento obsoleto em destaque continua obsoleto;
 - mantenha poucos documentos em destaque ao mesmo tempo. Se tudo está em destaque, nada está.
 
 Para filtrar em tabelas do Bases, acrescente também a propriedade `destaque: true`.
@@ -251,16 +238,15 @@ O contraste é o que decide o que o olho encontra primeiro. A ordem é deliberad
 | 1 | `destaque` | Pílula clara com anel e estrela | É o que você marcou para olhar primeiro |
 | 2 | `area/` | Contorno grosso em tom vivo | Diz de quem é o documento, o corte mais usado na navegação |
 | 3 | `tipo/` | Pílula sólida em tom médio | Diz o que o documento é |
-| 4 | `execucao/` | Pílula com marca de conclusão | Destaca entregas encerradas sem confundir execução e aprovação |
-| 5 | `modulo/` | Contorno fino | Classificação secundária |
-| 6 | `status/` e `decisao/` | Pílula e contorno quase neutros | Informam sem competir: quase todo documento tem a mesma situação |
+| 4 | `modulo/` | Contorno fino | Classificação secundária |
+| 5 | `status/` e `decisao/` | Pílula e contorno quase neutros | Informam sem competir: quase todo documento tem a mesma situação |
 
-A situação documental fica de propósito no fim da escala. Como praticamente todo o acervo está `em-revisao`, destacá-la faria o vault inteiro gritar a mesma informação.
+A situação documental fica de propósito no fim da escala. Como praticamente todo o acervo está `aprovado`, destacá-la faria o vault inteiro gritar a mesma informação.
 
 Dentro de `status/` o contraste também é ordenado, do mais firme ao mais apagado:
 
 ```text
-aprovado  >  em-revisao  >  rascunho  >  obsoleto
+aprovado  >  obsoleto
 ```
 
 Assim, um documento aprovado se sobressai entre os demais status sem disputar atenção com a área ou com o destaque.
@@ -288,11 +274,8 @@ Cores por valor:
 | `tipo/referencia`, `tipo/indice`, `tipo/modelo`, `tipo/governanca` | Ardósia | Médio-baixo |
 | `modulo/*` | Lilás acinzentado, contorno fino | Baixo |
 | `status/aprovado` | Índigo escuro com texto lilás claro | Baixo, o maior entre os status |
-| `status/em-revisao` | Ardósia arroxeada | Mais baixo |
-| `status/rascunho` | Ardósia neutra | Ainda mais baixo |
 | `status/obsoleto` | Ardósia apagada, riscado | Mínimo |
 | `decisao/*` | Contorno tracejado quase neutro | Mínimo |
-| `execucao/concluida` | Índigo claro com marca de conclusão | Médio-alto |
 
 A definição está em `.obsidian/snippets/sura-tags.css`. O arquivo traz um bloco próprio para o tema claro, em que a hierarquia é a mesma, mas invertida em luminosidade: o que precisa de contraste escurece e o que precisa recuar clareia.
 
@@ -364,8 +347,6 @@ Situação:
 | --- | --- |
 | Documentos em destaque | `tag:#destaque` |
 | Tudo que pode ser usado como fonte | `tag:#status/aprovado` |
-| O que ainda depende de validação | `tag:#status/em-revisao` |
-| O que está em elaboração | `path:rascunhos/` |
 | Documentos com pendência aberta | `"**PENDENTE:**"` |
 | Conflitos registrados | `"Conflito de fontes"` |
 
@@ -379,7 +360,6 @@ Agrupamentos:
 | Tudo de backend | `tag:#area/backend` |
 | Tudo do módulo de autenticação | `tag:#modulo/autenticacao-e-acessos` |
 | Decisões ainda não aceitas | `tag:#decisao/proposto` |
-| Tasks concluídas | `tag:#tipo/task tag:#execucao/concluida` |
 
 Cruzamentos:
 
@@ -387,7 +367,6 @@ Cruzamentos:
 | --- | --- |
 | Tasks de backend do módulo | `tag:#tipo/task tag:#area/backend tag:#modulo/autenticacao-e-acessos` |
 | Arquitetura já validada | `tag:#area/arquitetura tag:#status/aprovado` |
-| Features que ainda dependem de validação | `tag:#tipo/feature tag:#status/em-revisao` |
 | Contratos do módulo de autenticação | `tag:#area/contratos tag:#modulo/autenticacao-e-acessos` |
 
 ## 9. Configuração manual no Obsidian
@@ -396,4 +375,4 @@ O passo a passo está em [Configuração do Obsidian](configuracao-do-obsidian.m
 
 ## 10. Pendências
 
-> **PENDENTE:** decidir se o acervo atual, hoje inteiro `em-revisao`, será validado documento a documento ou em lotes por área.
+Não há pendências abertas além da seção 7.3.
