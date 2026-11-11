@@ -1,7 +1,7 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-09
+# Data: 2026-11-11
 # aprovado_por:
 # aprovado_em:
 # Status: rascunho
@@ -116,6 +116,10 @@ x-sura-pendencias:
     Histórico (TASK-DOC-064): definir quais vínculos de cada registro entram na ação
     `linksChanged` e se o nome de quem fez a alteração (`actor.name`) é gravado no item
     ou consultado no Serviço de Usuários na leitura.
+  - >-
+    Histórico (TASK-DOC-064): definir como o cliente mostra os campos de `HistoryChange`:
+    o rótulo de `field`, os códigos de situação e de tipo e os campos que são
+    referências, como o responsável e os setores, que viriam como identificadores.
 
 paths:
 
@@ -1776,6 +1780,9 @@ paths:
         Ações, campos, filtros e permissão: decisão de Eduardo Kipper de 2026-11-06,
         registrada na TASK-DOC-064. A permissão `structures.history.read` tem escopo
         `property`; no MVP, só o Administrador a recebe.
+
+        `Sector` não tem o campo `history`. O "Histórico recente" do detalhe do setor é
+        a primeira página desta operação com `pageSize=5`.
       parameters:
         - $ref: '#/components/parameters/HistoryOccurredFrom'
         - $ref: '#/components/parameters/HistoryOccurredTo'
@@ -2326,6 +2333,9 @@ paths:
         Ações, campos, filtros e permissão: decisão de Eduardo Kipper de 2026-11-06,
         registrada na TASK-DOC-064. A permissão `structures.history.read` tem escopo
         `property`; no MVP, só o Administrador a recebe.
+
+        `JobTitle` não tem o campo `history`. O "Histórico recente" do detalhe do cargo é
+        a primeira página desta operação com `pageSize=5`.
       parameters:
         - $ref: '#/components/parameters/HistoryOccurredFrom'
         - $ref: '#/components/parameters/HistoryOccurredTo'
@@ -2578,7 +2588,15 @@ components:
       type: object
       required: [field, previousValue, newValue]
       additionalProperties: false
-      description: Campo alterado, com o valor anterior e o novo (RN-ORG-148).
+      description: |
+        Campo alterado, com o valor anterior e o novo (RN-ORG-148).
+
+        PENDENTE: definir como o cliente mostra o campo e os valores. `field` traz o nome
+        técnico, as situações e os tipos vêm como código, e os campos que são
+        referências, como o responsável e os setores, viriam como identificadores.
+        Proposta da TASK-DOC-064, para decisão: o cliente usa o rótulo e os valores do
+        cadastro e da edição, e o item guarda, junto do identificador, o nome da
+        referência no momento da alteração.
       properties:
         field:
           type: string

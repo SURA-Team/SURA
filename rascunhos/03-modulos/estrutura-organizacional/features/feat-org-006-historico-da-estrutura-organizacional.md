@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-ORG-006
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-11
 aprovado_por:
 aprovado_em:
 tags:
@@ -35,7 +35,7 @@ O histórico é um registro próprio do Serviço de Estrutura Organizacional, se
 
 1. O colaborador abre o detalhe da propriedade, do setor ou do cargo. O detalhe mostra o "Histórico recente", com as 5 alterações mais recentes do registro.
 2. O colaborador acessa o histórico completo do registro.
-3. O sistema exibe as alterações em ordem cronológica, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo e motivo, quando houver.
+3. O sistema exibe as alterações da mais recente para a mais antiga, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo e motivo, quando houver.
 4. O colaborador pode filtrar o histórico por período e por tipo de ação.
 
 Eventos, campos exibidos, quantidade de itens no detalhe e filtros: decisão de Eduardo Kipper de 2026-11-06, registrada na TASK-DOC-064.
@@ -57,7 +57,8 @@ Eventos, campos exibidos, quantidade de itens no detalhe e filtros: decisão de 
 
 | Situação | Resultado esperado |
 | --- | --- |
-| Colaborador sem permissão | O histórico não é exibido, e o colaborador é informado da falta de permissão |
+| Colaborador sem permissão, no detalhe do registro | O "Histórico recente" não aparece, e nenhum aviso é exibido no lugar dele |
+| Colaborador sem permissão, no histórico completo | O histórico não é exibido, e o colaborador é informado da falta de permissão |
 | Tentativa de alteração bloqueada | Não aparece no histórico funcional; fica em registro técnico separado |
 | Nenhuma alteração no período ou no tipo filtrado | A lista aparece vazia, com o estado vazio da especificação de UX/UI |
 
@@ -91,6 +92,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] O filtro por período e o filtro por tipo de ação mostram só as alterações que atendem a eles.
 - [ ] Consultar o histórico não cria novo item no histórico.
 - [ ] Um colaborador sem `structures.history.read` não consegue consultar o histórico.
+- [ ] Para um colaborador sem `structures.history.read`, o detalhe do registro não mostra o "Histórico recente" nem aviso de falta de permissão no lugar dele.
 
 ## Referências
 

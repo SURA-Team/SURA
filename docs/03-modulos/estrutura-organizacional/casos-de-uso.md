@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-09-22
+atualizado_em: 2026-11-11
 aprovado_por:
 aprovado_em:
 tags:
@@ -153,6 +153,8 @@ Registrar em formato textual e editável os casos de uso da área de Estrutura O
 | Consultar Histórico do Setor | Direção; Suporte |
 | Auditar Alterações de Vínculo | Direção; Suporte |
 | Consultar Histórico da Propriedade | Gestor; Suporte |
+
+> **Decisão:** por Eduardo Kipper em 2026-11-06, registrada na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), consulta o histórico da propriedade, do setor e do cargo quem tem a permissão `structures.history.read`, e no MVP só o Administrador a recebe ([FEAT-ORG-006 — Histórico de propriedades, setores e cargos](features/feat-org-006-historico-da-estrutura-organizacional.md)). Nesses três casos de uso, os atores da tabela acima são os do diagrama original e não valem no MVP. "Consultar Histórico Organizacional do Usuário" e "Auditar Alterações de Vínculo" não fazem parte dessa decisão.
 
 ### Relações entre atores
 

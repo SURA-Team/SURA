@@ -3,7 +3,7 @@ tipo: ux
 status: rascunho
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-11
 aprovado_por:
 aprovado_em:
 tags:
@@ -144,6 +144,8 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 - descartar as próprias mudanças e ficar com a versão atual; ou
 - revisar as próprias mudanças sobre a versão atual, com os campos em conflito destacados, e salvar de novo com o `ETag` da versão atual.
 
+> **PENDENTE:** a decisão de 2026-11-06 descreve "Ver alterações" na edição de campos. Falta definir o que aparece nos demais casos desta seção: na inativação da propriedade e do setor, em que não há mudanças próprias para revisar, e na alteração dos setores do tipo de propriedade e da lista de cargos do setor, em que a mudança é uma seleção de itens, e não de campos. Proposta, para decisão de Bianca Volpato: na inativação, "Ver alterações" mostra o que a outra pessoa alterou e oferece "Cancelar", que fica com a versão atual sem inativar, ou confirmar de novo a inativação sobre a versão atual, com o `ETag` dela; nas listas, mostra os itens que a outra pessoa incluiu e retirou e oferece descartar a própria seleção ou revisá-la sobre a lista atual, com os itens em conflito destacados. Registro nesta especificação e no [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md).
+
 > **PENDENTE:** definir de onde o aplicativo lê as alterações da outra pessoa. As operações de histórico (4.4) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8). Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 > **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
@@ -154,16 +156,18 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md). Consulta o histórico quem tem `structures.history.read`; no MVP, só o Administrador (decisão de Eduardo Kipper de 2026-11-06, registrada na TASK-DOC-064).
 
-**Histórico recente:** o detalhe do registro mostra as 5 alterações mais recentes e dá acesso ao histórico completo.
+**Histórico recente:** o detalhe do registro mostra as 5 alterações mais recentes, da mais recente para a mais antiga, e dá acesso ao histórico completo.
 
-**Histórico completo:** lista as alterações do registro, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo, e motivo, quando houver. Os filtros são período e tipo de ação: Cadastro, Edição, Inativação, Reativação, Troca de responsáveis e Vínculos.
+**Histórico completo:** lista as alterações do registro, da mais recente para a mais antiga, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo, e motivo, quando houver. Os filtros são período e tipo de ação: Cadastro, Edição, Inativação, Reativação, Troca de responsáveis e Vínculos.
 
 | Situação | Comportamento |
 | --- | --- |
 | Carregando, vazio, nenhum resultado e erro de carregamento | Seguem 4.1 |
 | Sem `structures.history.read` | O detalhe não mostra o bloco "Histórico recente", e nenhum aviso aparece no lugar dele. O aviso de falta de permissão, conforme a seção 8, fica só para o histórico completo. Sugestão de Bianca Volpato na revisão do SURA-Team/docs-sura#242, aceita por Henrique Gravi em 2026-11-10 |
 
-> O histórico vem de `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, e o "Histórico recente" da propriedade vem de `history` em `getProperty`, conforme a proposta de contrato da TASK-DOC-064.
+> O histórico completo vem de `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, conforme a proposta de contrato da TASK-DOC-064. O "Histórico recente" da propriedade vem de `history` em `getProperty`. `Sector` e `JobTitle` não têm esse campo, então o "Histórico recente" do setor e o do cargo vêm da primeira página de `listSectorHistory` e de `listJobTitleHistory`, com `pageSize=5`. Sem `structures.history.read`, o aplicativo não chama essas operações.
+
+> **PENDENTE:** como a tela mostra os campos alterados. Cada item traz em `changes` o nome técnico do campo (`field`, por exemplo `name`) e os valores no tipo do campo: as situações e os tipos vêm como código (por exemplo, `active`), e os campos que são referências, como o responsável e os setores, viriam como identificadores. Falta definir de onde vem o rótulo do campo e como aparecem esses valores. Proposta, para decisão de Bianca Volpato e de Eduardo Kipper: o rótulo e os valores de situação e de tipo são os mesmos do cadastro e da edição (5.2, 5.4, 6.2, 6.4 e 7.4), e o item do histórico guarda, junto do identificador, o nome da referência no momento da alteração, para a tela não depender do Serviço de Usuários na leitura. Registro nesta especificação e no contrato (`HistoryChange`).
 
 > **PENDENTE:** o frame [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03, e nenhum frame mostra o histórico completo nem os filtros (seção 11).
 
@@ -484,13 +488,15 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) e [SET 03.3 · Detalhes — Cargos do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2255-1813). O SET 03.3 acrescenta "Cargos do setor" ("<n> cargos vinculados à <setor> e quantas pessoas ocupam cada um"), com sigla, nome, quantidade de colaboradores e "Ver" em cada cargo, e o link "Ver todos os cargos".
 
-**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e paginação. O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`).
+**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e paginação. O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`). Para quem tem `structures.history.read`, o detalhe mostra também o "Histórico recente", com as 5 alterações mais recentes do setor (4.4); para os demais, o bloco não aparece.
 
 **Ações:** "Ver hotel" abre o setor na propriedade (5.7). Editar e inativar: ver 6.4 e 6.5.
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> O detalhe do setor vem de `getSector`, e os cargos do setor, de `getSectorJobTitles`.
+> **PENDENTE:** o frame SET 03 não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03 (seção 11).
+
+> O detalhe do setor vem de `getSector`; os cargos do setor, de `getSectorJobTitles`; e o "Histórico recente", de `listSectorHistory` (4.4).
 
 ### 6.4 Edição de setor
 
@@ -613,7 +619,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o código do cargo, gerado pelo sistema, não aparece nas telas.
 
-> O "Histórico recente" do frame segue 4.4 (TASK-DOC-064).
+> O "Histórico recente" do frame segue 4.4 e vem de `listJobTitleHistory` (TASK-DOC-064).
 
 > **PENDENTE:** o frame tem "Colaboradores vinculados". A TASK-UX-011 põe os ocupantes como `posterior`, mas a FEAT-ORG-005 inclui os ocupantes no detalhe, e o Serviço de Usuários ainda não tem operação para listá-los. Definir se a seção de colaboradores entra no MVP.
 
@@ -777,7 +783,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Um CEP em formato inválido mostra a mensagem de CEP inválido sem consultar o endereço.
 - [ ] Na edição da propriedade, abrir a seção Endereço não substitui o endereço gravado.
 - [ ] O detalhe da propriedade, do setor e do cargo mostra as 5 alterações mais recentes a quem tem `structures.history.read`, e não mostra o histórico a quem não tem.
-- [ ] O histórico completo filtra por período e por tipo de ação.
+- [ ] O histórico completo mostra as alterações da mais recente para a mais antiga e filtra por período e por tipo de ação.
 - [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor anterior e o novo, quem alterou e quando, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
 
 ## 13. Referências
