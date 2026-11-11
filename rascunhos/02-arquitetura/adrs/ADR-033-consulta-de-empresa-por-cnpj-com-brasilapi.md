@@ -6,8 +6,8 @@ decisao: proposto
 modulo: estrutura-organizacional
 area: arquitetura
 atualizado_em: 2026-11-09
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-11-11
 tags:
   - tipo/adr
   - status/rascunho
