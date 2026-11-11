@@ -1,15 +1,15 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-11-09
+# Data: 2026-11-11
 # Responsável: Eduardo Kipper
-# aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-11-09
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-11-11
 # Revisor: Eduardo Kipper
-# Status: Autorizado
-# Task: TASK-DOC-029
-# Origem da alteração: TASK-DOC-029: as respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE` (Serviço de Usuários indisponível, ADR-025) ao lado de `AUTH_RATE_LIMIT_UNAVAILABLE`; no `forgotPassword`, nenhum código de redefinição é enviado; `getCurrentUser` (`GET /auth/me`) também declara o 503 `SERVICE_UNAVAILABLE` (revisão de 2026-10-19 do ADR-025)
-# Branch: docs/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato
+# Status: aprovado
+# Task: TASK-DOC-029 e TASK-AUTH-014
+# Origem da alteração: TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
+# Branch: backend/task-auth-014-migrar-assinatura-para-rs256
 
 openapi: 3.0.3
 
@@ -738,6 +738,46 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /.well-known/jwks.json:
+    get:
+      tags: [Interno]
+      summary: Obter as chaves públicas do access token
+      operationId: getJwks
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: todos os serviços do SURA que verificam o access token
+      description: |
+        **Consumo interno.** Publica as chaves públicas com que os demais serviços
+        verificam a assinatura RS256 do access token, sem segredo compartilhado, conforme
+        a seção "Assinatura e chaves" do ADR-005. Não é exposta no API Gateway, e os
+        clientes não chamam esta operação.
+
+        A resposta é o JWK Set da RFC 7517, sem o envelope `success`/`data` das demais
+        operações, porque é o formato que as bibliotecas de verificação de JWT esperam.
+        Traz a chave vigente e, durante a janela de rotação, as chaves anteriores ainda
+        aceitas. O `kid` de cada chave é o mesmo do cabeçalho dos tokens que ela assina.
+        Nenhum dado da chave privada é devolvido.
+
+        A rota fica sob `/api/v1`, como exige o ADR-012. Decisão de Henrique Gravi de
+        2026-11-10 (TASK-AUTH-014), implementada em `SURA-Team/SURA#121`.
+      responses:
+        '200':
+          description: Chaves públicas aceitas na verificação do access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwkSet'
+              example:
+                keys:
+                  - kty: RSA
+                    use: sig
+                    alg: RS256
+                    kid: NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs
+                    n: 0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw
+                    e: AQAB
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
   /auth/authorization-cache/invalidations:
     post:
       tags: [Interno]
@@ -1096,7 +1136,52 @@ components:
         `iat`, `exp`, `iss` e `aud`, conforme o ADR-005. Permissões não são
         transportadas no access token.
 
+        O cabeçalho do token traz o `kid` da chave que o assinou, publicada em `getJwks`.
+        `iss` vale `sura-auth-api` e `aud` vale `sura`, iguais em todos os ambientes: o
+        que separa um ambiente do outro é a chave de assinatura própria de cada um. Quem
+        verifica o token recusa outro `alg`, `kid` desconhecido, outro `iss` ou outro
+        `aud`. Decisão de Henrique Gravi de 2026-11-10 (TASK-AUTH-014).
+
   schemas:
+
+    JwkSet:
+      type: object
+      description: JWK Set da RFC 7517 com as chaves públicas do access token.
+      required: [keys]
+      additionalProperties: false
+      properties:
+        keys:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Jwk'
+
+    Jwk:
+      type: object
+      description: |
+        Chave pública RSA de assinatura (RFC 7517 e RFC 7518). Não traz nenhum membro da
+        chave privada.
+      required: [kty, use, alg, kid, n, e]
+      additionalProperties: false
+      properties:
+        kty:
+          type: string
+          enum: [RSA]
+        use:
+          type: string
+          enum: [sig]
+        alg:
+          type: string
+          enum: [RS256]
+        kid:
+          type: string
+          description: Thumbprint JWK da chave (RFC 7638), em base64url.
+        n:
+          type: string
+          description: Módulo da chave, em base64url.
+        e:
+          type: string
+          description: Expoente público da chave, em base64url.
 
     RoleCode:
       type: string
