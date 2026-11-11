@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ORG-057
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+execucao: concluida
+atualizado_em: 2026-10-29
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-30
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-057 — Implementar a árvore de cargos
@@ -81,15 +83,15 @@ A árvore serve às travas do convite e da transferência (ADR-030), e `getJobTi
 
 ## Critérios de aceite
 
-- [ ] `PUT /job-titles/{id}/parent` com um cargo ativo válido devolve HTTP 200 com `parentJobTitleId` atualizado, e `getJobTitleAncestors` passa a refletir a nova cadeia.
-- [ ] `parentJobTitleId: null` coloca o cargo no topo, e `getJobTitle` devolve `parentJobTitleId: null`.
-- [ ] Cargo superior inexistente, inativo ou igual ao próprio cargo retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `parentJobTitleId`.
-- [ ] Cargo superior que está abaixo do próprio cargo retorna HTTP 409 com `JOB_TITLE_HIERARCHY_CYCLE`, sem alterar a árvore.
-- [ ] Sem `structures.jobTitles.update`, a resposta é HTTP 403; cargo inexistente no caminho retorna HTTP 404 com `JOB_TITLE_NOT_FOUND`.
-- [ ] Cada definição do cargo superior gera evento de auditoria.
-- [ ] `GET /job-titles?descendantOf=<id>` devolve todos os cargos inferiores, em qualquer nível, sem o próprio cargo; com `descendantOf` inexistente, a página vem vazia.
-- [ ] `POST /job-titles/{id}/inactivate` de cargo com cargo inferior ativo retorna HTTP 409 com `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` e `details.subordinatesCount`.
-- [ ] Os testes de contrato cobrem ciclo, cargo superior inativo, o próprio cargo, topo da árvore e `descendantOf`.
+- [x] `PUT /job-titles/{id}/parent` com um cargo ativo válido devolve HTTP 200 com `parentJobTitleId` atualizado, e `getJobTitleAncestors` passa a refletir a nova cadeia.
+- [x] `parentJobTitleId: null` coloca o cargo no topo, e `getJobTitle` devolve `parentJobTitleId: null`.
+- [x] Cargo superior inexistente, inativo ou igual ao próprio cargo retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `parentJobTitleId`.
+- [x] Cargo superior que está abaixo do próprio cargo retorna HTTP 409 com `JOB_TITLE_HIERARCHY_CYCLE`, sem alterar a árvore.
+- [x] Sem `structures.jobTitles.update`, a resposta é HTTP 403; cargo inexistente no caminho retorna HTTP 404 com `JOB_TITLE_NOT_FOUND`.
+- [x] Cada definição do cargo superior gera evento de auditoria.
+- [x] `GET /job-titles?descendantOf=<id>` devolve todos os cargos inferiores, em qualquer nível, sem o próprio cargo; com `descendantOf` inexistente, a página vem vazia.
+- [x] `POST /job-titles/{id}/inactivate` de cargo com cargo inferior ativo retorna HTTP 409 com `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` e `details.subordinatesCount`.
+- [x] Os testes de contrato cobrem ciclo, cargo superior inativo, o próprio cargo, topo da árvore e `descendantOf`.
 
 ## Pendências
 
