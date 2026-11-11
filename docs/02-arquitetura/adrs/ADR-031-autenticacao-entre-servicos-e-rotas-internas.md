@@ -4,9 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-10
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-11-11
+atualizado_em: 2026-11-11
 tags:
   - tipo/adr
   - status/aprovado

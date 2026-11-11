@@ -3,14 +3,12 @@ tipo: contrato
 aliases:
   - Contratos OpenAPI
   - Convenções dos contratos OpenAPI
-status: em-revisao
+status: aprovado
 area: contratos
-atualizado_em: 2026-11-10
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-11-11
 tags:
   - tipo/contrato
-  - status/em-revisao
+  - status/aprovado
   - area/contratos
 ---
 
@@ -218,7 +216,7 @@ detalhados nos HLDs e ADRs correspondentes.
 
 A autenticação entre serviços e a exposição das rotas internas por ambiente estão no
 [ADR-031 — Autenticação entre serviços e exposição das rotas internas](../../02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md),
-ainda proposto: token de serviço emitido pela Auth API em `Authorization`, token do
+com token de serviço emitido pela Auth API em `Authorization`, token do
 usuário opcional em `X-Forwarded-Authorization` e `x-sura-consumidor` como a lista dos
 serviços autorizados em cada operação. Até a implementação pela TASK-USER-034, as
 operações com a tag `Interno` não declaram a credencial do serviço chamador.
