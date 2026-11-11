@@ -95,7 +95,8 @@ from auth_api.infrastructure.repositories import (
 from auth_api.settings import AuthSettings, load_auth_settings
 
 # A chave do access token e lida uma vez por configuracao, e nao a cada requisicao
-# (ADR-005, TASK-AUTH-014).
+# (ADR-005, TASK-AUTH-014). Por isso, depois de rotacionar o segredo no Secrets Manager,
+# a chave nova so assina depois do redeploy da auth-api.
 _signing_key_set: SigningKeySet | None = None
 _signing_key_set_config: tuple[object, ...] | None = None
 _signing_key_set_lock = RLock()
