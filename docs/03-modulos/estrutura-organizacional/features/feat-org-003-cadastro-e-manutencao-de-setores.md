@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-11-09
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-11-11
 tags:
   - tipo/feature
   - status/aprovado
@@ -109,5 +109,11 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 O detalhe, a edição e a inativação de setor estão no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). Os campos obrigatórios, o código interno e o formato da exportação foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+Por decisão de Eduardo Kipper de 2026-11-09, registrada na [TASK-DOC-067](../../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), diante dos frames revisados que voltavam a pedir cargos e uma tela de relatório:
+
+- o cadastro e a edição do setor continuam sem cargos, e os cargos do setor são escolhidos só no menu Vínculos, como decidido em 2026-10-09 ([FEAT-ORG-008](feat-org-008-vinculos.md));
+- o relatório continua um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, sem tela própria, sem geração em segundo plano e sem data de atualização;
+- a lista de setores não tem filtro por propriedade: o filtro é por tipo de propriedade (Hotel ou Sede).
 
 > **PENDENTE:** a Matriz de permissões (status: em revisão) pede controle de exportação separado da visualização; o ADR-018 usa a permissão de leitura de setores.

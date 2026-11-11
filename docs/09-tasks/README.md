@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-11
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -132,7 +132,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-064](documentacao/task-doc-064-historico-e-ver-alteracoes.md) | Documentação | Definir o histórico e o "Ver alterações" da Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-065](documentacao/task-doc-065-dados-agregados-e-contadores-exibidos.md) | Documentação | Definir os dados agregados e os contadores exibidos | `aprovado` |
 | [TASK-DOC-066](documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) | Documentação | Definir os bloqueios de inativação e de retirada de vínculo | `aprovado` |
-| [TASK-DOC-067](documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md) | Documentação | Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores | `aprovado` |
+| [TASK-DOC-067](documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md) | Documentação | Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores | `aprovado` · execução `concluida` |
 | [TASK-DOC-068](documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md) | Documentação | Decidir as ações do setor dentro da propriedade | `aprovado` |
 | [TASK-DOC-069](documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md) | Documentação | Decidir a transferência em lote e a cardinalidade do vínculo do colaborador | `aprovado` |
 | [TASK-DOC-070](documentacao/task-doc-070-resolver-as-divergencias-das-telas-de-cargos.md) | Documentação | Resolver as divergências das telas de Cargos | `aprovado` |
