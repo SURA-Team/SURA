@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-23
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-23
+atualizado_em: 2026-11-11
 tags:
   - tipo/ux
   - status/aprovado
@@ -28,11 +26,12 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - catálogo de cargos: lista com busca, cadastro, detalhe, edição e inativação ([FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md));
 - busca e filtros de cada lista ([FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md));
 - reativação de propriedade, setor e cargo inativos (5.8, 6.7 e 7.6) e preenchimento do endereço da propriedade pelo CEP (5.2.1), acrescentados pela [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md);
+- histórico de propriedade, setor e cargo, com o "Histórico recente" no detalhe, e o conteúdo de "Ver alterações" no conflito de edição (4.3 e 4.4), acrescentados pela [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), conforme a [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md);
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão, confirmação, alteração salva e conflito de edição concorrente.
 
 ### Fora do escopo
 
-- Histórico, ocupantes do cargo e inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011;
+- Ocupantes do cargo e inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011. O histórico, que a TASK-UX-011 também punha como `posterior`, entra no MVP por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, com consulta só do Administrador (4.4);
 - as telas do menu Vínculos — setores do tipo de propriedade, cargos do setor, perfis e cargo superior do cargo e permissões do perfil —, descritas na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e especificadas na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os cadastros de setor e de cargo não mantêm vínculos;
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 11.
@@ -138,9 +137,42 @@ Aplica-se à edição e à inativação da propriedade e do setor, à alteraçã
 
 Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O texto está na seção 3.5 das Mensagens. O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
-> **PENDENTE:** falta definir como "Ver alterações" apresenta o que mudou.
+**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor anterior e o novo, quem alterou e quando. Em seguida, o colaborador escolhe entre:
+
+- descartar as próprias mudanças e ficar com a versão atual; ou
+- revisar as próprias mudanças sobre a versão atual, com os campos em conflito destacados, e salvar de novo com o `ETag` da versão atual.
+
+> **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, "Ver alterações" nos demais casos desta seção:
+>
+> - na inativação da propriedade e do setor, em que não há mudanças próprias para revisar, mostra o que a outra pessoa alterou e oferece "Cancelar", que fica com a versão atual sem inativar, ou confirmar de novo a inativação sobre a versão atual, com o `ETag` dela;
+> - na alteração dos setores do tipo de propriedade e da lista de cargos do setor, mostra os itens que a outra pessoa incluiu e retirou e oferece descartar a própria seleção ou revisá-la sobre a lista atual, com os itens em conflito destacados.
+
+> **PENDENTE:** definir de onde o aplicativo lê as alterações da outra pessoa. As operações de histórico (4.4) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8). Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+
+> **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
+
+### 4.4 Histórico
+
+Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md). Consulta o histórico quem tem `structures.history.read`; no MVP, só o Administrador (decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato).
+
+**Histórico recente:** o detalhe do registro mostra as 5 alterações mais recentes, da mais recente para a mais antiga, e dá acesso ao histórico completo.
+
+**Histórico completo:** lista as alterações do registro, da mais recente para a mais antiga, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo, e motivo, quando houver. Os filtros são período e tipo de ação: Cadastro, Edição, Inativação, Reativação, Troca de responsáveis e Vínculos.
+
+| Situação | Comportamento |
+| --- | --- |
+| Carregando, vazio, nenhum resultado e erro de carregamento | Seguem 4.1 |
+| Sem `structures.history.read` | O detalhe não mostra o bloco "Histórico recente", e nenhum aviso aparece no lugar dele. O aviso de falta de permissão, conforme a seção 8, fica só para o histórico completo. Sugestão de Bianca Volpato na revisão do SURA-Team/docs-sura#242, aceita por Henrique Gravi em 2026-11-10 |
+
+> O histórico completo vem de `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, conforme o contrato de Estrutura Organizacional. O "Histórico recente" da propriedade vem de `history` em `getProperty`. `Sector` e `JobTitle` não têm esse campo, então o "Histórico recente" do setor e o do cargo vêm da primeira página de `listSectorHistory` e de `listJobTitleHistory`, com `pageSize=5`. Sem `structures.history.read`, o aplicativo não chama essas operações.
+
+> **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, os campos alterados aparecem com o rótulo e os valores de situação e de tipo do cadastro e da edição (5.2, 5.4, 6.2, 6.4 e 7.4), e os campos que são referências, como o responsável e os setores, aparecem com o nome da referência no momento da alteração. Cada item traz em `changes` o nome técnico do campo (`field`, por exemplo `name`) e os valores no tipo do campo: as situações e os tipos vêm como código (por exemplo, `active`), e as referências, como identificadores.
+
+> **PENDENTE:** definir se o item do histórico guarda, junto do identificador, o nome da referência no momento da alteração, para a tela não depender do Serviço de Usuários na leitura. É uma decisão do contrato (`HistoryChange`), de Eduardo Kipper, e vale decidi-la junto com a pendência de `actor.name` (nome de quem fez a alteração).
+
+> **PENDENTE:** o frame [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03, e nenhum frame mostra o histórico completo nem os filtros (seção 11).
 
 ## 5. Propriedades
 
@@ -268,7 +300,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
-| Histórico recente | — | Fora do escopo do MVP |
+| Histórico recente | As 5 alterações mais recentes (4.4) | Só para quem tem `structures.history.read` |
 
 **Ações:** "Editar" (`structures.properties.update`) e "Inativar" (ver 5.5). Nenhuma ação de excluir.
 
@@ -381,6 +413,8 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
 
+> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.4). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, continua em decisão na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
+
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
 ### 5.8 Reativação de propriedade
@@ -457,13 +491,15 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) e [SET 03.3 · Detalhes — Cargos do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2255-1813). O SET 03.3 acrescenta "Cargos do setor" ("<n> cargos vinculados à <setor> e quantas pessoas ocupam cada um"), com sigla, nome, quantidade de colaboradores e "Ver" em cada cargo, e o link "Ver todos os cargos".
 
-**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e paginação. O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`).
+**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e paginação. O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`). Para quem tem `structures.history.read`, o detalhe mostra também o "Histórico recente", com as 5 alterações mais recentes do setor (4.4); para os demais, o bloco não aparece.
 
 **Ações:** "Ver hotel" abre o setor na propriedade (5.7). Editar e inativar: ver 6.4 e 6.5.
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> O detalhe do setor vem de `getSector`, e os cargos do setor, de `getSectorJobTitles`.
+> **PENDENTE:** o frame SET 03 não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03 (seção 11).
+
+> O detalhe do setor vem de `getSector`; os cargos do setor, de `getSectorJobTitles`; e o "Histórico recente", de `listSectorHistory` (4.4).
 
 ### 6.4 Edição de setor
 
@@ -586,7 +622,9 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o código do cargo, gerado pelo sistema, não aparece nas telas.
 
-> **PENDENTE:** o frame tem "Colaboradores vinculados" e "Histórico recente". A TASK-UX-011 põe ocupantes e histórico como `posterior`, mas a FEAT-ORG-005 inclui os ocupantes no detalhe, e o Serviço de Usuários ainda não tem operação para listá-los. Definir se a seção de colaboradores entra no MVP.
+> O "Histórico recente" do frame segue 4.4 e vem de `listJobTitleHistory` (TASK-DOC-064).
+
+> **PENDENTE:** o frame tem "Colaboradores vinculados". A TASK-UX-011 põe os ocupantes como `posterior`, mas a FEAT-ORG-005 inclui os ocupantes no detalhe, e o Serviço de Usuários ainda não tem operação para listá-los. Definir se a seção de colaboradores entra no MVP.
 
 ### 7.4 Edição de cargo
 
@@ -651,6 +689,7 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; ativar e inativar: Administrador |
+| Consultar o histórico de propriedade, setor e cargo | `structures.history.read`, escopo `property` (TASK-DOC-064) | Administrador, no MVP |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 
@@ -703,6 +742,8 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
+| Histórico (PROP 03, SET 03, CARG 03) | Bloco "Histórico recente" no detalhe do setor, tela do histórico completo com os filtros de período e de tipo de ação, e seus estados (4.4) |
+| Conflito de edição (PROP 04.6, SET 04.6) | Tela de "Ver alterações", com os campos alterados pela outra pessoa e as escolhas de descartar ou revisar as próprias mudanças (4.3) |
 
 > **PENDENTE:** desenhar os itens acima no Figma antes da aprovação desta especificação, conforme a pendência da TASK-UX-011. Os frames são desenhados por Bianca Volpato (decisão de 2026-10-08).
 
@@ -744,6 +785,9 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] O cadastro com Logradouro "Avenida Central", Número "120", sem Complemento e com Bairro "Centro" envia `addressLine` igual a "Avenida Central, 120 — Centro".
 - [ ] Um CEP em formato inválido mostra a mensagem de CEP inválido sem consultar o endereço.
 - [ ] Na edição da propriedade, abrir a seção Endereço não substitui o endereço gravado.
+- [ ] O detalhe da propriedade, do setor e do cargo mostra as 5 alterações mais recentes a quem tem `structures.history.read`, e não mostra o histórico a quem não tem.
+- [ ] O histórico completo mostra as alterações da mais recente para a mais antiga e filtra por período e por tipo de ação.
+- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor anterior e o novo, quem alterou e quando, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
 
 ## 13. Referências
 
@@ -754,5 +798,6 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md), origem das seções 5.2.1, 5.8, 6.7 e 7.6;
 - [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) e [TASK-ORG-024 — Reativar cargo, setor e propriedade no aplicativo](../../09-tasks/frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md), contrato e implementação da reativação;
 - [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), consulta do CEP;
+- [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), origem das seções 4.3 (Ver alterações) e 4.4;
 - [Referências do Figma](../figma/referencias-do-figma.md), [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md);
 - [Wireframe — MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209).
