@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-09
+# Data: 2026-10-23
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-11-11
+# aprovado_em: 2026-10-23
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026 e TASK-DOC-061
-# Origem da alteração: TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome e o endereço da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06, conforme o ADR-033 (Proposto)
-# Branch: docs/task-doc-061-nome-sugerido-pelo-cnpj
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
+# Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
 
@@ -86,7 +86,6 @@ x-sura-adrs:
   - ADR-019 — Respostas e erros de autorização
   - ADR-020 — Catálogo de cargos em rota própria
   - ADR-025 — Dados de usuário na autenticação
-  - ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI (Proposto)
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
@@ -102,10 +101,6 @@ x-sura-pendencias:
     contrato de origem não os distingue.
   - >-
     Definir o vocabulário completo de `region`, derivado de `stateCode` pelo servidor.
-  - >-
-    Consulta por CNPJ (TASK-DOC-061): definir o que prevalece quando o endereço vindo
-    de `lookupCompanyByDocument` e o vindo da consulta por CEP forem diferentes
-    (TASK-DOC-058).
 
 paths:
 
@@ -328,95 +323,6 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
-
-  /properties/company-lookup:
-    get:
-      tags: [Propriedades]
-      summary: Sugerir nome e endereço da propriedade pelo CNPJ
-      operationId: lookupCompanyByDocument
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: structures.properties.create
-      x-sura-pendencia: >-
-        A permissão `structures.properties.create` é proposta da TASK-DOC-061, porque a
-        consulta só serve ao cadastro de propriedade (frame PROP 02.1). O código
-        `COMPANY_NOT_FOUND` ainda precisa entrar no catálogo do ADR-019.
-      parameters:
-        - name: document
-          in: query
-          required: true
-          description: CNPJ com 14 dígitos, com ou sem máscara.
-          schema:
-            type: string
-            pattern: '^[0-9]{2}\.?[0-9]{3}\.?[0-9]{3}/?[0-9]{4}-?[0-9]{2}$'
-          example: 12.345.678/0001-90
-      description: |
-        Consulta a empresa do CNPJ na BrasilAPI, pelo Serviço de Estrutura
-        Organizacional, conforme o ADR-033 (status: Proposto), e devolve o nome sugerido
-        e o endereço para preencher o cadastro de propriedade. Somente o CNPJ é enviado
-        à BrasilAPI. O cliente nunca chama a BrasilAPI diretamente.
-
-        É um auxílio ao preenchimento, e não uma validação: por decisão de Eduardo
-        Kipper de 2026-11-06 (TASK-DOC-061), a BrasilAPI não tem acordo de nível de
-        serviço, e a consulta não é obrigatória. O cliente a faz sem bloquear o
-        formulário, e o colaborador pode editar o que for preenchido.
-
-        CNPJ em formato inválido retorna `VALIDATION_ERROR`, sem consulta à BrasilAPI.
-        CNPJ não encontrado, BrasilAPI sem resposta no tempo limite, com o circuito
-        aberto, recusando a consulta por excesso de requisições ou sem acesso à internet
-        retornam `COMPANY_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
-        preenchimento manual.
-
-        O nome sugerido é o nome fantasia e, sem ele, a razão social. Dados de pessoas
-        físicas da resposta do provedor, como o quadro de sócios, não são devolvidos nem
-        gravados (ADR-033).
-      responses:
-        '200':
-          description: Empresa encontrada.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                additionalProperties: false
-                properties:
-                  success:
-                    type: boolean
-                    enum: [true]
-                  data:
-                    $ref: '#/components/schemas/CompanyLookup'
-              example:
-                success: true
-                data:
-                  document: '12345678000190'
-                  suggestedName: Hotel Exemplo
-                  zipCode: '80010000'
-                  stateCode: PR
-                  city: Curitiba
-                  street: Rua XV de Novembro
-                  number: '100'
-                  complement: null
-                  district: Centro
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/AccessTokenFailed'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          description: |
-            `COMPANY_NOT_FOUND` — a empresa não foi encontrada automaticamente; o cliente
-            oferece o preenchimento manual.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: COMPANY_NOT_FOUND
-                  message: Não encontramos os dados deste CNPJ. Preencha o nome e o endereço manualmente.
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -2460,49 +2366,6 @@ components:
         totalPages:
           type: integer
           format: int32
-
-    CompanyLookup:
-      type: object
-      required: [document, suggestedName, zipCode, stateCode, city, street, number, complement, district]
-      additionalProperties: false
-      description: |
-        Dados sugeridos pelo CNPJ para o cadastro de propriedade (ADR-033). Cada campo
-        pode vir `null` quando o provedor não o informa; o colaborador completa o que
-        faltar. O cliente compõe `addressLine` a partir das partes, como no preenchimento
-        pelo CEP.
-      properties:
-        document:
-          type: string
-          description: CNPJ consultado, só com os dígitos.
-        suggestedName:
-          type: string
-          nullable: true
-          description: Nome fantasia da empresa ou, sem ele, a razão social.
-        zipCode:
-          type: string
-          nullable: true
-          description: CEP, só com os dígitos.
-        stateCode:
-          type: string
-          nullable: true
-          description: Sigla da UF, com 2 letras.
-        city:
-          type: string
-          nullable: true
-        street:
-          type: string
-          nullable: true
-          description: Logradouro.
-        number:
-          type: string
-          nullable: true
-        complement:
-          type: string
-          nullable: true
-        district:
-          type: string
-          nullable: true
-          description: Bairro.
 
     Property:
       type: object
