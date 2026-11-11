@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-11-10
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-11-11
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-078 e TASK-ORG-056
 # Origem da alteração: TASK-DOC-078: `x-sura-status` de cada operação igual ao estado do `org-api` em `SURA-Team/SURA`, `origin/dev` (commit 4df2e15); `IMPLEMENTADO` para as rotas existentes; `AJUSTE_APROVADO` para `listProperties`, `getProperty` e `updateProperty` (TASK-ORG-056), `listJobTitles`, `getJobTitle` e `inactivateJobTitle` (TASK-ORG-057) e `exportSectorsReport` (TASK-ORG-062), que existem mas ainda não atendem a este contrato; `APROVADO_NAO_IMPLEMENTADO` para `listPropertyLinkedUsers` e `updateJobTitleParent`, que não existem no código; TASK-ORG-056: `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056 (`SURA-Team/SURA#119`)
