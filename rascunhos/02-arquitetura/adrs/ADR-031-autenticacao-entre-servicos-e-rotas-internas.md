@@ -5,8 +5,8 @@ identificador: ADR-031
 decisao: proposto
 area: arquitetura
 atualizado_em: 2026-11-10
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-11-11
 tags:
   - tipo/adr
   - status/rascunho
