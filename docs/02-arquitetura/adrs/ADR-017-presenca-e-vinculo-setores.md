@@ -5,9 +5,7 @@ identificador: ADR-017
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-10-20
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-20
+atualizado_em: 2026-11-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -23,7 +21,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-05 |
 | Decisores | Eduardo Kipper |
-| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade. Revisão de 2026-10-20: a permissão do vínculo passa a ter três partes, conforme a TASK-DOC-045 |
+| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade. Revisão de 2026-10-20: a permissão do vínculo passa a ter três partes, conforme a TASK-DOC-045. Revisão de 2026-11-09: convites pendentes deixam de impedir a retirada de setor do tipo e passam a ser cancelados, com notificação no aplicativo a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31 e 2026-11-05, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
 
 ## Contexto
 
@@ -86,9 +84,13 @@ Falha total, sem aplicação parcial:
 | Id inexistente | HTTP 400, nada é aplicado |
 | Id não autorizado | HTTP 403, nada é aplicado |
 | Ids repetidos no envio | Tratados como conjunto, sem erro |
-| Retirada de setor que tem usuários ativos ou convites pendentes em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado; `details` identifica as propriedades e as contagens que bloquearam |
+| Retirada de setor que tem usuários ativos em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado; `details` identifica as propriedades e as contagens que bloquearam e, em `effects`, os convites pendentes que seriam cancelados |
+| Retirada de setor com convites pendentes e sem usuários ativos nas propriedades do tipo | A retirada é aplicada; os convites pendentes do setor nas propriedades do tipo são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo |
+| Retirada de setor com o Serviço de Usuários indisponível | HTTP 503 com `SERVICE_UNAVAILABLE`, nada é aplicado |
 
 A atomicidade é o ponto: o estado final é exatamente o que o cliente enviou, ou nada muda. Duplicados não geram erro porque a intenção é inequívoca — a lista é um conjunto. O bloqueio por usuários vale para o tipo inteiro: basta uma propriedade com usuários no setor para recusar a retirada.
+
+Os convites pendentes não impedem a retirada desde a revisão de 2026-11-09: eles são cancelados para que nenhum convite fique apontando para um setor que o tipo não tem mais, e o convidado pode receber novo convite. Opção não escolhida: os convites pendentes impedirem a retirada, como na versão de 2026-10-05. O mecanismo de notificações no aplicativo e a operação do contrato de Usuários que cancela os convites em lote ainda não existem e são dependências da TASK-ORG-060.
 
 O código `SECTOR_HAS_LINKED_USERS` entra no catálogo do [ADR-019](ADR-019-respostas-autorizacao.md).
 
@@ -114,6 +116,7 @@ Em 2026-10-20, Eduardo Kipper decidiu que o código dessa permissão segue o for
 - o cliente precisa guardar o `ETag` da leitura e tratar o HTTP 412 recarregando a lista antes de nova tentativa;
 - o backend mantém duas versões independentes: a da propriedade e a dos setores de cada tipo;
 - uma retirada pode ser bloqueada por uma única propriedade do tipo; a interface precisa mostrar quais propriedades bloquearam, a partir de `details`;
+- com a revisão de 2026-11-09, a retirada pode cancelar convites pendentes; a interface informa quantos serão cancelados, conforme a TASK-UX-022, e o contrato de Usuários precisa de uma operação que cancele os convites em lote;
 - com o tipo imutável, `type` deixa de ser aceito em `PUT /properties/{id}` e passa a ser recusado com HTTP 400, conforme o [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md); corrigir um tipo cadastrado errado exige inativar a propriedade e cadastrar outra;
 - um setor sem vínculo algum continua existindo com lista vazia, o que a interface precisa saber exibir;
 - a nova permissão `structures.propertyTypeSectors.update` precisa constar da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
