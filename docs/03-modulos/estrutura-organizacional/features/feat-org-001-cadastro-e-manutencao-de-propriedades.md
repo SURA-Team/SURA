@@ -46,7 +46,7 @@ Listar e consultar:
 
 Editar:
 
-1. O colaborador altera os dados da propriedade.
+1. O colaborador altera os dados da propriedade. A situação pode passar de Em implantação para Ativa nesse momento; a inativação e a reativação têm ações próprias.
 2. O sistema confere se outra pessoa alterou a propriedade no meio tempo, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 3. A alteração é salva e registrada no histórico.
 
@@ -64,6 +64,7 @@ Inativar:
 | CNPJ já cadastrado | O cadastro é recusado, e o colaborador é informado da duplicidade |
 | Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
 | Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
+| Edição que leva a propriedade para Inativa ou a tira de Inativa | A edição é recusada: a inativação e a reativação têm ações próprias |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
 | Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes e, separada, da quantidade de convites pendentes que seriam cancelados. **Ver colaboradores** abre a tela de usuários filtrada pela propriedade |
 | Inativação com convites pendentes | A inativação não é bloqueada: os convites são cancelados, quem enviou cada convite é notificado no aplicativo, com o motivo, e o convidado pode receber novo convite para outra propriedade |
@@ -93,6 +94,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | --- | --- |
 | Obrigatórios | Tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
 | Situação na criação | Ativa ou Em implantação, escolhida por quem cadastra |
+| Situação na edição | Editável; passa de Em implantação para Ativa com a mesma permissão da edição. Inativa só pelas ações de inativar e reativar |
 | Código interno | Gerado pelo sistema no formato `PRO-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |
 | Foto | JPEG, PNG, WebP ou HEIC, até 10 MB, conforme o ADR-015 |
 | CNPJ | Único entre as propriedades |
@@ -108,6 +110,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A propriedade cadastrada recebe um código interno no formato `PRO-0001`, que não aparece nas telas.
 - [ ] O detalhe mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
 - [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
+- [ ] Uma propriedade Em implantação passa a Ativa pela edição, e a mudança fica registrada no histórico.
+- [ ] Uma edição que leva a propriedade para Inativa ou a tira de Inativa é recusada.
 - [ ] A inativação de propriedade com usuários de vínculo ativo é bloqueada, com a quantidade de usuários informada e, separada, a de convites pendentes que seriam cancelados.
 - [ ] No bloqueio da inativação, **Ver colaboradores** abre a tela de usuários filtrada pela propriedade.
 - [ ] A inativação de propriedade com convites pendentes é concluída, e esses convites passam à situação cancelado.
@@ -129,6 +133,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+A situação na criação foi mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, e a passagem de Em implantação para Ativa pela edição, com a permissão da edição, foi decidida por Bianca Volpato em 2026-10-29. As duas decisões estão registradas na [TASK-DOC-059](../../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) (`RN-ORG-08` e `RN-ORG-199`).
+
+> **PENDENTE:** definir se a situação pode passar de Ativa para Em implantação na edição (PO). Registro na `RN-ORG-08`.
 
 Os convites pendentes não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber novo convite para outra propriedade. A confirmação informa a quantidade de convites que serão cancelados, separada da de usuários. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes impedirem a inativação, como na `RN-ORG-16` (em revisão); a soma de usuários e convites em um único número, decidida por Guilherme Fischer em 2026-10-31. O bloqueio mostra os usuários e, separados, os convites pendentes que seriam cancelados, por decisão de Guilherme Fischer de 2026-11-07, registrada na TASK-DOC-066. Opção não escolhida: o bloqueio mostrar só os usuários.
 
