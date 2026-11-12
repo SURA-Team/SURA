@@ -83,7 +83,7 @@ def _session_id(auth_http_context, access_token: str) -> str:
 
     assert payload is not None
 
-    return payload["session_id"]
+    return payload["sessionId"]
 
 
 def test_TarefaDeBackgroundJaExistenteNaRespostaEPreservada() -> None:

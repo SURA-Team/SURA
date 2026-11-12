@@ -253,7 +253,7 @@ def test_MePermissionsForaDeAuthRetorna404(harness: Harness, path: str) -> None:
 
 def test_MeComAccessTokenExpiradoRetorna401(harness: Harness) -> None:
     login_data = harness.login_data()
-    session_id = harness.token_service.validate_access_token(login_data["accessToken"])["session_id"]
+    session_id = harness.token_service.validate_access_token(login_data["accessToken"])["sessionId"]
     user = User(user_id=USER_ID, email=EMAIL, password_hash="", roles=SERVICE_ROLES)
     # Mesma sessao ativa, mas o access token venceu: quem recusa e o JWT.
     expired_token = harness.token_service.generate_access_token(

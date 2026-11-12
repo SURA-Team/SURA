@@ -15,4 +15,8 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 
 EXPOSE 8000
 
+# Um worker só. Sem JWT_PRIVATE_KEY_FILE e sem o Secrets Manager, a chave temporária do
+# access token é gerada por processo: com --workers N, cada worker teria a sua, e os tokens
+# seriam recusados de forma intermitente. Para mais de um worker, use o PEM ou o Secrets
+# Manager, que dão a mesma chave a todos (TASK-AUTH-014).
 CMD ["uvicorn", "auth_api.main:app", "--host", "0.0.0.0", "--port", "8000"]

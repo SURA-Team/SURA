@@ -129,7 +129,7 @@ class Ctx:
         return self.refresh.find_by_hash(self.token_service.hash_refresh_token(refresh_bruto))
 
     def sessao_do_access(self, access_token: str, at: datetime) -> str:
-        return self.token_service.validate_access_token(access_token, current_time=at)["session_id"]
+        return self.token_service.validate_access_token(access_token, current_time=at)["sessionId"]
 
     def autentica(self, access_token: str) -> bool:
         return self.service.get_authenticated_context(access_token) is not None

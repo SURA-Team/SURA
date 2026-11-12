@@ -156,6 +156,6 @@ def _session_id_from_access_token(
 ) -> str:
     payload = token_service.validate_access_token(access_token, current_time=current_time)
     assert payload is not None
-    session_id = payload["session_id"]
+    session_id = payload["sessionId"]
     assert isinstance(session_id, str)
     return session_id

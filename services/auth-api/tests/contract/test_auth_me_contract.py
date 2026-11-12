@@ -13,9 +13,13 @@ def _bearer(access_token: str) -> dict[str, str]:
 
 
 def _tamper_token(token: str) -> str:
-    replacement = "A" if token[-1] != "A" else "B"
+    # Troca o primeiro caractere da assinatura, que carrega 6 bits dela. O ultimo nao
+    # serve: na assinatura RS256 de 256 bytes ele so carrega 2 bits, e a troca as vezes
+    # decodifica nos mesmos bytes, deixando a assinatura valida.
+    header, payload, signature = token.split(".")
+    replacement = "A" if signature[0] != "A" else "B"
 
-    return f"{token[:-1]}{replacement}"
+    return f"{header}.{payload}.{replacement}{signature[1:]}"
 
 
 def _access_payload(auth_http_context, access_token: str) -> dict:
@@ -31,7 +35,7 @@ def _access_payload(auth_http_context, access_token: str) -> dict:
 
 def _session_id_from_access_token(auth_http_context, access_token: str) -> str:
     payload = _access_payload(auth_http_context, access_token)
-    session_id = payload["session_id"]
+    session_id = payload["sessionId"]
 
     assert isinstance(session_id, str)
 

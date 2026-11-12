@@ -169,7 +169,7 @@ def test_LoginValidoCriaSessaoTokensVinculadosESalvaHashDoRefreshToken() -> None
     assert session.expires_at == relogio.CurrentTime + timedelta(seconds=43200)
     assert session.inactivity_expires_at == relogio.CurrentTime + timedelta(seconds=1800)
     assert access_payload is not None
-    assert access_payload["session_id"] == session.session_id
+    assert access_payload["sessionId"] == session.session_id
     assert refresh_record.user_id == usuario.user_id
     assert refresh_record.session_id == session.session_id
     assert refresh_record.token_hash == token_service.hash_refresh_token(data["refresh_token"])

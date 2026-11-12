@@ -133,7 +133,7 @@ def _session_id(context, access_token: str) -> str:
 
     assert payload is not None
 
-    return payload["session_id"]
+    return payload["sessionId"]
 
 
 @pytest.mark.parametrize(

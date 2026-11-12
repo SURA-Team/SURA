@@ -18,7 +18,7 @@ def _session_id_from_access_token(auth_http_context, access_token: str) -> str:
 
     assert payload is not None
 
-    session_id = payload["session_id"]
+    session_id = payload["sessionId"]
 
     assert isinstance(session_id, str)
 

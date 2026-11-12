@@ -198,7 +198,7 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         )
         second_session_id = context["token_service"].validate_access_token(
             second_login_data["accessToken"]
-        )["session_id"]
+        )["sessionId"]
         compromised_session = context["session_repository"].get_by_id(second_session_id)
 
         assert first_refresh.status_code == 200
