@@ -8,13 +8,14 @@ export default function StatusBadge({
   color = colors.status.neutralText,
   accessibilityLabel,
   style,
+  textStyle,
 }) {
   return (
     <View
       accessibilityLabel={accessibilityLabel ?? `Situação: ${label}`}
       style={[styles.badge, { backgroundColor: background }, style]}
     >
-      <Text style={[styles.text, { color }]}>{label}</Text>
+      <Text style={[styles.text, { color }, textStyle]}>{label}</Text>
     </View>
   );
 }

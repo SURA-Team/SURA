@@ -167,4 +167,13 @@ describe("apresentação", () => {
       "3 convites • 2 pendentes • 1 expirado",
     );
   });
+
+  it("omite do resumo a situação sem convites", () => {
+    expect(describeInvitationSummary({ total: 2, invited: 2, expired: 0 })).toBe(
+      "2 convites • 2 pendentes",
+    );
+    expect(describeInvitationSummary({ total: 1, invited: 0, expired: 1 })).toBe(
+      "1 convite • 1 expirado",
+    );
+  });
 });
