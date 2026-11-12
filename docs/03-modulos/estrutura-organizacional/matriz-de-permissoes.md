@@ -6,8 +6,6 @@ status: aprovado
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
 tags:
   - tipo/referencia
   - status/aprovado

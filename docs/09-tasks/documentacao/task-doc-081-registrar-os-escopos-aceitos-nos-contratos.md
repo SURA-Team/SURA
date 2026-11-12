@@ -7,8 +7,6 @@ modulo:
   - estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
 tags:
   - tipo/task
   - status/aprovado

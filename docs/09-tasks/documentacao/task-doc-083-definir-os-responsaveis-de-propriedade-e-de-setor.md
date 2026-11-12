@@ -5,8 +5,6 @@ identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
 tags:
   - tipo/task
   - status/aprovado

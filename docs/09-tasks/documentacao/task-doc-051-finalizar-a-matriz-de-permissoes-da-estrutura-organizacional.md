@@ -5,15 +5,11 @@ identificador: TASK-DOC-051
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
-  - execucao/concluida
-execucao: concluida
 ---
 
 # TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional

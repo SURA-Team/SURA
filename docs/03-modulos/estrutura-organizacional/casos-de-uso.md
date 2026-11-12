@@ -6,8 +6,6 @@ status: em-revisao
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-28
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/referencia
   - status/em-revisao
