@@ -63,10 +63,10 @@ Categoria: documentação. Módulo: Estrutura Organizacional. Origem: levantamen
 
 ## Critérios de aceite
 
-- [x] A situação inicial da propriedade no cadastro está registrada na `RN-ORG-199`, na FEAT-ORG-001 e na especificação, com quem decidiu e a data.
-- [x] A operação e a permissão da transição de "Em implantação" para "Ativa" estão descritas no contrato, ou a decisão de não ter a transição está registrada.
-- [x] A editabilidade do Status na edição está registrada, e os textos dos frames PROP 04.1 e 04.5 deixam de se contradizer na especificação.
-- [x] O que não foi decidido continua como `PENDENTE`, com o documento de destino.
+- [ ] A situação inicial da propriedade no cadastro está registrada na `RN-ORG-199`, na FEAT-ORG-001 e na especificação, com quem decidiu e a data.
+- [ ] A operação e a permissão da transição de "Em implantação" para "Ativa" estão descritas no contrato, ou a decisão de não ter a transição está registrada.
+- [ ] A editabilidade do Status na edição está registrada, e os textos dos frames PROP 04.1 e 04.5 deixam de se contradizer na especificação.
+- [ ] O que não foi decidido continua como `PENDENTE`, com o documento de destino.
 
 ## Pendências
 
