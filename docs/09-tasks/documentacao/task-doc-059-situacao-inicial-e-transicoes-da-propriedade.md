@@ -2,18 +2,14 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-059
-execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
-  - execucao/concluida
 ---
 
 # TASK-DOC-059 — Definir a situação inicial e as transições da propriedade
