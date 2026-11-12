@@ -2,11 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-23
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016 e TASK-USER-017
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# atualizado_em: 2026-11-12
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017 e TASK-DOC-072
+# Origem da alteração: decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -350,8 +348,9 @@ paths:
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
-        Definir o nome da permissão de reativação de usuário inativo, que depende de uma
-        feature ainda não especificada (FEAT-USER-012). Definir o valor definitivo do
+        Definir o nome da permissão de reativação de usuário inativo, pendente na
+        FEAT-USER-015 (a reativação entra no MVP pela decisão DOC-072, ADR-034). Definir
+        o valor definitivo do
         link de download do aplicativo, mantido na configuração da Auth API
         (TASK-INFRA-012).
       description: |
@@ -652,8 +651,9 @@ paths:
         dados obrigatórios são informados em `completeMyRegistration`.
 
         Nome, sobrenome, CPF, e-mail, vínculo oficial e data de admissão não fazem parte do
-        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). A
-        correção deles é feita por quem tem a permissão de editar usuários (FEAT-USER-004).
+        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). No
+        MVP, nenhum usuário os altera nos dados de outro: a edição por terceiros não
+        existe, pela decisão DOC-072 (ADR-034 e FEAT-USER-004).
 
         Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
         CPF ou endereço em texto claro no evento.
@@ -1463,7 +1463,10 @@ paths:
       x-sura-pendencia: >-
         Definir a resposta do detalhe e da listagem quando Estrutura Organizacional
         estiver indisponível para derivar o gestor e resolver os nomes de propriedade,
-        setor e cargo do vínculo oficial.
+        setor e cargo do vínculo oficial. Pela decisão DOC-072 (ADR-034), o CPF de outro
+        usuário passa a aparecer mascarado para quem não tem `users.personalData.read`;
+        falta definir o formato, o campo da resposta e a avaliação de LGPD. Até lá, o
+        CPF continua omitido para quem não tem a permissão, como descrito abaixo.
       description: |
         Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
         identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura
@@ -1690,7 +1693,10 @@ paths:
       x-sura-pendencia: >-
         A lista restritiva — quais motivos levam a ela, como a pessoa é identificada e o
         efeito da lista — não foi definida e fica fora deste contrato (FEAT-USER-006).
-        Também falta definir a reativação do usuário.
+        A reativação do usuário entra no MVP pela decisão DOC-072 (ADR-034 e
+        FEAT-USER-015), mas a operação depende da decisão sobre a situação em que o
+        usuário volta, o acesso, quem reativa, o novo vínculo e perfis e a lista
+        restritiva.
       description: |
         Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016 e a
         FEAT-USER-006.
@@ -3136,8 +3142,8 @@ components:
           type: string
           format: date
           description: |
-            Data de admissão informada no convite. Somente leitura para o próprio usuário;
-            corrigida só por quem tem a permissão de editar usuários (FEAT-USER-004).
+            Data de admissão informada no convite. Somente leitura para o próprio usuário.
+            No MVP, não é corrigida por outro usuário, pela decisão DOC-072 (ADR-034).
           example: '2026-10-05'
         manager:
           allOf:
