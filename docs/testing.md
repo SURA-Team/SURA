@@ -141,7 +141,13 @@ conferida só à mão (checklist abaixo).
 `src/features/properties/__tests__/property-list-states.test.js` cobre os estados
 da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
 preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão,
-inclusive os que o mock não reproduz. `property-routes-without-permission.test.js`
+inclusive os que o mock não reproduz, e o "Mostrar mais" (TASK-ORG-029), que
+pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se a
+carga falhar, mantém as carregadas com "Tentar novamente";
+`property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
+propriedades". O mesmo `property-list-states.test.js` cobre o painel de
+filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
+fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
 pede login.
@@ -303,17 +309,34 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 [inventário de wireframes](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md):
 
-- [ ] Abrir, buscar, filtrar e trocar de página mostram os cartões em esqueleto
-      e "Carregando propriedades…" (PROP 01.5).
+- [ ] Abrir, buscar e filtrar mostram os cartões em esqueleto e "Carregando
+      propriedades…" (PROP 01.5).
+- [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
+      encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
+      ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
+- [ ] "Adicionar propriedade" fica numa barra fixa no rodapé enquanto a lista
+      rola, e não aparece no estado vazio, que traz o botão no cartão
+      (PROP 01 e 01.3, TASK-ORG-029).
+- [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
+      "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
+      quando todas estão na tela (PROP 01, TASK-ORG-029).
 - [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
       "Inativas"; as inativas só aparecem com "Inativas", e os filtros
       aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
-      mesmo vale para setores e cargos.
+      mesmo vale para setores e cargos. Na lista de propriedades, a situação
+      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
+- [ ] No painel "Filtrar propriedades", "Ver N propriedades" mostra quantas a
+      busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
+      conta tipo, região e "Inativas", volta tudo ao padrão e já aplica na
+      lista (PROP 01.1, TASK-ORG-029).
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.
-- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade", o lápis nem
-      as ações do detalhe.
+- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade" nem as ações
+      do detalhe.
+- [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
+      propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
+      TASK-ORG-029).
 - [ ] O cadastro mostra "Etapa X de 4 · cerca de 2 min", começa pelo CNPJ e
       tem a barra fixa no rodapé com "Cancelar" (ou "Voltar") e "Continuar:
       <próxima etapa>", e "Cadastrar propriedade" na última (PROP 02.1 a 02.4,

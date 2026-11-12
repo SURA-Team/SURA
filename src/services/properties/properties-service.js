@@ -13,8 +13,8 @@ function implementation() {
 }
 
 /** `{ items, pagination }`. `filters`: `type`, `region` e `status`. */
-export async function listProperties({ page, pageSize, search, filters } = {}) {
-  return implementation().listProperties({ page, pageSize, search, filters });
+export async function listProperties({ page, pageSize, search, filters, sortOrder } = {}) {
+  return implementation().listProperties({ page, pageSize, search, filters, sortOrder });
 }
 
 /** `{ property, etag }`. */

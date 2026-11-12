@@ -91,6 +91,17 @@ describe("listProperties", () => {
     expect(items.map((item) => item.name)).toContain("Sede São Paulo");
   });
 
+  it("ordena pelo nome, A–Z por padrão e Z–A com `sortOrder: desc` (TASK-ORG-029)", async () => {
+    const byName = (a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" });
+    const asc = (await listProperties({ pageSize: 100 })).items.map((item) => item.name);
+    const desc = (await listProperties({ pageSize: 100, sortOrder: "desc" })).items.map(
+      (item) => item.name,
+    );
+
+    expect(asc).toEqual([...asc].sort(byName));
+    expect(desc).toEqual([...asc].reverse());
+  });
+
   it("devolve a última página quando a pedida passa do fim", async () => {
     const { pagination } = await listProperties({ page: 999, pageSize: 6 });
 

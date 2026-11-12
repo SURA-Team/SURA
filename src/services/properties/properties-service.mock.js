@@ -157,13 +157,15 @@ function digitsOf(value) {
 
 /**
  * `listProperties`. Sem `status`, só ativas e em implantação (RN-ORG-167 a
- * RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ.
+ * RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
+ * nome, em ordem crescente por padrão, como o contrato.
  */
 export async function listProperties({
   page = 1,
   pageSize = PROPERTIES_PAGE_SIZE,
   search = "",
   filters = {},
+  sortOrder = "asc",
 } = {}) {
   await mockLatency();
 
@@ -181,6 +183,9 @@ export async function listProperties({
       : property.status !== PROPERTY_STATUS.INACTIVE;
 
     return matchesSearch && matchesType && matchesRegion && matchesStatus;
+  }).sort((a, b) => {
+    const byName = a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+    return sortOrder === "desc" ? -byName : byName;
   });
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));

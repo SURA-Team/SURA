@@ -17,6 +17,8 @@ const colors = {
     tintAlt: "#F0EFFF",
     tintStrong: "#F1F0FF",
     tintSoft: "#F0EDFF",
+    // Cartão de registro inativo, esmaecido (PROP 01).
+    inactive: "#F7F7F8",
   },
   text: {
     primary: "#202534",

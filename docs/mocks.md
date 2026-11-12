@@ -146,7 +146,7 @@ deriva as permissões do access token.
 
 | Operação | Resultado |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters })` | `{ items, pagination }`. Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
+| `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
 | `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
@@ -234,7 +234,7 @@ cai no perfil comum. Com os mocks desligados, elas vêm de
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
 área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
 e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
-`structures.properties.update`, o lápis do card e as ações do detalhe somem, e a
+`structures.properties.update`, as ações do detalhe somem, e a
 rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que
 não foi concedido; recusar a operação continua sendo do servidor.
 
@@ -655,7 +655,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `forgotPassword({ email })`
 - `verifyPasswordCode({ email, code })`
 - `resetPassword({ resetToken, newPassword })`
-- `listProperties({ page, pageSize, search, filters })`
+- `listProperties({ page, pageSize, search, filters, sortOrder })`
 - `getProperty(id)`
 - `getPropertyFormOptions()`
 - `listPropertyManagers({ query, limit })`

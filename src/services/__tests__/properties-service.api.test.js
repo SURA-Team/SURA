@@ -26,6 +26,17 @@ describe("properties-service.api", () => {
     );
   });
 
+  it("ordena pelo nome com sortBy e sortOrder (TASK-ORG-029)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listProperties({ page: 1, pageSize: 10, sortOrder: "desc" });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/properties?page=1&pageSize=10&sortBy=name&sortOrder=desc",
+      { authenticated: true },
+    );
+  });
+
   it("consulta com o ETag", async () => {
     apiRequest.mockResolvedValue({ data: { id: "p 1" }, etag: '"v1"' });
 

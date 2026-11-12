@@ -178,7 +178,7 @@ autenticadas.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters })` | `GET /properties?page=&pageSize=&search=&type=&region=&status=` |
+| `listProperties({ page, pageSize, search, filters, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=name&sortOrder=&search=&type=&region=&status=`; `sortBy` só vai com `sortOrder` |
 | `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
 | `getPropertyFormOptions()` | `GET /properties/form-options` |
 | `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |

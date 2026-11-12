@@ -1,8 +1,15 @@
 const {
   EMPTY_PROPERTY_FILTERS,
+  PROPERTY_SELECT_FILTER_FIELDS,
+  PROPERTY_STATUS_CHIP_OPTIONS,
   buildFilterChips,
+  countActiveFilters,
   findPageOutOfRange,
+  formatClearFiltersLabel,
+  formatPreviewLabel,
   hasActiveFilters,
+  statusChipKey,
+  statusFromChipKey,
 } = require("../property-list-filters");
 const { describeInactivationBlock } = require("../property-presentation");
 
@@ -25,6 +32,39 @@ describe("filtros da lista de propriedades", () => {
   it("sabe quando há filtro aplicado", () => {
     expect(hasActiveFilters(EMPTY_PROPERTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_PROPERTY_FILTERS, type: "hotel" })).toBe(true);
+  });
+});
+
+describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
+  it("situação em chips, só Ativas e Inativas; tipo e região em seletores", () => {
+    expect(PROPERTY_STATUS_CHIP_OPTIONS.map((option) => option.label)).toEqual([
+      "Ativas",
+      "Inativas",
+    ]);
+    expect(PROPERTY_SELECT_FILTER_FIELDS.map((field) => field.key)).toEqual(["type", "region"]);
+  });
+
+  it("\"Ativas\" não envia `status`; \"Inativas\" envia `inactive`", () => {
+    expect(statusFromChipKey("active")).toBe("");
+    expect(statusFromChipKey("inactive")).toBe("inactive");
+    expect(statusChipKey("")).toBe("active");
+    expect(statusChipKey("inactive")).toBe("inactive");
+  });
+
+  it("\"Limpar (n)\" conta só o que difere do padrão", () => {
+    expect(countActiveFilters(EMPTY_PROPERTY_FILTERS)).toBe(0);
+    expect(formatClearFiltersLabel(EMPTY_PROPERTY_FILTERS)).toBe("Limpar");
+    expect(formatClearFiltersLabel({ ...EMPTY_PROPERTY_FILTERS, type: "hotel" })).toBe("Limpar (1)");
+    expect(
+      formatClearFiltersLabel({ type: "hotel", region: "south", status: "inactive" }),
+    ).toBe("Limpar (3)");
+  });
+
+  it("\"Ver N propriedades\" com o total, ou \"Ver propriedades\" sem ele", () => {
+    expect(formatPreviewLabel(58)).toBe("Ver 58 propriedades");
+    expect(formatPreviewLabel(1)).toBe("Ver 1 propriedade");
+    expect(formatPreviewLabel(0)).toBe("Ver 0 propriedades");
+    expect(formatPreviewLabel(null)).toBe("Ver propriedades");
   });
 });
 

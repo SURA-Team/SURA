@@ -8,6 +8,7 @@ import {
   formatDocument,
   getPropertyStatusPresentation,
 } from "@/features/properties/property-presentation";
+import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 // O contrato não diz quem são os colaboradores na listagem, só quantos: os
@@ -17,62 +18,60 @@ function decorativePeople(count) {
 }
 
 /**
- * Cartão de uma propriedade na listagem (PROP 01). Tocar abre o detalhe.
+ * Cartão de uma propriedade na listagem (PROP 01, TASK-ORG-029). Tocar no
+ * cartão abre o detalhe, indicado pela seta. A edição fica no detalhe: o
+ * frame revisado não tem o lápis no cartão.
  *
- * Sem `onEdit`, o lápis não aparece: quem não pode editar não vê o atalho.
+ * A propriedade inativa aparece esmaecida.
  */
-export default function PropertyCard({ property, onEdit, onPress }) {
+export default function PropertyCard({ property, onPress }) {
   const status = getPropertyStatusPresentation(property.status);
+  const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
   const collaboratorsLabel =
     formatCollaboratorsCount(property.collaboratorsCount) ?? COLLABORATORS_UNAVAILABLE;
   const count = property.collaboratorsCount ?? 0;
 
-  // O lápis fica fora da área tocável do cartão: na web, um botão dentro de
-  // outro é HTML inválido. Ele é posicionado sobre o rodapé, à direita.
   return (
-    <View style={styles.card}>
-      <Pressable
-        accessibilityHint="Abre os detalhes da propriedade"
-        accessibilityLabel={`${property.name}, ${status.label}, ${collaboratorsLabel}`}
-        accessibilityRole="button"
-        onPress={() => onPress?.(property)}
-        style={({ pressed }) => [styles.content, pressed && styles.cardPressed]}
-      >
-        <View style={styles.header}>
-          <View style={styles.identity}>
-            <Text numberOfLines={2} style={styles.name}>
-              {property.name}
-            </Text>
-            <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
-          </View>
-          <StatusBadge background={status.background} color={status.color} label={status.label} />
+    <Pressable
+      accessibilityHint="Abre os detalhes da propriedade"
+      accessibilityLabel={`${property.name}, ${status.label}, ${collaboratorsLabel}`}
+      accessibilityRole="button"
+      onPress={() => onPress?.(property)}
+      style={({ pressed }) => [
+        styles.card,
+        isInactive && styles.cardInactive,
+        pressed && styles.cardPressed,
+      ]}
+    >
+      <View style={styles.header}>
+        <View style={[styles.identity, isInactive && styles.faded]}>
+          <Text numberOfLines={2} style={styles.name}>
+            {property.name}
+          </Text>
+          <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
         </View>
+        <View style={styles.chevron}>
+          <Icon color={colors.brand.primary} name="chevron-right" size={20} />
+        </View>
+      </View>
 
-        <View style={styles.divider} />
+      <View style={styles.divider} />
 
-        <View style={[styles.team, onEdit && styles.teamWithEdit]}>
+      <View style={styles.footer}>
+        <View style={[styles.team, isInactive && styles.faded]}>
           <AvatarStack people={decorativePeople(count)} />
           <Text style={styles.teamText}>{collaboratorsLabel}</Text>
         </View>
-      </Pressable>
-
-      {onEdit ? (
-        <Pressable
-          accessibilityLabel={`Editar ${property.name}`}
-          accessibilityRole="button"
-          hitSlop={6}
-          onPress={() => onEdit(property)}
-          style={({ pressed }) => [styles.editButton, pressed && styles.cardPressed]}
-        >
-          <Icon color={colors.brand.primary} name="edit" size={14} />
-        </Pressable>
-      ) : null}
-    </View>
+        <StatusBadge background={status.background} color={status.color} label={status.label} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
+    padding: 16,
+    gap: 16,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     borderRadius: 16,
@@ -83,11 +82,12 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
-  content: { padding: 16, gap: 16 },
+  cardInactive: { backgroundColor: colors.surface.inactive },
   cardPressed: { opacity: 0.84 },
+  faded: { opacity: 0.6 },
   header: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
@@ -102,24 +102,20 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
+  // Área de toque de 44 px em volta da seta de 20 px, como no frame.
+  chevron: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  team: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8 },
-  teamWithEdit: { paddingRight: 44 },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  team: { flexShrink: 1, minHeight: 24, flexDirection: "row", alignItems: "center", gap: 8 },
   teamText: {
     ...typography.small,
     ...fontVariants.inter.medium,
     flexShrink: 1,
     color: colors.palette.grey[800],
-  },
-  editButton: {
-    position: "absolute",
-    right: 16,
-    bottom: 16,
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: colors.palette.primary[50],
   },
 });

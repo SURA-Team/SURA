@@ -54,6 +54,49 @@ export const PROPERTY_FILTER_FIELDS = Object.freeze([
   },
 ]);
 
+/** Campos de seletor do painel: tipo e região. A situação vai em chips. */
+export const PROPERTY_SELECT_FILTER_FIELDS = Object.freeze(
+  PROPERTY_FILTER_FIELDS.filter((field) => field.key !== "status"),
+);
+
+// Chips de situação do painel (PROP 01.1). "Ativas" é o padrão e não envia
+// `status`; não há "Todas" (decisão de 2026-10-23, seção 4.1 da especificação).
+export const PROPERTY_STATUS_CHIP_OPTIONS = Object.freeze([
+  { key: "active", label: "Ativas" },
+  { key: "inactive", label: "Inativas" },
+]);
+
+export function statusChipKey(status) {
+  return status === "inactive" ? "inactive" : "active";
+}
+
+export function statusFromChipKey(key) {
+  return key === "inactive" ? "inactive" : "";
+}
+
+/**
+ * Quantos filtros diferem do padrão: tipo, região e a situação "Inativas".
+ * "Ativas", o padrão, não conta.
+ */
+export function countActiveFilters(filters) {
+  return Object.values(filters).filter(Boolean).length;
+}
+
+/** "Limpar (n)", ou "Limpar" quando nada difere do padrão. */
+export function formatClearFiltersLabel(filters) {
+  const count = countActiveFilters(filters);
+  return count > 0 ? `Limpar (${count})` : "Limpar";
+}
+
+/**
+ * "Ver N propriedades": o total que o painel vai mostrar. Sem o total, por
+ * enquanto ou por falha da consulta, fica "Ver propriedades".
+ */
+export function formatPreviewLabel(totalItems) {
+  if (typeof totalItems !== "number") return "Ver propriedades";
+  return totalItems === 1 ? "Ver 1 propriedade" : `Ver ${totalItems} propriedades`;
+}
+
 /** Chips dos filtros aplicados, como "Tipo: Hotel" e "Região: Sul". */
 export function buildFilterChips(filters) {
   return PROPERTY_FILTER_FIELDS.filter((field) => filters[field.key]).map(

@@ -299,8 +299,7 @@ estritamente locais de um único componente, e as cores decorativas internas dos
 O `user` carrega `roles`, e é dele que `useUserPermissions()` parte para pedir a
 lista de permissões ao serviço. A interface usa essa lista apenas para esconder
 o que não foi concedido — o botão "Adicionar Propriedade" e a rota
-`/properties/new` exigem `structures.properties.create`, e o lápis da listagem,
-as ações dos detalhes e a rota `/properties/[id]/edit` exigem
+`/properties/new` exigem `structures.properties.create`, e as ações dos detalhes e a rota `/properties/[id]/edit` exigem
 `structures.properties.update`. Isso não é controle de acesso: quem recusa a
 operação é o servidor.
 
