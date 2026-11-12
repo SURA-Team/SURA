@@ -42,6 +42,9 @@ export default function NewPropertyScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // Trocar a chave remonta o formulário vazio, para "Cadastrar outra
+  // propriedade" (PROP 02.8).
+  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -95,7 +98,13 @@ export default function NewPropertyScreen() {
 
     setIsDirty(false);
     setDialog(
-      createdDialog(property.name, () => router.replace(`/properties/${property.id}`)),
+      createdDialog(property.name, {
+        // Os setores são do tipo de propriedade, e não de cada uma (ADR-017):
+        // a tela é a dos setores do tipo, em Vínculos → Propriedades.
+        onLinkSectors: () => router.replace(`/links/properties/${property.type}`),
+        onShowProperty: () => router.replace(`/properties/${property.id}`),
+        onCreateAnother: () => setFormKey((key) => key + 1),
+      }),
     );
   }
 
@@ -131,25 +140,26 @@ export default function NewPropertyScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        {canShowForm ? (
-          <PropertyForm
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            options={formOptions}
-          />
-        ) : (
-          <>
-            <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
-            {renderBlocked()}
-          </>
-        )}
-      </KeyboardAwareScrollView>
+      {/* O formulário tem a própria rolagem, com a barra de ação fixa abaixo
+          dela (TASK-ORG-030). */}
+      {canShowForm ? (
+        <PropertyForm
+          key={formKey}
+          onCancel={handleCancel}
+          onDirtyChange={setIsDirty}
+          onSubmit={handleSubmit}
+          options={formOptions}
+        />
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

@@ -6,10 +6,12 @@ import {
   describeJobAndSector,
   getInvitationBadge,
 } from "@/features/users/user-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Convite pendente (USR 08): e-mail, vínculo, datas, situação e as duas ações.
+ * Convite pendente (USR 08 revisado, TASK-USER-025): e-mail, vínculo, datas,
+ * situação com selo de contorno e as duas ações, "Reenviar convite" em fundo
+ * lilás e "Cancelar convite" só em texto vermelho.
  * O convite não tem nome, porque o convidado ainda não fez o autocadastro.
  *
  * @param {"resend" | "cancel" | null} [busyAction] ação em andamento neste
@@ -32,7 +34,8 @@ export default function InvitationCard({ invitation, busyAction, disabled, onRes
           background={badge.background}
           color={badge.color}
           label={badge.label}
-          style={styles.badge}
+          style={[styles.badge, badge.border && { borderWidth: 1, borderColor: badge.border }]}
+          textStyle={styles.badgeText}
         />
       </View>
       <Text style={styles.meta}>{describeJobAndSector(invitation, " • ")}</Text>
@@ -46,17 +49,17 @@ export default function InvitationCard({ invitation, busyAction, disabled, onRes
           label={busyAction === "resend" ? "Reenviando…" : "Reenviar convite"}
           onPress={() => onResend?.(invitation)}
           size={BUTTON_SIZES.MEDIUM}
-          style={styles.actionButton}
+          style={styles.resendButton}
           textStyle={styles.actionText}
         />
         <Button
           accessibilityLabel={`Cancelar convite para ${invitation.email}`}
-          buttonStyle={BUTTON_STYLES.OUTLINE}
+          buttonStyle={BUTTON_STYLES.CLEAR}
           disabled={disabled || isBusy}
           label={busyAction === "cancel" ? "Cancelando…" : "Cancelar convite"}
           onPress={() => onCancel?.(invitation)}
           size={BUTTON_SIZES.MEDIUM}
-          style={[styles.actionButton, styles.cancelButton]}
+          style={styles.cancelButton}
           textStyle={[styles.actionText, styles.cancelText]}
         />
       </View>
@@ -64,37 +67,37 @@ export default function InvitationCard({ invitation, busyAction, disabled, onRes
   );
 }
 
+// Medidas e cores do card do USR 08 revisado.
 const styles = StyleSheet.create({
   card: {
-    padding: 15,
-    gap: 6,
-    borderRadius: 17,
+    padding: 16,
+    gap: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   email: {
-    ...typography.p,
-    ...fontVariants.inter.bold,
+    ...fontVariants.inter.semiBold,
     flex: 1,
-    color: colors.text.primary,
+    fontSize: 14,
+    color: colors.palette.grey[900],
   },
-  badge: { minHeight: 22, paddingVertical: 2 },
-  meta: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  badgeText: { ...fontVariants.inter.medium, fontSize: 12, lineHeight: 15 },
+  meta: { ...fontVariants.inter.regular, fontSize: 13, color: colors.palette.grey[900] },
+  times: { ...fontVariants.inter.regular, fontSize: 12, color: colors.palette.grey[500] },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  resendButton: {
+    flex: 1,
+    alignSelf: "auto",
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderColor: colors.palette.primary[50],
+    backgroundColor: colors.palette.primary[50],
   },
-  times: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.subtle,
-  },
-  actions: { marginTop: 8, flexDirection: "row", gap: 10 },
-  actionButton: { flex: 1, borderRadius: 8, paddingHorizontal: 8 },
-  actionText: { ...typography.p },
-  cancelButton: { borderColor: colors.status.dangerBorder },
-  cancelText: { color: colors.status.danger },
+  cancelButton: { alignSelf: "auto", paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8 },
+  actionText: { ...fontVariants.inter.medium, fontSize: 13, color: colors.brand.primary },
+  cancelText: { color: colors.status.expiredBadgeText },
 });

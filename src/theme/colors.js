@@ -87,6 +87,13 @@ const colors = {
     infoBackground: "#F0EFFF",
     infoBorder: "#4A45C0",
     dangerBorder: "#D93E39",
+    // Selos com contorno dos convites pendentes (USR 08, TASK-USER-025).
+    pendingBadgeBackground: "#FFF8E6",
+    pendingBadgeBorder: "#F5C451",
+    pendingBadgeText: "#8C5E00",
+    expiredBadgeBackground: "#FEF3F2",
+    expiredBadgeBorder: "#D92D20",
+    expiredBadgeText: "#B42318",
     online: "#49D17D",
   },
   overlay: {

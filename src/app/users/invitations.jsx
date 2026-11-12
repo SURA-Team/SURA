@@ -47,10 +47,12 @@ async function loadInvitationSummary(context) {
   };
 }
 
-// Textos de cada ação: o aviso de sucesso e o de falha.
+// Textos de cada ação: o aviso de sucesso, com o tom dele, e o de falha. O
+// convite cancelado é informativo, não de sucesso (USR 08, TASK-USER-025).
 const ACTIONS = Object.freeze({
   resend: {
     call: resendInvitation,
+    successTone: ALERT_TONES.SUCCESS,
     success: (invitation) => ({
       title: "Convite reenviado",
       description: `Enviamos um novo e-mail para ${invitation.email}. O prazo foi renovado por 24 horas.`,
@@ -62,6 +64,7 @@ const ACTIONS = Object.freeze({
   },
   cancel: {
     call: cancelInvitation,
+    successTone: ALERT_TONES.INFO,
     success: (invitation) => ({
       title: "Convite cancelado",
       description: `O convite para ${invitation.email} foi cancelado e a senha temporária deixou de valer.`,
@@ -113,17 +116,17 @@ export default function InvitationsScreen() {
 
   // Só informa sucesso depois da resposta.
   async function runAction(action, invitation) {
-    const { call, success, failure } = ACTIONS[action];
+    const { call, success, successTone, failure } = ACTIONS[action];
     setBusy({ id: invitation.id, action });
     setNotice(null);
 
     try {
       await call(invitation.id, context);
-      setNotice({ tone: ALERT_TONES.SUCCESS, ...success(invitation) });
+      setNotice({ tone: successTone, ...success(invitation) });
       refreshAfterAction();
     } catch (actionError) {
       if (actionError?.code === "USER_INVALID_STATE") {
-        setNotice({ tone: ALERT_TONES.WARNING, title: INVALID_STATE_MESSAGE });
+        setNotice({ tone: ALERT_TONES.DANGER, title: INVALID_STATE_MESSAGE });
         refreshAfterAction();
       } else {
         setNotice({ tone: ALERT_TONES.DANGER, ...failure });
@@ -139,15 +142,24 @@ export default function InvitationsScreen() {
     runAction("cancel", invitation);
   }
 
-  const inviteButton = (
+  // Barra fixa do USR 08: aparece com a lista e, desabilitada, enquanto ela
+  // carrega. O estado vazio tem o próprio botão; erro e sem permissão, nenhum.
+  const items = response?.items ?? [];
+  const showsInviteBar =
+    !isLoadingPermissions &&
+    canInvite &&
+    error?.code !== "FORBIDDEN" &&
+    (isLoading ? !response || items.length > 0 : !error && items.length > 0);
+  const inviteBar = showsInviteBar ? (
     <Button
       disabled={isLoading}
+      iconLeft="user-plus"
       label="Convidar colaborador"
       onPress={() => router.push("/users/invite")}
       size={BUTTON_SIZES.LARGE}
       style={styles.inviteButton}
     />
-  );
+  ) : null;
 
   function renderBody() {
     if (isLoadingPermissions) return <SkeletonList count={3} label="Carregando convites…" />;
@@ -162,19 +174,13 @@ export default function InvitationsScreen() {
     }
 
     if (isLoading && !response) {
-      return (
-        <>
-          <SkeletonList count={3} label="Carregando convites…" />
-          {inviteButton}
-        </>
-      );
+      return <SkeletonList count={3} label="Carregando convites…" />;
     }
 
     if (error && !isLoading) {
       return <LoadErrorState onRetry={reload} title="Não foi possível carregar os convites" />;
     }
 
-    const items = response?.items ?? [];
     const alert = notice ? <InlineAlert {...notice} /> : null;
 
     if (items.length === 0) {
@@ -210,7 +216,6 @@ export default function InvitationsScreen() {
         {response.pagination.totalPages > 1 ? (
           <Pagination {...response.pagination} itemLabel="convites" onPageChange={setPage} />
         ) : null}
-        {inviteButton}
       </>
     );
   }
@@ -218,6 +223,7 @@ export default function InvitationsScreen() {
   return (
     <UsersScreenFrame
       backLabel="Voltar para usuários"
+      footer={inviteBar}
       onBack={leave}
       overlays={
         <AppModal

@@ -15,6 +15,7 @@ export default function StatusBadge({
   icon,
   accessibilityLabel,
   style,
+  textStyle,
 }) {
   return (
     <View
@@ -22,7 +23,7 @@ export default function StatusBadge({
       style={[styles.badge, icon && styles.withIcon, { backgroundColor: background }, style]}
     >
       {icon ? <Icon color={color} name={icon} size={12} /> : null}
-      <Text style={[styles.text, { color }]}>{label}</Text>
+      <Text style={[styles.text, { color }, textStyle]}>{label}</Text>
     </View>
   );
 }

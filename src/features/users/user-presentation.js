@@ -32,10 +32,21 @@ export function getUserStatusPresentation(status) {
   return { label: USER_STATUS_LABELS[status] ?? "Situação desconhecida", ...STATUS_COLORS[tone] };
 }
 
-// Na lista de convites o selo é mais curto: "Pendente" e "Expirado" (USR 08).
+// Na lista de convites o selo é mais curto, "Pendente" e "Expirado", e tem
+// contorno (USR 08 revisado, TASK-USER-025).
 const INVITATION_BADGES = Object.freeze({
-  [USER_STATUS.INVITED]: { label: "Pendente", ...STATUS_COLORS.warning },
-  [USER_STATUS.INVITATION_EXPIRED]: { label: "Expirado", ...STATUS_COLORS.danger },
+  [USER_STATUS.INVITED]: {
+    label: "Pendente",
+    background: colors.status.pendingBadgeBackground,
+    border: colors.status.pendingBadgeBorder,
+    color: colors.status.pendingBadgeText,
+  },
+  [USER_STATUS.INVITATION_EXPIRED]: {
+    label: "Expirado",
+    background: colors.status.expiredBadgeBackground,
+    border: colors.status.expiredBadgeBorder,
+    color: colors.status.expiredBadgeText,
+  },
 });
 
 export function getInvitationBadge(status) {
@@ -140,11 +151,14 @@ export const STATUS_FILTER_OPTIONS = Object.freeze([
 export function describeInvitationSummary({ total, invited, expired }) {
   const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`;
 
+  // Situação sem convites fica de fora: "2 convites • 2 pendentes" (USR 08.7).
   return [
     plural(total, "convite", "convites"),
-    plural(invited, "pendente", "pendentes"),
-    plural(expired, "expirado", "expirados"),
-  ].join(" • ");
+    invited > 0 && plural(invited, "pendente", "pendentes"),
+    expired > 0 && plural(expired, "expirado", "expirados"),
+  ]
+    .filter(Boolean)
+    .join(" • ");
 }
 
 /**

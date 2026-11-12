@@ -37,8 +37,20 @@ export default function AuthFlow({
   // nunca vai para o armazenamento do aparelho e some ao sair da nova senha.
   const [recovery, setRecovery] = useState(EMPTY_RECOVERY);
   const historyRef = useRef([]);
-  const transitionProgress = useRef(new Animated.Value(1)).current;
+  const [transitionProgress] = useState(() => new Animated.Value(1));
   const isTransitioningRef = useRef(false);
+  const [wasVisible, setWasVisible] = useState(visible);
+
+  // Ao fechar o painel, o fluxo volta ao login. O estado é ajustado durante a
+  // renderização, e não num efeito, para não renderizar duas vezes.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (!visible) {
+      setOutgoingScreen(null);
+      setCurrentScreen(SCREENS.LOGIN);
+      setRecovery(EMPTY_RECOVERY);
+    }
+  }
 
   const changeScreen = useCallback(
     (nextScreen, nextDirection) => {
@@ -141,9 +153,6 @@ export default function AuthFlow({
       transitionProgress.stopAnimation();
       transitionProgress.setValue(1);
       isTransitioningRef.current = false;
-      setOutgoingScreen(null);
-      setCurrentScreen(SCREENS.LOGIN);
-      setRecovery(EMPTY_RECOVERY);
     }
   }, [transitionProgress, visible]);
 
