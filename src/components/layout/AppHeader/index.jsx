@@ -417,13 +417,13 @@ export default function AppHeader({ user, permissions, onLogout }) {
                             pressed && styles.buttonPressed,
                           ]}
                         >
-                          <Icon name={screen.icon} size={20} color={colors.text.onBrand} />
+                          <Icon name={screen.icon} size={24} color={colors.text.onBrand} />
                           <Text style={styles.menuLabel}>{screen.label}</Text>
                           {hasChildren && (
                             <Icon
                               color={colors.text.onBrand}
                               name={isExpanded ? "chevron-up" : "chevron-down"}
-                              size={18}
+                              size={22}
                               style={styles.sectionArrow}
                             />
                           )}
@@ -449,11 +449,11 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                 >
                                   <Icon
                                     name={child.icon}
-                                    size={16}
+                                    size={20}
                                     color={
                                       isChildActive
                                         ? colors.text.onBrand
-                                        : colors.text.onBrandMuted
+                                        : colors.text.onBrandSubitem
                                     }
                                   />
                                   <Text
@@ -551,30 +551,32 @@ const styles = StyleSheet.create({
   },
   expandedScrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     justifyContent: "space-between",
   },
+  // Tamanhos e cores do VINC 01 da página REVIEW TELAS (TASK-ORG-045).
   menuContent: {
     paddingTop: 8,
-    gap: 4,
+    gap: 6,
   },
   menuItem: {
-    minHeight: 50,
-    borderRadius: 25,
-    borderWidth: 1,
+    minHeight: 56,
+    borderRadius: 28,
+    borderWidth: 1.2,
     borderColor: "transparent",
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
   },
   menuItemActive: {
-    borderColor: colors.border.onDarkStrong,
-    backgroundColor: colors.overlay.brandActive,
+    borderColor: colors.border.menuSelected,
+    backgroundColor: colors.overlay.menuSelected,
   },
   menuLabel: {
-    ...typography.p,
     ...fontVariants.inter.semiBold,
+    fontSize: 17,
+    lineHeight: 21,
     flex: 1,
     color: colors.text.onBrand,
   },
@@ -588,22 +590,23 @@ const styles = StyleSheet.create({
   // A seleção do submenu ocupa a largura inteira do menu, como no Figma;
   // o recuo fica no conteúdo, alinhando o ícone ao rótulo da seção.
   submenuItem: {
-    minHeight: 44,
-    borderRadius: 22,
-    paddingLeft: 50,
+    minHeight: 48,
+    borderRadius: 24,
+    paddingLeft: 58,
     paddingRight: 20,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   submenuItemActive: {
     backgroundColor: colors.overlay.brandActive,
   },
   submenuLabel: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 15,
+    lineHeight: 18,
     flex: 1,
-    color: colors.text.onBrandMuted,
+    color: colors.text.onBrandSubitem,
   },
   submenuLabelActive: {
     ...fontVariants.inter.semiBold,

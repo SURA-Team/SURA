@@ -6,9 +6,9 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 // seção 2 das Mensagens). O título e o subtítulo da tela continuam; só o
 // conteúdo é trocado.
 
-/** "Carregando <entidade>…". */
-export function LinkLoading({ entity }) {
-  return <SkeletonList count={3} label={`Carregando ${entity}…`} />;
+/** "Carregando <entidade>…", com 3 cartões, ou `count`, como os 5 do VINC 02.2. */
+export function LinkLoading({ entity, count = 3 }) {
+  return <SkeletonList count={count} label={`Carregando ${entity}…`} />;
 }
 
 /** "Não foi possível carregar os <entidade>", com "Tentar novamente". */

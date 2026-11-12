@@ -12,7 +12,7 @@ import {
   canSeeLinkType,
   canSeeLinks,
 } from "@/features/links/link-permissions";
-import { editabilityBadge } from "@/features/links/link-presentation";
+import { typeEditabilityBadge } from "@/features/links/link-presentation";
 import useServiceContext from "@/features/users/useServiceContext";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
@@ -21,15 +21,19 @@ import { listRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { PERMISSIONS, isAdmin } from "@/services/permissions/permissions-service";
 import { listSectors } from "@/services/sectors/sectors-service";
 import { listUsers } from "@/services/users/users-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Os dois tipos de propriedade (ADR-017).
 const PROPERTY_TYPES_COUNT = 2;
 
-// VINC 02 e 08: descrições dos cartões e o contador de cada tipo.
+// VINC 02 e 08: descrições, ícones e o contador de cada tipo. Os ícones são os
+// do menu; o de Perfis, que os frames revisados não têm, é o de Usuários
+// (TASK-ORG-045). A descrição de Cargos continua a da especificação (6.1) até
+// a decisão sobre Perfis em Vínculos (TASK-DOC-071).
 const LINK_TYPE_CARDS = [
   {
     type: LINK_TYPES.PROPERTIES,
+    icon: "building",
     title: "Propriedades",
     description: "Setores de cada tipo de propriedade",
     count: () => Promise.resolve(PROPERTY_TYPES_COUNT),
@@ -37,6 +41,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.SECTORS,
+    icon: "grid",
     title: "Setores",
     description: "Cargos de cada setor",
     count: () => listSectors({ page: 1, pageSize: 1 }).then((r) => r.pagination.totalItems),
@@ -44,6 +49,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.JOB_TITLES,
+    icon: "briefcase",
     title: "Cargos",
     description: "Perfis e cargo superior de cada cargo",
     count: (context) =>
@@ -52,6 +58,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.ROLES,
+    icon: "users",
     title: "Perfis",
     description: "Permissões de cada perfil",
     count: (context) =>
@@ -141,7 +148,8 @@ export default function LinksScreen() {
       return <LinkLoadError entity="os tipos de vínculo" onRetry={reloadPermissions} />;
     }
 
-    if (!permissionsLoaded) return <LinkLoading entity="tipos de vínculo" />;
+    // VINC 02.2 revisado: cinco cartões e "Carregando os tipos de vínculo…".
+    if (!permissionsLoaded) return <LinkLoading count={5} entity="os tipos de vínculo" />;
 
     if (!canSeeLinks(permissions)) {
       return <LinkNoAccess access="o acesso aos tipos de vínculo" />;
@@ -152,12 +160,11 @@ export default function LinksScreen() {
         <View style={styles.list}>
           {visibleCards.map((card) => (
             <LinkCard
-              badges={[editabilityBadge(canEditLinkType(permissions, card.type))]}
+              badges={[typeEditabilityBadge(canEditLinkType(permissions, card.type))]}
+              icon={card.icon}
               key={card.type}
-              lines={[
-                card.description,
-                counts[card.type] === undefined ? null : card.countLabel(counts[card.type]),
-              ]}
+              lines={[card.description]}
+              meta={counts[card.type] === undefined ? undefined : card.countLabel(counts[card.type])}
               onPress={() => router.push(`/links/${card.type}`)}
               title={card.title}
             />
@@ -206,9 +213,11 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
+  // VINC 02 revisado: 14 px, na cor da descrição dos cartões.
   footer: {
-    ...typography.small,
+    fontSize: 14,
+    lineHeight: 17,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.text.muted,
   },
 });
