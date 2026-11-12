@@ -5,7 +5,7 @@ identificador: ADR-017
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -20,14 +20,14 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-05 |
-| Decisores | Eduardo Kipper |
-| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade. Revisão de 2026-10-20: a permissão do vínculo passa a ter três partes, conforme a TASK-DOC-045. Revisão de 2026-11-09: convites pendentes deixam de impedir a retirada de setor do tipo e passam a ser cancelados, com notificação no aplicativo a quem enviou cada convite, por decisões de Eduardo Kipper de 2026-10-31 e 2026-11-05, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
+| Decisores | Tech Lead |
+| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade. Revisão de 2026-10-20: a permissão do vínculo passa a ter três partes, conforme a TASK-DOC-045. Revisão de 2026-11-09: convites pendentes deixam de impedir a retirada de setor do tipo e passam a ser cancelados, com notificação no aplicativo a quem enviou cada convite, por decisões do Tech Lead de 2026-10-31 e 2026-11-05, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
 
 ## Contexto
 
 O contrato anterior restringia um setor a hotéis ou a sedes, como se a presença fosse um valor único. Um mesmo setor pode existir nos dois tipos de propriedade. Também não havia contrato para manter os vínculos entre setor e propriedade.
 
-A versão de 2026-09-23 deste ADR vinculava os setores a cada propriedade, por `PUT /properties/{id}/sectors`. Em 2026-10-05, Eduardo Kipper revisou essa decisão a partir de discussão da equipe: os setores passam a ser vinculados ao **tipo de propriedade**, e todas as propriedades de um tipo assumem os mesmos setores, com os cargos já vinculados a eles. Assim, a estrutura de setores é mantida uma vez por tipo, e não repetida em cada hotel.
+A versão de 2026-09-23 deste ADR vinculava os setores a cada propriedade, por `PUT /properties/{id}/sectors`. Em 2026-10-05, o Tech Lead revisou essa decisão a partir de discussão da equipe: os setores passam a ser vinculados ao **tipo de propriedade**, e todas as propriedades de um tipo assumem os mesmos setores, com os cargos já vinculados a eles. Assim, a estrutura de setores é mantida uma vez por tipo, e não repetida em cada hotel.
 
 ## Decisão
 
@@ -103,7 +103,7 @@ O código `SECTOR_HAS_LINKED_USERS` entra no catálogo do [ADR-019](ADR-019-resp
 
 A alteração atinge todas as propriedades do tipo de uma só vez, por isso tem permissão própria, separada da edição de propriedade e da edição de setor.
 
-Em 2026-10-20, Eduardo Kipper decidiu que o código dessa permissão segue o formato de três partes do `PermissionCode`, do Contrato OpenAPI de Usuários: o recurso aninhado recebe nome composto em camelCase (`propertyTypeSectors`), sem quarta parte. O nome anterior, de quatro partes, não podia ser registrado no catálogo de permissões.
+Em 2026-10-20, o Tech Lead decidiu que o código dessa permissão segue o formato de três partes do `PermissionCode`, do Contrato OpenAPI de Usuários: o recurso aninhado recebe nome composto em camelCase (`propertyTypeSectors`), sem quarta parte. O nome anterior, de quatro partes, não podia ser registrado no catálogo de permissões.
 
 ## Consequências
 

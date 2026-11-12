@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-041
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -89,6 +87,6 @@ Nenhuma Task bloqueante identificada.
 
 > **PENDENTE:** **Indicadores e filtro por setor.** A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) deixou de fora o filtro "Setor" e os indicadores da lista de cargos, por falta de operação no contrato. Falta confirmar se o contrato já devolve esses números e permite filtrar os cargos por setor.
 
-> **PENDENTE:** **Setor do cargo.** O card de cada cargo mostra um único setor ("Financeiro · CAR-0007"). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cargo é do catálogo, é cadastrado sem setor e com ao menos um perfil, e pode constar da lista de cargos de vários setores (`RN-ORG-201`, [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)); a lista de cargos de cada setor e os perfis do cargo são alterados no menu Vínculos, na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão de Eduardo Kipper de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, a parte do setor não deve ser implementada.
+> **PENDENTE:** **Setor do cargo.** O card de cada cargo mostra um único setor ("Financeiro · CAR-0007"). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cargo é do catálogo, é cadastrado sem setor e com ao menos um perfil, e pode constar da lista de cargos de vários setores (`RN-ORG-201`, [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)); a lista de cargos de cada setor e os perfis do cargo são alterados no menu Vínculos, na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão do Tech Lead de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, a parte do setor não deve ser implementada.
 
 > **PENDENTE:** **Código do cargo na tela.** O card do frame CARG 01 mostra o código interno do cargo (`CAR-0012`), mas a `RN-ORG-88` diz que ele não aparece em nenhuma tela, e a [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) tem teste que confere isso. Falta decidir se a regra muda; até lá, o código não deve aparecer.

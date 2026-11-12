@@ -2,9 +2,7 @@
 tipo: referencia
 status: aprovado
 area: documentacao
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/referencia
   - status/aprovado

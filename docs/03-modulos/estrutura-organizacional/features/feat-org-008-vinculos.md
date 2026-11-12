@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: produto
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - status/aprovado
   - tipo/feature
@@ -19,7 +19,7 @@ tags:
 
 ## Objetivo
 
-Reunir num único menu, **Vínculos**, a manutenção das relações entre os cadastros: os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo, e as permissões de cada perfil. Os cadastros de propriedade, setor, cargo e perfil deixam de manter essas relações, conforme a decisão de Eduardo Kipper com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+Reunir num único menu, **Vínculos**, a manutenção das relações entre os cadastros: os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo, e as permissões de cada perfil. Os cadastros de propriedade, setor, cargo e perfil deixam de manter essas relações, conforme a decisão do Tech Lead com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ## Atores
 
@@ -67,7 +67,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 1. O colaborador filtra a lista de cargos e abre um cargo.
 2. Para editar os perfis, marca e desmarca perfis, mantendo ao menos um. O perfil `admin` não é oferecido.
 3. Para editar o cargo superior, escolhe um cargo ativo ou deixa o cargo no topo da árvore.
-4. Os perfis e o cargo superior são salvos separadamente, cada um com a própria ação de salvar: os perfis do cargo no Serviço de Usuários e o cargo superior em Estrutura Organizacional, conforme o ADR-030 e a [FEAT-ORG-005](feat-org-005-catalogo-de-cargos.md). Uma gravação não depende da outra, por decisão de Eduardo Kipper de 2026-10-18, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+4. Os perfis e o cargo superior são salvos separadamente, cada um com a própria ação de salvar: os perfis do cargo no Serviço de Usuários e o cargo superior em Estrutura Organizacional, conforme o ADR-030 e a [FEAT-ORG-005](feat-org-005-catalogo-de-cargos.md). Uma gravação não depende da outra, por decisão do Tech Lead de 2026-10-18, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 5. Os perfis do cargo valem só para convites e transferências futuros: quem já ocupa o cargo mantém os perfis que tem.
 
 ### Perfis
@@ -149,13 +149,13 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 
 ## Pendências
 
-Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como na versão anterior do ADR-017 e na decisão de Guilherme Fischer de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões de Eduardo Kipper e de Guilherme Fischer de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão de Bianca Volpato de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como na versão anterior do ADR-017 e na decisão do responsável pela Task de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões do Tech Lead e do responsável pela Task de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão da UX/UI de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
-A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
-> **PENDENTE:** as `RN-ORG-55` a `RN-ORG-58` ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão de Eduardo Kipper, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+> **PENDENTE:** as `RN-ORG-55` a `RN-ORG-58` ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão do Tech Lead, registrada como pendência na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 > **PENDENTE:** a contagem de ocupantes por setor e cargo e o cancelamento de convites por setor e cargo, necessários à `RN-ORG-203`, não existem no Contrato OpenAPI de Usuários e ficam para Task própria, conforme a TASK-ORG-060.
 
@@ -163,4 +163,4 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 
 > **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`, como registrado na Matriz de permissões.
 
-> **PENDENTE:** os frames de Vínculos do arquivo WIREFRAME do Figma (seção VÍNCULOS, `2392:3135`), conferidos em 2026-10-18, não têm o tipo Perfis (VINC 02 mostra só Propriedades, Setores e Cargos), nem os perfis do cargo em Vínculos → Cargos (VINC 05.2 mostra só o cargo superior), nem a escolha de perfis no cadastro do cargo (VINC 07.3). A [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md), concluída, registra esses frames como feitos. Confirmar com Bianca Volpato se eles estão em outro arquivo ou se ainda faltam; esta Feature Spec mantém os quatro tipos e os perfis do cargo, exigidos pelo ADR-030.
+> **PENDENTE:** os frames de Vínculos do arquivo WIREFRAME do Figma (seção VÍNCULOS, `2392:3135`), conferidos em 2026-10-18, não têm o tipo Perfis (VINC 02 mostra só Propriedades, Setores e Cargos), nem os perfis do cargo em Vínculos → Cargos (VINC 05.2 mostra só o cargo superior), nem a escolha de perfis no cadastro do cargo (VINC 07.3). A [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md), concluída, registra esses frames como feitos. Confirmar com a UX/UI se eles estão em outro arquivo ou se ainda faltam; esta Feature Spec mantém os quatro tipos e os perfis do cargo, exigidos pelo ADR-030.

@@ -6,7 +6,7 @@ modulo:
   - arquivos
   - usuarios
 area: documentacao
-atualizado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -19,13 +19,13 @@ tags:
 
 ## Objetivo
 
-Registrar no acervo o modelo de acesso por pastas de Arquivos, decidido por Eduardo Kipper em 2026-10-28, e resolver as questões que ainda faltam para que ele possa ser implementado.
+Registrar no acervo o modelo de acesso por pastas de Arquivos, decidido pelo Tech Lead em 2026-10-28, e resolver as questões que ainda faltam para que ele possa ser implementado.
 
 ## Contexto
 
 Categoria: documentação. Módulos: Arquivos e Usuários. Origem: [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), na elaboração da Matriz de Permissões — Arquivos.
 
-Decisões de Eduardo Kipper de 2026-10-28:
+Decisões do Tech Lead de 2026-10-28:
 
 | Tema | Decisão |
 | --- | --- |
@@ -46,7 +46,7 @@ Os critérios de LGPD considerados foram necessidade e minimização, segurança
 
 Conflitos com documentos aprovados:
 
-- a [FEAT-ARQ-005 — Permissões de visualização de pastas e arquivos](../../03-modulos/arquivos/features/feat-arq-005-permissoes-de-visualizacao.md) registra a decisão de Eduardo Kipper de 2026-10-03 de que "permissões são concedidas apenas pelo perfil (...); cargo não concede permissão". O acesso à pasta passa a ser concedido também a uma unidade e, como exceção, a um usuário;
+- a [FEAT-ARQ-005 — Permissões de visualização de pastas e arquivos](../../03-modulos/arquivos/features/feat-arq-005-permissoes-de-visualizacao.md) registra a decisão do Tech Lead de 2026-10-03 de que "permissões são concedidas apenas pelo perfil (...); cargo não concede permissão". O acesso à pasta passa a ser concedido também a uma unidade e, como exceção, a um usuário;
 - o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) diz que o `admin` recebe "todas as permissões registradas, (...) inclusive as registradas depois", o que inclui a permissão da Diretoria e, hoje, o acesso a todo o conteúdo.
 
 ## Repositório e branch
@@ -102,10 +102,10 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Pendências
 
-> **PENDENTE:** definir o valor do prazo fixo do acesso de emergência do `admin`. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir o valor do prazo fixo do acesso de emergência do `admin`. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir se um arquivo pode ter acesso diferente da pasta em que está, como sugere o objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo"). Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir se um arquivo pode ter acesso diferente da pasta em que está, como sugere o objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo"). Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir o que acontece com os arquivos e as subpastas quando uma pasta é excluída, pendência também da FEAT-ARQ-004. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir o que acontece com os arquivos e as subpastas quando uma pasta é excluída, pendência também da FEAT-ARQ-004. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir o código da permissão da Diretoria, proposto como `files.folders.readAll`, e se as futuras ações sobre arquivos, como excluir, terão permissões próprias. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir o código da permissão da Diretoria, proposto como `files.folders.readAll`, e se as futuras ações sobre arquivos, como excluir, terão permissões próprias. Decidir com o Tech Lead nesta Task.

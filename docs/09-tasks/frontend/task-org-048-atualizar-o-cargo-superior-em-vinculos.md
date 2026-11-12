@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-048
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -90,6 +88,6 @@ Nenhuma Task bloqueante identificada.
 
 ## Pendências
 
-> **PENDENTE:** **Perfis.** Os frames VINC 05.1 e 05.2 só tratam do cargo superior; a lista mostra a quantidade de perfis, mas não há tela para escolher o perfil do cargo. A [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md) entrega o tipo Perfis e o perfil do cargo só para o `admin`, pelo recorte do MVP decidido por Eduardo Kipper em 2026-10-22. Falta decidir se a revisão retira os perfis de Vínculos; até lá, o que já existe de perfis não deve ser removido.
+> **PENDENTE:** **Perfis.** Os frames VINC 05.1 e 05.2 só tratam do cargo superior; a lista mostra a quantidade de perfis, mas não há tela para escolher o perfil do cargo. A [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md) entrega o tipo Perfis e o perfil do cargo só para o `admin`, pelo recorte do MVP decidido pelo Tech Lead em 2026-10-22. Falta decidir se a revisão retira os perfis de Vínculos; até lá, o que já existe de perfis não deve ser removido.
 
 > **PENDENTE:** **Backend da árvore de cargos.** Como registrado na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), nenhuma Task de backend implementa `updateJobTitleParent` e os erros `JOB_TITLE_HIERARCHY_CYCLE` e de cargo inativo. O ciclo e o cargo inativo podem ser recusados na tela, mas a validação contra o backend depende dessa Task.

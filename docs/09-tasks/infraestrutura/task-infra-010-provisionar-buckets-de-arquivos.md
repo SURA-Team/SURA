@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-INFRA-010
 modulo: arquivos
 area: infraestrutura
-atualizado_em: 2026-10-13
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-13
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -65,7 +63,7 @@ Desbloqueia:
 - nenhuma credencial de um ambiente alcança o bucket de outro;
 - o acesso de leitura e escrita pelo cliente ocorre apenas por URL assinada;
 - a infraestrutura é reproduzível por código;
-- com o versionamento ligado, as versões anteriores dos objetos expiram pelo ciclo de vida; a alternativa é manter o versionamento desligado. Sem isso, o HEIC substituído pelo JPEG convertido e o arquivo apagado pela rotina de órfãos continuam guardados como versões anteriores, contra o [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e a LGPD. A remoção pelo Serviço de Arquivos não informa a versão do objeto e, com o versionamento ligado, só cria um marcador de remoção. Decisão de Eduardo Kipper na revisão técnica da [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md).
+- com o versionamento ligado, as versões anteriores dos objetos expiram pelo ciclo de vida; a alternativa é manter o versionamento desligado. Sem isso, o HEIC substituído pelo JPEG convertido e o arquivo apagado pela rotina de órfãos continuam guardados como versões anteriores, contra o [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e a LGPD. A remoção pelo Serviço de Arquivos não informa a versão do objeto e, com o versionamento ligado, só cria um marcador de remoção. Decisão do Tech Lead na revisão técnica da [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md).
 
 ## Critérios de aceite
 

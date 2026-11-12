@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-059
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -72,10 +72,10 @@ Categoria: documentação. Módulo: Estrutura Organizacional. Origem: levantamen
 
 As três perguntas foram respondidas em 2026-10-29, em comentários na página de decisão com as telas da revisão:
 
-- situação inicial: mantida a escolha entre "Ativa" e "Em implantação", por Bianca Volpato e Eduardo Kipper (`RN-ORG-199`);
-- transição de "Em implantação" para "Ativa": feita pelo campo Status, na edição, com a permissão da edição (`structures.properties.update`), por Bianca Volpato (`RN-ORG-08` e `updateProperty`);
-- Status na edição: editável entre "Ativa" e "Em implantação", por Bianca Volpato (especificação, seção 5.4).
+- situação inicial: mantida a escolha entre "Ativa" e "Em implantação", pelo papel de PO e pelo Tech Lead (`RN-ORG-199`);
+- transição de "Em implantação" para "Ativa": feita pelo campo Status, na edição, com a permissão da edição (`structures.properties.update`), pelo papel de PO (`RN-ORG-08` e `updateProperty`);
+- Status na edição: editável entre "Ativa" e "Em implantação", pela UX/UI (especificação, seção 5.4).
 
-O erro da edição que leva a propriedade para Inativa ou a tira de Inativa (HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `status`) foi confirmado por Eduardo Kipper em 2026-10-29.
+O erro da edição que leva a propriedade para Inativa ou a tira de Inativa (HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `status`) foi confirmado pelo Tech Lead em 2026-10-29.
 
 > **PENDENTE:** definir se a edição permite passar a propriedade de "Ativa" para "Em implantação" (PO). Registro na `RN-ORG-08` e no contrato (`updateProperty`).

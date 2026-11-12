@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -16,13 +16,13 @@ tags:
 
 ## Objetivo
 
-Permitir que uma propriedade tenha vários responsáveis e que o setor tenha responsáveis próprios, conforme decisão de Eduardo Kipper de 2026-10-28, e registrar a mudança no contrato e nas regras de Estrutura Organizacional.
+Permitir que uma propriedade tenha vários responsáveis e que o setor tenha responsáveis próprios, conforme decisão do Tech Lead de 2026-10-28, e registrar a mudança no contrato e nas regras de Estrutura Organizacional.
 
 ## Contexto
 
 Categoria: documentação. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), na definição do acesso por pastas de Arquivos (TASK-DOC-082).
 
-Decisões de Eduardo Kipper de 2026-10-28:
+Decisões do Tech Lead de 2026-10-28:
 
 - uma propriedade pode ter **vários** responsáveis;
 - o setor passa a ter responsáveis. Na sede, os responsáveis do setor respondem pelas pastas do setor em Arquivos, e o responsável da propriedade-sede não acessa as pastas dos setores; no hotel, quem responde pelas pastas é o responsável da propriedade.
@@ -77,12 +77,12 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Pendências
 
-> **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir se há limite de responsáveis por propriedade ou por setor. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir se há limite de responsáveis por propriedade ou por setor. Decidir com o Tech Lead nesta Task.
 
-> **PENDENTE:** definir o que acontece com a responsabilidade quando o responsável é transferido ou desligado. Decidir com Eduardo Kipper nesta Task.
+> **PENDENTE:** definir o que acontece com a responsabilidade quando o responsável é transferido ou desligado. Decidir com o Tech Lead nesta Task.

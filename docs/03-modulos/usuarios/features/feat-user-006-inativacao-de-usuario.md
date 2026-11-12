@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-006
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -22,7 +20,7 @@ Permitir inativar um usuário, informando o motivo, com efeito imediato no acess
 
 ## Atores
 
-- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão de Eduardo Kipper de 2026-10-06.
+- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão do Tech Lead de 2026-10-06.
 - Serviço de Usuários, que executa a inativação, conforme o [ADR-016](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md).
 - Auth API, que revoga as sessões, conforme o [ADR-025](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md).
 
