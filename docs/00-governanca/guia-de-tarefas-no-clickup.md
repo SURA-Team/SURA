@@ -1,17 +1,17 @@
 ---
 tipo: governanca
-status: aprovado
+status: obsoleto
 area: governanca
-atualizado_em: 2026-09-30
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-30
+atualizado_em: 2026-11-06
 tags:
   - tipo/governanca
-  - status/aprovado
+  - status/obsoleto
   - area/governanca
 ---
 
 # Guia de tarefas no ClickUp
+
+> **Obsoleto.** O ClickUp foi substituído pelo Suricato. Use o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). Este guia fica só como histórico.
 
 ## 1. Objetivo
 

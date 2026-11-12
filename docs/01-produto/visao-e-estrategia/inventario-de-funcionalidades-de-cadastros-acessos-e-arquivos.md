@@ -6,9 +6,7 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-11-12
 tags:
   - status/aprovado
   - tipo/produto
@@ -29,7 +27,7 @@ O comportamento de cada funcionalidade está nas Feature Specs da seção 7. Est
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 032.1 | Funcionalidades e módulo dono, seção 3 | Preenchida em 2026-10-02 |
-| 032.2 | Recorte e cobertura, seção 3 | Recorte selecionado por Bianca Volpato em 2026-10-02 e validado por Eduardo Kipper em 2026-10-07 |
+| 032.2 | Recorte e cobertura, seção 3 | Recorte selecionado pelo papel de PO em 2026-10-02 e validado pelo Tech Lead em 2026-10-07 |
 | 032.3 | Busca, seção 5 | Busca por módulo decidida em 2026-10-02; detalhes nas Feature Specs |
 | 032.4 | Conflitos entre fontes, seção 6 | Registrados; C2 e C4 resolvidos em 2026-10-03 |
 | 032.5 | Feature Specs, seção 7 | Rascunhadas em 2026-10-02 |
@@ -37,7 +35,7 @@ O comportamento de cada funcionalidade está nas Feature Specs da seção 7. Est
 
 ## 2. Fontes e valores
 
-**Fonte principal:** a lista de funcionalidades elaborada por Eduardo Kipper e Bianca Volpato e informada por Eduardo Kipper em 2026-10-02, citada nas tabelas como "Lista de 2026-10-02". **Fonte complementar:** a [seção 13 do Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md#13-mapa-visual-simplificado) (status: em revisão).
+**Fonte principal:** a lista de funcionalidades elaborada pelo Tech Lead e pelo papel de PO e informada pelo Tech Lead em 2026-10-02, citada nas tabelas como "Lista de 2026-10-02". **Fonte complementar:** a [seção 13 do Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md#13-mapa-visual-simplificado) (status: em revisão).
 
 **Recorte:** `entrega de 23/10`, que corresponde ao MVP, `posterior` ou `fora do produto`.
 
@@ -57,7 +55,7 @@ O comportamento de cada funcionalidade está nas Feature Specs da seção 7. Est
 | 4 | Listar propriedades | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `TASK-ORG-005` (parcial); `FEAT-ORG-001` | |
 | 5 | Inativar propriedade | Estrutura Organizacional | Lista de 2026-10-02; ADR-016 | entrega de 23/10 | precisa de Feature Spec | `FEAT-ORG-001` | |
 | 6 | Vincular setores à propriedade e detalhar o setor vinculado | Estrutura Organizacional | Lista de 2026-10-02 | entrega de 23/10 | coberta por Task existente | `TASK-ORG-002`; `FEAT-ORG-002` | |
-| 7 | Transferir usuários | Usuários | Lista de 2026-10-02; ADR-016 | posterior | precisa de Feature Spec | `FEAT-USER-005` | Aparece na tela da propriedade |
+| 7 | Transferir usuários | Usuários | Lista de 2026-10-02; ADR-016 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-005` | Aparece na tela da propriedade. Recorte antecipado de `posterior` por decisão do Tech Lead em 2026-10-22, para destravar os testes sem mocks (`TASK-USER-017`) |
 | 8 | Inativar usuários a partir da propriedade | Usuários | Lista de 2026-10-02; ADR-016 | posterior | coberta por Task existente | `TASK-USER-002`; `FEAT-USER-006` | Mesma operação da seção 3.3, item 7 |
 | 9 | Histórico da propriedade | Estrutura Organizacional | Lista de 2026-10-02 | posterior | precisa de Feature Spec | `FEAT-ORG-006` | Conflito C7 |
 | 10 | Buscar propriedades, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-ORG-007` | |
@@ -102,26 +100,26 @@ No recorte de 2026-10-02, o MVP tem somente o perfil `admin`, com todas as permi
 | 4 | Vincular permissões ao perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-010` | |
 | 5 | Buscar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-008` | |
 | 6 | Histórico do perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-007` | Conflito C7 |
-| 7 | Consultar os usuários de um perfil | Usuários | Mapa do Módulo (seção 4) | posterior | depende de decisão | `FEAT-USER-009` | Retirada do MVP por decisão de Eduardo Kipper de 2026-10-18; levantar após o MVP, conforme a pendência da `FEAT-USER-009` |
+| 7 | Consultar os usuários de um perfil | Usuários | Mapa do Módulo (seção 4) | posterior | depende de decisão | `FEAT-USER-009` | Retirada do MVP por decisão do Tech Lead de 2026-10-18; levantar após o MVP, conforme a pendência da `FEAT-USER-009` |
 
 ### 3.3 Usuários
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | ~~Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-001` (obsoleta) | Substituído pelo convite (item 11), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
+| 1 | ~~Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-001` (obsoleta) | Substituído pelo convite (item 11), por decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) |
 | 2 | Buscar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-008` | |
-| 3 | ~~Cadastrar usuário, com envio de documentos~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-002` (obsoleta) | Substituído pelo convite, pelo autocadastro e pelo perfil próprio (itens 11 a 14), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
-| 4 | ~~Enviar link de acesso, com o login temporário e o download do aplicativo~~ | Usuários | Lista de 2026-10-02 | — | — | `FEAT-USER-003` (obsoleta) | Substituído pelo convite e pelo primeiro acesso (itens 11 e 12), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
+| 3 | ~~Cadastrar usuário, com envio de documentos~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-002` (obsoleta) | Substituído pelo convite, pelo autocadastro e pelo perfil próprio (itens 11 a 14), por decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) |
+| 4 | ~~Enviar link de acesso, com o login temporário e o download do aplicativo~~ | Usuários | Lista de 2026-10-02 | — | — | `FEAT-USER-003` (obsoleta) | Substituído pelo convite e pelo primeiro acesso (itens 11 e 12), por decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) |
 | 5 | Listar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-004` | |
 | 6 | Detalhar usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-004` | |
 | 7 | Inativar usuário, com motivo e bloqueio por lista restritiva conforme o motivo | Usuários | Lista de 2026-10-02; Mapa, seção 13; ADR-016 | entrega de 23/10 | depende de decisão | `TASK-USER-002` (parcial); `FEAT-USER-006` | Conflito C6 |
 | 8 | Editar dados do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-004` | |
 | 9 | Vincular perfil ao usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-011` | |
 | 10 | Histórico do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-007` | Conflito C7 |
-| 11 | Convidar funcionário, com e-mail, propriedade, setor, cargo e data de admissão; reenviar e cancelar o convite | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-012` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 12 | Fazer o primeiro acesso com a senha temporária e trocar a senha | Autenticação e Acessos | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-AUTH-009` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 13 | Fazer o autocadastro, com nome, sobrenome, CPF, telefone, endereço e foto opcional | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-013` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 14 | Editar os dados do próprio perfil e anexar documentos opcionais | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-014` | Recorte decidido por Eduardo Kipper em 2026-10-07; documentos dependem de `INV-001` |
+| 11 | Convidar funcionário, com e-mail, propriedade, setor, cargo e data de admissão; reenviar e cancelar o convite | Usuários | decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-012` | Recorte decidido pelo Tech Lead em 2026-10-07 |
+| 12 | Fazer o primeiro acesso com a senha temporária e trocar a senha | Autenticação e Acessos | decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-AUTH-009` | Recorte decidido pelo Tech Lead em 2026-10-07 |
+| 13 | Fazer o autocadastro, com nome, sobrenome, CPF, telefone, endereço e foto opcional | Usuários | decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-013` | Recorte decidido pelo Tech Lead em 2026-10-07 |
+| 14 | Editar os dados do próprio perfil e anexar documentos opcionais | Usuários | decisão do Tech Lead de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-014` | Recorte decidido pelo Tech Lead em 2026-10-07; documentos dependem de `INV-001` |
 
 ### 3.4 Arquivos
 
@@ -140,7 +138,7 @@ No recorte de 2026-10-02, o MVP tem somente o perfil `admin`, com todas as permi
 
 ## 4. Itens do Mapa do Módulo fora da lista
 
-Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, com a decisão de Eduardo Kipper de 2026-10-03.
+Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, com a decisão do Tech Lead de 2026-10-03.
 
 | Área do Mapa | Item | Decisão |
 |---|---|---|
@@ -163,7 +161,7 @@ Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, c
 
 ## 5. Busca
 
-No recorte de 2026-10-02, Bianca Volpato decidiu que a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
+No recorte de 2026-10-02, o papel de PO decidiu que a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 | Módulo | Entidades pesquisáveis | Campos, filtros e permissão | Ordenação e paginação |
 | --- | --- | --- | --- |
@@ -176,9 +174,9 @@ No recorte de 2026-10-02, Bianca Volpato decidiu que a busca é feita dentro de 
 | # | Conflito | Situação |
 |---|---|---|
 | C1 | Dono de perfil e permissão: o ADR-007 e o ADR-013 aprovados atribuem perfis a Estrutura Organizacional, com sete papéis fixos; a decisão de 2026-10-02 os leva ao módulo de Usuários, sem limite de perfis | Resolvido em 2026-10-03 com a aprovação das revisões do ADR-007 e do ADR-013 |
-| C2 | Etapas do cadastro: o Mapa prevê aprovação pelo RH; a lista não | Resolvido em 2026-10-03 por Eduardo Kipper na `FEAT-USER-001`; superado em 2026-10-06 pelo cadastro por convite, sem RH (`FEAT-USER-012`) |
+| C2 | Etapas do cadastro: o Mapa prevê aprovação pelo RH; a lista não | Resolvido em 2026-10-03 pelo Tech Lead na `FEAT-USER-001`; superado em 2026-10-06 pelo cadastro por convite, sem RH (`FEAT-USER-012`) |
 | C3 | Múltiplos vínculos e gestor: o Mapa prevê "Vincular gestor"; a seção 23.4 das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md#234-revisão-dos-casos-de-uso-originais-após-as-decisões-de-negócio) define um único vínculo oficial e o gestor derivado (em revisão) | Aberto: os casos de uso precisam ser revistos |
-| C4 | Cargo e perfil: o Mapa prevê permissões por perfil ou cargo; o ADR-020 reserva `role` ao perfil, e o ADR-007 concede permissões só por perfil | Resolvido em 2026-10-03 por Eduardo Kipper: permissões só pelo perfil, com permissão e escopo; registrado na `FEAT-ARQ-005` |
+| C4 | Cargo e perfil: o Mapa prevê permissões por perfil ou cargo; o ADR-020 reserva `role` ao perfil, e o ADR-007 concede permissões só por perfil | Resolvido em 2026-10-03 pelo Tech Lead: permissões só pelo perfil, com permissão e escopo; registrado na `FEAT-ARQ-005` |
 | C5 | Organização de arquivos: o Mapa prevê categorias fixas; a lista traz pastas e etiquetas | Aberto |
 | C6 | Situações do usuário: o Mapa prevê ativo, pendente, inativo e bloqueado; a lista acrescenta motivo de inativação e lista restritiva, sem fonte | Aberto |
 | C7 | Histórico: a lista traz histórico em todas as entidades, e o [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define a auditoria; falta definir se o histórico da tela é a auditoria ou um registro próprio | Aberto |
@@ -221,7 +219,9 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 
 ## 8. Validação do recorte
 
-O recorte da seção 3 foi validado pelo solicitante, Eduardo Kipper, em 2026-10-07.
+O recorte da seção 3 foi validado pelo solicitante, o Tech Lead, em 2026-10-07.
+
+Em 2026-10-22, o Tech Lead antecipou a transferência de usuários (seção 3.1, item 7) de `posterior` para `entrega de 23/10`, para destravar os testes sem mocks. A decisão está registrada também na Especificação de UX/UI de Usuários e na de Estrutura Organizacional.
 
 ## 9. Pendências
 

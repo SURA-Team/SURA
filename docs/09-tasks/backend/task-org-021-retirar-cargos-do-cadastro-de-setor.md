@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-021
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-22
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-21
+aprovado_em: 2026-10-22
 tags:
   - status/aprovado
   - tipo/task
   - modulo/estrutura-organizacional
   - area/backend
+  - execucao/concluida
 ---
 
 # TASK-ORG-021 — Retirar os cargos do cadastro de setor no `org-api`
@@ -74,10 +75,13 @@ Desbloqueia: nenhuma Task.
 
 ## Critérios de aceite
 
-- [ ] `createSector` com `jobTitleIds` retorna HTTP 400 com `VALIDATION_ERROR`, e nenhum setor é criado.
-- [ ] `createSector` com somente o nome e o tipo cria o setor sem cargos.
-- [ ] As respostas de `createSector`, `getSector` e `listSectors` não têm `jobTitles`.
-- [ ] Um setor criado antes desta Task com cargos continua com os mesmos cargos em `getSectorJobTitles`.
+- [x] `createSector` com `jobTitleIds` retorna HTTP 400 com `VALIDATION_ERROR`, e nenhum setor é criado.
+- [x] `createSector` com somente o nome e o tipo cria o setor sem cargos.
+- [x] As respostas de `createSector`, `getSector` e `listSectors` não têm `jobTitles`.
+- [x] Um setor criado antes desta Task com cargos continua com os mesmos cargos em `getSectorJobTitles`.
+
+**Registro — entrega.** O código está no [SURA-Team/SURA#100](https://github.com/SURA-Team/SURA/pull/100), contra a `dev`. A evidência de cada critério está na descrição desse pull request.
+
 ## Pendências
 
 > **PENDENTE:** definir o responsável pela execução desta Task.

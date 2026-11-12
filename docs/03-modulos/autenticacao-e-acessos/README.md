@@ -6,9 +6,7 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/overview
   - status/aprovado

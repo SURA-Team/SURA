@@ -7,9 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-19
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-19
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -25,7 +23,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-09-29 |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
 | Revisão | 2026-10-19: acrescenta a consulta da identidade em `GET /auth/me`, para devolver o e-mail do usuário autenticado no objeto `User` do [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md) |
 
 ## Contexto

@@ -7,9 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-08
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -25,14 +23,15 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-06 |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
+| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
 
 ## Contexto
 
-Em 2026-10-06, Eduardo Kipper decidiu substituir o cadastro conduzido pelo RH por um cadastro por convite, conforme a [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md):
+Em 2026-10-06, o Tech Lead decidiu substituir o cadastro conduzido pelo RH por um cadastro por convite, conforme a [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md):
 
 - quem tem a permissão de convite informa o e-mail, a propriedade, o setor, o cargo e a data de admissão;
-- o convidado recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma **senha temporária** válida por até 1 dia;
+- o convidado recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma **senha temporária** válida por até 1 dia. Revisto pela decisão de 2026-10-23, descrita abaixo: o convite passa a ter um único e-mail;
 - quem convidou pode reenviar ou cancelar o convite;
 - no primeiro acesso, o aplicativo exige a troca de senha e, em seguida, o autocadastro com os dados obrigatórios;
 - o código de seis dígitos do [ADR-014 — Recuperação de senha com código de seis dígitos](ADR-014-recuperacao-senha-codigo-seis-digitos.md) continua exclusivo da redefinição de senha.
@@ -40,6 +39,8 @@ Em 2026-10-06, Eduardo Kipper decidiu substituir o cadastro conduzido pelo RH po
 O [ADR-025 — Dados de usuário na autenticação](ADR-025-dados-de-usuario-na-autenticacao.md) define que somente a Auth API grava e verifica a credencial, e que o Serviço de Usuários não armazena nem recebe senhas. Ele prevê entre os dois serviços apenas as consultas de e-mail e de situação, feitas pela Auth API, e o comando de revogação por usuário, feito pelo Serviço de Usuários. Nenhuma dessas chamadas cria uma credencial.
 
 A [FEAT-USER-003 — Link de acesso para o novo usuário](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) deixou em aberto o canal de envio, a validade do acesso temporário, a troca obrigatória de senha, o reenvio e o módulo dono do envio.
+
+No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit, como previa a versão anterior desta decisão: um com o link de download, enviado pelo Serviço de Usuários, e outro com a senha temporária, enviado pela Auth API. A tela do e-mail de boas-vindas no Figma, [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064), reúne a senha e o download numa só mensagem. Em 2026-10-23, o Tech Lead decidiu que o convite segue o Figma, com um único e-mail, conforme a TASK-DOC-048. Em 2026-10-22, ele decidiu também que o link de download vem da configuração própria da Auth API, sem mudança no corpo da emissão, porque o link é o mesmo para todos os convites, e que, em homologação e produção, a Auth API não inicia sem o link configurado.
 
 No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o Mailpit, sem conexão externa nem credencial, conforme o [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md) e o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md). O provedor definitivo de e-mail é escolhido na [TASK-INFRA-007](../../09-tasks/infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md).
 
@@ -51,12 +52,14 @@ No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o
 | --- | --- |
 | Registrar o convite, o vínculo, a data de admissão e a situação do usuário | Serviço de Usuários |
 | Validar o escopo da permissão de quem convida | Serviço de Usuários, conforme o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) |
-| Enviar o e-mail com o link de download do aplicativo | Serviço de Usuários |
 | Gerar, guardar por hash e verificar a senha temporária | Auth API |
-| Enviar o e-mail de primeiro acesso, com a senha temporária | Auth API |
+| Enviar o e-mail do convite, único, com a senha temporária e o link de download do aplicativo | Auth API |
+| Manter o link de download do aplicativo na própria configuração | Auth API |
 | Exigir a troca de senha antes de qualquer outro uso da sessão | Auth API |
 
-A senha temporária nasce e é enviada na Auth API, e não passa pelo Serviço de Usuários. Assim, a regra de credencial do ADR-025 permanece intacta. O e-mail com o link de download não contém segredo e pode sair do Serviço de Usuários.
+A senha temporária nasce e é enviada na Auth API, e não passa pelo Serviço de Usuários. Assim, a regra de credencial do ADR-025 permanece intacta. Por isso, quem envia o e-mail único é a Auth API, que conhece a senha. O link de download não é segredo e é o mesmo para todos os convites: ele fica na configuração da Auth API, e o Serviço de Usuários não o informa na emissão. O Serviço de Usuários não envia e-mail no convite.
+
+**Link não configurado.** Por decisão do Tech Lead de 2026-10-22, em homologação e produção a Auth API não inicia sem o link de download configurado. No ambiente local e no de teste, o link pode ser fictício, com valor fixo no `.env` e no `.env.example`. Assim, o e-mail do convite nunca sai sem o link.
 
 ### Comando de emissão da credencial temporária
 
@@ -65,9 +68,9 @@ A Auth API passa a expor ao Serviço de Usuários um comando interno e **idempot
 1. o Serviço de Usuários registra o convite e o usuário com a situação `convidado`;
 2. o Serviço de Usuários chama o comando da Auth API, informando o identificador do usuário e a validade;
 3. a Auth API consulta o e-mail pelo identificador, pela consulta já prevista no ADR-025;
-4. a Auth API gera a senha temporária, grava somente o hash, no formato do [ADR-006 — Proteção e armazenamento de senhas](ADR-006-protecao-e-armazenamento-de-senhas.md), e envia o e-mail de primeiro acesso;
+4. a Auth API gera a senha temporária, grava somente o hash, no formato do [ADR-006 — Proteção e armazenamento de senhas](ADR-006-protecao-e-armazenamento-de-senhas.md), e envia o e-mail único do convite, com a senha temporária e o link de download da própria configuração;
 5. a Auth API confirma a emissão só depois de persistir o hash e de aceitar o envio do e-mail;
-6. o Serviço de Usuários envia o e-mail com o link de download e só então apresenta o convite como enviado.
+6. o Serviço de Usuários só então apresenta o convite como enviado.
 
 Se a Auth API falhar ou estiver indisponível, o convite não é apresentado como enviado. A operação preserva um estado que permite repetir com segurança, como a inativação do ADR-025. Repetir o comando para o mesmo convite não gera duas credenciais válidas.
 
@@ -80,7 +83,7 @@ Se a Auth API falhar ou estiver indisponível, o convite não é apresentado com
 
 ### Reenvio e cancelamento
 
-- **Reenvio:** o Serviço de Usuários chama de novo o comando de emissão. A Auth API invalida a senha temporária anterior, gera uma nova com nova validade de 24 horas e envia um novo e-mail de primeiro acesso. O e-mail com o link de download também é reenviado.
+- **Reenvio:** o Serviço de Usuários chama de novo o comando de emissão. A Auth API invalida a senha temporária anterior, gera uma nova com nova validade de 24 horas e envia de novo o e-mail único do convite, com a nova senha e o link de download.
 - **Cancelamento:** o Serviço de Usuários chama um comando idempotente de revogação da credencial temporária. A Auth API invalida a senha e revoga as sessões abertas com ela, pelo mesmo mecanismo da revogação por usuário do ADR-025. O Serviço de Usuários registra o convite como `convite cancelado`.
 - **Expiração:** um convite não usado em 24 horas passa a `convite expirado`. Quem convidou pode reenviá-lo.
 
@@ -101,7 +104,7 @@ A restrição é verificada no mesmo ponto em que toda requisição protegida j�
 
 ### Exceção ao ADR-019
 
-O [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md) define que o HTTP 403 usa sempre o código `FORBIDDEN`, com a permissão exigida em `details.requiredPermission`. `AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção a essa regra, por decisão de Eduardo Kipper de 2026-10-07:
+O [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md) define que o HTTP 403 usa sempre o código `FORBIDDEN`, com a permissão exigida em `details.requiredPermission`. `AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção a essa regra, por decisão do Tech Lead de 2026-10-07:
 
 - a sessão restrita não indica permissão ausente, e não há permissão a informar em `details.requiredPermission`;
 - o cliente precisa tratá-la de forma diferente de `FORBIDDEN`, abrindo a troca de senha em vez de mostrar acesso negado, o que atende à regra de crescimento do catálogo do próprio ADR-019;
@@ -119,7 +122,7 @@ O bloqueio do aplicativo até a conclusão do autocadastro é decidido na FEAT-U
 
 ### Envio no ambiente local
 
-Os dois e-mails usam no ambiente local o mesmo mecanismo do e-mail de redefinição de senha: envio SMTP para o Mailpit. Em testes, um emissor que não envia nada substitui o envio. O provedor de homologação e produção segue a TASK-INFRA-007.
+O e-mail do convite usa no ambiente local o mesmo mecanismo do e-mail de redefinição de senha: envio SMTP para o Mailpit. Em testes, um emissor que não envia nada substitui o envio. O provedor de homologação e produção segue a TASK-INFRA-007.
 
 ### Auditoria
 
@@ -140,7 +143,8 @@ Este ADR complementa o ADR-025 sem revogar nenhuma de suas decisões:
 - O contrato público da Auth API passa a informar a troca obrigatória no login e na renovação (`passwordChangeRequired`) e ganha os códigos `AUTH_PASSWORD_CHANGE_REQUIRED` (403) e `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401).
 - O catálogo de erros passa a ter uma exceção à regra do 403 do ADR-019.
 - `changePassword` passa a ser o caminho do primeiro acesso. Isso antecipa a necessidade da [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
-- O Serviço de Usuários passa a enviar e-mail e precisa de um emissor próprio, com o mesmo mecanismo local da Auth API.
+- O Serviço de Usuários não envia e-mail no convite. O envio do e-mail de download, implementado antes da revisão de 2026-10-23, é retirado na [TASK-USER-020](../../09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md), e o e-mail único é implementado na [TASK-AUTH-041](../../09-tasks/backend/task-auth-041-enviar-e-mail-unico-do-convite.md). As duas Tasks chegam juntas à `dev`, para que o convidado não receba o link duas vezes nem nenhuma.
+- A Auth API passa a manter o link de download do aplicativo na própria configuração, por ambiente, e não inicia em homologação nem em produção sem ele. No ambiente local e no de teste, o `.env` e o `.env.example` trazem um link fictício fixo.
 - Todo serviço que verifica a sessão passa a respeitar a restrição da troca obrigatória.
 - A credencial temporária trafega em texto claro dentro do e-mail. Por isso, a retenção do conteúdo pelo provedor de e-mail continua sendo um critério de escolha na TASK-INFRA-007.
 
@@ -150,6 +154,12 @@ Sobre quem gera a senha temporária:
 
 - **Serviço de Usuários gera a senha e a repassa à Auth API:** rejeitada porque contradiz o ADR-025 e espalha a credencial fora do serviço que a verifica.
 - **Auth API gera a senha e a devolve ao Serviço de Usuários para envio:** rejeitada pelo mesmo motivo, já que a senha passaria pelo Serviço de Usuários.
+
+Sobre o envio do convite:
+
+- **Dois e-mails, um enviado por cada serviço, como na versão de 2026-10-06:** rejeitada em 2026-10-23 porque diverge da tela do e-mail no Figma, que reúne senha e download numa só mensagem;
+- **Serviço de Usuários envia o e-mail único:** rejeitada porque a senha passaria pelo Serviço de Usuários, contra o ADR-025;
+- **Link de download informado pelo Serviço de Usuários na emissão:** rejeitada em 2026-10-22 porque o link é o mesmo para todos os convites e a opção mudaria o corpo de `issueTemporaryPassword`.
 
 Sobre o primeiro acesso:
 
@@ -163,7 +173,7 @@ Sobre a transição para o cadastro pendente:
 
 ## Pendências
 
-> **PENDENTE:** definir a origem do link de download do aplicativo usado no e-mail, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md).
+> **PENDENTE:** definir o valor definitivo do link de download do aplicativo em cada ambiente, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md). A origem do valor, a configuração da Auth API, e o comportamento sem o link configurado estão decididos.
 
 
 ## Referências

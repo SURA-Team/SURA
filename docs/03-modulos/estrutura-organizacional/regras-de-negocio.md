@@ -3,15 +3,13 @@ tipo: regra
 aliases:
   - Regras de Negócio — Estrutura Organizacional
   - Regras de Estrutura Organizacional
-status: em-revisao
+status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-31
 tags:
   - tipo/regra
-  - status/em-revisao
+  - status/aprovado
   - modulo/estrutura-organizacional
   - area/produto
 ---
@@ -195,6 +193,10 @@ O sistema deve permitir, no mínimo, as seguintes transições:
 
 As transições que envolviam a suspensão temporária foram retiradas por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
+A transição de Em implantação para Ativa é feita na edição da propriedade, pelo campo de situação, por quem pode editar a propriedade. A edição não leva a propriedade para Inativa nem a tira de Inativa: a inativação e a reativação (`RN-ORG-10`) têm ações próprias. Fonte: decisão de Bianca Volpato de 2026-10-29, registrada na [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
+
+> **PENDENTE:** definir se a transição de Ativa para Em implantação é permitida na edição (PO). Registro nesta regra e no contrato (`updateProperty`).
+
 ### ~~RN-ORG-09 — Suspensão sem prazo~~ (descontinuada)
 
 > **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária, não há prazo de suspensão. O identificador não deve ser reutilizado.
@@ -237,7 +239,7 @@ Na criação, quem cadastra escolhe a situação da propriedade entre:
 - Ativa, para a propriedade em funcionamento;
 - Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
 
-A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), e mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
 
 ### 5.1 Inativação de propriedade
 
@@ -642,6 +644,20 @@ Texto original, mantido por histórico: um cargo não deve ser transferido diret
 O cargo é cadastrado no catálogo de cargos e pode constar da lista de cargos de vários setores. A lista de cargos de cada setor é mantida pelo próprio setor, que inclui ou retira cargos ativos do catálogo, conforme o [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml). Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 A lista de cargos do setor é mantida em Vínculos → Setores, e não no cadastro do setor (`RN-ORG-200`), conforme a [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-92`, `RN-ORG-105` e `RN-ORG-107` foram alinhadas ao catálogo na mesma Task.
+
+### RN-ORG-203 — Retirada de cargo da lista do setor
+
+Um cargo não deve ser retirado da lista de cargos de um setor (`RN-ORG-201`) enquanto houver, em qualquer propriedade em que o setor está presente, usuários ativos que ocupam esse cargo nesse setor. A recusa não altera a lista e identifica cada cargo que a impediu, com a quantidade de ocupantes ativos.
+
+Os convites pendentes para esse cargo nesse setor não impedem a retirada: são cancelados automaticamente, e o solicitante é notificado com o motivo. O convidado pode receber novo convite. Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)).
+
+Fonte: decisão de Eduardo Kipper de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md): a retirada é recusada por ocupantes, com regra própria, e os convites são cancelados com notificação ao solicitante. Opções não escolhidas: a retirada não ser recusada; os convites pendentes também impedirem a retirada, como previa a decisão de Guilherme Fischer de 2026-10-31. As quantidades são informadas por cargo, sem separação por propriedade, por decisão de Guilherme Fischer de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. Motivo: PENDENTE.
+
+> **PENDENTE:** definir quem é o solicitante notificado, quem enviou o convite ou quem executou a operação, e o canal, o texto e o serviço da notificação. Nenhum documento do acervo define essa notificação.
+
+> **PENDENTE:** o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem a contagem de ocupantes ativos por setor e cargo nem o cancelamento de convites por setor e cargo, necessários para aplicar esta regra. Ficam para Task própria, conforme a TASK-ORG-060.
+
+> **PENDENTE (conflito):** as `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62`, `RN-ORG-63`, `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites pendentes, usuários ou responsabilidades como impedimentos, ao contrário das decisões de Eduardo Kipper de 2026-10-31 registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). A conciliação fica para a TASK-DOC-052.
 
 ### RN-ORG-92 — Novo cargo em transferência de setor
 
@@ -1315,6 +1331,8 @@ Também devem impedir a alteração, quando dependentes da estrutura afetada, pr
 - transferências aguardando análise ou aceite;
 - transferências já aceitas e ainda não efetivadas;
 - transferências agendadas.
+
+As transferências aguardando análise ou aceite, aceitas e ainda não efetivadas ou agendadas não impedem a inativação de propriedade, de setor e de cargo, a retirada de setor do tipo de propriedade nem a retirada de cargo da lista de cargos do setor. Fonte: decisão de Guilherme Fischer de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Motivo: a transferência é imediata, conforme a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), por decisão de Eduardo Kipper de 2026-10-06, e não há transferência pendente que possa impedir essas operações. Se a transferência com aceite ou agendada vier a ser adotada, a efetivação segue a revalidação das `RN-USER-69` a `RN-USER-72`. Opção não escolhida: as transferências pendentes impedirem essas cinco operações.
 
 ### RN-ORG-138 — Regularização obrigatória
 

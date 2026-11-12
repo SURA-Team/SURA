@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-11-12
 tags:
   - status/aprovado
   - tipo/ux
@@ -25,7 +23,8 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 
 ### Incluído
 
-- Mensagens de sucesso, validação e falha das ações de cadastro, edição e inativação;
+- Mensagens de sucesso, validação e falha das ações de cadastro, edição, inativação e reativação;
+- mensagens da consulta do endereço pelo CEP no cadastro e na edição de propriedade;
 - mensagens de duplicidade de CNPJ, de nome de setor e de nome de cargo;
 - mensagens de bloqueio da inativação e da retirada de setor do tipo de propriedade;
 - mensagem do conflito de edição concorrente e da confirmação de descartar alterações;
@@ -67,7 +66,7 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 | Sem permissão de leitura da lista (texto) | **Fale com um administrador para liberar a visualização de propriedades.** (ou "de setores", ou "de cargos") | idem |
 | Sem permissão de leitura da lista (ação) | **Voltar ao início** | idem |
 | Ação recusada por falta de permissão (título) | **Sem permissão para esta ação** | PROP 07, 07.1 e 07.2, SET 07, 07.1 e 07.2, CARG 07, 07.1 e 07.2 |
-| Ação recusada por falta de permissão (texto) | **Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.** | idem |
+| Ação recusada por falta de permissão (texto) | **Seu perfil não permite <inativar, reativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.** | idem; a variante "reativar" ainda não tem frame |
 | Ação recusada por falta de permissão (ação) | **Entendi** | idem |
 
 A tela nunca mostra o nome técnico da permissão, mesmo que a API devolva `FORBIDDEN` com `details.requiredPermission`.
@@ -96,6 +95,9 @@ A ação do registro não encontrado é **Voltar à lista**.
 | Propriedade inativada | **Propriedade inativada.** | sem frame |
 | Setor inativado | **Setor inativado.** | sem frame |
 | Cargo inativado | **Cargo inativado.** | sem frame |
+| Propriedade reativada | **Propriedade reativada.** | sem frame |
+| Setor reativado | **Setor reativado.** | sem frame |
+| Cargo reativado | **Cargo reativado.** | sem frame |
 | Setores do tipo de propriedade atualizados | **Setores atualizados.** | sem frame |
 
 ### 3.4 Validação de campo
@@ -129,7 +131,7 @@ Aplica-se quando o servidor responde HTTP 412 (`PRECONDITION_FAILED`), conforme 
 | Ação secundária | **Recarregar versão atual** |
 | Frames | PROP 04.6 e SET 04.6 |
 
-Nenhuma alteração do colaborador é salva e nada é sobrescrito. Para os setores de um tipo de propriedade, que não têm frame de conflito, o texto troca "esta propriedade" por "a lista de setores deste tipo". O cargo não tem controle otimista, por decisão de Eduardo Kipper de 2026-10-09, e o frame CARG 04.2 não é usado.
+Nenhuma alteração do colaborador é salva e nada é sobrescrito. Para os setores de um tipo de propriedade, que não têm frame de conflito, o texto troca "esta propriedade" por "a lista de setores deste tipo". O cargo não tem controle otimista, por decisão do Tech Lead de 2026-10-09, e o frame CARG 04.2 não é usado.
 
 ### 3.6 Descartar alterações
 
@@ -156,6 +158,11 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 | Orientação do formato e do tamanho da foto | **Use JPG ou PNG de até 10 MB** | PROP 02.4, 02.5 · Foto — Pré-visualização, 02.6 · Foto — Erro de envio, 04.4 e 04.9 |
 | Falha no envio da foto, por outro motivo | **Não foi possível enviar a foto. Tente novamente.** | sem frame |
 | Foto enviada, mas propriedade não salva | **A foto foi enviada, mas a propriedade não foi salva. Tente salvar de novo.** | sem frame |
+| Consultando o CEP, no campo CEP | **Buscando o endereço…** | sem frame; modelo USR 03.12 |
+| CEP encontrado, no campo CEP | **Endereço encontrado** | sem frame; modelo USR 03.2 |
+| CEP não encontrado, ou consulta sem resposta (`ADDRESS_NOT_FOUND`), no campo CEP | **CEP não encontrado. Preencha o endereço abaixo.** | sem frame; modelo USR 03.3 |
+
+Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), porque o cadastro e a edição de propriedade consultam o CEP no mesmo modelo, por decisão da UX/UI de 2026-10-23, registrada na seção 5.2.1 da especificação de UX/UI. O CEP em formato inválido usa **Informe um CEP válido.**, da seção 3.4.
 
 ### 4.2 Foto indisponível e dados de serviços vizinhos
 
@@ -191,11 +198,21 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Usuários ativos ou convites pendentes (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos ou convites pendentes. Transfira ou inative os usuários e cancele os convites antes de inativá-la.** |
-| Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.** |
+| Usuários ativos (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos. Transfira ou inative esses usuários antes de inativá-la.** |
+| Usuários ativos, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.** |
+| Complemento, com convites pendentes, mais de um | — | **Na inativação, {m} convites pendentes serão cancelados, e quem enviou cada um será avisado.** |
+| Complemento, com um convite pendente | — | **Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
 | Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
 
-As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` é a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, por decisão de Eduardo Kipper de 2026-10-13. Enquanto o serviço não informar os convites pendentes, `{n}` conta só os usuários.
+As ações do bloqueio por vínculos são **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, e **Entendi**, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, a tela de colaboradores vinculados da TASK-ORG-034 e o bloqueio sem ação.
+
+Os convites pendentes deixaram de bloquear a inativação: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. A confirmação informa a quantidade de convites que serão cancelados, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida pelo Tech Lead em 2026-10-13 e confirmada pelo responsável pela Task em 2026-10-31.
+
+O bloqueio informa os usuários e, separados, os convites pendentes que seriam cancelados (`details.effects.pendingInvitationsCount`), por decisões do responsável pela Task de 2026-11-07 (esclarecimentos 2 e 6 da TASK-DOC-066). Opções não escolhidas: o bloqueio informar só os usuários; o 409 trazer só as contagens que bloqueiam. A fonte da quantidade de convites antes da confirmação fica PENDENTE até a TASK-UX-022, por decisão do responsável pela Task de 2026-11-07 (esclarecimento 5).
+
+Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`, e o de `{m}`, `details.effects.pendingInvitationsCount`.
+
+> **PENDENTE:** validar, com UX, os textos de bloqueio propostos acima e definir o texto da confirmação que informa os convites a cancelar, como pedido pelo Tech Lead em 2026-10-31, na TASK-UX-022.
 
 ### 4.5 Setores do tipo de propriedade
 
@@ -222,11 +239,39 @@ As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O val
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Não é possível remover** |
-| Mensagem | **<Setor> tem usuários ativos ou convites pendentes em propriedades do tipo {Hotel ou Sede}. Resolva esses vínculos antes de remover o setor do tipo.** |
-| Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos e de convites pendentes}.** |
+| Mensagem | **<Setor> tem usuários ativos em propriedades do tipo {Hotel ou Sede}. Transfira ou inative esses usuários antes de remover o setor do tipo.** |
+| Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos}.** |
+| Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nas propriedades do tipo {Hotel ou Sede} serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
 | Ação | **Entendi** |
 
+Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
+
+> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+
+Os frames de Vínculos seguem esta seção, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: esta seção adotar o texto do VINC 12.1.
+
 Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
+
+### 4.6 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar propriedade?** |
+| Mensagem | **Esta propriedade volta a ficar ativa e pode receber novos vínculos. Os responsáveis, usuários e convites anteriores não são restaurados. Escolha quem será o responsável pela propriedade.** |
+| Campo | **Responsável**, obrigatório |
+| Ação principal | **Reativar**, desabilitada até a escolha do responsável |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8. O campo "Responsável" segue `RN-ORG-31` e `activateProperty`, que exige o responsável da propriedade reativada. O texto é proposto, porque ainda não tem frame. O campo fica no pop-up por decisão da UX/UI de 2026-10-23, registrada na seção 5.8 da especificação de UX/UI.
+
+**Erros** (sem frame)
+
+| Situação | Título | Mensagem |
+| --- | --- | --- |
+| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa ou em implantação. Atualizamos a tela com a situação atual.** |
+| Responsável ausente ou que não pode ser responsável (`VALIDATION_ERROR` em `managerId`), no campo Responsável | — | **Escolha um responsável válido para a propriedade.** |
 
 ## 5. Setores
 
@@ -255,8 +300,19 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Não é possível inativar** |
-| Mensagem | **Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.** |
-| Ações | **Ver vínculos** e **Entendi** |
+| Mensagem | **Este setor ainda está vinculado ao tipo {Hotel, Sede ou Hotel e Sede}. Remova o setor do tipo em Vínculos → Propriedades antes de inativá-lo.** |
+| Complemento, com convites pendentes | **Na inativação, {m} convites pendentes do setor serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente do setor será cancelado, e quem o enviou será avisado.** |
+| Ações | **Ver colaboradores** e **Entendi** |
+
+**Ver colaboradores** abre a tela de usuários filtrada pelo setor, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino em Vínculos → Propriedades ou no detalhe do setor, e o bloqueio sem ação.
+
+> **PENDENTE:** a ação do bloqueio do setor. Os colaboradores não bloqueiam a inativação do setor, e **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades, como apontado pela UX/UI na revisão do PR #240, em 2026-11-10. Por decisão do responsável pela Task de 2026-11-10, o ponto é tratado na TASK-UX-022, junto com o detalhamento por tipo e por propriedade. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
+
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões do Tech Lead de 2026-10-31. As responsabilidades do setor continuam existindo e não impedem a inativação, por decisão do Tech Lead de 2026-11-09. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+
+Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O tipo vem de `details.propertyTypes`, e `{m}`, de `details.effects.pendingInvitationsCount`.
+
+> **PENDENTE:** validar, com UX, os textos propostos acima e definir como mostrar o detalhamento por tipo e por propriedade, com um possível botão de detalhes, como pedido pelo Tech Lead em 2026-10-31, na TASK-UX-022.
 
 ### 5.3 Relatório
 
@@ -269,6 +325,25 @@ A tela de relatório de setores está desenhada, mas não entra no MVP por enqua
 | Arquivo gerado, na exportação da lista | **Relatório de setores baixado.** |
 
 O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não repete esses filtros.
+
+### 5.4 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar setor?** |
+| Mensagem | **Este setor volta a ficar ativo e pode receber novos vínculos. Os vínculos anteriores com propriedades, usuários e responsáveis não são restaurados.** |
+| Ação principal | **Reativar** |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-71`.
+
+**Já ativo** (`SECTOR_ALREADY_ACTIVE`, sem frame)
+
+| Título | Mensagem |
+| --- | --- |
+| **Setor já ativo** | **Este setor já está ativo. Atualizamos a tela com a situação atual.** |
 
 ## 6. Cargos
 
@@ -295,10 +370,22 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Colaboradores ativos ou convites pendentes no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores ou convites pendentes. Transfira os colaboradores e cancele os convites antes de inativar.** |
-| Colaboradores ativos ou convites pendentes no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador ou convite pendente. Transfira o colaborador ou cancele o convite antes de inativar.** |
+| Colaboradores ativos no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.** |
+| Colaboradores ativos no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador. Transfira esse colaborador para outro cargo antes de inativá-lo.** |
+| Complemento, com convites pendentes | — | **Na inativação, {m} convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.** |
+| Complemento, com cargos inferiores | — | **Na inativação, {k} cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa a ficar abaixo do cargo superior dele.** |
+| Complemento, com cargos inferiores, quando o cargo está no topo | — | **Na inativação, {k} cargos diretamente abaixo deste passam ao topo da hierarquia.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa ao topo da hierarquia.** |
 
-As ações do bloqueio são **Ver vínculos** e **Entendi**.
+As ações do bloqueio são **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo, e **Entendi**, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino nos colaboradores do detalhe do cargo ou em Vínculos → Cargos, e o bloqueio sem ação.
+
+Os convites pendentes para o cargo deixaram de bloquear a inativação: são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
+
+Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`; o de `{m}`, `details.effects.pendingInvitationsCount`; e o de `{k}`, `details.effects.subordinatesCount`.
+
+> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+
+Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão do Tech Lead de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida pelo responsável pela Task em 2026-10-31. Quando o cargo inativado está no topo, sem cargo superior, os cargos diretamente abaixo passam ao topo, por decisão do Tech Lead de 2026-11-09, e vale o complemento do cargo no topo, proposto em 2026-11-10, na revisão do PR #240.
+
 
 ### 6.3 Colaboradores do cargo indisponíveis
 
@@ -308,9 +395,28 @@ As ações do bloqueio são **Ver vínculos** e **Entendi**.
 
 O restante do detalhe do cargo aparece normalmente.
 
+### 6.4 Reativação
+
+**Confirmação** (sem frame)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Reativar cargo?** |
+| Mensagem | **Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.** |
+| Ação principal | **Reativar** |
+| Ação secundária | **Cancelar** |
+
+A mensagem segue `RN-ORG-87`.
+
+**Já ativo** (`JOB_TITLE_ALREADY_ACTIVE`, sem frame)
+
+| Título | Mensagem |
+| --- | --- |
+| **Cargo já ativo** | **Este cargo já está ativo. Atualizamos a tela com a situação atual.** |
+
 ## 7. Textos que o Figma ainda não desenha
 
-Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
+Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. Também não têm frame a reativação de propriedade, setor e cargo (confirmação, com o campo "Responsável" na propriedade, sucesso, responsável recusado e item que não está inativo), a variante "reativar" da ação sem permissão e os estados da consulta do CEP na propriedade. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
 
 ## 8. Pendências
 
@@ -321,19 +427,37 @@ Decididos desde a versão anterior, e registrados na [TASK-DOC-042](../../09-tas
 - o nome de cargo duplicado é recusado com `JOB_TITLE_ALREADY_EXISTS`;
 - o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`).
 
-> **PENDENTE:** o código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, ainda é desenho provisório no contrato, conforme a [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A mensagem de 6.2 segue esse código até a decisão.
+O código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, foi decidido pelo Tech Lead em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: `JOB_TITLE_IN_USE` nas duas operações, ou um código próprio na retirada.
 
-A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`) é redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
+Os títulos dos bloqueios de inativação seguem este documento, **Não é possível inativar**, e os frames SET 03.2 e CARG 03.2 devem ser revistos, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: este documento adotar os títulos dos frames.
+
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+
+> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
+
+A lista de cargos do setor passou para o menu Vínculos, por decisão do Tech Lead de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos (`JOB_TITLE_HAS_LINKED_USERS`) está na seção 5.1 das Mensagens de Vínculos, redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
 > **PENDENTE:** o frame PROP 06.2 não desenha a lista de propriedades que impediram a retirada do setor do tipo, que a seção 4.5 inclui na mensagem conforme o ADR-017 e o contrato. Atualizar o frame e definir a redação de cada item da lista.
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
+
+Os textos de reativação de propriedade e de setor (seções 4.6 e 5.4) seguem o contrato publicado pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md): `PROPERTY_NOT_INACTIVE`, para a propriedade ativa ou em implantação, `SECTOR_ALREADY_ACTIVE` e o responsável obrigatório (`managerId`) na reativação da propriedade, por decisões do Tech Lead de 2026-10-22 e 2026-10-23.
+
+> **PENDENTE:** no cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de cargo já ativo (seção 6.4) deixa de ser usado.
+
+> **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores da propriedade reativada sejam associados de novo, mas os setores vêm do tipo da propriedade (ADR-017). A confirmação da seção 4.6 não cita setores até a conciliação.
+
+O preenchimento pelo CEP no cadastro e na edição de propriedade foi decidido pela UX/UI em 2026-10-23, em resposta à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
+
+> **PENDENTE:** decidir se o CEP inválido usa o texto desta área ("Informe um CEP válido.") ou o do autocadastro ("CEP inválido. Confira os números digitados.").
 
 ## 9. Referências
 
 - [Especificação de UX/UI — Estrutura Organizacional](../especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), que usa estas mensagens;
 - [TASK-UX-014 — Definir o conteúdo e as mensagens das telas de Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md), Task deste documento;
 - [TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP](../../09-tasks/ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md);
+- [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md), origem das mensagens de reativação e do CEP;
+- [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), textos da consulta do CEP no autocadastro, e [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
 - [Inventário de wireframes](../figma/inventario-de-wireframes.md), com os links dos frames citados;
 - [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
 - [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão;

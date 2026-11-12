@@ -1,23 +1,17 @@
 # Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
-# - push na main que altere as Tasks (ou manualmente, pela aba Actions): sincroniza todas.
-# - pull request para a main que cite uma Task (título, branch ou arquivo de Task alterado):
-#   vincula o PR à tarefa e, quando ele está aberto, pronto para revisão e com todos os
-#   critérios de aceite marcados, move a tarefa para o status de revisão. Cada commit novo
-#   no PR relê os critérios. A tarefa só é concluída depois do merge.
+#
+# A sincronização automática agora é feita por WEBHOOK, sem gastar minutos do GitHub Actions:
+# a cada push na main e a cada evento de pull request, o GitHub avisa o Suricato
+# (Settings → Webhooks), e o próprio Suricato lê as Tasks pela API do GitHub. As regras são
+# as mesmas destes scripts. Configuração em Suricato → Configurações do workspace → Integrações.
+#
+# Este workflow fica só como reserva, para rodar manualmente pela aba Actions (Run workflow)
+# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da main.
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
 name: Sincronizar tasks com o Suricato
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/09-tasks/**"
-      - "scripts/suricato-sync.mjs"
-      - ".github/workflows/suricato-sync.yml"
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft, closed]
   workflow_dispatch:
 
 permissions:
@@ -46,38 +40,4 @@ jobs:
       - name: Enviar tasks
         run: node scripts/suricato-sync.mjs
         env:
-          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
-
-  pull-request:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    concurrency:
-      group: suricato-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-    steps:
-      # O script vem da main, nunca da branch do PR, porque ele recebe a chave do Suricato.
-      # As Tasks da main servem para ler os critérios de aceite das que o PR não altera.
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          sparse-checkout: |
-            scripts/suricato-pr.mjs
-            docs/09-tasks
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Avisar o Suricato
-        run: |
-          if [ -f scripts/suricato-pr.mjs ]; then
-            node scripts/suricato-pr.mjs
-          else
-            echo "O script ainda não está na main; nada a fazer."
-          fi
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
           SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}

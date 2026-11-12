@@ -5,9 +5,7 @@ identificador: ADR-027
 decisao: aceito
 modulo: usuarios
 area: arquitetura
-atualizado_em: 2026-10-08
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,12 +19,12 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-10-06 |
-| Decisores | Eduardo Kipper |
+| Data | 2026-10-06; revisão de 2026-10-23 (cache, limite e ambiente local) |
+| Decisores | Tech Lead |
 
 ## Contexto
 
-No autocadastro do primeiro acesso, o convidado informa o CEP, e o endereço deve ser preenchido automaticamente, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A mesma decisão escolheu o ViaCEP, por ser gratuito, e pediu um ADR para a integração.
+No autocadastro do primeiro acesso, o convidado informa o CEP, e o endereço deve ser preenchido automaticamente, conforme a decisão do Tech Lead de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A mesma decisão escolheu o ViaCEP, por ser gratuito, e pediu um ADR para a integração.
 
 O ViaCEP é um serviço público, gratuito e sem chave de acesso. A consulta é feita por `GET https://viacep.com.br/ws/{cep}/json/` e devolve logradouro, bairro, cidade e UF. Para um CEP inexistente, ele devolve `"erro": true`. Número e complemento do imóvel não fazem parte da resposta. O serviço não oferece acordo de nível de serviço e pode bloquear clientes que façam consultas em volume.
 
@@ -50,21 +48,29 @@ O aplicativo não chama o ViaCEP diretamente. O **Serviço de Usuários** expõe
 
 ### Falha, indisponibilidade e CEP não encontrado
 
-Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e o autocadastro não fica bloqueado. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
+Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto, recusa a consulta por excesso de requisições, não pode ser alcançado por falta de internet ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e o autocadastro não fica bloqueado. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
 
 ### Cache
 
-O endereço de um CEP é dado público e muda raramente. Por isso, o Serviço de Usuários pode guardar as respostas em cache no Redis do [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md), para reduzir o volume de consultas ao ViaCEP e o risco de bloqueio.
+O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
+
+### Limite de consultas
+
+A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto).
 
 ### Ambiente local
 
-No ambiente local, o ViaCEP é substituído por um mock com respostas fixas, conforme o [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md) e o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), que exigem um ambiente sem conexão externa.
+Por decisão do Tech Lead de 2026-10-22 (TASK-USER-016), o ambiente local chama o **ViaCEP real**. Os testes automatizados não saem para a internet: usam um dublê do transporte HTTP. Não existe implementação simulada do ViaCEP selecionável por configuração, o que também atende ao limite 1 do [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md).
+
+O ViaCEP é **opcional**: sem internet ou com o ViaCEP fora do ar, a consulta responde que o endereço não foi encontrado, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro. Por isso, a composição local continua funcionando sem conexão, como pede o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), e não existe critério de resposta fixa sem internet (decisão do Tech Lead de 2026-10-23). A consulta de CEP é a única que tenta sair para a internet no ambiente local.
 
 ## Consequências
 
 - O contrato do Serviço de Usuários ganha a consulta de endereço por CEP.
 - O Serviço de Usuários passa a precisar de saída para a internet em homologação e produção. Isso precisa constar na rede dos ambientes ([TASK-INFRA-008](../../09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md)).
 - Uma indisponibilidade do ViaCEP não impede o autocadastro, mas obriga o preenchimento manual.
+- O ambiente local precisa de internet só para o preenchimento automático pelo CEP; sem ela, o preenchimento é manual.
+- Sem cache nem limite próprio, todo o volume de consultas chega ao ViaCEP, que pode recusar ou bloquear o Serviço de Usuários; nesse caso, o preenchimento é manual.
 - Sem acordo de nível de serviço, a disponibilidade do preenchimento automático depende de um terceiro.
 - O endereço gravado é o que o usuário confirmar no formulário, e não necessariamente o que o ViaCEP devolveu.
 
@@ -76,8 +82,6 @@ No ambiente local, o ViaCEP é substituído por um mock com respostas fixas, con
 - **Sem preenchimento automático:** rejeitada pela decisão de 2026-10-06.
 
 ## Pendências
-
-> **PENDENTE:** definir a validade do cache das respostas de CEP e se a consulta tem limite de requisições por usuário, conforme o ADR-009.
 
 > **PENDENTE:** definir se número e complemento do endereço são obrigatórios no autocadastro. A decisão fica na FEAT-USER-013, conforme a pendência P-03 da TASK-DOC-041.
 

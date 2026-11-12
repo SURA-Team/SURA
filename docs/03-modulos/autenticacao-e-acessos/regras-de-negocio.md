@@ -6,9 +6,7 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-21
-aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-21
+atualizado_em: 2026-11-12
 tags:
   - tipo/regra
   - status/aprovado
@@ -35,7 +33,7 @@ Cada regra registra uma única condição ou invariável verificável e utiliza 
 
 Somente usuários com situação que permita autenticação podem iniciar uma sessão.
 
-As situações **ativo**, **convidado** e **cadastro pendente** permitem iniciar sessão. As situações **convite expirado** e **convite cancelado** impedem. Na situação convidado, a sessão é aberta com a senha temporária e fica restrita até a troca, conforme `RN-AUTH-38`. Fonte: decisão de Eduardo Kipper de 2026-10-06 e [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito); situações descritas na [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
+As situações **ativo**, **convidado** e **cadastro pendente** permitem iniciar sessão. As situações **convite expirado** e **convite cancelado** impedem. Na situação convidado, a sessão é aberta com a senha temporária e fica restrita até a troca, conforme `RN-AUTH-38`. Fonte: decisão do Tech Lead de 2026-10-06 e [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito); situações descritas na [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
 
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
@@ -45,7 +43,7 @@ Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação 
 
 O e-mail utilizado como identificador de login deve ser único no sistema.
 
-No convite, um e-mail que já pertence a um usuário ou a um convite pendente é recusado, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). O e-mail de um convite cancelado pode receber um novo convite. O e-mail de um usuário inativo também é recusado: o usuário é reativado pelo fluxo próprio, e não por novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-06.
+No convite, um e-mail que já pertence a um usuário ou a um convite pendente é recusado, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). O e-mail de um convite cancelado pode receber um novo convite. O e-mail de um usuário inativo também é recusado: o usuário é reativado pelo fluxo próprio, e não por novo convite. Fonte: decisão do Tech Lead de 2026-10-06.
 
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
@@ -171,7 +169,7 @@ Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais de Autenticação 
 
 Referência relacionada: [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `resetPassword`, que revoga todas as sessões e refresh tokens do usuário.
 
-Na alteração autenticada de senha (`RF-AUTH-24`, operação `changePassword`), a regra vale para as demais sessões: elas e os seus refresh tokens são invalidados, e a sessão em que a alteração foi feita continua ativa. Decisão de João Emanuel Danielski de 2026-10-21, responsável pela [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
+Na alteração autenticada de senha (`RF-AUTH-24`, operação `changePassword`), a regra vale para as demais sessões: elas e os seus refresh tokens são invalidados, e a sessão em que a alteração foi feita continua ativa. Decisão de 2026-10-21 do responsável pela [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
 
 ### RN-AUTH-11 — Uso único da comprovação de redefinição
 
@@ -185,7 +183,7 @@ Referência relacionada: [ADR-014 — Recuperação de senha com código de seis
 
 ## Primeiro acesso
 
-As regras desta seção decorrem da decisão de Eduardo Kipper de 2026-10-06 e do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito). O comportamento está na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+As regras desta seção decorrem da decisão do Tech Lead de 2026-10-06 e do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito). O comportamento está na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
 
 ### RN-AUTH-38 — Troca obrigatória no primeiro acesso
 
