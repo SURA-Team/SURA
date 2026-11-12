@@ -103,7 +103,7 @@ Os revisores conferem, em cada PR:
 - o diff;
 - se cada critério tem evidência na descrição do PR.
 
-Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e resolve os conflitos, em até 1 dia útil. No PR de um ADR, quem aprova é o Eduardo, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
+Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 ## 10. Verificação antes de pedir revisão
 

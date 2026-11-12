@@ -118,7 +118,7 @@ A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se ap
 - vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
 - documento novo ou alterado é escrito direto no caminho final em `docs/`, em branch própria, com PR em rascunho;
 - a pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O agente nunca os preenche;
-- todo PR precisa de 1 aprovação de alguém que não seja o autor, e depois dela o autor faz o merge e resolve os conflitos, em até 1 dia útil; no PR de um ADR, quem aprova é o Eduardo. O agente não faz merge.
+- todo PR precisa de 1 aprovação de alguém que não seja o autor, e depois dela o autor faz o merge e resolve os conflitos, em até 1 dia útil; o PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela. O agente não faz merge.
 
 O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 

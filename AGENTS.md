@@ -136,7 +136,7 @@ As tarefas ficam no Suricato, que substitui o ClickUp. Siga o [Guia de tarefas n
 O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md) e no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
 1. O nome da branch é o prefixo `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa no Suricato (ex.: `feat/TASK-ORG-053-regiao`), inclusive num Retoque. O PR é aberto em rascunho no primeiro commit, mirando a `main`.
-2. **A aprovação é o merge do PR.** Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa (decisão 2 do ADR-032). O Git registra quem aprovou e quando.
+2. **A aprovação é o merge do PR.** Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela (decisão 2 do ADR-032). O Git registra quem aprovou e quando.
 3. PRs, tarefas e ADRs citam o id da decisão e o link da aba Decisões do Suricato.
 4. Não existe mais PR irmão. O status da tarefa fica no Suricato e é atualizado pelo webhook do GitHub quando o PR de código recebe merge. Só abra PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada; esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.
 

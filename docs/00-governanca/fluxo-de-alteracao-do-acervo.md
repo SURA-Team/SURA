@@ -79,7 +79,7 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 
 ### 5.4 Fazer o merge
 
-Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
+Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 Se houver conflito com a `main`, o autor o resolve na própria branch antes do merge.
 

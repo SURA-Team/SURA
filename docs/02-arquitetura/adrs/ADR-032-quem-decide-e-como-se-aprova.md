@@ -51,7 +51,7 @@ Em 2026-11-12, uma semana depois da primeira versão deste ADR, havia 16 PRs apr
 
 Nada sobe como pergunta aberta: quem leva uma decisão a outra pessoa traz a resposta que recomenda e o motivo, para ela responder sim ou não.
 
-Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, **o autor faz o merge** e resolve os conflitos, em até 1 dia útil. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. Qualquer pessoa pode escrever um ADR.
+Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, **o autor faz o merge** e resolve os conflitos, em até 1 dia útil. O Eduardo aprova a decisão de mão única uma vez, quando a responde na aba Decisões do Suricato e ela é confirmada, conforme a decisão 3; o ADR só a registra. O PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela. ADR sem decisão confirmada não é aprovado. Qualquer pessoa pode escrever um ADR.
 
 **3. Decisão pendente não vira tarefa com pontos.** Ela vai para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), registro único, com id `DEC-xxx`; as decisões já criadas com outro prefixo mantêm o id. Quem decide responde lá. Toda sexta, às 8h30 (Brasília), a reunião semanal revisa as decididas e as pendentes: sem oposição, a decisão fica confirmada; uma objeção com motivo reabre. Pendente há 5 dias úteis sem resposta entra na pauta como travada. Mão dupla, tela, escopo e as decisões de quem executa liberam o código assim que decididas; mão única, só depois da confirmação na sexta (o Eduardo pode antecipar). Só as de mão única viram ADR.
 
