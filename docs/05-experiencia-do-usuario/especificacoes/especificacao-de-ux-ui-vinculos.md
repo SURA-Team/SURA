@@ -5,9 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-21
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-21
+atualizado_em: 2026-11-06
 tags:
   - tipo/ux
   - status/aprovado
@@ -177,11 +175,13 @@ O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Or
 - a lista enviada é sempre a completa (`replacePropertyTypeSectors`, com `If-Match`);
 - ao menos um setor marcado: com nenhum, a gravação não é enviada e aparece a mensagem da seção 4 das Mensagens;
 - antes de gravar, o aviso de alcance pede confirmação, porque a lista vale para todas as propriedades do tipo;
-- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com as contagens de `details`;
+- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão de Eduardo Kipper de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
-> **PENDENTE (conflito):** os frames VINC 14 e VINC 12.1 têm textos diferentes dos frames PROP 06.1 e PROP 06.2, transcritos na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional. A TASK-UX-016 manda reaproveitar a seção 4.5, e as Mensagens seguem a 4.5. O VINC 12.1 também não lista as propriedades que impediram a retirada, exigidas pela FEAT-ORG-008. Alinhar os frames de Vínculos à 4.5 ou rever a 4.5, por decisão de Bianca Volpato.
+O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, exigida pela FEAT-ORG-008, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+
+> **PENDENTE (conflito):** o frame VINC 14 tem texto diferente do frame PROP 06.1, transcrito na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional. A TASK-UX-016 manda reaproveitar a seção 4.5, e as Mensagens seguem a 4.5. Alinhar o VINC 14 à 4.5 ou rever a 4.5, por decisão de Bianca Volpato.
 
 > **PENDENTE:** definir de onde vem a quantidade de propriedades do tipo ("8 propriedades", no VINC 03.1 e no aviso de alcance do VINC 14). O contrato não a devolve em `getPropertyTypeSectors`, e `listProperties` exige `structures.properties.read`, que não está entre as permissões do tipo Propriedades.
 
@@ -197,13 +197,15 @@ O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Or
 | --- | --- |
 | Sucesso | O setor passa a ter exatamente os cargos marcados; pop-up de 5.2 |
 | Nenhum cargo marcado | Permitido: o contrato aceita a lista vazia |
-| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com as contagens de ocupantes ativos e de convites pendentes de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Texto em 5.1 das Mensagens |
+| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão de Eduardo Kipper de 2026-10-31). Texto em 5.1 das Mensagens |
 | Cargo inexistente ou inativo (HTTP 400) | Nada é alterado; texto em 5.1 das Mensagens |
 | Setor inativo (`SECTOR_ALREADY_INACTIVE`) | Nada é alterado; o setor inativo não recebe cargos; texto em 5.1 das Mensagens |
 | Versão desatualizada | Seção 5.4 |
 | Falha do serviço | Seção 5.2; texto em 3.3 das Mensagens |
 
-> O código `JOB_TITLE_HAS_LINKED_USERS` e o uso de `SECTOR_ALREADY_INACTIVE` são desenho provisório no contrato. As mensagens seguem esses códigos até a decisão.
+> O código `JOB_TITLE_HAS_LINKED_USERS` foi decidido por Eduardo Kipper em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); o uso de `SECTOR_ALREADY_INACTIVE` continua desenho provisório no contrato. As mensagens seguem esses códigos.
+
+> **PENDENTE:** definir, com UX, como as telas informam o cancelamento dos convites e a notificação a quem enviou cada convite, como pedido por Eduardo Kipper em 2026-10-31. A notificação vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05.
 
 ### 6.4 Cargos
 
@@ -301,7 +303,8 @@ Além dos ajustes já registrados na TASK-UX-016 (VINC 02, 02.1, 05.2, 07.3 e 07
 | VINC 05.1 | O subtítulo cita só o cargo superior; os cartões de "Coordenador Comercial" e "Gerente Financeiro" mostram "Sem cargo superior" e "Com cargo superior" ao mesmo tempo, no lugar da quantidade de perfis |
 | VINC 05.2 | Faltam o bloco de perfis do cargo, a opção "Sem cargo superior" e um "Salvar" por bloco |
 | VINC 06.2 e 06.2.2 | Falta o seletor de alcance; falta o estado do `admin` sem edição; o texto do 06.2.2 fala do perfil, e não do catálogo |
-| VINC 12.1 e 14 | Textos diferentes dos frames PROP 06.2 e PROP 06.1; o 12.1 não lista as propriedades que impediram a retirada (6.2) |
+| VINC 12.1 | Deve passar a usar o texto da seção 4.5 das Mensagens de Estrutura Organizacional e listar as propriedades que impediram a retirada, por decisão de Bianca Volpato de 2026-10-30 (6.2) |
+| VINC 14 | Texto diferente do frame PROP 06.1 (6.2) |
 | VINC 12.2 | Mostra um só cargo; falta a variação com vários cargos |
 | VINC 13.1 | O texto descreve o ciclo ao contrário e mistura o próprio cargo com o ciclo (6.4) |
 | VINC 17 | Oferece "Administrador" ao cargo, contra o ADR-030 |
