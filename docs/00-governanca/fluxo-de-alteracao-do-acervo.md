@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/governanca
   - status/aprovado
@@ -23,16 +23,15 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 - Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria.
 - O PR em rascunho é o rascunho. O diff mostra exatamente o que mudou em relação à versão aprovada.
-- Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
+- Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
 - A pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O Git registra quem aprovou e quando.
 
 ## 3. Papéis
 
 | Papel | O que faz |
 | --- | --- |
-| Autor | Cria a branch, escreve em `docs/`, abre o PR em rascunho no primeiro commit e indica os revisores |
+| Autor | Cria a branch, escreve em `docs/`, abre o PR em rascunho no primeiro commit, indica os revisores e faz o merge depois da aprovação, conforme a seção 5.4 |
 | Revisor | Lê o diff e pede ajustes ou aprova. Nunca é o autor |
-| Quem decide o assunto | Faz o merge, conforme a seção 5.4 |
 | Agente de IA | Escreve em branch própria e abre PR em rascunho. Não faz merge, não marca PR como pronto e não altera `main` nem `dev` sem pedido explícito na conversa |
 
 ## 4. Caminho por situação do documento
@@ -52,7 +51,7 @@ flowchart TD
     PR --> Revisao{"Revisores aprovam?"}
     Revisao -- "pedem ajustes" --> Ajuste["Autor ajusta na branch"]
     Ajuste --> Revisao
-    Revisao -- "aprovam" --> Merge["Quem aprovou faz o merge"]
+    Revisao -- "aprovam" --> Merge["Autor faz o merge"]
 ```
 
 ## 5. Passo a passo
@@ -80,9 +79,9 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 
 ### 5.4 Fazer o merge
 
-Todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge. No PR de um ADR, quem aprova é o Eduardo; se ele for o autor, aprova outra pessoa. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
+Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
-Se houver conflito com a `main`, ele é resolvido na própria branch antes do merge.
+Se houver conflito com a `main`, o autor o resolve na própria branch antes do merge.
 
 ## 6. Correções e retiradas depois do merge
 

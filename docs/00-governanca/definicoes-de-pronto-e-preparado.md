@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/governanca
   - status/aprovado
@@ -19,7 +19,7 @@ Uma Tarefa está pronta quando:
 
 - [ ] os testes e o CI estão verdes;
 - [ ] o contrato está sincronizado com o código;
-- [ ] o PR recebeu merge feito por quem decide o assunto, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md);
+- [ ] o PR recebeu 1 aprovação de alguém que não é o autor e o merge do autor, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md);
 - [ ] o documento de referência foi atualizado, se uma regra mudou.
 
 ## 2. Definição de Preparado
