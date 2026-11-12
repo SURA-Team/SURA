@@ -3,8 +3,6 @@ tipo: modelo
 status: aprovado
 area: governanca
 atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
 tags:
   - tipo/modelo
   - status/aprovado
@@ -21,15 +19,13 @@ tipo: overview
 aliases:
   - <Nome do Módulo>
   - Overview de <Nome do Módulo>
-status: em-revisao
+status: aprovado
 modulo: <modulo>
 area: produto
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/overview
-  - status/em-revisao
+  - status/aprovado
   - modulo/<modulo>
   - area/produto
 ---

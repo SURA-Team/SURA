@@ -5,9 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-21
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-21
+atualizado_em: 2026-11-10
 tags:
   - tipo/ux
   - status/aprovado
@@ -96,9 +94,11 @@ Aviso acima da seleção, que continua na tela. Proposto: os frames não desenha
 
 ## 4. Propriedades
 
-Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, como determina a TASK-UX-016: aviso de alcance, nenhum setor marcado, erro ao salvar, setor inexistente, setor não permitido e retirada bloqueada, com a lista das propriedades que impediram a retirada.
+Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, como determina a TASK-UX-016: aviso de alcance, nenhum setor marcado, erro ao salvar, setor inexistente, setor não permitido e retirada bloqueada, com a lista das propriedades que impediram a retirada. Os convites pendentes deixaram de impedir a retirada de setor do tipo e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão de Eduardo Kipper de 2026-10-31; a revisão dos textos da seção 4.5 está registrada como pendência no próprio Conteúdo e Mensagens — Estrutura Organizacional.
 
-> **PENDENTE (conflito):** os frames de Vínculos trazem outros textos para dois desses estados. VINC 14: **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.**, com **Salvar troca** e **Voltar**, em vez do PROP 06.1. VINC 12.1: **Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**, em vez do PROP 06.2 e sem a lista das propriedades. Decidir, por Bianca Volpato, se os frames de Vínculos se alinham à seção 4.5 ou se a seção 4.5 é revista.
+O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**) deve ser alinhado à seção 4.5, com a lista das propriedades que impediram a retirada, por decisão de Bianca Volpato de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+
+> **PENDENTE (conflito):** o frame VINC 14 traz outro texto para o aviso de alcance: **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.**, com **Salvar troca** e **Voltar**, em vez do PROP 06.1. Decidir, por Bianca Volpato, se o VINC 14 se alinha à seção 4.5 ou se a seção 4.5 é revista.
 
 ## 5. Setores
 
@@ -108,11 +108,18 @@ Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mens
 
 | Situação | Título | Texto |
 | --- | --- | --- |
-| Um cargo bloqueado | **Não é possível retirar o cargo** | **{cargo} tem {n} ocupantes e {m} convites pendentes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.** |
-| Vários cargos bloqueados | **Não é possível retirar os cargos** | **Alguns cargos têm ocupantes ou convites pendentes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.** |
-| Lista, com vários cargos | — | Um item por cargo de `details.jobTitles`: **{cargo}: {n} ocupantes e {m} convites pendentes** |
+| Um cargo bloqueado | **Não é possível retirar o cargo** | **{cargo} tem {n} ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
+| Vários cargos bloqueados | **Não é possível retirar os cargos** | **Alguns cargos têm ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
+| Lista, com vários cargos | — | Um item por cargo de `details.jobTitles`: **{cargo}: {n} ocupantes** |
+| Complemento, com convites pendentes | — | **Ao retirar, {m} convites pendentes para os cargos retirados neste setor serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao retirar, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
 
-A ação é **Entendi**. O texto de um cargo é o do VINC 12.2, com "neste setor" e "Nenhuma alteração foi feita." acrescentados conforme o princípio 3; o texto de vários cargos e a lista são propostos. Exemplos de singular e de zero: **Concierge tem 4 ocupantes neste setor.**; **Recepcionista tem 1 ocupante e 1 convite pendente neste setor.** O nome do cargo e as contagens vêm de `details.jobTitles`.
+A recusa segue a `RN-ORG-203` (em revisão): só os ocupantes ativos do setor, em qualquer propriedade em que ele está presente, impedem a retirada, e `details.jobTitles` traz a quantidade de ocupantes por cargo, sem separá-la por propriedade. Os convites pendentes para o cargo no setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O código é `JOB_TITLE_HAS_LINKED_USERS`. Fonte: decisões de Eduardo Kipper e de Guilherme Fischer de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes também impedirem a retirada; quantidades por cargo e por propriedade; `JOB_TITLE_IN_USE` ou um código próprio na retirada.
+
+Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando `details.effects.pendingInvitationsCount` é maior que zero. O valor de `{m}` é esse total, que conta os convites pendentes de todos os cargos retirados no setor, inclusive dos que não têm ocupantes e por isso não aparecem em `details.jobTitles`, por decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites dos cargos que bloquearam.
+
+> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+
+A ação é **Entendi**. O texto de um cargo é o do VINC 12.2, com "neste setor" e "Nenhuma alteração foi feita." acrescentados conforme o princípio 3; o texto de vários cargos e a lista são propostos. Exemplos de plural e de singular: **Concierge tem 4 ocupantes neste setor.**; **Recepcionista tem 1 ocupante neste setor.** O nome do cargo e as contagens vêm de `details.jobTitles`.
 
 **Outras recusas** (propostas)
 
@@ -209,13 +216,13 @@ Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso
 
 ## 10. Pendências
 
-> **PENDENTE (conflito):** textos do VINC 14 e do VINC 12.1 diferentes da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional (seção 4).
+> **PENDENTE (conflito):** texto do VINC 14 diferente da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional (seção 4). O conflito do VINC 12.1 foi decidido por Bianca Volpato em 2026-10-30.
 
 > **PENDENTE:** o texto do VINC 06.2.2, "Este perfil ainda não tem permissões para marcar.", descreve o perfil, mas o estado vazio é o do catálogo sem permissões registradas. Proposta, a confirmar no frame: **Nenhum serviço registrou permissões ainda.**
 
 > **PENDENTE:** definir o destino do link "Ver perfis" do aviso de administrador único (Especificação de UX/UI — Vínculos, seção 6.1).
 
-> **PENDENTE:** os códigos `JOB_TITLE_HAS_LINKED_USERS` e o uso de `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` são desenho provisório no contrato; as mensagens de 5.1 seguem esses códigos até a decisão.
+> **PENDENTE:** o uso de `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` é desenho provisório no contrato; as mensagens de 5.1 seguem esse código até a decisão.
 
 ## 11. Referências
 
