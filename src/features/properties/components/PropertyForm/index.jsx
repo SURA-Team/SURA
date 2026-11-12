@@ -1,3 +1,4 @@
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
@@ -9,6 +10,7 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import {
   findFirstInvalidStep,
   findStepByField,
+  formatStepProgress,
   getFormErrorNotice,
   INITIAL_PROPERTY_FORM_VALUES,
   PROPERTY_FORM_STEPS,
@@ -20,13 +22,14 @@ import usePropertyAddressLookup, {
 } from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
-import { fontVariants } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 import { useCallback, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   Keyboard,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -55,7 +58,7 @@ export default function PropertyForm({
   options,
   initialValues = INITIAL_PROPERTY_FORM_VALUES,
   cancelLabel = "Cancelar",
-  submitLabel = "Concluir",
+  submitLabel = "Cadastrar propriedade",
   onSubmit,
   onCancel,
   onDirtyChange,
@@ -72,6 +75,7 @@ export default function PropertyForm({
   const [submitError, setSubmitError] = useState("");
   const [slide] = useState(() => new Animated.Value(1));
   const isSlidingRef = useRef(false);
+  const scrollRef = useRef(null);
   // O estado só chega ao botão na próxima renderização; um toque duplo antes
   // disso enviaria o cadastro duas vezes.
   const isSubmittingRef = useRef(false);
@@ -85,6 +89,9 @@ export default function PropertyForm({
       if (nextStep === currentStep || isSlidingRef.current) return;
 
       Keyboard.dismiss();
+      // A etapa nova começa do topo, com o título e o "Voltar" à vista, e não
+      // na posição em que a anterior estava rolada.
+      scrollRef.current?.scrollTo?.({ y: 0, animated: false });
       isSlidingRef.current = true;
       setDirection(nextStep > currentStep ? "forward" : "back");
       setOutgoingStep(currentStep);
@@ -258,67 +265,102 @@ export default function PropertyForm({
     );
   }
 
+  const isLastStep = currentStep === LAST_STEP;
+  const nextLabel = isLastStep
+    ? submitLabel
+    : `Continuar: ${PROPERTY_FORM_STEPS[currentStep + 1].label}`;
+
   return (
-    <View style={styles.container}>
-      {/* "Voltar" recua uma etapa; na primeira, sai como "Cancelar". */}
-      <PageHeading onBack={goBack} title={title} />
-      <Stepper
-        currentStep={currentStep}
-        furthestStep={furthestStep}
-        onStepPress={handleStepPress}
-        steps={PROPERTY_FORM_STEPS}
-      />
+    <View style={styles.screen}>
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.container}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* "Voltar" recua uma etapa; na primeira, sai como "Cancelar". */}
+        <PageHeading onBack={goBack} title={title} />
+        <Text style={styles.progress}>{formatStepProgress(currentStep)}</Text>
+        <Stepper
+          currentStep={currentStep}
+          furthestStep={furthestStep}
+          onStepPress={handleStepPress}
+          steps={PROPERTY_FORM_STEPS}
+        />
 
-      <View style={styles.viewport}>
-        {outgoingStep !== null ? (
+        <View style={styles.viewport}>
+          {outgoingStep !== null ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.outgoingStep,
+                { transform: [{ translateX: outgoingTranslateX }] },
+              ]}
+            >
+              {renderStep(outgoingStep)}
+            </Animated.View>
+          ) : null}
+
           <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.outgoingStep,
-              { transform: [{ translateX: outgoingTranslateX }] },
-            ]}
+            style={{ transform: [{ translateX: incomingTranslateX }] }}
           >
-            {renderStep(outgoingStep)}
+            {renderStep(currentStep)}
           </Animated.View>
-        ) : null}
+        </View>
 
-        <Animated.View
-          style={{ transform: [{ translateX: incomingTranslateX }] }}
-        >
-          {renderStep(currentStep)}
-        </Animated.View>
-      </View>
+        {submitError ? <InlineNotice message={submitError} /> : null}
+      </KeyboardAwareScrollView>
 
-      {submitError ? <InlineNotice message={submitError} /> : null}
-
-      <View style={styles.actions}>
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={isSubmitting}
-          label={cancelLabel}
-          onPress={onCancel}
-          size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, isSubmitting && styles.dimmed]}
-          textStyle={styles.actionText}
-        />
-        <Button
-          // Seção 5.2.1: "Próximo" espera a consulta do CEP e o CEP completo.
-          disabled={isAddressBlocked}
-          label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
-          loading={isSubmitting}
-          loadingLabel="Enviando…"
-          onPress={handleNext}
-          size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, isAddressBlocked && styles.dimmed]}
-          textStyle={styles.actionText}
-        />
+      {/* Barra de ação fixa enquanto o formulário rola (PROP 02.1 a 02.4,
+        TASK-ORG-030): "Cancelar" na primeira etapa e "Voltar" nas demais, e
+        "Continuar: <próxima etapa>" ou "Cadastrar propriedade". */}
+      <View style={styles.actionBar}>
+        <View style={styles.actions}>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={isSubmitting}
+            label={currentStep === 0 ? cancelLabel : "Voltar"}
+            onPress={currentStep === 0 ? onCancel : goBack}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
+            textStyle={styles.actionText}
+          />
+          <Button
+            // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo.
+            disabled={isAddressBlocked}
+            iconRight={isLastStep ? undefined : "arrow-right"}
+            iconSize={18}
+            label={nextLabel}
+            loading={isSubmitting}
+            loadingLabel="Cadastrando…"
+            onPress={handleNext}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.primaryAction, isAddressBlocked && styles.dimmed]}
+            textStyle={styles.actionText}
+          />
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16, paddingBottom: 20 },
+  // "Etapa X de 4 · cerca de 2 min" (PROP 02.1).
+  progress: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    color: colors.brand.deep,
+  },
+  screen: { flex: 1 },
+  container: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
   // A margem negativa devolve à sombra do card o espaço que o recorte da
   // transição tiraria dela.
   viewport: {
@@ -333,14 +375,28 @@ const styles = StyleSheet.create({
     right: 8,
     left: 8,
   },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
   actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 8,
   },
-  actionButton: {
-    flex: 1,
-    borderRadius: 8,
-  },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   dimmed: { opacity: 0.5 },
 });

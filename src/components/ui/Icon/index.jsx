@@ -76,6 +76,20 @@ const icons = {
       />
     ),
   },
+  // Espelho de "arrow-left", para "Continuar: <etapa>" (PROP 02.1, TASK-ORG-030).
+  "arrow-right": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M5 12H19M12 5L19 12L12 19"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   "arrow-down": {
     viewBox: "0 0 20 20",
     content: (color) => (

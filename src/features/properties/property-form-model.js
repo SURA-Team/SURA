@@ -49,6 +49,14 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
 ]);
 
+/**
+ * "Etapa 1 de 4 · cerca de 2 min", acima do indicador de etapas do cadastro
+ * (PROP 02.1 a 02.4, TASK-ORG-030). O tempo é o que os frames trazem.
+ */
+export function formatStepProgress(stepIndex, totalSteps = PROPERTY_FORM_STEPS.length) {
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 2 min`;
+}
+
 /** Seções da edição: as mesmas etapas, salvas uma de cada vez. */
 export const PROPERTY_EDIT_SECTIONS = Object.freeze([
   Object.freeze({ step: 0, key: "data", label: "Dados gerais" }),
