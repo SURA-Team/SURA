@@ -1,0 +1,74 @@
+---
+tipo: referencia
+aliases:
+  - Matriz de Permissões — Arquivos
+status: aprovado
+modulo: arquivos
+area: produto
+atualizado_em: 2026-10-28
+tags:
+  - tipo/referencia
+  - status/aprovado
+  - modulo/arquivos
+  - area/produto
+---
+
+# Matriz de Permissões — Arquivos
+
+**S.U.R.A. — Arquivos**
+
+## Finalidade
+
+Mapear as permissões declaradas pelo Serviço de Arquivos, o que cada uma autoriza e os escopos que aceita, para que seja possível saber, a partir do código de uma permissão, quais operações ela libera. A seção 5 registra os perfis que hoje possuem cada permissão.
+
+As operações e as permissões são as do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml). Em caso de divergência, vale o contrato. A matriz segue o modelo da [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e foi elaborada na [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), por decisão de Eduardo Kipper de 2026-10-28.
+
+## 1. Como as permissões são concedidas
+
+O servidor cria somente o perfil `admin` ao ser iniciado. Cabe ao administrador criar os demais perfis e atribuir a cada um as permissões correspondentes. Pode executar uma operação quem recebe a permissão que o contrato exige para ela, conforme o [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+
+Cada permissão concedida a um perfil é um par formado pelo código da permissão (`permission`) e por um escopo (`scope`). As permissões de Arquivos não aceitam escopo e só podem ser concedidas sem restrição.
+
+> **Recorte do MVP:** por decisão de Eduardo Kipper de 2026-10-22, registrada na seção "Recorte do MVP para perfis" da [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), o único perfil do MVP é o `admin`.
+
+## 2. Permissões de arquivos
+
+| Permissão | O que permite | Operações | Escopos aceitos |
+| --- | --- | --- | --- |
+| `files.files.read` | Buscar arquivos, consultar o detalhe de um arquivo e obter o acesso temporário de leitura para pré-visualização. | `searchFiles`, `getFile` e `getFilePreviewUrl` | Nenhum |
+| `files.files.create` | Criar o registro do arquivo e obter a URL assinada de escrita. | `createFile` | Nenhum |
+
+As duas permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Por decisão de Eduardo Kipper de 2026-10-28, na TASK-DOC-051, as permissões de Arquivos continuam sem escopo, o que resolve a pendência de escopos da TASK-ARQ-006.
+
+## 3. Acesso por pastas
+
+As permissões `files.*` dizem **o que** a pessoa pode fazer em Arquivos. **Onde** ela pode fazer, isto é, em quais pastas, será decidido por uma segunda camada de acesso, por pasta, fora do vocabulário de escopo do ADR-007. Só age sobre uma pasta quem tem a permissão e o acesso à pasta.
+
+> **PENDENTE:** registrar o modelo de acesso por pastas, as permissões novas que ele exige e o acesso do `admin` ao conteúdo das pastas. Destino: TASK-DOC-082, que registra as decisões de Eduardo Kipper de 2026-10-28 e atualiza esta matriz.
+
+## 4. Operações sem permissão de usuário
+
+Estas operações não exigem permissão do catálogo, porque o chamador é o serviço dono do recurso, que autoriza o próprio recurso antes de chamar, como `structures.properties.read` para a foto da propriedade:
+
+- `issueFileReadUrl`, que emite a URL assinada de leitura para outro serviço;
+- `linkFile` e `unlinkFile`, que vinculam e desvinculam o arquivo de um recurso de outro serviço.
+
+Os arquivos vinculados a um recurso, como a foto da propriedade ou do usuário, ficam fora das pastas e seguem essa autorização do serviço dono, por decisão de Eduardo Kipper de 2026-10-28, na TASK-DOC-051.
+
+## 5. Perfis que possuem cada permissão
+
+Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo. Esta tabela será adaptada quando houver outros perfis cadastrados, com uma coluna para cada perfil.
+
+| Permissão | `admin` |
+| --- | --- |
+| `files.files.read` | Sem escopo |
+| `files.files.create` | Sem escopo |
+
+## Referências
+
+- [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml)
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)
+- [FEAT-ARQ-004 — Organização em pastas e etiquetas](../../03-modulos/arquivos/features/feat-arq-004-organizacao-em-pastas-e-etiquetas.md)
+- [FEAT-ARQ-005 — Permissões de visualização de pastas e arquivos](../../03-modulos/arquivos/features/feat-arq-005-permissoes-de-visualizacao.md)
+- [Overview do módulo de Arquivos](../../03-modulos/arquivos/README.md)

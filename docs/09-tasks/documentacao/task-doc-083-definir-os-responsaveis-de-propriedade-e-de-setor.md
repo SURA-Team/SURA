@@ -1,0 +1,88 @@
+---
+tipo: task
+status: aprovado
+identificador: TASK-DOC-083
+modulo: estrutura-organizacional
+area: documentacao
+atualizado_em: 2026-10-28
+tags:
+  - tipo/task
+  - status/aprovado
+  - area/documentacao
+  - modulo/estrutura-organizacional
+---
+
+# TASK-DOC-083 — Definir os responsáveis de propriedade e de setor
+
+## Objetivo
+
+Permitir que uma propriedade tenha vários responsáveis e que o setor tenha responsáveis próprios, conforme decisão de Eduardo Kipper de 2026-10-28, e registrar a mudança no contrato e nas regras de Estrutura Organizacional.
+
+## Contexto
+
+Categoria: documentação. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), na definição do acesso por pastas de Arquivos (TASK-DOC-082).
+
+Decisões de Eduardo Kipper de 2026-10-28:
+
+- uma propriedade pode ter **vários** responsáveis;
+- o setor passa a ter responsáveis. Na sede, os responsáveis do setor respondem pelas pastas do setor em Arquivos, e o responsável da propriedade-sede não acessa as pastas dos setores; no hotel, quem responde pelas pastas é o responsável da propriedade.
+
+Situação atual:
+
+- o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) tem um único responsável por propriedade (`managerId`), obrigatório na reativação (`RN-ORG-31`), e escolhido entre quem tem `structures.properties.manage`;
+- "Definir o responsável pelo setor" constava do material de origem da Matriz de permissões, mas não tem operação no contrato (seção 7 da [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)).
+
+## Repositório e branch
+
+- **Repositório:** `SURA-Team/docs-sura`
+- **Branch de trabalho:** `docs/task-doc-083-responsaveis-de-propriedade-e-de-setor`
+- **Branch base:** `main`
+- **Responsável:** PENDENTE
+
+## Escopo
+
+- Propor nova versão do contrato de Estrutura Organizacional com vários responsáveis por propriedade, no lugar de `managerId`, e com os responsáveis de setor, incluindo a permissão exigida e os erros;
+- atualizar as [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão) afetadas, como `RN-ORG-31`, e acrescentar as regras do responsável de setor;
+- atualizar a Matriz de Permissões — Estrutura Organizacional com a operação e a permissão do responsável de setor, retirando o item da seção 7;
+- localizar e listar as Features, Tasks e especificações de UX/UI que usam `managerId` ou o responsável único, e propor as novas versões necessárias.
+
+Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelhado, para aprovação do autor.
+
+## Fora do escopo
+
+- O acesso por pastas em Arquivos, na TASK-DOC-082;
+- os escopos aceitos das permissões, na TASK-DOC-081;
+- a implementação no `org-api` e no aplicativo.
+
+## Regras e referências
+
+- Contrato OpenAPI de Estrutura Organizacional, operações de propriedade e `listPropertyManagers`;
+- `listPropertyManagerCandidates`, do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml);
+- [TASK-ORG-020](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), que implementou a busca de responsáveis;
+- [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md), que tornou o responsável obrigatório na reativação da propriedade.
+
+## Dependências
+
+- Nenhuma Task bloqueante;
+- a TASK-DOC-082 depende desta Task para saber quem são os responsáveis da unidade.
+
+## Critérios de aceite
+
+- [ ] A nova versão do contrato permite mais de um responsável por propriedade e define os responsáveis de setor, com a permissão exigida e os erros de cada operação.
+- [ ] `RN-ORG-31` e as demais regras afetadas estão coerentes com vários responsáveis.
+- [ ] A Matriz de Permissões — Estrutura Organizacional tem a permissão e a operação do responsável de setor, e o item saiu da seção 7.
+- [ ] Os documentos que usam o responsável único estão listados, com a nova versão proposta para cada um.
+- [ ] As cinco pendências abaixo estão resolvidas, com quem decidiu e a data.
+- [ ] Os campos de aprovação dos documentos alterados não foram preenchidos pela IA.
+
+## Pendências
+
+> **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com Eduardo Kipper nesta Task.
+
+> **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com Eduardo Kipper nesta Task.
+
+> **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com Eduardo Kipper nesta Task.
+
+> **PENDENTE:** definir se há limite de responsáveis por propriedade ou por setor. Decidir com Eduardo Kipper nesta Task.
+
+> **PENDENTE:** definir o que acontece com a responsabilidade quando o responsável é transferido ou desligado. Decidir com Eduardo Kipper nesta Task.
