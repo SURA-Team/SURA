@@ -1,11 +1,11 @@
-"""Consultas do Servico de Usuarios (ADR-016): `countPropertyUserLinks`, `countSectorUserLinks`
-e `listPropertyJobTitles`.
+"""Consultas do Servico de Usuarios (ADR-016): `countPropertyUserLinks`, `countSectorUserLinks`,
+`listPropertyJobTitles` e `listPropertyUserLinks`.
 
 Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
 (HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
 cache de vida curta em memoria. A contagem por setor (TASK-USER-012) decide uma escrita e
-nao usa cache. Repassa o token do usuario enquanto a autenticacao entre servicos esta
-PENDENTE.
+nao usa cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Repassa o
+token do usuario enquanto a autenticacao entre servicos esta PENDENTE.
 """
 
 from __future__ import annotations
@@ -23,6 +23,11 @@ from org_api.application.ports.collaborator_counter import (
 )
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.property_user_links import (
+    PropertyUserLink,
+    PropertyUserLinkPage,
+    PropertyUserLinksUnavailableError,
 )
 from org_api.application.ports.sector_link_counter import (
     SectorLinkCount,
@@ -43,6 +48,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
 LINK_COUNTS_PATH = "users/link-counts"
 SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
 PROPERTY_JOB_TITLES_PATH = "users/property-job-titles"
+PROPERTY_USER_LINKS_PATH = "users/links"
 MAX_PROPERTY_IDS_PER_CALL = 100
 MAX_SECTOR_IDS_PER_CALL = 100
 
@@ -107,6 +113,34 @@ class UsersApiLinkCountClient:
         """Leitor dos cargos por propriedade ligado ao token e a correlacao (TASK-ORG-010)."""
 
         return UsersApiPropertyJobTitlesReader(self, access_token, correlation_id)
+
+    def user_links_for_request(
+        self,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UsersApiPropertyUserLinks:
+        """Vinculos de colaboradores ligados ao token e a correlacao (TASK-ORG-056)."""
+
+        return UsersApiPropertyUserLinks(self, access_token, correlation_id)
+
+    def list_property_user_links(
+        self,
+        property_id: str,
+        page: int,
+        page_size: int,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> PropertyUserLinkPage:
+        """Uma pagina de `listPropertyUserLinks`, sem cache: os itens trazem o e-mail."""
+
+        return self._fetch(
+            PROPERTY_USER_LINKS_PATH,
+            [("propertyId", property_id), ("page", str(page)), ("pageSize", str(page_size))],
+            _parse_user_links,
+            access_token,
+            correlation_id,
+            PropertyUserLinksUnavailableError,
+        )
 
     def list_property_job_titles(
         self,
@@ -380,6 +414,25 @@ class UsersApiPropertyJobTitlesReader:
         )
 
 
+class UsersApiPropertyUserLinks:
+    """Implementa o port PropertyUserLinks para uma requisicao (TASK-ORG-056)."""
+
+    def __init__(
+        self,
+        client: UsersApiLinkCountClient,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        self._client = client
+        self._access_token = access_token
+        self._correlation_id = correlation_id
+
+    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+        return self._client.list_property_user_links(
+            property_id, page, page_size, self._access_token, self._correlation_id
+        )
+
+
 class UsersApiSectorLinkCounter:
     """Implementa o port SectorLinkCounter para uma requisicao (TASK-USER-012)."""
 
@@ -481,6 +534,41 @@ def _parse_job_titles(body: Any, property_ids: list[str]) -> dict[str, tuple[str
         raise KeyError("A resposta nao trouxe todas as propriedades pedidas.")
 
     return {property_id: job_titles[property_id] for property_id in property_ids}
+
+
+def _parse_user_links(body: Any) -> PropertyUserLinkPage:
+    data = body["data"]
+    items = data["items"]
+    if not isinstance(items, list):
+        raise TypeError("items deve ser uma lista.")
+
+    links: list[PropertyUserLink] = []
+    for item in items:
+        name = item.get("name")
+        fields = (item["id"], item["email"], item["sectorId"], item["jobTitleId"])
+        if not all(isinstance(value, str) for value in fields):
+            raise TypeError("Vinculo em formato invalido.")
+        if name is not None and not isinstance(name, str):
+            raise TypeError("Vinculo em formato invalido.")
+        links.append(
+            PropertyUserLink(
+                user_id=item["id"],
+                email=item["email"],
+                sector_id=item["sectorId"],
+                job_title_id=item["jobTitleId"],
+                name=name,
+            )
+        )
+
+    pagination = data["pagination"]
+
+    return PropertyUserLinkPage(
+        items=tuple(links),
+        page=_non_negative_int(pagination["page"]),
+        page_size=_non_negative_int(pagination["pageSize"]),
+        total_items=_non_negative_int(pagination["totalItems"]),
+        total_pages=_non_negative_int(pagination["totalPages"]),
+    )
 
 
 def _valid_entries[ValueT](

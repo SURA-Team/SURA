@@ -19,6 +19,7 @@ from org_api.api.dependencies import (
     get_property_manager_candidates,
     get_property_repository,
     get_property_type_sector_repository,
+    get_property_user_links,
     get_sector_code_sequence,
     get_sector_collaborator_counter,
     get_sector_link_inspector,
@@ -45,6 +46,11 @@ from org_api.application.ports.property_manager_directory import (
     PropertyManager,
     PropertyManagerDirectoryUnavailableError,
 )
+from org_api.application.ports.property_user_links import (
+    PropertyUserLink,
+    PropertyUserLinkPage,
+    PropertyUserLinksUnavailableError,
+)
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
@@ -56,6 +62,7 @@ from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
+    USERS_PERSONAL_DATA_READ,
     GrantedPermission,
     Principal,
 )
@@ -76,6 +83,8 @@ INVALID_TOKEN = "token-invalido"
 UNAVAILABLE_TOKEN = "token-indisponivel"
 PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
 WITHOUT_PROPERTY_READ_TOKEN = "token-sem-leitura-de-propriedade"
+PERSONAL_DATA_TOKEN = "token-dados-pessoais"
+SCOPED_PERSONAL_DATA_TOKEN = "token-dados-pessoais-com-escopo"
 
 
 @dataclass
@@ -107,6 +116,16 @@ class ContractPermissionResolver:
             return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
         if access_token == WITHOUT_PROPERTY_READ_TOKEN:
             return _principal("sectors-1", SECTORS_READ)
+        if access_token == PERSONAL_DATA_TOKEN:
+            return _principal("rh-1", PROPERTIES_READ, USERS_PERSONAL_DATA_READ)
+        if access_token == SCOPED_PERSONAL_DATA_TOKEN:
+            return Principal(
+                user_id="rh-escopo-1",
+                permissions=(
+                    GrantedPermission(PROPERTIES_READ),
+                    GrantedPermission(USERS_PERSONAL_DATA_READ, scope="property"),
+                ),
+            )
         if access_token == SCOPED_TOKEN:
             return Principal(
                 user_id="scoped-1",
@@ -167,6 +186,37 @@ class ContractPropertyJobTitles:
             raise PropertyJobTitlesUnavailableError
 
         return {property_id: self.job_titles.get(property_id, ()) for property_id in property_ids}
+
+
+@dataclass
+class ContractPropertyUserLinks:
+    """`listPropertyUserLinks` do Servico de Usuarios simulado (TASK-ORG-056).
+
+    Pagina os vinculos de cada propriedade como o servico: na ordem dada e com a ultima
+    pagina quando `page` passa dela.
+    """
+
+    links: dict[str, list[PropertyUserLink]] = field(default_factory=dict)
+    available: bool = True
+    calls: list[tuple[str, int, int]] = field(default_factory=list)
+
+    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+        self.calls.append((property_id, page, page_size))
+        if not self.available:
+            raise PropertyUserLinksUnavailableError
+
+        items = self.links.get(property_id, [])
+        total_pages = max(1, -(-len(items) // page_size))
+        page = min(page, total_pages)
+        start = (page - 1) * page_size
+
+        return PropertyUserLinkPage(
+            items=tuple(items[start : start + page_size]),
+            page=page,
+            page_size=page_size,
+            total_items=len(items),
+            total_pages=total_pages,
+        )
 
 
 _WRITE_PATH = re.compile(r"^/api/v1/properties/(?P<id>[^/]+)(/inactivate)?$")
@@ -286,6 +336,7 @@ class ContractContext:
     job_titles: InMemoryJobTitleRepository
     sector_collaborators: ContractSectorCollaboratorCounter
     managers: ContractManagerCandidates = field(default_factory=ContractManagerCandidates)
+    user_links: ContractPropertyUserLinks = field(default_factory=ContractPropertyUserLinks)
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -347,6 +398,7 @@ def contract_context() -> Iterator[ContractContext]:
     job_titles = InMemoryJobTitleRepository()
     sector_collaborators = ContractSectorCollaboratorCounter()
     managers = ContractManagerCandidates()
+    user_links = ContractPropertyUserLinks()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_sector_collaborator_counter] = lambda: sector_collaborators
@@ -367,6 +419,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_property_manager_candidates] = lambda: managers
+    app.dependency_overrides[get_property_user_links] = lambda: user_links
 
     client = ClientQueLeAVersao(app)
     client.repository = repository
@@ -388,6 +441,7 @@ def contract_context() -> Iterator[ContractContext]:
             job_titles=job_titles,
             sector_collaborators=sector_collaborators,
             managers=managers,
+            user_links=user_links,
         )
     finally:
         app.dependency_overrides.clear()

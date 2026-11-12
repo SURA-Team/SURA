@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from org_api.application.property_service import PropertyListResult, PropertyView
+from org_api.application.property_service import (
+    LinkedUserListResult,
+    LinkedUserView,
+    PropertyListResult,
+    PropertyView,
+)
 
 
 def present_property(view: PropertyView) -> dict[str, Any]:
@@ -28,6 +33,7 @@ def present_property(view: PropertyView) -> dict[str, Any]:
     }
     optional = {
         "managerId": data.manager_id,
+        "managerName": view.manager_name,
         "phone": data.phone,
         "email": data.email,
         "notes": data.notes,
@@ -38,6 +44,10 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "jobTitlesCount": view.job_titles_count,
     }
     body.update({key: value for key, value in optional.items() if value is not None})
+    if view.sectors is not None:
+        body["sectors"] = [
+            {"id": sector.sector_id, "name": sector.name} for sector in view.sectors
+        ]
 
     return body
 
@@ -47,6 +57,35 @@ def present_property_list(result: PropertyListResult) -> dict[str, Any]:
 
     return {
         "items": [present_property(view) for view in result.items],
+        "pagination": {
+            "page": result.page,
+            "pageSize": result.page_size,
+            "totalItems": result.total_items,
+            "totalPages": result.total_pages,
+        },
+    }
+
+
+def present_linked_user(view: LinkedUserView) -> dict[str, Any]:
+    """Monta o `LinkedUser`: `name` e `email` ausentes, e nao nulos, quando nao ha valor."""
+
+    body: dict[str, Any] = {
+        "id": view.user_id,
+        "sector": {"id": view.sector.sector_id, "name": view.sector.name},
+    }
+    if view.name is not None:
+        body["name"] = view.name
+    if view.email is not None:
+        body["email"] = view.email
+
+    return body
+
+
+def present_linked_user_list(result: LinkedUserListResult) -> dict[str, Any]:
+    """Monta `data` de `listPropertyLinkedUsers`, com `items` e `pagination`."""
+
+    return {
+        "items": [present_linked_user(view) for view in result.items],
         "pagination": {
             "page": result.page,
             "pageSize": result.page_size,

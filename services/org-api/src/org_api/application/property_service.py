@@ -16,7 +16,9 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
+    PropertyManagerNotAllowedError,
     PropertyManagerNotEligibleError,
+    PropertyManagerRequiredError,
     PropertyNotFoundError,
 )
 from org_api.application.pagination import Slice, paginate
@@ -41,6 +43,7 @@ from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
 )
 from org_api.application.ports.property_manager_directory import (
+    PropertyManager,
     PropertyManagerDirectory,
     PropertyManagerDirectoryUnavailableError,
 )
@@ -48,12 +51,22 @@ from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
 )
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
+from org_api.application.ports.property_user_links import (
+    PropertyUserLink,
+    PropertyUserLinks,
+    PropertyUserLinksUnavailableError,
+)
+from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    USERS_PERSONAL_DATA_READ,
     Principal,
 )
 from org_api.domain.property import (
@@ -79,12 +92,16 @@ class PropertyView:
 
     `collaborators_count` e `job_titles_count` sao None quando o Servico de Usuarios nao
     responde, e `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
+    `sectors` e None na listagem, que pode omiti-los (schema `Property`). `manager_name` e
+    None na listagem, sem responsavel ou quando o nome nao foi encontrado.
     """
 
     property: Property
     collaborators_count: int | None
     job_titles_count: int | None = None
     photo_url: str | None = None
+    sectors: tuple[SectorRef, ...] | None = None
+    manager_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +109,27 @@ class PropertyListResult:
     """Pagina de propriedades no formato de `Pagination` do contrato."""
 
     items: tuple[PropertyView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUserView:
+    """Colaborador vinculado (`LinkedUser`); `email` e None sem `users.personalData.read`."""
+
+    user_id: str
+    sector: SectorRef
+    name: str | None = None
+    email: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUserListResult:
+    """Pagina de colaboradores vinculados, com a paginacao do Servico de Usuarios."""
+
+    items: tuple[LinkedUserView, ...]
     page: int
     page_size: int
     total_items: int
@@ -124,6 +162,9 @@ class PropertyService:
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         manager_directory: PropertyManagerDirectory | None = None,
+        type_sectors: PropertyTypeSectorRepository | None = None,
+        sector_catalog: SectorCatalog | None = None,
+        user_links: PropertyUserLinks | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -137,6 +178,9 @@ class PropertyService:
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._manager_directory = manager_directory
+        self._type_sectors = type_sectors
+        self._sector_catalog = sector_catalog
+        self._user_links = user_links
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -157,7 +201,7 @@ class PropertyService:
         if self._repository.get_by_document(data.document) is not None:
             raise PropertyAlreadyExistsError
 
-        self._ensure_manager_candidate(data.manager_id)
+        candidates = self._ensure_manager_candidate(data.manager_id)
 
         now = self._clock()
         prop = Property(
@@ -171,7 +215,7 @@ class PropertyService:
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
         self._sync_photo_links(None, prop, principal, correlation_id)
 
-        return self._view(prop)
+        return self._view(prop, candidates)
 
     def update(
         self,
@@ -185,6 +229,11 @@ class PropertyService:
 
         `expected_version` e a versao do `If-Match`; None quando o header nao veio
         (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
+
+        `managerId` e obrigatorio (HTTP 400), exceto na propriedade inativa, que fica sem
+        responsavel (`RN-ORG-21`), por decisao de Eduardo Kipper de 2026-11-05. Na
+        propriedade inativa, um `managerId` informado e recusado (HTTP 400): para definir
+        um responsavel, a propriedade e reativada (decisao de 2026-11-06).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -192,22 +241,27 @@ class PropertyService:
         current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
+        if data.manager_id is None and not current.is_inactive:
+            raise PropertyManagerRequiredError
+        if data.manager_id is not None and current.is_inactive:
+            raise PropertyManagerNotAllowedError
 
         owner = self._repository.get_by_document(data.document)
         if owner is not None and owner.property_id != current.property_id:
             raise PropertyAlreadyExistsError
 
+        candidates = None
         if data.manager_id != current.data.manager_id:
             # So o responsavel novo e conferido: manter o atual nao depende do Servico de
             # Usuarios (TASK-ORG-023).
-            self._ensure_manager_candidate(data.manager_id)
+            candidates = self._ensure_manager_candidate(data.manager_id)
 
         updated = current.with_data(data, updated_at=self._clock())
         self._repository.save(updated)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
         self._sync_photo_links(current.data.photo_file_id, updated, principal, correlation_id)
 
-        return self._view(updated)
+        return self._view(updated, candidates)
 
     def inactivate(
         self,
@@ -259,6 +313,7 @@ class PropertyService:
                 inactive.property_id
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
+            sectors=self._type_sector_refs(inactive),
         )
 
     def activate(
@@ -284,12 +339,12 @@ class PropertyService:
         if not current.is_inactive:
             raise PropertyNotInactiveError
 
-        self._ensure_manager_candidate(manager_id)
+        candidates = self._ensure_manager_candidate(manager_id)
         active = current.activate(manager_id, updated_at=self._clock())
         self._repository.save(active)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
 
-        return self._view(active)
+        return self._view(active, candidates)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""
@@ -361,6 +416,49 @@ class PropertyService:
             total_pages=paged.total_pages,
         )
 
+    def list_linked_users(
+        self,
+        principal: Principal,
+        property_id: str,
+        page: int,
+        page_size: int,
+    ) -> LinkedUserListResult:
+        """Colaboradores com vinculo oficial vigente na propriedade (`listPropertyLinkedUsers`).
+
+        A fonte e `listPropertyUserLinks`, do Servico de Usuarios (ADR-016), que define o
+        criterio de colaborador, a ordem e a paginacao. O setor de cada item vem do cadastro
+        de setores deste servico. `email` so sai para quem tem `users.personalData.read`
+        sem escopo; sem ela, o campo nao existe no item. Sem resposta do Servico de
+        Usuarios, a consulta e impedida (HTTP 503).
+
+        O item nao tem `cpf`: por decisao de Eduardo Kipper de 2026-11-05, o campo sai do
+        `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` nao traz o CPF.
+        """
+
+        _require(principal, PROPERTIES_READ)
+        self._get_existing(property_id)
+
+        if self._user_links is None or self._sector_catalog is None:
+            raise DependencyUnavailableError
+
+        try:
+            links = self._user_links.list_links(property_id, page, page_size)
+        except PropertyUserLinksUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        sectors = self._sector_catalog.find_by_ids([link.sector_id for link in links.items])
+        with_personal_data = principal.has_unrestricted(USERS_PERSONAL_DATA_READ)
+
+        return LinkedUserListResult(
+            items=tuple(
+                _linked_user(link, sectors, with_personal_data) for link in links.items
+            ),
+            page=links.page,
+            page_size=links.page_size,
+            total_items=links.total_items,
+            total_pages=links.total_pages,
+        )
+
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
         """Propriedades disponiveis para novos vinculos; a inativa fica de fora."""
 
@@ -368,7 +466,9 @@ class PropertyService:
 
         return self._repository.list_selectable()
 
-    def _ensure_manager_candidate(self, manager_id: str | None) -> None:
+    def _ensure_manager_candidate(
+        self, manager_id: str | None
+    ) -> Sequence[PropertyManager] | None:
         """Confere o responsavel em `listPropertyManagerCandidates` (TASK-ORG-023).
 
         E candidato o usuario `active` com `structures.properties.manage`, como o
@@ -377,10 +477,12 @@ class PropertyService:
         resposta do Servico de Usuarios, a escrita e impedida (HTTP 503, fail closed); com
         a lista cheia e sem o `managerId`, o resultado nao e conclusivo e a escrita tambem
         e impedida (PENDENTE no contrato de Usuarios: busca por identificador).
+
+        Devolve a lista consultada, que a resposta reaproveita para o `managerName`.
         """
 
         if manager_id is None or self._manager_directory is None:
-            return
+            return None
 
         try:
             candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
@@ -388,7 +490,7 @@ class PropertyService:
             raise DependencyUnavailableError from exc
 
         if any(candidate.id == manager_id for candidate in candidates):
-            return
+            return candidates
 
         if len(candidates) >= MANAGER_CANDIDATES_LIMIT:
             raise DependencyUnavailableError
@@ -415,7 +517,12 @@ class PropertyService:
 
         return prop
 
-    def _view(self, prop: Property) -> PropertyView:
+    def _view(
+        self, prop: Property, candidates: Sequence[PropertyManager] | None = None
+    ) -> PropertyView:
+        """Propriedade com os dados de fora do cadastro; `candidates` e a lista de
+        responsaveis ja consultada na mesma requisicao, quando houver."""
+
         counts = self._count_collaborators_or_none([prop.property_id])
 
         return PropertyView(
@@ -425,7 +532,51 @@ class PropertyService:
                 prop.property_id
             ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
+            sectors=self._type_sector_refs(prop),
+            manager_name=self._manager_name_or_none(prop.data.manager_id, candidates),
         )
+
+    def _manager_name_or_none(
+        self,
+        manager_id: str | None,
+        candidates: Sequence[PropertyManager] | None = None,
+    ) -> str | None:
+        """`managerName`: o nome do responsavel em `listPropertyManagerCandidates`.
+
+        O contrato de Usuarios nao tem consulta de usuario por identificador para este
+        servico, entao o nome vem da mesma lista da conferencia do responsavel
+        (`_ensure_manager_candidate`): sem `query`, com o `limit` maximo, procurando o
+        `managerId`, reaproveitando a lista quando a escrita ja a consultou. O nome fica ausente quando o responsavel nao esta na lista (fora dos
+        primeiros candidatos ou sem ser mais candidato) e quando o Servico de Usuarios
+        nao responde; a propriedade continua sendo devolvida (PENDENTE no contrato de
+        Usuarios: busca por identificador, TASK-ORG-056).
+        """
+
+        if manager_id is None or self._manager_directory is None:
+            return None
+
+        if candidates is None:
+            try:
+                candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
+            except PropertyManagerDirectoryUnavailableError:
+                return None
+
+        return next((c.name for c in candidates if c.id == manager_id), None)
+
+    def _type_sector_refs(self, prop: Property) -> tuple[SectorRef, ...] | None:
+        """Setores do tipo da propriedade, com nome (ADR-017).
+
+        Mesma lista de `getPropertyTypeSectors`, inclusive o setor vinculado que ficou
+        inativo. None quando o servico foi montado sem os setores.
+        """
+
+        if self._type_sectors is None or self._sector_catalog is None:
+            return None
+
+        sector_ids = self._type_sectors.get(prop.data.type).sector_ids
+        found = self._sector_catalog.find_by_ids(sector_ids) if sector_ids else {}
+
+        return tuple(found[sector_id] for sector_id in sector_ids if sector_id in found)
 
     def _count_job_titles_or_none(self, property_ids: list[str]) -> dict[str, int]:
         """`jobTitlesCount`: cargos distintos de quem tem vinculo oficial, sem os inativos.
@@ -594,6 +745,26 @@ class PropertyService:
             metadata=metadata or {},
             created_at=self._clock(),
         )
+
+
+def _linked_user(
+    link: PropertyUserLink,
+    sectors: Mapping[str, SectorRef],
+    with_personal_data: bool,
+) -> LinkedUserView:
+    """Monta o `LinkedUser`; um setor que este servico nao conhece e inconsistencia entre
+    os servicos, e a consulta e impedida (HTTP 503) em vez de devolver um setor sem nome."""
+
+    sector = sectors.get(link.sector_id)
+    if sector is None:
+        raise DependencyUnavailableError
+
+    return LinkedUserView(
+        user_id=link.user_id,
+        sector=sector,
+        name=link.name,
+        email=link.email if with_personal_data else None,
+    )
 
 
 def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:

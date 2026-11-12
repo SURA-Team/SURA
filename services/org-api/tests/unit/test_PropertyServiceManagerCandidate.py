@@ -133,7 +133,7 @@ def test_EdicaoQueTrocaParaQuemNaoECandidatoERecusada(mctx: ServiceContext) -> N
     assert (stored.data.manager_id, stored.version) == ("user-10", 1)
 
 
-def test_EdicaoQueMantemOResponsavelNaoConsultaUsuarios(
+def test_EdicaoQueMantemOResponsavelNaoDependeDeUsuarios(
     mctx: ServiceContext, managers: FakeManagerCandidates
 ) -> None:
     property_id = _created(mctx)
@@ -141,7 +141,18 @@ def test_EdicaoQueMantemOResponsavelNaoConsultaUsuarios(
 
     view = _update(mctx, property_id, "user-10")
 
+    # A escrita nao confere o responsavel mantido; so o `managerName` da resposta
+    # consulta a lista e, sem resposta, fica ausente (TASK-ORG-056).
     assert view.property.version == 2
+    assert view.manager_name is None
+
+
+def test_EscritaReaproveitaAListaDaConferenciaParaOManagerName(
+    mctx: ServiceContext, managers: FakeManagerCandidates
+) -> None:
+    view = mctx.service.create(ADMIN, property_data(manager_id="user-20"))
+
+    assert view.manager_name == "user-20"
     assert len(managers.calls) == 1
 
 

@@ -14,6 +14,7 @@ from org_api.application.errors import (
     InvalidStatusChangeError,
     PermissionDeniedError,
     PropertyAlreadyExistsError,
+    PropertyManagerNotAllowedError,
     PropertyNotFoundError,
 )
 from org_api.domain.audit import AuditAction
@@ -101,12 +102,29 @@ def test_UpdateSemSituacaoEditaPropriedadeInativaSemReativar(ctx: ServiceContext
     inactive: Property = created.property.inactivate()
     ctx.repository.save(inactive)
 
-    view = update_current(ctx, 
-        ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
+    view = update_current(ctx,
+        ADMIN,
+        inactive.property_id,
+        property_update(status=None, name="Hotel Centro", manager_id=None),
     )
 
     assert view.property.status is PropertyStatus.INACTIVE
     assert view.property.data.name == "Hotel Centro"
+
+
+def test_UpdateDePropriedadeInativaComResponsavelERecusado(ctx: ServiceContext) -> None:
+    # Decisao de Eduardo Kipper de 2026-11-06 (TASK-ORG-056): a propriedade inativa nao
+    # recebe responsavel pela edicao; para definir um, ela e reativada.
+    created = ctx.service.create(ADMIN, property_data())
+    inactive: Property = created.property.inactivate()
+    ctx.repository.save(inactive)
+
+    with pytest.raises(PropertyManagerNotAllowedError):
+        update_current(ctx,
+            ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
+        )
+
+    assert ctx.repository.get_by_id(inactive.property_id).data.name == inactive.data.name
 
 
 def test_UpdateNaoInativaPelaEdicao(ctx: ServiceContext) -> None:

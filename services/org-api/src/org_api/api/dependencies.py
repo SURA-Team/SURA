@@ -39,6 +39,7 @@ from org_api.application.ports.property_type_sector_inspector import (
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
+from org_api.application.ports.property_user_links import PropertyUserLinks
 from org_api.application.ports.sector_catalog import SectorCatalog
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCounter,
@@ -411,6 +412,16 @@ def get_property_job_titles_reader(
     return client.job_titles_for_request(access_token, correlation_id)
 
 
+def get_property_user_links(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PropertyUserLinks:
+    """Vinculos de colaboradores do Servico de Usuarios, para `listPropertyLinkedUsers`."""
+
+    return client.user_links_for_request(access_token, correlation_id)
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
@@ -425,6 +436,11 @@ def get_property_service(
     manager_candidates: Annotated[
         PropertyManagerDirectory, Depends(get_property_manager_candidates)
     ],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -436,6 +452,9 @@ def get_property_service(
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
         manager_directory=manager_candidates,
+        type_sectors=type_sectors,
+        sector_catalog=RepositorySectorCatalog(sectors),
+        user_links=user_links,
     )
 
 

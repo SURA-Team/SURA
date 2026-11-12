@@ -25,7 +25,14 @@ _CNPJ_PATTERN = r"^\d{14}$"
 
 
 class PropertyUpdateInput(BaseModel):
-    """Corpo da edicao de propriedade: os campos do `PropertyInput`, exceto `type`."""
+    """Corpo da edicao de propriedade: os campos do `PropertyInput`, exceto `type`.
+
+    `managerId` e obrigatorio, como no `PropertyUpdateInput` do contrato (TASK-ORG-056),
+    exceto na propriedade inativa, que fica sem responsavel (`RN-ORG-21`), por decisao de
+    Eduardo Kipper de 2026-11-05. Por isso o campo e opcional aqui, e a edicao confere
+    a ausencia conforme a situacao atual da propriedade. Vazio continua recusado. Na
+    propriedade inativa, um `managerId` informado e recusado (decisao de 2026-11-06).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -38,7 +45,7 @@ class PropertyUpdateInput(BaseModel):
     stateCode: str = Field(min_length=2, max_length=2)
     city: str = Field(min_length=1, max_length=255)
     addressLine: str = Field(min_length=1, max_length=500)
-    managerId: str | None = Field(default=None, max_length=64)
+    managerId: str | None = Field(default=None, min_length=1, max_length=64)
     phone: str | None = Field(default=None, max_length=32)
     email: str | None = Field(default=None, max_length=254)
     notes: str | None = None
@@ -145,6 +152,15 @@ class PropertyListQuery(BaseModel):
     search: str | None = Field(default=None, max_length=255)
     type: PropertyType | None = None
     region: str | None = Field(default=None, max_length=32)
+
+
+class PropertyLinkedUsersQuery(BaseModel):
+    """Parametros de `listPropertyLinkedUsers`: so a paginacao; o resto e recusado (ADR-011)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
 
 
 class PropertyFormOptionsQuery(BaseModel):

@@ -19,6 +19,7 @@ from org_api.infrastructure.clients.users_api_collaborator_counter import (
     UsersApiCollaboratorCounter,
     UsersApiLinkCountClient,
     UsersApiPropertyJobTitlesReader,
+    UsersApiPropertyUserLinks,
     UsersApiSectorLinkCounter,
 )
 from org_api.infrastructure.clients.users_api_property_manager_directory import (
@@ -46,6 +47,7 @@ __all__ = [
     "UsersApiPropertyManagerClient",
     "UsersApiPropertyManagerDirectory",
     "UsersApiPropertyTypeSectorInspector",
+    "UsersApiPropertyUserLinks",
     "UsersApiSectorCollaboratorCounter",
     "UsersApiSectorLinkCounter",
 ]
