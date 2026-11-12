@@ -36,6 +36,9 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
+const LinkCard = require("@/features/links/components/LinkCard").default;
+const Icon = require("@/components/ui/Icon").default;
+const SkeletonList = require("@/components/ui/SkeletonList").default;
 const AppHeader = require("@/components/layout/AppHeader").default;
 const {
   getJobTitleRoles,
@@ -165,6 +168,22 @@ describe("menu e tipos de vínculo", () => {
     expect(texts()).toContain("Vínculos");
   });
 
+  // TASK-ORG-045; VINC 01 da página REVIEW TELAS.
+  it("Vínculos fica abaixo de Estruturas, selecionado e com o ícone de 24 px", async () => {
+    await openMenu(["structures.sectors.read", "structures.jobTitles.read", "users.users.read"]);
+    const labels = texts();
+    const links = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        node.props.accessibilityState?.selected === true &&
+        typeof node.props.onPress === "function",
+    );
+
+    expect(labels.indexOf("Vínculos")).toBeGreaterThan(labels.indexOf("Estruturas"));
+    expect(labels.indexOf("Vínculos")).toBeLessThan(labels.indexOf("Usuários"));
+    expect(links.findByType(Icon).props).toMatchObject({ name: "link", size: 24 });
+  });
+
   it("não mostra o tipo Perfis a quem não é admin", async () => {
     await render(LinksScreen, { roles: ["hr"] });
 
@@ -193,11 +212,101 @@ describe("menu e tipos de vínculo", () => {
     expect(texts()).not.toContain("Só existe um administrador");
   });
 
+  // TASK-ORG-045; VINC 02 e 02.1 da página REVIEW TELAS.
+  function typeCards() {
+    return renderer.root.findAllByType(LinkCard).map((card) => ({
+      title: card.props.title,
+      icon: card.props.icon,
+      badge: card.props.badges[0],
+      meta: card.props.meta,
+    }));
+  }
+
+  it("cada cartão de tipo tem o ícone, a descrição, o selo com ícone e a contagem", async () => {
+    await render(LinksScreen);
+    const cards = typeCards();
+
+    expect(cards.map((card) => [card.title, card.icon])).toEqual([
+      ["Propriedades", "building"],
+      ["Setores", "grid"],
+      ["Cargos", "briefcase"],
+      ["Perfis", "users"],
+    ]);
+    expect(cards.every((card) => card.badge.label === "Pode editar" && card.badge.icon === "edit")).toBe(
+      true,
+    );
+    expect(cards[0].meta).toBe("2 tipos");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Setores de cada tipo de propriedade",
+        "Cargos de cada setor",
+        "Perfis e cargo superior de cada cargo",
+        "Permissões de cada perfil",
+        "Você vê só os tipos que pode consultar ou editar.",
+      ]),
+    );
+  });
+
+  it("enquanto carrega, mostra cinco cartões e \"Carregando os tipos de vínculo…\"", () => {
+    mockSession.user = { id: "user-admin", roles: ["admin"] };
+    mockSession.params = {};
+    // Sem esperar as promessas: a tela ainda não tem as permissões.
+    act(() => {
+      renderer = create(React.createElement(LinksScreen));
+    });
+    const skeleton = renderer.root.findByType(SkeletonList);
+
+    expect(skeleton.props.count).toBe(5);
+    expect(skeleton.props.label).toBe("Carregando os tipos de vínculo…");
+  });
+
+  it("no acesso parcial, \"Só consulta\" tem o cadeado", async () => {
+    await render(LinksScreen, { roles: ["manager"] });
+    const cards = typeCards();
+
+    expect(cards.map((card) => card.title)).toEqual(["Propriedades", "Setores"]);
+    expect(cards.every((card) => card.badge.label === "Só consulta" && card.badge.icon === "lock")).toBe(
+      true,
+    );
+  });
+
   it("mostra \"Você não tem acesso a esta área\" sem nenhuma permissão de vínculo", async () => {
     await render(LinksScreen, { roles: ["sem-permissao"] });
 
     expect(texts()).toContain("Você não tem acesso a esta área");
     expect(texts()).toContain("Fale com um administrador para liberar o acesso aos tipos de vínculo.");
+  });
+
+  // TASK-ORG-045; VINC 02.3 da página REVIEW TELAS.
+  it("na falha ao carregar as permissões, mostra o erro com \"Tentar novamente\", que recarrega os tipos", async () => {
+    const permissionsService = require("@/services/permissions/permissions-service");
+    const getUserPermissions = jest
+      .spyOn(permissionsService, "getUserPermissions")
+      .mockRejectedValueOnce(new Error("Serviço temporariamente indisponível."));
+
+    try {
+      await render(LinksScreen);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Não foi possível carregar os tipos de vínculo",
+          "Verifique sua conexão e tente novamente.",
+        ]),
+      );
+      expect(renderer.root.findAllByType(LinkCard)).toHaveLength(0);
+
+      await pressButton("Tentar novamente");
+
+      expect(texts()).not.toContain("Não foi possível carregar os tipos de vínculo");
+      expect(renderer.root.findAllByType(LinkCard).map((card) => card.props.title)).toEqual([
+        "Propriedades",
+        "Setores",
+        "Cargos",
+        "Perfis",
+      ]);
+    } finally {
+      getUserPermissions.mockRestore();
+    }
   });
 });
 

@@ -21,6 +21,9 @@ export default function PropertyContactStep({
   notice,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  // No cadastro, os opcionais vêm indicados no rótulo (PROP 02.9,
+  // TASK-ORG-030; RN-ORG-198, em revisão). A edição fica como está.
+  const optional = (label) => (isEditing ? label : `${label} (opcional)`);
   const searchManagers = useCallback(
     (query) => listPropertyManagers({ query }).then((result) => result.items),
     [],
@@ -70,7 +73,7 @@ export default function PropertyContactStep({
         appearance={appearance}
         error={errors.phone}
         keyboardType="phone-pad"
-        label="Telefone de contato"
+        label={optional("Telefone de contato")}
         onChangeText={(value) => onChange("phone", maskPhone(value))}
         placeholder="Ex.: (41) 99999-0000"
         value={values.phone}
@@ -81,7 +84,7 @@ export default function PropertyContactStep({
         autoCapitalize="none"
         error={errors.email}
         keyboardType="email-address"
-        label="E-mail"
+        label={optional("E-mail")}
         onChangeText={(value) => onChange("email", value)}
         placeholder="Ex.: unidade@redeandrade.com.br"
         value={values.email}
@@ -90,7 +93,7 @@ export default function PropertyContactStep({
       <TextField
         appearance={appearance}
         error={errors.notes}
-        label="Observações"
+        label={optional("Observações")}
         multiline
         onChangeText={(value) => onChange("notes", value)}
         placeholder="Informações adicionais sobre a propriedade..."

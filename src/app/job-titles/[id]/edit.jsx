@@ -3,13 +3,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
+import SectionSelect from "@/components/ui/SectionSelect";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
-import { jobTitleForbiddenDialog } from "@/features/job-titles/job-title-dialogs";
+import {
+  jobTitleDiscardChangesDialog,
+  jobTitleForbiddenDialog,
+} from "@/features/job-titles/job-title-dialogs";
 import {
   hasJobTitleChanges,
   readJobTitleSubmitError,
@@ -17,7 +22,7 @@ import {
   toJobTitleInput,
   validateJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
+import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -29,14 +34,27 @@ import {
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Edição de cargo (TASK-ORG-013; CARG 04, 04.1 e 04.3). Sem controle otimista
- * nem estado de conflito: o CARG 04.2 não é usado (TASK-DOC-042). A troca de
- * nome com ocupantes ativos é permitida e não gera aviso (RN-ORG-103).
+ * Edição de cargo (TASK-ORG-013 e TASK-ORG-044; CARG 04, 04.1, 04.3 e 07.2). Sem
+ * controle otimista nem estado de conflito: o CARG 04.2 não é usado
+ * (TASK-DOC-042). A troca de nome com ocupantes ativos é permitida e não gera
+ * aviso (RN-ORG-103).
+ *
+ * O resumo do CARG 04 mostra só o nome e a situação: o setor e o código
+ * (`CAR-0012`) do frame ficam de fora, pendentes na TASK-ORG-044 (RN-ORG-88 e
+ * RN-ORG-201).
  *
  * PENDENTE na especificação (seção 7.4): o "Status" selecionável e o "Setor
  * vinculado" do CARG 04. A situação muda por "Inativar cargo", no detalhe, e o
  * cargo do catálogo não tem setor (RN-ORG-201; TASK-DOC-043).
  */
+/**
+ * Seções do "Seção da edição" (CARG 04). O frame só traz "Dados gerais": os
+ * perfis e o cargo superior ficam em Vínculos → Cargos (TASK-ORG-018).
+ */
+const EDIT_SECTION_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Dados gerais", value: "data" }),
+]);
+
 export default function EditJobTitleScreen() {
   const { id } = useLocalSearchParams();
   const jobTitleId = Array.isArray(id) ? id[0] : id;
@@ -55,6 +73,7 @@ export default function EditJobTitleScreen() {
   const isSubmittingRef = useRef(false);
   const [showSaved, setShowSaved] = useState(false);
   const [dialog, setDialog] = useState(null);
+  const [section, setSection] = useState(EDIT_SECTION_OPTIONS[0].value);
 
   useEffect(() => {
     let isMounted = true;
@@ -99,7 +118,7 @@ export default function EditJobTitleScreen() {
   }, [jobTitleId]);
 
   const handleCancel = useCallback(() => {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+    if (isDirty) setDialog(jobTitleDiscardChangesDialog(leaveForm));
     else leaveForm();
   }, [isDirty, leaveForm]);
 
@@ -208,7 +227,9 @@ export default function EditJobTitleScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para o cargo"
           onBack={handleCancel}
-          subtitle={canShowForm ? `Atualize as informações do cargo ${jobTitle.name}.` : undefined}
+          subtitle={
+            canShowForm ? "Atualize as informações e mantenha o cadastro completo." : undefined
+          }
           title="Editar cargo"
         />
 
@@ -222,6 +243,22 @@ export default function EditJobTitleScreen() {
               />
             ) : null}
 
+            <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
+              <Text numberOfLines={2} style={styles.summaryTitle}>
+                {jobTitle.name}
+              </Text>
+              <Text style={styles.summaryMeta}>
+                {getJobTitleStatusPresentation(jobTitle.status).label}
+              </Text>
+            </Card>
+
+            <SectionSelect
+              label="Seção da edição"
+              onChange={setSection}
+              options={EDIT_SECTION_OPTIONS}
+              value={section}
+            />
+
             <JobTitleDataFields
               errors={errors}
               isEditing
@@ -232,28 +269,6 @@ export default function EditJobTitleScreen() {
 
             {submitError ? <InlineNotice message={submitError} /> : null}
 
-            <View style={styles.actions}>
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                disabled={isSubmitting}
-                label="Cancelar"
-                onPress={handleCancel}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-              <Button
-                disabled={!isDirty}
-                label="Salvar alterações"
-                loading={isSubmitting}
-                loadingLabel="Enviando…"
-                onPress={handleSubmit}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, !isDirty && !isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-            </View>
-
             <Text style={styles.footnote}>
               As alterações serão registradas no histórico do cargo.
             </Text>
@@ -262,6 +277,37 @@ export default function EditJobTitleScreen() {
           renderBlocked()
         )}
       </KeyboardAwareScrollView>
+
+      {canShowForm ? (
+        // Fora da rolagem, a barra fica fixa no rodapé (CARG 04).
+        <View style={styles.actionBar} testID="job-title-edit-action-bar">
+          <View style={styles.actions}>
+            <Button
+              buttonStyle={BUTTON_STYLES.CLEAR}
+              disabled={isSubmitting}
+              label="Cancelar"
+              onPress={handleCancel}
+              size={BUTTON_SIZES.LARGE}
+              style={[styles.actionButton, isSubmitting && styles.dimmed]}
+              textStyle={styles.actionText}
+            />
+            <Button
+              disabled={!isDirty}
+              label="Salvar alterações"
+              loading={isSubmitting}
+              loadingLabel="Enviando…"
+              onPress={handleSubmit}
+              size={BUTTON_SIZES.LARGE}
+              style={[
+                styles.actionButton,
+                styles.submitButton,
+                !isDirty && !isSubmitting && styles.dimmed,
+              ]}
+              textStyle={styles.actionText}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -282,8 +328,34 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  actions: { gap: 16 },
+  summary: { gap: 6 },
+  summaryTitle: {
+    ...typography.h4,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
+  },
+  summaryMeta: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
+  actionBar: {
+    backgroundColor: colors.surface.default,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
   actionButton: { borderRadius: 8 },
+  submitButton: { flex: 1 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
   footnote: {

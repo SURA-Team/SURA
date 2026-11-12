@@ -49,11 +49,39 @@ const icons = {
       </>
     ),
   },
+  // Pessoa com "+" do botão "Convidar colaborador" (USR 08, TASK-USER-025).
+  "user-plus": {
+    viewBox: "0 0 20 20",
+    content: (color) => (
+      <Path
+        d="M13.3333 17.5V15.8333C13.3333 14.9493 12.9821 14.1014 12.357 13.4763C11.7319 12.8512 10.8841 12.5 10 12.5H5C4.11595 12.5 3.2681 12.8512 2.64298 13.4763C2.01786 14.1014 1.66667 14.9493 1.66667 15.8333V17.5M15.8333 6.66667V9.16667M15.8333 9.16667V11.6667M15.8333 9.16667H18.3333M15.8333 9.16667H13.3333M7.5 9.16667C8.38406 9.16667 9.2319 8.81548 9.85702 8.19036C10.4821 7.56523 10.8333 6.71739 10.8333 5.83333C10.8333 4.94928 10.4821 4.10143 9.85702 3.47631C9.2319 2.85119 8.38406 2.5 7.5 2.5C6.61595 2.5 5.7681 2.85119 5.14298 3.47631C4.51786 4.10143 4.16667 4.94928 4.16667 5.83333C4.16667 6.71739 4.51786 7.56523 5.14298 8.19036C5.7681 8.81548 6.61595 9.16667 7.5 9.16667Z"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.66667}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   "arrow-left": {
     viewBox: "0 0 24 24",
     content: (color) => (
       <Path
         d="M19 12H5M12 5L5 12L12 19"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Espelho de "arrow-left", para "Continuar: <etapa>" (PROP 02.1, TASK-ORG-030).
+  "arrow-right": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M5 12H19M12 5L19 12L12 19"
         fill="none"
         stroke={color}
         strokeWidth={2}
@@ -162,26 +190,6 @@ const icons = {
         />
         <Path d="M14 3.5V8H18.5" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
         <Path d="M9 12.5H15M9 16H13" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
-      </>
-    ),
-  },
-  image: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Path
-          d="M17 4.5H7C5.62 4.5 4.5 5.62 4.5 7V17C4.5 18.38 5.62 19.5 7 19.5H17C18.38 19.5 19.5 18.38 19.5 17V7C19.5 5.62 18.38 4.5 17 4.5Z"
-          stroke={color}
-          strokeWidth={1.6}
-        />
-        <Path
-          d="M4.5 15.5L9 11L14.5 16.5M13 15L15.5 12.5L19.5 16.5"
-          stroke={color}
-          strokeWidth={1.6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Path d="M15.5 9.25H15.51" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
       </>
     ),
   },

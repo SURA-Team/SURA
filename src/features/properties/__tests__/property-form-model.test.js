@@ -4,6 +4,7 @@ const {
   PROPERTY_FORM_STEPS,
   findFirstInvalidStep,
   findStepByField,
+  formatStepProgress,
   hasStepChanges,
   mergeStepValues,
   maskDocument,
@@ -41,6 +42,13 @@ const VALID_VALUES = Object.freeze({
   managerId: "manager-ana-prado",
   managerName: "Ana Prado",
   managerQuery: "Ana Prado",
+});
+
+describe("formatStepProgress (TASK-ORG-030)", () => {
+  it("monta \"Etapa X de 4 · cerca de 2 min\"", () => {
+    expect(formatStepProgress(0)).toBe("Etapa 1 de 4 · cerca de 2 min");
+    expect(formatStepProgress(3)).toBe("Etapa 4 de 4 · cerca de 2 min");
+  });
 });
 
 describe("máscaras", () => {

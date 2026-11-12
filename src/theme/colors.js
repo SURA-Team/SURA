@@ -37,6 +37,8 @@ const colors = {
     onBrandFaint: "#DEDDFE",
     onBrandMuted: "#D7D2FA",
     onBrandDim: "#C8C2EC",
+    // Subitens do menu (VINC 01 da página REVIEW TELAS; TASK-ORG-045).
+    onBrandSubitem: "#C9C7F7",
     onDarkMuted: "#FFFFFFE0",
     violetStrong: "#291C7A",
   },
@@ -50,6 +52,8 @@ const colors = {
     onDarkSubtle: "rgba(255,255,255,0.08)",
     onDarkStrong: "rgba(255,255,255,0.16)",
     onDarkFaint: "#FFFFFF38",
+    // Borda do item selecionado do menu (VINC 01; TASK-ORG-045).
+    menuSelected: "rgba(115,102,217,0.6)",
   },
   brand: {
     primary: "#4A45C0",
@@ -85,6 +89,13 @@ const colors = {
     infoBackground: "#F0EFFF",
     infoBorder: "#4A45C0",
     dangerBorder: "#D93E39",
+    // Selos com contorno dos convites pendentes (USR 08, TASK-USER-025).
+    pendingBadgeBackground: "#FFF8E6",
+    pendingBadgeBorder: "#F5C451",
+    pendingBadgeText: "#8C5E00",
+    expiredBadgeBackground: "#FEF3F2",
+    expiredBadgeBorder: "#D92D20",
+    expiredBadgeText: "#B42318",
     online: "#49D17D",
   },
   overlay: {
@@ -93,6 +104,8 @@ const colors = {
     modal: "rgba(14, 13, 32, 0.5)",
     whiteSoft: "rgba(255,255,255,0.10)",
     brandActive: "rgba(122,105,244,0.28)",
+    // Fundo do item selecionado do menu (VINC 01; TASK-ORG-045).
+    menuSelected: "rgba(74,61,168,0.75)",
     onDarkFill: "#FFFFFF1A",
   },
   avatarPalette: ["#E3B78C", "#6E8B82", "#8A6B65"],

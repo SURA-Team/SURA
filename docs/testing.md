@@ -152,6 +152,13 @@ abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão pa
 esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
 pede login.
 
+`property-create-screen.test.js` cobre o cadastro revisado (TASK-ORG-030): a
+linha "Etapa X de 4 · cerca de 2 min", a etapa 1 na ordem CNPJ, nome, tipo e
+situação, os rótulos "(opcional)" do contato, a barra fixa fora da rolagem com
+"Cancelar" e "Continuar: Endereço", o aviso de campos destacados e o pop-up de
+cadastro concluído com "Vincular setores agora", "Ver propriedade" e
+"Cadastrar outra propriedade".
+
 `src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
 telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
 está ativo, os cargos do setor só para leitura (inclusive o cargo recém-vinculado
@@ -196,6 +203,14 @@ transferência de usuário sobre o mock (TASK-USER-018): o botão só com
 transferência sem troca de cargo (sem `roles`), a troca de cargo com os perfis
 sugeridos e ajustados, a lista vazia bloqueada, `FORBIDDEN`, 503 e a falha de
 conexão.
+
+`src/features/users/__tests__/invitations-screen.test.js` abre os convites
+pendentes sobre o mock (TASK-USER-025): a barra fixa "Convidar colaborador",
+desabilitada enquanto a lista carrega e ausente no estado vazio e sem permissão,
+o aviso de sucesso no reenvio, o informativo no cancelamento e o de erro em
+`USER_INVALID_STATE`. `invitation-card.test.js` confere o card do USR 08: selos
+com contorno, "Cancelar convite" em texto vermelho e as ações bloqueadas
+enquanto uma está em andamento.
 
 `src/features/properties/__tests__/property-photo-cache.test.js` confere que o
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
@@ -322,14 +337,20 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
       propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
       TASK-ORG-029).
+- [ ] O cadastro mostra "Etapa X de 4 · cerca de 2 min", começa pelo CNPJ e
+      tem a barra fixa no rodapé com "Cancelar" (ou "Voltar") e "Continuar:
+      <próxima etapa>", e "Cadastrar propriedade" na última (PROP 02.1 a 02.4,
+      TASK-ORG-030).
 - [ ] Avançar uma etapa com campo vazio mostra o aviso e as mensagens dos campos
       (PROP 02.5); o "Status" do cadastro só oferece Ativa e Em implantação.
-- [ ] Concluir com o CNPJ de outra propriedade volta à etapa 1 com o campo em
+- [ ] Ao concluir, o pop-up "<nome> cadastrada!" oferece "Vincular setores
+      agora" (setores do tipo, em Vínculos), "Ver propriedade" e "Cadastrar
+      outra propriedade", que reabre o cadastro vazio (PROP 02.8).
+- [ ] Cadastrar com o CNPJ de outra propriedade volta à etapa 1 com o campo em
       destaque (PROP 02.7).
 - [ ] Uma foto acima de 10 MB mostra "Não foi possível enviar" (PROP 02.6); uma
       válida mostra a pré-visualização com nome e tamanho (PROP 02.5).
-- [ ] "Concluir" mostra "Enviando…" e, ao terminar, o pop-up "Propriedade
-      cadastrada" com "Ver propriedade" (PROP 02.8).
+- [ ] "Cadastrar propriedade" mostra "Cadastrando…" enquanto envia (PROP 02.6).
 - [ ] O código interno (`PRO-0001`) não aparece em nenhuma tela.
 - [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
       depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
@@ -457,9 +478,20 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Sem mocks, o usuário transferido aparece no setor de destino no resumo da
       propriedade (TASK-USER-018).
 
+### Convites pendentes
+
+- [ ] Com `admin@sura.test`, Usuários → Convites pendentes mostra o resumo sem
+      a situação zerada, como "2 convites • 2 pendentes" (TASK-USER-025).
+- [ ] "Convidar colaborador" fica fixo no rodapé ao rolar a lista, com o ícone
+      de pessoa com "+", e abre o formulário de convite.
+- [ ] Reenviar mostra o aviso verde; cancelar mostra o aviso informativo e o
+      convite sai da lista.
+- [ ] Cancelar o convite de `ja.aceito@gmail.com` mostra o aviso vermelho
+      "Esta ação não está disponível para a situação atual do usuário.".
+
 ### Área segura inferior
 
-- [ ] Num Android com a navegação de três botões, o "Concluir" do cadastro de
+- [ ] Num Android com a navegação de três botões, o "Cadastrar propriedade" do cadastro de
       propriedade e o "Adicionar foto" da edição ficam acima da barra do
       sistema e respondem ao toque, sem acionar o "Início" (TASK-ORG-027).
 - [ ] Com a navegação por gestos, os mesmos botões continuam visíveis e
