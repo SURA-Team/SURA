@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-23
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-23
+atualizado_em: 2026-10-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-29
 tags:
   - tipo/ux
   - status/aprovado
@@ -60,7 +60,7 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 
 ## 3. Decisões de experiência
 
-1. **Listas mostram primeiro o que está em uso.** Propriedades em implantação e ativas, e setores e cargos ativos, aparecem por padrão; os inativos ficam acessíveis pelo filtro de situação (`RN-ORG-167` a `RN-ORG-170`).
+1. **Listas mostram todas as situações por padrão.** O filtro de situação começa em "Todas", que inclui os inativos, e restringe a lista a uma situação quando o colaborador escolhe outra opção (4.1, `RN-ORG-167` a `RN-ORG-170`).
 2. **Cadastros longos são divididos em etapas com revisão.** Propriedade em quatro etapas (Dados, Endereço, Contato, Foto); setor em duas (Dados, Revisão), sem a etapa Cargos dos frames; cargo em duas (Dados, Revisão).
 3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota "As alterações serão registradas no histórico".
 4. **Os setores de uma propriedade são somente leitura.** Eles vêm do tipo de propriedade e são alterados em uma operação própria, que atinge todas as propriedades do tipo (ADR-017).
@@ -76,40 +76,56 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 
 | Estado | Quando ocorre | Comportamento | Frames |
 | --- | --- | --- | --- |
-| Carregando | Ao abrir a lista, buscar, filtrar ou trocar de página | Cards em esqueleto no lugar dos registros e o texto "Carregando propriedades…", "Carregando setores…" ou "Carregando cargos…"; busca e filtros permanecem visíveis | [PROP 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1136), [SET 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1653), [CARG 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2541) |
-| Preenchido | A consulta retorna registros | Cards, contagem "Mostrando X–Y de Z <entidade>" e paginação | PROP 01, SET 01, CARG 01 |
+| Carregando | Ao abrir a lista, buscar, filtrar ou ordenar | Cards em esqueleto no lugar dos registros e o texto "Carregando propriedades…", "Carregando setores…" ou "Carregando cargos…"; busca e filtros permanecem visíveis | [PROP 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1136), [SET 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1653), [CARG 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2541) |
+| Preenchido | A consulta retorna registros | Cards, contagem acumulada "Mostrando <carregados> de <total> <entidade>", controle "Ordenar" e o botão "Mostrar mais" (4.4) | PROP 01, SET 01, CARG 01 |
 | Vazio | Não há nenhum registro cadastrado | Bloco com título, texto e o botão de adicionar dentro dele; o botão de adicionar do topo não aparece | PROP 01.3, SET 01.3, CARG 01.3 |
-| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; contagem e paginação não aparecem | PROP 01.2, SET 01.2, CARG 01.2 |
+| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; contagem e "Mostrar mais" não aparecem | PROP 01.2, SET 01.2, CARG 01.2 |
 | Erro de carregamento | A consulta falha | Bloco com título, "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | PROP 01.4, SET 01.4, CARG 01.4 |
 | Sem permissão | O colaborador não tem a permissão de leitura da entidade | A lista e a busca não são exibidas (FEAT-ORG-007). A tela mantém o título e o subtítulo e mostra "Você não tem acesso a esta área", "Fale com um administrador para liberar a visualização de <entidade>." e o botão "Voltar ao início" | [PROP 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1309), [SET 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1874), [CARG 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2841) |
 
 Regras comuns de busca e paginação (FEAT-ORG-007):
 
-- os inativos ficam ocultos, a menos que o filtro de situação os peça;
+- os inativos aparecem na opção padrão do filtro de situação, "Todas", e somem quando o filtro pede outra situação;
 - uma página pedida além da última devolve a última página;
 - o resultado informa o total de itens e de páginas;
 - o colaborador pode limpar a busca e os filtros.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o botão "Limpar busca" limpa também os filtros aplicados, em coerência com o texto "Revise a busca ou limpe os filtros" dos frames de nenhum resultado.
 
-> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". A opção "Todas" deixa de ser usada, conforme a decisão abaixo.
+> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". Essas opções valem, conforme a decisão de 2026-10-28 abaixo, e a lista de propriedades acrescenta "Em implantação".
 
-**Filtro de situação.** O campo "Situação" das listas de propriedades, setores e cargos oferece só "Ativas", que é o padrão, e "Inativas":
+**Filtro de situação.** O campo "Situação" oferece as opções abaixo, com "Todas" como padrão:
+
+| Lista | Opções |
+| --- | --- |
+| Propriedades | "Todas" (padrão), "Ativas", "Em implantação" e "Inativas" |
+| Setores | "Todas" (padrão), "Ativas" e "Inativas" |
+| Cargos | "Todas" (padrão), "Ativas" e "Inativas" |
 
 | Opção | Parâmetro enviado | Resultado |
 | --- | --- | --- |
-| Ativas (padrão) | `status` omitido | Os itens que não estão inativos. Na lista de propriedades, inclui as em implantação, que o contrato devolve junto com as ativas |
+| Todas (padrão) | `status` com todas as situações da entidade: `active`, `implementation` e `inactive` em propriedades; `active` e `inactive` em setores e cargos | Todos os itens, inclusive os inativos |
+| Ativas | `status=active` | Só os itens ativos. Na lista de propriedades, as em implantação ficam de fora |
+| Em implantação (só propriedades) | `status=implementation` | Só as propriedades em implantação |
 | Inativas | `status=inactive` | Só os itens inativos |
 
-"Limpar" e "Limpar busca" voltam a situação para "Ativas".
+"Limpar" e "Limpar busca" voltam a situação para "Todas". "Todas" envia as situações em um único parâmetro `status` com vários valores, que o contrato passa a aceitar; omitir `status` continua devolvendo só os itens não inativos e não é usado pelo filtro.
 
-> **Decisão:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
+**Selo de situação.** O card de propriedade mostra o selo "Em implantação" para a propriedade em `implementation`, além dos selos de ativa e inativa. O selo não depende só de cor (5.1).
+
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. Na lista de propriedades, "Em implantação" é uma opção própria do filtro e aparece como selo no card. O parâmetro `status` das listagens passa a aceitar mais de um valor. A decisão substitui a de 2026-10-23, abaixo.
+
+> **Decisão substituída:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 
 > A lista filtrada aparece em [PROP 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-1859), [SET 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2195) e [CARG 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2644), com chips dos filtros aplicados (por exemplo, "Tipo: Hotel" e "Região: Sul"), o link "Limpar filtros" e a contagem "Mostrando 1–3 de 3 propriedades". As opções dos filtros aparecem em [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2016), [SET 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2414) e [CARG 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2928). No PROP 01.9, o filtro escolhido ainda não foi aplicado: a lista só é filtrada ao tocar em "Aplicar filtros".
 
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
-> **PENDENTE:** as opções de situação do frame de propriedades não incluem "Em implantação" (`RN-ORG-169`). Definir também se, na lista de propriedades, o rótulo "Ativas" deve indicar que inclui as em implantação.
+> **PENDENTE:** na página REVIEW TELAS, os frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502) e [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8949) não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11). O [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9814) não mostra o campo "Situação" no painel.
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): com "Todas" como padrão, as listas de propriedades, setores e cargos abrem em ordem alfabética ("Nome" com a seta para cima, `sortBy=name` e `sortOrder=asc`), sem prioridade por situação. Os inativos se distinguem pelo selo de situação, que não depende só de cor (seção 9). A decisão responde à pendência deixada pela TASK-DOC-057 sobre a prioridade por situação na ordenação (4.4).
+
+> **PENDENTE:** a `RN-ORG-169` e a `RN-ORG-170` ainda dizem que as propriedades Em implantação e Ativas e os setores e cargos ativos são priorizados na ordenação. Revisar o texto das regras para a ordem alfabética decidida acima ([Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), Produto).
 
 ### 4.2 Estados dos formulários e das ações
 
@@ -121,9 +137,12 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 | Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar"; textos nas seções 4.3, 4.4, 4.6, 5.2, 5.4, 6.2 e 6.4 das Mensagens | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4). Os pop-ups de reativação (5.8, 6.7 e 7.6) ainda não têm frame (seção 11) |
 | Conflito de edição concorrente | Ver 4.3. Não se aplica ao cargo | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica; textos na seção 3.1 das Mensagens, que cobre também a lista sem permissão de leitura | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569). O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.", com "Entendi". Há um frame para cada ação: cadastrar em [PROP 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2268), [SET 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2290) e [CARG 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2312); editar em [PROP 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2279), [SET 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2301) e [CARG 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2323) |
-| Cancelar | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando"; texto na seção 3.6 das Mensagens | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
+| Cancelar no cadastro | Nos cadastros em etapas, "Cancelar" sai do cadastro sem enviar e sem pedir confirmação, e mantém o rascunho no aparelho (4.5) | — |
+| Cancelar na edição | "Cancelar" sai da edição sem salvar. Com dados alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando"; texto na seção 3.6 das Mensagens | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, nos cadastros em etapas o link "Voltar" retorna à etapa anterior, e o botão "Cancelar" sai do fluxo sem salvar.
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): nos cadastros em etapas, "Cancelar" só sai do cadastro e mantém o rascunho (4.5). A decisão substitui a parte de "Cancelar" da decisão de 2026-10-08, abaixo. Na edição, "Cancelar" continua saindo sem salvar, com a confirmação "Descartar alterações?".
+
+> **Decisão substituída em parte:** por Bianca Volpato em 2026-10-08, nos cadastros em etapas o link "Voltar" retorna à etapa anterior, e o botão "Cancelar" sai do fluxo sem salvar. O comportamento de "Voltar" continua valendo.
 
 > Para os estados que os frames desenham, valem os textos dos frames. O [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) foi alinhado a eles em 2026-10-08 e mantém só os textos que os frames não trazem.
 
@@ -142,6 +161,80 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
 
+### 4.4 Carga, contagem e ordenação das listas
+
+Valem para as listas de propriedades, setores e cargos e para as listas internas das telas, como a de propriedades no detalhe do setor (6.3). Os mesmos padrões valem para as listas de Usuários e de Arquivos, nas especificações de cada módulo.
+
+**"Mostrar mais".** A lista não tem paginação por páginas. Ela carrega 10 itens por vez:
+
+1. A primeira consulta pede `page=1` e `pageSize=10`.
+2. No fim da lista, o botão "Mostrar mais 10" pede a página seguinte, com o mesmo `pageSize` e a mesma busca, os mesmos filtros e a mesma ordem, e acrescenta os itens abaixo dos que já estão na tela.
+3. Quando faltam menos de 10 itens, o botão mostra a quantidade que falta, por exemplo "Mostrar mais 3".
+4. A contagem é acumulada e usa o `totalItems` da resposta: "Mostrando 10 de 70 propriedades" e, depois de um toque em "Mostrar mais", "Mostrando 20 de 70 propriedades".
+5. Quando todos os itens foram carregados, o botão some.
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): "Mostrar mais" substitui a paginação por páginas em todas as listas, inclusive nas de colaboradores e de vínculos, que nos frames mostram "Mostrando 1–8 de N". Cada carga traz 10 itens, valor único para todas as listas, no lugar dos 6, 7 e 8 dos frames e do padrão de 20 do contrato. O botão mostra 10 ou a quantidade que falta, a contagem é acumulada, e o botão some quando não há mais itens.
+
+> **PENDENTE:** o estado do botão enquanto a próxima carga é consultada e a falha ao carregar mais itens não têm frame nem decisão. Pedido a Bianca Volpato em 2026-10-29 (UX).
+
+**Contagem no painel de filtros.** O botão que aplica os filtros mostra quantos itens a lista terá com os filtros escolhidos, antes de aplicá-los: "Ver 58 propriedades", "Ver 18 setores" e "Ver 24 cargos". O número muda a cada filtro escolhido, e a lista só muda ao tocar no botão. O número é o `totalItems` da resposta da própria listagem (`listProperties`, `listSectors` ou `listJobTitles`), consultada com os filtros escolhidos, sem mudança no contrato.
+
+- Sem nenhum item com os filtros escolhidos, o botão mostra 0, como em "Ver 0 propriedades".
+- Se a contagem falhar, o botão aparece sem número, como em "Ver propriedades" (proposto).
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): o botão do painel de filtros mostra a contagem dos itens que atendem aos filtros escolhidos, antes de aplicá-los; com zero itens, mostra 0, e na falha da contagem não mostra número. Por Eduardo Kipper, na mesma data, o número vem do `totalItems` da listagem, sem operação de contagem nova.
+
+> **PENDENTE:** definir o que o botão mostra enquanto a contagem é consultada (UX).
+
+**Ordenação.** Cada lista tem o controle "Ordenar" ao lado da contagem, com dois critérios, "Nome" e "Data", e uma seta que define a direção: seta para cima, crescente; seta para baixo, decrescente. O critério e a seta correspondem aos valores de `sortBy` e `sortOrder` do contrato:
+
+| Critério | `sortBy` | Seta para cima | Seta para baixo |
+| --- | --- | --- | --- |
+| "Nome" | `name` | `asc` (A a Z) | `desc` (Z a A) |
+| "Data" | `createdAt` | `asc` (mais antigos primeiro) | `desc` (mais recentes primeiro) |
+
+As listas de propriedades (`listProperties`), setores (`listSectors`) e cargos (`listJobTitles`) abrem em "Nome" com a seta para cima, ou seja, de A a Z. A ordem escolhida vale enquanto o colaborador está na lista: ao sair e voltar, a lista abre de novo na ordem padrão. A ordem escolhida não é guardada no aparelho.
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): todas as listas oferecem o controle "Ordenar", inclusive as de cargos, de usuários e de vínculos, que não o têm nos frames. As opções são as que o contrato aceita em `sortBy` e `sortOrder`. A ordem padrão de propriedades, setores e cargos é de A a Z, e a ordem escolhida não é guardada. Por Eduardo Kipper, na mesma data, os critérios do controle são "Nome" e "Data", e a seta define se a ordem é crescente ou decrescente; as listas internas das telas também devem ter "Ordenar".
+
+> **PENDENTE:** a direção da seta ao trocar de critério, por exemplo de "Nome" para "Data", não está definida (UX).
+
+> **PENDENTE:** as listas internas das telas, como a de propriedades no detalhe do setor (6.3) e a de colaboradores da propriedade (`listPropertyLinkedUsers`), não têm `sortBy` nem `sortOrder` no contrato. A ordenação nelas foi decidida acima, e oferecer "Ordenar" exige mudança no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) (Tech Lead).
+
+> **PENDENTE:** as listas do menu Vínculos (VINC 04.1, 05.1, 15 e 16) seguem as mesmas decisões, mas a [Especificação de UX/UI — Vínculos](especificacao-de-ux-ui-vinculos.md) ainda não as registra.
+
+### 4.5 Cadastros em etapas: tempo estimado e rascunho
+
+Valem para os cadastros de propriedade, setor e cargo, e não para as edições. Os mesmos padrões valem para o envio de arquivo e para o convite de colaborador, nas especificações de Arquivos e de Usuários.
+
+**Tempo estimado.** Acima do indicador de etapas, o texto "Etapa <X> de <Y> · cerca de <N> min" informa a etapa atual e uma estimativa fixa do tempo para preencher o cadastro inteiro. O tempo não é calculado e é o mesmo em todas as etapas:
+
+| Cadastro | Texto |
+| --- | --- |
+| Propriedade | "Etapa <X> de 4 · cerca de 2 min" |
+| Setor | "Etapa <X> de 2 · cerca de 2 min" |
+| Cargo | "Etapa <X> de 2 · cerca de 1 min" |
+
+O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11476) e [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826)). Os textos "cerca de 1 min" e "menos de 1 min" das demais etapas do SET 02 deixam de ser usados.
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): a estimativa de tempo fica, é fixa e não é calculada. Ela se refere ao preenchimento do formulário inteiro, e não à etapa, e o número não muda entre as etapas. Por Eduardo Kipper, na mesma data, os tempos de cada cadastro são os da tabela acima.
+
+**Rascunho.** O cadastro guarda o que foi preenchido, para que o colaborador não o perca ao ficar sem conexão ou ao sair do cadastro por engano.
+
+1. O rascunho é guardado no aparelho, e não no servidor. Os contratos não mudam.
+2. O aplicativo salva o rascunho a cada campo: quando o colaborador sai de um campo preenchido, o conteúdo dele é guardado no aparelho, e o selo "Rascunho salvo" aparece. Por exemplo, ao preencher o CNPJ e passar para o campo seguinte, o CNPJ já fica guardado. Com o formulário vazio, o selo não aparece.
+3. Há um rascunho por tipo de cadastro: um de propriedade, um de setor e um de cargo.
+4. No cadastro de propriedade, a foto escolhida também é guardada, como cópia no aparelho.
+5. "Cancelar" sai do cadastro e mantém o rascunho (4.2).
+6. O rascunho vale por 7 dias. Depois disso, ele é apagado do aparelho, com a cópia da foto.
+7. Ao abrir de novo um cadastro que tem rascunho, o formulário abre vazio e mostra o aviso "Continuar de onde parou?". O formulário só é preenchido com o rascunho se o colaborador aceitar o aviso. Se ele começar a preencher o formulário vazio, o rascunho anterior é descartado. Não há botão para limpar o formulário.
+
+> **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): o rascunho fica e é guardado no aparelho, por 7 dias, com um rascunho por tipo de cadastro. O aviso "Continuar de onde parou?" retoma o rascunho, "Cancelar" o mantém, e o arquivo ou a foto já escolhidos também são guardados. Por Eduardo Kipper, na mesma data, o rascunho é salvo a cada campo, quando o colaborador sai de um campo preenchido, momento em que o selo "Rascunho salvo" aparece; ao sair e voltar ao cadastro, aparece o aviso "Continuar de onde parou?". A avaliação de proteção de dados cabe ao Jurídico. Como o rascunho fica no aparelho, não há ADR nem mudança de contrato.
+
+> **PENDENTE:** avaliação do Jurídico sobre guardar no aparelho, por até 7 dias, os dados pessoais preenchidos nos cadastros, como o contato da propriedade e, no convite, o e-mail e a data de admissão de outra pessoa, e os arquivos e fotos escolhidos (LGPD). A avaliação deve acontecer antes da implementação do rascunho, na TASK-ORG-064.
+
+> **PENDENTE:** ajustar os frames que mostram o selo "Rascunho salvo" com o formulário vazio e durante o envio; definir a partir de quando contam os 7 dias; se o rascunho é apagado ao concluir o cadastro e no logout; e os textos e as ações do aviso "Continuar de onde parou?", que não tem frame (UX).
+
 ## 5. Propriedades
 
 ### 5.1 Lista de propriedades
@@ -151,9 +244,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 **Fluxo:**
 
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
-2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, ordenados com as propriedades operacionais primeiro (`RN-ORG-169`).
+2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1), com "Limpar" e "Aplicar filtros".
+4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas", "Em implantação" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
 6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
@@ -162,7 +255,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Elemento | Origem | Observação |
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
-| Situação | `status` | Texto e indicação visual que não dependem só de cor |
+| Situação | `status` | Texto e indicação visual que não dependem só de cor. A propriedade em `implementation` mostra o selo "Em implantação" (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
 **Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
@@ -322,7 +415,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Resultado | Comportamento |
 | --- | --- |
-| Inativada | A situação passa a inativa no detalhe; a propriedade sai da lista padrão e aparece com o filtro de situação |
+| Inativada | A situação passa a inativa no detalhe; a propriedade continua na lista padrão ("Todas"), com a situação inativa, e aparece com o filtro "Inativas" |
 | Usuários com vínculo ativo ou convites pendentes | `PROPERTY_HAS_LINKED_USERS`; a inativação é bloqueada, e a mensagem informa a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, os usuários a transferir ou inativar e os convites a cancelar antes (`RN-ORG-13` e `RN-ORG-16`); texto na seção 4.4 das Mensagens |
 | Já inativa | `PROPERTY_ALREADY_INACTIVE`; a tela recarrega a situação atual |
 | Versão desatualizada | Ver 4.3 |
@@ -403,7 +496,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade volta à lista padrão. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade aparece como ativa na lista. A tela mostra o aviso da seção 3.3 das Mensagens |
 | Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa ou em implantação. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
 | Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
@@ -423,8 +516,8 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 1. O colaborador abre "Setores" ("Veja em quantos hotéis ou sedes cada setor está presente.").
 2. O gráfico "Presença nos hotéis e sedes" compara os setores por "Propriedades" ou "Colaboradores" (`getSectorPresenceRanking`, métricas `properties` e `collaborators`).
-3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes". Os ativos aparecem primeiro (`RN-ORG-170`).
-4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Propriedade" ("Todas as propriedades"), "Tipo de setor" ("Todos os tipos") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1), com "Limpar" e "Aplicar filtros".
+3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes", em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
+4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Propriedade" ("Todas as propriedades"), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
 5. "Exportar relatório" gera o CSV com os mesmos filtros, sem paginação (6.6).
 6. "Adicionar setor" abre o cadastro (`structures.sectors.create`).
 
@@ -457,7 +550,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) e [SET 03.3 · Detalhes — Cargos do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2255-1813). O SET 03.3 acrescenta "Cargos do setor" ("<n> cargos vinculados à <setor> e quantas pessoas ocupam cada um"), com sigla, nome, quantidade de colaboradores e "Ver" em cada cargo, e o link "Ver todos os cargos".
 
-**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e paginação. O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`).
+**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e "Mostrar mais" (4.4). O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`).
 
 **Ações:** "Ver hotel" abre o setor na propriedade (5.7). Editar e inativar: ver 6.4 e 6.5.
 
@@ -502,7 +595,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Comportamento** (ADR-018 e FEAT-ORG-003):
 
-- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação.
+- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=active&status=inactive`, como a lista (4.1).
 - O arquivo é CSV, com as colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, e abre no Excel em português do Brasil.
 - O download é feito com o cabeçalho `Authorization` e salvo a partir da resposta, sem token em URL (TASK-ORG-006).
 - Quem não tem `structures.sectors.read` não vê a ação.
@@ -529,7 +622,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar", e o setor volta à lista padrão e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar", e o setor aparece como ativo na lista e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
 | Já ativo | `SECTOR_ALREADY_ACTIVE` (HTTP 409); nada é alterado, e a tela recarrega a situação atual, com o texto da seção 5.4 das Mensagens |
 | Setor inexistente | `SECTOR_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
@@ -547,8 +640,8 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 **Fluxo:**
 
 1. "Cargos" mostra indicadores ("Cargos ativos", "Total de cargos", "Cargos inativos" e "Colaboradores") e "Cargos cadastrados".
-2. O catálogo é paginado e ordenado por nome (ADR-020).
-3. "Buscar cargo" procura por trecho do nome, sem diferenciar maiúsculas. O painel "Filtrar cargos" oferece "Setor" ("Todos os setores") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1).
+2. O catálogo carrega por "Mostrar mais" e abre ordenado por nome, de A a Z (ADR-020), que o colaborador pode trocar em "Ordenar" (4.4).
+3. "Buscar cargo" procura por trecho do nome, sem diferenciar maiúsculas. O painel "Filtrar cargos" oferece "Setor" ("Todos os setores") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1).
 4. Cada card mostra nome, situação e a quantidade de colaboradores vinculados, e abre o detalhe. O "setor" do card nos frames deixa de existir, porque o cargo não tem setor (`RN-ORG-107` e `RN-ORG-201`).
 5. "Adicionar cargo" abre o cadastro.
 
@@ -625,7 +718,7 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar cargo", e o cargo volta à lista padrão e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar cargo", e o cargo aparece como ativo na lista e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
 | Já ativo | `JOB_TITLE_ALREADY_ACTIVE` (HTTP 409); a tela recarrega a situação atual, com o texto da seção 6.4 das Mensagens |
 | Cargo inexistente | `JOB_TITLE_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
@@ -671,7 +764,8 @@ Os wireframes usam poucas instâncias do Design System: só **Pagination (Item)*
 
 | Elemento nas telas | Componente do Design System | Situação no wireframe |
 | --- | --- | --- |
-| Paginação das listas | `Pagination` / `Pagination (Item)` | Instância |
+| "Mostrar mais" das listas, no lugar da paginação (4.4) | **PENDENTE**: `Pagination` deixa de ser usado, e o componente do botão não está definido | Os frames anteriores à REVIEW TELAS usavam a instância `Pagination (Item)` |
+| Selo "Rascunho salvo" dos cadastros (4.5) | **PENDENTE** | Frame solto |
 | Botões de ação (Adicionar, Próximo, Salvar alterações, Inativar, Exportar) | `Button` | Instância só no pop-up SET 04; demais são frames soltos |
 | Links "Ver todos", "Ver mais", "Remover", "Limpar" | `Text Button` | Frames soltos |
 | Campos de texto, busca e área de observações | `Input` | Frames soltos |
@@ -694,7 +788,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 | Tela | Estados ou telas sem frame |
 | --- | --- |
-| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; campo "Situação" sem a opção "Todas" e com "Ativas" selecionada por padrão, no lugar de PROP 01.7, SET 01.7 e CARG 01.7 (4.1) |
+| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; opção "Em implantação" no campo "Situação" de PROP 01.1 e PROP 01.7, campo "Situação" no painel de PROP 01.9, e selo "Em implantação" no card de propriedade (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
@@ -703,6 +797,8 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
+| Listas da REVIEW TELAS (PROP, SET, CARG) | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 e 7 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar" e o controle na lista de cargos; botão de filtros com 0 e sem número (4.4) |
+| Cadastros da REVIEW TELAS (PROP 02, SET 02, CARG 02) | O mesmo tempo estimado em todas as etapas do SET 02; aviso "Continuar de onde parou?"; "Cancelar" sem o pop-up de descarte no cadastro (4.5) |
 
 > **PENDENTE:** desenhar os itens acima no Figma antes da aprovação desta especificação, conforme a pendência da TASK-UX-011. Os frames são desenhados por Bianca Volpato (decisão de 2026-10-08).
 
@@ -710,8 +806,20 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 ## 12. Critérios de validação
 
-- [ ] As listas de propriedades, setores e cargos ocultam os inativos por padrão e os mostram com o filtro de situação.
-- [ ] O filtro de situação oferece só "Ativas" e "Inativas", com "Ativas" por padrão; "Inativas" mostra somente os itens inativos.
+- [ ] As listas de propriedades, setores e cargos abrem com o filtro de situação em "Todas" e mostram os itens de todas as situações, inclusive os inativos.
+- [ ] O filtro de situação oferece "Todas", "Ativas" e "Inativas" em setores e cargos, e "Todas", "Ativas", "Em implantação" e "Inativas" em propriedades; cada opção, exceto "Todas", mostra somente os itens daquela situação.
+- [ ] Na lista de propriedades, "Ativas" não mostra as propriedades em implantação, e o card de uma propriedade em implantação mostra o selo "Em implantação".
+- [ ] As listas carregam 10 itens por vez (`pageSize=10`); "Mostrar mais" acrescenta os próximos 10, ou a quantidade que falta quando restam menos de 10, e some quando todos os itens foram carregados.
+- [ ] Com 70 propriedades, a lista mostra "Mostrando 10 de 70 propriedades" ao abrir e "Mostrando 20 de 70 propriedades" depois de um toque em "Mostrar mais".
+- [ ] O botão do painel de filtros mostra a quantidade de itens dos filtros escolhidos antes de aplicá-los, mostra 0 quando nenhum item atende aos filtros e aparece sem número quando a contagem falha.
+- [ ] As listas de propriedades, setores e cargos abrem em "Nome" com a seta para cima, de A a Z, sem prioridade por situação, e voltam a essa ordem quando o colaborador sai e volta à lista.
+- [ ] "Ordenar" oferece os critérios "Nome" e "Data", e cada combinação de critério e seta envia o `sortBy` e o `sortOrder` da tabela da seção 4.4.
+- [ ] O número do botão do painel de filtros é o `totalItems` da listagem consultada com os filtros escolhidos.
+- [ ] O selo "Rascunho salvo" aparece quando o colaborador sai de um campo preenchido, e não aparece com o formulário vazio.
+- [ ] Todas as etapas de um cadastro mostram o mesmo tempo estimado.
+- [ ] Nos cadastros, "Cancelar" sai sem pedir confirmação, e, ao abrir de novo o mesmo cadastro em até 7 dias, o formulário vazio mostra o aviso "Continuar de onde parou?"; aceitar o aviso restaura os campos preenchidos e a foto escolhida.
+- [ ] Preencher um campo do formulário vazio, sem aceitar o aviso, descarta o rascunho anterior.
+- [ ] Um rascunho com mais de 7 dias não é oferecido e é apagado do aparelho.
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
 - [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
@@ -734,7 +842,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] A situação é identificável por texto, e não apenas por cor.
 - [ ] O detalhe de uma propriedade, de um setor e de um cargo inativos oferece a ação de reativar no lugar da de inativar, somente para quem tem a permissão.
 - [ ] A reativação pede confirmação, e o texto da confirmação informa que os vínculos anteriores não são restaurados.
-- [ ] Depois da reativação, a situação aparece como "Ativa" na propriedade e "Ativo" no setor e no cargo, e o item volta à lista padrão.
+- [ ] Depois da reativação, a situação aparece como "Ativa" na propriedade e "Ativo" no setor e no cargo, e o item aparece como ativo na lista.
 - [ ] A reativação de propriedade não é enviada sem um responsável escolhido, e a propriedade reativada aparece "Ativa", com o responsável escolhido.
 - [ ] Depois da reativação, a propriedade não recupera os responsáveis anteriores, usuários nem convites, o setor continua sem presença, e o cargo não recupera ocupantes.
 - [ ] Reativar uma propriedade que não está inativa, um setor ativo ou um cargo ativo não altera nada e recarrega a situação atual.
@@ -754,5 +862,6 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md), origem das seções 5.2.1, 5.8, 6.7 e 7.6;
 - [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) e [TASK-ORG-024 — Reativar cargo, setor e propriedade no aplicativo](../../09-tasks/frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md), contrato e implementação da reativação;
 - [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), consulta do CEP;
+- [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md), origem das seções 4.4 e 4.5;
 - [Referências do Figma](../figma/referencias-do-figma.md), [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md);
 - [Wireframe — MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209).

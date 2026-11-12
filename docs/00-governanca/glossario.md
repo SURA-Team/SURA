@@ -2,9 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-16
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+atualizado_em: 2026-11-06
 tags:
   - tipo/governanca
   - status/aprovado
@@ -25,7 +23,7 @@ Cada termo traz:
 - **Definição:** o que a fonte diz, sem acréscimos;
 - **Fonte:** o documento que define o termo e a situação dele.
 
-Fontes com `status: em-revisao` estão marcadas como **fonte em revisão**: o termo pode ser consultado, mas a definição ainda não foi validada.
+Fontes que ainda têm `status: em-revisao`, valor anterior ao [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md), estão marcadas como **fonte em revisão**: o termo pode ser consultado, mas a definição ainda não foi validada.
 
 ## Papel de autorização e cargo
 
