@@ -7,9 +7,7 @@ modulo:
   - usuarios
   - arquivos
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -31,7 +29,7 @@ Categoria: revisão de documento. Módulos: Estrutura Organizacional, Usuários 
 
 Situação do documento:
 
-- o status é `em-revisao`, mas `aprovado_por` e `aprovado_em` estão preenchidos (Bianca Volpato, 2026-10-15);
+- o status é `em-revisao`, mas `aprovado_por` e `aprovado_em` estão preenchidos (UX/UI, 2026-10-15);
 - a nota "Fontes ainda não incorporadas" está obsoleta: cita o ADR-026 e o ADR-027 como propostos, e ambos já estão aprovados;
 - há 9 `PENDENTE`;
 - o sitemap não inclui o menu Vínculos (frame VINC 01 da REVIEW TELAS, seções `2541:*` do arquivo Figma `3MlgOKlfzupVt9GX9dqxdw`).

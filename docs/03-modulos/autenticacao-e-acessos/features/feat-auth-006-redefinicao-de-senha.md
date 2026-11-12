@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-006
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado

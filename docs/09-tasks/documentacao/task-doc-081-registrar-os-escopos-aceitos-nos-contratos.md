@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -25,7 +25,7 @@ Levar aos contratos OpenAPI de Usuários e de Estrutura Organizacional os escopo
 
 Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Origem: [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md).
 
-Por decisões de Eduardo Kipper de 2026-10-22 e 2026-10-28, os escopos aceitos passam a ser:
+Por decisões do Tech Lead de 2026-10-22 e 2026-10-28, os escopos aceitos passam a ser:
 
 | Permissão | Escopos aceitos | Situação no contrato | Situação no catálogo registrado |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ O [README dos contratos OpenAPI](../../04-contratos/openapi/README.md) e a descr
 
 A [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e a [TASK-USER-006](../../09-tasks/backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) têm a pendência "definir o escopo de cada perfil na consulta", que se apoiava nas marcações por perfil da versão anterior da Matriz de Estrutura Organizacional.
 
-Na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223), Guilherme Fischer apontou, em 2026-10-29, outros documentos que continuam citando os perfis da versão anterior da Matriz (Recursos Humanos, Coordenação, Direção e outros), uma pendência resolvida pela TASK-DOC-051 ou o status "em revisão" da Matriz:
+Na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223), o revisor apontou, em 2026-10-29, outros documentos que continuam citando os perfis da versão anterior da Matriz (Recursos Humanos, Coordenação, Direção e outros), uma pendência resolvida pela TASK-DOC-051 ou o status "em revisão" da Matriz:
 
 | Documento | Ponto |
 | --- | --- |
@@ -105,4 +105,4 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Pendências
 
-> **PENDENTE:** definir o comportamento de quem recebe `structures.properties.manage` com escopo `property` e ainda não tem vínculo com nenhuma propriedade, por exemplo para ser responsável de uma propriedade nova. Decidir com Eduardo Kipper nesta Task, alinhado com a TASK-DOC-075.
+> **PENDENTE:** definir o comportamento de quem recebe `structures.properties.manage` com escopo `property` e ainda não tem vínculo com nenhuma propriedade, por exemplo para ser responsável de uma propriedade nova. Decidir com o Tech Lead nesta Task, alinhado com a TASK-DOC-075.

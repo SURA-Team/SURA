@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -38,7 +38,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 5. Para excluir, o cargo precisa nunca ter entrado em uso: não constar da lista de cargos de nenhum setor e não ter ocupantes. O cargo em uso é inativado, e não excluído. Os cargos inferiores ativos não impedem a exclusão e herdam o cargo superior do cargo excluído, como na inativação.
 6. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
 
-A edição e a inativação de cargo não têm controle otimista de concorrência, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+A edição e a inativação de cargo não têm controle otimista de concorrência, por decisão do Tech Lead de 2026-10-09, registrada na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Fluxos alternativos e exceções
 
@@ -113,13 +113,13 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida por Eduardo Kipper em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo sem setor e com ao menos um perfil foi decidido por Eduardo Kipper em 2026-10-09 e registrado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida pelo Tech Lead em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo sem setor e com ao menos um perfil foi decidido pelo Tech Lead em 2026-10-09 e registrado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
-Com mais de um impedimento ao mesmo tempo, a inativação é recusada com um único código e as quantidades que bloquearam, por decisão de Eduardo Kipper de 2026-10-30, adotada por Guilherme Fischer em 2026-10-31 e registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: um código por recusa, com ordem de precedência.
+Com mais de um impedimento ao mesmo tempo, a inativação é recusada com um único código e as quantidades que bloquearam, por decisão do Tech Lead de 2026-10-30, adotada pelo responsável pela Task em 2026-10-31 e registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: um código por recusa, com ordem de precedência.
 
-Os convites pendentes para o cargo não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões de Eduardo Kipper de 2026-10-31 e de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem a inativação, como na `RN-ORG-100` (em revisão). A recusa usa `JOB_TITLE_HAS_LINKED_USERS`, por decisão de Eduardo Kipper de 2026-10-31. Opções não escolhidas: `JOB_TITLE_IN_USE`, ou um código próprio na retirada do cargo da lista do setor. **Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro do cargo, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03. Opções não escolhidas: os colaboradores no detalhe do cargo, Vínculos → Cargos e o bloqueio sem ação.
+Os convites pendentes para o cargo não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões do Tech Lead de 2026-10-31 e de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem a inativação, como na `RN-ORG-100` (em revisão). A recusa usa `JOB_TITLE_HAS_LINKED_USERS`, por decisão do Tech Lead de 2026-10-31. Opções não escolhidas: `JOB_TITLE_IN_USE`, ou um código próprio na retirada do cargo da lista do setor. **Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro do cargo, por decisão do Tech Lead e da UX/UI de 2026-11-03. Opções não escolhidas: os colaboradores no detalhe do cargo, Vínculos → Cargos e o bloqueio sem ação.
 
-Os cargos inferiores ativos não impedem a inativação nem a exclusão: herdam o cargo superior do cargo removido, por decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança só na inativação; cargos inferiores bloqueando a operação, como na versão anterior do ADR-030. A herança está no ADR-030, revisto em 2026-11-05 e aprovado por Eduardo Kipper em 2026-11-09. Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240 (TASK-DOC-066).
+Os cargos inferiores ativos não impedem a inativação nem a exclusão: herdam o cargo superior do cargo removido, por decisão do Tech Lead de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Opções não escolhidas: herança só na inativação; cargos inferiores bloqueando a operação, como na versão anterior do ADR-030. A herança está no ADR-030, revisto em 2026-11-05 e aprovado pelo Tech Lead em 2026-11-09. Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão do Tech Lead de 2026-11-09, na revisão do PR #240 (TASK-DOC-066).
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 

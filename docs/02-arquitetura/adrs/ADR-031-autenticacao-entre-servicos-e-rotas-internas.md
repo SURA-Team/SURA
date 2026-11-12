@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-11
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -18,11 +18,11 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-11-10 |
-| Decisores | Eduardo Kipper (decisões de 2026-11-06 e 2026-11-10); Henrique Gravi (nome do cabeçalho do token do usuário, delegado por Eduardo Kipper em 2026-11-10) |
+| Decisores | Tech Lead (decisões de 2026-11-06 e 2026-11-10); executor da TASK-DOC-074 (nome do cabeçalho do token do usuário, delegado pelo Tech Lead em 2026-11-10) |
 
 ## Contexto
 
-Os serviços do SURA chamam operações de consumo interno uns dos outros. Pela decisão de Eduardo Kipper de 2026-10-06, registrada no [README dos contratos OpenAPI](../../04-contratos/openapi/README.md) (status: em revisão), seção "Responsabilidades entre serviços", essas operações ficam no contrato do serviço que as fornece, com a tag `Interno` e a extensão `x-sura-consumidor`, que lista os serviços que as consomem. Hoje elas são:
+Os serviços do SURA chamam operações de consumo interno uns dos outros. Pela decisão do Tech Lead de 2026-10-06, registrada no [README dos contratos OpenAPI](../../04-contratos/openapi/README.md) (status: em revisão), seção "Responsabilidades entre serviços", essas operações ficam no contrato do serviço que as fornece, com a tag `Interno` e a extensão `x-sura-consumidor`, que lista os serviços que as consomem. Hoje elas são:
 
 | Serviço que fornece | Operações internas |
 | --- | --- |
@@ -39,7 +39,7 @@ O mesmo README registra que a autenticação do serviço chamador "depende de AD
 
 O access token já é assinado em RS256, com a chave pública publicada pela Auth API em um JWK Set e escolhida pelo `kid`, conforme o [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md). A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços) define a comunicação entre serviços por REST interno sobre HTTPS, sob `/api/v1` ([ADR-012 — Versionamento em `/api/v1`](ADR-012-versionamento-publico-api-v1.md)). Pelo [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md), desenvolvimento e homologação dividem a conta AWS de não produção.
 
-A [TASK-DOC-074 — Propor o ADR-031 de autenticação entre serviços e rotas internas](../../09-tasks/documentacao/task-doc-074-propor-o-adr-031-de-autenticacao-entre-servicos.md) levou as perguntas ao Tech Lead antes da escrita. Eduardo Kipper decidiu o mecanismo e a exposição por ambiente em 2026-11-06 (decisão DOC-074 do Suricato) e as seis lacunas restantes em 2026-11-10 (decisão DEC-002 do Suricato). O nome do cabeçalho do token do usuário foi delegado ao executor da Task e escolhido por Henrique Gravi em 2026-11-10.
+A [TASK-DOC-074 — Propor o ADR-031 de autenticação entre serviços e rotas internas](../../09-tasks/documentacao/task-doc-074-propor-o-adr-031-de-autenticacao-entre-servicos.md) levou as perguntas ao Tech Lead antes da escrita. O Tech Lead decidiu o mecanismo e a exposição por ambiente em 2026-11-06 (decisão DOC-074 do Suricato) e as seis lacunas restantes em 2026-11-10 (decisão DEC-002 do Suricato). O nome do cabeçalho do token do usuário foi delegado ao executor da Task e escolhido por ele em 2026-11-10.
 
 ## Decisão
 

@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-ARQ-005
 modulo: arquivos
 area: produto
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -49,7 +47,7 @@ Permitir definir quem pode ver cada pasta e cada arquivo, de modo que um colabor
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | ADR-003 | O Serviço de Arquivos guarda as permissões e autoriza o acesso |
-| Decisão de Eduardo Kipper, 2026-10-03 | Permissões são concedidas apenas pelo perfil, que define a permissão e o escopo; cargo não concede permissão |
+| Decisão do Tech Lead, 2026-10-03 | Permissões são concedidas apenas pelo perfil, que define a permissão e o escopo; cargo não concede permissão |
 | ADR-019 | Resposta de acesso negado |
 | ADR-008 | Alteração de permissão é registrada na auditoria |
 

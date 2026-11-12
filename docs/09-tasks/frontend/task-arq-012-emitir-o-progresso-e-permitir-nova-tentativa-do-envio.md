@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ARQ-012
 modulo: arquivos
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - tipo/referencia
   - status/aprovado
@@ -21,7 +21,7 @@ tags:
 
 Mapear as permissões declaradas pelo Serviço de Usuários, o que cada uma autoriza e os escopos que aceita, para que seja possível saber, a partir do código de uma permissão, quais operações ela libera. A seção 5 registra os perfis que hoje possuem cada permissão.
 
-As operações e as permissões são as do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). Em caso de divergência, vale o contrato. A matriz segue o modelo da [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e foi elaborada na [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), por decisão de Eduardo Kipper de 2026-10-28.
+As operações e as permissões são as do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). Em caso de divergência, vale o contrato. A matriz segue o modelo da [Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e foi elaborada na [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), por decisão do Tech Lead de 2026-10-28.
 
 ## 1. Como as permissões são concedidas
 
@@ -42,7 +42,7 @@ A regra de avaliação do escopo no backend e no aplicativo é definida na [TASK
 
 O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e as permissões dele não são editáveis (ADR-030).
 
-> **Recorte do MVP:** por decisão de Eduardo Kipper de 2026-10-22, registrada na seção "Recorte do MVP para perfis" da [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), o único perfil do MVP é o `admin`.
+> **Recorte do MVP:** por decisão do Tech Lead de 2026-10-22, registrada na seção "Recorte do MVP para perfis" da [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), o único perfil do MVP é o `admin`.
 
 ## 2. Permissões de colaboradores, vínculos e convites
 
@@ -106,10 +106,10 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | --- | --- | --- |
 | `users.invitations.create` e `users.users.transfer` | `property` e `sector` | Contrato OpenAPI de Usuários e [TASK-USER-014 — Registrar o catálogo de permissões de Usuários](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) |
 | `users.adminRole.assign` | Nenhum | TASK-USER-014 |
-| `users.roles.*`, `users.jobTitleRoles.update` e `users.users.inactivate` | Nenhum | Decisão de Eduardo Kipper de 2026-10-22, confirmada em 2026-10-28 na TASK-DOC-051 |
-| `users.users.read` | `property` e `sector` | Decisão de Eduardo Kipper de 2026-10-28, na TASK-DOC-051 |
-| `users.links.read` | `property` | Decisão de Eduardo Kipper de 2026-10-28, na TASK-DOC-051 |
-| `users.personalData.read` e `users.userRoles.update` | Nenhum | Decisão de Eduardo Kipper de 2026-10-28, na TASK-DOC-051 |
+| `users.roles.*`, `users.jobTitleRoles.update` e `users.users.inactivate` | Nenhum | Decisão do Tech Lead de 2026-10-22, confirmada em 2026-10-28 na TASK-DOC-051 |
+| `users.users.read` | `property` e `sector` | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
+| `users.links.read` | `property` | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
+| `users.personalData.read` e `users.userRoles.update` | Nenhum | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
 
 As decisões de 2026-10-28 resolvem a pendência de escopos da TASK-USER-014.
 

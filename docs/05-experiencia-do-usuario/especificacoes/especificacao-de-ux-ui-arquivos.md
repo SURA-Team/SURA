@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: arquivos
 area: ux-ui
-atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
@@ -92,7 +90,7 @@ Os frames foram consultados no Figma em 2026-10-13, na seção ARQUIVOS / Mobile
 
 ### 4.4 Padrões das telas revisadas
 
-As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, do tempo estimado e do rascunho estão nas seções 4.4 e 4.5 da [Especificação de UX/UI — Estrutura Organizacional](especificacao-de-ux-ui-estrutura-organizacional.md) e valem para Arquivos, com as particularidades abaixo. As decisões são de Eduardo Kipper e Bianca Volpato, em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
+As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, do tempo estimado e do rascunho estão nas seções 4.4 e 4.5 da [Especificação de UX/UI — Estrutura Organizacional](especificacao-de-ux-ui-estrutura-organizacional.md) e valem para Arquivos, com as particularidades abaixo. As decisões são do Tech Lead e da UX/UI, em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
 
 **Lista.** A lista de arquivos carrega 10 itens por vez (`pageSize=10`), com "Mostrar mais" e a contagem acumulada, como "Mostrando 10 de 48 arquivos". O botão do painel de filtros mostra "Ver <N> arquivos".
 
@@ -107,7 +105,7 @@ A lista abre em "Data" com a seta para baixo, dos mais recentes para os mais ant
 
 **Rascunho do envio.** O envio guarda o rascunho no aparelho, conforme a seção 4.5 da Especificação de UX/UI — Estrutura Organizacional: salvo a cada campo, um rascunho de envio, válido por 7 dias, retomado pelo aviso "Continuar de onde parou?" e mantido ao tocar em "Cancelar". O rascunho guarda também uma cópia do arquivo escolhido, apagada com o rascunho ao fim dos 7 dias.
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-29, pela TASK-DOC-056, o arquivo escolhido também é guardado no rascunho, porque o rascunho só com os detalhes teria pouca utilidade, e a cópia no aparelho é apagada depois de 7 dias.
+> **Decisão:** pela UX/UI e pelo Tech Lead em 2026-10-29, pela TASK-DOC-056, o arquivo escolhido também é guardado no rascunho, porque o rascunho só com os detalhes teria pouca utilidade, e a cópia no aparelho é apagada depois de 7 dias.
 
 > **PENDENTE:** avaliação do Jurídico sobre guardar no aparelho, por até 7 dias, uma cópia do arquivo escolhido (LGPD), antes da implementação do rascunho, na TASK-ORG-064.
 

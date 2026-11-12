@@ -8,7 +8,7 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-09
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -25,8 +25,8 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-08 |
-| Decisores | Eduardo Kipper |
-| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão de Eduardo Kipper, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Revisão de 2026-11-05: os cargos inferiores ativos deixam de impedir a inativação e a exclusão do cargo e herdam o cargo superior dele, por decisão de Eduardo Kipper, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
+| Decisores | Tech Lead |
+| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão do Tech Lead, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Revisão de 2026-11-05: os cargos inferiores ativos deixam de impedir a inativação e a exclusão do cargo e herdam o cargo superior dele, por decisão do Tech Lead, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
 
 ## Contexto
 
@@ -34,14 +34,14 @@ O [ADR-007](ADR-007-modelo-de-autorizacao.md) torna o Serviço de Usuários dono
 
 A [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) definiu o cadastro por convite: o convite leva apenas e-mail, propriedade, setor, cargo e data de admissão, e não há perfis padrão além do `admin`. Com isso, o convidado entra sem perfil e não consegue fazer o primeiro acesso. A [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) registra ainda que nada define como o primeiro usuário recebe o `admin` em um ambiente novo.
 
-Na análise da [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), em 2026-10-08, Eduardo Kipper decidiu que:
+Na análise da [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), em 2026-10-08, o Tech Lead decidiu que:
 
 - o perfil continua sendo responsabilidade do Serviço de Usuários, mas é vinculado ao cargo, e quem é convidado para um cargo recebe os perfis dele;
 - quem convida só convida para cargos hierarquicamente inferiores ao seu, como o gerente que convida o recepcionista, mas nunca outro gerente;
 - qualquer perfil com a permissão de convite sem escopo convida para qualquer cargo, para que os convites de cargos mais altos não dependam de uma única pessoa;
 - a hierarquia de cargos é definida pelo próprio sistema.
 
-Em 2026-10-09, na definição das telas de Vínculos com Produto e UX/UI, Eduardo Kipper completou a decisão:
+Em 2026-10-09, na definição das telas de Vínculos com Produto e UX/UI, o Tech Lead completou a decisão:
 
 - os perfis do cargo são um modelo inicial: o convidado recebe uma cópia deles, e mudar os perfis do cargo depois não altera quem já o ocupa;
 - os perfis de uma pessoa específica, como o `admin`, são alterados na tela do usuário;
@@ -50,7 +50,7 @@ Em 2026-10-09, na definição das telas de Vínculos com Produto e UX/UI, Eduard
 - o SURA deve ter ao menos dois administradores;
 - a árvore de cargos é mantida no menu Vínculos.
 
-Em 2026-10-22, no teste da TASK-USER-014 e da TASK-ARQ-006, o administrador só recebeu as permissões dos catálogos `users` e `files`, registrados depois do primeiro acesso, quando a entrada dele no cache de autorização foi apagada à mão. O `admin` recebe todas as permissões registradas, mas a versão anterior desta decisão só invalidava o cache quando o registro descontinuava permissão, e a entrada do cache não expira. Eduardo Kipper decidiu que o registro que inclui permissões invalida o cache dos usuários com o `admin`.
+Em 2026-10-22, no teste da TASK-USER-014 e da TASK-ARQ-006, o administrador só recebeu as permissões dos catálogos `users` e `files`, registrados depois do primeiro acesso, quando a entrada dele no cache de autorização foi apagada à mão. O `admin` recebe todas as permissões registradas, mas a versão anterior desta decisão só invalidava o cache quando o registro descontinuava permissão, e a entrada do cache não expira. O Tech Lead decidiu que o registro que inclui permissões invalida o cache dos usuários com o `admin`.
 
 A hierarquia entre pessoas, formada pelos responsáveis de propriedades e setores, não serve para o convite: o convidado ainda não ocupa posição nela, e a `RN-ORG-195` (em revisão) afirma que o cargo não determina subordinação entre pessoas.
 
@@ -101,7 +101,7 @@ O SURA deve ter **ao menos dois usuários ativos com o `admin`**, para que o ace
 - Cada cargo do catálogo de Estrutura Organizacional pode ter **um único cargo superior**, formando uma árvore. Um cargo sem superior fica no topo;
 - a árvore é mantida em Vínculos → Cargos, por quem tem a permissão de editar cargos. O sistema recusa um cargo superior que forme ciclo, que seja o próprio cargo ou que esteja inativo;
 - "cargo inferior" significa um cargo descendente na árvore, em qualquer nível. Cargos de ramos diferentes não se comparam. Para que um cargo alcance outro de outra área, como o RH sobre a gestão dos hotéis, o segundo precisa estar abaixo do primeiro na árvore;
-- os cargos inferiores ativos não impedem a inativação nem a exclusão de um cargo. Cada cargo diretamente abaixo do cargo inativado ou excluído passa a ter como cargo superior o cargo superior dele: Gerente Financeiro > Analista Financeiro > Auxiliar Financeiro, com o Analista Financeiro inativado, vira Gerente Financeiro > Auxiliar Financeiro. Decisão de Eduardo Kipper de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240.
+- os cargos inferiores ativos não impedem a inativação nem a exclusão de um cargo. Cada cargo diretamente abaixo do cargo inativado ou excluído passa a ter como cargo superior o cargo superior dele: Gerente Financeiro > Analista Financeiro > Auxiliar Financeiro, com o Analista Financeiro inativado, vira Gerente Financeiro > Auxiliar Financeiro. Decisão do Tech Lead de 2026-10-31, confirmada por ele em 2026-11-05 para a inativação e para a exclusão (TASK-DOC-066). Quando o cargo inativado ou excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo, por decisão do Tech Lead de 2026-11-09, na revisão do PR #240.
 - mudar a árvore vale para convites, transferências e inativações futuros. Ninguém perde o cargo nem os perfis que já tem;
 - a árvore de cargos é distinta da hierarquia de pessoas da `RN-ORG-190` e serve apenas para as travas do convite, da transferência e da inativação. A cadeia de gestão do escopo `managementChain` continua formada pelas pessoas.
 
@@ -177,7 +177,7 @@ Permissões passam a valer na requisição seguinte. Perfis, por estarem no toke
 
 ### Permissão de auditoria
 
-A permissão de consulta e exportação da auditoria exigida pelo ADR-008 é `auth.audit.read`, declarada e registrada pela Auth API, que faz a consulta (TASK-AUTH-021). Ela segue o padrão `<serviço>.<recurso>.<ação>` e não aceita escopo. Decisão de Eduardo Kipper em 2026-10-08.
+A permissão de consulta e exportação da auditoria exigida pelo ADR-008 é `auth.audit.read`, declarada e registrada pela Auth API, que faz a consulta (TASK-AUTH-021). Ela segue o padrão `<serviço>.<recurso>.<ação>` e não aceita escopo. Decisão do Tech Lead em 2026-10-08.
 
 ## Consequências
 
@@ -223,8 +223,8 @@ Sobre as travas:
 
 Sobre o cargo com cargos inferiores ativos:
 
-- **Recusar a inativação e a exclusão, como na versão de 2026-10-09:** substituída pela herança do cargo superior, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066);
-- **Herança só na inativação, com a exclusão ainda recusada:** não escolhida por Eduardo Kipper em 2026-11-05 (TASK-DOC-066).
+- **Recusar a inativação e a exclusão, como na versão de 2026-10-09:** substituída pela herança do cargo superior, por decisão do Tech Lead de 2026-11-05 (TASK-DOC-066);
+- **Herança só na inativação, com a exclusão ainda recusada:** não escolhida pelo Tech Lead em 2026-11-05 (TASK-DOC-066).
 
 Sobre os administradores:
 

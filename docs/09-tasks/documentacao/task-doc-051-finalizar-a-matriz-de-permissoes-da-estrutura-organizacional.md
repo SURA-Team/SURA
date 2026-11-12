@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-051
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -24,7 +24,7 @@ Categoria: revisão de documento. Módulo: Estrutura Organizacional. Origem: lev
 
 Situação do documento:
 
-- o status é `em-revisao`, mas `aprovado_por` e `aprovado_em` estão preenchidos (Guilherme Fischer, 2026-10-21);
+- o status é `em-revisao`, mas `aprovado_por` e `aprovado_em` estão preenchidos (responsável pela TASK-DOC-045, 2026-10-21);
 - há `PENDENTE` na linha 145 (`users.invitations.create` para Coordenação e Suporte) e na linha 211 (leitura parcial em Vínculos → Cargos);
 - diverge dos [Casos de Uso — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/casos-de-uso.md) (status: em revisão) sobre quem inativa a propriedade;
 - não registra a decisão de 2026-10-22 que restringe perfis e permissões ao `admin`, hoje aplicada no aplicativo (`sura-app`, `src/features/links/link-permissions.js:24`).
@@ -73,15 +73,15 @@ Situação do documento:
 
 ## Pendências
 
-> **Registro — pendências desta Task resolvidas.** Quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin` foi Eduardo Kipper; a fonte é a seção "Recorte do MVP para perfis" da [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md) (aprovada). A autoria da Matriz foi confirmada por Guilherme Fischer em 2026-10-29, na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223): o autor é Eduardo Kipper, e Guilherme Fischer havia preenchido `aprovado_por` e `aprovado_em` (2026-10-21) apenas como responsável pela TASK-DOC-045, que renomeou as permissões para três partes. Eduardo Kipper confirmou a autoria no mesmo PR. Os campos de aprovação da versão anterior foram esvaziados, e Eduardo Kipper aprovou a versão revisada como autor.
+> **Registro — pendências desta Task resolvidas.** Quem decidiu, em 2026-10-22, restringir perfis e permissões ao `admin` foi o Tech Lead; a fonte é a seção "Recorte do MVP para perfis" da [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md) (aprovada). A autoria da Matriz foi confirmada pelo revisor em 2026-10-29, na revisão do [PR #223](https://github.com/SURA-Team/docs-sura/pull/223): o autor é o Tech Lead, e quem havia preenchido `aprovado_por` e `aprovado_em` (2026-10-21) o fez apenas como responsável pela TASK-DOC-045, que renomeou as permissões para três partes. O Tech Lead confirmou a autoria no mesmo PR. Os campos de aprovação da versão anterior foram esvaziados, e o Tech Lead aprovou a versão revisada como autor.
 
 - **Registro — entrega.** Evidências dos critérios, na branch `docs/task-doc-051-matriz-de-permissoes-da-estrutura`:
-  - critério 1: o `PENDENTE` da linha 145 deixou de existir com a nota da seção 1 da Matriz (pode convidar quem recebe `users.invitations.create` do administrador); o da linha 211 foi resolvido na seção 6. Ambos por decisão de Eduardo Kipper de 2026-10-28;
-  - critério 2: seção 4 da Matriz e regra de leitura da seção 2 dos Casos de uso: inativa e reativa quem tem a permissão de edição da entidade (`structures.properties.update`, `structures.sectors.update` ou `structures.jobTitles.update`), por decisão de Eduardo Kipper de 2026-10-28;
+  - critério 1: o `PENDENTE` da linha 145 deixou de existir com a nota da seção 1 da Matriz (pode convidar quem recebe `users.invitations.create` do administrador); o da linha 211 foi resolvido na seção 6. Ambos por decisão do Tech Lead de 2026-10-28;
+  - critério 2: seção 4 da Matriz e regra de leitura da seção 2 dos Casos de uso: inativa e reativa quem tem a permissão de edição da entidade (`structures.properties.update`, `structures.sectors.update` ou `structures.jobTitles.update`), por decisão do Tech Lead de 2026-10-28;
   - critério 3: seção 1 da Matriz, com a TASK-ORG-018 como fonte;
-  - critérios 4 e 5: a autoria foi confirmada por Guilherme Fischer em 2026-10-29, conforme o registro acima; a Matriz foi submetida ao autor, Eduardo Kipper, que preencheu `aprovado_por` e `aprovado_em`; a IA não preencheu campos de aprovação.
+  - critérios 4 e 5: a autoria foi confirmada pelo revisor em 2026-10-29, conforme o registro acima; a Matriz foi submetida ao autor, o Tech Lead, que preencheu `aprovado_por` e `aprovado_em`; a IA não preencheu campos de aprovação.
 
-> **Registro — ampliação do escopo.** Por decisão de Eduardo Kipper de 2026-10-28, esta Task também:
+> **Registro — ampliação do escopo.** Por decisão do Tech Lead de 2026-10-28, esta Task também:
 >
 > - reorganizou a Matriz pelas permissões, com o que cada uma permite, as operações, os escopos aceitos e a tabela de perfis, hoje só com o `admin`, e retirou as colunas de perfis do material de origem e o rodapé dos mapas descontinuados;
 > - acrescentou aos Casos de uso, editados no lugar, a regra de leitura de que os atores são do material de origem, antecipando parte da TASK-DOC-050;
