@@ -3,15 +3,13 @@ tipo: regra
 aliases:
   - Regras de Negócio — Estrutura Organizacional
   - Regras de Estrutura Organizacional
-status: em-revisao
+status: aprovado
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-31
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/regra
-  - status/em-revisao
+  - status/aprovado
   - modulo/estrutura-organizacional
   - area/produto
 ---

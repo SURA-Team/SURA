@@ -5,8 +5,6 @@ identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-11-10
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-11-10
 tags:
   - tipo/task
   - status/aprovado
@@ -27,7 +25,7 @@ Categoria: UX/UI. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-066 — D
 Decisões de Eduardo Kipper registradas na página de decisões da TASK-DOC-066:
 
 - **2026-10-31 (pergunta 12):** os convites pendentes não bloqueiam mais. Em qualquer inativação ou ação que cancele convites, e não só na propriedade, a tela informa a quantidade de convites pendentes e explica que eles serão cancelados e que sai uma notificação. Ele pediu uma solicitação à UX para validar essas telas.
-- **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade e por propriedade. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
+- **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade. O detalhe por propriedade, também pedido nessa data, foi retirado por Eduardo Kipper em 2026-11-10, na revisão do PR #240. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
 - **2026-11-05 (esclarecimento 3):** a notificação vai, no aplicativo, para quem enviou cada convite.
 
 Decisões de Guilherme Fischer de 2026-11-07, na mesma página:
@@ -38,7 +36,7 @@ Decisões de Guilherme Fischer de 2026-11-07, na mesma página:
 Decisões sobre os frames dos bloqueios, registradas na mesma página:
 
 - **Eduardo Kipper e Bianca Volpato, 2026-11-03 (perguntas 13 a 15):** nos bloqueios de inativação de propriedade, setor e cargo, a ação é **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo que a pessoa tentou inativar.
-- **Guilherme Fischer, 2026-11-10, na revisão do PR #240:** a ação do bloqueio da inativação do setor é revista nesta Task, junto com o detalhamento por tipo e por propriedade. Bianca Volpato apontou que os colaboradores não bloqueiam a inativação do setor e que **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
+- **Guilherme Fischer, 2026-11-10, na revisão do PR #240:** a ação do bloqueio da inativação do setor é revista nesta Task, junto com o detalhamento por tipo de propriedade. Bianca Volpato apontou que os colaboradores não bloqueiam a inativação do setor e que **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
 - **Bianca Volpato, 2026-10-30 (pergunta 16):** o frame VINC 12.1 segue a seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada.
 - **Bianca Volpato, 2026-10-30 (pergunta 17):** os títulos dos bloqueios de inativação seguem as Mensagens: "Não é possível inativar".
 
@@ -74,7 +72,7 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 
 - Em cada ação da tabela do Contexto, como a tela informa, antes de concluir, a quantidade de convites pendentes que serão cancelados e que quem enviou cada convite será notificado no aplicativo;
 - como a tela informa, depois de concluída a ação, que os convites foram cancelados, se a UX decidir que esse aviso é necessário;
-- na recusa da inativação do setor, como a pessoa vê os tipos de propriedade e as propriedades que bloquearam: no próprio pop-up de bloqueio ou em uma ação de detalhes;
+- na recusa da inativação do setor, como a pessoa vê os tipos de propriedade que bloquearam: no próprio pop-up de bloqueio ou em uma ação de detalhes;
 - na recusa da inativação do setor, a ação que leva ao que resolve o bloqueio, em lugar de **Ver colaboradores** ou junto com ela;
 - revisão dos textos de bloqueio e de retirada que ainda citam convites, nas Mensagens de Estrutura Organizacional e de Vínculos;
 - os frames novos ou alterados, listados na seção de frames que faltam desenhar de cada especificação;
@@ -96,8 +94,8 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 
 ## Regras e referências
 
-- [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), com as novas versões em `rascunhos/` pela TASK-DOC-066;
-- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, com a nova versão em `rascunhos/`;
+- [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), com as novas versões pela TASK-DOC-066;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, com a nova versão pela TASK-DOC-066;
 - [FEAT-USER-012 — Convite de funcionário](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), para a definição de convite pendente.
 
 ## Critérios de aceite
@@ -105,7 +103,7 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - [ ] Cada ação da tabela do Contexto tem, na especificação correspondente, o comportamento da confirmação com a quantidade de convites que serão cancelados e o aviso de que quem enviou cada convite será notificado no aplicativo.
 - [ ] Os textos dessas confirmações estão nas Mensagens de Estrutura Organizacional ou de Vínculos.
 - [ ] A especificação define se há aviso depois da ação concluída e, se houver, o texto dele.
-- [ ] A recusa da inativação do setor tem definido onde a pessoa vê os tipos de propriedade e as propriedades que bloquearam.
+- [ ] A recusa da inativação do setor tem definido onde a pessoa vê os tipos de propriedade que bloquearam.
 - [ ] Nenhum texto de bloqueio ou de retirada nas Mensagens cita convites como impedimento.
 - [ ] Os frames novos ou alterados estão listados na seção de frames que faltam desenhar de cada especificação, ou desenhados no Figma com o link registrado.
 - [ ] Os frames PROP 03.2, SET 03.2 e CARG 03.2 têm o título "Não é possível inativar", e os frames PROP 03.2 e CARG 03.2 têm a ação **Ver colaboradores**.

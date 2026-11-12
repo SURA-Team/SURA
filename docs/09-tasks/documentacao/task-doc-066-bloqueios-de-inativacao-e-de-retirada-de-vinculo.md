@@ -2,16 +2,12 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-066
-execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-11-10
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-11-11
 tags:
   - tipo/task
   - status/aprovado
-  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -121,7 +117,7 @@ Decisão de Guilherme Fischer de 2026-10-31: as regras de negócio citadas no Es
 
 > **Registro — critério marcado com ressalva.** O critério 3 foi marcado com textos propostos, que a [TASK-UX-022](../../09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md) valida, inclusive a confirmação que informa os convites a cancelar.
 
-> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-017 (convites deixam de impedir a retirada de setor do tipo), do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou o rascunho da TASK-UX-022. As novas versões aprovadas por Eduardo Kipper em 2026-11-09 (contrato, ADR-017, ADR-030, FEAT-ORG-001, 003, 005 e 008 e TASK-ORG-060) foram promovidas para `docs/` em 2026-11-09. Em 2026-11-10, foram promovidas as novas versões da FEAT-ORG-005 e da TASK-ORG-060, aprovadas por João Emanuel Danielski, e as Mensagens de Estrutura Organizacional e de Vínculos, a Especificação de UX/UI de Vínculos e a TASK-UX-022, aprovadas por Bianca Volpato. Na revisão de Eduardo Kipper de 2026-11-10, a FEAT-ORG-005 e a TASK-ORG-060 voltaram a `rascunhos/`, para aprovação dele, e `docs/` voltou às versões de 2026-11-09; o contrato, a FEAT-ORG-003, a FEAT-ORG-008 e a TASK-UX-022 ganharam novas versões em `rascunhos/` com as decisões dele de 2026-11-10. O rascunho da TASK-DOC-085 foi retirado em 2026-11-09, pela decisão sobre as responsabilidades do setor; o identificador não deve ser reutilizado. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`.
+> **Registro — documentos propostos.** Esta Task propôs, em `rascunhos/`, novas versões do contrato OpenAPI de Estrutura Organizacional, do ADR-017 (convites deixam de impedir a retirada de setor do tipo), do ADR-030 (herança do cargo superior), das FEAT-ORG-001, 003, 005 e 008, das Mensagens de Estrutura Organizacional e de Vínculos e da Especificação de UX/UI de Vínculos, e criou o rascunho da TASK-UX-022. As novas versões aprovadas por Eduardo Kipper em 2026-11-09 (contrato, ADR-017, ADR-030, FEAT-ORG-001, 003, 005 e 008 e TASK-ORG-060) foram promovidas para `docs/` em 2026-11-09. Em 2026-11-10, foram promovidas as novas versões da FEAT-ORG-005 e da TASK-ORG-060, aprovadas por João Emanuel Danielski, e as Mensagens de Estrutura Organizacional e de Vínculos, a Especificação de UX/UI de Vínculos e a TASK-UX-022, aprovadas por Bianca Volpato. Na revisão de Eduardo Kipper de 2026-11-10, a FEAT-ORG-005 e a TASK-ORG-060 voltaram a `rascunhos/`, para aprovação dele, e `docs/` voltou às versões de 2026-11-09; o contrato, a FEAT-ORG-003, a FEAT-ORG-008 e a TASK-UX-022 ganharam novas versões em `rascunhos/` com as decisões dele de 2026-11-10. O rascunho da TASK-DOC-085 foi retirado em 2026-11-09, pela decisão sobre as responsabilidades do setor; o identificador não deve ser reutilizado. Nas Regras de Negócio, entraram só a ressalva da `RN-ORG-137` e a `RN-ORG-203`. Em 2026-11-12, pelo ADR-032, essas novas versões foram escritas direto em `docs/`, sem `aprovado_por` e `aprovado_em`, e a aprovação delas passou a ser a do PR #240.
 
 > **Registro — impacto em outras Tasks**, sem alterá-las:
 >
