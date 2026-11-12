@@ -65,11 +65,11 @@ Situação do documento:
 
 ## Critérios de aceite
 
-- [x] Os `PENDENTE` das linhas 145 e 211 estão resolvidos, com quem decidiu e a data, ou têm responsável e documento de destino.
-- [x] Quem inativa e reativa propriedade, setor e cargo está definido na Matriz e é igual ao dos Casos de uso.
-- [x] A decisão de 2026-10-22 sobre perfis e permissões está registrada com quem decidiu e a fonte.
-- [x] Status e aprovação estão coerentes, conforme a escolha do autor: reaprovação registrada por ele ou campos de aprovação vazios.
-- [x] A revisão foi submetida ao autor, e nenhum campo de aprovação foi preenchido pela IA.
+- [ ] Os `PENDENTE` das linhas 145 e 211 estão resolvidos, com quem decidiu e a data, ou têm responsável e documento de destino.
+- [ ] Quem inativa e reativa propriedade, setor e cargo está definido na Matriz e é igual ao dos Casos de uso.
+- [ ] A decisão de 2026-10-22 sobre perfis e permissões está registrada com quem decidiu e a fonte.
+- [ ] Status e aprovação estão coerentes, conforme a escolha do autor: reaprovação registrada por ele ou campos de aprovação vazios.
+- [ ] A revisão foi submetida ao autor, e nenhum campo de aprovação foi preenchido pela IA.
 
 ## Pendências
 
