@@ -23,7 +23,7 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 - Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria.
 - O PR em rascunho é o rascunho. O diff mostra exatamente o que mudou em relação à versão aprovada.
-- Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
+- Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
 - A pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O Git registra quem aprovou e quando.
 
 ## 3. Papéis
@@ -79,7 +79,7 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 
 ### 5.4 Fazer o merge
 
-Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR cita a decisão de mão única já confirmada (`DEC-xxx`), e qualquer revisor o aprova conferindo que o texto corresponde a ela. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
+Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 Se houver conflito com a `main`, o autor o resolve na própria branch antes do merge.
 

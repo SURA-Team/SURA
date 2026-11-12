@@ -6,7 +6,7 @@ O `AGENTS.md` importado acima é a instrução oficial deste repositório e vale
 
 ## Regras em destaque
 
-- **A aprovação é o merge do PR.** Escreva direto no caminho final em `docs/`, numa branch própria, com PR em rascunho. Não existem mais `rascunhos/` nem os campos `aprovado_por` e `aprovado_em`. Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba Decisões do Suricato, citada pelo id.
+- **A aprovação é o merge do PR.** Escreva direto no caminho final em `docs/`, numa branch própria, com PR em rascunho. Não existem mais `rascunhos/` nem os campos `aprovado_por` e `aprovado_em`. Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba Decisões do Suricato, citada pelo id.
 - **A IA não altera `main` nem `dev`** sem pedido explícito na conversa para aquela ação específica.
 - A IA não faz merge.
 - Não substitua decisões ausentes por inferências próprias: leve a quem executa a tarefa uma proposta com recomendação, nunca uma pergunta aberta, e não leve ao Eduardo o que é decisão de quem executa.
