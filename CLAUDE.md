@@ -1,30 +1,20 @@
 @AGENTS.md
-@docs/00-governanca/guia-para-agentes-de-ia.md
 
 # Instruções específicas do Claude Code
 
-Os arquivos importados acima constituem as instruções oficiais deste repositório e devem ser aplicados em todas as tarefas.
+O `AGENTS.md` importado acima é a instrução oficial deste repositório e vale em todas as tarefas.
 
-## Acervo e elaboração
+## Regras em destaque
 
-- Use como contexto apenas documentos de `docs/`, conferindo o campo `status` de cada um: somente `aprovado` vale como decisão.
-- Nunca use documentos de `rascunhos/` como fonte de requisito, regra, contrato ou decisão.
-- Crie todo documento novo em `rascunhos/`, espelhando o caminho pretendido dentro de `docs/`.
-- Não promova documentos para `docs/` nem preencha `aprovado_por`, `aprovado_em` ou `status: aprovado`. A validação é humana.
-- Preencha o bloco de propriedades de todo documento criado, conforme `docs/00-governanca/convencoes-do-vault-obsidian.md`.
+- **A aprovação é o merge do PR.** Escreva direto no caminho final em `docs/`, numa branch própria, com PR em rascunho. Não existem mais `rascunhos/` nem os campos `aprovado_por` e `aprovado_em`. Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba Decisões do Suricato, citada pelo id.
+- **A IA não altera `main` nem `dev`** sem pedido explícito na conversa para aquela ação específica.
+- A IA não faz merge.
+- Não substitua decisões ausentes por inferências próprias.
 
 ## Comportamento
 
-- Antes de alterar uma documentação, examine os arquivos relacionados no repositório.
-- Não substitua decisões ausentes por inferências próprias.
-- Utilize modo de planejamento quando uma solicitação afetar vários tipos documentais, módulos ou contratos.
-- Mantenha o plano curto e não transforme tarefas documentais simples em processos desnecessariamente extensos.
-- Ao concluir, informe de forma breve os arquivos alterados, as validações realizadas e as pendências encontradas.
+- Use o modo de planejamento quando um pedido afetar vários tipos documentais, módulos ou contratos, e mantenha o plano curto.
 
 ## Verificação do carregamento
 
-Em caso de dúvida, utilize `/context` e confirme que este `CLAUDE.md` aparece entre os arquivos de memória carregados. Os imports devem ser interpretados como conteúdo, e não apenas como referências de leitura.
-
-## Link
-
-[[AGENTS]]
+Em caso de dúvida, use `/context` e confirme que este `CLAUDE.md` aparece entre os arquivos de memória carregados. Os imports devem ser interpretados como conteúdo, e não apenas como referências de leitura.
