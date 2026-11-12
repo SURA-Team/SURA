@@ -221,6 +221,25 @@ class RoleCodesInput(BaseModel):
         return value
 
 
+class RoleInput(BaseModel):
+    """`RoleInput` do contrato: codigo, nome e descricao opcional. Sem outros campos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    description: str | None = None
+
+
+class RoleUpdateInput(BaseModel):
+    """`RoleUpdateInput` do contrato: nome e descricao. O codigo nao e aceito (nao muda)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    description: str | None = None
+
+
 class RoleListQuery(BaseModel):
     """`listRoles`: paginacao padrao 20."""
 

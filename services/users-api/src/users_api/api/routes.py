@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Path, Request
+from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
@@ -39,6 +39,7 @@ from users_api.api.dependencies import (
     get_user_inactivation_service,
     get_user_link_queries,
     get_user_queries,
+    get_user_roles_service,
 )
 from users_api.api.schemas import (
     ROLE_CODE_PATTERN,
@@ -54,8 +55,10 @@ from users_api.api.schemas import (
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
     RoleCodesInput,
+    RoleInput,
     RoleListQuery,
     RolePermissionsInput,
+    RoleUpdateInput,
     SectorLinkCountsQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
@@ -74,6 +77,7 @@ from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries, UserView
+from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.address import normalize_postal_code
 from users_api.domain.authorization import (
     CatalogPermission,
@@ -85,7 +89,8 @@ from users_api.domain.authorization import (
 from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
-from users_api.domain.permissions import Principal
+from users_api.domain.permissions import PERSONAL_DATA_READ, Principal
+from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
     UserIdentity,
@@ -121,6 +126,7 @@ AccessTokenDep = Annotated[str, Depends(get_access_token)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
+UserRolesServiceDep = Annotated[UserRolesService, Depends(get_user_roles_service)]
 RoleCodePath = Annotated[str, Path(alias="code", pattern=ROLE_CODE_PATTERN)]
 
 
@@ -155,6 +161,57 @@ def get_role(
     _validate_query(NoQuery, request)
 
     return build_success_response(_present_role(service.get_role(principal, code)))
+
+
+@roles_router.post("", operation_id="createRole", status_code=201)
+def create_role(
+    request: Request,
+    body: Annotated[RoleInput, Body()],
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cadastra um perfil sem permissoes; codigo repetido responde 409 (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    role = service.create_role(
+        principal, body.code, body.name, body.description, correlation_id
+    )
+
+    return build_success_response(_present_role(role))
+
+
+@roles_router.put("/{code}", operation_id="updateRole")
+def update_role(
+    request: Request,
+    code: RoleCodePath,
+    body: Annotated[RoleUpdateInput, Body()],
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui nome e descricao do perfil; o codigo nao muda (ADR-013)."""
+
+    _validate_query(NoQuery, request)
+    role = service.update_role(principal, code, body.name, body.description, correlation_id)
+
+    return build_success_response(_present_role(role))
+
+
+@roles_router.delete("/{code}", operation_id="deleteRole", status_code=204)
+def delete_role(
+    request: Request,
+    code: RoleCodePath,
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Exclui um perfil sem uso; o `admin` e os perfis em uso respondem 409 (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    service.delete_role(principal, code, correlation_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @roles_router.put("/{code}/permissions", operation_id="replaceRolePermissions")
@@ -194,9 +251,9 @@ def list_permissions(
 
 
 def _present_role(role: Role) -> dict[str, Any]:
-    """`Role` do contrato. Sem `description`, que o servico ainda nao guarda."""
+    """`Role` do contrato; `description` so aparece quando o perfil tem uma."""
 
-    return {
+    item: dict[str, Any] = {
         "code": role.code,
         "name": role.name,
         "protected": role.protected,
@@ -207,6 +264,10 @@ def _present_role(role: Role) -> dict[str, Any]:
             for grant in role.permissions
         ],
     }
+    if role.description is not None:
+        item["description"] = role.description
+
+    return item
 
 
 def _present_catalog_permission(permission: CatalogPermission) -> dict[str, Any]:
@@ -487,6 +548,48 @@ def get_user_authorization(
     return build_success_response(_present_authorization(queries.get(user_id)))
 
 
+@router.get("/{id}/roles", operation_id="getUserRoles")
+def get_user_roles(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    principal: PrincipalDep,
+    service: UserRolesServiceDep,
+) -> SuccessResponse:
+    """Perfis do usuario, do vinculo entre usuario e perfil (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(
+        _present_user_roles(user_id, service.get(principal, user_id))
+    )
+
+
+@router.put("/{id}/roles", operation_id="replaceUserRoles")
+def replace_user_roles(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    body: Annotated[RoleCodesInput, Body()],
+    principal: PrincipalDep,
+    service: UserRolesServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui os perfis do usuario e so responde depois da invalidacao do cache (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.replace(principal, user_id, body.roles, correlation_id)
+
+    return build_success_response(_present_user_roles(user_id, roles))
+
+
+def _present_user_roles(user_id: str, roles: tuple[RoleRef, ...]) -> dict[str, Any]:
+    """`UserRolesEnvelope` do contrato."""
+
+    return {
+        "userId": user_id,
+        "roles": [{"code": role.code, "name": role.name} for role in roles],
+    }
+
+
 @router.post("/{id}/invitation/resend", operation_id="resendInvitation")
 def resend_invitation(
     request: Request,
@@ -600,7 +703,13 @@ def get_user(
     _validate_query(NoQuery, request)
     view = queries.get(principal, user_id, access_token, correlation_id)
 
-    return build_success_response(_present_user(view, with_manager=True))
+    return build_success_response(
+        _present_user(
+            view,
+            with_manager=True,
+            with_personal_data=principal.has_unrestricted(PERSONAL_DATA_READ),
+        )
+    )
 
 
 @catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
@@ -695,11 +804,14 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
     return item | {"documentFileIds": [], "createdAt": _utc(user.created_at)}
 
 
-def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
-    """`User` do contrato. CPF, endereco, telefone e foto ficam de fora: so o proprio usuario
-    os ve, em `getMyProfile` (TASK-USER-021), e `users.personalData.read` ainda nao e
-    avaliada aqui. Documentos ainda nao existem no servico, e `documentFileIds` vem vazio.
-    O inativo traz o motivo em `inactivationReason` (TASK-USER-007)."""
+def _present_user(
+    view: UserView, *, with_manager: bool, with_personal_data: bool = False
+) -> dict[str, Any]:
+    """`User` do contrato. CPF e endereco so saem com `with_personal_data`
+    (`users.personalData.read`, TASK-USER-032); senao, ficam de fora. Telefone e foto so o
+    proprio usuario os ve, em `getMyProfile`. Documentos ainda nao existem no servico, e
+    `documentFileIds` vem sempre vazio. O inativo traz o motivo em `inactivationReason`
+    (TASK-USER-007)."""
 
     record = view.record
     item: dict[str, Any] = {"id": record.user_id}
@@ -733,11 +845,32 @@ def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
             "expiresAt": _utc(record.expires_at),
         }
 
+    if with_personal_data:
+        if record.cpf is not None:
+            item["cpf"] = record.cpf
+        if record.address is not None:
+            item["address"] = _present_address(record.address)
+
+    # Documentos ainda nao existem no servico: `documentFileIds` vem sempre vazio.
     item |= {"documentFileIds": [], "createdAt": _utc(record.created_at)}
     if record.inactivation_reason is not None:
         item["inactivationReason"] = record.inactivation_reason
 
     return item
+
+
+def _present_address(address: PersonalAddress) -> dict[str, str]:
+    """`Address` do contrato; numero e complemento so aparecem quando preenchidos."""
+
+    return {
+        "postalCode": address.postal_code,
+        "street": address.street,
+        **({"number": address.number} if address.number is not None else {}),
+        **({"complement": address.complement} if address.complement is not None else {}),
+        "district": address.district,
+        "city": address.city,
+        "state": address.state,
+    }
 
 
 def _utc(value: datetime) -> str:

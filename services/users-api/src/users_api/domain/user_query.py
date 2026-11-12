@@ -7,6 +7,7 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from users_api.domain.invitation import Inviter
+from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import UserStatus
 
 # Situacoes em que o `User` do contrato traz `invitation`.
@@ -44,6 +45,9 @@ class UserRecord:
     expires_at: datetime | None
     # Motivo da inativacao, so no inativo (TASK-USER-007).
     inactivation_reason: str | None = None
+    # CPF e endereco: so devolvidos a quem tem `users.personalData.read` (TASK-USER-032).
+    cpf: str | None = None
+    address: PersonalAddress | None = None
 
 
 class UserSortField(StrEnum):

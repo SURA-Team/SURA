@@ -21,6 +21,8 @@ from users_api.api.dependencies import (
 from users_api.application.errors import AuthorizationCacheUnavailableError
 from users_api.domain.audit import AuditAction
 from users_api.domain.permissions import (
+    ROLES_CREATE,
+    ROLES_DELETE,
     ROLES_READ,
     ROLES_UPDATE,
     GrantedPermission,
@@ -29,6 +31,7 @@ from users_api.domain.permissions import (
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
+    JobTitleRoleModel,
     PermissionModel,
     RoleModel,
     RolePermissionModel,
@@ -47,6 +50,10 @@ PERMISSIONS = {
     "so-le": (GrantedPermission(ROLES_READ),),
     # Permissao condicional nao autoriza: a avaliacao de escopo ainda nao existe.
     "le-com-escopo": (GrantedPermission(ROLES_READ, "property"),),
+    "cria": (GrantedPermission(ROLES_CREATE),),
+    "exclui": (GrantedPermission(ROLES_DELETE),),
+    # Condicional nao autoriza (fail closed), como `le-com-escopo`.
+    "cria-com-escopo": (GrantedPermission(ROLES_CREATE, "property"),),
 }
 
 CATALOG = [
@@ -191,6 +198,8 @@ def api() -> Iterator[Api]:
                 UserRoleModel(user_id="user-2", role_code="recepcao"),
                 UserRoleModel(user_id="user-3", role_code="cozinha"),
                 UserRoleModel(user_id="user-3", role_code="admin"),
+                # `cozinha` fica vinculada a um cargo e atribuida a um usuario (ROLE_IN_USE).
+                JobTitleRoleModel(job_title_id="jt-cozinha", role_code="cozinha"),
             ]
         )
 
@@ -617,3 +626,246 @@ def test_replace_sem_users_roles_update_retorna_403(api: Api) -> None:
     assert response.status_code == 403
     assert _error(response)["details"] == {"requiredPermission": "users.roles.update"}
     assert api.stored() == [("users.users.read", None)]
+
+
+# createRole
+
+
+def _post(api: Api, body: dict, token: str = "cria"):
+    return api.client.post(
+        "/api/v1/roles",
+        json=body,
+        headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+    )
+
+
+def _put_role(api: Api, code: str, body: dict, token: str = "pode-tudo"):
+    return api.client.put(
+        f"/api/v1/roles/{code}",
+        json=body,
+        headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+    )
+
+
+def _delete(api: Api, code: str, token: str = "exclui"):
+    return api.client.delete(
+        f"/api/v1/roles/{code}",
+        headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+    )
+
+
+def test_cria_perfil_sem_permissoes_e_devolve_201(api: Api) -> None:
+    response = _post(
+        api, {"code": "auditoria", "name": "Auditoria", "description": "Acesso de leitura."}
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {
+        "success": True,
+        "data": {
+            "code": "auditoria",
+            "name": "Auditoria",
+            "description": "Acesso de leitura.",
+            "protected": False,
+            "permissions": [],
+        },
+    }
+    assert api.get("/api/v1/roles/auditoria").json()["data"] == response.json()["data"]
+
+
+def test_cria_sem_descricao_omite_o_campo(api: Api) -> None:
+    data = _post(api, {"code": "auditoria", "name": "Auditoria"}).json()["data"]
+
+    assert "description" not in data
+    assert data == {
+        "code": "auditoria",
+        "name": "Auditoria",
+        "protected": False,
+        "permissions": [],
+    }
+
+
+def test_cria_gera_auditoria(api: Api) -> None:
+    _post(api, {"code": "auditoria", "name": "Auditoria"})
+
+    [event] = api.audit.events
+    assert event.action is AuditAction.ROLE_CREATED
+    assert (event.resource_type, event.resource_id) == ("role", "auditoria")
+    assert event.user_id == "user-admin"
+    assert event.correlation_id == "corr-1"
+
+
+def test_codigo_repetido_retorna_409_role_already_exists(api: Api) -> None:
+    response = _post(api, {"code": "recepcao", "name": "Outro"})
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "ROLE_ALREADY_EXISTS"
+    assert api.audit.events == []
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"name": "Auditoria"}, "code"),
+        ({"code": "auditoria"}, "name"),
+        ({"code": "Auditoria", "name": "X"}, "code"),
+        ({"code": "a", "name": "X"}, "code"),
+        ({"code": "auditoria", "name": "  "}, "name"),
+        ({"code": "auditoria", "name": "X", "protected": True}, "protected"),
+    ],
+)
+def test_create_corpo_fora_do_schema_retorna_400(api: Api, body: dict, field: str) -> None:
+    response = _post(api, body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": field}
+
+
+@pytest.mark.parametrize("token", ["sem-nada", "so-le", "cria-com-escopo"])
+def test_create_sem_permissao_retorna_403(api: Api, token: str) -> None:
+    response = _post(api, {"code": "auditoria", "name": "Auditoria"}, token=token)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.roles.create"}
+    assert api.get("/api/v1/roles/auditoria").status_code == 404
+
+
+# updateRole
+
+
+def test_edita_nome_e_descricao_sem_mudar_o_codigo(api: Api) -> None:
+    response = _put_role(
+        api, "recepcao", {"name": "Recepção Geral", "description": "Equipe da recepção."}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {
+        "code": "recepcao",
+        "name": "Recepção Geral",
+        "description": "Equipe da recepção.",
+        "protected": False,
+        # As permissoes do perfil nao mudam na edicao de nome e descricao.
+        "permissions": [{"code": "users.users.read"}],
+    }
+    assert api.get("/api/v1/roles/recepcao").json()["data"] == response.json()["data"]
+
+
+def test_edita_o_admin(api: Api) -> None:
+    data = _put_role(
+        api, "admin", {"name": "Administrador", "description": "Acesso total."}
+    ).json()["data"]
+
+    assert data == {
+        "code": "admin",
+        "name": "Administrador",
+        "description": "Acesso total.",
+        "protected": True,
+        "permissions": [],
+    }
+
+
+def test_edita_sem_descricao_remove_a_anterior(api: Api) -> None:
+    _put_role(api, "recepcao", {"name": "Recepção", "description": "Antiga."})
+    data = _put_role(api, "recepcao", {"name": "Recepção"}).json()["data"]
+
+    assert "description" not in data
+
+
+def test_update_gera_auditoria(api: Api) -> None:
+    _put_role(api, "recepcao", {"name": "Recepção Geral"})
+
+    [event] = api.audit.events
+    assert event.action is AuditAction.ROLE_UPDATED
+    assert (event.resource_type, event.resource_id) == ("role", "recepcao")
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"description": "Sem nome."}, "name"),
+        ({"name": "  "}, "name"),
+        ({"name": "Recepção", "code": "outro"}, "code"),
+        ({"name": "Recepção", "extra": 1}, "extra"),
+    ],
+)
+def test_update_corpo_fora_do_schema_retorna_400(api: Api, body: dict, field: str) -> None:
+    response = _put_role(api, "recepcao", body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": field}
+
+
+def test_update_perfil_inexistente_retorna_404(api: Api) -> None:
+    response = _put_role(api, "inexistente", {"name": "X"})
+
+    assert response.status_code == 404
+    assert _error(response)["code"] == "ROLE_NOT_FOUND"
+
+
+def test_update_sem_permissao_retorna_403(api: Api) -> None:
+    response = _put_role(api, "recepcao", {"name": "X"}, token="so-le")
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.roles.update"}
+
+
+# deleteRole
+
+
+def test_exclui_perfil_sem_uso_retorna_204(api: Api) -> None:
+    response = _delete(api, "gerente-de-hotel")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert api.get("/api/v1/roles/gerente-de-hotel").status_code == 404
+    assert api.stored("gerente-de-hotel") == []
+
+
+def test_exclui_gera_auditoria(api: Api) -> None:
+    _delete(api, "gerente-de-hotel")
+
+    [event] = api.audit.events
+    assert event.action is AuditAction.ROLE_DELETED
+    assert (event.resource_type, event.resource_id) == ("role", "gerente-de-hotel")
+
+
+def test_exclui_perfil_em_uso_retorna_409_com_as_contagens(api: Api) -> None:
+    response = _delete(api, "cozinha")
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "ROLE_IN_USE"
+    assert _error(response)["details"] == {"jobTitlesCount": 1, "usersCount": 1}
+    # Nada muda: o perfil continua existindo.
+    assert api.get("/api/v1/roles/cozinha").status_code == 200
+    assert api.audit.events == []
+
+
+def test_exclui_perfil_so_com_usuarios_conta_zero_cargos(api: Api) -> None:
+    response = _delete(api, "recepcao")
+
+    assert response.status_code == 409
+    assert _error(response)["details"] == {"jobTitlesCount": 0, "usersCount": 2}
+
+
+def test_exclui_admin_retorna_409_role_is_protected(api: Api) -> None:
+    response = _delete(api, "admin")
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "ROLE_IS_PROTECTED"
+    assert _error(response)["message"] == "O perfil admin não pode ser excluído."
+
+
+def test_exclui_perfil_inexistente_retorna_404(api: Api) -> None:
+    response = _delete(api, "inexistente")
+
+    assert response.status_code == 404
+    assert _error(response)["code"] == "ROLE_NOT_FOUND"
+
+
+@pytest.mark.parametrize("token", ["sem-nada", "so-le"])
+def test_delete_sem_permissao_retorna_403(api: Api, token: str) -> None:
+    response = _delete(api, "gerente-de-hotel", token=token)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.roles.delete"}
+    assert api.get("/api/v1/roles/gerente-de-hotel").status_code == 200

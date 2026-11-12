@@ -29,7 +29,12 @@ from users_api.application.ports.invitation import (
 )
 from users_api.domain.audit import AuditAction
 from users_api.domain.invitation import LinkNames, NamedRef
-from users_api.domain.permissions import USERS_READ, GrantedPermission, Principal
+from users_api.domain.permissions import (
+    PERSONAL_DATA_READ,
+    USERS_READ,
+    GrantedPermission,
+    Principal,
+)
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
@@ -64,6 +69,11 @@ class Resolver:
         del correlation_id
         if access_token == "pode-ler":
             return Principal((GrantedPermission(USERS_READ),), user_id="user-ana")
+        if access_token == "pode-ler-pessoais":
+            return Principal(
+                (GrantedPermission(USERS_READ), GrantedPermission(PERSONAL_DATA_READ)),
+                user_id="user-ana",
+            )
         if access_token == "com-escopo":
             return Principal((GrantedPermission(USERS_READ, "property"),), user_id="user-ana")
         return Principal(())
@@ -185,6 +195,12 @@ def api() -> Iterator[Api]:
                 created=datetime(2026, 10, 5, 12, 0, tzinfo=UTC),
                 link=("property-2", "sector-kitchen", "jt-cook"),
                 roles=("cozinha",),
+                cpf="52998224725",
+                address_postal_code="80010000",
+                address_street="Rua XV de Novembro",
+                address_district="Centro",
+                address_city="Curitiba",
+                address_state="PR",
             )
             + _user(
                 "user-carla",
@@ -313,6 +329,31 @@ def test_detalhe_expira_antes_o_convite_vencido(api: Api) -> None:
     assert [event.resource_id for event in api.audit.events if event.action is AuditAction.INVITATION_EXPIRED] == [
         "conv-vencido"
     ]
+
+
+# Dados pessoais no detalhe (TASK-USER-032) ------------------------------------------
+
+
+def test_detalhe_com_personal_data_read_devolve_cpf_e_endereco(api: Api) -> None:
+    data = api.get(f"{PATH}/user-bruno", token="pode-ler-pessoais").json()["data"]
+
+    assert data["cpf"] == "52998224725"
+    assert data["address"] == {
+        "postalCode": "80010000",
+        "street": "Rua XV de Novembro",
+        "district": "Centro",
+        "city": "Curitiba",
+        "state": "PR",
+    }
+    assert data["documentFileIds"] == []
+
+
+def test_detalhe_sem_personal_data_read_omite_cpf_e_endereco(api: Api) -> None:
+    data = api.get(f"{PATH}/user-bruno", token="pode-ler").json()["data"]
+
+    assert "cpf" not in data
+    assert "address" not in data
+    assert data["documentFileIds"] == []
 
 
 # Erros -------------------------------------------------------------------------------

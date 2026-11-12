@@ -34,7 +34,8 @@ class PostgresInactivationRepository:
 
     def start(self, user_id: str, reason: str, now: datetime) -> InactivatedUser:
         with self._session_factory.begin() as session:
-            # Serializa as inativacoes, para duas inativacoes de `admin` simultaneas nao
+            # Serializa as inativacoes, e tambem as retiradas do `admin` em
+            # `replace_user_roles`, para duas reducoes de administradores simultaneas nao
             # furarem o minimo; so no PostgreSQL.
             if session.get_bind().dialect.name == "postgresql":
                 session.execute(select(func.pg_advisory_xact_lock(func.hashtext("user-inactivation"))))

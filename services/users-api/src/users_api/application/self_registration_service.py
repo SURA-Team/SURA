@@ -28,13 +28,19 @@ from users_api.application.ports.invitation import (
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.application.ports.self_registration import (
     ProfilePhotoLinks,
+    ProfilePrevious,
     SelfProfileRepository,
 )
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.user_queries import UserView
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.permissions import Principal
-from users_api.domain.registration import PersonalData, Registration
+from users_api.domain.registration import (
+    PersonalData,
+    ProfileUpdate,
+    Registration,
+    _Unset,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +116,34 @@ class SelfRegistrationService:
 
         return self._view(user_id, access_token, correlation_id)
 
+    def update_profile(
+        self,
+        principal: Principal,
+        update: ProfileUpdate,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> SelfProfileView:
+        """`updateMyProfile`: altera so os campos enviados; exige a situacao `active`.
+
+        A auditoria registra o valor anterior e o novo, sem CPF nem endereco em texto claro.
+        """
+
+        user_id = _user_id(principal)
+        previous = self._repository.update_profile(user_id, update)
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=AuditAction.USER_PROFILE_UPDATED,
+                resource_type="user",
+                resource_id=user_id,
+                user_id=user_id,
+                correlation_id=correlation_id,
+                metadata=_profile_update_metadata(update, previous),
+            )
+        )
+
+        return self._view(user_id, access_token, correlation_id)
+
     def _start_registration(self, user_id: str, correlation_id: str | None) -> None:
         if self._repository.start_registration(user_id):
             self._audit_trail.record(
@@ -161,3 +195,27 @@ def _user_id(principal: Principal) -> str:
         raise AccessTokenRejectedError
 
     return principal.user_id
+
+
+def _profile_update_metadata(update: ProfileUpdate, previous: ProfilePrevious) -> dict[str, object]:
+    """Campos alterados e o anterior/novo de cada um, sem o endereco (nunca em texto claro)."""
+
+    fields: list[str] = []
+    changes: dict[str, object] = {}
+    if not isinstance(update.phone, _Unset):
+        fields.append("phone")
+        changes["phone"] = {"from": previous.phone, "to": update.phone}
+    if not isinstance(update.address, _Unset):
+        # So registra que o endereco mudou; os valores nao vao para a auditoria.
+        fields.append("address")
+    if not isinstance(update.photo_file_id, _Unset):
+        fields.append("photoFileId")
+        changes["photoFileId"] = {"from": previous.photo_file_id, "to": update.photo_file_id}
+    if not isinstance(update.birth_date, _Unset):
+        fields.append("birthDate")
+        changes["birthDate"] = {
+            "from": previous.birth_date.isoformat() if previous.birth_date is not None else None,
+            "to": update.birth_date.isoformat() if update.birth_date is not None else None,
+        }
+
+    return {"fields": fields, "changes": changes}

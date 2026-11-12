@@ -1,0 +1,275 @@
+"""`updateMyProfile` (`PATCH /users/me`) do contrato de Usuarios (TASK-USER-032).
+
+Banco SQLite em memoria com os repositorios reais; Estrutura Organizacional e a auditoria
+sao dubles, como em `test_self_registration_contract`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from users_api.api.dependencies import (
+    get_audit_trail,
+    get_permission_resolver,
+    get_structure_directory,
+    get_user_directory,
+)
+from users_api.api.self_registration import get_self_profile_repository
+from users_api.domain.audit import AuditAction
+from users_api.domain.invitation import LinkNames, NamedRef
+from users_api.domain.permissions import Principal
+from users_api.infrastructure.audit_trail import InMemoryAuditTrail
+from users_api.infrastructure.database import (
+    Base,
+    UserModel,
+    UserOfficialLinkModel,
+    create_database_engine,
+    create_session_factory,
+)
+from users_api.infrastructure.postgres_self_profile_repository import (
+    PostgresSelfProfileRepository,
+)
+from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
+from users_api.main import app
+
+LINK = ("property-1", "sector-1", "jt-1")
+NAMES = {"property-1": "Sede Curitiba", "sector-1": "Recepção", "jt-1": "Recepcionista"}
+
+
+class FakeResolver:
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        del correlation_id
+        return Principal((), user_id=None if access_token == "sem-sub" else access_token)
+
+
+@dataclass
+class FakeStructure:
+    def names(self, property_ids, sector_ids, job_title_ids, access_token, correlation_id):
+        del access_token, correlation_id
+        return LinkNames(
+            properties={p: NAMES[p] for p in property_ids},
+            sectors={s: NAMES[s] for s in sector_ids},
+            job_titles={j: NAMES[j] for j in job_title_ids},
+            managers={"property-1": NamedRef("user-20", "Bruno Costa")},
+        )
+
+
+@dataclass
+class Api:
+    client: TestClient
+    factory: sessionmaker[Session]
+    audit: InMemoryAuditTrail
+
+    def patch(self, token: str, body: dict):
+        return self.client.patch(
+            "/api/v1/users/me",
+            json=body,
+            headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+        )
+
+    def user(self, user_id: str) -> UserModel:
+        with self.factory() as session:
+            return session.get(UserModel, user_id)
+
+
+@pytest.fixture
+def api() -> Iterator[Api]:
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        session.add(
+            UserModel(
+                id="ativo",
+                email="ativo@exemplo.com",
+                status="active",
+                first_name="Adriana",
+                last_name="Almeida",
+                cpf="52998224725",
+                phone="+5541999990000",
+                address_postal_code="80010000",
+                address_street="Rua Antiga",
+                address_district="Centro",
+                address_city="Curitiba",
+                address_state="PR",
+            )
+        )
+        for user_id, status in [
+            ("pendente", "registration_pending"),
+            ("convidado", "invited"),
+            ("inativo", "inactive"),
+        ]:
+            session.add(UserModel(id=user_id, email=f"{user_id}@exemplo.com", status=status))
+        session.flush()
+        session.add(
+            UserOfficialLinkModel(
+                user_id="ativo", property_id=LINK[0], sector_id=LINK[1], job_title_id=LINK[2]
+            )
+        )
+
+    audit = InMemoryAuditTrail()
+    app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
+    app.dependency_overrides[get_self_profile_repository] = lambda: (
+        PostgresSelfProfileRepository(factory)
+    )
+    app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_structure_directory] = lambda: FakeStructure()
+    app.dependency_overrides[get_audit_trail] = lambda: audit
+
+    try:
+        yield Api(TestClient(app), factory, audit)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _error(response) -> dict:
+    return response.json()["error"]
+
+
+def test_altera_so_o_campo_enviado_e_devolve_o_envelope(api: Api) -> None:
+    response = api.patch("ativo", {"phone": "+5541888887777"})
+
+    data = response.json()["data"]
+    assert response.status_code == 200
+    assert data["phone"] == "+5541888887777"
+    # O endereco nao enviado permanece.
+    assert data["address"]["street"] == "Rua Antiga"
+    assert data["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
+    assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
+    assert api.user("ativo").phone == "+5541888887777"
+
+
+def test_altera_o_endereco(api: Api) -> None:
+    novo = {
+        "postalCode": "01001000",
+        "street": "Praça da Sé",
+        "district": "Sé",
+        "city": "São Paulo",
+        "state": "SP",
+    }
+    data = api.patch("ativo", {"address": novo}).json()["data"]
+
+    assert data["address"] == novo
+    assert api.user("ativo").phone == "+5541999990000"
+
+
+def test_define_e_remove_a_data_de_nascimento(api: Api) -> None:
+    definido = api.patch("ativo", {"birthDate": "1990-05-20"}).json()["data"]
+    assert definido["birthDate"] == "1990-05-20"
+    assert api.user("ativo").birth_date == date(1990, 5, 20)
+
+    removido = api.patch("ativo", {"birthDate": None}).json()["data"]
+    assert "birthDate" not in removido
+    assert api.user("ativo").birth_date is None
+
+
+def test_remove_a_foto_com_null(api: Api) -> None:
+    api.patch("ativo", {"photoFileId": "file-1"})
+    data = api.patch("ativo", {"photoFileId": None}).json()["data"]
+
+    assert "photoFileId" not in data
+    assert api.user("ativo").photo_file_id is None
+
+
+def test_registration_pending_retorna_409(api: Api) -> None:
+    response = api.patch("pendente", {"phone": "+5541888887777"})
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_INVALID_STATE"
+
+
+@pytest.mark.parametrize("user_id", ["convidado", "inativo"])
+def test_fora_de_active_retorna_409(api: Api, user_id: str) -> None:
+    assert api.patch(user_id, {"phone": "+5541888887777"}).status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"cpf": "11144477735"}, "cpf"),
+        ({"email": "novo@exemplo.com"}, "email"),
+        ({"firstName": "Outra"}, "firstName"),
+        ({"admissionDate": "2026-10-05"}, "admissionDate"),
+        ({"documentFileIds": ["file-1"]}, "documentFileIds"),
+        ({"phone": None}, "phone"),
+        ({"address": None}, "address"),
+        ({"phone": "  "}, "phone"),
+        ({"address": {"postalCode": "80010-000"}}, "address.postalCode"),
+        ({"birthDate": "20/05/1990"}, "birthDate"),
+    ],
+)
+def test_campo_desconhecido_ou_invalido_retorna_400(api: Api, body: dict, field: str) -> None:
+    response = api.patch("ativo", body)
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": field}
+
+
+def test_corpo_vazio_retorna_400(api: Api) -> None:
+    response = api.patch("ativo", {})
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+
+
+def test_auditoria_com_valor_anterior_e_novo_sem_dados_sensiveis(api: Api) -> None:
+    api.patch(
+        "ativo",
+        {
+            "phone": "+5541888887777",
+            "address": {
+                "postalCode": "01001000",
+                "street": "Praça da Sé",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
+            },
+        },
+    )
+
+    [event] = api.audit.events
+    assert event.action is AuditAction.USER_PROFILE_UPDATED
+    assert (event.resource_type, event.resource_id) == ("user", "ativo")
+    assert event.correlation_id == "corr-1"
+    assert set(event.metadata["fields"]) == {"phone", "address"}
+    assert event.metadata["changes"]["phone"] == {
+        "from": "+5541999990000",
+        "to": "+5541888887777",
+    }
+    # O endereco nao vai em texto claro: so o nome do campo, sem valores.
+    assert "address" not in event.metadata["changes"]
+    assert "Praça da Sé" not in repr(event.metadata)
+    assert "52998224725" not in repr(event.metadata)
+
+
+def test_sem_token_retorna_401(api: Api) -> None:
+    response = api.client.patch("/api/v1/users/me", json={"phone": "+5541888887777"})
+
+    assert response.status_code == 401
+
+
+def test_token_sem_usuario_retorna_401(api: Api) -> None:
+    assert api.patch("sem-sub", {"phone": "+5541888887777"}).status_code == 401
+
+
+def test_parametro_de_consulta_retorna_400(api: Api) -> None:
+    response = api.client.patch(
+        "/api/v1/users/me?x=1",
+        json={"phone": "+5541888887777"},
+        headers={"Authorization": "Bearer ativo"},
+    )
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
