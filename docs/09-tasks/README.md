@@ -5,6 +5,9 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
+atualizado_em: 2026-10-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-20
 atualizado_em: 2026-11-12
 tags:
   - tipo/indice
