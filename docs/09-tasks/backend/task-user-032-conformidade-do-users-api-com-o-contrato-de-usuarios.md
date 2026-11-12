@@ -4,16 +4,12 @@ status: aprovado
 identificador: TASK-USER-032
 modulo: usuarios
 area: backend
-execucao: concluida
-atualizado_em: 2026-11-09
-aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-11-09
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
-  - execucao/concluida
 ---
 
 # TASK-USER-032 — Adequar o users-api ao contrato de Usuários
@@ -81,15 +77,15 @@ O contrato não precisa de decisão para esses pontos, salvo as pendências pró
 
 ## Critérios de aceite
 
-- [x] `PATCH /users/me` de usuário `active` altera só os campos enviados e devolve o `UserEnvelope`; em `registration_pending`, retorna HTTP 409 com `USER_INVALID_STATE`; com `cpf` ou `email` no corpo, retorna HTTP 400 com `VALIDATION_ERROR`.
-- [x] `POST /roles` cria o perfil sem permissões e devolve HTTP 201; código repetido retorna HTTP 409 com `ROLE_ALREADY_EXISTS`.
-- [x] `PUT /roles/{code}` altera nome e descrição sem mudar o código.
-- [x] `DELETE /roles/{code}` de perfil sem uso devolve HTTP 204; perfil vinculado a cargo ou usuário retorna HTTP 409 com `ROLE_IN_USE` e as contagens; o `admin` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
-- [x] `GET /users/{id}/roles` devolve os perfis do usuário.
-- [x] `PUT /users/{id}/roles` substitui os perfis e invalida o cache de autorização antes de responder; lista vazia retorna `USER_WITHOUT_ROLES`; retirar o `admin` deixando menos de dois administradores ativos retorna `USER_ADMIN_MINIMUM`; incluir ou retirar o `admin` sem `users.adminRole.assign` retorna HTTP 403; com a Auth API indisponível, HTTP 503 e nada muda.
-- [x] Com `users.personalData.read`, `getUser` devolve `cpf` e `address`; sem ela, os campos não existem no objeto e `documentFileIds` vem vazio.
-- [x] Cada alteração gera evento de auditoria, sem CPF ou endereço em texto claro.
-- [x] Os testes de contrato cobrem os casos acima.
+- [ ] `PATCH /users/me` de usuário `active` altera só os campos enviados e devolve o `UserEnvelope`; em `registration_pending`, retorna HTTP 409 com `USER_INVALID_STATE`; com `cpf` ou `email` no corpo, retorna HTTP 400 com `VALIDATION_ERROR`.
+- [ ] `POST /roles` cria o perfil sem permissões e devolve HTTP 201; código repetido retorna HTTP 409 com `ROLE_ALREADY_EXISTS`.
+- [ ] `PUT /roles/{code}` altera nome e descrição sem mudar o código.
+- [ ] `DELETE /roles/{code}` de perfil sem uso devolve HTTP 204; perfil vinculado a cargo ou usuário retorna HTTP 409 com `ROLE_IN_USE` e as contagens; o `admin` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
+- [ ] `GET /users/{id}/roles` devolve os perfis do usuário.
+- [ ] `PUT /users/{id}/roles` substitui os perfis e invalida o cache de autorização antes de responder; lista vazia retorna `USER_WITHOUT_ROLES`; retirar o `admin` deixando menos de dois administradores ativos retorna `USER_ADMIN_MINIMUM`; incluir ou retirar o `admin` sem `users.adminRole.assign` retorna HTTP 403; com a Auth API indisponível, HTTP 503 e nada muda.
+- [ ] Com `users.personalData.read`, `getUser` devolve `cpf` e `address`; sem ela, os campos não existem no objeto e `documentFileIds` vem vazio.
+- [ ] Cada alteração gera evento de auditoria, sem CPF ou endereço em texto claro.
+- [ ] Os testes de contrato cobrem os casos acima.
 
 ## Pendências
 

@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-025
+execucao: concluida
 modulo: usuarios
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-30
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-30
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-025 — Atualizar os convites pendentes conforme a revisão de telas
@@ -83,12 +85,27 @@ Nenhuma Task bloqueante identificada.
 
 ## Critérios de aceite
 
-- [ ] A lista segue o frame USR 08, só com convites pendentes e expirados, e as duas ações em ambos.
-- [ ] Reenviar mostra o estado do frame USR 08.10 e, depois, o aviso do frame USR 08.6 com o novo prazo; em falha, mostra o frame USR 08.8.
-- [ ] Cancelar pede a confirmação do frame USR 08.5; o convite cancelado sai da lista com o aviso do frame USR 08.7; em falha, o convite continua pendente com o aviso do frame USR 08.9.
-- [ ] Uma ação que não vale mais para a situação do convite mostra o aviso do frame USR 08.11 e atualiza a lista.
-- [ ] Cada estado (carregando, vazio, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames USR 08.1 a 08.4.
+- [x] A lista segue o frame USR 08, só com convites pendentes e expirados, e as duas ações em ambos.
+- [x] Reenviar mostra o estado do frame USR 08.10 e, depois, o aviso do frame USR 08.6 com o novo prazo; em falha, mostra o frame USR 08.8.
+- [x] Cancelar pede a confirmação do frame USR 08.5; o convite cancelado sai da lista com o aviso do frame USR 08.7; em falha, o convite continua pendente com o aviso do frame USR 08.9.
+- [x] Uma ação que não vale mais para a situação do convite mostra o aviso do frame USR 08.11 e atualiza a lista.
+- [x] Cada estado (carregando, vazio, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames USR 08.1 a 08.4.
 
 ## Pendências
+
+- **Registro — entrega.** Entrega no [sura-app#58](https://github.com/SURA-Team/sura-app/pull/58). Evidências dos critérios:
+  - critério 1: a lista mostra só convites pendentes e expirados. O card tem os selos "Pendente" e "Expirado" com contorno, "Reenviar convite" em fundo lilás e "Cancelar convite" só em texto vermelho. O resumo omite a situação zerada, como no USR 08.7. Testes: `invitation-card.test.js` e `user-list-and-inactivation.test.js`;
+  - critério 2: "Reenviando…" no botão, com as duas ações bloqueadas, e depois o aviso "Convite reenviado" com o prazo renovado por 24 horas. Em falha, o aviso de falha, que já existia desde a TASK-USER-008 e não tem teste de tela. Testes: `invitation-card.test.js` e `invitations-screen.test.js`;
+  - critério 3: "Cancelar este convite?" com "Cancelar convite" e "Manter convite". O convite cancelado sai da lista com o aviso informativo "Convite cancelado". Em falha, o convite continua pendente com o aviso de falha, que já existia desde a TASK-USER-008 e não tem teste de tela. Teste: `invitations-screen.test.js`;
+  - critério 4: com `USER_INVALID_STATE`, o aviso de erro "Esta ação não está disponível para a situação atual do usuário." aparece e a lista e o resumo são recarregados. Teste: `invitations-screen.test.js`, sobre o convite `ja.aceito@gmail.com` do mock;
+  - critério 5: os estados carregando, vazio, erro de carregamento e sem permissão já existiam desde a TASK-USER-008. "Convidar colaborador" fica numa barra fixa abaixo da rolagem: aparece com a lista e, desabilitado, no carregamento, e some no vazio (que tem o próprio botão), no erro e sem permissão. Teste: `invitations-screen.test.js`.
+
+> **Registro — decisões de execução.** Por decisão de Guilherme Fischer em 2026-10-30, responsável pela Task:
+> - **Textos do cancelamento:** continuam dizendo "senha temporária", conforme a [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), o [ADR-026](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e o contrato, em que o cancelamento revoga a senha temporária. Os frames USR 08.5 e USR 08.7 dizem "o link enviado" e "o link".
+> - **Botão no carregamento:** "Convidar colaborador" fica desabilitado enquanto a lista carrega, como na especificação. O USR 08.1 mostra o botão ativo.
+> - **"Cancelando…":** aparece no botão durante o cancelamento, no mesmo padrão do "Reenviando…" do USR 08.10. Nenhum frame mostra esse estado.
+> - **Paginação:** continua com 20 convites por página, conforme a especificação. Os frames não mostram paginação.
+
+> **Registro — quem vê os convites.** O aplicativo segue o [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), aprovado. Nele, `listInvitations`, `resendInvitation` e `cancelInvitation` valem só para os convites de quem convidou. A pendência abaixo continua aberta, e uma mudança virá pelo contrato.
 
 > **PENDENTE:** **Quem vê os convites.** A [TASK-USER-008](../../../docs/09-tasks/frontend/task-user-008-telas-de-usuarios.md) registrou como pendente se, além de quem convidou, outros colaboradores com `users.invitations.create` no mesmo escopo podem ver, reenviar e cancelar o convite; a TASK-USER-009, sobre os convites pendentes por propriedade, ainda está em rascunho no [docs-sura#98](https://github.com/SURA-Team/docs-sura/pull/98). Falta essa decisão para saber quais convites a lista mostra.
