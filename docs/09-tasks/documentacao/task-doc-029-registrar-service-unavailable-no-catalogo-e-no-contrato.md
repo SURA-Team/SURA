@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-DOC-029
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+execucao: concluida
+atualizado_em: 2026-11-09
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-11-09
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-DOC-029 — Registrar `SERVICE_UNAVAILABLE` no catálogo e no contrato de Autenticação
@@ -54,14 +56,14 @@ Versões atualizadas do ADR-019 e do contrato em `rascunhos/`, espelhando o cami
 
 ## Critérios de aceite
 
-- [ ] O catálogo do ADR-019 lista `SERVICE_UNAVAILABLE` (503) na classe Transversais, com referência ao ADR-025.
-- [ ] O catálogo das convenções dos contratos contém `SERVICE_UNAVAILABLE` com o mesmo significado do ADR-019.
-- [ ] As respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE`, além de `AUTH_RATE_LIMIT_UNAVAILABLE` onde o limite de requisições se aplica.
-- [ ] As operações que dependem da resolução de permissões declaram HTTP 503 com `SERVICE_UNAVAILABLE`.
-- [ ] A descrição do HTTP 503 de `forgotPassword` informa que nenhum código de redefinição é enviado.
-- [ ] Os exemplos de HTTP 503 são consistentes com o envelope de erro e não contêm dado pessoal.
-- [ ] O contrato é válido segundo a especificação OpenAPI.
+- [x] O catálogo do ADR-019 lista `SERVICE_UNAVAILABLE` (503) na classe Transversais, com referência ao ADR-025.
+- [x] O catálogo das convenções dos contratos contém `SERVICE_UNAVAILABLE` com o mesmo significado do ADR-019.
+- [x] As respostas HTTP 503 de `login`, `refreshSession` e `forgotPassword` declaram `SERVICE_UNAVAILABLE`, além de `AUTH_RATE_LIMIT_UNAVAILABLE` onde o limite de requisições se aplica.
+- [x] As operações que dependem da resolução de permissões declaram HTTP 503 com `SERVICE_UNAVAILABLE`.
+- [x] A descrição do HTTP 503 de `forgotPassword` informa que nenhum código de redefinição é enviado.
+- [x] Os exemplos de HTTP 503 são consistentes com o envelope de erro e não contêm dado pessoal.
+- [x] O contrato é válido segundo a especificação OpenAPI.
 
 ## Pendências
 
-Nenhuma.
+> **Registro — escopo ampliado.** Por decisão de Eduardo Kipper em 2026-11-09, esta Task também declara HTTP 503 com `SERVICE_UNAVAILABLE` em `getCurrentUser` (`GET /auth/me`), conforme a revisão de 2026-10-19 do ADR-025, posterior à aprovação da Task.

@@ -3,8 +3,6 @@ tipo: modelo
 status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
   - status/aprovado
@@ -23,15 +21,13 @@ tipo: hld
 aliases:
   - HLD do módulo — <Nome do Módulo>
   - HLD <forma curta>
-status: em-revisao
+status: aprovado
 modulo: <modulo>
 area: arquitetura
 atualizado_em: AAAA-MM-DD
-aprovado_por:
-aprovado_em:
 tags:
   - tipo/hld
-  - status/em-revisao
+  - status/aprovado
   - modulo/<modulo>
   - area/arquitetura
 ---
