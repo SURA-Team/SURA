@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/governanca
   - status/aprovado
@@ -26,13 +26,13 @@ O caminho de cada documento até a `main` está no [Fluxo de alteração do acer
 
 ```mermaid
 flowchart TB
-    T1["Task escrita em docs/09-tasks/ por PR"] --> T2["Merge por quem decide o assunto"]
+    T1["Task escrita em docs/09-tasks/ por PR"] --> T2["Merge pelo autor depois de 1 aprovação"]
     T2 --> C1["Tarefa no Suricato"]
     C1 --> E1["Responsável cria a branch e abre o PR em rascunho"]
     E1 --> E2{"Onde fica a entrega?"}
     E2 -- "docs-sura" --> E3["PR no docs-sura"]
     E2 -- "repositório externo" --> E4["PR de código contra a dev"]
-    E3 --> F1["Merge por quem decide o assunto"]
+    E3 --> F1["Merge pelo autor depois de 1 aprovação"]
     E4 --> F1
     F1 --> F2["Status atualizado no Suricato"]
 ```
@@ -42,9 +42,8 @@ flowchart TB
 | Papel | O que faz neste ciclo |
 | --- | --- |
 | Quem pede | Confirma a prévia da tarefa no Suricato |
-| Responsável | Cria a branch, abre o PR em rascunho no primeiro commit, executa e indica os revisores |
+| Responsável | Cria a branch, abre o PR em rascunho no primeiro commit, executa, indica os revisores e faz o merge depois da aprovação, conforme a [seção 6 do Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#6-quem-faz-o-merge) |
 | Revisores | Revisam o PR e conferem a evidência de cada critério de aceite |
-| Quem decide o assunto | Faz o merge, conforme a [seção 6 do Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#6-quem-faz-o-merge) |
 | Agente de IA | Ajuda a escrever e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
 
 ## 4. Etapa 1 — Task na `main`
@@ -85,7 +84,7 @@ sequenceDiagram
     Resp->>Ext: abre o PR em rascunho no primeiro commit
     Resp->>Ext: implementa
     Rev->>Ext: revisa e aprova
-    Rev->>Ext: quem aprovou faz o merge
+    Resp->>Ext: faz o merge depois da aprovação
     Ext-->>Sur: webhook atualiza o status da tarefa
 ```
 
@@ -104,7 +103,7 @@ Os revisores conferem, em cada PR:
 - o diff;
 - se cada critério tem evidência na descrição do PR.
 
-Depois de 1 aprovação de alguém que não seja o autor, quem aprovou resolve os conflitos, quando houver, e faz o merge. No PR de um ADR, quem aprova é o Eduardo, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
+Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e resolve os conflitos, em até 1 dia útil. No PR de um ADR, quem aprova é o Eduardo, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
 ## 10. Verificação antes de pedir revisão
 

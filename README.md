@@ -4,7 +4,7 @@ aliases:
   - SURA — Documentação
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/indice
   - status/aprovado
@@ -316,7 +316,7 @@ Todo pull request deve:
 - ser aberto em rascunho no primeiro commit, com os documentos no caminho final em `docs/`;
 - não criar arquivos em `rascunhos/`;
 - quando entregar uma Task, trazer a evidência de cada critério de aceite na descrição, sem marcar os critérios no arquivo da Task;
-- receber o merge de quem decide o assunto, conforme o [ADR-032](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+- receber 1 aprovação de alguém que não é o autor e, depois dela, o merge do próprio autor, em até 1 dia útil, conforme o [ADR-032](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ## Responsabilidade
 
