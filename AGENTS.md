@@ -52,12 +52,13 @@ Quem decide cada assunto e onde a decisão fica registrada estão na decisão 2 
 
 ### Como agir
 
-1. **Dentro do escopo da tarefa — mão única ou mão dupla, critérios de aceite, regras de negócio, tela e implementação:** quem decide é quem executa a tarefa. O agente propõe uma resposta com recomendação, a pessoa decide, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha, e a pergunta não vai ao Eduardo nem a quem pediu: se a pessoa da conversa não for quem executa, diga a ela que a decisão é de quem executa.
+1. **Dentro do escopo da tarefa — mão única ou mão dupla, critérios de aceite, regras de negócio e implementação:** quem decide é quem executa a tarefa. O agente propõe uma resposta com recomendação, a pessoa decide, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha, e a pergunta não vai ao Tech Lead nem a quem pediu: se a pessoa da conversa não for quem executa, diga a ela que a decisão é de quem executa.
 2. **Mão única:** além do registro no PR, quem decidiu escreve um ADR de 1 página no `docs-sura`. O PR de código que depende dele só recebe merge depois do merge do ADR.
-3. **Escopo e prioridade** (o que entra ou sai da tarefa e em que ordem): são do papel de PO. Não abra tarefa de documentação: peça à pessoa que registre a decisão pendente na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). O agente redige o título, o contexto e a resposta que recomenda, com o motivo, e segue com o que não depende da decisão. Nunca leve uma pergunta aberta.
-4. **Conflitos:** são verificados no merge. Ao revisar ou preparar um PR, confira se a decisão contradiz um ADR, um contrato ou uma regra vigente, ou outra tarefa em andamento, e aponte o conflito no PR, com a resolução que recomenda.
-5. **Decisão já registrada:** consulte a resposta na aba Decisões do Suricato pelo id (`DEC-xxx`; as decisões criadas antes com outro prefixo mantêm o id), também pela conexão MCP do Suricato (`listar_decisoes` e `ver_decisao`). Só vale a resposta de quem decide; sugestões não valem.
-6. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Qualquer pessoa pode escrever o ADR.
+3. **Tela, fluxo e layout (exceção):** são da UX/UI, mesmo dentro da tarefa. Não decida: peça à pessoa que faça um pedido à UX/UI, como tarefa no Suricato, ou que registre a decisão para UX/UI na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta que recomenda, e siga com o que não depende dela.
+4. **Escopo e prioridade** (o que entra ou sai da tarefa e em que ordem): são do papel de PO. Não abra tarefa de documentação: peça à pessoa que registre a decisão pendente na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). O agente redige o título, o contexto e a resposta que recomenda, com o motivo, e segue com o que não depende da decisão. Nunca leve uma pergunta aberta.
+5. **Conflitos:** são verificados no merge. Ao revisar ou preparar um PR, confira se a decisão contradiz um ADR, um contrato ou uma regra vigente, ou outra tarefa em andamento, e aponte o conflito no PR, com a resolução que recomenda.
+6. **Decisão já registrada:** consulte a resposta na aba Decisões do Suricato pelo id (`DEC-xxx`; as decisões criadas antes com outro prefixo mantêm o id), também pela conexão MCP do Suricato (`listar_decisoes` e `ver_decisao`). Só vale a resposta de quem decide; sugestões não valem.
+7. **ADR:** só decisão de mão única vira ADR. Ele nasce com `decisao: aceito`, porque o merge é a aceitação. Qualquer pessoa pode escrever o ADR.
 
 ## Leitura antes de alterar
 
