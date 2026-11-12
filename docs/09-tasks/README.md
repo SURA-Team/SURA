@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/indice
   - status/aprovado
