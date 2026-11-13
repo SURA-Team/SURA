@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-13
 tags:
   - tipo/regra
   - status/aprovado
@@ -853,7 +853,7 @@ Após a alteração, apenas o novo cargo deve permanecer como cargo oficial ativ
 
 > **Transferência vigente.** Pela `RN-USER-109` (seção 11.7), a transferência é imediata, sem aceite do destino e sem agendamento. Não se aplicam a ela o trecho "após a conclusão do fluxo de aceite" da `RN-USER-21`, o trecho "após aceite" da `RN-USER-26`, as `RN-USER-31` a `RN-USER-78`, no que dependem de envio, aceite, rejeição, reenvio, cancelamento ou agendamento, nem o fluxo de aceite citado na `RN-USER-80`. Essas regras têm recorte posterior, conforme a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml).
 >
-> **PENDENTE:** decidir se as regras do fluxo de aceite e do agendamento são descontinuadas ou mantidas como recorte posterior. Responsável: Eduardo Kipper. Pergunta 2 da [página de decisões da TASK-DOC-069](https://claude.ai/artifact/DqZqekX75ibB6q3h16T8Wh).
+> As regras do fluxo de aceite e do agendamento ficam como recorte posterior, por decisão de Guilherme Fischer de 2026-11-13 na TASK-DOC-069, sem serem descontinuadas.
 
 ### 11.1 Princípios gerais
 
@@ -911,13 +911,13 @@ A transferência não deve ser efetivada antes do aceite de responsável autoriz
 
 Enquanto a transferência estiver pendente de análise ou aceite, o vínculo atual do usuário deve permanecer ativo e inalterado.
 
-> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, com destino PENDENTE no início da seção 11.
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-34 — Destino pode revisar o novo vínculo
 
 O responsável do setor de destino deve poder revisar e editar os dados referentes ao novo vínculo antes de aceitar a transferência.
 
-> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, com destino PENDENTE no início da seção 11.
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-35 — Efetivação somente após aceite
 
@@ -998,13 +998,13 @@ A transferência entre propriedades deve ser iniciada por responsável autorizad
 
 Enquanto a transferência aguardar análise, o vínculo atual do usuário deve permanecer ativo e inalterado.
 
-> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, com destino PENDENTE no início da seção 11.
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-51 — Destino revisa novo vínculo
 
 O destino deve poder revisar e editar os dados referentes ao novo vínculo antes do aceite.
 
-> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, com destino PENDENTE no início da seção 11.
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-52 — Destino define setor e cargo válidos
 
@@ -1171,15 +1171,15 @@ O usuário em situação de convite — convidado, convite expirado ou convite c
 
 Fonte: decisão tomada pelo agente de IA em 2026-10-31, por instrução de Guilherme Fischer, registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). Opções consideradas: (a) o convite não é transferido; para outro vínculo, cancela-se o convite e envia-se um novo; (b) o convite é transferido, com a troca do vínculo informado nele; (c) a transferência cancela o convite e envia um novo convite para o destino automaticamente. Escolhida: (a). Motivo: confirma a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, que recusa o convite com `USER_INVALID_STATE` por decisão de Eduardo Kipper de 2026-10-23; a FEAT-USER-012, aprovada, que prevê o cancelamento e o novo convite; a `RN-ORG-16` e a `RN-ORG-58`, por decisão de Eduardo Kipper de 2026-10-07; e o `users-api` da branch `dev`. As opções (b) e (c) mudariam o contrato e o código. A [TASK-ORG-034](../../09-tasks/frontend/task-org-034-atualizar-colaboradores-vinculados-e-transferencia.md) lista os convites pendentes na tela de colaboradores vinculados, mas não define que eles sejam transferidos.
 
-> **PENDENTE:** como a tela de colaboradores vinculados da propriedade trata os convites pendentes. Responsável: Bianca Volpato. Pergunta 3 da [página de decisões da TASK-DOC-069](https://claude.ai/artifact/DqZqekX75ibB6q3h16T8Wh).
+> **PENDENTE:** como a tela de colaboradores vinculados da propriedade trata os convites pendentes. Recomendação do executor: mostrá-los separados dos colaboradores, com aviso de que não são transferidos. Responsável: UX/UI.
 
 ### RN-USER-109 — Transferência imediata
 
 A transferência de propriedade ou de setor é imediata: o vínculo anterior é encerrado e preservado no histórico, e o novo vínculo passa a valer na própria operação, sem aceite do destino e sem agendamento.
 
-Fonte: decisão tomada pelo agente de IA em 2026-10-31, por instrução de Guilherme Fischer, registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). Opções consideradas: (a) transferência imediata, sem aceite e sem agendamento; (b) transferência com aceite pelo destino e efetivação imediata ou agendada, como nas `RN-USER-31` a `RN-USER-78`; (c) as duas formas, à escolha de quem transfere. Escolhida: (a). Motivo: confirma a decisão de Eduardo Kipper de 2026-10-06 registrada na operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, cujo `TransferInput` não tem data de efetivação; a seção 12 da [Especificação de UX/UI de Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), aprovada; e a implementação da [TASK-USER-017](../../09-tasks/backend/task-user-017-transferir-usuario.md). As opções (b) e (c) mudariam o contrato, o código e as telas. O destino das regras do fluxo de aceite e do agendamento continua PENDENTE, no início da seção 11.
+Fonte: decisão tomada pelo agente de IA em 2026-10-31, por instrução de Guilherme Fischer, registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). Opções consideradas: (a) transferência imediata, sem aceite e sem agendamento; (b) transferência com aceite pelo destino e efetivação imediata ou agendada, como nas `RN-USER-31` a `RN-USER-78`; (c) as duas formas, à escolha de quem transfere. Escolhida: (a). Motivo: confirma a decisão de Eduardo Kipper de 2026-10-06 registrada na operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, cujo `TransferInput` não tem data de efetivação; a seção 12 da [Especificação de UX/UI de Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), aprovada; e a implementação da [TASK-USER-017](../../09-tasks/backend/task-user-017-transferir-usuario.md). As opções (b) e (c) mudariam o contrato, o código e as telas. As regras do fluxo de aceite e do agendamento ficam como recorte posterior, por decisão de 2026-11-13.
 
-> **PENDENTE:** decidir se a transferência de vários colaboradores para um mesmo destino usa N chamadas de `transferUser` ou uma operação própria, e com qual atomicidade. Responsável: Eduardo Kipper. Pergunta 1 da [página de decisões da TASK-DOC-069](https://claude.ai/artifact/DqZqekX75ibB6q3h16T8Wh).
+> A transferência de vários colaboradores usa N chamadas de `transferUser`, sem atomicidade entre elas, por decisão de Guilherme Fischer de 2026-11-13 na TASK-DOC-069.
 
 ## 12. Regras de Negócio — Inativação e Reativação do Usuário
 
