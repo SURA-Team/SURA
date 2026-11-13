@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-012
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-08
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -20,7 +18,7 @@ tags:
 
 Permitir que quem tem a permissão de convite cadastre um novo funcionário enviando um convite pelo aplicativo, sem participação do RH. O convite define o vínculo oficial e a data de admissão, e o próprio funcionário completa os dados pessoais depois do primeiro acesso.
 
-Esta feature substitui, junto com a [FEAT-USER-013](feat-user-013-autocadastro-no-primeiro-acesso.md) e a [FEAT-AUTH-009](../../autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md), a [FEAT-USER-001](feat-user-001-pre-cadastro-de-usuario.md), a [FEAT-USER-002](feat-user-002-cadastro-de-usuario-com-documentos.md) e a [FEAT-USER-003](feat-user-003-link-de-acesso.md), conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
+Esta feature substitui, junto com a [FEAT-USER-013](feat-user-013-autocadastro-no-primeiro-acesso.md) e a [FEAT-AUTH-009](../../autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md), a [FEAT-USER-001](feat-user-001-pre-cadastro-de-usuario.md), a [FEAT-USER-002](feat-user-002-cadastro-de-usuario-com-documentos.md) e a [FEAT-USER-003](feat-user-003-link-de-acesso.md), conforme a decisão do Tech Lead de 2026-10-06 registrada na [TASK-DOC-041](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
 ## Atores
 
@@ -59,7 +57,7 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 2. O sistema invalida a senha temporária, encerra as sessões abertas com ela e registra a situação **convite cancelado**.
 3. O cancelamento fica registrado no histórico.
 
-O cancelamento do convite expirado permite encerrá-lo e convidar de novo com outros dados, sem reenviar um convite com dados errados. Decisão de Eduardo Kipper de 2026-10-08.
+O cancelamento do convite expirado permite encerrá-lo e convidar de novo com outros dados, sem reenviar um convite com dados errados. Decisão do Tech Lead de 2026-10-08.
 
 ### Novo convite para um e-mail cancelado
 
@@ -68,7 +66,7 @@ O cancelamento do convite expirado permite encerrá-lo e convidar de novo com ou
 3. Os dois e-mails são enviados, com uma nova senha temporária válida por 24 horas.
 4. O novo convite fica registrado no histórico do usuário, que preserva o convite cancelado.
 
-Um convite pode ter sido cancelado por engano ou por uma situação passageira, e o acesso pode ser liberado depois. Decisão de Eduardo Kipper de 2026-10-08.
+Um convite pode ter sido cancelado por engano ou por uma situação passageira, e o acesso pode ser liberado depois. Decisão do Tech Lead de 2026-10-08.
 
 ## Fluxos alternativos e exceções
 

@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-030
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-27
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-27
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

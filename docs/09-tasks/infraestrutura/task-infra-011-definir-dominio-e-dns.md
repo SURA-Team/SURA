@@ -3,9 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-011
 area: infraestrutura
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

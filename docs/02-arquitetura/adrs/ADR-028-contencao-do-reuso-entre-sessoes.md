@@ -5,9 +5,7 @@ identificador: ADR-028
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-07
-aprovado_por: João Emanuel
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +20,7 @@ tags:
 | --- | --- |
 | Status | Aceito |
 | Data | 2026-10-06 |
-| Decisores | Eduardo Kipper, João Emanuel |
+| Decisores | Tech Lead, Dev Backend |
 
 ## Contexto
 

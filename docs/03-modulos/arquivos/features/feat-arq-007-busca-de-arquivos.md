@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-ARQ-007
 modulo: arquivos
 area: produto
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -77,7 +75,7 @@ Permitir que um colaborador encontre arquivos por texto e filtros, vendo apenas 
 
 > **PENDENTE:** definir os campos de busca, a ordenação e a paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
 
-> **Decisão:** no recorte do MVP, feito por Bianca Volpato em 2026-10-02, a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
+> **Decisão:** no recorte do MVP, feito pelo papel de PO em 2026-10-02, a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 > **PENDENTE:** definir se a busca alcança o conteúdo do arquivo ou apenas os detalhes.
 

@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-009
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -47,13 +45,13 @@ Permitir que o funcionário convidado entre no aplicativo pela primeira vez com 
 | Situação | Resultado esperado |
 | --- | --- |
 | Senha temporária incorreta | O login é recusado com a mesma resposta de credencial inválida da [FEAT-AUTH-001](feat-auth-001-login-por-email-e-senha.md) |
-| Senha temporária correta, mas vencida | O login é recusado com uma mensagem própria, que orienta a pedir um novo convite ao gestor ou a quem cuidou da contratação. Como só aparece com a senha correta, não revela o convite a quem não o recebeu. Decisão de Eduardo Kipper de 2026-10-07 |
+| Senha temporária correta, mas vencida | O login é recusado com uma mensagem própria, que orienta a pedir um novo convite ao gestor ou a quem cuidou da contratação. Como só aparece com a senha correta, não revela o convite a quem não o recebeu. Decisão do Tech Lead de 2026-10-07 |
 | Convite cancelado | O login é recusado com a resposta de credencial inválida |
 | O aplicativo fecha antes da troca | O convidado faz login de novo com a mesma senha temporária, enquanto ela estiver válida |
 | Tentativa de usar outra função antes da troca | A ação é negada, e o aplicativo volta à troca de senha; só trocar a senha, consultar o próprio usuário e sair são permitidos |
 | Nova senha fora da política | A troca não é concluída, e o painel indica os requisitos não atendidos |
 | Nova senha diferente da confirmação | A troca não é concluída, e o campo de confirmação é indicado |
-| Nova senha igual à senha temporária | A troca não é concluída, e o campo da nova senha é indicado (`RN-AUTH-40`). Decisão de Eduardo Kipper de 2026-10-07 |
+| Nova senha igual à senha temporária | A troca não é concluída, e o campo da nova senha é indicado (`RN-AUTH-40`). Decisão do Tech Lead de 2026-10-07 |
 | Limite de requisições excedido | Bloqueio temporário, conforme a [FEAT-AUTH-007](feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
 | Serviço de Usuários indisponível | O login é negado, conforme o ADR-025 |
 
