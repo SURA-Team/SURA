@@ -477,7 +477,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 
 > **PENDENTE:** o frame PROP 05.1 é ambíguo quanto à quantidade de responsáveis. As regras preveem vários, com um principal (`RN-ORG-42` e `RN-ORG-43`). Definir como marcar o principal e como selecionar a pessoa, que não está desenhado.
 
-> **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
+> **Decisão:** por Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-13, pelo ADR-032, as ações do frame PROP 05 ficam assim. "Inativar" é removida, porque o ADR-017 aceito vincula o setor ao tipo de propriedade e não permite retirá-lo de uma única propriedade; sem exceção ao ADR. "Exportar dados do Financeiro" é removida, porque a exportação definida é a de setores (ADR-018) e nenhuma fonte define outra. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) ficam como `posterior`, fora do MVP, como já registrado. O detalhe e a edição dos responsáveis permanecem no MVP. Como desfazer: reincluir a ação exige nova versão do ADR-017 (inativar) ou nova decisão de escopo (exportar e histórico).
 
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 

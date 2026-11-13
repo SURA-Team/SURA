@@ -97,4 +97,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
+Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-13, pelo ADR-032, na [TASK-DOC-068](../../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md): o setor dentro de uma propriedade tem só detalhe e edição dos responsáveis específicos no MVP. "Inativar setor nesta propriedade" e a exportação dos dados do setor na propriedade não existem, conforme o ADR-017 e o ADR-018, e o histórico do setor na propriedade fica como `posterior`.
+
 > **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos do setor.
