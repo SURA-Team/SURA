@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from org_api.domain.brazilian_states import list_states
+from org_api.domain.brazilian_states import REGION_LABELS, list_states
 from org_api.domain.property import PropertyStatus, PropertyType
 
 
@@ -22,11 +22,12 @@ class SelectOption:
 
 @dataclass(frozen=True, slots=True)
 class PropertyFormOptions:
-    """Tipos, situacoes e unidades federativas do formulario de propriedade."""
+    """Tipos, situacoes, unidades federativas e regioes do formulario de propriedade."""
 
     types: tuple[SelectOption, ...]
     statuses: tuple[SelectOption, ...]
     states: tuple[SelectOption, ...]
+    regions: tuple[SelectOption, ...]
 
 
 _TYPES = (
@@ -42,6 +43,11 @@ _STATUSES = (
 )
 
 
+# As cinco regioes, sempre todas e na ordem do filtro (DOC-060, q5 e q6). "Todas as
+# regioes" e a ausencia do filtro, e nao um valor.
+_REGIONS = tuple(SelectOption(label, region.value) for region, label in REGION_LABELS.items())
+
+
 def property_form_options() -> PropertyFormOptions:
     """Devolve as opcoes do formulario; as UFs saem com a sigla em `value`, como "PR"."""
 
@@ -51,4 +57,5 @@ def property_form_options() -> PropertyFormOptions:
         states=tuple(
             SelectOption(f"{state.code} — {state.name}", state.code) for state in list_states()
         ),
+        regions=_REGIONS,
     )
