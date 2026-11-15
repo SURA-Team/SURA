@@ -81,7 +81,7 @@ O responsável do setor na propriedade foi desenhado na [TASK-DOC-068](task-doc-
 
 Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável de setor é por setor em cada propriedade, em hotel e em sede (RN-ORG-49). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede.
 
-> **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com o Tech Lead nesta Task.
+Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável do setor é opcional (RN-ORG-41). Motivo: sem responsável específico, vale o responsável da propriedade (RN-ORG-46), então o setor sempre tem alguém de referência, e a opcionalidade simplifica a implementação. A propriedade continua exigindo responsável no cadastro e na reativação (RN-ORG-31 e RN-ORG-39), porque a referência do setor depende dele. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
 
 > **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com o Tech Lead nesta Task.
 
