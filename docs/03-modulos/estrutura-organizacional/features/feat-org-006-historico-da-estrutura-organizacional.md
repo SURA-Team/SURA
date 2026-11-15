@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-006
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-11
+atualizado_em: 2026-11-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -95,6 +95,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Referências
 
 - [ADR-029 — Histórico funcional separado da trilha de auditoria](../../../02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md)
+- [ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta](../../../02-arquitetura/adrs/ADR-035-historico-da-estrutura-no-detalhe-e-permissao-propria.md)
 - [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory` e campo `history` da propriedade, propostos na TASK-DOC-064
 - [Especificação de UX/UI — Estrutura Organizacional](../../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), "Histórico recente" e "Ver alterações"

@@ -86,6 +86,7 @@ x-sura-adrs:
   - ADR-025 — Dados de usuário na autenticação
   - ADR-029 — Histórico funcional separado da trilha de auditoria
   - ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI
+  - ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:

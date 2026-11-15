@@ -169,7 +169,7 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | --- | --- | --- | --- |
 | `structures.history.read` | Consultar o histórico da propriedade, do setor e do cargo, completo e recente. | `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e o campo `history` de `getProperty` | `property` |
 
-Por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato e na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), a consulta ao histórico de propriedade, setor e cargo exige `structures.history.read`, com escopo `property`, e no MVP só o Administrador a recebe. Esta seção fica depois da 8 para não mudar a numeração das seções citadas por outros documentos.
+Por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato e na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), a consulta ao histórico de propriedade, setor e cargo exige `structures.history.read`, com escopo `property`, e no MVP só o Administrador a recebe. A decisão de mão única está no [ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta](../../02-arquitetura/adrs/ADR-035-historico-da-estrutura-no-detalhe-e-permissao-propria.md). Esta seção fica depois da 8 para não mudar a numeração das seções citadas por outros documentos.
 
 > **PENDENTE:** definir como o escopo `property` de `structures.history.read` se aplica ao histórico do setor, presente em várias propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade (`RN-ORG-201`).
 
