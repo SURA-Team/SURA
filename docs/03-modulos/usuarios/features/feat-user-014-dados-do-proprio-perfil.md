@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-014
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -66,7 +64,7 @@ O anexo de documentos é opcional e não é condição para o cadastro.
 
 ## Estados e validações
 
-Decisão de Eduardo Kipper de 2026-10-06, registrada na TASK-DOC-041 (P-02 e P-10). Novos dados podem ser acrescentados com o tempo.
+Decisão do Tech Lead de 2026-10-06, registrada na TASK-DOC-041 (P-02 e P-10). Novos dados podem ser acrescentados com o tempo.
 
 | Dado | O próprio usuário | Quem corrige |
 | --- | --- | --- |

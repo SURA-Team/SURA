@@ -5,9 +5,7 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-15
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-15
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,8 +20,8 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-15 |
-| Decisores | Eduardo Kipper, João Emanuel |
-| Revisão | Em 2026-10-15, por decisão de Eduardo Kipper, a indisponibilidade da resolução de permissões passa a usar o código transversal `SERVICE_UNAVAILABLE` (503), conforme o [ADR-007](ADR-007-modelo-de-autorizacao.md) e o [ADR-025](ADR-025-dados-de-usuario-na-autenticacao.md); `SERVICE_UNAVAILABLE` entra na classe Transversais, a classe Autorização deixa o catálogo e `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` fica descontinuado. A revisão de 2026-10-06 acrescentou ao catálogo de Estrutura Organizacional `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409) e `JOB_TITLE_IN_USE` (409), decorrentes das operações de setor e de cargo declaradas no contrato de Estrutura Organizacional pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e das decisões de Eduardo Kipper de 2026-10-06; acrescenta a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); em 2026-10-06, acrescenta a classe Arquivos, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+| Decisores | Tech Lead, Dev Backend |
+| Revisão | Em 2026-10-15, por decisão do Tech Lead, a indisponibilidade da resolução de permissões passa a usar o código transversal `SERVICE_UNAVAILABLE` (503), conforme o [ADR-007](ADR-007-modelo-de-autorizacao.md) e o [ADR-025](ADR-025-dados-de-usuario-na-autenticacao.md); `SERVICE_UNAVAILABLE` entra na classe Transversais, a classe Autorização deixa o catálogo e `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` fica descontinuado. A revisão de 2026-10-06 acrescentou ao catálogo de Estrutura Organizacional `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409) e `JOB_TITLE_IN_USE` (409), decorrentes das operações de setor e de cargo declaradas no contrato de Estrutura Organizacional pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e das decisões do Tech Lead de 2026-10-06; acrescenta a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); em 2026-10-06, acrescenta a classe Arquivos, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 

@@ -5,9 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-13
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-15
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
@@ -32,7 +30,7 @@ tags:
 
 ## 1. Objetivo e escopo
 
-Este documento descreve o caminho de um novo funcionário no SURA: do convite enviado por quem tem a permissão de convite até o usuário ativo, passando pelo primeiro acesso com senha temporária e pelo autocadastro. Ele substitui, para o cadastro de usuários, o caminho do pré-cadastro e do cadastro feito pelo RH, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
+Este documento descreve o caminho de um novo funcionário no SURA: do convite enviado por quem tem a permissão de convite até o usuário ativo, passando pelo primeiro acesso com senha temporária e pelo autocadastro. Ele substitui, para o cadastro de usuários, o caminho do pré-cadastro e do cadastro feito pelo RH, conforme a decisão do Tech Lead de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
 ### Incluído
 

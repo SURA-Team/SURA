@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-003
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-16
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-16
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -74,7 +72,7 @@ O evento de auditoria entra na categoria de segurança do ADR-008 e é retido po
 
 - [x] A resposta de sucesso tem `Content-Type: text/csv; charset=utf-8` e `Content-Disposition` com nome de arquivo.
 - [x] Os três primeiros bytes do corpo são a marca de ordem de byte de UTF-8.
-- [x] O arquivo baixado abre no Excel em português com colunas separadas e acentos corretos. *Conferido manualmente em 2026-10-16 por Guilherme Fischer, com arquivo gerado pelo ambiente simulado dos testes de contrato (duplo clique, seis colunas, acentos corretos e nome com `;` e aspas inteiro na célula). Não foi feito contra o `org-api` com a Auth API real.*
+- [x] O arquivo baixado abre no Excel em português com colunas separadas e acentos corretos. *Conferido manualmente em 2026-10-16 pelo responsável pela Task, com arquivo gerado pelo ambiente simulado dos testes de contrato (duplo clique, seis colunas, acentos corretos e nome com `;` e aspas inteiro na célula). Não foi feito contra o `org-api` com a Auth API real.*
 - [x] Um valor contendo ponto e vírgula é entregue entre aspas duplas, sem quebrar a coluna.
 - [x] Um valor contendo aspas duplas tem as aspas duplicadas.
 - [ ] As datas aparecem em `dd/MM/aaaa` e os decimais com vírgula. *Não cumprido: o relatório de setores não tem coluna de data nem decimal; o formato existe em `csv_report.py`, coberto por teste unitário, e nenhuma coluna o usa.*
@@ -84,13 +82,13 @@ O evento de auditoria entra na categoria de segurança do ADR-008 e é retido po
 
 ## Pendências
 
-As pendências abaixo foram encontradas na implementação. Para cada uma, a coluna da direita diz se a entrega de outra Task a resolve. As respostas de Eduardo Kipper vêm da revisão técnica do [SURA#61](https://github.com/SURA-Team/SURA/pull/61), em 2026-10-15.
+As pendências abaixo foram encontradas na implementação. Para cada uma, a coluna da direita diz se a entrega de outra Task a resolve. As respostas do Tech Lead vêm da revisão técnica do [SURA#61](https://github.com/SURA-Team/SURA/pull/61), em 2026-10-15.
 
 | Pendência | O que a destrava | Resolvida por outra Task? |
 |---|---|---|
-| Coluna **Colaboradores** sai vazia: a contagem de colaboradores por setor não existe no contrato de Usuários | Contagem por setor no contrato de Usuários e entrega na [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md); o consumo fica na [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md) | **Aceita para esta entrega:** Eduardo aceitou a coluna vazia. Depende da contagem por setor no Serviço de Usuários, que continua sem Task que a inclua. |
-| Coluna **Propriedades** sai vazia, e a listagem de setores devolve `propertiesCount: 0` | Task própria que derive a quantidade no `org-api` (as propriedades do setor são as dos tipos em `presence`) e trate listagem e relatório juntos | **Task própria, ainda a criar** (decisão de Eduardo). Hoje a listagem mostra 0 e o relatório mostra vazio. |
-| **Autenticação do download** direto pelo navegador | — | **Resolvida:** o contrato diz que o aplicativo faz a requisição com `Authorization`, sem navegação direta; exigir o token no cabeçalho está correto (Eduardo). A pendência `x-sura-pendencia` do contrato pode ser revista. |
-| **Codificação para abrir direto no Excel** | Conferência manual no Excel | **Resolvida:** UTF-8 com BOM e `;` são o que o ADR-018 e o contrato pedem (Eduardo), e a conferência manual no Excel foi feita em 2026-10-16, com o critério marcado acima. |
-| **Neutralização de fórmulas** (apóstrofo antes de `=`, `+`, `-`, `@`) | Registro no [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | **Aprovada** por Eduardo. O registro no ADR-018 fica para depois, neste PR irmão ou numa Task de documentação. |
+| Coluna **Colaboradores** sai vazia: a contagem de colaboradores por setor não existe no contrato de Usuários | Contagem por setor no contrato de Usuários e entrega na [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md); o consumo fica na [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md) | **Aceita para esta entrega:** o Tech Lead aceitou a coluna vazia. Depende da contagem por setor no Serviço de Usuários, que continua sem Task que a inclua. |
+| Coluna **Propriedades** sai vazia, e a listagem de setores devolve `propertiesCount: 0` | Task própria que derive a quantidade no `org-api` (as propriedades do setor são as dos tipos em `presence`) e trate listagem e relatório juntos | **Task própria, ainda a criar** (decisão do Tech Lead). Hoje a listagem mostra 0 e o relatório mostra vazio. |
+| **Autenticação do download** direto pelo navegador | — | **Resolvida:** o contrato diz que o aplicativo faz a requisição com `Authorization`, sem navegação direta; exigir o token no cabeçalho está correto (Tech Lead). A pendência `x-sura-pendencia` do contrato pode ser revista. |
+| **Codificação para abrir direto no Excel** | Conferência manual no Excel | **Resolvida:** UTF-8 com BOM e `;` são o que o ADR-018 e o contrato pedem (Tech Lead), e a conferência manual no Excel foi feita em 2026-10-16, com o critério marcado acima. |
+| **Neutralização de fórmulas** (apóstrofo antes de `=`, `+`, `-`, `@`) | Registro no [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | **Aprovada** pelo Tech Lead. O registro no ADR-018 fica para depois, neste PR irmão ou numa Task de documentação. |
 | Permissão `structures.sectors.read` verificada contra resolução real | [TASK-AUTH-018](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | **Sim:** a TASK-AUTH-018 é a dependência declarada; o 403 foi testado contra resolvedor simulado. |

@@ -4,9 +4,7 @@ aliases:
   - Visão do Produto — SURA
 status: aprovado
 area: produto
-atualizado_em: 2026-09-30
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-09-30
+atualizado_em: 2026-11-12
 tags:
   - tipo/produto
   - status/aprovado

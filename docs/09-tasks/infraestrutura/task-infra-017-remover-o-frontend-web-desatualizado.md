@@ -3,9 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-017
 area: infraestrutura
-atualizado_em: 2026-10-18
-aprovado_por:  Eduardo Kipper
-aprovado_em: 2026-10-18
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -22,7 +20,7 @@ Remover do repositório `SURA` o frontend web em `apps/web/` e tudo o que existe
 
 Área de Infraestrutura. O `apps/web/` foi criado antes do acervo do `docs-sura` e não acompanhou as decisões posteriores. Ele chama as rotas sem o prefixo `/api/v1` do [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) e envia chaves em `PascalCase` (`Email`, `ResetToken`, `NewPassword`), contrárias ao [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md). O login dele já não funciona contra o `auth-api`, que espera `email`, `password` e `deviceIdentifier` desde a [TASK-AUTH-016](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md). Depois da [TASK-AUTH-023 — Migrar o auth-api para camelCase e /api/v1](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md), nenhuma das telas dele funciona mais.
 
-A decisão de remover, em vez de migrar, foi tomada por Eduardo Kipper em 2026-10-16, durante a execução da TASK-AUTH-023. Nenhuma Task aprovada prevê a manutenção do `apps/web/`. A [TASK-AUTH-024](../../../docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) trata só do aplicativo React Native.
+A decisão de remover, em vez de migrar, foi tomada pelo Tech Lead em 2026-10-16, durante a execução da TASK-AUTH-023. Nenhuma Task aprovada prevê a manutenção do `apps/web/`. A [TASK-AUTH-024](../../../docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) trata só do aplicativo React Native.
 
 No `SURA`, a branch `dev` mantém o frontend web nos seguintes pontos:
 

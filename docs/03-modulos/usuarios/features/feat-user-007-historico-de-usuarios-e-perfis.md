@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-007
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -22,7 +20,7 @@ Permitir consultar as alterações feitas em um usuário e em um perfil: o que m
 
 ## Atores
 
-- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão de Eduardo Kipper de 2026-10-06.
+- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão do Tech Lead de 2026-10-06.
 - Gestor, com acesso parcial, conforme a seção 14 do Mapa do Módulo (status: em revisão).
 - Suporte, conforme a [Matriz de permissões de Estrutura Organizacional](../../estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão).
 

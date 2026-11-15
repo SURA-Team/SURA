@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-011
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-16
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -23,7 +21,7 @@ Permitir atribuir um ou mais perfis de acesso a um usuário e retirá-los.
 ## Atores
 
 - Administrador.
-- Colaborador com a permissão de vincular perfil, que pode ser restrita, conforme a seção 14 do Mapa do Módulo (status: em revisão). O RH é um perfil configurável como os demais, por decisão de Eduardo Kipper de 2026-10-06.
+- Colaborador com a permissão de vincular perfil, que pode ser restrita, conforme a seção 14 do Mapa do Módulo (status: em revisão). O RH é um perfil configurável como os demais, por decisão do Tech Lead de 2026-10-06.
 
 ## Pré-condições
 
@@ -84,6 +82,6 @@ Permitir atribuir um ou mais perfis de acesso a um usuário e retirá-los.
 
 ## Pendências
 
-A retirada do último perfil, quem atribui o `admin` e o mínimo de dois administradores foram decididos por Eduardo Kipper em 2026-10-08 e 2026-10-09, no [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
+A retirada do último perfil, quem atribui o `admin` e o mínimo de dois administradores foram decididos pelo Tech Lead em 2026-10-08 e 2026-10-09, no [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
 
 > **PENDENTE:** definir o que significa a atribuição "restrita" prevista na seção 14 do Mapa do Módulo.

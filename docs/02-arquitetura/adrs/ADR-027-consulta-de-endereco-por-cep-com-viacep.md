@@ -5,9 +5,7 @@ identificador: ADR-027
 decisao: aceito
 modulo: usuarios
 area: arquitetura
-atualizado_em: 2026-10-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-23
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,11 +20,11 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-06; revisão de 2026-10-23 (cache, limite e ambiente local) |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
 
 ## Contexto
 
-No autocadastro do primeiro acesso, o convidado informa o CEP, e o endereço deve ser preenchido automaticamente, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A mesma decisão escolheu o ViaCEP, por ser gratuito, e pediu um ADR para a integração.
+No autocadastro do primeiro acesso, o convidado informa o CEP, e o endereço deve ser preenchido automaticamente, conforme a decisão do Tech Lead de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A mesma decisão escolheu o ViaCEP, por ser gratuito, e pediu um ADR para a integração.
 
 O ViaCEP é um serviço público, gratuito e sem chave de acesso. A consulta é feita por `GET https://viacep.com.br/ws/{cep}/json/` e devolve logradouro, bairro, cidade e UF. Para um CEP inexistente, ele devolve `"erro": true`. Número e complemento do imóvel não fazem parte da resposta. O serviço não oferece acordo de nível de serviço e pode bloquear clientes que façam consultas em volume.
 
@@ -54,17 +52,17 @@ Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto, re
 
 ### Cache
 
-O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. Decisão de Eduardo Kipper de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
+O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
 
 ### Limite de consultas
 
-A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão de Eduardo Kipper de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto).
+A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto).
 
 ### Ambiente local
 
-Por decisão de Eduardo Kipper de 2026-10-22 (TASK-USER-016), o ambiente local chama o **ViaCEP real**. Os testes automatizados não saem para a internet: usam um dublê do transporte HTTP. Não existe implementação simulada do ViaCEP selecionável por configuração, o que também atende ao limite 1 do [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md).
+Por decisão do Tech Lead de 2026-10-22 (TASK-USER-016), o ambiente local chama o **ViaCEP real**. Os testes automatizados não saem para a internet: usam um dublê do transporte HTTP. Não existe implementação simulada do ViaCEP selecionável por configuração, o que também atende ao limite 1 do [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md).
 
-O ViaCEP é **opcional**: sem internet ou com o ViaCEP fora do ar, a consulta responde que o endereço não foi encontrado, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro. Por isso, a composição local continua funcionando sem conexão, como pede o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), e não existe critério de resposta fixa sem internet (decisão de Eduardo Kipper de 2026-10-23). A consulta de CEP é a única que tenta sair para a internet no ambiente local.
+O ViaCEP é **opcional**: sem internet ou com o ViaCEP fora do ar, a consulta responde que o endereço não foi encontrado, e o aplicativo só não preenche o endereço automaticamente, sem bloquear o cadastro. Por isso, a composição local continua funcionando sem conexão, como pede o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), e não existe critério de resposta fixa sem internet (decisão do Tech Lead de 2026-10-23). A consulta de CEP é a única que tenta sair para a internet no ambiente local.
 
 ## Consequências
 

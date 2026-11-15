@@ -5,9 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-11-12
 tags:
   - status/aprovado
   - tipo/ux
@@ -22,7 +20,7 @@ tags:
 
 ## 1. Objetivo e escopo
 
-Este documento descreve a navegação do menu **Vínculos**, em que o colaborador mantém os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo e as permissões de cada perfil. O comportamento, as regras e os critérios de aceite estão na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md). As decisões são de Eduardo Kipper com Produto e UX/UI, de 2026-10-09, registradas na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+Este documento descreve a navegação do menu **Vínculos**, em que o colaborador mantém os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo e as permissões de cada perfil. O comportamento, as regras e os critérios de aceite estão na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md). As decisões são do Tech Lead com Produto e UX/UI, de 2026-10-09, registradas na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### Incluído
 
