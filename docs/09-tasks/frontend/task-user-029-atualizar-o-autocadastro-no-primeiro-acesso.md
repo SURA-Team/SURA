@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-USER-029
 modulo: usuarios
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

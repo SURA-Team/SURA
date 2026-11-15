@@ -7,9 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -25,7 +23,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-02 |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
 | Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vocabulário de papéis |
 
 ## Contexto

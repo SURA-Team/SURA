@@ -7,9 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-23
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -25,12 +23,12 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-06 |
-| Decisores | Eduardo Kipper |
-| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões de Eduardo Kipper de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
+| Decisores | Tech Lead |
+| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
 
 ## Contexto
 
-Em 2026-10-06, Eduardo Kipper decidiu substituir o cadastro conduzido pelo RH por um cadastro por convite, conforme a [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md):
+Em 2026-10-06, o Tech Lead decidiu substituir o cadastro conduzido pelo RH por um cadastro por convite, conforme a [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md):
 
 - quem tem a permissão de convite informa o e-mail, a propriedade, o setor, o cargo e a data de admissão;
 - o convidado recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma **senha temporária** válida por até 1 dia. Revisto pela decisão de 2026-10-23, descrita abaixo: o convite passa a ter um único e-mail;
@@ -42,7 +40,7 @@ O [ADR-025 — Dados de usuário na autenticação](ADR-025-dados-de-usuario-na-
 
 A [FEAT-USER-003 — Link de acesso para o novo usuário](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) deixou em aberto o canal de envio, a validade do acesso temporário, a troca obrigatória de senha, o reenvio e o módulo dono do envio.
 
-No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit, como previa a versão anterior desta decisão: um com o link de download, enviado pelo Serviço de Usuários, e outro com a senha temporária, enviado pela Auth API. A tela do e-mail de boas-vindas no Figma, [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064), reúne a senha e o download numa só mensagem. Em 2026-10-23, Eduardo Kipper decidiu que o convite segue o Figma, com um único e-mail, conforme a TASK-DOC-048. Em 2026-10-22, ele decidiu também que o link de download vem da configuração própria da Auth API, sem mudança no corpo da emissão, porque o link é o mesmo para todos os convites, e que, em homologação e produção, a Auth API não inicia sem o link configurado.
+No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit, como previa a versão anterior desta decisão: um com o link de download, enviado pelo Serviço de Usuários, e outro com a senha temporária, enviado pela Auth API. A tela do e-mail de boas-vindas no Figma, [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064), reúne a senha e o download numa só mensagem. Em 2026-10-23, o Tech Lead decidiu que o convite segue o Figma, com um único e-mail, conforme a TASK-DOC-048. Em 2026-10-22, ele decidiu também que o link de download vem da configuração própria da Auth API, sem mudança no corpo da emissão, porque o link é o mesmo para todos os convites, e que, em homologação e produção, a Auth API não inicia sem o link configurado.
 
 No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o Mailpit, sem conexão externa nem credencial, conforme o [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md) e o [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md). O provedor definitivo de e-mail é escolhido na [TASK-INFRA-007](../../09-tasks/infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md).
 
@@ -61,7 +59,7 @@ No ambiente local, o e-mail de redefinição de senha é enviado por SMTP para o
 
 A senha temporária nasce e é enviada na Auth API, e não passa pelo Serviço de Usuários. Assim, a regra de credencial do ADR-025 permanece intacta. Por isso, quem envia o e-mail único é a Auth API, que conhece a senha. O link de download não é segredo e é o mesmo para todos os convites: ele fica na configuração da Auth API, e o Serviço de Usuários não o informa na emissão. O Serviço de Usuários não envia e-mail no convite.
 
-**Link não configurado.** Por decisão de Eduardo Kipper de 2026-10-22, em homologação e produção a Auth API não inicia sem o link de download configurado. No ambiente local e no de teste, o link pode ser fictício, com valor fixo no `.env` e no `.env.example`. Assim, o e-mail do convite nunca sai sem o link.
+**Link não configurado.** Por decisão do Tech Lead de 2026-10-22, em homologação e produção a Auth API não inicia sem o link de download configurado. No ambiente local e no de teste, o link pode ser fictício, com valor fixo no `.env` e no `.env.example`. Assim, o e-mail do convite nunca sai sem o link.
 
 ### Comando de emissão da credencial temporária
 
@@ -106,7 +104,7 @@ A restrição é verificada no mesmo ponto em que toda requisição protegida j�
 
 ### Exceção ao ADR-019
 
-O [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md) define que o HTTP 403 usa sempre o código `FORBIDDEN`, com a permissão exigida em `details.requiredPermission`. `AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção a essa regra, por decisão de Eduardo Kipper de 2026-10-07:
+O [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md) define que o HTTP 403 usa sempre o código `FORBIDDEN`, com a permissão exigida em `details.requiredPermission`. `AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção a essa regra, por decisão do Tech Lead de 2026-10-07:
 
 - a sessão restrita não indica permissão ausente, e não há permissão a informar em `details.requiredPermission`;
 - o cliente precisa tratá-la de forma diferente de `FORBIDDEN`, abrindo a troca de senha em vez de mostrar acesso negado, o que atende à regra de crescimento do catálogo do próprio ADR-019;

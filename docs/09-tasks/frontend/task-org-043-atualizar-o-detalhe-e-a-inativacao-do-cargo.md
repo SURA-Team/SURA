@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-043
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -81,4 +79,4 @@ Nenhuma Task bloqueante identificada.
 
 > **PENDENTE:** **Colaboradores, propriedades e histórico do cargo.** O frame CARG 03 mostra os colaboradores vinculados, a quantidade de propriedades e o histórico recente do cargo. A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) deixou o histórico e os ocupantes do cargo de fora, com recorte `posterior`, e a quantidade de ocupantes sem operação no contrato. Falta confirmar se o contrato já tem esses dados.
 
-> **PENDENTE:** **Setor do cargo.** O frame CARG 03 mostra um único setor do cargo ("Setor: Financeiro"). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cargo é do catálogo, é cadastrado sem setor e com ao menos um perfil, e pode constar da lista de cargos de vários setores (`RN-ORG-201`, [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)); a lista de cargos de cada setor e os perfis do cargo são alterados no menu Vínculos, na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão de Eduardo Kipper de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, a parte do setor não deve ser implementada.
+> **PENDENTE:** **Setor do cargo.** O frame CARG 03 mostra um único setor do cargo ("Setor: Financeiro"). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cargo é do catálogo, é cadastrado sem setor e com ao menos um perfil, e pode constar da lista de cargos de vários setores (`RN-ORG-201`, [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)); a lista de cargos de cada setor e os perfis do cargo são alterados no menu Vínculos, na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão do Tech Lead de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, a parte do setor não deve ser implementada.

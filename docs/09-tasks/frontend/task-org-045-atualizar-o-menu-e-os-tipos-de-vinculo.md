@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-045
+execucao: concluida
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-30
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-30
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/frontend
   - modulo/estrutura-organizacional
 ---
@@ -74,11 +76,22 @@ Nenhuma Task bloqueante identificada.
 
 ## Critérios de aceite
 
-- [ ] O menu segue o frame VINC 01, e o item Vínculos não aparece para quem não tem nenhuma permissão de vínculo.
-- [ ] A tela de tipos segue o frame VINC 02, com a indicação de edição ou consulta de cada tipo.
-- [ ] Quem só pode ver parte dos tipos vê a tela do frame VINC 02.1.
-- [ ] Cada estado (carregando, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames VINC 02.2 a 02.4.
+- [x] O menu segue o frame VINC 01, e o item Vínculos não aparece para quem não tem nenhuma permissão de vínculo.
+- [x] A tela de tipos segue o frame VINC 02, com a indicação de edição ou consulta de cada tipo.
+- [x] Quem só pode ver parte dos tipos vê a tela do frame VINC 02.1.
+- [x] Cada estado (carregando, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames VINC 02.2 a 02.4.
 
 ## Pendências
 
 > **PENDENTE:** **Perfis.** Os frames VINC 02 e 02.1 mostram só Propriedades, Setores e Cargos, sem o tipo Perfis. A [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md) entrega o tipo Perfis e o perfil do cargo só para o `admin`, pelo recorte do MVP decidido por Eduardo Kipper em 2026-10-22. Falta decidir se a revisão retira os perfis de Vínculos; até lá, o que já existe de perfis não deve ser removido.
+
+> **Registro — entrega.** O código está no [SURA-Team/sura-app#56](https://github.com/SURA-Team/sura-app/pull/56), contra a `dev`. Validação de 2026-10-30 no commit `78b98f1`: `npm test` com 896 testes, todos passando (887 na `dev`); `npx tsc --noEmit` sem erros; `npm run lint` só aponta os 8 erros anteriores em `src/components/ui/Icon/index.jsx` e `src/features/auth/components/AuthFlow/index.jsx`, e nenhum nos arquivos alterados. Evidências dos critérios marcados:
+>
+> - critério 1: o item Vínculos, da TASK-ORG-018, fica abaixo de Estruturas, com Propriedades, Setores e Cargos, e só aparece com ao menos uma permissão de vínculo (`LINK_MENU_PERMISSIONS`; teste "mostra Vínculos só com ao menos uma permissão de vínculo", em `src/features/links/__tests__/link-screens.test.js`). Os tamanhos, os espaçamentos e as cores do menu foram ajustados ao frame VINC 01 (`src/components/layout/AppHeader/index.jsx` e `src/theme/colors.js`, commit `e9e33f1`; teste "Vínculos fica abaixo de Estruturas, selecionado e com o ícone de 24 px"). A estrutura do menu (itens, ordem, ícones, item selecionado, marca e cartão do usuário) foi comparada com o frame em 2026-10-30;
+> - critério 2: cartão de cada tipo com ícone, título, descrição, seta, selo **Pode editar** com lápis ou **Só consulta** com cadeado e a quantidade de itens (`src/features/links/components/LinkCard/index.jsx`, `src/features/links/link-presentation.js` e `src/app/links/index.jsx`); testes em `src/features/links/__tests__/link-card.test.js`, `src/components/ui/__tests__/status-badge.test.js` e "cada cartão de tipo tem o ícone, a descrição, o selo com ícone e a contagem", em `link-screens.test.js`;
+> - critério 3: só os tipos que a pessoa pode consultar ou editar, com "Só consulta" e o aviso "Você vê só os tipos que pode consultar ou editar."; testes "mostra ao gerente só Propriedades e Setores, para consulta e sem o aviso" e "no acesso parcial, "Só consulta" tem o cadeado", em `link-screens.test.js`;
+> - critério 4: carregando com cinco cartões e "Carregando os tipos de vínculo…" (teste "enquanto carrega, mostra cinco cartões e "Carregando os tipos de vínculo…""); sem permissão com "Você não tem acesso a esta área" e **Voltar ao início** (teste "mostra "Você não tem acesso a esta área" sem nenhuma permissão de vínculo"); erro de carregamento com "Não foi possível carregar os tipos de vínculo" e **Tentar novamente**, que recarrega os tipos (teste "na falha ao carregar as permissões, mostra o erro com "Tentar novamente", que recarrega os tipos"). Os textos dos três estados foram comparados com os frames VINC 02.2 a 02.4 em 2026-10-30.
+
+> **Registro — ressalvas dos critérios 2 e 3.** Pela pendência "Perfis" desta Task, a tela mantém o tipo Perfis para o `admin`, que os frames VINC 02 e 02.1 não mostram, e a descrição de Cargos continua "Perfis e cargo superior de cada cargo", da Especificação de UX/UI — Vínculos, e não "Cargo superior de cada cargo", do frame. As duas diferenças dependem da decisão sobre Perfis em Vínculos, na TASK-DOC-071.
+
+> **Registro — estado vazio.** O escopo cita o estado vazio dos tipos de vínculo, mas os frames revisados não trazem esse estado, e os critérios de aceite não o exigem. Nada foi implementado para ele.

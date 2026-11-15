@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-058
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

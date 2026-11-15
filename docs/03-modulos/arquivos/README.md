@@ -6,9 +6,7 @@ aliases:
 status: aprovado
 modulo: arquivos
 area: produto
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/overview
   - status/aprovado
@@ -57,7 +55,7 @@ As decisões aprovadas cobrem a foto da propriedade. Os demais usos, como docume
 
 ## Funcionalidades
 
-O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da lista informada por Eduardo Kipper e Bianca Volpato em 2026-10-02, organizada no [Inventário de funcionalidades — Gestão de Cadastros, Acessos e Arquivos](../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md), produzido pela [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md). O recorte do MVP é o registrado nesse inventário.
+O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da lista informada pelo Tech Lead e pelo papel de PO em 2026-10-02, organizada no [Inventário de funcionalidades — Gestão de Cadastros, Acessos e Arquivos](../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md), produzido pela [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md). O recorte do MVP é o registrado nesse inventário.
 
 | Grupo | Funcionalidades | Recorte |
 | --- | --- | --- |
@@ -67,7 +65,7 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 | Organização | Pastas, etiquetas e mover, copiar e colar | Posterior |
 | Acesso | Permissões de visualização de pastas e arquivos | Posterior |
 
-A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bianca Volpato em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
+A busca é feita dentro de cada módulo, conforme o recorte do MVP feito pelo papel de PO em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 ### Feature Specs
 
@@ -109,7 +107,7 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 > **PENDENTE:** decidir como pastas e etiquetas se relacionam com as categorias fixas do Mapa do Módulo e com o vínculo do arquivo. A decisão pode afetar o ADR-003, que associa a política de armazenamento à categoria. É o conflito C5 do inventário da TASK-DOC-032.
 
-> **PENDENTE:** definir como restringir a visualização de uma pasta ou de um arquivo específico, já que as permissões são concedidas apenas pelo perfil, com permissão e escopo, conforme decisão de Eduardo Kipper de 2026-10-03. O escopo do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) tem cinco valores fixos, `self`, `team`, `sector`, `property` e `managementChain`, e não prevê restrição por pasta ou por arquivo; acrescentar um valor exige alteração de contrato e novo ADR.
+> **PENDENTE:** definir como restringir a visualização de uma pasta ou de um arquivo específico, já que as permissões são concedidas apenas pelo perfil, com permissão e escopo, conforme decisão do Tech Lead de 2026-10-03. O escopo do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) tem cinco valores fixos, `self`, `team`, `sector`, `property` e `managementChain`, e não prevê restrição por pasta ou por arquivo; acrescentar um valor exige alteração de contrato e novo ADR.
 
 > **PENDENTE:** definir quem visualiza cada arquivo enquanto as permissões por pasta, fora do MVP, não existem.
 
