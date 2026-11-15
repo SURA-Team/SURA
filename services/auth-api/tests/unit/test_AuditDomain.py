@@ -2,7 +2,33 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import (
+    AUDIT_EVENT_RESOURCE_TYPES,
+    AuditEvent,
+    AuditEventType,
+    AuditResourceType,
+    audit_resource_type,
+)
+
+
+def test_TodoTipoDeEventoTemTipoDeRecurso() -> None:
+    # TASK-AUTH-021, criterio 3: um tipo novo no catalogo sem recurso quebra este teste.
+    assert set(AUDIT_EVENT_RESOURCE_TYPES) == set(AuditEventType)
+    assert audit_resource_type(AuditEventType.LOGIN_FAILED) == AuditResourceType.SESSION
+    assert audit_resource_type(AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED) == AuditResourceType.ROUTE
+
+
+def test_ReprMostraRecursoECorrelacao() -> None:
+    event = AuditEvent(
+        event_id="audit-002",
+        event_type=AuditEventType.SESSION_REVOKED,
+        resource_type=AuditResourceType.SESSION,
+        resource_id="session-002",
+        correlation_id="corr-002",
+    )
+
+    assert "session-002" in repr(event)
+    assert "corr-002" in repr(event)
 
 
 def test_AuditEventRegistraDadosEstruturadosSemCredenciais() -> None:

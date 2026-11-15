@@ -16,6 +16,7 @@ from auth_api.domain.audit import (
     SENSITIVE_AUDIT_METADATA_KEYS,
     AuditEvent,
     AuditEventType,
+    audit_category,
 )
 
 # Marca o registro como auditoria, para a infraestrutura distingui-lo do log tecnico.
@@ -84,12 +85,16 @@ class StdoutAuditRepository:
             audit={
                 "eventId": event.event_id,
                 "eventType": _event_type_value(event.event_type),
+                "category": audit_category(AuditEventType(_event_type_value(event.event_type))).value,
                 "createdAt": event.created_at.isoformat(),
                 "userId": event.user_id,
                 "sessionId": event.session_id,
                 "refreshTokenId": event.refresh_token_id,
                 "reason": event.reason,
                 "success": event.success,
+                "resourceType": _enum_value(event.resource_type),
+                "resourceId": event.resource_id,
+                "correlationId": event.correlation_id,
                 "metadata": _filter_sensitive_metadata(event.metadata),
             },
         )
@@ -100,6 +105,10 @@ def _event_type_value(event_type: object) -> str:
     como fazia o repositorio PostgreSQL."""
 
     return AuditEventType(getattr(event_type, "value", event_type)).value
+
+
+def _enum_value(value: object) -> object:
+    return getattr(value, "value", value)
 
 
 def _filter_sensitive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:

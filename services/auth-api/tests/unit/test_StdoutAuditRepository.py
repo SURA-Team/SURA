@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import AuditEvent, AuditEventType, AuditResourceType
 from auth_api.infrastructure.repositories import StdoutAuditRepository
 
 
@@ -31,6 +31,9 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
             session_id="sessao-1",
             success=True,
             metadata={"ip": "127.0.0.1"},
+            resource_type=AuditResourceType.SESSION,
+            resource_id="sessao-1",
+            correlation_id="corr-1",
         )
     )
 
@@ -43,12 +46,16 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
     assert record["audit"] == {
         "eventId": "evento-1",
         "eventType": "loginSucceeded",
+        "category": "security",
         "createdAt": "2026-10-16T12:00:00+00:00",
         "userId": "usuario-1",
         "sessionId": "sessao-1",
         "refreshTokenId": None,
         "reason": None,
         "success": True,
+        "resourceType": "session",
+        "resourceId": "sessao-1",
+        "correlationId": "corr-1",
         "metadata": {"ip": "127.0.0.1"},
     }
 

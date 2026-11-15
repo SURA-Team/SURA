@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 from sura_common.responses import ErrorResponse, build_error_response
+from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.application.admin_user_bootstrap import build_configured_credential
 from auth_api.application.auth_service import (
@@ -691,6 +692,18 @@ def _build_authorization_cache(settings: AuthSettings) -> AuthorizationCache:
     raise ValueError("AUTHORIZATION_CACHE_BACKEND deve ser 'memory' ou 'redis'.")
 
 
+def get_correlation_id(
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> str:
+    """X-Correlation-ID recebido ou, sem ele, um novo (TASK-AUTH-038, TASK-AUTH-021).
+
+    O FastAPI resolve a dependencia uma vez por requisicao: a validacao do token e a rota
+    gravam a auditoria e consultam o Servico de Usuarios com o mesmo valor.
+    """
+
+    return get_or_create_correlation_id(correlation_id)
+
+
 def get_current_access_token(
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> str | None:
@@ -754,6 +767,7 @@ AUTHENTICATED_ACTIVITY_RECORDER_STATE = "authenticated_activity_recorder"
 def get_auth_context_allowing_restricted_session(
     request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> AuthenticatedContext:
     """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta.
@@ -765,15 +779,15 @@ def get_auth_context_allowing_restricted_session(
 
     if access_token is None:
         auth_service.record_access_token_validation_failure(
-            "missing_access_token", path=request.url.path
+            "missing_access_token", path=request.url.path, correlation_id=correlation_id
         )
         _raise_authentication_required()
 
-    context = auth_service.get_authenticated_context(access_token)
+    context = auth_service.get_authenticated_context(access_token, correlation_id=correlation_id)
 
     if context is None:
         auth_service.record_access_token_validation_failure(
-            "invalid_access_token", path=request.url.path
+            "invalid_access_token", path=request.url.path, correlation_id=correlation_id
         )
         _raise_authentication_required()
 
@@ -788,18 +802,30 @@ def get_auth_context_allowing_restricted_session(
 
 
 def get_current_auth_context(
+    request: Request,
     context: Annotated[
         AuthenticatedContext,
         Depends(get_auth_context_allowing_restricted_session),
     ],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> AuthenticatedContext:
     """Contexto de toda rota protegida: a sessao restrita e negada por padrao (TASK-AUTH-039).
 
     So `getCurrentUser`, `logout` e `changePassword` usam a dependencia que a aceita. A
-    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026).
+    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026). A recusa
+    gera o evento de seguranca `accessForbidden`, distinto do 401 (`RN-AUTH-29`,
+    TASK-AUTH-021).
     """
 
     if context.session.password_change_required:
+        auth_service.record_access_forbidden(
+            "password_change_required",
+            path=request.url.path,
+            user_id=context.user_id,
+            session_id=context.session_id,
+            correlation_id=correlation_id,
+        )
         raise PasswordChangeRequiredError
 
     return context
