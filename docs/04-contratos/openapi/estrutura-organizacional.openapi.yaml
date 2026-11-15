@@ -4,7 +4,7 @@
 # Data: 2026-11-15
 # Status: aprovado
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066 e TASK-DOC-068
-# Origem da alteração: TASK-DOC-068: operações do setor na propriedade, `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, a permissão `structures.sectorManagers.update` e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, pela decisão de Guilherme Fischer, executor da Task, de 2026-11-13 (detalhe e responsáveis no MVP; inativar, exportar e histórico fora); só acréscimos, sem mudar nem remover rota ou campo existente (ADR-032). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Origem da alteração: TASK-DOC-068: operações do setor na propriedade, `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, a permissão `structures.sectorManagers.update` e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, pela decisão de Guilherme Fischer, executor da Task, de 2026-11-13 (detalhe e responsáveis no MVP; inativar, exportar e histórico fora); só acréscimos, sem mudar nem remover rota ou campo existente (ADR-032); decisões do executor da Task de 2026-11-15 sobre os responsáveis do setor: elegibilidade pelo critério do responsável da propriedade, sem limite de negócio, encerramento pela inativação do responsável e não pela transferência, `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado. Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
 # Branch: docs/task-doc-068-setor-na-propriedade
 
 openapi: 3.0.3
@@ -879,7 +879,10 @@ paths:
         (RN-ORG-43). Sem responsável específico, a lista vem vazia, e `reference` indica que
         vale o responsável da propriedade (`reference.source` igual a `property`,
         RN-ORG-46 e RN-ORG-48). Com responsáveis, `reference` traz o principal do setor
-        (`reference.source` igual a `sector`). Em propriedade inativa não há responsáveis
+        (`reference.source` igual a `sector`). A única exceção é a inativação do principal
+        com dois ou mais responsáveis restantes: a lista fica sem principal, e `reference`
+        volta ao responsável da propriedade até a escolha do novo principal (RN-ORG-47,
+        `replacePropertySectorManagers`). Em propriedade inativa não há responsáveis
         (RN-ORG-21), e `reference.manager` é omitido.
 
         **Colaboradores ativos.** `collaboratorsCount` conta os usuários com vínculo oficial
@@ -1004,10 +1007,10 @@ paths:
       operationId: replacePropertySectorManagers
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectorManagers.update
-      x-sura-regras: [RN-ORG-41, RN-ORG-42, RN-ORG-43, RN-ORG-44, RN-ORG-45, RN-ORG-46, RN-ORG-47, RN-ORG-48, RN-ORG-49, RN-ORG-50, RN-ORG-51, RN-ORG-52, RN-ORG-53, RN-ORG-54]
+      x-sura-regras: [RN-ORG-41, RN-ORG-42, RN-ORG-43, RN-ORG-44, RN-ORG-45, RN-ORG-46, RN-ORG-47, RN-ORG-48, RN-ORG-49, RN-ORG-50, RN-ORG-51, RN-ORG-52, RN-ORG-53, RN-ORG-54, RN-ORG-111, RN-ORG-131]
       x-sura-pendencias:
         - >-
-          Decidido por Guilherme Fischer, executor da TASK-DOC-068, em 2026-11-15, ao aceitar as recomendações: quem pode ser responsável do setor é o usuário `active` com `structures.properties.manage`, conferido em `listPropertyManagerCandidates`; sem limite de negócio, com teto técnico de 50 itens no corpo; o responsável transferido ou desligado permanece na lista até alguém substituí-la; propriedade inativa recusa a substituição com 409 e `PROPERTY_ALREADY_INACTIVE`; `userId` repetido é recusado com 400. Opções não escolhidas: permissão de elegibilidade própria, limite de negócio, retirada automática do responsável, `PROPERTY_INACTIVE` e tratar repetição como conjunto. As três primeiras também são pendências da TASK-DOC-083, que segue em aberto até a revisão.
+          O contrato de Usuários não informa Estrutura Organizacional da inativação de um usuário. O encerramento das responsabilidades do setor na propriedade pela inativação (RN-ORG-111), descrito abaixo, depende desse mecanismo, que é dependência da TASK-ORG-063, como já é para o responsável da propriedade.
       description: |
         Substitui atomicamente a lista completa de responsáveis específicos do setor na
         propriedade, com o principal. Falha total, sem aplicação parcial. Não cria o vínculo
@@ -1026,7 +1029,9 @@ paths:
         | Com `userId` repetido | HTTP 400, `details.field` igual a `managers[<posição>].userId`, sem o valor |
 
         Um usuário pode ser responsável por vários setores, e não precisa ter vínculo
-        oficial no setor ou na propriedade (RN-ORG-50 e RN-ORG-51).
+        oficial no setor ou na propriedade (RN-ORG-50 e RN-ORG-51). Não há limite de
+        responsáveis por setor na propriedade; o corpo aceita no máximo 50 itens, como
+        proteção da API.
 
         **Responsável conferido.** Cada `userId` é conferido em
         `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do contrato
@@ -1040,6 +1045,25 @@ paths:
         **Propriedade inativa.** A inativação encerra as responsabilidades da propriedade e
         dos setores nela (RN-ORG-21), e a propriedade inativa não tem responsável a servir de
         referência. A substituição é recusada com HTTP 409 e `PROPERTY_ALREADY_INACTIVE`.
+
+        **Transferência e inativação do responsável.** A transferência do responsável não
+        altera a responsabilidade, porque ela não depende do vínculo oficial (RN-ORG-51). A
+        inativação do responsável encerra a responsabilidade dele (RN-ORG-111) e o retira
+        da lista. Se ele era o principal e resta um único responsável, esse passa a ser o
+        principal (RN-ORG-44). Se restam dois ou mais, a lista fica sem principal até que
+        alguém envie o novo principal por esta operação, e a referência volta ao
+        responsável da propriedade (`reference.source` igual a `property`), porque o
+        servidor não escolhe um adicional por conta própria (RN-ORG-47).
+
+        **Decisões do executor da TASK-DOC-068, de 2026-11-15** (ADR-032):
+
+        | Decisão | Motivo | Como desfazer |
+        |---|---|---|
+        | Pode ser responsável do setor o usuário `active` com `structures.properties.manage`, o mesmo critério do responsável da propriedade | A escolha reaproveita `listPropertyManagers` e `listPropertyManagerCandidates`, sem nova busca de usuários no contrato de Usuários; a permissão só marca quem pode ser responsável e não concede ações (RN-ORG-53 e RN-ORG-131) | Trocar o critério de elegibilidade e a busca usada na escolha |
+        | Sem limite de responsáveis; até 50 itens por chamada | Nenhuma regra prevê limite | Acrescentar o limite à validação do corpo |
+        | Inativação encerra a responsabilidade; transferência não | RN-ORG-111 e RN-ORG-51 | Nova decisão sobre a RN-ORG-51 |
+        | Propriedade inativa recusada com `PROPERTY_ALREADY_INACTIVE` | Código existente no catálogo do ADR-019, como `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` | Trocar por código próprio |
+        | `userId` repetido recusado com HTTP 400 | A marca de principal poderia divergir entre as repetições | Tratar a lista como conjunto |
 
         **Auditoria.** A alteração gera evento de auditoria da categoria "alterações de
         cadastro" (ADR-008), com o usuário que alterou, a ação, a propriedade, o setor, o
@@ -3454,7 +3478,9 @@ components:
           type: boolean
           description: |
             Verdadeiro para o responsável principal do setor na propriedade. Há exatamente um
-            quando a lista não está vazia (RN-ORG-43).
+            quando a lista não está vazia (RN-ORG-43), salvo depois da inativação do
+            principal com dois ou mais responsáveis restantes, até a escolha do novo
+            (RN-ORG-47, `replacePropertySectorManagers`).
 
     PropertySectorReference:
       type: object

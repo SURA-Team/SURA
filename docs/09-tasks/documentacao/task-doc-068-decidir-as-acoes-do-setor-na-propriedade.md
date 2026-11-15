@@ -65,13 +65,15 @@ Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho
 
 ## Critérios de aceite
 
-- [x] Cada ação dos frames PROP 05 a 05.2 (detalhe, responsáveis, inativar nesta propriedade, exportar e histórico) tem decisão registrada na FEAT-ORG-002, com quem decidiu e a data.
+- [ ] Cada ação dos frames PROP 05 a 05.2 (detalhe, responsáveis, inativar nesta propriedade, exportar e histórico) tem decisão registrada na FEAT-ORG-002, com quem decidiu e a data.
 - [ ] Cada ação aprovada para o MVP tem operação descrita no contrato de Estrutura Organizacional, com permissão, respostas e erros, e o arquivo passa na validação OpenAPI usada no repositório.
-- [x] "Inativar setor nesta propriedade" foi removida, e a seção 5.7 da especificação registra a remoção, sem exceção ao ADR-017.
+- [ ] "Inativar setor nesta propriedade" foi removida, e a seção 5.7 da especificação registra a remoção, sem exceção ao ADR-017.
 - [ ] Os documentos alterados estão em `docs/`, em PR em rascunho, para revisão de quem não é o autor.
 
 ## Pendências
 
 Decisão de Guilherme Fischer, executor da Task, de 2026-11-13, pelo ADR-032: detalhe e responsáveis ficam no MVP; "Inativar" e "Exportar dados do Financeiro" são removidas, pelo ADR-017 e pelo ADR-018; o histórico fica como `posterior`. Registrada na seção 5.7 da especificação e na FEAT-ORG-002.
 
-> **PENDENTE:** o contrato adota desenhos provisórios, marcados em `x-sura-pendencias`, para quem pode ser responsável do setor, o limite de responsáveis, a transferência ou o desligamento do responsável e a recusa em propriedade inativa. Os pontos de responsáveis, limite e desligamento foram decididos pelo executor em 2026-11-15 e constam no PR. A proposta de tela está na seção 5.7 da especificação, para revisão da UX/UI e do PO.
+Decisões do executor da Task, de 2026-11-15, pelo ADR-032, registradas em `replacePropertySectorManagers`: elegibilidade pelo critério do responsável da propriedade (`structures.properties.manage`), sem limite de responsáveis, encerramento pela inativação do responsável e não pela transferência, `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado.
+
+> **PENDENTE:** como marcar o principal, como escolher a pessoa e como ver todos os colaboradores do setor são da UX/UI. A proposta está na seção 5.7 da especificação, e a decisão vai para a aba Decisões do Suricato; o contrato aceita qualquer fluxo que envie a lista completa. O escopo decidido em 2026-11-13 aguarda a confirmação do papel de PO na revisão deste PR.

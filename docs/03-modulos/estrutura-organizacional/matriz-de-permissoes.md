@@ -48,7 +48,7 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 | `structures.properties.read` | Listar e consultar propriedades, obter os valores de preenchimento do formulário, buscar os responsáveis, listar os colaboradores vinculados à propriedade e consultar o setor dentro da propriedade, com os responsáveis dele. | `listProperties`, `getProperty`, `getPropertyFormOptions`, `listPropertyManagers`, `listPropertyLinkedUsers`, `getPropertySector` e `getPropertySectorManagers` | `property` |
 | `structures.properties.create` | Cadastrar propriedade. | `createProperty` | Nenhum |
 | `structures.properties.update` | Editar, inativar e reativar propriedade. | `updateProperty`, `inactivateProperty` e `activateProperty` | Nenhum |
-| `structures.properties.manage` | Não autoriza nenhuma operação. Marca os usuários que podem ser escolhidos como responsáveis de propriedade e, em desenho provisório, de setor na propriedade (TASK-DOC-068, pendente de decisão). | Nenhuma. É lida por `listPropertyManagers` e por `listPropertyManagerCandidates`, do Contrato OpenAPI de Usuários | `property` |
+| `structures.properties.manage` | Não autoriza nenhuma operação. Marca os usuários que podem ser escolhidos como responsáveis de propriedade e de setor na propriedade, por decisão do executor da TASK-DOC-068 de 2026-11-15. | Nenhuma. É lida por `listPropertyManagers` e por `listPropertyManagerCandidates`, do Contrato OpenAPI de Usuários | `property` |
 
 ## 3. Permissões de setores
 
