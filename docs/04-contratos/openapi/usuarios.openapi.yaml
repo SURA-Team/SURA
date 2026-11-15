@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-11-11
+# atualizado_em: 2026-11-15
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078 e TASK-ORG-056
-# Origem da alteração: TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Origem da alteração: TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -637,7 +637,7 @@ paths:
       tags: [Perfil próprio]
       summary: Editar o próprio perfil
       operationId: updateMyProfile
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
         Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
@@ -1449,7 +1449,7 @@ paths:
       tags: [Usuários]
       summary: Consultar usuário
       operationId: getUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-113]
       x-sura-pendencia: >-
@@ -1676,7 +1676,7 @@ paths:
       tags: [Usuários]
       summary: Inativar usuário
       operationId: inactivateUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.inactivate
       x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
       x-sura-pendencia: >-
@@ -1864,7 +1864,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Cadastrar perfil
       operationId: createRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.create
       description: |
         Cadastra um perfil, sem permissões, conforme o ADR-007. O código é informado no
@@ -1937,7 +1937,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Editar perfil
       operationId: updateRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.update
       description: |
         Substitui o nome e a descrição do perfil. O código não muda. O `admin` também
@@ -1971,7 +1971,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Excluir perfil
       operationId: deleteRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.delete
       description: |
         Exclui um perfil que não está vinculado a cargo nem atribuído a usuário (ADR-030).
@@ -2237,7 +2237,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Consultar os perfis de um usuário
       operationId: getUserRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Devolve os perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Eles
@@ -2270,7 +2270,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Substituir os perfis de um usuário
       operationId: replaceUserRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.userRoles.update
       description: |
         Substitui a lista completa de perfis do usuário, na tela do usuário
