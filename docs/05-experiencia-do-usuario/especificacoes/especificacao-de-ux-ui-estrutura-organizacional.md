@@ -535,13 +535,15 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 1. O colaborador abre "Setores" ("Veja em quantos hotéis ou sedes cada setor está presente.").
 2. O gráfico "Presença nos hotéis e sedes" compara os setores por "Propriedades" ou "Colaboradores" (`getSectorPresenceRanking`, métricas `properties` e `collaborators`).
 3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes", em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
-4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Propriedade" ("Todas as propriedades"), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
+4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Tipo de propriedade" (Hotel ou Sede, pelo filtro `presence`), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
 5. "Exportar relatório" gera o CSV com os mesmos filtros, sem paginação (6.6).
 6. "Adicionar setor" abre o cadastro (`structures.sectors.create`).
 
 **Presença:** é uma lista derivada dos tipos de propriedade aos quais o setor está vinculado e pode estar vazia (ADR-017). "Presente em" mostra "Hotéis", "Sedes" ou "Hotéis e sedes"; um setor sem vínculo mostra presença vazia, com o texto da seção 5.1 das Mensagens.
 
-> **PENDENTE:** o filtro "Propriedade" do frame não existe no contrato, que filtra setores por `presence`, `type`, `status` e `search`, e o contrato não descreve o comportamento do texto de busca de setores (FEAT-ORG-007).
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, na [TASK-DOC-067 — Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores](../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), a lista de setores não tem filtro por propriedade. O filtro "Propriedade" do frame SET 01.9 passa a ser por tipo de propriedade (Hotel ou Sede), que o contrato já oferece em `presence`, em `listSectors` e em `exportSectorsReport`.
+
+> **PENDENTE:** o contrato não descreve o comportamento do texto de busca de setores (FEAT-ORG-007).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o gráfico de presença não tem estado próprio de carregamento nem de erro. Ele acompanha os estados da lista (4.1) e, nos estados vazio, nenhum resultado e erro, não é exibido, como nos frames.
 
@@ -555,6 +557,8 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | 2. Revisão | Nome e tipo; "Voltar" e "Cadastrar setor" | — |
 
 O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no `createSector`: o setor nasce sem cargos, e eles são escolhidos em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). O frame [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) deixa de ser usado, e o SET 02.3 deixa de mostrar os cargos selecionados; os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
+
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, os cargos do setor continuam escolhidos só no menu Vínculos, como decidido em 2026-10-09, apesar de a revisão de telas voltar a mostrar a etapa de cargos.
 
 | Resultado | Comportamento |
 | --- | --- |
@@ -582,7 +586,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Dados gerais:** nome e tipo do setor. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
 
-**Cargos:** a edição do setor não altera os cargos do setor. A lista de cargos do setor é mantida em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). O frame [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) deixa de ser usado nesta tela, e o seletor "Seção da edição" do setor deixa de oferecer a seção Cargos.
+**Cargos:** a edição do setor não altera os cargos do setor. A lista de cargos do setor é mantida em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). O frame [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) deixa de ser usado nesta tela, e o seletor "Seção da edição" do setor deixa de oferecer a seção Cargos. Confirmado por Eduardo Kipper em 2026-11-09, na TASK-DOC-067.
 
 **Confirmação:** o pop-up "Antes de confirmar" / "A troca será registrada no histórico e pode alterar fluxos em andamento.", com "Confirmar mesmo assim" e "Cancelar".
 
@@ -620,6 +624,8 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 - Enquanto o arquivo é gerado, a ação fica bloqueada; em falha, a tela informa o erro e permite tentar de novo. Textos nos frames SET 05.1 e SET 05.2, reunidos na seção 5.3 das Mensagens.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a tela de relatório (SET 05, SET 05.1 e SET 05.2) está desenhada, mas não entra no MVP por enquanto. Vale o "Exportar relatório" da lista, em CSV, conforme o ADR-018.
+
+> **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, o relatório é um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, e não tem tela própria. Os frames SET 05, SET 05.1 e SET 05.2 deixam de ser usados, e não há "data da última atualização" nem geração em segundo plano.
 
 > A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões (em revisão) pede controle de exportação separado da visualização.
 
@@ -818,8 +824,8 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
 | Listas da REVIEW TELAS (PROP, SET, CARG) | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 e 7 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar" e o controle na lista de cargos; botão de filtros com 0 e sem número (4.4) |
 | Cadastros da REVIEW TELAS (PROP 02, SET 02, CARG 02) | O mesmo tempo estimado em todas as etapas do SET 02; aviso "Continuar de onde parou?"; "Cancelar" sem o pop-up de descarte no cadastro (4.5) |
-
 | Cadastro de propriedade (PROP 02.1 e PROP 02.2) | Estados da consulta por CNPJ: consultando, nome sugerido e CNPJ não encontrado (5.2.2) |
+| Filtros da lista de setores (SET 01.9) | Filtro "Tipo de propriedade" (Hotel ou Sede) no lugar de "Propriedade" (6.1) |
 
 > **PENDENTE:** desenhar os itens acima no Figma antes da aprovação desta especificação, conforme a pendência da TASK-UX-011. Os frames são desenhados por Bianca Volpato (decisão de 2026-10-08).
 
@@ -878,6 +884,8 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Com o Nome da propriedade já digitado, a resposta da consulta por CNPJ não o substitui.
 - [ ] A consulta por CNPJ não preenche nenhum campo da etapa Endereço.
 - [ ] Com `COMPANY_NOT_FOUND` ou a consulta sem resposta, o cadastro continua com preenchimento manual, sem bloqueio.
+- [ ] O painel de filtros da lista de setores oferece "Tipo de propriedade" (Hotel ou Sede), e não "Propriedade", e o relatório exportado respeita esse filtro.
+- [ ] Nenhuma tela de setor oferece a tela de relatório SET 05 nem a escolha de cargos no cadastro ou na edição.
 
 ## 13. Referências
 
@@ -889,7 +897,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) e [TASK-ORG-024 — Reativar cargo, setor e propriedade no aplicativo](../../09-tasks/frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md), contrato e implementação da reativação;
 - [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), consulta do CEP;
 - [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md), origem das seções 4.4 e 4.5;
-
 - [TASK-DOC-061 — Definir o nome sugerido pelo CNPJ](../../09-tasks/documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) e [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md), origem da seção 5.2.2;
+- [TASK-DOC-067 — Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores](../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), origem das decisões de 2026-11-09 nas seções 6.1, 6.2, 6.4 e 6.6;
 - [Referências do Figma](../figma/referencias-do-figma.md), [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md);
 - [Wireframe — MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209).
