@@ -4,7 +4,7 @@ aliases:
   - SURA — Documentação
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/indice
   - status/aprovado
@@ -120,7 +120,7 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 
 ## Acervo e elaboração
 
-Vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria, e o PR em rascunho faz o papel de rascunho. A aprovação é o merge do PR, feito por quem decide o assunto, conforme o [ADR-032 — Quem decide e como se aprova](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A pasta [`rascunhos/`](rascunhos/README.md) foi descontinuada.
+Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria, e o PR em rascunho faz o papel de rascunho. A aprovação é o merge do PR, feito pelo autor depois de 1 aprovação de outra pessoa, conforme o [ADR-032 — Quem decide e como se aprova](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A pasta [`rascunhos/`](rascunhos/README.md) foi descontinuada.
 
 Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade.
 
@@ -316,7 +316,7 @@ Todo pull request deve:
 - ser aberto em rascunho no primeiro commit, com os documentos no caminho final em `docs/`;
 - não criar arquivos em `rascunhos/`;
 - quando entregar uma Task, trazer a evidência de cada critério de aceite na descrição, sem marcar os critérios no arquivo da Task;
-- receber o merge de quem decide o assunto, conforme o [ADR-032](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+- receber 1 aprovação de alguém que não é o autor e, depois dela, o merge do próprio autor, em até 1 dia útil, conforme o [ADR-032](docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ## Responsabilidade
 

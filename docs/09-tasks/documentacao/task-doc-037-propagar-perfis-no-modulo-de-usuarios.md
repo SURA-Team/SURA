@@ -2,15 +2,12 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-037
-execucao:
 modulo:
   - autenticacao-e-acessos
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -30,7 +27,7 @@ Atualizar HLDs, Overview, regras, Feature Spec, contrato, matriz e índice que a
 
 Categoria: documentação. Módulos: Autenticação e Acessos, Usuários e Estrutura Organizacional.
 
-Em 2026-10-02, Eduardo Kipper revisou duas decisões:
+Em 2026-10-02, o Tech Lead revisou duas decisões:
 
 - o [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) passou perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil ao Serviço de Usuários, no braço de Perfis e Permissões. Cada serviço passou a declarar e registrar as próprias permissões, e Estrutura Organizacional ficou apenas com a resolução de `managementChain`;
 - o [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) trocou a enumeração fechada de sete papéis por códigos de perfil em lista aberta, com `admin` garantido desde a instalação.

@@ -2,15 +2,13 @@
 tipo: referencia
 aliases:
   - Casos de Uso — Estrutura Organizacional
-status: em-revisao
+status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-28
 tags:
   - tipo/referencia
-  - status/em-revisao
+  - status/aprovado
   - modulo/estrutura-organizacional
   - area/produto
 ---
@@ -32,6 +30,7 @@ Registrar em formato textual e editável os casos de uso da área de Estrutura O
 - **Atores associados diretamente:** atores ligados ao caso de uso por uma linha no diagrama.
 - **Relações entre atores:** conexões existentes entre os atores no diagrama, registradas sem inferir o significado ou a direção da relação, pois a fonte não apresenta uma legenda formal para essas setas.
 - As associações descritas neste documento representam o conteúdo dos diagramas e não substituem a matriz de permissões nem as regras de negócio.
+- Os atores são os do material de origem e não correspondem a perfis do sistema. Por decisão de Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-051 — Finalizar a Matriz de permissões da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md), o servidor cria somente o perfil `admin`, e o administrador cria os demais perfis e atribui as permissões. Quem executa cada caso de uso é quem tem a permissão exigida pela operação, conforme a [Matriz de Permissões — Estrutura Organizacional](matriz-de-permissoes.md). Por exemplo, ativar, inativar e reativar uma propriedade, um setor ou um cargo exige a permissão de edição da entidade (`structures.properties.update`, `structures.sectors.update` ou `structures.jobTitles.update`).
 
 ## 3. Visão geral
 

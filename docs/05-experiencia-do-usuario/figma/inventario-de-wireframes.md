@@ -2,9 +2,7 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-10-22
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-22
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado

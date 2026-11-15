@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-11
+atualizado_em: 2026-11-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -54,7 +54,10 @@ Relatório:
 | --- | --- |
 | Nome já usado por outro setor, sem diferenciar maiúsculas e acentos | O cadastro é recusado, e o colaborador é informado da duplicidade |
 | Nome ou tipo ausente | O cadastro é recusado, e o colaborador é informado do campo |
-| Inativação com vínculos ativos ou com usuários, convites pendentes e responsabilidades pendentes | A inativação é bloqueada |
+| Inativação de setor vinculado a algum tipo de propriedade | A inativação é bloqueada, e o colaborador vê os tipos de propriedade em que o setor está. **Ver colaboradores** abre a tela de usuários filtrada pelo setor |
+| Inativação com convites pendentes ainda associados ao setor | A inativação não é bloqueada: os convites são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo |
+| Inativação de setor com cargos na lista de cargos do setor | Não é bloqueada: os cargos são retirados da lista do setor e continuam ativos e nas listas dos demais setores |
+| Serviço de Usuários indisponível na inativação | A inativação é recusada, e nada é alterado |
 | Colaborador sem permissão de leitura de setores | O relatório não é gerado |
 
 ## Regras relacionadas
@@ -69,7 +72,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-182` | Exportação em CSV no MVP, no formato do ADR-018 |
 | `RN-ORG-68` e `RN-ORG-69` | Troca de nome permitida, com histórico |
 | ` | Reativação sem restaurar vínculos; sem exclusão em produção |
-| `RN-ORG-94` (descontinuada) | A inativação do setor não inativa cargos nem altera a lista de cargos do setor |
+| `RN-ORG-94` (descontinuada) | A inativação do setor não inativa cargos; a retirada dos cargos da lista do setor segue a decisão de 2026-11-10, abaixo |
+| `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 | `RN-ORG-166` e `RN-ORG-170` | Detalhe mostra as propriedades em que o setor está ativo; listagem prioriza ativos |
 
 ## Estados e validações
@@ -92,6 +96,11 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] O setor cadastrado recebe um código interno no formato `SET-0001`, que não aparece nas telas.
 - [ ] A troca de nome de um setor fica registrada no histórico, com o nome anterior e o novo.
 - [ ] O detalhe mostra as propriedades em que o setor está ativo.
+- [ ] A inativação de setor vinculado a algum tipo de propriedade é bloqueada, e o colaborador vê os tipos de propriedade em que ele está.
+- [ ] A inativação de setor sem vínculo com tipo de propriedade é concluída, mesmo com cargos ativos na lista de cargos do setor.
+- [ ] Depois da inativação, a lista de cargos do setor fica vazia, e cada cargo que estava nela continua ativo e nas listas dos demais setores.
+- [ ] No bloqueio da inativação, **Ver colaboradores** abre a tela de usuários filtrada pelo setor.
+- [ ] Com o Serviço de Usuários indisponível, a inativação é recusada, e o setor continua ativo.
 - [ ] O relatório exportado abre no Excel em português do Brasil com as colunas do ADR-018.
 - [ ] O relatório respeita os filtros aplicados na lista.
 - [ ] Cada exportação fica registrada na auditoria, com usuário, instante, filtros e quantidade de linhas.
@@ -107,6 +116,22 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Pendências
 
 O detalhe, a edição e a inativação de setor estão no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). Os campos obrigatórios, o código interno e o formato da exportação foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites e responsabilidades não são impedimentos separados, os cargos ativos da lista do setor não impedem, e as responsabilidades do setor não impedem a inativação, por decisão de Eduardo Kipper de 2026-11-09, na revisão do PR #240. Os convites pendentes ainda associados ao setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. Com o Serviço de Usuários indisponível, a inativação é recusada. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`; esses impedimentos e os cargos ativos da lista do setor; manter as responsabilidades como impedimento, com a fonte da contagem pendente; concluir a inativação sem consultar o Serviço de Usuários.
+
+**Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro do setor, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: Vínculos → Propriedades, o detalhe do setor e o bloqueio sem ação.
+
+Os cargos da lista do setor não impedem a inativação: ao inativar o setor, eles são retirados automaticamente da lista desse setor, e cada cargo continua ativo e nas listas dos demais setores, por decisão de Eduardo Kipper de 2026-11-10, na revisão do PR #240, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
+
+> **PENDENTE:** se o bloqueio ou a confirmação da inativação informam quantos cargos seriam retirados da lista do setor, a decidir por Eduardo Kipper.
+
+O bloqueio detalha só os tipos de propriedade em que o setor está, por decisão de Eduardo Kipper de 2026-11-10, que substitui o detalhe por tipo e por propriedade decidido por ele em 2026-10-31. A forma de mostrar o bloqueio na tela e a ação dele ficam com a [TASK-UX-022](../../../09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md).
+
+A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
+
+> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
+
+> **PENDENTE (conflito):** as `RN-ORG-62` a `RN-ORG-64` (em revisão) ainda tratam usuários, convites e responsabilidades como impedimentos da inativação. A conciliação fica para a TASK-DOC-052. As responsabilidades do setor continuam existindo, conforme a decisão de Eduardo Kipper de 2026-10-28 (TASK-DOC-083), confirmada por ele em 2026-11-09, e não impedem a inativação.
 
 Por decisão de Eduardo Kipper de 2026-11-09, registrada na decisão DOC-067 do Suricato, na [TASK-DOC-067](../../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), diante dos frames revisados que voltavam a pedir cargos e uma tela de relatório:
 

@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-03
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
