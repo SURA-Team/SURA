@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-11-15
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078 e TASK-ORG-056
-# Origem da alteração: TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056 e TASK-DOC-074
+# Origem da alteração: TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -138,12 +138,9 @@ x-sura-adrs:
   - ADR-026 — Convite e credencial temporária (Aceito)
   - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
 
 x-sura-pendencias:
-  - >-
-    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado,
-    e se as operações de consumo interno ficam acessíveis pelo API Gateway ou somente na
-    rede interna.
   - >-
     As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025) constam
     em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
@@ -1239,13 +1236,14 @@ paths:
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é Estrutura
         Organizacional, que já verificou `structures.properties.read` em
-        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. PENDENTE: a
-        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
-        ainda não criado.
+        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, ela não é exposta no API Gateway, porque
-        devolveria nome, telefone e e-mail de usuários a quem não tem permissão.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
+        usuários a quem não tem permissão.
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
@@ -1337,12 +1335,13 @@ paths:
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
         Não exige permissão de usuário: a Auth API chama esta operação antes de existir
-        sessão. PENDENTE: a autenticação do serviço chamador depende do ADR de
-        autenticação entre serviços, ainda não criado.
+        sessão. A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
-        devolveria `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
         redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
@@ -1397,13 +1396,14 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
-        Não exige permissão de usuário: o chamador é a Auth API. PENDENTE: a autenticação
-        do serviço chamador depende do ADR de autenticação entre serviços, ainda não
-        criado.
+        Não exige permissão de usuário: o chamador é a Auth API. A autenticação do serviço
+        chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
+        serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
-        devolveria `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
         situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
@@ -2347,9 +2347,9 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é a Auth API, que a
-        consulta também no login, quando ainda não há access token. PENDENTE: a
-        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
-        ainda não criado.
+        consulta também no login, quando ainda não há access token. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-regras: [RN-AUTH-12]
       description: |

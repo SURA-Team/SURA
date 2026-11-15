@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-11-11
+# Data: 2026-11-15
 # Responsável: Eduardo Kipper
 # Revisor: Eduardo Kipper
 # Status: aprovado
-# Task: TASK-DOC-029 e TASK-AUTH-014
-# Origem da alteração: TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
-# Branch: backend/task-auth-014-migrar-assinatura-para-rs256
+# Task: TASK-DOC-029, TASK-AUTH-014 e TASK-DOC-074
+# Origem da alteração: TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
+# Branch: docs/task-doc-074-adr-031-autenticacao-entre-servicos
 
 openapi: 3.0.3
 
@@ -81,6 +81,7 @@ x-sura-adrs:
   - ADR-025 — Dados de usuário na autenticação
   - ADR-026 — Convite e credencial temporária
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -841,10 +842,11 @@ paths:
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
-        `users.users.inactivate` antes de chamar. PENDENTE: a autenticação do serviço
-        chamador depende do ADR de autenticação entre serviços, ainda não criado.
+        `users.users.inactivate` antes de chamar. A autenticação do serviço chamador segue o
+        ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Até o ADR de autenticação entre serviços, a implementação só responde em
+        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
         `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
         inexistente. A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas
         demais operações.
@@ -927,10 +929,11 @@ paths:
       x-sura-regras: [RN-AUTH-39]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
-        `users.invitations.create` antes de chamar. PENDENTE: a autenticação do serviço
-        chamador depende do ADR de autenticação entre serviços, ainda não criado.
+        `users.invitations.create` antes de chamar. A autenticação do serviço chamador segue
+        o ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Até o ADR de autenticação entre serviços, a implementação só responde em
+        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
         `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
         inexistente.
       description: |
@@ -1049,10 +1052,11 @@ paths:
       x-sura-regras: [RN-AUTH-39]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
-        `users.invitations.create` antes de chamar. PENDENTE: a autenticação do serviço
-        chamador depende do ADR de autenticação entre serviços, ainda não criado.
+        `users.invitations.create` antes de chamar. A autenticação do serviço chamador segue
+        o ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Até o ADR de autenticação entre serviços, a implementação só responde em
+        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
         `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
         inexistente.
       description: |
