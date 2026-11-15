@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-11
+atualizado_em: 2026-11-15
 tags:
   - tipo/task
   - status/aprovado
@@ -39,7 +39,7 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-084-consulta-de-usuario-por-identificador`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Guilherme Fischer
 
 ## Escopo
 
@@ -54,7 +54,7 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 
 - Implementar a operação no `users-api` e consumi-la no `org-api`. As Tasks de implementação são criadas depois da aprovação dos contratos (ver Dependências).
 - Vários responsáveis por propriedade e responsáveis de setor, na TASK-DOC-083.
-- A autenticação entre serviços, que depende do ADR-031, proposto na TASK-DOC-074 (ver Pendências).
+- Declarar a credencial do serviço chamador na operação nova. O [ADR-031 — Autenticação entre serviços e exposição das rotas internas](../../02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md) está aceito, e o [README dos contratos OpenAPI](../../04-contratos/openapi/README.md), seção "Responsabilidades entre serviços", define que as operações com a tag `Interno` não declaram essa credencial até a implementação pela TASK-USER-034.
 
 ## Regras e referências
 
@@ -62,30 +62,33 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `createProperty`, `updateProperty`, `activateProperty` e `getProperty`;
 - [TASK-ORG-056 — Adequar o org-api ao contrato de Propriedades](../../09-tasks/backend/task-org-056-conformidade-do-org-api-com-o-contrato-de-propriedades.md), seção Pendências;
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [ADR-031 — Autenticação entre serviços e exposição das rotas internas](../../02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md) e [README dos contratos OpenAPI](../../04-contratos/openapi/README.md), seção "Responsabilidades entre serviços";
+- [TASK-USER-034 — Autenticação entre serviços e rotas internas](../../09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md);
 - [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md).
 
 ## Dependências
 
-- **Origem:** TASK-ORG-056. A conclusão dela está no PR SURA-Team/docs-sura#235, que registra a decisão de 2026-11-05.
-- **Relacionada:** TASK-DOC-083, que permite vários responsáveis por propriedade. Ela está aprovada na branch `docs/task-doc-051-matriz-de-permissoes-da-estrutura` e ainda não chegou à `main`. Se chegar antes, a consulta precisa atender a mais de um responsável.
+- **Origem:** TASK-ORG-056. A decisão de 2026-11-05 está nos contratos desde o merge do SURA-Team/docs-sura#235, em 2026-11-12.
+- **Relacionada:** [TASK-DOC-083 — Definir os responsáveis de propriedade e de setor](task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md), já na `main`, que permite vários responsáveis por propriedade. A consulta recebe vários identificadores por chamada, até 100, e por isso já atende a mais de um responsável.
+- **Credencial do serviço chamador:** entra com a [TASK-USER-034 — Autenticação entre serviços e rotas internas](../../09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), que aplica o ADR-031 a todas as operações `Interno`.
 - **Destrava**, depois da aprovação dos contratos, duas Tasks de implementação ainda não criadas: a operação no `users-api` e o uso dela no `org-api`, na conferência do responsável e no `managerName`.
 
 ## Critérios de aceite
 
 - [ ] O Contrato OpenAPI de Usuários tem uma operação interna, com `x-sura-consumidor: estrutura-organizacional`, que recebe até 100 identificadores de usuário por chamada e devolve, para cada usuário existente, `id`, `name` e `managerCandidate`, pelo critério de `listPropertyManagerCandidates`; identificadores inexistentes não voltam e não geram erro, e mais de 100 identificadores retornam HTTP 400 com `VALIDATION_ERROR`.
 - [ ] A operação nova declara permissão ou a ausência dela, respostas de sucesso, erros com status HTTP e exemplos consistentes com o schema, e tem `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
-- [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no API Gateway, com o `PENDENTE` da autenticação entre serviços apontando para a TASK-DOC-074 (ADR-031).
+- [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no API Gateway e que segue o ADR-031 como o README dos contratos o aplica hoje: sem credencial do serviço chamador declarada até a TASK-USER-034, sem `PENDENTE`.
 - [ ] O Contrato OpenAPI de Estrutura Organizacional cita a operação nova na conferência do responsável de `createProperty`, `updateProperty` e `activateProperty` e na origem do `managerName`, e prevê HTTP 503 só sem resposta do Serviço de Usuários.
 - [ ] Os dois contratos passam na validação OpenAPI usada no repositório.
 
 ## Decisões registradas
 
-Por Eduardo Kipper em 2026-11-06, registradas no Suricato (decisão ORG-056, itens b2 a b4):
+Por Eduardo Kipper em 2026-11-06, registradas na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) (decisão ORG-056, itens b2 a b4):
 
 - **Um ou vários identificadores:** vários por chamada, até 100. Identificadores que não existem não dão erro: só não voltam na lista. Motivo: o limite de 100 cobre uma página de listagem com folga.
 - **Para quem responde e o que devolve:** qualquer usuário, devolvendo `id`, `name` e se é candidato a responsável (`managerCandidate`). Quem não existe não volta na lista.
-- **Autenticação entre serviços:** o mesmo padrão de `listPropertyManagerCandidates` até o ADR-031: sem credencial (`security: []`), não exposta no API Gateway, com `PENDENTE` apontando para a TASK-DOC-074.
+- **Autenticação entre serviços:** o mesmo padrão de `listPropertyManagerCandidates`: sem credencial (`security: []`) e não exposta no API Gateway. O ADR-031 foi aceito em 2026-11-12, e o README dos contratos mantém esse padrão nas operações `Interno` até a implementação pela TASK-USER-034. Confirmado por Guilherme Fischer, executor da Task, na revisão do SURA-Team/docs-sura#236 em 2026-11-15.
 
 ## Pendências
 
-> **PENDENTE:** a autenticação do serviço chamador depende do ADR-031, da TASK-DOC-074, que está no SURA-Team/docs-sura#246 e ainda não recebeu merge. Até lá, a operação segue o padrão de `listPropertyManagerCandidates`: sem credencial e sem exposição no API Gateway.
+Nenhuma.
