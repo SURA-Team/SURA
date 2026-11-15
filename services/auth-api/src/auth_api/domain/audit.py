@@ -48,6 +48,13 @@ SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
 )
 
 
+class AuditCategory(str, Enum):
+    """Categorias de auditoria do ADR-008, com os mesmos valores do org-api e do users-api."""
+
+    REGISTRATION_CHANGES = "registration_changes"
+    SECURITY = "security"
+
+
 class AuditEventType(str, Enum):
     """Tipos de eventos de seguranca/autenticacao emitidos pelo auth-api.
 
@@ -89,6 +96,9 @@ class AuditEventType(str, Enum):
     FIRST_ACCESS_PASSWORD_CHANGED = "firstAccessPasswordChanged"
     # Alteracao na sessao comum (`RN-AUTH-22`, TASK-AUTH-032), tambem com sucesso e falha.
     PASSWORD_CHANGED = "passwordChanged"
+    # Sessao restrita numa rota que ela nao pode usar: o 403 `AUTH_PASSWORD_CHANGE_REQUIRED`,
+    # distinto do 401 `accessTokenValidationFailed` (`RN-AUTH-29`, TASK-AUTH-021).
+    ACCESS_FORBIDDEN = "accessForbidden"
 
 
 class AuditResourceType(str, Enum):
@@ -137,6 +147,15 @@ AUDIT_EVENT_RESOURCE_TYPES: dict[AuditEventType, AuditResourceType] = {
     AuditEventType.TEMPORARY_PASSWORD_EXPIRED: AuditResourceType.USER,
     AuditEventType.FIRST_ACCESS_PASSWORD_CHANGED: AuditResourceType.USER,
     AuditEventType.PASSWORD_CHANGED: AuditResourceType.USER,
+    AuditEventType.ACCESS_FORBIDDEN: AuditResourceType.ROUTE,
+}
+
+# Todo evento do auth-api e de seguranca (ADR-008, TASK-AUTH-021): login, sessao, renovacao,
+# acesso negado e tambem a troca, a redefinicao e a senha temporaria, por decisao do
+# executor da TASK-AUTH-021 de 2026-11-15. O auth-api nao altera cadastro (ADR-025): os
+# eventos de alteracao de cadastro sao do users-api e do org-api.
+AUDIT_EVENT_CATEGORIES: dict[AuditEventType, AuditCategory] = {
+    event_type: AuditCategory.SECURITY for event_type in AuditEventType
 }
 
 
@@ -144,6 +163,12 @@ def audit_resource_type(event_type: AuditEventType) -> AuditResourceType:
     """Tipo de recurso do evento; um tipo fora do mapa levanta KeyError, nunca fica sem recurso."""
 
     return AUDIT_EVENT_RESOURCE_TYPES[event_type]
+
+
+def audit_category(event_type: AuditEventType) -> AuditCategory:
+    """Categoria do evento; um tipo fora do mapa levanta KeyError, nunca fica sem categoria."""
+
+    return AUDIT_EVENT_CATEGORIES[event_type]
 
 
 @dataclass(frozen=True, slots=True)

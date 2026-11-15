@@ -16,6 +16,7 @@ from auth_api.domain.audit import (
     SENSITIVE_AUDIT_METADATA_KEYS,
     AuditEvent,
     AuditEventType,
+    audit_category,
 )
 
 # Marca o registro como auditoria, para a infraestrutura distingui-lo do log tecnico.
@@ -84,6 +85,7 @@ class StdoutAuditRepository:
             audit={
                 "eventId": event.event_id,
                 "eventType": _event_type_value(event.event_type),
+                "category": audit_category(AuditEventType(_event_type_value(event.event_type))).value,
                 "createdAt": event.created_at.isoformat(),
                 "userId": event.user_id,
                 "sessionId": event.session_id,

@@ -802,18 +802,30 @@ def get_auth_context_allowing_restricted_session(
 
 
 def get_current_auth_context(
+    request: Request,
     context: Annotated[
         AuthenticatedContext,
         Depends(get_auth_context_allowing_restricted_session),
     ],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
 ) -> AuthenticatedContext:
     """Contexto de toda rota protegida: a sessao restrita e negada por padrao (TASK-AUTH-039).
 
     So `getCurrentUser`, `logout` e `changePassword` usam a dependencia que a aceita. A
-    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026).
+    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026). A recusa
+    gera o evento de seguranca `accessForbidden`, distinto do 401 (`RN-AUTH-29`,
+    TASK-AUTH-021).
     """
 
     if context.session.password_change_required:
+        auth_service.record_access_forbidden(
+            "password_change_required",
+            path=request.url.path,
+            user_id=context.user_id,
+            session_id=context.session_id,
+            correlation_id=correlation_id,
+        )
         raise PasswordChangeRequiredError
 
     return context

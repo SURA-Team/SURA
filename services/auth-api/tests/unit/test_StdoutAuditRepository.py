@@ -46,6 +46,7 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
     assert record["audit"] == {
         "eventId": "evento-1",
         "eventType": "loginSucceeded",
+        "category": "security",
         "createdAt": "2026-10-16T12:00:00+00:00",
         "userId": "usuario-1",
         "sessionId": "sessao-1",

@@ -31,6 +31,7 @@ from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import (
     AUDIT_EVENT_RESOURCE_TYPES,
     SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditCategory,
     AuditEvent,
     AuditEventType,
 )
@@ -260,6 +261,13 @@ def sample() -> Sample:
     restricted = login(INVITED_EMAIL, invitation_sender.passwords[-1], device="celular-1")
     restricted_context = auth.get_authenticated_context(restricted["access_token"], **corr)
     assert restricted_context is not None
+    auth.record_access_forbidden(
+        "password_change_required",
+        path=PROTECTED_PATH,
+        user_id=restricted_context.user_id,
+        session_id=restricted_context.session_id,
+        **corr,
+    )
     change.change(
         restricted_context,
         current_password=invitation_sender.passwords[-1],
@@ -336,6 +344,9 @@ def test_EventoComIdentificadorConhecidoTemOIdentificadorDoRecurso(sample: Sampl
         assert event.resource_id == event.user_id == ACTIVE_ID
     for event in by_type[AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED]:
         assert event.resource_id == PROTECTED_PATH
+    for event in by_type[AuditEventType.ACCESS_FORBIDDEN]:
+        assert event.resource_id == PROTECTED_PATH
+        assert event.user_id == INVITED_ID
     # O recurso nunca e o e-mail.
     for event in sample.events:
         assert event.resource_id not in {ACTIVE_EMAIL, INVITED_EMAIL, EXPIRING_EMAIL}
@@ -355,3 +366,20 @@ def test_NenhumEventoTemSenhaTokenBrutoCodigoNemResetToken(sample: Sample) -> No
 
     for event in sample.events:
         assert not [key for key in event.metadata if key.lower() in SENSITIVE_AUDIT_METADATA_KEYS]
+
+
+def test_TodoEventoDoAuthApiEDaCategoriaDeSeguranca(sample: Sample) -> None:
+    # Criterio 1 e decisoes do executor de 2026-11-15: troca, redefinicao e senha
+    # temporaria tambem sao de seguranca; o auth-api nao altera cadastro (ADR-025).
+    for line in sample.lines:
+        assert json.loads(line)["audit"]["category"] == AuditCategory.SECURITY.value
+
+
+def test_LoginComSucessoComFalhaEAcessoNegadoSaoEventosDistintos(sample: Sample) -> None:
+    # Criterio 1: os tres sao eventos distintos, na categoria de seguranca.
+    types = {event.event_type for event in sample.events}
+    assert {
+        AuditEventType.LOGIN_SUCCEEDED,
+        AuditEventType.LOGIN_FAILED,
+        AuditEventType.ACCESS_FORBIDDEN,
+    } <= types

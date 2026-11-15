@@ -38,7 +38,7 @@ from auth_api.application.ports.authorization import Permission, UserAuthorizati
 from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
-from auth_api.domain.audit import AuditEventType
+from auth_api.domain.audit import AuditCategory, AuditEventType, audit_category
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.clients import InMemoryUserDirectory
@@ -270,6 +270,42 @@ def test_SessaoRestritaNegaPermissoesMasAceitaMeELogout(harness: Harness) -> Non
     assert me.status_code == 200
     assert me.json()["data"]["user"]["id"] == USER_ID
     assert logout.status_code == 200
+
+
+def test_403DaSessaoRestritaGeraEventoDeSegurancaDistintoDo401(harness: Harness) -> None:
+    # TASK-AUTH-021, criterio 8 (`RN-AUTH-29`): o 403 gera `accessForbidden`, e o 401
+    # continua gerando `accessTokenValidationFailed`, os dois na categoria de seguranca.
+    headers = _bearer(harness.restricted_login()["accessToken"])
+
+    assert harness.client.get(PERMISSIONS_PATH, headers=headers).status_code == 403
+    assert harness.client.get(PERMISSIONS_PATH).status_code == 401
+
+    events = harness.audit.list_events()
+    forbidden = [e for e in events if e.event_type == AuditEventType.ACCESS_FORBIDDEN]
+    unauthenticated = [
+        e for e in events if e.event_type == AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED
+    ]
+    assert len(forbidden) == 1
+    assert len(unauthenticated) == 1
+    assert forbidden[0].user_id == USER_ID
+    assert forbidden[0].session_id is not None
+    assert forbidden[0].reason == "password_change_required"
+    assert forbidden[0].resource_id == forbidden[0].metadata["path"]
+    assert forbidden[0].resource_id.endswith(PERMISSIONS_PATH)
+    assert forbidden[0].success is False
+    assert forbidden[0].correlation_id
+    assert audit_category(AuditEventType.ACCESS_FORBIDDEN) == AuditCategory.SECURITY
+    assert audit_category(AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED) == AuditCategory.SECURITY
+
+
+def test_RotasLiberadasDaSessaoRestritaNaoGeramAccessForbidden(harness: Harness) -> None:
+    headers = _bearer(harness.restricted_login()["accessToken"])
+
+    assert harness.client.get(ME_PATH, headers=headers).status_code == 200
+
+    assert not [
+        e for e in harness.audit.list_events() if e.event_type == AuditEventType.ACCESS_FORBIDDEN
+    ]
 
 
 def test_SessaoComumContinuaComPermissoes(harness: Harness) -> None:

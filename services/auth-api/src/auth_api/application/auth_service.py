@@ -1086,6 +1086,32 @@ class AuthService:
             metadata={"path": path},
         )
 
+    def record_access_forbidden(
+        self,
+        reason: str,
+        *,
+        path: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        correlation_id: str | None = None,
+    ) -> None:
+        """Acesso negado a uma sessao autenticada, o 403 de uma rota protegida.
+
+        Hoje so a sessao restrita da senha temporaria (`RN-AUTH-38`, ADR-026). Distinto do
+        401 (`RN-AUTH-29`, TASK-AUTH-021); o recurso e a rota, como no 401.
+        """
+
+        self._record_audit_event(
+            AuditEventType.ACCESS_FORBIDDEN,
+            correlation_id=correlation_id,
+            user_id=user_id,
+            session_id=session_id,
+            resource_id=path,
+            reason=reason,
+            success=False,
+            metadata={"path": path},
+        )
+
     def logout(
         self,
         auth_context: AuthenticatedContext,
