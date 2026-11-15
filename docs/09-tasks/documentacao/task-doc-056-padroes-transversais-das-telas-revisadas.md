@@ -2,17 +2,19 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-056
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
   - arquivos
 area: documentacao
-atualizado_em: 2026-10-28
+atualizado_em: 2026-10-29
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+aprovado_em: 2026-10-29
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -46,7 +48,7 @@ Seis Tasks aprovadas exigem "Rascunho salvo" sem registrar o conflito: [TASK-ORG
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-056-padroes-transversais-das-telas`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -79,22 +81,30 @@ Seis Tasks aprovadas exigem "Rascunho salvo" sem registrar o conflito: [TASK-ORG
 
 ## Critérios de aceite
 
-- [ ] O tamanho de página e o comportamento de "Mostrar mais" estão registrados, com o valor de `pageSize` usado nas chamadas.
-- [ ] A origem da contagem de "Ver N resultados" está registrada: `totalItems` de uma chamada ou outra operação.
-- [ ] As opções de "Ordenar" estão listadas por tela e correspondem a valores de `sortBy` e `sortOrder` dos contratos, ou a mudança necessária no contrato está registrada.
-- [ ] O rascunho está definido: local ou no servidor, validade, comportamento de "Cancelar", tratamento de arquivo já escolhido e avaliação de LGPD; ou a decisão de não ter rascunho está registrada.
-- [ ] A estimativa de tempo das etapas está registrada como fixa ou calculada, ou como removida.
-- [ ] Cada decisão traz quem decidiu e a data; o que não foi decidido continua como `PENDENTE`.
-- [ ] As novas versões dos documentos aprovados estão em `rascunhos/`, sem `aprovado_por` nem `aprovado_em` preenchidos.
+- [x] O tamanho de página e o comportamento de "Mostrar mais" estão registrados, com o valor de `pageSize` usado nas chamadas.
+- [x] A origem da contagem de "Ver N resultados" está registrada: `totalItems` de uma chamada ou outra operação.
+- [x] As opções de "Ordenar" estão listadas por tela e correspondem a valores de `sortBy` e `sortOrder` dos contratos, ou a mudança necessária no contrato está registrada.
+- [x] O rascunho está definido: local ou no servidor, validade, comportamento de "Cancelar", tratamento de arquivo já escolhido e avaliação de LGPD; ou a decisão de não ter rascunho está registrada.
+- [x] A estimativa de tempo das etapas está registrada como fixa ou calculada, ou como removida.
+- [x] Cada decisão traz quem decidiu e a data; o que não foi decidido continua como `PENDENTE`.
+- [x] As novas versões dos documentos aprovados estão em `rascunhos/`, sem `aprovado_por` nem `aprovado_em` preenchidos.
+
+## Resultado
+
+As decisões são de Eduardo Kipper e Bianca Volpato, em 2026-10-29, salvo onde indicado. Estão registradas nas seções 4.4 e 4.5 da [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), na seção 4.3 da [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), na seção 4.4 da [Especificação de UX/UI — Arquivos](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-arquivos.md) e na [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md).
+
+| Padrão | Decisão |
+|---|---|
+| "Mostrar mais" | Substitui a paginação em todas as listas, com 10 itens por carga (`pageSize=10`). O botão mostra 10 ou a quantidade que falta, a contagem é acumulada e o botão some quando não há mais itens |
+| "Ver N resultados" | Contagem antes de aplicar os filtros, pelo `totalItems` da própria listagem (Eduardo Kipper). Mostra 0 sem itens e nenhum número na falha |
+| "Ordenar" | Em todas as listas, com os critérios "Nome" e "Data" e a seta para a direção (Eduardo Kipper). Propriedades, setores, cargos e usuários abrem de A a Z, sem prioridade por situação; Arquivos abre dos mais recentes. A ordem não é guardada. A ordenação de `listPropertyLinkedUsers`, da lista de propriedades do setor e de `listInvitations` exige mudança de contrato, registrada como `PENDENTE` |
+| "Etapa X de Y · cerca de N min" | Mantida, fixa, para o formulário inteiro, com os tempos por cadastro (Eduardo Kipper). O convite mantém "Etapa única" (Bianca Volpato) |
+| "Rascunho salvo" | Mantido, no aparelho, salvo ao sair de cada campo preenchido (Eduardo Kipper), um por tipo de cadastro, válido por 7 dias, com o arquivo ou a foto escolhidos. "Cancelar" mantém o rascunho nos cadastros e substitui em parte a decisão de 2026-10-08; nas edições, "Descartar alterações?" continua. Sem ADR, porque o rascunho não fica no servidor |
 
 ## Pendências
 
-> **PENDENTE:** tamanho de página e comportamento de "Mostrar mais" (UX/PO). Registro nas especificações de UX/UI e na FEAT-ORG-007.
+> **Decisão:** por Eduardo Kipper em 2026-10-29, para esta Task, basta que a avaliação de LGPD do rascunho esteja encaminhada ao Jurídico para que o critério de aceite do rascunho seja considerado atendido.
 
-> **PENDENTE:** origem da contagem prévia de "Ver N resultados" (UX/PO). Registro nas especificações de UX/UI e, se exigir operação nova, nos contratos.
+> **PENDENTE:** avaliação de LGPD do rascunho guardado no aparelho, a cargo do Jurídico, antes da TASK-ORG-064. Lembrete para Eduardo Kipper no Suricato, para 2026-11-02.
 
-> **PENDENTE:** opções de ordenação por tela (UX/PO). Registro nas especificações de UX/UI e na FEAT-ORG-007.
-
-> **PENDENTE:** manter ou remover "Rascunho salvo", que contradiz a decisão de 2026-10-08 (UX/PO). Se mantido: local ou servidor, validade, "Cancelar", arquivo já escolhido e LGPD; se no servidor, ADR `Proposto`.
-
-> **PENDENTE:** estimativa de tempo das etapas fixa, calculada ou removida (UX).
+As demais pendências decorrentes estão nos documentos acima: estados de carregando e de erro do "Mostrar mais" (lembrete para Bianca Volpato no Suricato, para 2026-11-02), mudanças de contrato para a ordenação, detalhes de UX do rascunho, conflito da `RN-ORG-169` e da `RN-ORG-170` com a ordem alfabética, e registro na Especificação de UX/UI — Vínculos.

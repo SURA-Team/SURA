@@ -5,9 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-23
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
@@ -24,9 +22,9 @@ tags:
 
 ## 1. Objetivo e escopo
 
-Este documento define o texto do e-mail que o novo funcionário recebe quando é convidado para o SURA, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
+Este documento define o texto do e-mail que o novo funcionário recebe quando é convidado para o SURA, conforme a decisão do Tech Lead de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
-O convite tem **um único e-mail**, com a senha temporária e o link de download do aplicativo, enviado pela Autenticação e Acessos. A decisão de Eduardo Kipper de 2026-10-23, registrada na [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md), substituiu os dois e-mails da versão anterior. O mesmo e-mail é enviado de novo em cada reenvio, com a nova senha temporária (ADR-026).
+O convite tem **um único e-mail**, com a senha temporária e o link de download do aplicativo, enviado pela Autenticação e Acessos. A decisão do Tech Lead de 2026-10-23, registrada na [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md), substituiu os dois e-mails da versão anterior. O mesmo e-mail é enviado de novo em cada reenvio, com a nova senha temporária (ADR-026).
 
 ### Incluído
 
@@ -55,7 +53,7 @@ Segue o padrão do [Conteúdo e Mensagens — Recuperação e Política de Senha
 
 ### Base visual
 
-O texto parte da tela do e-mail de boas-vindas enviada pela Bianca Volpato em 2026-10-08, que reúne senha e download em uma única mensagem: [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064) (`2145:1064`), conforme o [Inventário de wireframes](../figma/inventario-de-wireframes.md). O layout e a ordem visual dos blocos seguem o frame.
+O texto parte da tela do e-mail de boas-vindas enviada pela UX/UI em 2026-10-08, que reúne senha e download em uma única mensagem: [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2145-1064) (`2145:1064`), conforme o [Inventário de wireframes](../figma/inventario-de-wireframes.md). O layout e a ordem visual dos blocos seguem o frame.
 
 | Elemento comum | Conteúdo |
 | --- | --- |

@@ -15,7 +15,7 @@ Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para regis
 
 Um ADR que decide algo de um módulo específico recebe `modulo` e a tag `modulo/<modulo>`. Um ADR que vale para todo o SURA permanece sem `modulo`.
 
-Só decisões de mão única viram ADR, de 1 página. O ADR nasce com `decisao: aceito` no PR: a decisão já foi confirmada na reunião semanal de sexta, e o merge é a aceitação, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+Só decisões de mão única viram ADR, de 1 página. O ADR nasce com `decisao: aceito` no PR: quem executa a tarefa decide, e o merge, depois da revisão, é a aceitação, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
 ```markdown
 ---

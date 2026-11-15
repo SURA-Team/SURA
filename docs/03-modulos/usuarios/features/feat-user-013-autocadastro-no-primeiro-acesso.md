@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-013
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-06
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -84,7 +82,7 @@ Outros dados, como a data de nascimento, não são pedidos aqui. Eles são opcio
 | Elemento | Comportamento |
 | --- | --- |
 | Foto de perfil | Verificada e guardada pelo Serviço de Arquivos, mas não aparece em pastas nem em listagens de arquivos |
-| CPF e endereço | Vistos só pelo próprio usuário e por quem tem uma permissão específica de dados pessoais, conforme a decisão de Eduardo Kipper de 2026-10-06 |
+| CPF e endereço | Vistos só pelo próprio usuário e por quem tem uma permissão específica de dados pessoais, conforme a decisão do Tech Lead de 2026-10-06 |
 | Situação do usuário | Cadastro pendente até a conclusão; ativo depois dela |
 
 ## Critérios de aceite

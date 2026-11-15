@@ -2,11 +2,8 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-028
-execucao:
 area: documentacao
-atualizado_em: 2026-09-25
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

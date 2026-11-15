@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-004
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-16
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+atualizado_em: 2026-11-12
 tags:
   - tipo/feature
   - status/aprovado
@@ -83,6 +81,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-O modelo do vínculo foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): catálogo de cargos e lista de cargos no setor (`RN-ORG-201`). As regras e os Fluxos principais do usuário de Estrutura Organizacional foram alinhados ao catálogo, e a lista de cargos passou para o menu Vínculos, na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+O modelo do vínculo foi decidido pelo Tech Lead em 2026-10-06, na [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): catálogo de cargos e lista de cargos no setor (`RN-ORG-201`). As regras e os Fluxos principais do usuário de Estrutura Organizacional foram alinhados ao catálogo, e a lista de cargos passou para o menu Vínculos, na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 > **PENDENTE:** o contrato não tem operação de detalhe do cargo no setor.

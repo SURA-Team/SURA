@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
@@ -176,7 +174,7 @@ Aplicam-se ao primeiro acesso com a senha temporária do convite, conforme a [FE
 
 Senha temporária incorreta e senha de convite cancelado usam a mensagem neutra da seção 3.1.
 
-A mensagem de senha temporária vencida é uma exceção à seção 3.4, por decisão de Eduardo Kipper de 2026-10-07. Ela só aparece quando a senha digitada está correta e, por isso, só revela o convite a quem já recebeu a senha temporária.
+A mensagem de senha temporária vencida é uma exceção à seção 3.4, por decisão do Tech Lead de 2026-10-07. Ela só aparece quando a senha digitada está correta e, por isso, só revela o convite a quem já recebeu a senha temporária.
 
 Na tela de nova senha, valem as mensagens de composição da seção 4 e o limite de 72 bytes da seção 5, como na redefinição de senha. A tela pede só a nova senha e a confirmação: a senha temporária digitada no login é enviada pelo aplicativo como senha atual, conforme a FEAT-AUTH-009.
 

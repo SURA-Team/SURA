@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-12
 tags:
   - tipo/governanca
   - status/aprovado
@@ -115,10 +115,10 @@ Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature 
 
 A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md):
 
-- vale como decisão o que está em `docs/` na `main` e, para tela, fluxo, layout, escopo, prioridade, critérios de aceite e regras de negócio, também a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
+- vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
 - documento novo ou alterado é escrito direto no caminho final em `docs/`, em branch própria, com PR em rascunho;
 - a pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O agente nunca os preenche;
-- todo PR precisa de 1 aprovação de alguém que não seja o autor, e quem aprova pode fazer o merge; no PR de um ADR, quem aprova é o Eduardo. O agente não faz merge.
+- todo PR precisa de 1 aprovação de alguém que não seja o autor, e depois dela o autor faz o merge e resolve os conflitos, em até 1 dia útil; o PR de um ADR é revisado como qualquer outro, conferindo se a decisão contradiz outro ADR, um contrato ou uma regra vigente. O agente não faz merge.
 
 O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
@@ -236,7 +236,7 @@ Não inclua regras detalhadas de features, payloads completos ou tarefas de impl
 
 ### 8.7 ADR
 
-Só as decisões de mão única viram ADR, de 1 página, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O ADR nasce com `decisao: aceito` no PR: a validação humana aconteceu na reunião semanal de sexta ou na antecipação pelo Eduardo, e o merge é a aceitação. O ADR cita o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+Só as decisões de mão única viram ADR, de 1 página, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O ADR nasce com `decisao: aceito` no PR: quem executa a tarefa decide, e o merge, depois da revisão, é a aceitação.
 
 ### 8.8 Overview do módulo
 

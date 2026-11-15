@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-039
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -84,4 +82,4 @@ Nenhuma Task bloqueante identificada.
 
 ## Pendências
 
-> **PENDENTE:** **Cargos no cadastro e na edição do setor.** Os frames revisados voltam a pedir os cargos no cadastro (SET 02.2) e a alterá-los na edição (SET 04.4). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cadastro não pede cargos (`RN-ORG-200`), e a alteração dos cargos do setor fica no menu Vínculos, implementada na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão de Eduardo Kipper de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, esta parte não deve ser implementada.
+> **PENDENTE:** **Cargos no cadastro e na edição do setor.** Os frames revisados voltam a pedir os cargos no cadastro (SET 02.2) e a alterá-los na edição (SET 04.4). A [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) registra o contrário: o cadastro não pede cargos (`RN-ORG-200`), e a alteração dos cargos do setor fica no menu Vínculos, implementada na [TASK-ORG-018](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), por decisão do Tech Lead de 2026-10-09 registrada na [TASK-DOC-043](../../../docs/09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Falta decidir qual vale; até lá, esta parte não deve ser implementada.
