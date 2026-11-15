@@ -12,13 +12,12 @@ import { FILE_STATUS } from "@/services/files/files-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
- * Cartão de um arquivo na busca (ARQ 01). O arquivo liberado não tem selo de
- * situação; o em verificação ganha o selo ao lado do tipo (ARQ 01.10).
- *
- * @param {string | null} [uploaderName] responsável pelo envio; sem ele, a
- *   linha não aparece.
+ * Cartão de um arquivo na busca (ARQ 01): nome, data de envio e tipo. O
+ * arquivo liberado não tem selo de situação; o em verificação ganha o selo
+ * "Em verificação", com o relógio, na mesma linha do tipo (ARQ 01.10). Como
+ * nos frames, o cartão não mostra quem enviou o arquivo.
  */
-export default function FileCard({ file, uploaderName, onPress }) {
+export default function FileCard({ file, onPress }) {
   const name = getFileDisplayName(file);
   const typeLabel = getContentTypeLabel(file.contentType);
   const uploadDate = describeUploadDate(file);
@@ -30,7 +29,6 @@ export default function FileCard({ file, uploaderName, onPress }) {
       accessibilityLabel={[
         name,
         uploadDate,
-        uploaderName ? `enviado por ${uploaderName}` : null,
         `tipo ${typeLabel}`,
         isQuarantined ? QUARANTINED_BADGE.label : null,
       ]
@@ -47,11 +45,6 @@ export default function FileCard({ file, uploaderName, onPress }) {
         <View style={styles.identity}>
           <Text numberOfLines={2} style={styles.name}>{name}</Text>
           <Text style={styles.date}>{uploadDate}</Text>
-          {uploaderName ? (
-            <Text numberOfLines={1} style={styles.date}>
-              Enviado por {uploaderName}
-            </Text>
-          ) : null}
         </View>
         <Icon color={colors.icon.default} name="chevron-right" size={18} />
       </View>
@@ -67,6 +60,7 @@ export default function FileCard({ file, uploaderName, onPress }) {
           <StatusBadge
             background={QUARANTINED_BADGE.background}
             color={QUARANTINED_BADGE.color}
+            icon="clock-outline"
             label={QUARANTINED_BADGE.label}
           />
         ) : null}
@@ -103,5 +97,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
     color: colors.text.subtle,
   },
-  badges: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Tipo à esquerda e "Em verificação" à direita (ARQ 01.10).
+  badges: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
 });

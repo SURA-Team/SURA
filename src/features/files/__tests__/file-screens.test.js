@@ -119,62 +119,327 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("lista de arquivos (TASK-ARQ-005)", () => {
-  it("mostra os cartões, a contagem e a paginação (ARQ 01)", async () => {
+describe("lista de arquivos (TASK-ARQ-008)", () => {
+  const filesMock = require("@/services/files/files-service.mock");
+  // Arquivos liberados da base do mock: os que a busca devolve sem filtros.
+  const RELEASED_TOTAL = require("@/services/mocks/fixtures/files-fixtures")
+    .buildInitialFiles()
+    .filter((file) => file.status === "released" && file.purpose !== "profilePhoto").length;
+  const NEXT_PAGE_LABEL = `Mostrar mais ${Math.min(10, RELEASED_TOTAL - 10)}`;
+
+  function page(items, totalItems = items.length) {
+    return {
+      items,
+      pagination: {
+        page: 1,
+        pageSize: 10,
+        totalItems,
+        totalPages: Math.max(1, Math.ceil(totalItems / 10)),
+      },
+    };
+  }
+
+  function cardNames() {
+    return renderer.root
+      .findAll((node) => node.props.accessibilityHint === "Abre a pré-visualização do arquivo")
+      .filter((node) => typeof node.props.onPress === "function")
+      .map((node) => node.props.accessibilityLabel.split(",")[0]);
+  }
+
+  function filesLabel(count) {
+    return `${count} ${count === 1 ? "arquivo" : "arquivos"}`;
+  }
+
+  async function openFilters() {
+    await act(async () => {
+      renderer.root.findAll((node) => node.props.onFilterPress)[0].props.onFilterPress();
+    });
+    await flush();
+  }
+
+  function dateField(label) {
+    return renderer.root.findAll((node) => node.props.label === label && node.props.onChangeText)[0];
+  }
+
+  async function typeDates(from, to) {
+    await act(async () => {
+      dateField("De").props.onChangeText(from);
+      dateField("Até").props.onChangeText(to);
+    });
+    await flush();
+  }
+
+  async function pressByAccessibilityLabel(prefix) {
+    const node = renderer.root.findAll(
+      (item) =>
+        typeof item.props.accessibilityLabel === "string" &&
+        item.props.accessibilityLabel.startsWith(prefix) &&
+        typeof item.props.onPress === "function",
+    )[0];
+    await act(async () => {
+      node.props.onPress();
+    });
+    await flush();
+  }
+
+  function applyButton() {
+    return renderer.root.findAll(
+      (node) =>
+        typeof node.props.label === "string" &&
+        node.props.label.startsWith("Ver ") &&
+        typeof node.props.onPress === "function",
+    )[0];
+  }
+
+  // O botão fixo do rodapé tem o ícone de envio; o do cartão vazio não.
+  function fixedUploadButton() {
+    return renderer.root.findAll(
+      (node) =>
+        node.props.label === "Enviar arquivo" &&
+        node.props.iconLeft === "upload" &&
+        typeof node.props.onPress === "function",
+    )[0];
+  }
+
+  it("mostra o total, os cartões, a contagem acumulada e o botão fixo (ARQ 01)", async () => {
     await render(FilesScreen);
 
-    expect(hasText("Arquivos da rede")).toBe(true);
-    expect(hasText("6 exibidos")).toBe(true);
-    expect(hasText("Teste – falha ao carregar")).toBe(true);
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+    expect(cardNames()).toHaveLength(10);
     expect(texts().some((text) => /^Enviado em \d{2}\/\d{2}\/\d{4}$/.test(text))).toBe(true);
-    expect(hasText("Enviado por Carlos Lima")).toBe(true);
-    expect(hasText("Mostrando 1–6 de")).toBe(true);
+    // Como nos frames, o cartão não mostra quem enviou.
+    expect(hasText("Enviado por")).toBe(false);
+    expect(hasText(`Mostrando 10 de ${RELEASED_TOTAL} arquivos`)).toBe(true);
+    expect(button(NEXT_PAGE_LABEL)).toBeDefined();
+    expect(hasText("Data")).toBe(true);
+    expect(fixedUploadButton()).toBeDefined();
   });
 
-  it("sem files.files.read, não mostra a busca nem a lista (ARQ 01.6)", async () => {
+  it("\"Mostrar mais\" acrescenta os seguintes e some no fim", async () => {
+    await render(FilesScreen);
+    const firstPage = cardNames();
+
+    await press(NEXT_PAGE_LABEL);
+
+    const loaded = Math.min(20, RELEASED_TOTAL);
+    expect(cardNames()).toHaveLength(loaded);
+    expect(cardNames().slice(0, 10)).toEqual(firstPage);
+    expect(hasText(`Mostrando ${loaded} de ${RELEASED_TOTAL} arquivos`)).toBe(true);
+    const hasNextButton =
+      renderer.root.findAll((node) => /^Mostrar mais/.test(node.props.label ?? "")).length > 0;
+    expect(hasNextButton).toBe(loaded < RELEASED_TOTAL);
+  });
+
+  it("mantém os carregados e oferece nova tentativa quando \"Mostrar mais\" falha", async () => {
+    await render(FilesScreen);
+    const spy = jest
+      .spyOn(filesMock, "searchFiles")
+      .mockRejectedValueOnce(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
+    try {
+      await press(NEXT_PAGE_LABEL);
+
+      expect(cardNames()).toHaveLength(10);
+      expect(hasText("Não foi possível carregar os arquivos")).toBe(true);
+      expect(button("Tentar novamente")).toBeDefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("ordena por data e por nome, nas duas direções (seção 4.4)", async () => {
+    await render(FilesScreen);
+    const newestFirst = cardNames();
+    expect(newestFirst[0]).toBe("Teste – falha ao carregar");
+
+    await pressByAccessibilityLabel("Ordem:");
+    expect(cardNames()[0]).not.toBe(newestFirst[0]);
+
+    await pressByAccessibilityLabel("Ordenar por");
+    expect(hasText("Nome")).toBe(true);
+    const names = cardNames();
+    expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second)));
+
+    await pressByAccessibilityLabel("Ordem:");
+    const reversed = cardNames();
+    expect(reversed).toEqual([...reversed].sort((first, second) => second.localeCompare(first)));
+  });
+
+  it("mostra o carregamento enquanto a consulta não responde (ARQ 01.5)", async () => {
+    // Consulta que não responde durante o teste.
+    const spy = jest.spyOn(filesMock, "searchFiles").mockReturnValue(new Promise(() => {}));
+    try {
+      await render(FilesScreen);
+
+      expect(
+        renderer.root.findAll((node) => node.props.accessibilityLabel === "Carregando arquivos…")
+          .length,
+      ).toBeGreaterThan(0);
+      expect(cardNames()).toHaveLength(0);
+      expect(fixedUploadButton()).toBeDefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("sem files.files.read, não mostra a busca, a lista nem o botão fixo (ARQ 01.6)", async () => {
     signIn(ROLES.EMPLOYEE);
     await render(FilesScreen);
 
-    expect(hasText("Você não tem acesso aos arquivos")).toBe(true);
-    expect(hasText("Arquivos da rede")).toBe(false);
+    expect(hasText("Você não tem acesso a esta área")).toBe(true);
+    expect(button("Voltar ao início")).toBeDefined();
+    expect(renderer.root.findAll((node) => node.props.onFilterPress)).toHaveLength(0);
     expect(button("Enviar arquivo")).toBeUndefined();
   });
 
-  it("filtros sem resultado mostram o estado e limpam tudo (ARQ 01.2)", async () => {
+  it("sem nenhum arquivo, mostra o vazio com o envio no cartão (ARQ 01.3)", async () => {
+    const spy = jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([]));
+    try {
+      await render(FilesScreen);
+
+      expect(hasText("Nenhum arquivo enviado ainda")).toBe(true);
+      expect(button("Enviar arquivo")).toBeDefined();
+      expect(fixedUploadButton()).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("mostra o erro de carregamento com nova tentativa (ARQ 01.4)", async () => {
     await render(FilesScreen);
     await act(async () => {
-      renderer.root.findAll((node) => node.props.onFilterPress)[0].props.onFilterPress();
+      renderer.root
+        .findAll((node) => node.props.onFilterPress && node.props.onChangeText)[0]
+        .props.onChangeText("falha");
     });
-
-    const dateField = (label) =>
-      renderer.root.findAll((node) => node.props.label === label && node.props.onChangeText)[0];
+    // Espera o intervalo da busca digitada (300 ms).
     await act(async () => {
-      dateField("De").props.onChangeText("01011990");
-      dateField("Até").props.onChangeText("02011990");
+      await new Promise((resolve) => setTimeout(resolve, 350));
     });
-    await press("Aplicar filtros");
+    await flush();
+
+    expect(hasText("Não foi possível carregar os arquivos")).toBe(true);
+    expect(button("Tentar novamente")).toBeDefined();
+    expect(fixedUploadButton()).toBeDefined();
+  });
+
+  it("mostra o selo \"Em verificação\" no cartão do arquivo em verificação (ARQ 01.10)", async () => {
+    const quarantined = {
+      id: "file-q",
+      name: "Fachada Hotel Batel",
+      contentType: "image/jpeg",
+      status: "quarantined",
+      uploadedById: "user-1",
+      uploadedAt: "2024-09-12T12:00:00Z",
+    };
+    const spy = jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([quarantined]));
+    try {
+      await render(FilesScreen);
+
+      expect(cardNames()).toEqual(["Fachada Hotel Batel"]);
+      expect(
+        renderer.root.findAll(
+          (node) => node.props.label === "Em verificação" && node.props.icon === "clock-outline",
+        ),
+      ).not.toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("conta no painel, aplica o tipo em chip e remove o filtro aplicado (ARQ 01.1, 01.7 e 01.8)", async () => {
+    await render(FilesScreen);
+    await openFilters();
+
+    expect(hasText("Filtrar arquivos")).toBe(true);
+    expect(applyButton().props.label).toBe(`Ver ${RELEASED_TOTAL} arquivos`);
+    expect(button("Limpar")).toBeDefined();
+    // Com o painel aberto, o total e "Ordenar" continuam acima da lista (ARQ 01.1).
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+
+    const pngChip = renderer.root
+      .findAll((node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function")
+      .find((node) => node.findAllByType(Text).some((text) => text.props.children === "PNG"));
+    await act(async () => {
+      pngChip.props.onPress();
+    });
+    await flush();
+
+    const pngTotal = (
+      await filesMock.searchFiles(
+        { page: 1, pageSize: 1, contentType: "image/png" },
+        { roles: [ROLES.ADMIN] },
+      )
+    ).pagination.totalItems;
+    expect(applyButton().props.label).toBe(`Ver ${filesLabel(pngTotal)}`);
+    expect(button("Limpar (1)")).toBeDefined();
+
+    await act(async () => {
+      applyButton().props.onPress();
+    });
+    await flush();
+
+    expect(hasText("Filtrar arquivos")).toBe(false);
+    expect(hasText("Tipo: PNG")).toBe(true);
+    expect(hasText(filesLabel(pngTotal))).toBe(true);
+
+    await pressByAccessibilityLabel("Remover o filtro Tipo: PNG");
+    expect(hasText("Tipo: PNG")).toBe(false);
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+  });
+
+  it("filtros sem resultado mostram o estado e \"Limpar busca\" limpa tudo (ARQ 01.2)", async () => {
+    await render(FilesScreen);
+    await openFilters();
+    await typeDates("01011990", "02011990");
+
+    expect(applyButton().props.label).toBe("Ver 0 arquivos");
+    await act(async () => {
+      applyButton().props.onPress();
+    });
+    await flush();
 
     expect(hasText("Nenhum arquivo encontrado")).toBe(true);
     expect(hasText("Data de envio: 01/01/1990 – 02/01/1990")).toBe(true);
+    expect(fixedUploadButton()).toBeDefined();
 
     await press("Limpar busca");
-    expect(hasText("Arquivos da rede")).toBe(true);
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+    expect(hasText("Data de envio:")).toBe(false);
   });
 
-  it("recusa data inicial maior que a final (ARQ 01.9)", async () => {
+  it("recusa data inicial maior que a final sem filtrar (ARQ 01.9)", async () => {
     await render(FilesScreen);
-    await act(async () => {
-      renderer.root.findAll((node) => node.props.onFilterPress)[0].props.onFilterPress();
-    });
-    const dateField = (label) =>
-      renderer.root.findAll((node) => node.props.label === label && node.props.onChangeText)[0];
-    await act(async () => {
-      dateField("De").props.onChangeText("30092024");
-      dateField("Até").props.onChangeText("01092024");
-    });
-    await press("Aplicar filtros");
+    await openFilters();
+    const searchSpy = jest.spyOn(filesMock, "searchFiles");
+    try {
+      await typeDates("30092024", "01092024");
 
-    expect(hasText("A data inicial não pode ser maior que a final.")).toBe(true);
+      // O erro aparece ao escolher as datas, sem tocar no botão, que fica bloqueado.
+      expect(hasText("A data inicial não pode ser maior que a final.")).toBe(true);
+      expect(button("Limpar (1)")).toBeDefined();
+      expect(applyButton().props.disabled).toBe(true);
+      expect(applyButton().props.label).toBe(`Ver ${RELEASED_TOTAL} arquivos`);
+      // Nenhuma consulta sai com o período inválido, e a lista não é filtrada.
+      expect(searchSpy).not.toHaveBeenCalled();
+      expect(hasText("Data de envio:")).toBe(false);
+    } finally {
+      searchSpy.mockRestore();
+    }
+  });
+
+  it("recusa ao aplicar a data incompleta", async () => {
+    await render(FilesScreen);
+    await openFilters();
+    await typeDates("3009", "");
+
+    expect(hasText("Informe a data no formato dd/mm/aaaa.")).toBe(false);
+    await act(async () => {
+      applyButton().props.onPress();
+    });
+    await flush();
+
+    expect(hasText("Informe a data no formato dd/mm/aaaa.")).toBe(true);
+    expect(hasText("Filtrar arquivos")).toBe(true);
   });
 });
 

@@ -1,61 +1,68 @@
-import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import InlineSelect from "@/components/ui/InlineSelect";
+import { BUTTON_STYLES } from "@/components/ui/Button";
+import ChipGroup from "@/components/ui/ChipGroup";
+import FilterPanel from "@/components/ui/FilterPanel";
 import TextField from "@/components/ui/TextField";
 import {
-  CONTENT_TYPE_FILTER_OPTIONS,
+  CONTENT_TYPE_CHIP_OPTIONS,
+  contentTypeChipKey,
+  contentTypeFromChipKey,
+  formatClearFiltersLabel,
+  formatPreviewLabel,
   maskDate,
 } from "@/features/files/file-list-model";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Painel "Filtrar arquivos" (ARQ 01.1): tipo, responsável pelo envio e data de
- * envio. `values` é o rascunho; a lista só muda em `onApply`.
+ * Painel "Filtrar arquivos" (ARQ 01.1, 01.7 e 01.9): tipo de arquivo em chips,
+ * responsável pelo envio e data de envio. `values` é o rascunho; a lista só
+ * muda em `onApply`.
  *
- * Tem campos de data, que o `FilterPanel` genérico não comporta, por isso
- * monta o mesmo cartão com os mesmos componentes.
- *
+ * @param {number | null} [previewTotal] arquivos que a lista terá com o
+ *   rascunho, para "Ver N arquivos" (seção 4.4 da especificação de UX/UI).
  * @param {{ uploadedFrom?: string, uploadedTo?: string }} [errors] mensagens
  *   das datas recusadas (ARQ 01.9).
+ * @param {boolean} [applyDisabled] o rascunho tem um período inválido.
  */
 export default function FileFilterPanel({
   values,
   uploaderOptions = [],
+  previewTotal = null,
   errors = {},
+  applyDisabled = false,
   onChange,
   onClear,
   onApply,
 }) {
-  // Um seletor aberto por vez, como no `FilterPanel`.
-  const [openField, setOpenField] = useState(null);
-
-  function selectProps(key) {
-    return {
-      isOpen: openField === key,
-      onChange: (value) => onChange(key, value),
-      onOpenChange: (isOpen) => setOpenField(isOpen ? key : null),
-      value: values[key],
-    };
-  }
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Filtrar arquivos</Text>
-
-      <InlineSelect
-        {...selectProps("contentType")}
-        label="Tipo de arquivo"
-        options={CONTENT_TYPE_FILTER_OPTIONS}
-        placeholder="Todos os tipos"
-      />
-      <InlineSelect
-        {...selectProps("uploadedById")}
-        label="Responsável pelo envio"
-        options={[{ label: "Todos os responsáveis", value: "" }, ...uploaderOptions]}
-        placeholder="Todos os responsáveis"
-      />
-
+    <FilterPanel
+      applyDisabled={applyDisabled}
+      applyLabel={formatPreviewLabel(previewTotal)}
+      clearButtonStyle={BUTTON_STYLES.OUTLINE}
+      clearLabel={formatClearFiltersLabel(values)}
+      fields={[
+        {
+          key: "uploadedById",
+          label: "Responsável pelo envio",
+          options: [{ label: "Todos os responsáveis", value: "" }, ...uploaderOptions],
+          placeholder: "Todos os responsáveis",
+        },
+      ]}
+      fillApply
+      leading={
+        <ChipGroup
+          label="Tipo de arquivo"
+          onChange={(key) => onChange("contentType", contentTypeFromChipKey(key))}
+          options={CONTENT_TYPE_CHIP_OPTIONS}
+          value={contentTypeChipKey(values.contentType)}
+        />
+      }
+      onApply={onApply}
+      onChange={onChange}
+      onClear={onClear}
+      title="Filtrar arquivos"
+      values={values}
+    >
       <View style={styles.dateGroup}>
         <Text style={styles.groupLabel}>Data de envio</Text>
         <View style={styles.dateRow}>
@@ -81,52 +88,18 @@ export default function FileFilterPanel({
           />
         </View>
       </View>
-
-      <View style={styles.actions}>
-        <Button
-          buttonStyle={BUTTON_STYLES.CLEAR}
-          label="Limpar"
-          onPress={onClear}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.actionButton}
-        />
-        <Button
-          label="Aplicar filtros"
-          onPress={onApply}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.actionButton}
-        />
-      </View>
-    </View>
+    </FilterPanel>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 15,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
-  title: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
   dateGroup: { gap: 8 },
+  // Mesmo estilo do rótulo dos chips e dos seletores do painel.
   groupLabel: {
-    ...typography.small,
+    ...typography.label,
     ...fontVariants.inter.semiBold,
-    color: colors.text.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+    color: colors.text.input,
   },
   dateRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   dateField: { flex: 1 },
-  actions: {
-    paddingTop: 2,
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-  },
-  actionButton: { width: 148, maxWidth: "48%" },
 });

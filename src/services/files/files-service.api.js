@@ -30,6 +30,8 @@ export async function searchFiles({
   uploadedById,
   uploadedFrom,
   uploadedTo,
+  sortBy,
+  sortOrder,
 } = {}) {
   return apiRequest(
     `/files${toQueryString({
@@ -40,6 +42,8 @@ export async function searchFiles({
       uploadedById,
       uploadedFrom,
       uploadedTo,
+      sortBy,
+      sortOrder,
     })}`,
     { authenticated: true },
   );
