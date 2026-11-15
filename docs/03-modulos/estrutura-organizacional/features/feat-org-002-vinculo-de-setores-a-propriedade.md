@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -99,4 +99,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-13, pelo ADR-032, na [TASK-DOC-068](../../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md): o setor dentro de uma propriedade tem só detalhe e edição dos responsáveis específicos no MVP. "Inativar setor nesta propriedade" e a exportação dos dados do setor na propriedade não existem, conforme o ADR-017 e o ADR-018, e o histórico do setor na propriedade fica como `posterior`.
 
-> **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos do setor.
+O contrato descreve as duas operações aprovadas, ainda não implementadas: `getPropertySector` (detalhe do setor na propriedade), `getPropertySectorManagers` e `replacePropertySectorManagers` (consulta e substituição dos responsáveis específicos, com a permissão `structures.sectorManagers.update`), além do filtro opcional `sectorId` em `listPropertyLinkedUsers` para a lista de colaboradores do setor. A implementação é da [TASK-ORG-063](../../../09-tasks/backend/task-org-063-setor-na-propriedade.md) e da [TASK-ORG-066](../../../09-tasks/frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md).
+
+> **PENDENTE:** quem pode ser escolhido como responsável do setor, o limite de responsáveis e o que acontece quando o responsável é transferido ou desligado dependem de decisão do executor da TASK-DOC-068, pendências da [TASK-DOC-083](../../../09-tasks/documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md). O contrato adota um desenho provisório, marcado em `x-sura-pendencias`.

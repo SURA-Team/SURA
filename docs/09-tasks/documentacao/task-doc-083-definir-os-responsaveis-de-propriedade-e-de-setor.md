@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-15
 tags:
   - tipo/task
   - status/aprovado
@@ -76,6 +76,8 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 - [ ] Os campos de aprovação dos documentos alterados não foram preenchidos pela IA.
 
 ## Pendências
+
+O responsável do setor na propriedade foi desenhado na [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com desenho provisório. As pendências abaixo continuam em aberto.
 
 > **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com o Tech Lead nesta Task.
 

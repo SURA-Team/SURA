@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-068
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-13
+atualizado_em: 2026-11-15
 tags:
   - tipo/task
   - status/aprovado
@@ -66,7 +66,7 @@ Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho
 ## Critérios de aceite
 
 - [x] Cada ação dos frames PROP 05 a 05.2 (detalhe, responsáveis, inativar nesta propriedade, exportar e histórico) tem decisão registrada na FEAT-ORG-002, com quem decidiu e a data.
-- [ ] Cada ação aprovada para o MVP tem operação descrita no contrato de Estrutura Organizacional, com permissão, respostas e erros, e o arquivo passa na validação OpenAPI usada no repositório.
+- [x] Cada ação aprovada para o MVP tem operação descrita no contrato de Estrutura Organizacional, com permissão, respostas e erros, e o arquivo passa na validação OpenAPI usada no repositório.
 - [x] "Inativar setor nesta propriedade" foi removida, e a seção 5.7 da especificação registra a remoção, sem exceção ao ADR-017.
 - [ ] Os documentos alterados estão em `docs/`, em PR em rascunho, para revisão de quem não é o autor.
 
@@ -74,4 +74,6 @@ Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho
 
 Decisão de Guilherme Fischer, executor da Task, de 2026-11-13, pelo ADR-032: detalhe e responsáveis ficam no MVP; "Inativar" e "Exportar dados do Financeiro" são removidas, pelo ADR-017 e pelo ADR-018; o histórico fica como `posterior`. Registrada na seção 5.7 da especificação e na FEAT-ORG-002.
 
-> **PENDENTE:** o contrato ainda não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos (critério 2). É desenho de API novo, com a questão de como marcar o responsável principal (`RN-ORG-42` e `RN-ORG-43`), que também é de tela.
+Critério 2: o contrato descreve `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, com `structures.properties.read` na leitura e a nova `structures.sectorManagers.update` na substituição, e o filtro opcional `sectorId` em `listPropertyLinkedUsers`. Só há acréscimos, sem erro novo no catálogo. O `npx @redocly/cli lint estrutura-organizacional` passa sem erros. A Matriz de permissões foi atualizada.
+
+> **PENDENTE:** o contrato adota desenhos provisórios, marcados em `x-sura-pendencias`, para quem pode ser responsável do setor, o limite de responsáveis, a transferência ou o desligamento do responsável e a recusa em propriedade inativa. As três primeiras são pendências da TASK-DOC-083 e aguardam o executor desta Task. Como marcar o principal e como escolher a pessoa são da UX/UI, e o contrato aceita qualquer fluxo que envie a lista completa.

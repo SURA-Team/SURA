@@ -473,7 +473,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 
 **Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável"; "Salvar alterações" registra no histórico do setor.
 
-> **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos (FEAT-ORG-002).
+**Contrato:** o detalhe usa `getPropertySector` (`GET /properties/{id}/sectors/{sectorId}`, com `structures.properties.read`), que traz a situação do vínculo, os responsáveis com o principal, a indicação de que vale o responsável da propriedade quando não há responsável específico, a contagem de colaboradores ativos e os cargos. A lista de colaboradores usa `listPropertyLinkedUsers` com o filtro `sectorId`. A edição do responsável usa `replacePropertySectorManagers` (`PUT /properties/{id}/sectors/{sectorId}/managers`), com `structures.sectorManagers.update`, `If-Match` e o corpo `{managers: [{userId, primary}]}`; `getPropertySectorManagers` relê a lista. A tela é da UX/UI, e o contrato aceita qualquer fluxo que envie a lista completa.
 
 > **PENDENTE:** o frame PROP 05.1 é ambíguo quanto à quantidade de responsáveis. As regras preveem vários, com um principal (`RN-ORG-42` e `RN-ORG-43`). Definir como marcar o principal e como selecionar a pessoa, que não está desenhado.
 
