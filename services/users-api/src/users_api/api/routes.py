@@ -41,6 +41,10 @@ from users_api.api.dependencies import (
     get_user_queries,
     get_user_roles_service,
 )
+from users_api.api.internal_auth import (
+    get_internal_principal,
+    require_internal_consumer,
+)
 from users_api.api.schemas import (
     ROLE_CODE_PATTERN,
     SERVICE_PREFIX_PATTERN,
@@ -113,6 +117,7 @@ CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_c
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+InternalPrincipalDep = Annotated[Principal, Depends(get_internal_principal)]
 InactivationServiceDep = Annotated[
     UserInactivationService, Depends(get_user_inactivation_service)
 ]
@@ -414,17 +419,25 @@ def lookup_address_by_postal_code(
     )
 
 
-@router.get("/identity", operation_id="findUserIdentityByEmail")
+@router.get(
+    "/identity",
+    operation_id="findUserIdentityByEmail",
+    dependencies=[Depends(require_internal_consumer("findUserIdentityByEmail"))],
+)
 def find_user_identity_by_email(request: Request, queries: QueriesDep) -> SuccessResponse:
     query = _validate_query(IdentityByEmailQuery, request)
 
     return build_success_response(_present(queries.find_by_email(query.email)))
 
 
-@router.get("/links", operation_id="listPropertyUserLinks")
+@router.get(
+    "/links",
+    operation_id="listPropertyUserLinks",
+    dependencies=[Depends(require_internal_consumer("listPropertyUserLinks"))],
+)
 def list_property_user_links(
     request: Request,
-    principal: PrincipalDep,
+    principal: InternalPrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     query = _validate_query(UserLinksQuery, request)
@@ -443,10 +456,14 @@ def list_property_user_links(
     )
 
 
-@router.get("/link-counts", operation_id="countPropertyUserLinks")
+@router.get(
+    "/link-counts",
+    operation_id="countPropertyUserLinks",
+    dependencies=[Depends(require_internal_consumer("countPropertyUserLinks"))],
+)
 def count_property_user_links(
     request: Request,
-    principal: PrincipalDep,
+    principal: InternalPrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     query = _validate_list_query(UserLinkCountsQuery, request)
@@ -462,10 +479,14 @@ def count_property_user_links(
     )
 
 
-@router.get("/sector-link-counts", operation_id="countSectorUserLinks")
+@router.get(
+    "/sector-link-counts",
+    operation_id="countSectorUserLinks",
+    dependencies=[Depends(require_internal_consumer("countSectorUserLinks"))],
+)
 def count_sector_user_links(
     request: Request,
-    principal: PrincipalDep,
+    principal: InternalPrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     """Colaboradores e convites pendentes por setor e propriedade (TASK-USER-012)."""
@@ -488,10 +509,14 @@ def count_sector_user_links(
     )
 
 
-@router.get("/property-job-titles", operation_id="listPropertyJobTitles")
+@router.get(
+    "/property-job-titles",
+    operation_id="listPropertyJobTitles",
+    dependencies=[Depends(require_internal_consumer("listPropertyJobTitles"))],
+)
 def list_property_job_titles(
     request: Request,
-    principal: PrincipalDep,
+    principal: InternalPrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     """Cargos distintos dos colaboradores de cada propriedade (TASK-USER-012)."""
@@ -510,7 +535,11 @@ def list_property_job_titles(
 
 
 # Antes de qualquer `/{id}`, para `property-manager-candidates` nao virar identificador.
-@router.get("/property-manager-candidates", operation_id="listPropertyManagerCandidates")
+@router.get(
+    "/property-manager-candidates",
+    operation_id="listPropertyManagerCandidates",
+    dependencies=[Depends(require_internal_consumer("listPropertyManagerCandidates"))],
+)
 def list_property_manager_candidates(
     request: Request,
     queries: CandidateQueriesDep,
@@ -524,7 +553,11 @@ def list_property_manager_candidates(
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 
 
-@router.get("/{id}/identity", operation_id="getUserIdentity")
+@router.get(
+    "/{id}/identity",
+    operation_id="getUserIdentity",
+    dependencies=[Depends(require_internal_consumer("getUserIdentity"))],
+)
 def get_user_identity(
     request: Request,
     user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
@@ -535,7 +568,11 @@ def get_user_identity(
     return build_success_response(_present(queries.get_by_id(user_id)))
 
 
-@router.get("/{id}/authorization", operation_id="getUserAuthorization")
+@router.get(
+    "/{id}/authorization",
+    operation_id="getUserAuthorization",
+    dependencies=[Depends(require_internal_consumer("getUserAuthorization"))],
+)
 def get_user_authorization(
     request: Request,
     user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
@@ -712,7 +749,11 @@ def get_user(
     )
 
 
-@catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
+@catalog_router.put(
+    "/{service}",
+    operation_id="registerPermissionCatalog",
+    dependencies=[Depends(require_internal_consumer("registerPermissionCatalog"))],
+)
 def register_permission_catalog(
     request: Request,
     service: Annotated[str, Path(min_length=1, max_length=50, pattern=SERVICE_PREFIX_PATTERN)],

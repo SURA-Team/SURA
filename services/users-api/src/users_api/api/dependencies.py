@@ -405,6 +405,12 @@ def get_access_token(
 ) -> str:
     """Bearer token da requisicao; sem ele, responde 401 sem consultar a Auth API."""
 
+    return parse_bearer_token(authorization)
+
+
+def parse_bearer_token(authorization: str | None) -> str:
+    """Token de um cabecalho `Bearer`; ausente ou fora da sintaxe, levanta o erro do 401."""
+
     scheme, _, token = (authorization or "").strip().partition(" ")
     token = token.strip()
     if scheme.lower() != "bearer" or not _BEARER_TOKEN_PATTERN.fullmatch(token):

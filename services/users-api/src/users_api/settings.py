@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 SURA_ENVS = ("local", "test", "development", "production")
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+# Emissor dos tokens da Auth API, conferido no token de servico (ADR-031).
+DEFAULT_JWT_ISSUER = "sura-auth-api"
 # Auth API, que resolve as permissoes de quem chama (ADR-007). Mesmos nomes e padroes
 # do org-api. Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth. Tambem
 # invalida o cache de autorizacao no registro do catalogo (ADR-030).
@@ -48,6 +50,7 @@ class UsersSettings:
 
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
     auth_api_base_url: str = DEFAULT_AUTH_API_BASE_URL
     auth_api_timeout_seconds: float = DEFAULT_AUTH_API_TIMEOUT_SECONDS
     auth_api_max_retries: int = DEFAULT_AUTH_API_MAX_RETRIES
@@ -82,6 +85,7 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
     return UsersSettings(
         database_url=_read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
         sura_env=sura_env,
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
         auth_api_base_url=_read_string(source, "AUTH_API_BASE_URL", DEFAULT_AUTH_API_BASE_URL),
         auth_api_timeout_seconds=_read_number(
             source, "AUTH_API_TIMEOUT_SECONDS", DEFAULT_AUTH_API_TIMEOUT_SECONDS, float, 0

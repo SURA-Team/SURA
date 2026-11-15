@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
 from users_api.api.access_audit import record_access_denied
+from users_api.api.internal_auth import ServiceNotAllowedError
 from users_api.application.errors import (
     AddressNotFoundError,
     AdminMinimumError,
@@ -230,6 +231,11 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
+    async def on_service_not_allowed(request: Request, exc: ServiceNotAllowedError) -> JSONResponse:
+        # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_structure_read_denied(
         request: Request, exc: StructureReadDeniedError
     ) -> JSONResponse:
@@ -291,6 +297,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_service_unavailable)
     app.add_exception_handler(UserAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(AdminMinimumError, on_admin_minimum)
