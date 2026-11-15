@@ -194,7 +194,9 @@ por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
 administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
 retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
 seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
-ciclo e o próprio cargo como superior, as duas gravações independentes de
+seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
+indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
+próprio cargo como superior, as duas gravações independentes de
 Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
@@ -412,8 +414,10 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
       aceita um único perfil.
 - [ ] Com `rh@sura.test`, Vínculos não mostra Perfis, e o cargo abre só com o
       cargo superior.
-- [ ] Em Cargos → Gerente Geral, escolher Recepcionista como cargo superior
-      mostra a recusa do ciclo no campo (VINC 13.1).
+- [ ] Em Cargos → Gerente Geral, o campo "Cargo superior" não oferece o
+      próprio cargo nem os sete cargos ativos abaixo dele, como Gerente de
+      Recepção, Recepcionista e Camareira, e oferece o Analista Financeiro
+      (TASK-ORG-067).
 - [ ] Em Perfis, o Administrador abre com o aviso e sem caixas; em Governança,
       salvar mostra o erro de gravação.
 - [ ] Sair de qualquer seleção com alteração pede "Descartar alterações?"

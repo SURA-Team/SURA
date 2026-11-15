@@ -16,7 +16,11 @@ import {
   replaceMultipleRolesDialog,
   savedDialog,
 } from "@/features/links/link-dialogs";
-import { listAllActiveJobTitles, listAllRoles } from "@/features/links/link-loaders";
+import {
+  listAllActiveJobTitles,
+  listAllDescendantJobTitleIds,
+  listAllRoles,
+} from "@/features/links/link-loaders";
 import {
   JOB_TITLE_HAS_NO_ROLES_NOTICE,
   describeMultipleRoles,
@@ -47,15 +51,18 @@ function byName(a, b) {
 }
 
 /**
- * Opções do cargo superior: "Sem cargo superior" e os cargos ativos. O cargo
- * superior atual também aparece, mesmo inativo, para o seletor mostrá-lo.
+ * Opções do cargo superior: "Sem cargo superior" e os cargos ativos, sem os de
+ * `excludedIds` — o próprio cargo e os que estão abaixo dele, que formariam
+ * ciclo (TASK-ORG-067, ADR-030). O cargo superior atual também aparece, mesmo
+ * inativo, para o seletor mostrá-lo.
  *
- * PENDENTE na especificação (6.4): se o seletor oculta o próprio cargo e os
- * cargos abaixo dele. Até a decisão, eles são oferecidos e recusados com as
- * mensagens da seção 6.2 das Mensagens.
+ * A especificação de Vínculos (6.4) ainda marca como PENDENTE, para a UX/UI, se
+ * o seletor oculta esses cargos; a TASK-ORG-067 manda ocultá-los. Sem eles, as
+ * recusas da seção 6.2 das Mensagens só ocorrem se a árvore mudar depois que a
+ * tela carregou.
  */
-function buildParentOptions(activeJobTitles, currentParent) {
-  const items = [...activeJobTitles];
+function buildParentOptions(activeJobTitles, currentParent, excludedIds) {
+  const items = activeJobTitles.filter((item) => !excludedIds.has(item.id));
   if (currentParent && !items.some((item) => item.id === currentParent.id)) items.push(currentParent);
 
   return [
@@ -138,8 +145,10 @@ export default function LinkJobTitleScreen() {
       listAllActiveJobTitles(context),
       canReadRoles ? getJobTitleRoles(id, context) : Promise.resolve(null),
       canReadRoles ? listAllRoles(context) : Promise.resolve([]),
+      // Só quem escolhe o cargo superior precisa saber quais cargos estão abaixo.
+      canEditParent ? listAllDescendantJobTitleIds(id, context) : Promise.resolve(new Set()),
     ])
-      .then(async ([current, activeJobTitles, jobTitleRoles, allRoles]) => {
+      .then(async ([current, activeJobTitles, jobTitleRoles, allRoles, descendantIds]) => {
         const currentParent = current.parentJobTitleId
           ? activeJobTitles.find((item) => item.id === current.parentJobTitleId) ??
             (await getJobTitle(current.parentJobTitleId, context).catch(() => null))
@@ -147,7 +156,9 @@ export default function LinkJobTitleScreen() {
         if (!isMounted) return;
 
         setJobTitle(current);
-        setParentOptions(buildParentOptions(activeJobTitles, currentParent));
+        setParentOptions(
+          buildParentOptions(activeJobTitles, currentParent, new Set([id, ...descendantIds])),
+        );
         setSavedParent(current.parentJobTitleId ?? NO_PARENT);
         setSelectedParent(current.parentJobTitleId ?? NO_PARENT);
 
@@ -173,7 +184,7 @@ export default function LinkJobTitleScreen() {
     return () => {
       isMounted = false;
     };
-  }, [canRead, canReadRoles, id, permissionsLoaded, reloadKey, roles]);
+  }, [canEditParent, canRead, canReadRoles, id, permissionsLoaded, reloadKey, roles]);
 
   function retryLoad() {
     setLoadState("loading");
@@ -277,6 +288,13 @@ export default function LinkJobTitleScreen() {
       if (error?.code === "SESSION_ENDED") return;
 
       const fieldMessage = parentFieldError(error, { jobTitleId: id, parentJobTitleId });
+      if (error?.code === "JOB_TITLE_HIERARCHY_CYCLE") {
+        // A árvore mudou depois que a tela carregou: o cargo escolhido agora está
+        // abaixo deste. Ele sai das opções, e o seletor volta ao cargo superior
+        // gravado, que não mudou (TASK-ORG-067).
+        setParentOptions((options) => options.filter((option) => option.value !== parentJobTitleId));
+        setSelectedParent(savedParent);
+      }
       if (fieldMessage) setParentFieldMessage(fieldMessage);
       else if (error?.code === "FORBIDDEN") setDialog(forbiddenDialog("o cargo superior"));
       else setParentSaveError(SAVE_ERROR_MESSAGES.jobTitleParent);
@@ -327,10 +345,9 @@ export default function LinkJobTitleScreen() {
   }
 
   function renderParentBlock() {
-    // VINC 05.2.2: só "Sem cargo superior" e o próprio cargo.
-    const hasOtherJobTitles = parentOptions.some(
-      (option) => option.value !== NO_PARENT && option.value !== id,
-    );
+    // VINC 05.2.2: nenhum cargo pode ficar acima deste, só "Sem cargo superior".
+    // O próprio cargo e os que estão abaixo dele já saíram das opções.
+    const hasOtherJobTitles = parentOptions.some((option) => option.value !== NO_PARENT);
 
     return (
       <>

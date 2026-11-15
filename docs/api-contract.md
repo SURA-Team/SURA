@@ -339,7 +339,7 @@ lista completa:
 | --- | --- | --- |
 | Propriedades → setores do tipo | `getPropertyTypeSectors` e `listSectors` | `replacePropertyTypeSectors`, com `If-Match` |
 | Setores → cargos do setor | `getSector`, `getSectorJobTitles` e `listJobTitles` | `replaceSectorJobTitles`, com `If-Match` |
-| Cargos → perfis e cargo superior | `getJobTitle`, `listJobTitles`, `getJobTitleRoles` e `listRoles` | `replaceJobTitleRoles` e `updateJobTitleParent`, separadamente |
+| Cargos → perfis e cargo superior | `getJobTitle`, `listJobTitles` (também com `descendantOf`, para quem edita o cargo superior), `getJobTitleRoles` e `listRoles` | `replaceJobTitleRoles` e `updateJobTitleParent`, separadamente |
 | Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
 
 - HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
@@ -347,9 +347,12 @@ lista completa:
   "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
 - `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
   contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+- O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
+  dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
 - `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`
-  aparecem no campo "Cargo superior"; o próprio cargo é recusado na tela, sem
-  envio.
+  aparecem no campo "Cargo superior". O ciclo só ocorre se a árvore mudar depois
+  que a tela carregou: o cargo recusado sai das opções, e o campo volta ao cargo
+  superior gravado.
 - `FORBIDDEN` na gravação abre "Sem permissão para esta ação", sem o nome da
   permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
   da seleção, e nada é dado como salvo.
