@@ -47,7 +47,7 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 | --- | --- | --- | --- |
 | `structures.properties.read` | Listar e consultar propriedades, obter os valores de preenchimento do formulário, buscar os responsáveis, listar os colaboradores vinculados à propriedade e consultar o setor dentro da propriedade, com os responsáveis dele. | `listProperties`, `getProperty`, `getPropertyFormOptions`, `listPropertyManagers`, `listPropertyLinkedUsers`, `getPropertySector` e `getPropertySectorManagers` | `property` |
 | `structures.properties.create` | Cadastrar propriedade. | `createProperty` | Nenhum |
-| `structures.properties.update` | Editar, inativar e reativar propriedade. | `updateProperty`, `inactivateProperty` e `activateProperty` | Nenhum |
+| `structures.properties.update` | Editar, inativar e reativar propriedade e substituir os responsáveis específicos dos setores nela, com o principal. | `updateProperty`, `inactivateProperty`, `activateProperty` e `replacePropertySectorManagers` | Nenhum |
 | `structures.properties.manage` | Não autoriza nenhuma operação. Marca os usuários que podem ser escolhidos como responsáveis de propriedade e de setor na propriedade, por decisão do executor da TASK-DOC-068 de 2026-11-15. | Nenhuma. É lida por `listPropertyManagers` e por `listPropertyManagerCandidates`, do Contrato OpenAPI de Usuários | `property` |
 
 ## 3. Permissões de setores
@@ -59,9 +59,8 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 | `structures.sectors.update` | Editar, inativar e reativar setor. | `updateSector`, `inactivateSector` e `activateSector` | Nenhum |
 | `structures.propertyTypeSectors.update` | Substituir os setores vinculados a um tipo de propriedade (`hotel` ou `headquarters`). A alteração atinge de uma só vez todas as propriedades do tipo. | `replacePropertyTypeSectors` | Nenhum |
 | `structures.sectorJobTitles.update` | Substituir os cargos vinculados ao setor. | `replaceSectorJobTitles` | Nenhum |
-| `structures.sectorManagers.update` | Substituir os responsáveis específicos do setor em uma propriedade, com o principal. | `replacePropertySectorManagers` | Nenhum |
 
-A permissão `structures.sectorManagers.update` é separada da edição de propriedade e da edição de setor porque define quem responde por um setor em uma propriedade, o que a edição do cadastro não faz (TASK-DOC-068). A consulta do setor na propriedade e dos responsáveis dele usa `structures.properties.read`, porque é um recurso da propriedade, e o escopo `property` dessa permissão limita a consulta à propriedade de quem a tem; `structures.sectors.read` não tem escopo.
+A substituição dos responsáveis do setor na propriedade usa `structures.properties.update`, a mesma permissão que edita o responsável da propriedade, sem permissão nova, por decisão do executor da TASK-DOC-068 de 2026-11-15 (seção 2). A consulta do setor na propriedade e dos responsáveis dele usa `structures.properties.read`, porque é um recurso da propriedade, e o escopo `property` dessa permissão limita a consulta à propriedade de quem a tem; `structures.sectors.read` não tem escopo.
 
 A permissão `structures.propertyTypeSectors.update` é separada da edição de propriedade e da edição de setor porque atinge todas as propriedades do tipo, conforme a revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
@@ -137,7 +136,7 @@ Estas ações constavam do material de origem, mas nenhuma operação dos contra
 - Gerar relatórios por propriedade, por cargo e de gestores, consultar vínculos inconsistentes e exportar dados organizacionais. O relatório de setores já existe, em `exportSectorsReport`.
 - Gerenciar múltiplos vínculos de um usuário.
 
-O responsável pelo setor, que constava desta lista, passou a ser atendido pela [TASK-DOC-068](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com a operação `replacePropertySectorManagers` e a permissão `structures.sectorManagers.update` (seção 3). A TASK-DOC-083 ainda decide os pontos dela sobre responsáveis de propriedade e de setor.
+O responsável pelo setor, que constava desta lista, passou a ser atendido pela [TASK-DOC-068](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com a operação `replacePropertySectorManagers` e a permissão `structures.properties.update` (seção 2). A TASK-DOC-083 ainda decide os pontos dela sobre responsáveis de propriedade e de setor.
 
 ## 8. Perfis que possuem cada permissão
 
@@ -154,7 +153,6 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | `structures.sectors.update` | Sem escopo |
 | `structures.propertyTypeSectors.update` | Sem escopo |
 | `structures.sectorJobTitles.update` | Sem escopo |
-| `structures.sectorManagers.update` | Sem escopo |
 | `structures.jobTitles.read` | Sem escopo |
 | `structures.jobTitles.create` | Sem escopo |
 | `structures.jobTitles.update` | Sem escopo |
