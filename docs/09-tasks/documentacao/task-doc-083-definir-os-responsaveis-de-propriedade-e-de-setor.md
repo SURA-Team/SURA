@@ -79,7 +79,7 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 O responsável do setor na propriedade foi desenhado na [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com desenho provisório. As pendências abaixo continuam em aberto.
 
-> **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com o Tech Lead nesta Task.
+Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável de setor é por setor em cada propriedade, em hotel e em sede (RN-ORG-49). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede.
 
 > **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com o Tech Lead nesta Task.
 
