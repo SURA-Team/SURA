@@ -1007,15 +1007,7 @@ paths:
       x-sura-regras: [RN-ORG-41, RN-ORG-42, RN-ORG-43, RN-ORG-44, RN-ORG-45, RN-ORG-46, RN-ORG-47, RN-ORG-48, RN-ORG-49, RN-ORG-50, RN-ORG-51, RN-ORG-52, RN-ORG-53, RN-ORG-54]
       x-sura-pendencias:
         - >-
-          Desenho provisório: quem pode ser escolhido como responsável do setor é o usuário `active` com `structures.properties.manage`, o mesmo critério de `managerId`, conferido em `listPropertyManagerCandidates`. Alternativa: permissão de elegibilidade própria, ou outro critério. Aguarda decisão do executor da TASK-DOC-068 (pendência da TASK-DOC-083).
-        - >-
-          Desenho provisório: sem limite de responsáveis de negócio; o corpo aceita no máximo 50 itens, como proteção da API. Alternativa: limite de negócio por setor na propriedade. Aguarda decisão do executor da TASK-DOC-068 (pendência da TASK-DOC-083).
-        - >-
-          Desenho provisório: a transferência ou a inativação de um responsável não o retira da lista; ele permanece até alguém substituir a lista, e o cliente mostra a situação dele. Alternativa: retirar o responsável automaticamente, com aviso. Aguarda decisão do executor da TASK-DOC-068 (pendência da TASK-DOC-083).
-        - >-
-          Desenho provisório: recusar a substituição em propriedade inativa com HTTP 409 e `PROPERTY_ALREADY_INACTIVE`, como `replaceSectorJobTitles` faz com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `PROPERTY_INACTIVE`. Aguarda decisão do executor da TASK-DOC-068.
-        - >-
-          Desenho provisório: a lista não pode repetir o mesmo `userId`; a repetição é recusada com HTTP 400, e não tratada como conjunto, porque a marca de principal poderia divergir entre as repetições. Alternativa: tratar como conjunto, como `replaceSectorJobTitles`. Aguarda decisão do executor da TASK-DOC-068.
+          Decidido por Guilherme Fischer, executor da TASK-DOC-068, em 2026-11-15, ao aceitar as recomendações: quem pode ser responsável do setor é o usuário `active` com `structures.properties.manage`, conferido em `listPropertyManagerCandidates`; sem limite de negócio, com teto técnico de 50 itens no corpo; o responsável transferido ou desligado permanece na lista até alguém substituí-la; propriedade inativa recusa a substituição com 409 e `PROPERTY_ALREADY_INACTIVE`; `userId` repetido é recusado com 400. Opções não escolhidas: permissão de elegibilidade própria, limite de negócio, retirada automática do responsável, `PROPERTY_INACTIVE` e tratar repetição como conjunto. As três primeiras também são pendências da TASK-DOC-083, que segue em aberto até a revisão.
       description: |
         Substitui atomicamente a lista completa de responsáveis específicos do setor na
         propriedade, com o principal. Falha total, sem aplicação parcial. Não cria o vínculo
