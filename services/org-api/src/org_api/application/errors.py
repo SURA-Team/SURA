@@ -23,6 +23,11 @@ class PropertyAlreadyExistsError(Exception):
     """CNPJ ja cadastrado em outra propriedade (HTTP 409, `PROPERTY_ALREADY_EXISTS`)."""
 
 
+class CompanyNotFoundError(Exception):
+    """Empresa do CNPJ nao encontrada automaticamente, inclusive com a BrasilAPI sem resposta
+    ou com o circuito aberto (HTTP 404, `COMPANY_NOT_FOUND`, ADR-033)."""
+
+
 class InvalidStatusChangeError(Exception):
     """A edicao tentou entrar ou sair de `inactive`, que tem rota propria (HTTP 400 em `status`)."""
 

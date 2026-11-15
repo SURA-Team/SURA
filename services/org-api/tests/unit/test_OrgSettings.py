@@ -103,6 +103,47 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDoServicoDeArquivos(env: dict[str,
         load_org_settings(env)
 
 
+def test_LoadOrgSettingsUsaABrasilApiRealPorPadrao() -> None:
+    # TASK-ORG-054, ADR-033: BrasilAPI real em todos os ambientes, inclusive o local.
+    settings = load_org_settings({})
+
+    assert settings.brasilapi_base_url == "https://brasilapi.com.br/api"
+    assert settings.brasilapi_timeout_seconds == 2.0
+    assert settings.brasilapi_max_retries == 1
+
+
+def test_LoadOrgSettingsLeAsVariaveisDaBrasilApi() -> None:
+    settings = load_org_settings(
+        {
+            "BRASILAPI_BASE_URL": "http://localhost:9999/api",
+            "BRASILAPI_TIMEOUT_SECONDS": "0.5",
+            "BRASILAPI_MAX_RETRIES": "0",
+            "BRASILAPI_CIRCUIT_FAILURE_THRESHOLD": "2",
+            "BRASILAPI_CIRCUIT_RESET_SECONDS": "5",
+        }
+    )
+
+    assert settings.brasilapi_base_url == "http://localhost:9999/api"
+    assert settings.brasilapi_timeout_seconds == 0.5
+    assert settings.brasilapi_max_retries == 0
+    assert settings.brasilapi_circuit_failure_threshold == 2
+    assert settings.brasilapi_circuit_reset_seconds == 5
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"BRASILAPI_TIMEOUT_SECONDS": "0"},
+        {"BRASILAPI_MAX_RETRIES": "-1"},
+        {"BRASILAPI_CIRCUIT_FAILURE_THRESHOLD": "0"},
+        {"BRASILAPI_CIRCUIT_RESET_SECONDS": "abc"},
+    ],
+)
+def test_LoadOrgSettingsRecusaValoresInvalidosDaBrasilApi(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_org_settings(env)
+
+
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
     assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"

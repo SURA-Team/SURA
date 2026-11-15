@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import find_state
+from org_api.domain.company import COMPANY_DOCUMENT_PATTERN
 from org_api.domain.property import (
     PropertyData,
     PropertyStatus,
@@ -161,6 +162,18 @@ class PropertyLinkedUsersQuery(BaseModel):
 
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+
+
+class CompanyLookupQuery(BaseModel):
+    """Parametro de `lookupCompanyByDocument`: o CNPJ, com ou sem mascara (ADR-033).
+
+    Fora do formato, ou com outro parametro, responde 400 sem consultar a BrasilAPI (ADR-011).
+    O digito verificador e da TASK-ORG-055.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    document: str = Field(pattern=COMPANY_DOCUMENT_PATTERN)
 
 
 class PropertyFormOptionsQuery(BaseModel):

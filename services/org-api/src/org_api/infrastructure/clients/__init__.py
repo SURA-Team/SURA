@@ -3,6 +3,9 @@
 from org_api.infrastructure.clients.auth_api_permission_resolver import (
     AuthApiPermissionResolver,
 )
+from org_api.infrastructure.clients.brasilapi_company_provider import (
+    BrasilApiCompanyProvider,
+)
 from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
@@ -35,6 +38,7 @@ from org_api.infrastructure.clients.users_api_sector_collaborator_counter import
 
 __all__ = [
     "AuthApiPermissionResolver",
+    "BrasilApiCompanyProvider",
     "CircuitBreaker",
     "CircuitOpenError",
     "FilesApiPhotoFileLinks",

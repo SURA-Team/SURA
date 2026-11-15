@@ -16,6 +16,7 @@ from sura_common.responses import build_error_response
 
 from org_api.api.access_audit import record_access_denied
 from org_api.application.errors import (
+    CompanyNotFoundError,
     DependencyUnavailableError,
     InvalidJobTitleParentError,
     InvalidStatusChangeError,
@@ -69,6 +70,9 @@ PROPERTY_NOT_FOUND_CODE = "PROPERTY_NOT_FOUND"
 PROPERTY_NOT_FOUND_MESSAGE = "Propriedade não encontrada."
 PROPERTY_ALREADY_EXISTS_CODE = "PROPERTY_ALREADY_EXISTS"
 PROPERTY_ALREADY_EXISTS_MESSAGE = "Já existe uma propriedade cadastrada com este CNPJ."
+# Consulta de empresa por CNPJ (TASK-ORG-054, ADR-033). Mensagem do exemplo do contrato.
+COMPANY_NOT_FOUND_CODE = "COMPANY_NOT_FOUND"
+COMPANY_NOT_FOUND_MESSAGE = "Não encontramos os dados deste CNPJ. Preencha o nome manualmente."
 PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_NOT_INACTIVE_CODE = "PROPERTY_NOT_INACTIVE"
@@ -202,6 +206,14 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_404_NOT_FOUND,
             PROPERTY_NOT_FOUND_CODE,
             PROPERTY_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_company_not_found(request: Request, exc: CompanyNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            COMPANY_NOT_FOUND_CODE,
+            COMPANY_NOT_FOUND_MESSAGE,
         )
 
     async def on_already_exists(request: Request, exc: PropertyAlreadyExistsError) -> JSONResponse:
@@ -456,6 +468,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(PropertyNotFoundError, on_not_found)
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
+    app.add_exception_handler(CompanyNotFoundError, on_company_not_found)
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(PropertyNotInactiveError, on_not_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
+    get_company_lookup_service,
     get_correlation_id,
     get_principal,
     get_property_form_service,
@@ -24,6 +25,7 @@ from org_api.api.presenters import (
 from org_api.api.property_form_presenters import present_form_options, present_managers
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
+    CompanyLookupQuery,
     PropertyActivateInput,
     PropertyFormOptionsQuery,
     PropertyInput,
@@ -32,14 +34,17 @@ from org_api.api.schemas.property import (
     PropertyManagersQuery,
     PropertyUpdateInput,
 )
+from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService, PropertyView
+from org_api.domain.company import normalize_company_document
 from org_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 
 ServiceDep = Annotated[PropertyService, Depends(get_property_service)]
 FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_service)]
+CompanyLookupDep = Annotated[CompanyLookupService, Depends(get_company_lookup_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -90,6 +95,32 @@ def get_property_form_options(
     _validate_query(PropertyFormOptionsQuery, request)
 
     return build_success_response(present_form_options(service.form_options(principal)))
+
+
+@router.get("/company-lookup", operation_id="lookupCompanyByDocument")
+def lookup_company_by_document(
+    request: Request,
+    service: CompanyLookupDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    """Nome sugerido pelo CNPJ, pela BrasilAPI (ADR-033, TASK-ORG-054).
+
+    O token e conferido antes da validacao, entao a consulta sem token responde 401 mesmo
+    com o CNPJ invalido. CNPJ fora do formato responde 400 sem consultar a BrasilAPI.
+    Declarada antes de `/{property_id}`.
+    """
+
+    query = _validate_query(CompanyLookupQuery, request)
+    company = service.lookup(
+        principal,
+        normalize_company_document(query.document),
+        correlation_id=correlation_id,
+    )
+
+    return build_success_response(
+        {"document": company.document, "suggestedName": company.suggested_name}
+    )
 
 
 @router.get("/managers", operation_id="listPropertyManagers")

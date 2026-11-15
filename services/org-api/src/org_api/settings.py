@@ -31,6 +31,14 @@ DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_FILES_API_MAX_RETRIES = 1
 DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS = 30.0
+# Consulta de empresa por CNPJ (TASK-ORG-054, ADR-033): BrasilAPI real em todos os
+# ambientes, inclusive o local; os testes automatizados usam um duble. Sem cache nem limite
+# proprio de consultas (ADR-033). Os numeros seguem a consulta por CEP do ADR-027.
+DEFAULT_BRASILAPI_BASE_URL = "https://brasilapi.com.br/api"
+DEFAULT_BRASILAPI_TIMEOUT_SECONDS = 2.0
+DEFAULT_BRASILAPI_MAX_RETRIES = 1
+DEFAULT_BRASILAPI_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
@@ -56,6 +64,11 @@ class OrgSettings:
     files_api_max_retries: int = DEFAULT_FILES_API_MAX_RETRIES
     files_api_circuit_failure_threshold: int = DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD
     files_api_circuit_reset_seconds: float = DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS
+    brasilapi_base_url: str = DEFAULT_BRASILAPI_BASE_URL
+    brasilapi_timeout_seconds: float = DEFAULT_BRASILAPI_TIMEOUT_SECONDS
+    brasilapi_max_retries: int = DEFAULT_BRASILAPI_MAX_RETRIES
+    brasilapi_circuit_failure_threshold: int = DEFAULT_BRASILAPI_CIRCUIT_FAILURE_THRESHOLD
+    brasilapi_circuit_reset_seconds: float = DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -156,6 +169,31 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             source,
             "FILES_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS,
+        ),
+        brasilapi_base_url=_read_string(
+            source,
+            "BRASILAPI_BASE_URL",
+            DEFAULT_BRASILAPI_BASE_URL,
+        ),
+        brasilapi_timeout_seconds=_read_positive_float(
+            source,
+            "BRASILAPI_TIMEOUT_SECONDS",
+            DEFAULT_BRASILAPI_TIMEOUT_SECONDS,
+        ),
+        brasilapi_max_retries=_read_non_negative_int(
+            source,
+            "BRASILAPI_MAX_RETRIES",
+            DEFAULT_BRASILAPI_MAX_RETRIES,
+        ),
+        brasilapi_circuit_failure_threshold=_read_positive_int(
+            source,
+            "BRASILAPI_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_BRASILAPI_CIRCUIT_FAILURE_THRESHOLD,
+        ),
+        brasilapi_circuit_reset_seconds=_read_positive_float(
+            source,
+            "BRASILAPI_CIRCUIT_RESET_SECONDS",
+            DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS,
         ),
         repository_backend=repository_backend,
         database_url=database_url,
