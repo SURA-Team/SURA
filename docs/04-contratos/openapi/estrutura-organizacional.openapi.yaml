@@ -1,11 +1,11 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-10
+# Data: 2026-11-15
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059 e TASK-DOC-066
-# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/task-doc-066-bloqueios-de-inativacao
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066 e TASK-DOC-084
+# Origem da alteração: TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões de Eduardo Kipper de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Branch: docs/TASK-DOC-084-consulta-por-identificador
 
 openapi: 3.0.3
 
@@ -190,13 +190,15 @@ paths:
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
         conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
 
-        **Responsável conferido.** O `managerId` informado é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
+        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
+        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
+        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
+        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
+        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
+        Usuários não responde; a conferência não depende dos primeiros resultados de
+        `listPropertyManagerCandidates`. Decisões de Eduardo Kipper de 2026-10-23
+        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
       requestBody:
         required: true
         content:
@@ -238,7 +240,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -491,13 +494,16 @@ paths:
         obtido em `GET /properties/{id}` (ADR-017).
 
         **Responsável conferido.** O `managerId` é conferido só quando muda: manter o
-        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido
+        em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, pelo
+        identificador: é candidato o usuário devolvido com `managerCandidate` verdadeiro, ou
+        seja, `active` com `structures.properties.manage`. Quem não volta na lista ou não é
+        candidato recebe HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a
+        `managerId`. A operação responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada,
+        só quando o Serviço de Usuários não responde; a conferência não depende dos primeiros
+        resultados de `listPropertyManagerCandidates`. Decisões de Eduardo Kipper de
+        2026-10-23 (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e
+        TASK-DOC-084).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -540,7 +546,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -675,13 +682,15 @@ paths:
         `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
         Eduardo Kipper de 2026-10-22.
 
-        **Responsável conferido.** O `managerId` informado é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
+        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
+        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
+        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
+        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
+        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
+        Usuários não responde; a conferência não depende dos primeiros resultados de
+        `listPropertyManagerCandidates`. Decisões de Eduardo Kipper de 2026-10-23
+        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
 
         A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
         setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
@@ -760,7 +769,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -2626,6 +2636,12 @@ components:
           example: user-10
         managerName:
           type: string
+          description: |
+            Nome do responsável, obtido em `lookupUsersByIds` (`GET /users/lookup`) do
+            contrato de Usuários, pelo `managerId`, em qualquer situação do usuário. Ausente
+            na propriedade inativa, que não tem responsável, e quando o Serviço de Usuários
+            não responde, sem impedir a resposta. Decisão de Eduardo Kipper de 2026-11-05
+            (TASK-ORG-056 e TASK-DOC-084).
           example: Ana Prado
         phone:
           type: string

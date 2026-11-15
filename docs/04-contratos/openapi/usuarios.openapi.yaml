@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-23
+# atualizado_em: 2026-11-15
 # aprovado_por: Eduardo Kipper
 # aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016 e TASK-USER-017
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017 e TASK-DOC-084
+# Origem da alteração: TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões de Eduardo Kipper de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a credencial do serviço chamador segue o ADR-031, aceito em 2026-11-12, e entra no contrato pela TASK-USER-034. Alteração anterior — revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -150,6 +150,10 @@ x-sura-pendencias:
     As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025) constam
     em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
 
+  - >-
+    A consulta de usuários por identificador consumida por Estrutura Organizacional, para
+    o `managerName` de `getProperty` e a conferência do responsável, consta em
+    `lookupUsersByIds` (TASK-DOC-084).
   - >-
     A contagem por setor e propriedade, que Estrutura Organizacional usa para recusar a
     retirada de setor do tipo de propriedade, consta em `countSectorUserLinks`
@@ -1332,6 +1336,118 @@ paths:
                       name: Ana Prado
                       phone: '41999990001'
                       email: ana.prado@exemplo.com
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /users/lookup:
+    get:
+      tags: [Interno]
+      summary: Consultar usuários por identificador
+      operationId: lookupUsersByIds
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é Estrutura
+        Organizacional, que já verificou a permissão da operação de origem
+        (`structures.properties.read`, `structures.properties.create` ou
+        `structures.properties.update`). Mesmo padrão de `listPropertyManagerCandidates`,
+        por decisão de Eduardo Kipper de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
+        A credencial do serviço chamador é o token de serviço do ADR-031, aceito em
+        2026-11-12, e passa a ser declarada neste contrato com a implementação pela
+        TASK-USER-034.
+      x-sura-pendencia: >-
+        A operação não é exposta no API Gateway: pelo ADR-031, as rotas internas nunca são
+        expostas, em nenhum ambiente, e esta devolve o nome de qualquer usuário a partir do
+        identificador. Até a implementação da TASK-USER-034, a operação não exige a
+        credencial do serviço chamador, como as demais operações com a tag `Interno`.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        obter o nome do responsável da propriedade (`managerName` de `getProperty`) e para
+        conferir se o `managerId` informado em `createProperty`, `updateProperty` e
+        `activateProperty` é candidato a responsável, sem depender dos primeiros resultados
+        de `listPropertyManagerCandidates`. Os clientes não chamam esta operação. Decisões
+        de Eduardo Kipper de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
+
+        **Resposta.** Devolve um item para cada identificador informado que corresponde a um
+        usuário, em qualquer situação, com `id`, `name` e `managerCandidate`. O
+        identificador que não corresponde a nenhum usuário não gera erro: só não volta na
+        lista. Sem nenhum usuário encontrado, a lista vem vazia, e não erro. Os itens
+        seguem a ordem dos identificadores informados.
+
+        **Quem é candidato.** `managerCandidate` segue o critério de
+        `listPropertyManagerCandidates`: usuário com situação `active` cujos perfis
+        concedem a permissão `structures.properties.manage`, com ou sem escopo, inclusive
+        quem tem o `admin` (ADR-030). Nas demais situações, e sem a permissão, o usuário
+        volta na lista com `managerCandidate: false`.
+
+        **Identificadores.** Aceita até 100 identificadores por chamada, o que cobre uma
+        página de listagem com folga. Mais de 100, ou nenhum, retorna HTTP 400 com
+        `VALIDATION_ERROR` (ADR-011). Identificadores repetidos são tratados como um
+        conjunto: contam uma vez no limite e o usuário volta uma única vez na lista.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional pode
+        repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral. O
+        consumidor não persiste os dados recebidos.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: |
+            Identificador do usuário. Repita o parâmetro para consultar mais de um usuário,
+            até 100. Identificadores repetidos contam uma vez.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [user-10, user-2, user-999]
+      responses:
+        '200':
+          description: Usuários encontrados, na ordem dos identificadores informados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 100
+                        items:
+                          $ref: '#/components/schemas/UserLookupItem'
+              examples:
+                encontrados:
+                  summary: Dois usuários encontrados; `user-999` não existe e não volta na lista
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: user-10
+                          name: Ana Prado
+                          managerCandidate: true
+                        - id: user-2
+                          name: Bruno Carvalho
+                          managerCandidate: false
+                nenhum:
+                  summary: Nenhum identificador corresponde a um usuário
+                  value:
+                    success: true
+                    data:
+                      items: []
         '400':
           $ref: '#/components/responses/ValidationError'
 
@@ -3329,6 +3445,33 @@ components:
           type: string
           format: email
           example: ana.prado@exemplo.com
+
+    UserLookupItem:
+      type: object
+      description: |
+        Usuário devolvido por `lookupUsersByIds`, em qualquer situação. Estrutura
+        Organizacional usa `name` como `managerName` de `Property` e `managerCandidate` na
+        conferência do responsável.
+      required: [id, managerCandidate]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, usado como `managerId` da propriedade.
+          example: user-10
+        name:
+          type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o usuário
+            não concluiu o autocadastro, como em `User`; nesse caso ele não é candidato.
+          example: Ana Prado
+        managerCandidate:
+          type: boolean
+          description: |
+            Verdadeiro quando o usuário é candidato a responsável de propriedade, pelo
+            critério de `listPropertyManagerCandidates`: situação `active` e perfis que
+            concedem `structures.properties.manage`.
+          example: true
 
     PropertyUserLinkCount:
       type: object
