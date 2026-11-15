@@ -4,9 +4,7 @@ status: aprovado
 identificador: ADR-012
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-23
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -20,7 +18,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-09-23 |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
 
 ## Contexto
 

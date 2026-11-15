@@ -8,9 +8,7 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/produto
   - status/aprovado
@@ -30,7 +28,7 @@ Este documento é uma proposta. A busca global **não está decidida** e **não 
 
 ## 2. Situação atual
 
-- No recorte do MVP, feito por Bianca Volpato em 2026-10-02 e registrado na seção 5 do inventário da [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md), a busca é feita **dentro de cada módulo**, e a consulta global entre módulos fica para depois.
+- No recorte do MVP, feito pelo papel de PO em 2026-10-02 e registrado na seção 5 do inventário da [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md), a busca é feita **dentro de cada módulo**, e a consulta global entre módulos fica para depois.
 - A busca por módulo está descrita nas Feature Specs [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md) (propriedades, setores e cargos), [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md) (usuários e perfis) e [FEAT-ARQ-007](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) (arquivos).
 - A área Consultas do [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.4 e 11.7 (status: em revisão), prevê consultas por entidade e filtros avançados reunidos numa mesma área do menu. É o único indício da necessidade nas fontes do acervo.
 - A [Visão do Produto do SURA](../visao-e-estrategia/visao-do-produto.md) inclui "busca" na capacidade de Gestão de Cadastros, Acessos e Arquivos, sem dizer se ela é por módulo ou global.

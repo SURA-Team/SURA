@@ -4,9 +4,7 @@ status: aprovado
 identificador: TASK-ORG-001
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado

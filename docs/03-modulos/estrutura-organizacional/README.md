@@ -6,9 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-16
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-16
+atualizado_em: 2026-11-12
 tags:
   - tipo/overview
   - status/aprovado
@@ -60,7 +58,7 @@ As regras de negócio, os casos de uso e a matriz de permissões do módulo est�
 
 ## Funcionalidades
 
-O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da lista informada por Eduardo Kipper e Bianca Volpato em 2026-10-02, organizada no [Inventário de funcionalidades — Gestão de Cadastros, Acessos e Arquivos](../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md), produzido pela [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md). O recorte do MVP é o registrado nesse inventário.
+O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da lista informada pelo Tech Lead e pelo papel de PO em 2026-10-02, organizada no [Inventário de funcionalidades — Gestão de Cadastros, Acessos e Arquivos](../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md), produzido pela [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md). O recorte do MVP é o registrado nesse inventário.
 
 | Grupo | Funcionalidades | Recorte |
 | --- | --- | --- |
@@ -73,7 +71,7 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 
 Hierarquia, responsáveis e cadeia de gestão têm regras em revisão, mas ainda não aparecem no inventário como funcionalidades de tela.
 
-A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bianca Volpato em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
+A busca é feita dentro de cada módulo, conforme o recorte do MVP feito pelo papel de PO em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 ### Feature Specs
 
