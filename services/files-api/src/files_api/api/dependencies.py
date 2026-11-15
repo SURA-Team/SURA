@@ -253,7 +253,7 @@ def get_access_token(
 ) -> str:
     """Bearer token da requisicao; sem ele, responde 401 sem consultar dependencias."""
 
-    access_token = _extract_bearer_token(authorization)
+    access_token = extract_bearer_token(authorization)
     if access_token is None:
         raise AccessTokenRejectedError
 
@@ -290,7 +290,7 @@ def get_principal(
     return resolver.resolve(access_token, correlation_id)
 
 
-def _extract_bearer_token(authorization: str | None) -> str | None:
+def extract_bearer_token(authorization: str | None) -> str | None:
     if not authorization:
         return None
 

@@ -1,41 +1,235 @@
-"""Operacoes internas so respondem no ambiente local, ate a autenticacao entre servicos."""
+"""Operacoes internas exigem o token de servico fora de `local` e `test` (ADR-031)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from files_contract_support import ContractContext
+from files_contract_support import (
+    INVALID_TOKEN,
+    READER_TOKEN,
+    UNAVAILABLE_TOKEN,
+    ContractContext,
+)
+from sura_common.service_auth import ServiceTokenVerifier
+from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from files_api.api.dependencies import get_files_settings
+from files_api.api.internal_auth import (
+    INTERNAL_OPERATION_CONSUMERS,
+    SERVICE_IDENTIFIER,
+    get_service_token_verifier,
+)
 from files_api.main import app
 from files_api.settings import load_files_settings
 
+STRUCTURE = "estrutura-organizacional"
+USERS = "usuarios"
+AUTH = "autenticacao-e-acessos"
+PROTECTED_ENVS = ["development", "homologacao", "production"]
+ISSUER = ServiceTokenIssuer()
 
-def _use_environment(env: str) -> None:
+
+def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
     settings = load_files_settings({"SURA_ENV": env})
+    verifier = ServiceTokenVerifier(
+        fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
+    )
     app.dependency_overrides[get_files_settings] = lambda: settings
+    app.dependency_overrides[get_service_token_verifier] = lambda: verifier
 
 
-@pytest.mark.parametrize("env", ["development", "homologacao", "production"])
-def test_ForaDoAmbienteLocalRespondemComoRotaInexistente(api: ContractContext, env: str) -> None:
+def _service_token(caller: str = STRUCTURE, **overrides: Any) -> str:
+    return ISSUER.issue(caller=caller, audience=SERVICE_IDENTIFIER, **overrides)
+
+
+def _call(
+    api: ContractContext,
+    operation: str,
+    file_id: str,
+    service_token: str | None = None,
+    user_token: str | None = None,
+) -> Any:
+    method, path = {
+        "issueFileReadUrl": ("GET", f"/api/v1/files/{file_id}/read-url"),
+        "linkFile": ("PUT", f"/api/v1/files/{file_id}/links/property/prop-1"),
+        "unlinkFile": ("DELETE", f"/api/v1/files/{file_id}/links/property/prop-1"),
+    }[operation]
+    headers = {}
+    if service_token is not None:
+        headers["Authorization"] = f"Bearer {service_token}"
+    if user_token is not None:
+        headers["X-Forwarded-Authorization"] = f"Bearer {user_token}"
+
+    return api.client.request(method, path, headers=headers)
+
+
+def _error_code(response: Any) -> str:
+    return response.json()["error"]["code"]
+
+
+OPERATIONS = sorted(INTERNAL_OPERATION_CONSUMERS)
+SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
+
+
+def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
+    # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
+    assert INTERNAL_OPERATION_CONSUMERS == {
+        "issueFileReadUrl": {STRUCTURE},
+        "linkFile": {STRUCTURE, USERS},
+        "unlinkFile": {STRUCTURE, USERS},
+    }
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_SemCredencialDeServicoRetorna401(
+    api: ContractContext, env: str, operation: str
+) -> None:
     file_id = api.create().json()["data"]["fileId"]
     _use_environment(env)
     api.resolver.calls.clear()
 
-    responses = [api.read_url(file_id), api.link(file_id), api.unlink(file_id)]
+    response = _call(api, operation, file_id)
 
-    assert [response.status_code for response in responses] == [404, 404, 404]
-    # A Auth API nem e consultada.
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_ACCESS_TOKEN_FAILED"
     assert api.resolver.calls == []
     assert not api.repository.has_links(file_id)
 
 
+@pytest.mark.parametrize(
+    "invalid_token",
+    [
+        "nao-e-um-jwt",
+        # O access token do usuario nao vale como credencial de servico.
+        READER_TOKEN,
+        ISSUER.issue(caller=STRUCTURE, audience="usuarios"),
+        _service_token(exp=1),
+        _service_token(tokenUse="access"),
+        _service_token(iss="outro-emissor"),
+        ServiceTokenIssuer().issue(caller=STRUCTURE, audience=SERVICE_IDENTIFIER),
+    ],
+    ids=[
+        "malformado",
+        "token-de-usuario",
+        "aud-de-outro-servico",
+        "expirado",
+        "nao-e-de-servico",
+        "outro-emissor",
+        "chave-desconhecida",
+    ],
+)
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_CredencialDeServicoInvalidaRetorna401(
+    api: ContractContext, operation: str, invalid_token: str
+) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("homologacao")
+
+    response = _call(api, operation, file_id, service_token=invalid_token)
+
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_ACCESS_TOKEN_FAILED"
+    assert not api.repository.has_links(file_id)
+
+
+@pytest.mark.parametrize(
+    ("operation", "caller"),
+    [
+        ("issueFileReadUrl", USERS),
+        ("issueFileReadUrl", AUTH),
+        ("linkFile", AUTH),
+        ("unlinkFile", AUTH),
+    ],
+)
+def test_ServicoForaDaListaDeConsumidoresRetorna403(
+    api: ContractContext, operation: str, caller: str
+) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("homologacao")
+
+    response = _call(api, operation, file_id, service_token=_service_token(caller))
+
+    assert response.status_code == 403
+    assert _error_code(response) == "FORBIDDEN"
+    assert not api.repository.has_links(file_id)
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+@pytest.mark.parametrize(
+    ("operation", "caller"),
+    [
+        ("issueFileReadUrl", STRUCTURE),
+        ("linkFile", STRUCTURE),
+        ("linkFile", USERS),
+        ("unlinkFile", STRUCTURE),
+        ("unlinkFile", USERS),
+    ],
+)
+def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
+    api: ContractContext, env: str, operation: str, caller: str
+) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment(env)
+    api.resolver.calls.clear()
+
+    response = _call(api, operation, file_id, service_token=_service_token(caller))
+
+    # A rota deixa de responder 404: a leitura de arquivo em quarentena responde 409.
+    assert response.status_code == SUCCESS_STATUS[operation]
+    # Sem usuario na chamada, a Auth API nao e consultada.
+    assert api.resolver.calls == []
+
+
+def test_TokenDoUsuarioVemEmXForwardedAuthorizationEEValidado(api: ContractContext) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("homologacao")
+    api.resolver.calls.clear()
+
+    accepted = _call(api, "linkFile", file_id, _service_token(), user_token=READER_TOKEN)
+    rejected = _call(api, "unlinkFile", file_id, _service_token(), user_token=INVALID_TOKEN)
+
+    assert accepted.status_code == 204
+    assert rejected.status_code == 401
+    assert [token for token, _ in api.resolver.calls] == [READER_TOKEN, INVALID_TOKEN]
+    assert api.repository.has_links(file_id)
+
+
+def test_AuthApiForaAoValidarOUsuarioRetorna503(api: ContractContext) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("homologacao")
+
+    response = _call(api, "linkFile", file_id, _service_token(), user_token=UNAVAILABLE_TOKEN)
+
+    assert response.status_code == 503
+
+
+def test_SemAsChavesDaAuthApiRetorna503(api: ContractContext) -> None:
+    def unavailable() -> dict[str, Any]:
+        raise RuntimeError("auth-api fora")
+
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("homologacao", fetch_jwks=unavailable)
+
+    response = _call(api, "linkFile", file_id, _service_token())
+
+    assert response.status_code == 503
+    assert _error_code(response) == "SERVICE_UNAVAILABLE"
+    assert not api.repository.has_links(file_id)
+
+
 @pytest.mark.parametrize("env", ["local", "test"])
-def test_NoAmbienteLocalRespondem(api: ContractContext, env: str) -> None:
+def test_EmLocalETestOTokenDeServicoNaoEExigido(api: ContractContext, env: str) -> None:
     file_id = api.create().json()["data"]["fileId"]
     _use_environment(env)
 
+    # Chamador antigo: access token do usuario em `Authorization`.
     assert api.link(file_id).status_code == 204
     assert api.read_url(file_id).status_code == 409
+    # Chamador novo: access token do usuario em `X-Forwarded-Authorization`.
+    assert _call(api, "unlinkFile", file_id, user_token=READER_TOKEN).status_code == 204
+    assert _call(api, "linkFile", file_id, user_token=INVALID_TOKEN).status_code == 401
 
 
 def test_CriacaoDoRegistroNaoDependeDoAmbiente(api: ContractContext) -> None:

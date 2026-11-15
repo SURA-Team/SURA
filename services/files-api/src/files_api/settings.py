@@ -47,6 +47,8 @@ DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+# Emissor dos tokens da Auth API, conferido no token de servico (ADR-031).
+DEFAULT_JWT_ISSUER = "sura-auth-api"
 DEFAULT_S3_REGION = "us-east-1"
 DEFAULT_UPLOAD_URL_TTL_SECONDS = 600
 DEFAULT_SIMULATED_SCAN_RESULT = "approve"
@@ -67,6 +69,7 @@ class FilesSettings:
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
     s3_public_endpoint_url: str = ""
     s3_endpoint_url: str = ""
     s3_region: str = DEFAULT_S3_REGION
@@ -158,6 +161,7 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         repository_backend=repository_backend,
         database_url=database_url,
         sura_env=sura_env,
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
         s3_public_endpoint_url=_read_string(source, "S3_PUBLIC_ENDPOINT_URL", ""),
         s3_endpoint_url=_read_string(source, "S3_ENDPOINT_URL", ""),
         s3_region=_read_string(source, "S3_REGION", DEFAULT_S3_REGION),

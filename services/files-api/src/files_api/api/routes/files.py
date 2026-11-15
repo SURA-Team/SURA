@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from files_api.api.dependencies import (
@@ -13,9 +13,9 @@ from files_api.api.dependencies import (
     get_file_read_url_service,
     get_file_search_service,
     get_file_service,
-    get_files_settings,
     get_principal,
 )
+from files_api.api.internal_auth import require_internal_consumer
 from files_api.api.presenters import (
     present_file,
     present_file_page,
@@ -29,7 +29,6 @@ from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
 from files_api.domain.permissions import Principal
-from files_api.settings import FilesSettings
 
 router = APIRouter(prefix="/api/v1/files", tags=["Arquivos"])
 
@@ -93,58 +92,38 @@ def get_file_preview_url(
     return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
 
 
-# Operacoes de consumo interno (tag `Interno` do contrato de Arquivos). PENDENTE: a
-# autenticacao entre servicos depende de ADR proprio. Ate la, como declara o contrato,
-# o chamador apresenta um access token valido, e nenhuma permissao de usuario e exigida:
-# o consumidor autoriza o proprio recurso antes de chamar. Como na TASK-AUTH-031, elas
-# tambem nao saem do ambiente local: sem autenticar o servico chamador, qualquer
-# usuario com token poderia desfazer o vinculo de um arquivo alheio.
-INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
-
-
-def require_internal_operation_environment(
-    settings: Annotated[FilesSettings, Depends(get_files_settings)],
-) -> None:
-    """Fora dos ambientes permitidos, a operacao interna responde como rota inexistente."""
-
-    if settings.sura_env not in INTERNAL_OPERATION_ENVIRONMENTS:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
-
-InternalOnly = [Depends(require_internal_operation_environment)]
+# Operacoes de consumo interno (tag `Interno` do contrato de Arquivos). O servico
+# chamador e autenticado pelo token de servico e conferido contra `x-sura-consumidor`
+# (ADR-031). Nenhuma permissao de usuario e exigida: o consumidor autoriza o proprio
+# recurso antes de chamar.
 
 
 @router.get(
     "/{fileId}/read-url",
     operation_id="issueFileReadUrl",
+    dependencies=[Depends(require_internal_consumer("issueFileReadUrl"))],
     tags=["Interno"],
-    dependencies=InternalOnly,
 )
 def issue_file_read_url(
     file_id: FileIdPath,
     service: ReadUrlServiceDep,
-    principal: PrincipalDep,
 ) -> SuccessResponse:
-    del principal
-
     return build_success_response(present_read_url(service.issue(file_id)))
 
 
 @router.put(
     "/{fileId}/links/{resourceType}/{resourceId}",
     operation_id="linkFile",
+    dependencies=[Depends(require_internal_consumer("linkFile"))],
     status_code=status.HTTP_204_NO_CONTENT,
     tags=["Interno"],
-    dependencies=InternalOnly,
 )
 def link_file(
     file_id: FileIdPath,
     resource_type: ResourceTypePath,
     resource_id: ResourceIdPath,
     service: LinkServiceDep,
-    principal: PrincipalDep,
 ) -> Response:
-    del principal
     service.link(file_id, resource_type, resource_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -153,18 +132,16 @@ def link_file(
 @router.delete(
     "/{fileId}/links/{resourceType}/{resourceId}",
     operation_id="unlinkFile",
+    dependencies=[Depends(require_internal_consumer("unlinkFile"))],
     status_code=status.HTTP_204_NO_CONTENT,
     tags=["Interno"],
-    dependencies=InternalOnly,
 )
 def unlink_file(
     file_id: FileIdPath,
     resource_type: ResourceTypePath,
     resource_id: ResourceIdPath,
     service: LinkServiceDep,
-    principal: PrincipalDep,
 ) -> Response:
-    del principal
     service.unlink(file_id, resource_type, resource_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

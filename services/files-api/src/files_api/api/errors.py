@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sura_common.responses import build_error_response
 
+from files_api.api.internal_auth import ServiceNotAllowedError
 from files_api.application.errors import (
     FileInQuarantineError,
     PermissionDeniedError,
@@ -107,6 +108,11 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
+    async def on_service_not_allowed(request: Request, exc: ServiceNotAllowedError) -> JSONResponse:
+        # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -138,6 +144,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 
