@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-005
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-13
+atualizado_em: 2026-11-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -85,12 +85,12 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-A transferência é imediata, sem aceite e sem agendamento, conforme a `RN-USER-109`, registrada pelo agente de IA em 2026-10-31, por instrução de Guilherme Fischer, na [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). O usuário em situação de convite não é transferido, conforme a `RN-USER-108`, registrada da mesma forma.
+A transferência é imediata, sem aceite e sem agendamento, conforme a `RN-USER-109`, que vem da pergunta q3 da decisão [DOC-069](https://suricatotask.lovable.app/decisoes), do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). O usuário em situação de convite não é transferido, conforme a `RN-USER-108`, que vem da pergunta q2 da mesma decisão.
 
-Decisões de Guilherme Fischer, executor da [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md), de 2026-11-13, pelo ADR-032:
+Decisões do executor da [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md), de 2026-11-13, pelo ADR-032:
 
 - **Aceite, rejeição com motivo, cancelamento, reenvio e agendamento.** Ficam como recorte posterior e não são descontinuados, para não reutilizar identificadores nem quebrar referências. Motivo: a transferência já é imediata (`RN-USER-109`) e o contrato aprovado não tem data de efetivação. Como desfazer: reativar as regras e acrescentar a data de efetivação ao `TransferInput`, o que muda contrato, código e telas.
-- **Transferência em lote.** Usa N chamadas de `transferUser`, sem operação nova no contrato. Cada transferência é independente, sem atomicidade entre elas, e a falha parcial é devolvida item a item. Motivo: o contrato não muda e nenhuma Task exige operação própria. Como desfazer: acrescentar uma operação em lote ao contrato, o que é acrescentar rota, sem mudar a atual.
+- **Transferência em lote**, prevista na pergunta q1 da DOC-069. Usa N chamadas de `transferUser`, sem operação nova no contrato. Cada transferência é independente, sem atomicidade entre elas, e a falha parcial é devolvida item a item. Motivo: o contrato não muda e nenhuma Task exige operação própria. Como desfazer: acrescentar uma operação em lote ao contrato, o que é acrescentar rota, sem mudar a atual.
 
 Recomendações do executor à UX/UI, que decide tela, fluxo e layout e ainda não respondeu:
 
