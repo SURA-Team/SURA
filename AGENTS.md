@@ -71,7 +71,7 @@ Se faltar um arquivo, siga com as fontes disponíveis e registre a ausência qua
 
 ## Documentos
 
-1. **Documente depois do código**, exceto decisão de mão única. Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses?
+1. **Documente depois do código**, exceto decisão de mão única. Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses? Exceção: a partir da instalação do Spec Kit, tarefa e funcionalidade novas têm `spec.md` e `plan.md` antes do código, conforme o [ADR-035 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-035-spec-driven-development-com-spec-kit.md).
 2. Escreva o documento novo ou alterado direto no caminho final em `docs/`, numa branch própria, e abra PR em rascunho. O PR é o rascunho, e o diff mostra o que mudou.
 3. Documento aprovado é alterado no próprio arquivo, por PR.
 4. Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md). Os campos `aprovado_por` e `aprovado_em` deixaram de existir: nunca os preencha. Não crie rodapés nem links para mapas de área ou de módulo.
