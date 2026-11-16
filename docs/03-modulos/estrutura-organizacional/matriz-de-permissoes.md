@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-16
 tags:
   - tipo/referencia
   - status/aprovado
@@ -60,7 +60,7 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 | `structures.propertyTypeSectors.update` | Substituir os setores vinculados a um tipo de propriedade (`hotel` ou `headquarters`). A alteração atinge de uma só vez todas as propriedades do tipo. | `replacePropertyTypeSectors` | Nenhum |
 | `structures.sectorJobTitles.update` | Substituir os cargos vinculados ao setor. | `replaceSectorJobTitles` | Nenhum |
 
-A substituição dos responsáveis do setor na propriedade usa `structures.properties.update`, a mesma permissão que edita o responsável da propriedade, sem permissão nova, por decisão do executor da TASK-DOC-068 de 2026-11-15 (seção 2). A consulta do setor na propriedade e dos responsáveis dele usa `structures.properties.read`, porque é um recurso da propriedade, e o escopo `property` dessa permissão limita a consulta à propriedade de quem a tem; `structures.sectors.read` não tem escopo.
+A substituição dos responsáveis do setor na propriedade usa `structures.properties.update`, a mesma permissão que edita o responsável da propriedade, sem permissão nova, por decisão do executor da TASK-DOC-068 de 2026-11-15 (seção 2), registrada no [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md). A consulta do setor na propriedade e dos responsáveis dele usa `structures.properties.read`, porque é um recurso da propriedade, e o escopo `property` dessa permissão limita a consulta à propriedade de quem a tem; `structures.sectors.read` não tem escopo.
 
 A permissão `structures.propertyTypeSectors.update` é separada da edição de propriedade e da edição de setor porque atinge todas as propriedades do tipo, conforme a revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 

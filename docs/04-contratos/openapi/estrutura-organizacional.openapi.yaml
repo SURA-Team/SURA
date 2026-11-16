@@ -1174,8 +1174,9 @@ paths:
         propriedade está fora do MVP (`posterior`).
 
         **Permissão.** `structures.properties.update`, a mesma que edita o responsável da
-        propriedade em `updateProperty`, sem permissão nova (Matriz de Permissões, seção 2).
-        A escolha da pessoa na interface usa `listPropertyManagers`, que exige
+        propriedade em `updateProperty`, sem permissão nova (Matriz de Permissões, seção 2,
+        e ADR-036). Essa permissão não aceita escopo: quem a tem substitui os responsáveis
+        de setor em qualquer propriedade. A escolha da pessoa na interface usa `listPropertyManagers`, que exige
         `structures.properties.read`.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
