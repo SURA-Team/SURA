@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -471,7 +471,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 
 **Conteúdo** (`RN-ORG-164`): "Detalhes do setor" da propriedade selecionada, com situação do vínculo, responsáveis específicos, usuários ativos e cargos. Sem responsável específico, vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`).
 
-**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável"; "Salvar alterações" registra no histórico do setor.
+**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável"; "Salvar alterações" gera um evento de auditoria, conforme o [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md); o histórico do setor tem recorte posterior.
 
 **Contrato:** o detalhe usa `getPropertySector` (`GET /properties/{id}/sectors/{sectorId}`, com `structures.properties.read`), que traz a situação do vínculo, os responsáveis com o principal, a indicação de que vale o responsável da propriedade quando não há responsável específico, a contagem de colaboradores ativos e os cargos. A lista de colaboradores usa `listPropertyLinkedUsers` com o filtro `sectorId`. A edição do responsável usa `replacePropertySectorManagers` (`PUT /properties/{id}/sectors/{sectorId}/managers`), com `structures.properties.update`, `If-Match` e o corpo `{managers: [{userId, primary}]}`; `getPropertySectorManagers` relê a lista. A tela é da UX/UI, e o contrato aceita qualquer fluxo que envie a lista completa.
 

@@ -899,7 +899,7 @@ paths:
         **Permissão.** `structures.properties.read`. O detalhe é um recurso da propriedade e
         mostra dados dos colaboradores dela, que o escopo `property` de
         `structures.properties.read` limita à propriedade de quem consulta (Matriz de
-        Permissões, seção 4). `structures.sectors.read` não tem escopo e liberaria o detalhe
+        Permissões, seção 2). `structures.sectors.read` não tem escopo e liberaria o detalhe
         de qualquer propriedade. Quem só tem `structures.sectors.read` não consulta esta
         operação.
 

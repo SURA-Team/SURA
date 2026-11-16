@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -99,6 +99,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-13, pelo ADR-032, na [TASK-DOC-068](../../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md): o setor dentro de uma propriedade tem só detalhe e edição dos responsáveis específicos no MVP. "Inativar setor nesta propriedade" e a exportação dos dados do setor na propriedade não existem, conforme o ADR-017 e o ADR-018, e o histórico do setor na propriedade fica como `posterior`.
 
-O contrato descreve as duas operações aprovadas, ainda não implementadas: `getPropertySector` (detalhe do setor na propriedade), `getPropertySectorManagers` e `replacePropertySectorManagers` (consulta e substituição dos responsáveis específicos, com a permissão `structures.properties.update`), além do filtro opcional `sectorId` em `listPropertyLinkedUsers` para a lista de colaboradores do setor. A implementação é da [TASK-ORG-063](../../../09-tasks/backend/task-org-063-setor-na-propriedade.md) e da [TASK-ORG-066](../../../09-tasks/frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md).
+O contrato descreve as três operações aprovadas e o filtro, ainda não implementados: `getPropertySector` (detalhe do setor na propriedade), `getPropertySectorManagers` e `replacePropertySectorManagers` (consulta e substituição dos responsáveis específicos, com a permissão `structures.properties.update`), além do filtro opcional `sectorId` em `listPropertyLinkedUsers` para a lista de colaboradores do setor. A implementação é da [TASK-ORG-063](../../../09-tasks/backend/task-org-063-setor-na-propriedade.md) e da [TASK-ORG-066](../../../09-tasks/frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md).
 
 Decisões do executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032, descritas em `replacePropertySectorManagers`: pode ser responsável do setor o usuário ativo com `structures.properties.manage`, o mesmo critério do responsável da propriedade; não há limite de responsáveis; a inativação do responsável encerra a responsabilidade (`RN-ORG-111`), e a transferência não (`RN-ORG-51`).

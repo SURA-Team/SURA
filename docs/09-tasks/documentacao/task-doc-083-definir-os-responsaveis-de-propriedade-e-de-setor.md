@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -77,14 +77,10 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Pendências
 
-O responsável do setor na propriedade foi desenhado na [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com desenho provisório. As pendências abaixo continuam em aberto.
+As pendências do responsável de setor foram decididas pelo executor da [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), que desenhou o responsável do setor na propriedade no Contrato OpenAPI de Estrutura Organizacional. As decisões ficam abaixo e na própria TASK-DOC-068.
 
-Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável de setor é por setor em cada propriedade, em hotel e em sede (RN-ORG-49). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede.
+Decisão do executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável de setor é por setor em cada propriedade, em hotel e em sede (RN-ORG-49). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede.
 
-Decisão de Guilherme Fischer, executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável do setor é opcional (RN-ORG-41). Motivo: sem responsável específico, vale o responsável da propriedade (RN-ORG-46), então o setor sempre tem alguém de referência, e a opcionalidade simplifica a implementação. A propriedade continua exigindo responsável no cadastro e na reativação (RN-ORG-31 e RN-ORG-39), porque a referência do setor depende dele. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
+Decisão do executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032: o responsável do setor é opcional (RN-ORG-41). Motivo: sem responsável específico, vale o responsável da propriedade (RN-ORG-46), então o setor sempre tem alguém de referência, e a opcionalidade simplifica a implementação. A propriedade continua exigindo responsável no cadastro e na reativação (RN-ORG-31 e RN-ORG-39), porque a referência do setor depende dele. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
 
-> **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com o Tech Lead nesta Task.
-
-> **PENDENTE:** definir se há limite de responsáveis por propriedade ou por setor. Decidir com o Tech Lead nesta Task.
-
-> **PENDENTE:** definir o que acontece com a responsabilidade quando o responsável é transferido ou desligado. Decidir com o Tech Lead nesta Task.
+Quem pode ser responsável de setor, o limite de responsáveis e o efeito da transferência e do desligamento foram decididos pelo executor da [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md) em 2026-11-15, pelo ADR-032, e estão registrados nas Pendências dela e na operação `replacePropertySectorManagers`: elegibilidade pelo mesmo critério do responsável da propriedade (`structures.properties.manage`), sem limite de negócio, e encerramento da responsabilidade pela inativação do responsável, não pela transferência.
