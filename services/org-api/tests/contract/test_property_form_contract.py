@@ -95,7 +95,7 @@ def test_FormOptionsDevolveTiposSituacoesEUfsNoFormatoDoContrato(api: ContractCo
     body = response.json()
     assert body.keys() == {"success", "data"}
     assert body["success"] is True
-    assert body["data"].keys() == {"types", "statuses", "states"}
+    assert body["data"].keys() == {"types", "statuses", "states", "regions"}
     for options in body["data"].values():
         assert all(option.keys() == {"label", "value"} for option in options)
     assert body["data"]["types"] == [
@@ -110,6 +110,14 @@ def test_FormOptionsDevolveTiposSituacoesEUfsNoFormatoDoContrato(api: ContractCo
     assert len(states) == 27
     assert {state["value"] for state in states} == UFS
     assert {"label": "PR — Paraná", "value": "PR"} in states
+    # As cinco regioes, sempre todas e na ordem do filtro (decisao DOC-060).
+    assert body["data"]["regions"] == [
+        {"label": "Norte", "value": "north"},
+        {"label": "Nordeste", "value": "northeast"},
+        {"label": "Centro-Oeste", "value": "center_west"},
+        {"label": "Sudeste", "value": "southeast"},
+        {"label": "Sul", "value": "south"},
+    ]
 
 
 def test_FormOptionsNaoConsultaOServicoDeUsuarios(

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from property_contract_support import ContractContext
 
 
@@ -93,8 +94,48 @@ def test_FiltroDeTipoERegiao(api: ContractContext) -> None:
 
     assert _names(_list(api, type="headquarters")) == ["Sede Sudeste"]
     assert _names(_list(api, region="south")) == ["Hotel Sul"]
-    assert _names(_list(api, region="SOUTHEAST")) == ["Sede Sudeste"]
-    assert _names(_list(api, region="inexistente")) == []
+    assert _names(_list(api, region="southeast")) == ["Sede Sudeste"]
+    assert _names(_list(api, region="north")) == []
+
+
+# Uma UF de cada regiao (decisao DOC-060): a regiao vem sempre da UF, pelo servidor.
+REGION_SAMPLES = [
+    ("AM", "north", "12345678000195"),
+    ("BA", "northeast", "46905193000120"),
+    ("GO", "center_west", "11222333000181"),
+    ("SP", "southeast", "11444777000161"),
+    ("PR", "south", "27865757000102"),
+]
+
+
+def test_RegiaoEDerivadaDaUfNaListaENoDetalheEFiltraUmaRegiaoPorVez(
+    api: ContractContext,
+) -> None:
+    ids = {}
+    for state_code, region, document in REGION_SAMPLES:
+        created = api.create(name=f"Hotel {state_code}", document=document, stateCode=state_code)
+        ids[region] = created["id"]
+
+    listed = {item["stateCode"]: item["region"] for item in _list(api)["items"]}
+    assert listed == {state_code: region for state_code, region, _ in REGION_SAMPLES}
+
+    for state_code, region, _ in REGION_SAMPLES:
+        assert _names(_list(api, region=region)) == [f"Hotel {state_code}"]
+        detail = api.client.get(f"/api/v1/properties/{ids[region]}", headers=api.headers())
+        assert detail.json()["data"]["region"] == region
+
+
+@pytest.mark.parametrize("region", ["midwest", "inexistente", "SOUTH", "south,north", ""])
+def test_RegiaoForaDoVocabularioRetorna400ValidationError(
+    api: ContractContext, region: str
+) -> None:
+    response = api.client.get(
+        "/api/v1/properties", params={"region": region}, headers=api.headers()
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert region not in response.text or region == ""
 
 
 def test_OrdenaPorNomeAscendentePorPadraoEPodeInverter(api: ContractContext) -> None:

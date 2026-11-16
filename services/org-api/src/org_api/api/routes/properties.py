@@ -64,7 +64,7 @@ def list_properties(
         status=query.status,
         search=query.search,
         property_type=query.type,
-        region=query.region,
+        region=query.region.value if query.region else None,
         sort_by=query.sortBy,
         descending=query.sortOrder is SortOrder.DESC,
     )
