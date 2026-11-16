@@ -108,10 +108,12 @@ x-sura-pendencias:
     propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade
     (RN-ORG-201).
   - >-
-    Histórico (TASK-DOC-064): definir de onde o aplicativo lê as alterações mostradas
-    em "Ver alterações" no conflito de edição. As operações de histórico exigem
-    `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição
-    também é feita por Recursos Humanos.
+    Histórico (TASK-DOC-064): definir de onde o aplicativo lê quem alterou e quando
+    em "Ver alterações" no conflito de edição. Os campos alterados saem da comparação
+    entre a versão aberta e a recarregada depois do HTTP 412; as operações de histórico
+    exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a
+    edição também é feita por Recursos Humanos, e o registro não traz campo de última
+    alteração.
   - >-
     Histórico (TASK-DOC-064): definir quais vínculos de cada registro entram na ação
     `linksChanged` e se o nome de quem fez a alteração (`actor.name`) é gravado no item

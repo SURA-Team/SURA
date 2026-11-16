@@ -166,7 +166,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 > - na inativação da propriedade e do setor, em que não há mudanças próprias para revisar, mostra o que a outra pessoa alterou e oferece "Cancelar", que fica com a versão atual sem inativar, ou confirmar de novo a inativação sobre a versão atual, com o `ETag` dela;
 > - na alteração dos setores do tipo de propriedade e da lista de cargos do setor, mostra os itens que a outra pessoa incluiu e retirou e oferece descartar a própria seleção ou revisá-la sobre a lista atual, com os itens em conflito destacados.
 
-> **PENDENTE:** definir de onde o aplicativo lê as alterações da outra pessoa. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8). Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+> **Direção:** por sugestão de Bianca Volpato na revisão de 2026-11-15 do SURA-Team/docs-sura#242, os campos alterados pela outra pessoa, com o valor anterior e o novo, saem da comparação entre a versão que o colaborador abriu e a versão atual, recarregada depois do HTTP 412. Assim, "Ver alterações" não depende das operações de histórico (4.6) para mostrar os campos.
+
+> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 > **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
 
@@ -526,7 +528,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
 
-> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.6). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, continua em decisão na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
+> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.6). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, é tratada na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
 
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
