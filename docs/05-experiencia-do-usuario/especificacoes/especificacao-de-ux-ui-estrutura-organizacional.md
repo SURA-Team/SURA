@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -91,28 +91,29 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o botão "Limpar busca" limpa também os filtros aplicados, em coerência com o texto "Revise a busca ou limpe os filtros" dos frames de nenhum resultado.
 
-> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". Essas opções valem, conforme a decisão de 2026-10-28 abaixo, e a lista de propriedades acrescenta "Em implantação".
+> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". Essas opções valem para as três listas, conforme as decisões abaixo.
 
 **Filtro de situação.** O campo "Situação" oferece as opções abaixo, com "Todas" como padrão:
 
 | Lista | Opções |
 | --- | --- |
-| Propriedades | "Todas" (padrão), "Ativas", "Em implantação" e "Inativas" |
+| Propriedades | "Todas" (padrão), "Ativas" e "Inativas" |
 | Setores | "Todas" (padrão), "Ativas" e "Inativas" |
 | Cargos | "Todas" (padrão), "Ativas" e "Inativas" |
 
 | Opção | Parâmetro enviado | Resultado |
 | --- | --- | --- |
-| Todas (padrão) | `status` com todas as situações da entidade: `active`, `implementation` e `inactive` em propriedades; `active` e `inactive` em setores e cargos | Todos os itens, inclusive os inativos |
-| Ativas | `status=active` | Só os itens ativos. Na lista de propriedades, as em implantação ficam de fora |
-| Em implantação (só propriedades) | `status=implementation` | Só as propriedades em implantação |
+| Todas (padrão) | `status=all` | Todos os itens, inclusive os inativos |
+| Ativas | `status=active` | Só os itens ativos |
 | Inativas | `status=inactive` | Só os itens inativos |
 
-"Limpar" e "Limpar busca" voltam a situação para "Todas". "Todas" envia as situações em um único parâmetro `status` com vários valores, que o contrato passa a aceitar; omitir `status` continua devolvendo só os itens não inativos e não é usado pelo filtro.
+"Limpar" e "Limpar busca" voltam a situação para "Todas". O filtro envia uma situação por vez, e "Todas" envia o valor `all` do contrato; omitir `status` continua devolvendo só os itens não inativos e não é usado pelo filtro.
 
-**Selo de situação.** O card de propriedade mostra o selo "Em implantação" para a propriedade em `implementation`, além dos selos de ativa e inativa. O selo não depende só de cor (5.1).
+**Selo de situação.** O card mostra o selo de ativa ou de inativa, que não depende só de cor (5.1). Não há selo "Em implantação".
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. Na lista de propriedades, "Em implantação" é uma opção própria do filtro e aparece como selo no card. O parâmetro `status` das listagens passa a aceitar mais de um valor. A decisão substitui a de 2026-10-23, abaixo.
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. A decisão substitui a de 2026-10-23, abaixo.
+
+> **Decisão:** pelo Tech Lead, na mesma TASK-DOC-057 (DOC-057 do Suricato), em 2026-10-28 (q3), o filtro aceita uma situação por vez, sem status múltiplo, porque só existem as situações ativa e inativa; em 2026-11-06 (q2), "Em implantação" não aparece no filtro nem nos selos. Pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16, "Todas" envia `status=all`, valor novo do contrato, e a TASK-ORG-050, que implementaria o status múltiplo, foi cancelada. Essas decisões substituem o status múltiplo e a opção "Em implantação" da decisão de 2026-10-28 acima.
 
 > **Decisão substituída:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 
@@ -120,11 +121,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
-> **PENDENTE:** na página REVIEW TELAS, os frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502) e [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8949) não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11). O [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9814) não mostra o campo "Situação" no painel.
-
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): com "Todas" como padrão, as listas de propriedades, setores e cargos abrem em ordem alfabética ("Nome" com a seta para cima, `sortBy=name` e `sortOrder=asc`), sem prioridade por situação. Os inativos se distinguem pelo selo de situação, que não depende só de cor (seção 9). A decisão responde à pendência deixada pela TASK-DOC-057 sobre a prioridade por situação na ordenação (4.4).
-
-> **PENDENTE:** a `RN-ORG-169` e a `RN-ORG-170` ainda dizem que as propriedades Em implantação e Ativas e os setores e cargos ativos são priorizados na ordenação. Revisar o texto das regras para a ordem alfabética decidida acima ([Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), Produto).
 
 ### 4.2 Estados dos formulários e das ações
 
@@ -280,7 +277,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
 2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas", "Em implantação" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
+4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
 6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
@@ -289,7 +286,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Elemento | Origem | Observação |
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
-| Situação | `status` | Texto e indicação visual que não dependem só de cor. A propriedade em `implementation` mostra o selo "Em implantação" (4.1) |
+| Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
 **Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
@@ -657,7 +654,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Comportamento** (ADR-018 e FEAT-ORG-003):
 
-- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=active&status=inactive`, como a lista (4.1).
+- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=all`, como a lista (4.1).
 - O arquivo é CSV, com as colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, e abre no Excel em português do Brasil.
 - O download é feito com o cabeçalho `Authorization` e salvo a partir da resposta, sem token em URL (TASK-ORG-006).
 - Quem não tem `structures.sectors.read` não vê a ação.
@@ -855,7 +852,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 | Tela | Estados ou telas sem frame |
 | --- | --- |
-| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; opção "Em implantação" no campo "Situação" de PROP 01.1 e PROP 01.7, campo "Situação" no painel de PROP 01.9, e selo "Em implantação" no card de propriedade (4.1) |
+| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; campo "Situação" no painel de PROP 01.9 (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
@@ -879,8 +876,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 ## 12. Critérios de validação
 
 - [ ] As listas de propriedades, setores e cargos abrem com o filtro de situação em "Todas" e mostram os itens de todas as situações, inclusive os inativos.
-- [ ] O filtro de situação oferece "Todas", "Ativas" e "Inativas" em setores e cargos, e "Todas", "Ativas", "Em implantação" e "Inativas" em propriedades; cada opção, exceto "Todas", mostra somente os itens daquela situação.
-- [ ] Na lista de propriedades, "Ativas" não mostra as propriedades em implantação, e o card de uma propriedade em implantação mostra o selo "Em implantação".
+- [ ] O filtro de situação oferece "Todas", "Ativas" e "Inativas" em propriedades, setores e cargos; "Todas" envia `status=all`, e cada outra opção mostra somente os itens daquela situação.
 - [ ] As listas carregam 10 itens por vez (`pageSize=10`); "Mostrar mais" acrescenta os próximos 10, ou a quantidade que falta quando restam menos de 10, e some quando todos os itens foram carregados.
 - [ ] Com 70 propriedades, a lista mostra "Mostrando 10 de 70 propriedades" ao abrir e "Mostrando 20 de 70 propriedades" depois de um toque em "Mostrar mais".
 - [ ] O botão do painel de filtros mostra a quantidade de itens dos filtros escolhidos antes de aplicá-los, mostra 0 quando nenhum item atende aos filtros e aparece sem número quando a contagem falha.

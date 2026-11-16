@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-31
+atualizado_em: 2026-11-16
 tags:
   - tipo/regra
   - status/aprovado
@@ -1508,17 +1508,23 @@ Deve ser possível consultar o setor global e identificar em quais propriedades 
 
 Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais.
 
+Exceção: as listas principais das telas Propriedades, Setores e Cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). As demais listagens, como a de usuários e as listas de seleção de setores, cargos e perfis, inclusive as do menu Vínculos, continuam sem os Inativos por padrão. Fonte: decisões do Tech Lead e da UX/UI de 2026-10-28, registradas na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md) (DOC-057 q1).
+
 ### RN-ORG-168 — Filtro por situação
 
 As listagens devem permitir filtrar registros por status, inclusive para localização de registros inativos.
 
-### RN-ORG-169 — Propriedades operacionais por padrão
+### RN-ORG-169 — Filtro de situação da listagem de propriedades
 
-Na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+Na listagem de propriedades, o filtro de situação começa em "Todas", que traz as propriedades de todas as situações, inclusive as Inativas. As opções "Ativas" e "Inativas" restringem a listagem a uma situação; o filtro aceita uma situação por vez, e não há opção nem selo próprio para Em implantação. A ordem padrão é alfabética por nome, sem prioridade por situação. Fonte: decisões do Tech Lead e da UX/UI de 2026-10-28 (DOC-057 q1) e do Tech Lead de 2026-10-28 (DOC-057 q3, uma situação por vez), 2026-11-06 (DOC-057 q2, sem Em implantação no filtro e nos selos) e 2026-11-16 (DEC-012, "Todas" como `status=all`), registradas na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md); a ordem, pela decisão de 2026-10-29 registrada na [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
 
-### RN-ORG-170 — Setores e cargos operacionais por padrão
+Texto anterior, mantido por histórico: "Propriedades operacionais por padrão" — na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
 
-Setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+### RN-ORG-170 — Filtro de situação das listagens de setores e cargos
+
+Nas listas de setores e de cargos, o filtro de situação começa em "Todas", que traz os Ativos e os Inativos, e as opções "Ativas" e "Inativas" restringem a listagem a uma situação; o filtro aceita uma situação por vez. A ordem padrão é alfabética por nome, sem prioridade por situação. Nas listas de seleção, os Inativos continuam fora por padrão (`RN-ORG-167`). Fonte: as mesmas decisões da `RN-ORG-169`.
+
+Texto anterior, mantido por histórico: "Setores e cargos operacionais por padrão" — setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
 
 ### RN-ORG-171 — Vínculos encerrados
 
@@ -2016,8 +2022,8 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-113-E` | `RN-ORG-166` | Estrutura Organizacional | Consulta de setor global |
 | `RB-GCA-113-F` | `RN-ORG-167` | Estrutura Organizacional | Registros inativos nas listagens |
 | `RB-GCA-113-G` | `RN-ORG-168` | Estrutura Organizacional | Filtro por situação |
-| `RB-GCA-113-H` | `RN-ORG-169` | Estrutura Organizacional | Propriedades operacionais por padrão |
-| `RB-GCA-113-I` | `RN-ORG-170` | Estrutura Organizacional | Setores e cargos operacionais por padrão |
+| `RB-GCA-113-H` | `RN-ORG-169` | Estrutura Organizacional | Filtro de situação da listagem de propriedades |
+| `RB-GCA-113-I` | `RN-ORG-170` | Estrutura Organizacional | Filtro de situação das listagens de setores e cargos |
 | `RB-GCA-113-J` | `RN-ORG-171` | Estrutura Organizacional | Vínculos encerrados |
 | `RB-GCA-114` | `RN-ORG-172` | Estrutura Organizacional | Relatórios organizacionais |
 | `RB-GCA-114-A` | `RN-ORG-173` | Estrutura Organizacional | Usuários por propriedade |
