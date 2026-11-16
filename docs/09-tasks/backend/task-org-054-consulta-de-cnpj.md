@@ -22,14 +22,14 @@ Implementar no `org-api` a operação `lookupCompanyByDocument`, que sugere o no
 
 Categoria: backend. Módulo: Estrutura Organizacional. Origem: levantamento de impactos da revisão de telas (Figma REVIEW TELAS, arquivo `3MlgOKlfzupVt9GX9dqxdw`) de 2026-10-28.
 
-O frame PROP 02.1 diz "Informe o CNPJ e preenchemos o nome". A TASK-DOC-061 (SURA-Team/docs-sura#244) levou o ponto ao PO, e as decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11, registradas na decisão DOC-061 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), estão no ADR-033 e na operação `lookupCompanyByDocument` do contrato: a função fica, o provedor é a BrasilAPI, a consulta é um auxílio que não bloqueia o cadastro e sugere só o nome, sem endereço.
+O frame PROP 02.1 diz "Informe o CNPJ e preenchemos o nome". A TASK-DOC-061 (SURA-Team/docs-sura#244) levou o ponto ao PO, e as decisões do Tech Lead de 2026-11-06 e 2026-11-11, registradas na decisão DOC-061 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), estão no ADR-033 e na operação `lookupCompanyByDocument` do contrato: a função fica, o provedor é a BrasilAPI, a consulta é um auxílio que não bloqueia o cadastro e sugere só o nome, sem endereço.
 
 ## Repositório e branch
 
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api`
 - **Branch de trabalho:** `feat/TASK-ORG-054-consulta-de-cnpj`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 
