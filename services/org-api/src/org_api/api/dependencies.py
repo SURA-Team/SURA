@@ -15,6 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
@@ -58,6 +59,7 @@ from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
+    BrasilApiCompanyProvider,
     CircuitBreaker,
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
@@ -477,6 +479,37 @@ def get_property_manager_candidates(
     """
 
     return directory
+
+
+@lru_cache
+def get_company_provider() -> BrasilApiCompanyProvider:
+    """BrasilAPI real, sem cache nem limite proprio (ADR-033, TASK-ORG-054).
+
+    Nao ha implementacao simulada selecionavel por configuracao: os testes trocam esta
+    dependencia por um duble do transporte HTTP, e nenhum ambiente a escolhe (limite 1 do
+    ADR-021). O circuito e do processo, compartilhado por todas as requisicoes.
+    """
+
+    settings = get_org_settings()
+
+    return BrasilApiCompanyProvider(
+        client=httpx.Client(
+            base_url=settings.brasilapi_base_url,
+            timeout=settings.brasilapi_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.brasilapi_circuit_failure_threshold,
+            reset_timeout_seconds=settings.brasilapi_circuit_reset_seconds,
+        ),
+        max_retries=settings.brasilapi_max_retries,
+        failure_log=DependencyFailureLog("brasilapi", env=settings.sura_env),
+    )
+
+
+def get_company_lookup_service(
+    provider: Annotated[BrasilApiCompanyProvider, Depends(get_company_provider)],
+) -> CompanyLookupService:
+    return CompanyLookupService(provider=provider)
 
 
 def get_property_form_service(
