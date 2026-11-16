@@ -294,6 +294,9 @@ def test_403DaSessaoRestritaGeraEventoDeSegurancaDistintoDo401(harness: Harness)
     assert forbidden[0].resource_id.endswith(PERMISSIONS_PATH)
     assert forbidden[0].success is False
     assert forbidden[0].correlation_id
+    # O IP de origem vai nos eventos de seguranca, inclusive no anonimo (ADR-008).
+    assert forbidden[0].ip_address == "testclient"
+    assert unauthenticated[0].ip_address == "testclient"
     assert audit_category(AuditEventType.ACCESS_FORBIDDEN) == AuditCategory.SECURITY
     assert audit_category(AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED) == AuditCategory.SECURITY
 
@@ -689,3 +692,19 @@ def _change_events(harness: Harness) -> list:
         for event in harness.audit.list_events()
         if event.event_type == AuditEventType.FIRST_ACCESS_PASSWORD_CHANGED
     ]
+
+
+def test_CorrelationIdForaDoFormatoNaoVaiParaAAuditoria(harness: Harness) -> None:
+    forged = "x" * 500
+
+    assert harness.client.get(PERMISSIONS_PATH, headers={"X-Correlation-ID": forged}).status_code == 401
+    assert harness.client.get(PERMISSIONS_PATH, headers={"X-Correlation-ID": "req-001"}).status_code == 401
+
+    first, second = [
+        e
+        for e in harness.audit.list_events()
+        if e.event_type == AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED
+    ]
+    assert first.correlation_id != forged
+    assert len(first.correlation_id) == 36
+    assert second.correlation_id == "req-001"

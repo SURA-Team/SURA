@@ -18,6 +18,7 @@ from auth_api.api.dependencies import (
 )
 from auth_api.api.routes import auth_router, keys_router
 from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
+from auth_api.domain.request_origin import reset_client_ip, set_client_ip
 from auth_api.settings import load_auth_settings
 
 # Toda rota fica sob /api/v1, inclusive a documentacao, sem rota sem prefixo nem
@@ -57,6 +58,21 @@ def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
         return existing
 
     return BackgroundTasks([existing, task])
+
+
+@app.middleware("http")
+async def remember_client_ip(request: Request, call_next) -> Response:
+    """Guarda o IP de origem para os eventos de seguranca da requisicao (ADR-008).
+
+    E o IP observado diretamente pela conexao, o mesmo usado no limite de requisicoes.
+    """
+
+    token = set_client_ip(request.client.host if request.client is not None else None)
+
+    try:
+        return await call_next(request)
+    finally:
+        reset_client_ip(token)
 
 
 @app.middleware("http")

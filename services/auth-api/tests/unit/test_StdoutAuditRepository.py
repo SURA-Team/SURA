@@ -34,6 +34,7 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
             resource_type=AuditResourceType.SESSION,
             resource_id="sessao-1",
             correlation_id="corr-1",
+            ip_address="203.0.113.7",
         )
     )
 
@@ -56,6 +57,7 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
         "resourceType": "session",
         "resourceId": "sessao-1",
         "correlationId": "corr-1",
+        "ipAddress": "203.0.113.7",
         "metadata": {"ip": "127.0.0.1"},
     }
 
