@@ -3,10 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-11-15
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017 e TASK-DOC-084
-# Origem da alteração: TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões de Eduardo Kipper de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a credencial do serviço chamador segue o ADR-031, aceito em 2026-11-12, e entra no contrato pela TASK-USER-034. Alteração anterior — revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074 e TASK-DOC-084
+# Origem da alteração: TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões de Eduardo Kipper de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -140,12 +138,9 @@ x-sura-adrs:
   - ADR-026 — Convite e credencial temporária (Aceito)
   - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
 
 x-sura-pendencias:
-  - >-
-    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado,
-    e se as operações de consumo interno ficam acessíveis pelo API Gateway ou somente na
-    rede interna.
   - >-
     As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025) constam
     em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
@@ -168,7 +163,7 @@ paths:
       tags: [Usuários]
       summary: Listar e buscar usuários
       operationId: listUsers
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168]
       x-sura-pendencia: >-
@@ -350,7 +345,7 @@ paths:
       tags: [Convites]
       summary: Convidar funcionário
       operationId: inviteUser
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
@@ -491,7 +486,7 @@ paths:
       tags: [Convites]
       summary: Listar os convites pendentes enviados pelo solicitante
       operationId: listInvitations
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       x-sura-pendencia: >-
         Definir se outros colaboradores com `users.invitations.create` no mesmo escopo
@@ -548,7 +543,7 @@ paths:
       tags: [Convites]
       summary: Reenviar o convite
       operationId: resendInvitation
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       description: |
         Reenvia o convite de um usuário nas situações `invited` ou `invitation_expired`,
@@ -585,7 +580,7 @@ paths:
       tags: [Convites]
       summary: Cancelar o convite
       operationId: cancelInvitation
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       description: |
         Cancela o convite de um usuário nas situações `invited` ou `invitation_expired`,
@@ -619,7 +614,7 @@ paths:
       tags: [Perfil próprio]
       summary: Consultar o próprio perfil
       operationId: getMyProfile
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Devolve todos os dados do próprio usuário, inclusive CPF, endereço, documentos,
@@ -643,7 +638,7 @@ paths:
       tags: [Perfil próprio]
       summary: Editar o próprio perfil
       operationId: updateMyProfile
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
         Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
@@ -695,7 +690,7 @@ paths:
       tags: [Perfil próprio]
       summary: Concluir o autocadastro
       operationId: completeMyRegistration
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
         Definir a validação do telefone e se há outro dado obrigatório além dos listados
@@ -768,7 +763,7 @@ paths:
       tags: [Perfil próprio]
       summary: Consultar endereço pelo CEP
       operationId: lookupAddressByPostalCode
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       parameters:
         - name: postalCode
@@ -840,16 +835,10 @@ paths:
       tags: [Interno]
       summary: Listar os vínculos de colaboradores de uma propriedade
       operationId: listPropertyUserLinks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
-      x-sura-pendencia: >-
-        A operação `listPropertyLinkedUsers` de Estrutura Organizacional devolve `cpf`
-        quando o solicitante tem a permissão de dados pessoais. Por decisão de Eduardo
-        Kipper de 2026-10-07, essa permissão é `users.personalData.read`, declarada neste
-        contrato; o contrato de Estrutura Organizacional passa a citá-la no lugar de
-        `people.collaborators.personal-data.read` (subtask 041.5 da TASK-DOC-041).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
@@ -878,7 +867,7 @@ paths:
         propriedade, que pertence a Estrutura Organizacional.
 
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
-        não possuir `people.collaborators.personal-data.read`, conforme o contrato de
+        não possuir `users.personalData.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
 
         **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
@@ -931,7 +920,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -940,7 +929,7 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores de uma ou mais propriedades
       operationId: countPropertyUserLinks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -1026,7 +1015,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1035,7 +1024,7 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e os convites pendentes por setor e propriedade
       operationId: countSectorUserLinks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
@@ -1148,7 +1137,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1157,7 +1146,7 @@ paths:
       tags: [Interno]
       summary: Listar os cargos distintos de quem tem vínculo oficial em cada propriedade
       operationId: listPropertyJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
@@ -1236,7 +1225,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1246,18 +1235,19 @@ paths:
       summary: Buscar os candidatos a responsável de propriedade
       operationId: listPropertyManagerCandidates
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é Estrutura
         Organizacional, que já verificou `structures.properties.read` em
-        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. PENDENTE: a
-        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
-        ainda não criado.
+        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, ela não é exposta no API Gateway, porque
-        devolveria nome, telefone e e-mail de usuários a quem não tem permissão.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
+        usuários a quem não tem permissão.
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
@@ -1353,14 +1343,13 @@ paths:
         (`structures.properties.read`, `structures.properties.create` ou
         `structures.properties.update`). Mesmo padrão de `listPropertyManagerCandidates`,
         por decisão de Eduardo Kipper de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
-        A credencial do serviço chamador é o token de serviço do ADR-031, aceito em
-        2026-11-12, e passa a ser declarada neste contrato com a implementação pela
-        TASK-USER-034.
+        A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        A operação não é exposta no API Gateway: pelo ADR-031, as rotas internas nunca são
-        expostas, em nenhum ambiente, e esta devolve o nome de qualquer usuário a partir do
-        identificador. Até a implementação da TASK-USER-034, a operação não exige a
-        credencial do serviço chamador, como as demais operações com a tag `Interno`.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque devolveria o nome de qualquer usuário a
+        partir do identificador.
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         obter o nome do responsável da propriedade (`managerName` de `getProperty`) e para
@@ -1457,16 +1446,17 @@ paths:
       summary: Localizar a identidade de um usuário pelo e-mail
       operationId: findUserIdentityByEmail
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
         Não exige permissão de usuário: a Auth API chama esta operação antes de existir
-        sessão. PENDENTE: a autenticação do serviço chamador depende do ADR de
-        autenticação entre serviços, ainda não criado.
+        sessão. A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
-        devolveria `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
         redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
@@ -1518,16 +1508,17 @@ paths:
       summary: Consultar a identidade de um usuário pelo identificador
       operationId: getUserIdentity
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
-        Não exige permissão de usuário: o chamador é a Auth API. PENDENTE: a autenticação
-        do serviço chamador depende do ADR de autenticação entre serviços, ainda não
-        criado.
+        Não exige permissão de usuário: o chamador é a Auth API. A autenticação do serviço
+        chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
+        serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
-        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
-        devolveria `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
         situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
@@ -1573,7 +1564,7 @@ paths:
       tags: [Usuários]
       summary: Consultar usuário
       operationId: getUser
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-113]
       x-sura-pendencia: >-
@@ -1640,7 +1631,7 @@ paths:
       tags: [Usuários]
       summary: Transferir usuário de propriedade ou de setor
       operationId: transferUser
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.transfer
       x-sura-regras: [RN-ORG-118]
       x-sura-pendencia: >-
@@ -1800,7 +1791,7 @@ paths:
       tags: [Usuários]
       summary: Inativar usuário
       operationId: inactivateUser
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.inactivate
       x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
       x-sura-pendencia: >-
@@ -1923,7 +1914,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Listar perfis
       operationId: listRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Lista os perfis cadastrados, inclusive o `admin`, ordenados por `name`, conforme o
@@ -1988,7 +1979,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Cadastrar perfil
       operationId: createRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.create
       description: |
         Cadastra um perfil, sem permissões, conforme o ADR-007. O código é informado no
@@ -2037,7 +2028,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Consultar perfil
       operationId: getRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Devolve o perfil com as permissões vinculadas. Para o `admin`, `permissions` vem
@@ -2061,7 +2052,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Editar perfil
       operationId: updateRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.update
       description: |
         Substitui o nome e a descrição do perfil. O código não muda. O `admin` também
@@ -2095,7 +2086,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Excluir perfil
       operationId: deleteRole
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.delete
       description: |
         Exclui um perfil que não está vinculado a cargo nem atribuído a usuário (ADR-030).
@@ -2136,7 +2127,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Substituir as permissões do perfil
       operationId: replaceRolePermissions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.update
       description: |
         Substitui a lista completa de permissões do perfil, cada uma com escopo opcional,
@@ -2192,7 +2183,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Listar o catálogo de permissões
       operationId: listPermissions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Lista as permissões registradas pelos serviços em `registerPermissionCatalog`,
@@ -2269,7 +2260,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Consultar os perfis de um cargo
       operationId: getJobTitleRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Devolve os perfis do cargo (ADR-030), usados como modelo no convite e como
@@ -2299,7 +2290,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Substituir os perfis de um cargo
       operationId: replaceJobTitleRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.jobTitleRoles.update
       description: |
         Substitui a lista completa de perfis do cargo, conforme o ADR-030. É a segunda
@@ -2361,7 +2352,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Consultar os perfis de um usuário
       operationId: getUserRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.roles.read
       description: |
         Devolve os perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Eles
@@ -2394,7 +2385,7 @@ paths:
       tags: [Perfis e permissões]
       summary: Substituir os perfis de um usuário
       operationId: replaceUserRoles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.userRoles.update
       description: |
         Substitui a lista completa de perfis do usuário, na tela do usuário
@@ -2468,12 +2459,12 @@ paths:
       summary: Obter os perfis e as permissões de um usuário
       operationId: getUserAuthorization
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é a Auth API, que a
-        consulta também no login, quando ainda não há access token. PENDENTE: a
-        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
-        ainda não criado.
+        consulta também no login, quando ainda não há access token. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-regras: [RN-AUTH-12]
       description: |
@@ -2535,7 +2526,7 @@ paths:
       tags: [Interno]
       summary: Registrar o catálogo de permissões de um serviço
       operationId: registerPermissionCatalog
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma permissão de usuário; restrita ao consumidor interno
       x-sura-consumidor: todos os serviços do SURA, cada um para o próprio prefixo
       description: |
@@ -2560,6 +2551,16 @@ paths:
         à Auth API a invalidação de todo o cache de autorização e só devolve sucesso
         depois da confirmação; com a Auth API indisponível, a resposta é
         `SERVICE_UNAVAILABLE`, nada muda e a implantação pode repetir o registro.
+
+        **Inclusão.** Uma permissão ausente do catálogo registrado antes é incluída. Como o
+        `admin` recebe todas as permissões registradas, quando o registro inclui ao menos
+        uma permissão o Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização dos usuários com o `admin` e só devolve sucesso depois da confirmação;
+        com a Auth API indisponível, a resposta é `SERVICE_UNAVAILABLE`, nada muda e a
+        implantação pode repetir o registro (ADR-030). Um registro que inclui e
+        descontinua permissões invalida o cache de todos, o que abrange os
+        administradores. Repetir o mesmo catálogo não inclui nem descontinua nada e não
+        solicita invalidação.
 
         Gera evento de auditoria com as permissões incluídas e descontinuadas (ADR-008).
       requestBody:
@@ -3412,7 +3413,8 @@ components:
           format: email
           description: |
             Dado pessoal. O consumidor só o repassa a quem possuir
-            `people.collaborators.personal-data.read`.
+            `users.personalData.read`, por decisão de Eduardo Kipper de 2026-10-07,
+            confirmada em 2026-11-05 (TASK-ORG-056). O objeto não traz CPF.
           example: adriana.almeida@exemplo.com
         sectorId:
           type: string
@@ -3594,6 +3596,57 @@ components:
               additionalProperties: true
               description: Nunca ecoa o valor recebido nem segredos.
 
+    ForbiddenError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [FORBIDDEN]
+            message:
+              type: string
+            details:
+              type: object
+              required: [requiredPermission]
+              additionalProperties: false
+              properties:
+                requiredPermission:
+                  type: string
+                  description: Código da permissão que bloqueou a operação.
+
+    PasswordChangeRequiredError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      description: |
+        Erro `AUTH_PASSWORD_CHANGE_REQUIRED` da sessão restrita (`RN-AUTH-38`, ADR-026).
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [AUTH_PASSWORD_CHANGE_REQUIRED]
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+
   responses:
 
     ValidationError:
@@ -3632,31 +3685,7 @@ components:
       content:
         application/json:
           schema:
-            type: object
-            required: [success, error]
-            additionalProperties: false
-            properties:
-              success:
-                type: boolean
-                enum: [false]
-              error:
-                type: object
-                required: [code, message, details]
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    enum: [FORBIDDEN]
-                  message:
-                    type: string
-                  details:
-                    type: object
-                    required: [requiredPermission]
-                    additionalProperties: false
-                    properties:
-                      requiredPermission:
-                        type: string
-                        description: Código da permissão que bloqueou a operação.
+            $ref: '#/components/schemas/ForbiddenError'
           example:
             success: false
             error:
@@ -3664,6 +3693,42 @@ components:
               message: Você não tem permissão para realizar esta ação.
               details:
                 requiredPermission: users.users.read
+
+    ForbiddenOrPasswordChangeRequired:
+      description: |
+        Uma de duas respostas HTTP 403:
+
+        - `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente, com
+          `details.requiredPermission`, conforme o ADR-019;
+        - `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária
+          do convite e a troca de senha ainda não foi concluída (`RN-AUTH-38`), como a
+          resposta `PasswordChangeRequired` do contrato de Autenticação e Acessos
+          (ADR-026).
+      content:
+        application/json:
+          schema:
+            # Os dois se excluem pelo `error.code`; `anyOf` porque o lint so compara o
+            # primeiro nivel dos schemas.
+            anyOf:
+              - $ref: '#/components/schemas/ForbiddenError'
+              - $ref: '#/components/schemas/PasswordChangeRequiredError'
+          examples:
+            semPermissao:
+              summary: Permissão ausente
+              value:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para realizar esta ação.
+                  details:
+                    requiredPermission: users.links.read
+            sessaoRestrita:
+              summary: Sessão aberta com a senha temporária
+              value:
+                success: false
+                error:
+                  code: AUTH_PASSWORD_CHANGE_REQUIRED
+                  message: Troque sua senha para continuar.
 
     UserNotFound:
       description: '`USER_NOT_FOUND` — usuário inexistente.'
