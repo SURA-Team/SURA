@@ -56,10 +56,10 @@ function byName(a, b) {
  * ciclo (TASK-ORG-067, ADR-030). O cargo superior atual também aparece, mesmo
  * inativo, para o seletor mostrá-lo.
  *
- * A especificação de Vínculos (6.4) ainda marca como PENDENTE, para a UX/UI, se
- * o seletor oculta esses cargos; a TASK-ORG-067 manda ocultá-los. Sem eles, as
- * recusas da seção 6.2 das Mensagens só ocorrem se a árvore mudar depois que a
- * tela carregou.
+ * Ocultar esses cargos foi decidido pela UX/UI na DEC-014, de 2026-11-16
+ * (especificação de Vínculos, 6.4, no docs-sura#255). Sem eles, as recusas da
+ * seção 6.2 das Mensagens só ocorrem se a árvore mudar depois que a tela
+ * carregou.
  */
 function buildParentOptions(activeJobTitles, currentParent, excludedIds) {
   const items = activeJobTitles.filter((item) => !excludedIds.has(item.id));
