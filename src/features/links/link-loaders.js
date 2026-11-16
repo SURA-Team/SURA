@@ -33,6 +33,19 @@ export function listAllActiveJobTitles(context) {
   return readAllPages((params) => listJobTitles(params, context));
 }
 
+/**
+ * Identificadores dos cargos abaixo de `jobTitleId` na árvore, diretos e
+ * indiretos: `listJobTitles` com `descendantOf` (ADR-030, TASK-ORG-067). Sem
+ * `status`, só os ativos, que são os oferecidos no seletor.
+ */
+export async function listAllDescendantJobTitleIds(jobTitleId, context) {
+  const descendants = await readAllPages((params) =>
+    listJobTitles({ ...params, descendantOf: jobTitleId }, context),
+  );
+
+  return new Set(descendants.map((item) => item.id));
+}
+
 /** Todos os perfis, inclusive o `admin`. */
 export function listAllRoles(context) {
   return readAllPages((params) => listRoles(params, context));

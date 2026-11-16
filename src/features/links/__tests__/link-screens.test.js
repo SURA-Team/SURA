@@ -45,7 +45,10 @@ const {
   getRole,
   resetJobTitleRoles,
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
-const { getJobTitle } = require("@/services/job-titles/job-titles-service");
+const {
+  getJobTitle,
+  updateJobTitleParent,
+} = require("@/services/job-titles/job-titles-service");
 const { resetJobTitles } = require("@/services/mocks/job-titles-store");
 const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
@@ -524,16 +527,68 @@ describe("Cargos → perfis e cargo superior", () => {
     expect(save.props.disabled).toBe(true);
   });
 
-  it("recusa o cargo superior que forma ciclo, sem mudar nada", async () => {
+  function parentOptionValues() {
+    return select("Cargo superior")[0].props.options.map((option) => option.value);
+  }
+
+  it("não oferece o próprio cargo nem os cargos abaixo dele (TASK-ORG-067)", async () => {
+    // Gerente Geral > Gerente de Recepção > Recepcionista e Concierge;
+    // Gerente Geral > Supervisora de Governança > Camareira;
+    // Gerente Geral > Auxiliar de Copa e Técnico de Manutenção.
     await render(JobTitleScreen, { params: { id: "job-title-hotel-manager" } });
-    await choose("Cargo superior", "job-title-receptionist");
+
+    const values = parentOptionValues();
+    expect(values).toContain("");
+    expect(values).toContain("job-title-financial-analyst");
+    // O próprio cargo.
+    expect(values).not.toContain("job-title-hotel-manager");
+    // Descendentes diretos.
+    expect(values).not.toContain("job-title-reception-manager");
+    expect(values).not.toContain("job-title-housekeeping-supervisor");
+    expect(values).not.toContain("job-title-kitchen-assistant");
+    expect(values).not.toContain("job-title-maintenance-technician");
+    // Descendentes indiretos.
+    expect(values).not.toContain("job-title-receptionist");
+    expect(values).not.toContain("job-title-concierge");
+    expect(values).not.toContain("job-title-room-attendant");
+  });
+
+  it("oferece o cargo superior atual e os cargos fora da subárvore", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-reception-manager" } });
+
+    const values = parentOptionValues();
+    expect(select("Cargo superior")[0].props.value).toBe("job-title-hotel-manager");
+    expect(values).toEqual(
+      expect.arrayContaining(["job-title-hotel-manager", "job-title-housekeeping-supervisor"]),
+    );
+    expect(values).not.toContain("job-title-reception-manager");
+    expect(values).not.toContain("job-title-receptionist");
+    expect(values).not.toContain("job-title-concierge");
+  });
+
+  it("recusa o cargo superior que passou a formar ciclo, sem mudar nada", async () => {
+    // A árvore muda depois que a tela carregou: o Analista Financeiro passa a
+    // ficar abaixo do Concierge, mas ainda aparece nas opções.
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
+    await updateJobTitleParent(
+      "job-title-financial-analyst",
+      { parentJobTitleId: "job-title-concierge" },
+      ADMIN,
+    );
+
+    await choose("Cargo superior", "job-title-financial-analyst");
     await pressButton("Salvar cargo superior");
 
-    expect(select("Cargo superior")[0].props.error).toBe(
+    const [field] = select("Cargo superior");
+    expect(field.props.error).toBe(
       "Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.",
     );
-    await expect(getJobTitle("job-title-hotel-manager", ADMIN)).resolves.toMatchObject({
-      parentJobTitleId: null,
+    // O cargo superior exibido continua o anterior, e o cargo recusado sai das opções.
+    expect(field.props.value).toBe("job-title-reception-manager");
+    expect(parentOptionValues()).not.toContain("job-title-financial-analyst");
+    expect(texts()).not.toContain("O cargo superior foi salvo e registrado.");
+    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toMatchObject({
+      parentJobTitleId: "job-title-reception-manager",
     });
   });
 
