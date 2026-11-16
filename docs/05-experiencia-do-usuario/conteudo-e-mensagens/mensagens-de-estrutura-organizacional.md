@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - status/aprovado
   - tipo/ux
@@ -270,7 +270,7 @@ A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, qu
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa ou em implantação. Atualizamos a tela com a situação atual.** |
+| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa. Atualizamos a tela com a situação atual.** |
 | Responsável ausente ou que não pode ser responsável (`VALIDATION_ERROR` em `managerId`), no campo Responsável | — | **Escolha um responsável válido para a propriedade.** |
 
 ## 5. Setores
@@ -441,7 +441,7 @@ A lista de cargos do setor passou para o menu Vínculos, por decisão do Tech Le
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 
-Os textos de reativação de propriedade e de setor (seções 4.6 e 5.4) seguem o contrato publicado pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md): `PROPERTY_NOT_INACTIVE`, para a propriedade ativa ou em implantação, `SECTOR_ALREADY_ACTIVE` e o responsável obrigatório (`managerId`) na reativação da propriedade, por decisões do Tech Lead de 2026-10-22 e 2026-10-23.
+Os textos de reativação de propriedade e de setor (seções 4.6 e 5.4) seguem o contrato publicado pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md): `PROPERTY_NOT_INACTIVE`, para a propriedade ativa, `SECTOR_ALREADY_ACTIVE` e o responsável obrigatório (`managerId`) na reativação da propriedade, por decisões do Tech Lead de 2026-10-22 e 2026-10-23.
 
 > **PENDENTE:** no cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de cargo já ativo (seção 6.4) deixa de ser usado.
 

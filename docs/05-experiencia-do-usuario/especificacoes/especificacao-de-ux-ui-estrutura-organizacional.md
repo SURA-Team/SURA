@@ -303,7 +303,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
-| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. Status: somente "Ativa", para a propriedade em funcionamento, ou "Em implantação", para a que está sendo implantada e já tem funcionários (`RN-ORG-199`) |
+| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. A propriedade entra como Ativa, sem campo de situação (`RN-ORG-199`) |
 | 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
 | 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
@@ -317,9 +317,9 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Campo inválido | `VALIDATION_ERROR` com o campo recusado; mensagem no campo; texto na seção 3.4 das Mensagens |
 | Falha no envio da foto | O cadastro não é enviado com uma foto que não chegou ao Serviço de Arquivos. O frame mostra "Não foi possível enviar" / "O arquivo tem mais de 10 MB." e o botão "Escolher outra foto" |
 
-> Os campos obrigatórios, a situação na criação e o código interno foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199`), conforme a [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O campo "Status" pode vir preenchido com "Ativa", como no frame, e oferece somente "Ativa" e "Em implantação". O código interno é gerado pelo sistema e não aparece no cadastro.
+> Os campos obrigatórios, a situação na criação e o código interno foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199`), conforme a [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O código interno é gerado pelo sistema e não aparece no cadastro.
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, o cadastro mantém a escolha da situação entre "Ativa" e "Em implantação" (`RN-ORG-199`), conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md). Na página REVIEW TELAS do Figma, vale o campo "Status" de [PROP 02.10 · Cadastrar — Status — Opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10951). O aviso "A propriedade entra como Ativa. Você pode mudar depois." de [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689) sai, e o frame passa a ter o campo "Status" (seção 11).
+> **Decisão:** pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)), a propriedade é cadastrada sempre Ativa, e o cadastro não tem o campo "Status". Vale o aviso de [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), sem o "Você pode mudar depois", porque a situação só muda por inativar e reativar; o frame [PROP 02.10 · Cadastrar — Status — Opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10951) deixa de ser usado. A decisão substitui a de 2026-10-29, registrada pela TASK-DOC-059, que mantinha a escolha entre "Ativa" e "Em implantação".
 
 > **PENDENTE:** os frames não marcam os campos obrigatórios e os opcionais (seção 11).
 
@@ -432,7 +432,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 - **O tipo de propriedade não é editável.** O ADR-017 torna o tipo imutável, e o servidor recusa `type` na edição com HTTP 400. O campo aparece só para leitura; corrigir um tipo errado exige inativar e cadastrar outra propriedade.
 - A edição não altera colaboradores nem setores.
-- **O "Status" é editável na seção Dados gerais.** É por ele que a propriedade passa de "Em implantação" para "Ativa" (`RN-ORG-08`). O campo não oferece "Inativa", e a propriedade inativa não sai dessa situação pela edição.
+- **A situação não é editável.** Ela aparece só para leitura na seção Dados gerais e muda só por inativar (5.5) e reativar (`RN-ORG-08`).
 - A inativação também tem ação própria (5.5).
 - O conflito de edição segue 4.3.
 
@@ -442,11 +442,9 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | CNPJ de outra propriedade | `PROPERTY_ALREADY_EXISTS`; mensagem de duplicidade no campo; texto na seção 4.1 das Mensagens |
 | Versão desatualizada | Ver 4.3 |
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017, e o "Status" é um campo selecionável.
+> **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017. O "Status" selecionável dessa decisão foi substituído pela decisão abaixo.
 
-> **Decisão:** por Bianca Volpato em 2026-10-29, na revisão das telas, o "Status" continua editável na edição, entre "Ativa" e "Em implantação", e a passagem de "Em implantação" para "Ativa" é feita por ele, com a permissão da edição (`structures.properties.update`), conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md). Na página REVIEW TELAS do Figma, vale o campo selecionável de [PROP 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623). Em [PROP 04.5 · Editar — Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), o campo deixa de aparecer bloqueado, e sai o texto "A situação muda apenas por Inativar ou Reativar." O valor "Ativo" de PROP 04.1 passa a "Ativa" (seção 11).
-
-> **PENDENTE:** definir se o "Status" da edição permite passar de "Ativa" para "Em implantação" (PO). Registro na `RN-ORG-08`.
+> **Decisão:** pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)), a situação não é editável e só muda por inativar e reativar. Vale o frame [PROP 04.5 · Editar — Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), com o "Status" bloqueado e o texto "A situação muda apenas por Inativar ou Reativar."; o valor "Ativo" de [PROP 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623) passa a "Ativa" (seção 11). A decisão substitui a de 2026-10-29, registrada pela TASK-DOC-059, que deixava o "Status" editável entre "Ativa" e "Em implantação".
 
 > A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). A reativação da propriedade (`RN-ORG-10`) não é feita pela edição, que não entra nem sai de `inactive` (`RN-ORG-199`): ela é a operação `activateProperty` do [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), registrada pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). O comportamento da tela é especificado na [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
 
@@ -533,7 +531,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 **Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
 
-**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`, nunca a `implementation`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
 
 **Fluxo** (`RN-ORG-10` e `RN-ORG-31`):
 
@@ -550,7 +548,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Resultado | Comportamento |
 | --- | --- |
 | Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade aparece como ativa na lista. A tela mostra o aviso da seção 3.3 das Mensagens |
-| Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa ou em implantação. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
+| Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
 | Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
@@ -795,7 +793,7 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | --- | --- | --- |
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
-| Editar e inativar propriedade, inclusive passar de "Em implantação" para "Ativa" na edição (5.4) | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
+| Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
 | Reativar propriedade | `structures.properties.update` (TASK-DOC-047) | RH e Administrador ("Ativar/Inativar Propriedade") |
 | Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | Nenhuma; `lookupAddressByPostalCode` exige apenas autenticação | Não consta da Matriz |
 | Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
@@ -855,9 +853,9 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; campo "Situação" no painel de PROP 01.9 (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
-| Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
+| Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`) |
 | Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
-| Situação da propriedade, na página REVIEW TELAS (PROP 02.1, 04.1 e 04.5) | Campo "Status" com "Ativa" e "Em implantação" no lugar do aviso "A propriedade entra como Ativa" em PROP 02.1; valor "Ativa" no lugar de "Ativo" em PROP 04.1; "Status" selecionável e sem o texto "A situação muda apenas por Inativar ou Reativar." em PROP 04.5 (5.2 e 5.4) |
+| Situação da propriedade, na página REVIEW TELAS (PROP 02.1 e 04.1) | Aviso de PROP 02.1 sem "Você pode mudar depois"; valor "Ativa" no lugar de "Ativo" em PROP 04.1 (5.2 e 5.4) |
 | Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação com o campo "Responsável", responsável recusado, aviso de reativada e propriedade não inativa (5.8) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
@@ -890,14 +888,14 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Um rascunho com mais de 7 dias não é oferecido e é apagado do aparelho.
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
-- [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
+- [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, não tem campo de situação, e a propriedade cadastrada fica "Ativa".
 - [ ] O cadastro de setor não é enviado sem nome ou sem tipo, e não tem etapa de cargos.
 - [ ] O cadastro de cargo não tem setor e não é enviado sem ao menos um perfil.
 - [ ] As edições de setor e de cargo não alteram cargos do setor, perfis do cargo nem cargo superior, mantidos no menu Vínculos.
 - [ ] O cadastro de propriedade envia a foto ao Serviço de Arquivos antes de salvar.
 - [ ] O cadastro com CNPJ já existente mostra a mensagem de duplicidade no campo CNPJ.
 - [ ] O tipo de uma propriedade cadastrada não pode ser alterado na edição.
-- [ ] Na edição, o "Status" de uma propriedade "Em implantação" pode ser alterado para "Ativa", e o campo não oferece "Inativa".
+- [ ] Na edição, a situação aparece só para leitura e não é enviada.
 - [ ] Uma edição de propriedade ou de setor sobre versão desatualizada recebe HTTP 412, recarrega o registro e não sobrescreve a alteração de outra pessoa.
 - [ ] A inativação de propriedade pede confirmação e, quando bloqueada por usuários vinculados ou convites pendentes, mostra a quantidade.
 - [ ] Os setores da propriedade são somente leitura, e a alteração dos setores do tipo avisa que vale para todas as propriedades do tipo.
