@@ -60,20 +60,22 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 USER_TOKEN_HEADER = "X-Forwarded-Authorization"
-JWKS_PATH = "/api/v1/.well-known/jwks.json"
+# Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
+JWKS_PATH = ".well-known/jwks.json"
 
 
 class ServiceNotAllowedError(Exception):
     """Token de servico valido, mas o servico nao consome a operacao (HTTP 403)."""
 
 
-@lru_cache
-def get_service_token_verifier() -> ServiceTokenVerifier:
-    settings = get_users_settings()
-    client = httpx.Client(
-        base_url=settings.auth_api_base_url,
-        timeout=settings.auth_api_timeout_seconds,
-    )
+def build_jwks_fetcher(
+    base_url: str,
+    timeout: float,
+    transport: httpx.BaseTransport | None = None,
+) -> Callable[[], Any]:
+    """Leitor do JWK Set da Auth API, em `AUTH_API_BASE_URL` + `JWKS_PATH`."""
+
+    client = httpx.Client(base_url=base_url, timeout=timeout, transport=transport)
 
     def fetch_jwks() -> Any:
         response = client.get(JWKS_PATH)
@@ -81,8 +83,17 @@ def get_service_token_verifier() -> ServiceTokenVerifier:
 
         return response.json()
 
+    return fetch_jwks
+
+
+@lru_cache
+def get_service_token_verifier() -> ServiceTokenVerifier:
+    settings = get_users_settings()
+
     return ServiceTokenVerifier(
-        fetch_jwks=fetch_jwks,
+        fetch_jwks=build_jwks_fetcher(
+            settings.auth_api_base_url, settings.auth_api_timeout_seconds
+        ),
         issuer=settings.jwt_issuer,
         audience=SERVICE_IDENTIFIER,
     )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 from files_contract_support import (
     INVALID_TOKEN,
@@ -18,6 +19,7 @@ from files_api.api.dependencies import get_files_settings
 from files_api.api.internal_auth import (
     INTERNAL_OPERATION_CONSUMERS,
     SERVICE_IDENTIFIER,
+    build_jwks_fetcher,
     get_service_token_verifier,
 )
 from files_api.main import app
@@ -203,6 +205,29 @@ def test_AuthApiForaAoValidarOUsuarioRetorna503(api: ContractContext) -> None:
     response = _call(api, "linkFile", file_id, _service_token(), user_token=UNAVAILABLE_TOKEN)
 
     assert response.status_code == 503
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        # Valor do Compose e padrao deste servico: ja terminam em `/api/v1`.
+        "http://auth-api:8000/api/v1",
+        load_files_settings({"SURA_ENV": "production"}).auth_api_base_url,
+    ],
+    ids=["compose", "padrao"],
+)
+def test_JwkSetELidoNoCaminhoDaAuthApiSemDuplicarOPrefixo(base_url: str) -> None:
+    urls: list[str] = []
+
+    def auth_api(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json={"keys": []})
+
+    fetch_jwks = build_jwks_fetcher(base_url, 1.0, transport=httpx.MockTransport(auth_api))
+
+    assert fetch_jwks() == {"keys": []}
+    assert urls == [f"{base_url}/.well-known/jwks.json"]
+    assert urls[0].count("/api/v1") == 1
 
 
 def test_SemAsChavesDaAuthApiRetorna503(api: ContractContext) -> None:

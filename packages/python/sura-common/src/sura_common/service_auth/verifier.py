@@ -146,7 +146,8 @@ class ServiceTokenVerifier:
 
 
 def _split(token: str) -> tuple[str, str, str]:
-    segments = token.split(".") if isinstance(token, str) else []
+    # Um JWT e sempre ASCII; outro caractere levaria a UnicodeEncodeError (HTTP 500).
+    segments = token.split(".") if isinstance(token, str) and token.isascii() else []
 
     if len(segments) != 3 or not all(segments):
         raise ServiceTokenError

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
@@ -18,6 +19,7 @@ from users_api.api.dependencies import (
 from users_api.api.internal_auth import (
     INTERNAL_OPERATION_CONSUMERS,
     SERVICE_IDENTIFIER,
+    build_jwks_fetcher,
     get_service_token_verifier,
 )
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
@@ -286,6 +288,25 @@ def test_EmLocalETestOTokenDeServicoNaoEExigido(
     assert legacy.status_code == 403
     assert forwarded.status_code == 403
     assert resolver.tokens == ["usuario-antigo", "usuario-novo"]
+
+
+def test_JwkSetELidoNoCaminhoDaAuthApiSemDuplicarOPrefixo() -> None:
+    # Valor do Compose: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
+    settings = load_users_settings(
+        {"SURA_ENV": "production", "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1"}
+    )
+    urls: list[str] = []
+
+    def auth_api(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json={"keys": []})
+
+    fetch_jwks = build_jwks_fetcher(
+        settings.auth_api_base_url, 1.0, transport=httpx.MockTransport(auth_api)
+    )
+
+    assert fetch_jwks() == {"keys": []}
+    assert urls == ["http://auth-api:8000/api/v1/.well-known/jwks.json"]
 
 
 def test_SemAsChavesDaAuthApiRetorna503(client: TestClient, resolver: RecordingResolver) -> None:

@@ -67,6 +67,14 @@ def test_TokenMalformadoERecusado(issuer: ServiceTokenIssuer, token: str) -> Non
         _verifier(issuer).verify(token)
 
 
+def test_TokenComCaractereNaoAsciiERecusado(issuer: ServiceTokenIssuer) -> None:
+    # `kid` valido no cabecalho e caractere nao ASCII no payload.
+    header, _, signature = issuer.issue(caller=CALLER, audience=AUDIENCE).split(".")
+
+    with pytest.raises(ServiceTokenError):
+        _verifier(issuer).verify(f"{header}.payloadé.{signature}")
+
+
 def test_AssinaturaDeOutraChaveERecusada(issuer: ServiceTokenIssuer) -> None:
     other = ServiceTokenIssuer()
     forged = other.issue(caller=CALLER, audience=AUDIENCE)
