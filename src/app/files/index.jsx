@@ -47,11 +47,19 @@ import { colors, fontVariants, typography } from "@/theme";
  * Carga de 10 em 10 com "Mostrar mais", "Ordenar" e "Ver N arquivos" seguem a
  * seção 4.4.
  */
+function isEmptySearch(value) {
+  return value === "";
+}
+
 export default function FilesScreen() {
   const context = useFileServiceContext();
   const uploaderOptions = useFileUploaderOptions(context);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search.trim());
+  // A busca vazia vale na hora: "Limpar busca" recarrega a lista sem esperar o
+  // intervalo e sem mostrar de novo o "Nenhum arquivo encontrado".
+  const debouncedSearch = useDebouncedValue(search.trim(), undefined, {
+    isImmediate: isEmptySearch,
+  });
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILE_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILE_FILTERS);

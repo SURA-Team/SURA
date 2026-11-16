@@ -407,6 +407,26 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     expect(hasText("Data de envio:")).toBe(false);
   });
 
+  it("\"Limpar busca\" depois de uma busca sem resultado recarrega na hora, sem esperar o intervalo", async () => {
+    await render(FilesScreen);
+    await act(async () => {
+      renderer.root
+        .findAll((node) => node.props.onFilterPress && node.props.onChangeText)[0]
+        .props.onChangeText("termo-sem-arquivo");
+    });
+    // Espera o intervalo da busca digitada (300 ms).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    await flush();
+    expect(hasText("Nenhum arquivo encontrado")).toBe(true);
+
+    // Sem esperar os 300 ms: a lista volta já na primeira carga.
+    await press("Limpar busca");
+    expect(hasText("Nenhum arquivo encontrado")).toBe(false);
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+  });
+
   it("recusa data inicial maior que a final sem filtrar (ARQ 01.9)", async () => {
     await render(FilesScreen);
     await openFilters();
