@@ -1,11 +1,13 @@
 """Unidades federativas do Brasil e a regiao derivada da sigla.
 
-Usa as cinco grandes regioes do IBGE enquanto o vocabulario de `region` esta PENDENTE no contrato.
+`region` usa as cinco grandes regioes do IBGE e e sempre derivada da sigla da unidade
+federativa, pelo servidor. O valor do Centro-Oeste e `center_west` (decisao DOC-060).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,11 +19,30 @@ class BrazilianState:
     region: str
 
 
-REGION_NORTH = "north"
-REGION_NORTHEAST = "northeast"
-REGION_CENTER_WEST = "center_west"
-REGION_SOUTHEAST = "southeast"
-REGION_SOUTH = "south"
+class PropertyRegion(str, Enum):
+    """Regioes do contrato (`PropertyRegion`), na ordem do filtro "Regiao" (DOC-060)."""
+
+    NORTH = "north"
+    NORTHEAST = "northeast"
+    CENTER_WEST = "center_west"
+    SOUTHEAST = "southeast"
+    SOUTH = "south"
+
+
+REGION_NORTH = PropertyRegion.NORTH.value
+REGION_NORTHEAST = PropertyRegion.NORTHEAST.value
+REGION_CENTER_WEST = PropertyRegion.CENTER_WEST.value
+REGION_SOUTHEAST = PropertyRegion.SOUTHEAST.value
+REGION_SOUTH = PropertyRegion.SOUTH.value
+
+# Rotulos em portugues do Brasil, na ordem decidida para o filtro (DOC-060, q5).
+REGION_LABELS: dict[PropertyRegion, str] = {
+    PropertyRegion.NORTH: "Norte",
+    PropertyRegion.NORTHEAST: "Nordeste",
+    PropertyRegion.CENTER_WEST: "Centro-Oeste",
+    PropertyRegion.SOUTHEAST: "Sudeste",
+    PropertyRegion.SOUTH: "Sul",
+}
 
 _STATES: tuple[BrazilianState, ...] = (
     BrazilianState("AC", "Acre", REGION_NORTH),

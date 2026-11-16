@@ -15,6 +15,7 @@ def present_form_options(options: PropertyFormOptions) -> dict[str, Any]:
         "types": [_present_option(option) for option in options.types],
         "statuses": [_present_option(option) for option in options.statuses],
         "states": [_present_option(option) for option in options.states],
+        "regions": [_present_option(option) for option in options.regions],
     }
 
 
