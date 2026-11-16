@@ -322,7 +322,9 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     expect(fixedUploadButton()).toBeDefined();
   });
 
-  it("mostra o selo \"Em verificação\" no cartão do arquivo em verificação (ARQ 01.10)", async () => {
+  // DEC-011 (UX/UI, 2026-11-16): o ARQ 01.10 saiu das telas da busca, que só
+  // devolve arquivos liberados. O cartão não tem selo de situação.
+  it("não mostra selo de situação no cartão da busca (DEC-011)", async () => {
     const quarantined = {
       id: "file-q",
       name: "Fachada Hotel Batel",
@@ -337,10 +339,8 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
 
       expect(cardNames()).toEqual(["Fachada Hotel Batel"]);
       expect(
-        renderer.root.findAll(
-          (node) => node.props.label === "Em verificação" && node.props.icon === "clock-outline",
-        ),
-      ).not.toHaveLength(0);
+        renderer.root.findAll((node) => node.props.label === "Em verificação"),
+      ).toHaveLength(0);
     } finally {
       spy.mockRestore();
     }

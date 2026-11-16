@@ -4,36 +4,27 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import { describeUploadDate } from "@/features/files/file-list-model";
 import {
   CONTENT_TYPE_BADGE,
-  QUARANTINED_BADGE,
   getContentTypeLabel,
   getFileDisplayName,
 } from "@/features/files/file-presentation";
-import { FILE_STATUS } from "@/services/files/files-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
- * Cartão de um arquivo na busca (ARQ 01): nome, data de envio e tipo. O
- * arquivo liberado não tem selo de situação; o em verificação ganha o selo
- * "Em verificação", com o relógio, na mesma linha do tipo (ARQ 01.10). Como
- * nos frames, o cartão não mostra quem enviou o arquivo.
+ * Cartão de um arquivo na busca (ARQ 01): nome, data de envio e tipo. A busca
+ * só devolve arquivos liberados (`searchFiles` do contrato de Arquivos), então
+ * o cartão não tem selo de situação: o ARQ 01.10 saiu das telas da busca pela
+ * decisão DEC-011 da UX/UI, de 2026-11-16. Como nos frames, o cartão não
+ * mostra quem enviou o arquivo.
  */
 export default function FileCard({ file, onPress }) {
   const name = getFileDisplayName(file);
   const typeLabel = getContentTypeLabel(file.contentType);
   const uploadDate = describeUploadDate(file);
-  const isQuarantined = file.status === FILE_STATUS.QUARANTINED;
 
   return (
     <Pressable
       accessibilityHint="Abre a pré-visualização do arquivo"
-      accessibilityLabel={[
-        name,
-        uploadDate,
-        `tipo ${typeLabel}`,
-        isQuarantined ? QUARANTINED_BADGE.label : null,
-      ]
-        .filter(Boolean)
-        .join(", ")}
+      accessibilityLabel={[name, uploadDate, `tipo ${typeLabel}`].join(", ")}
       accessibilityRole="button"
       onPress={() => onPress?.(file)}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
@@ -56,14 +47,6 @@ export default function FileCard({ file, onPress }) {
           color={CONTENT_TYPE_BADGE.color}
           label={typeLabel}
         />
-        {isQuarantined ? (
-          <StatusBadge
-            background={QUARANTINED_BADGE.background}
-            color={QUARANTINED_BADGE.color}
-            icon="clock-outline"
-            label={QUARANTINED_BADGE.label}
-          />
-        ) : null}
       </View>
     </Pressable>
   );
@@ -97,12 +80,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
     color: colors.text.subtle,
   },
-  // Tipo à esquerda e "Em verificação" à direita (ARQ 01.10).
   badges: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: 8,
   },
 });
