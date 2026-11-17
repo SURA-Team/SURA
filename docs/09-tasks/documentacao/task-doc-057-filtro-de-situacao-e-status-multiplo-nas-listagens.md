@@ -2,19 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-057
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-10-29
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-29
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens
@@ -37,7 +39,7 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-057-filtro-de-situacao-nas-listagens`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Bianca Volpato
 
 ## Escopo
 
@@ -68,16 +70,33 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 
 ## Critérios de aceite
 
-- [ ] As opções do filtro de situação estão registradas para propriedade, setor, cargo e usuário, indicando onde aparece "Em implantação" no filtro e nos selos.
-- [ ] A presença ou ausência da opção "Todas" está registrada, com referência à decisão de 2026-10-23.
-- [ ] O contrato de cada listagem citada declara se `status` aceita múltiplos valores, ou a decisão de não aceitar está registrada com a alternativa para "Convite pendente".
-- [ ] A `RN-ORG-169` está coerente com a decisão.
-- [ ] Cada decisão traz quem decidiu e a data; o que não foi decidido continua como `PENDENTE`.
+- [x] As opções do filtro de situação estão registradas para propriedade, setor, cargo e usuário, indicando onde aparece "Em implantação" no filtro e nos selos.
+- [x] A presença ou ausência da opção "Todas" está registrada, com referência à decisão de 2026-10-23.
+- [x] O contrato de cada listagem citada declara se `status` aceita múltiplos valores, ou a decisão de não aceitar está registrada com a alternativa para "Convite pendente".
+- [x] A `RN-ORG-169` está coerente com a decisão.
+- [x] Cada decisão traz quem decidiu e a data; o que não foi decidido continua como `PENDENTE`.
 
 ## Pendências
 
-> **PENDENTE:** opções do filtro de situação por entidade e presença de "Todas" (UX/PO). Registro nas especificações de UX/UI, seção 4.1.
+> **Registro — decisões.** Por Bianca Volpato e Eduardo Kipper em 2026-10-28, em resposta às pendências desta Task:
+> - o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", que é o padrão e inclui os inativos, e substitui a decisão de 2026-10-23;
+> - na lista de propriedades, "Em implantação" é uma opção própria do filtro e um selo no card, e "Ativas" deixa de incluir as em implantação;
+> - a lista de usuários mantém as opções, com "Todos" como padrão e sem os inativos;
+> - o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `listUsers` aceita mais de um valor, e "Convite pendente" passa a uma única requisição, com `status=invited&status=invitation_expired`; `exportSectorsReport` acompanha `listSectors`.
+>
+> A delimitação da exceção da `RN-ORG-167` às listas principais, sem as listas de seleção, é decisão de Bianca Volpato de 2026-10-28.
 
-> **PENDENTE:** onde "Em implantação" aparece no filtro e nos selos de propriedade (UX/PO).
+> **Registro — entrega.** Evidências dos critérios marcados, no PR [SURA-Team/docs-sura#222](https://github.com/SURA-Team/docs-sura/pull/222):
+> - critério 1: seção 4.1 e conteúdo do card da seção 5.1 da [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e seção 9 da [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md);
+> - critério 2: a decisão de 2026-10-28 e a decisão substituída de 2026-10-23, na seção 4.1 da Especificação de UX/UI — Estrutura Organizacional;
+> - critério 3: parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e de `listUsers` no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml);
+> - critério 4: `RN-ORG-169` nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), com a ordenação registrada como pendência;
+> - critério 5: cada decisão cita quem decidiu e a data, e as pendências abaixo continuam abertas.
 
-> **PENDENTE:** aceitar ou não múltiplos valores de `status` nas listagens (PO e Tech Lead). Registro nos contratos de Estrutura Organizacional e de Usuários.
+> **PENDENTE:** a ordenação das listas com "Todas" como padrão. A `RN-ORG-169` e a `RN-ORG-170` priorizam os registros operacionais, mas o contrato só ordena por `name` ou `createdAt`. Registrado na `RN-ORG-169`, na `RN-ORG-170` e na seção 4.1 da Especificação de UX/UI — Estrutura Organizacional (Produto e Tech Lead).
+
+> **PENDENTE:** os títulos da `RN-ORG-169` e da `RN-ORG-170` não descrevem mais o comportamento decidido (Produto).
+
+> **PENDENTE:** os frames PROP 01.1 e PROP 01.7 não mostram a opção "Em implantação", os cards não mostram o selo, e o PROP 01.9 não mostra o campo "Situação" (UX/UI).
+
+> **PENDENTE:** a [TASK-ORG-050](../../../docs/09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md) não inclui `exportSectorsReport` no escopo.
