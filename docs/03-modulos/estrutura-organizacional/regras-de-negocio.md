@@ -233,6 +233,8 @@ O cadastro da propriedade deve possuir, obrigatoriamente:
 
 Telefone, e-mail, observações e foto são opcionais. A situação não é informada no cadastro: a propriedade é criada sempre Ativa (`RN-ORG-199`). O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
+O endereço é dividido em partes — CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro —, preenchidas pela consulta por CEP ou manualmente, pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, pergunta q1, do Tech Lead, de 2026-11-06, registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md). Das partes, são obrigatórias CEP, UF, cidade e logradouro, como na lista acima; Número, Complemento e Bairro são opcionais, como o número no autocadastro, por decisão do executor da TASK-DOC-058 de 2026-11-17. O contrato guarda Logradouro, Número, Complemento e Bairro juntos em `addressLine`, composto pelo aplicativo, por decisão do mesmo executor e data.
+
 ### RN-ORG-199 — Situação na criação da propriedade
 
 A propriedade é criada sempre Ativa; quem cadastra não escolhe a situação. Fonte: decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)).
