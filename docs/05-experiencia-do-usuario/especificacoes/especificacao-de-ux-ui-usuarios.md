@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-16
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-29
 tags:
@@ -353,19 +353,21 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 **Inativos.** Aparecem só com o filtro de situação "Inativo" (`RN-ORG-168`).
 
-**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, em uma única requisição:
+**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, uma situação por requisição:
 
 | Opção | Parâmetro enviado | Resultado |
 | --- | --- | --- |
 | Todos (padrão) | `status` omitido | Os usuários de todas as situações, exceto os inativos |
 | Ativo | `status=active` | Só os usuários ativos |
 | Inativo | `status=inactive` | Só os usuários inativos |
-| Convite pendente | `status=invited&status=invitation_expired` | Os usuários nas situações convidado e convite expirado |
+| Convite pendente | Duas requisições, `status=invited` e `status=invitation_expired`, juntadas no aplicativo | Os usuários nas situações convidado e convite expirado, em um único chip |
 | Cadastro pendente | `status=registration_pending` | Só os usuários em cadastro pendente |
 
 "Limpar" volta a situação para "Todos".
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", e o parâmetro `status` de `listUsers` passa a aceitar mais de um valor. "Convite pendente" é atendido em uma única requisição, com as duas situações, e o aplicativo deixa de fazer uma requisição por situação e juntar as páginas. Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente". Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+
+> **Decisão:** pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16 (q2), "Convite pendente" junta `invited` e `invitation_expired` em um único chip. O parâmetro `status` de `listUsers` continua com um valor por vez (DOC-057 q3, do Tech Lead, de 2026-10-28), e a decisão de 2026-10-28 acima deixa de valer quanto ao status múltiplo. Como juntar ficou com quem executa a TASK-DOC-057, que manteve, por enquanto, as duas requisições juntadas no aplicativo, sem mudança no contrato. Como desfazer: um valor agregado em `listUsers`, com total exato do servidor.
 
 > **PENDENTE:** os usuários de "Convite pendente" e de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
 
