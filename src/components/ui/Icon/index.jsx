@@ -114,6 +114,34 @@ const icons = {
       />
     ),
   },
+  // Seta com haste do "Ordenar" das listas, como o "Data ↓" do ARQ 01
+  // (TASK-ARQ-008). "arrow-down" e "arrow-up" são setas sem haste.
+  "sort-down": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 5V19M5 12L12 19L19 12"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  "sort-up": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 19V5M5 12L12 5L19 12"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   clock: {
     viewBox: "0 0 36 36",
     content: (color) => (

@@ -485,7 +485,7 @@ Todas as chamadas são autenticadas.
 
 | Função | Operação | Uso |
 | --- | --- | --- |
-| `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `search`, `contentType`, `uploadedById`, `uploadedFrom` e `uploadedTo`, e usa a ordenação padrão do servidor (`uploadedAt` decrescente) |
+| `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
 | `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
 | `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
 | `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |

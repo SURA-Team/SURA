@@ -24,6 +24,7 @@ jest.mock("expo-file-system", () => ({
 const { apiRequest } = require("../http/client");
 const {
   readFileContent,
+  searchFiles,
   uploadFileContent,
   uploadImage,
 } = require("../files/files-service.api");
@@ -232,5 +233,26 @@ describe("sendFile com a API real (telas de Arquivos)", () => {
 
     expect(error).toMatchObject({ code: "FILE_READ_FAILED", pendingUpload });
     expect(apiRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("files-service.api searchFiles", () => {
+  it("leva a carga de 10, os filtros e a ordem ao `GET /files` (TASK-ARQ-008)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await searchFiles({
+      page: 2,
+      pageSize: 10,
+      search: " fachada ",
+      contentType: "image/png",
+      uploadedById: "",
+      sortBy: "name",
+      sortOrder: "asc",
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/files?page=2&pageSize=10&search=fachada&contentType=image%2Fpng&sortBy=name&sortOrder=asc",
+      { authenticated: true },
+    );
   });
 });

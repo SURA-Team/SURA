@@ -10,17 +10,161 @@ export const EMPTY_FILE_FILTERS = Object.freeze({
   uploadedTo: "",
 });
 
-export const CONTENT_TYPE_FILTER_OPTIONS = Object.freeze([
-  { label: "Todos os tipos", value: "" },
+// Chips de "Tipo de arquivo" no painel (ARQ 01.7). "Todos" é o padrão e
+// equivale a não filtrar: `contentType` vazio.
+const ALL_CONTENT_TYPES_KEY = "all";
+
+export const CONTENT_TYPE_CHIP_OPTIONS = Object.freeze([
+  { key: ALL_CONTENT_TYPES_KEY, label: "Todos" },
   ...Object.values(FILE_CONTENT_TYPES).map((contentType) => ({
+    key: contentType,
     label: getContentTypeLabel(contentType),
-    value: contentType,
   })),
 ]);
+
+export function contentTypeChipKey(contentType) {
+  return contentType || ALL_CONTENT_TYPES_KEY;
+}
+
+export function contentTypeFromChipKey(key) {
+  return key === ALL_CONTENT_TYPES_KEY ? "" : key;
+}
 
 export const DATE_RANGE_ERROR = "A data inicial não pode ser maior que a final.";
 // Sem frame na especificação de UX/UI: data incompleta ou inexistente.
 export const INVALID_DATE_ERROR = "Informe a data no formato dd/mm/aaaa.";
+
+// Carga de 10 arquivos por vez, com "Mostrar mais" no lugar da paginação
+// numerada (especificação de UX/UI de Arquivos, seção 4.4; TASK-DOC-056).
+export const FILE_LIST_PAGE_SIZE = 10;
+
+// "Ordenar" (seção 4.4): critério "Data" (`uploadedAt`) ou "Nome" (`name`) e a
+// seta da direção. A lista abre em "Data" com a seta para baixo, dos mais
+// recentes para os mais antigos, como o ARQ 01 e o padrão do contrato.
+export const FILE_SORT_FIELDS = Object.freeze({ DATE: "uploadedAt", NAME: "name" });
+export const FILE_SORT_ORDERS = Object.freeze({ ASC: "asc", DESC: "desc" });
+
+export const DEFAULT_FILE_SORT = Object.freeze({
+  sortBy: FILE_SORT_FIELDS.DATE,
+  sortOrder: FILE_SORT_ORDERS.DESC,
+});
+
+const SORT_FIELD_LABELS = Object.freeze({
+  [FILE_SORT_FIELDS.DATE]: "Data",
+  [FILE_SORT_FIELDS.NAME]: "Nome",
+});
+
+// Direção com que cada critério começa ao ser escolhido: "Data" dos mais
+// recentes para os mais antigos e "Nome" de A a Z. A direção ao trocar de
+// critério está pendente de UX na seção 4.4 da especificação de Estrutura
+// Organizacional; esta é a proposta registrada no pull request da TASK-ARQ-008.
+const SORT_FIELD_DEFAULT_ORDER = Object.freeze({
+  [FILE_SORT_FIELDS.DATE]: FILE_SORT_ORDERS.DESC,
+  [FILE_SORT_FIELDS.NAME]: FILE_SORT_ORDERS.ASC,
+});
+
+const SORT_DESCRIPTIONS = Object.freeze({
+  [`${FILE_SORT_FIELDS.DATE}:${FILE_SORT_ORDERS.DESC}`]: "mais recentes primeiro",
+  [`${FILE_SORT_FIELDS.DATE}:${FILE_SORT_ORDERS.ASC}`]: "mais antigos primeiro",
+  [`${FILE_SORT_FIELDS.NAME}:${FILE_SORT_ORDERS.ASC}`]: "de A a Z",
+  [`${FILE_SORT_FIELDS.NAME}:${FILE_SORT_ORDERS.DESC}`]: "de Z a A",
+});
+
+/** Rótulo do critério, "Data" ou "Nome". */
+export function formatSortFieldLabel(sort) {
+  return SORT_FIELD_LABELS[sort.sortBy];
+}
+
+/** Ordem por extenso para leitores de tela, como "Data, mais recentes primeiro". */
+export function describeSort(sort) {
+  return `${formatSortFieldLabel(sort)}, ${SORT_DESCRIPTIONS[`${sort.sortBy}:${sort.sortOrder}`]}`;
+}
+
+/** Troca o critério entre "Data" e "Nome", com a direção inicial dele. */
+export function toggleSortField(sort) {
+  const sortBy =
+    sort.sortBy === FILE_SORT_FIELDS.DATE ? FILE_SORT_FIELDS.NAME : FILE_SORT_FIELDS.DATE;
+  return { sortBy, sortOrder: SORT_FIELD_DEFAULT_ORDER[sortBy] };
+}
+
+/** Inverte a seta, mantendo o critério. */
+export function toggleSortOrder(sort) {
+  return {
+    ...sort,
+    sortOrder:
+      sort.sortOrder === FILE_SORT_ORDERS.DESC ? FILE_SORT_ORDERS.ASC : FILE_SORT_ORDERS.DESC,
+  };
+}
+
+function pluralizeFiles(count) {
+  return count === 1 ? "arquivo" : "arquivos";
+}
+
+/** Total acima da lista, como "48 arquivos" (ARQ 01) e "3 arquivos" (ARQ 01.8). */
+export function formatFileListTotal(totalItems) {
+  return `${totalItems} ${pluralizeFiles(totalItems)}`;
+}
+
+/** Contagem acumulada, como "Mostrando 10 de 48 arquivos". */
+export function formatLoadedSummary(loadedCount, totalItems) {
+  return `Mostrando ${loadedCount} de ${totalItems} ${pluralizeFiles(totalItems)}`;
+}
+
+/**
+ * "Mostrar mais N": os que a próxima página traz, até 10. Conta pelas páginas,
+ * e não pelos itens na tela, que podem ter perdido repetidos.
+ */
+export function formatLoadMoreLabel(loadedPages, totalItems) {
+  const remaining = totalItems - loadedPages * FILE_LIST_PAGE_SIZE;
+  return `Mostrar mais ${Math.min(FILE_LIST_PAGE_SIZE, Math.max(1, remaining))}`;
+}
+
+/** Há página seguinte enquanto a última carregada não é a última do contrato. */
+export function hasMoreFiles(loadedPages, totalPages) {
+  return loadedPages < totalPages;
+}
+
+/**
+ * Junta a página carregada às anteriores, sem repetir arquivos: um envio entre
+ * duas cargas desloca a ordem e pode trazer de volta um arquivo já na tela.
+ */
+export function mergeFilePages(currentItems, nextItems) {
+  const loadedIds = new Set(currentItems.map((item) => item.id));
+  return [...currentItems, ...nextItems.filter((item) => !loadedIds.has(item.id))];
+}
+
+/**
+ * "Ver N arquivos" do painel (seção 4.4): o total que a lista terá com os
+ * filtros escolhidos. Sem o total, por enquanto ou por falha, "Ver arquivos".
+ */
+export function formatPreviewLabel(totalItems) {
+  if (typeof totalItems !== "number") return "Ver arquivos";
+  return `Ver ${totalItems} ${pluralizeFiles(totalItems)}`;
+}
+
+/**
+ * "Limpar (n)": quantos filtros o rascunho tem. As datas contam como um só
+ * filtro, como no ARQ 01.9.
+ */
+export function formatClearFiltersLabel(draft) {
+  const count = [
+    draft.contentType,
+    draft.uploadedById,
+    draft.uploadedFrom || draft.uploadedTo,
+  ].filter(Boolean).length;
+  return count > 0 ? `Limpar (${count})` : "Limpar";
+}
+
+/**
+ * Erro do período mostrado enquanto o colaborador escolhe as datas (ARQ 01.9):
+ * só quando as duas datas existem e a inicial é maior. A data incompleta só é
+ * recusada ao aplicar, para o erro não aparecer a cada dígito.
+ */
+export function findDateRangeErrors(draft) {
+  const from = parseDisplayDate(draft.uploadedFrom);
+  const to = parseDisplayDate(draft.uploadedTo);
+  return from && to && from > to ? { uploadedFrom: DATE_RANGE_ERROR } : {};
+}
 
 /** Máscara dd/mm/aaaa aplicada enquanto a data é digitada. */
 export function maskDate(text) {

@@ -18,6 +18,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   `BUTTON_STYLES.OUTLINE`.
  * @param {boolean} [fillApply] o botão de aplicar ocupa o espaço que sobra e o
  *   de limpar fica do tamanho do texto, como no PROP 01.1 revisado.
+ * @param {boolean} [applyDisabled] bloqueia o botão de aplicar enquanto o
+ *   rascunho tem erro, como o período inválido do ARQ 01.9.
  */
 export default function FilterPanel({
   title = "Filtrar",
@@ -32,6 +34,7 @@ export default function FilterPanel({
   children,
   clearButtonStyle = BUTTON_STYLES.CLEAR,
   fillApply = false,
+  applyDisabled = false,
   style,
 }) {
   // Um seletor por vez: abrir um fecha o anterior, para que a lista expandida
@@ -68,6 +71,7 @@ export default function FilterPanel({
           style={fillApply ? styles.clearButtonFit : styles.actionButton}
         />
         <Button
+          disabled={applyDisabled}
           label={applyLabel}
           onPress={onApply}
           size={BUTTON_SIZES.MEDIUM}

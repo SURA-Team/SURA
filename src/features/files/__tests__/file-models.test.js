@@ -1,13 +1,30 @@
 const {
+  CONTENT_TYPE_CHIP_OPTIONS,
   DATE_RANGE_ERROR,
+  DEFAULT_FILE_SORT,
   EMPTY_FILE_FILTERS,
+  FILE_LIST_PAGE_SIZE,
   INVALID_DATE_ERROR,
+  contentTypeChipKey,
+  contentTypeFromChipKey,
   describeAppliedFilters,
+  describeSort,
+  findDateRangeErrors,
+  formatClearFiltersLabel,
+  formatFileListTotal,
+  formatLoadMoreLabel,
+  formatLoadedSummary,
+  formatPreviewLabel,
+  formatSortFieldLabel,
+  hasMoreFiles,
   isListNarrowed,
   maskDate,
+  mergeFilePages,
   parseDisplayDate,
   removeAppliedFilter,
   toSearchParams,
+  toggleSortField,
+  toggleSortOrder,
 } = require("../file-list-model");
 const {
   FILE_NAME_ERROR,
@@ -87,6 +104,89 @@ describe("filtros da busca de arquivos (TASK-ARQ-005, FEAT-ARQ-007)", () => {
     expect(isListNarrowed("  ", EMPTY_FILE_FILTERS)).toBe(false);
     expect(isListNarrowed("contrato", EMPTY_FILE_FILTERS)).toBe(true);
     expect(isListNarrowed("", { ...EMPTY_FILE_FILTERS, contentType: "image/png" })).toBe(true);
+  });
+});
+
+describe("carga, ordem e contagens da lista de arquivos (TASK-ARQ-008)", () => {
+  it("abre em \"Data\" dos mais recentes, troca o critério e inverte a seta", () => {
+    expect(DEFAULT_FILE_SORT).toEqual({ sortBy: "uploadedAt", sortOrder: "desc" });
+    expect(formatSortFieldLabel(DEFAULT_FILE_SORT)).toBe("Data");
+    expect(describeSort(DEFAULT_FILE_SORT)).toBe("Data, mais recentes primeiro");
+
+    const byName = toggleSortField(DEFAULT_FILE_SORT);
+    expect(byName).toEqual({ sortBy: "name", sortOrder: "asc" });
+    expect(describeSort(byName)).toBe("Nome, de A a Z");
+    expect(toggleSortOrder(byName)).toEqual({ sortBy: "name", sortOrder: "desc" });
+    expect(toggleSortField(byName)).toEqual(DEFAULT_FILE_SORT);
+    expect(describeSort(toggleSortOrder(DEFAULT_FILE_SORT))).toBe("Data, mais antigos primeiro");
+  });
+
+  it("monta o total, a contagem acumulada e o \"Mostrar mais\" com 10 por vez", () => {
+    expect(FILE_LIST_PAGE_SIZE).toBe(10);
+    expect(formatFileListTotal(48)).toBe("48 arquivos");
+    expect(formatFileListTotal(1)).toBe("1 arquivo");
+    expect(formatLoadedSummary(10, 48)).toBe("Mostrando 10 de 48 arquivos");
+    expect(formatLoadMoreLabel(1, 48)).toBe("Mostrar mais 10");
+    expect(formatLoadMoreLabel(4, 48)).toBe("Mostrar mais 8");
+    expect(hasMoreFiles(4, 5)).toBe(true);
+    expect(hasMoreFiles(5, 5)).toBe(false);
+  });
+
+  it("junta as páginas sem repetir arquivos", () => {
+    expect(mergeFilePages([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }])).toEqual([
+      { id: "a" },
+      { id: "b" },
+      { id: "c" },
+    ]);
+  });
+
+  it("descreve o botão do painel e o limpar com a contagem de filtros", () => {
+    expect(formatPreviewLabel(48)).toBe("Ver 48 arquivos");
+    expect(formatPreviewLabel(1)).toBe("Ver 1 arquivo");
+    expect(formatPreviewLabel(0)).toBe("Ver 0 arquivos");
+    expect(formatPreviewLabel(null)).toBe("Ver arquivos");
+
+    expect(formatClearFiltersLabel(EMPTY_FILE_FILTERS)).toBe("Limpar");
+    // As duas datas contam como um filtro só (ARQ 01.9).
+    expect(
+      formatClearFiltersLabel({
+        ...EMPTY_FILE_FILTERS,
+        uploadedFrom: "30/09/2026",
+        uploadedTo: "01/09/2026",
+      }),
+    ).toBe("Limpar (1)");
+    expect(
+      formatClearFiltersLabel({
+        contentType: "image/png",
+        uploadedById: "u1",
+        uploadedFrom: "01/09/2026",
+        uploadedTo: "",
+      }),
+    ).toBe("Limpar (3)");
+  });
+
+  it("aponta o período inválido só com as duas datas completas (ARQ 01.9)", () => {
+    expect(
+      findDateRangeErrors({ ...EMPTY_FILE_FILTERS, uploadedFrom: "30/09/2026", uploadedTo: "01/09/2026" }),
+    ).toEqual({ uploadedFrom: DATE_RANGE_ERROR });
+    expect(
+      findDateRangeErrors({ ...EMPTY_FILE_FILTERS, uploadedFrom: "30/09/2026", uploadedTo: "01/09" }),
+    ).toEqual({});
+    expect(
+      findDateRangeErrors({ ...EMPTY_FILE_FILTERS, uploadedFrom: "01/09/2026", uploadedTo: "30/09/2026" }),
+    ).toEqual({});
+  });
+
+  it("traduz os chips de tipo de arquivo, com \"Todos\" como padrão (ARQ 01.7)", () => {
+    expect(CONTENT_TYPE_CHIP_OPTIONS.map((option) => option.label)).toEqual([
+      "Todos",
+      "JPEG",
+      "PNG",
+      "WebP",
+      "HEIC",
+    ]);
+    expect(contentTypeFromChipKey(contentTypeChipKey(""))).toBe("");
+    expect(contentTypeFromChipKey(contentTypeChipKey("image/png"))).toBe("image/png");
   });
 });
 
