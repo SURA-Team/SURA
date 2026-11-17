@@ -1,10 +1,10 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-16
+# Data: 2026-11-17
 # Status: aprovado
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064 e TASK-DOC-068
-# Origem da alteração: TASK-DOC-068: operações do setor na propriedade, `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, este com a permissão existente `structures.properties.update`, e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro, pela decisão de Guilherme Fischer, executor da Task, de 2026-11-13 (detalhe e responsáveis no MVP; inativar, exportar e histórico fora); só acréscimos, sem mudar nem remover rota ou campo existente (ADR-032); decisões do executor da Task de 2026-11-15 sobre os responsáveis do setor: elegibilidade pelo critério do responsável da propriedade, sem limite de negócio, encerramento pela inativação do responsável e não pela transferência, `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Origem da alteração: TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, de Eduardo Kipper (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Só acréscimos, sem mudar nem remover rota ou campo existente. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
 # Branch: docs/task-doc-068-setor-na-propriedade
 
 openapi: 3.0.3
@@ -980,20 +980,32 @@ paths:
       x-sura-regras: [RN-ORG-41, RN-ORG-46, RN-ORG-48, RN-ORG-164, RN-ORG-171]
       x-sura-pendencias:
         - >-
+          A situação `withCollaborators` também vale com convite pendente no setor naquela propriedade (DOC-068, q13), mas o contrato de Usuários não tem a contagem de convites pendentes por setor e propriedade. É dependência da TASK-ORG-063, como a contagem de colaboradores.
+        - >-
+          No detalhe da propriedade, os setores sem colaboradores ficam ocultos (DOC-068, q5), mas `Property.sectors` não traz a situação de cada setor. Acrescentar a situação a `Property.sectors`, como campo opcional, é dependência da TASK-ORG-063 e da TASK-ORG-066.
+        - >-
           Desenho provisório: `reference.manager` traz o responsável único da propriedade (`managerId`), como o contrato está hoje. Se a TASK-DOC-083 passar a ter vários responsáveis por propriedade, o campo muda para uma lista, o que será acréscimo ou nova versão conforme o desenho dela. Aguarda a TASK-DOC-083.
         - >-
           O contrato de Usuários não tem a contagem de colaboradores por setor em uma propriedade com a mesma resposta que `countSectorUserLinks` dá por pares de setor e propriedade; o detalhe usa `countSectorUserLinks` com um setor e uma propriedade. A resolução dos nomes dos responsáveis a partir de `userId` segue o mesmo mecanismo do `managerName` de `Property`, ainda não detalhado no contrato de Usuários. É dependência da TASK-ORG-063.
       description: |
-        Devolve o setor dentro da propriedade (RN-ORG-164): a situação do vínculo, os
-        responsáveis específicos com o principal, os colaboradores ativos e os cargos do
-        setor. Somente consulta. Os frames são PROP 05 e PROP 05.1 da Especificação de UX/UI
-        de Estrutura Organizacional, seção 5.7.
+        Devolve o setor dentro da propriedade (RN-ORG-164): a situação, os responsáveis
+        específicos com o principal, os colaboradores ativos e os cargos do setor. Somente
+        consulta. Os frames são PROP 05 e PROP 05.1 da Especificação de UX/UI de Estrutura
+        Organizacional, seção 5.7. O detalhe está no MVP, e os dados vêm dos colaboradores
+        vinculados ao setor naquela propriedade, consultados no Serviço de Usuários
+        (decisão DOC-068 do Suricato, perguntas q1 a q4).
 
-        **Situação do vínculo.** O setor está na propriedade porque está vinculado ao tipo
-        dela, por `PUT /property-types/{type}/sectors` (ADR-017). Por isso `link.status` é
-        sempre `linked` e `link.propertyType` traz o tipo da propriedade, de onde o vínculo
-        é derivado. Não existe vínculo, nem inativação do vínculo, por propriedade isolada;
-        vínculos encerrados ficam fora das consultas principais (RN-ORG-171).
+        **Situação.** O setor está na propriedade porque está vinculado ao tipo dela, por
+        `PUT /property-types/{type}/sectors` (ADR-017), e `link.propertyType` traz esse
+        tipo. Não existe inativação do setor por propriedade isolada: a inativação do setor
+        vale para todas as propriedades (DOC-068, q11 e q13). `link.status` diz se o setor
+        tem colaboradores naquela propriedade (DOC-068, q5 e q13): `withCollaborators` com
+        pelo menos um colaborador ativo ou convite pendente, e `withoutCollaborators` sem
+        nenhum. O selo do detalhe mostra só "Com colaboradores". O setor sem colaboradores
+        volta a `withCollaborators` quando alguém é transferido ou convidado para ele. O
+        campo é null quando o Serviço de Usuários não responde, como `collaboratorsCount`.
+        No detalhe da propriedade, os setores `withoutCollaborators` ficam ocultos e só
+        aparecem no convite e nas operações que dependem deles (DOC-068, q5).
 
         **Responsáveis.** `managers` traz os responsáveis específicos do setor na
         propriedade, com exatamente um principal quando a lista não estiver vazia
@@ -1050,7 +1062,7 @@ paths:
                     name: Recepção
                     type: operational
                   link:
-                    status: linked
+                    status: withCollaborators
                     propertyType: hotel
                   managers:
                     - id: user-21
@@ -1127,14 +1139,17 @@ paths:
       summary: Substituir os responsáveis do setor na propriedade
       operationId: replacePropertySectorManagers
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: structures.properties.update
+      x-sura-permissao: structures.propertySectorManagers.update
       x-sura-regras: [RN-ORG-41, RN-ORG-42, RN-ORG-43, RN-ORG-44, RN-ORG-45, RN-ORG-46, RN-ORG-47, RN-ORG-48, RN-ORG-49, RN-ORG-50, RN-ORG-51, RN-ORG-52, RN-ORG-53, RN-ORG-54, RN-ORG-111, RN-ORG-131]
       x-sura-pendencias:
         - >-
-          O contrato de Usuários não informa Estrutura Organizacional da inativação de um usuário. O encerramento das responsabilidades do setor na propriedade pela inativação (RN-ORG-111), descrito abaixo, depende desse mecanismo, que é dependência da TASK-ORG-063, como já é para o responsável da propriedade.
+          O contrato de Usuários não informa Estrutura Organizacional da inativação nem da transferência de um usuário. O encerramento das responsabilidades do setor na propriedade pela inativação (RN-ORG-111) e pela saída do setor (DOC-068, q8), descrito abaixo, depende desse mecanismo, que é dependência da TASK-ORG-063, como já é para o responsável da propriedade.
+        - >-
+          A conferência dos candidatos usa `listPropertyUserLinks` com o filtro por setor, do contrato de Usuários, que ainda não existe (ver `listPropertyLinkedUsers`). É dependência da TASK-ORG-063.
       description: |
         Substitui atomicamente a lista completa de responsáveis específicos do setor na
-        propriedade, com o principal. Falha total, sem aplicação parcial. Não cria o vínculo
+        propriedade, com o principal, no mesmo formato de `replacePropertyTypeSectors`
+        (decisão DOC-068 do Suricato, perguntas q6 e q10). Falha total, sem aplicação parcial. Não cria o vínculo
         do setor com a propriedade, que vem do tipo (RN-ORG-52 e ADR-017), e não concede
         permissão (RN-ORG-53).
 
@@ -1148,17 +1163,18 @@ paths:
         | Com dois ou mais itens e nenhum `primary` verdadeiro | HTTP 400, `details.field` igual a `managers`. O servidor nunca promove um adicional por conta própria (RN-ORG-38 e RN-ORG-47): quem retira o principal e mantém outros envia o novo principal |
         | Com dois ou mais itens e mais de um `primary` verdadeiro | HTTP 400, `details.field` igual a `managers` (RN-ORG-43) |
         | Com `userId` repetido | HTTP 400, `details.field` igual a `managers[<posição>].userId`, sem o valor |
+        | Com mais de 5 itens | HTTP 400, `details.field` igual a `managers` |
 
-        Um usuário pode ser responsável por vários setores, e não precisa ter vínculo
-        oficial no setor ou na propriedade (RN-ORG-50 e RN-ORG-51). Não há limite de
-        responsáveis por setor na propriedade; o corpo aceita no máximo 50 itens, como
-        proteção da API.
+        O setor tem de 0 a 5 responsáveis na propriedade (DOC-068, q7). Um usuário pode ser
+        responsável por vários setores (RN-ORG-50).
 
-        **Responsável conferido.** Cada `userId` é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do contrato
-        de Usuários: é candidato o usuário `active` com `structures.properties.manage`. Quem
-        não é candidato recebe HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a
-        `managers[<posição>].userId`, sem o valor. Como em `updateProperty`, só é conferido o
+        **Responsável conferido.** Só pode ser responsável o colaborador do setor naquela
+        propriedade (DOC-068, q8, e RN-ORG-51): o usuário `active` com vínculo oficial no
+        setor e na propriedade, conferido em `listPropertyUserLinks` com o filtro por setor,
+        do contrato de Usuários. É a mesma lista de `listPropertyLinkedUsers` com o filtro
+        `sectorId`, que a interface usa para escolher a pessoa. Quem não é colaborador do
+        setor na propriedade recebe HTTP 400 com `VALIDATION_ERROR` e `details.field` igual
+        a `managers[<posição>].userId`, sem o valor. Como em `updateProperty`, só é conferido o
         `userId` que entra na lista: manter quem já é responsável não consulta o Serviço de
         Usuários. Sem resposta do Serviço de Usuários, a operação responde HTTP 503 com
         `SERVICE_UNAVAILABLE` e nada é gravado.
@@ -1167,39 +1183,41 @@ paths:
         dos setores nela (RN-ORG-21), e a propriedade inativa não tem responsável a servir de
         referência. A substituição é recusada com HTTP 409 e `PROPERTY_ALREADY_INACTIVE`.
 
-        **Transferência e inativação do responsável.** A transferência do responsável não
-        altera a responsabilidade, porque ela não depende do vínculo oficial (RN-ORG-51). A
-        inativação do responsável encerra a responsabilidade dele (RN-ORG-111) e o retira
-        da lista. Se ele era o principal e resta um único responsável, esse passa a ser o
+        **Saída do setor e inativação do responsável.** A transferência do responsável para
+        fora do setor ou da propriedade encerra a responsabilidade dele, porque ele deixa de
+        ser colaborador do setor ali (DOC-068, q8, e RN-ORG-51). A inativação do
+        responsável também a encerra (RN-ORG-111). Nos dois casos, ele sai da lista. Se ele era o principal e resta um único responsável, esse passa a ser o
         principal (RN-ORG-44). Se restam dois ou mais, a lista fica sem principal até que
         alguém envie o novo principal por esta operação, e a referência volta ao
         responsável da propriedade (`reference.source` igual a `property`), porque o
         servidor não escolhe um adicional por conta própria (RN-ORG-47).
 
-        **Decisões do executor da TASK-DOC-068, de 2026-11-15** (ADR-032):
+        **Decisões.** Da DOC-068, decidida por Eduardo Kipper: troca de responsáveis no MVP
+        (q6), de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade
+        (q8), permissão própria `structures.propertySectorManagers.update` (q9) e
+        substituição da lista inteira (q10). Do executor da TASK-DOC-068, pelo ADR-032:
 
         | Decisão | Motivo | Como desfazer |
         |---|---|---|
-        | Pode ser responsável do setor o usuário `active` com `structures.properties.manage`, o mesmo critério do responsável da propriedade | A escolha reaproveita `listPropertyManagers` e `listPropertyManagerCandidates`, sem nova busca de usuários no contrato de Usuários; a permissão só marca quem pode ser responsável e não concede ações (RN-ORG-53 e RN-ORG-131) | Trocar o critério de elegibilidade e a busca usada na escolha |
-        | Sem limite de responsáveis; até 50 itens por chamada | Nenhuma regra prevê limite | Acrescentar o limite à validação do corpo |
-        | Inativação encerra a responsabilidade; transferência não | RN-ORG-111 e RN-ORG-51 | Nova decisão sobre a RN-ORG-51 |
-        | Propriedade inativa recusada com `PROPERTY_ALREADY_INACTIVE` | Código existente no catálogo do ADR-019, como `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` | Trocar por código próprio |
-        | `userId` repetido recusado com HTTP 400 | A marca de principal poderia divergir entre as repetições | Tratar a lista como conjunto |
-        | A substituição exige `structures.properties.update`, sem permissão nova | Quem edita o responsável da propriedade também edita os do setor nela; uma permissão nova seria decisão de mão única, com ADR (ADR-032), e entraria no catálogo de permissões do código | Criar permissão própria, com ADR |
+        | `structures.propertySectorManagers.update` aceita o escopo `property` (2026-11-17, ADR-036) | Um perfil pode trocar responsáveis só na própria propriedade, como a leitura com `structures.properties.read` | Novo ADR, com a mudança do catálogo de permissões |
+        | Transferência para fora do setor ou da propriedade encerra a responsabilidade (2026-11-17) | Pela q8, quem sai do setor deixa de poder ser responsável; nova versão da RN-ORG-51 | Nova decisão sobre a q8 e a RN-ORG-51 |
+        | Propriedade inativa recusada com `PROPERTY_ALREADY_INACTIVE` (2026-11-15) | Código existente no catálogo do ADR-019, como `SECTOR_ALREADY_INACTIVE` em `replaceSectorJobTitles` | Trocar por código próprio |
+        | `userId` repetido recusado com HTTP 400 (2026-11-15) | A marca de principal poderia divergir entre as repetições | Tratar a lista como conjunto |
 
         **Auditoria.** A alteração gera evento de auditoria da categoria "alterações de
         cadastro" (ADR-008), com o usuário que alterou, a ação, a propriedade, o setor, o
         resultado, o instante e o identificador de correlação. O evento registra os
         identificadores dos responsáveis incluídos e retirados e do principal anterior e do
         novo, e nunca nome, e-mail, telefone ou CPF em texto claro. O evento preserva a
-        autoria e a vigência exigidas pela RN-ORG-54; a consulta do histórico do setor na
-        propriedade está fora do MVP (`posterior`).
+        autoria e a vigência exigidas pela RN-ORG-54. A troca também gera item
+        `managersChanged` no histórico do setor na propriedade (`listPropertySectorHistory`,
+        DOC-068, q17), com os responsáveis anteriores e os novos.
 
-        **Permissão.** `structures.properties.update`, a mesma que edita o responsável da
-        propriedade em `updateProperty`, sem permissão nova (Matriz de Permissões, seção 2,
-        e ADR-036). Essa permissão não aceita escopo: quem a tem substitui os responsáveis
-        de setor em qualquer propriedade. A escolha da pessoa na interface usa `listPropertyManagers`, que exige
-        `structures.properties.read`.
+        **Permissão.** `structures.propertySectorManagers.update`, própria desta operação
+        (DOC-068, q9, e ADR-036), com o escopo `property`: concedida com esse escopo, vale
+        só para a propriedade de quem a tem. No MVP, só o Administrador a recebe, sem
+        escopo. A escolha da pessoa na interface usa `listPropertyLinkedUsers` com o filtro
+        `sectorId`, que exige `structures.properties.read`.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /properties/{id}/sectors/{sectorId}` ou em
@@ -1243,8 +1261,9 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, mais
-            de 50 itens, `userId` repetido, lista com dois ou mais itens sem principal ou com
-            mais de um, ou `userId` que não é candidato, conforme o ADR-011. `details.field`
+            de 5 itens, `userId` repetido, lista com dois ou mais itens sem principal ou com
+            mais de um, ou `userId` que não é colaborador do setor na propriedade, conforme o
+            ADR-011. `details.field`
             identifica o campo recusado, sem o valor.
           content:
             application/json:
@@ -1261,7 +1280,7 @@ paths:
                       details:
                         field: managers
                 naoCandidato:
-                  summary: Responsável que não é candidato
+                  summary: Responsável que não é colaborador do setor na propriedade
                   value:
                     success: false
                     error:
@@ -1306,6 +1325,118 @@ paths:
                 error:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
+
+  /properties/{id}/sectors/{sectorId}/history:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+      - $ref: '#/components/parameters/PropertySectorId'
+    get:
+      tags: [Propriedades]
+      summary: Listar o histórico do setor na propriedade
+      operationId: listPropertySectorHistory
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.history.read
+      x-sura-regras: [RN-ORG-54, RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
+      description: |
+        Histórico do setor dentro da propriedade, do frame PROP 05.2, que entra no MVP
+        (decisão DOC-068 do Suricato, pergunta q17). Traz os itens do histórico do setor
+        (`listSectorHistory`), que valem para todas as propriedades do tipo, e as trocas de
+        responsáveis do setor nesta propriedade (`managersChanged`, de
+        `replacePropertySectorManagers`). Mesmo formato, filtros, ordem e regras de
+        `listSectorHistory` (ADR-029 e ADR-035): os itens vêm da alteração mais recente para
+        a mais antiga, consultar não cria item (RN-ORG-153), e tentativas bloqueadas não
+        aparecem (RN-ORG-155).
+
+        **Permissão.** `structures.history.read`. Como o recurso é da propriedade, o escopo
+        `property` da permissão vale sem ambiguidade: concedida com esse escopo, vale só
+        para a propriedade de quem a tem. No MVP, só o Administrador a recebe.
+
+        Operação própria, e não filtro em `listSectorHistory`, por decisão do executor da
+        TASK-DOC-068 de 2026-11-17 (ADR-032). Motivo: o histórico por propriedade fica sob a
+        propriedade, e o escopo `property` se aplica sem a pendência de `listSectorHistory`.
+        Como desfazer: trocar por filtro opcional em `listSectorHistory`.
+      parameters:
+        - $ref: '#/components/parameters/HistoryOccurredFrom'
+        - $ref: '#/components/parameters/HistoryOccurredTo'
+        - $ref: '#/components/parameters/HistoryAction'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/HistoryPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertySectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /properties/{id}/sectors/{sectorId}/history/export:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+      - $ref: '#/components/parameters/PropertySectorId'
+    get:
+      tags: [Propriedades]
+      summary: Exportar o histórico do setor na propriedade em CSV
+      operationId: exportPropertySectorHistory
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.history.read
+      x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-153]
+      description: |
+        Exporta em CSV o histórico do setor na propriedade (decisão DOC-068 do Suricato,
+        pergunta q18). Aceita os mesmos filtros de período e de ação de
+        `listPropertySectorHistory` e exporta todos os itens correspondentes, sem paginação.
+        Mesma permissão e mesmo escopo de `listPropertySectorHistory`.
+
+        A resposta de sucesso é o próprio arquivo, em `text/csv; charset=utf-8`, sem o
+        envelope JSON. As respostas de erro continuam usando o envelope JSON (ADR-018 e
+        ADR-011). O formato do arquivo segue o ADR-018, como `exportSectorsReport`: ponto e
+        vírgula, UTF-8 com marca de ordem de byte, aspas duplas, data e hora em
+        `dd/MM/aaaa HH:mm` no horário de Brasília, e cabeçalhos e valores em português do
+        Brasil.
+
+        Colunas: Data e hora, Ação, Quem alterou, Campo, Valor anterior, Novo valor e
+        Motivo. Cada campo alterado de um item ocupa uma linha, com as colunas do item
+        repetidas; um item sem campos alterados ocupa uma linha com Campo, Valor anterior e
+        Novo valor vazios. Colunas e linhas por campo: decisão do executor da TASK-DOC-068
+        de 2026-11-17 (ADR-032), porque reproduzem os campos do `HistoryEntry`. Como
+        desfazer: trocar as colunas, o que muda só o arquivo.
+
+        Cada exportação gera evento de auditoria com usuário, instante, filtros aplicados e
+        quantidade de linhas (ADR-018).
+      parameters:
+        - $ref: '#/components/parameters/HistoryOccurredFrom'
+        - $ref: '#/components/parameters/HistoryOccurredTo'
+        - $ref: '#/components/parameters/HistoryAction'
+      responses:
+        '200':
+          description: Histórico exportado.
+          headers:
+            Content-Disposition:
+              description: 'Exemplo: `attachment; filename="historico-setor-recepcao-2026-11-17.csv"`.'
+              schema:
+                type: string
+          content:
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+              example: |
+                Data e hora;Ação;Quem alterou;Campo;Valor anterior;Novo valor;Motivo
+                17/11/2026 10:42;Troca de responsáveis;Marina Souza;Responsáveis;Paulo Lima;Marina Souza, Paulo Lima;
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertySectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /properties/{id}/history:
     parameters:
@@ -3955,8 +4086,10 @@ components:
       properties:
         managers:
           type: array
-          maxItems: 50
-          description: Pode ser vazia, e então a referência volta ao responsável da propriedade.
+          maxItems: 5
+          description: |
+            De 0 a 5 responsáveis (DOC-068, q7). Pode ser vazia, e então a referência volta
+            ao responsável da propriedade.
           items:
             type: object
             required: [userId]
@@ -3999,11 +4132,17 @@ components:
           required: [status, propertyType]
           additionalProperties: false
           description: |
-            Situação do vínculo, derivada do tipo da propriedade (ADR-017).
+            Situação do setor na propriedade (DOC-068, q5 e q13). O vínculo vem do tipo da
+            propriedade (ADR-017).
           properties:
             status:
               type: string
-              enum: [linked]
+              nullable: true
+              enum: [withCollaborators, withoutCollaborators, null]
+              description: |
+                `withCollaborators` com pelo menos um colaborador ativo ou convite pendente
+                no setor naquela propriedade; `withoutCollaborators` sem nenhum; null quando
+                o Serviço de Usuários não responde.
             propertyType:
               $ref: '#/components/schemas/PropertyType'
         managers:
