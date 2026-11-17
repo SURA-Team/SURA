@@ -1,11 +1,11 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-10
+# Data: 2026-11-16
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059 e TASK-DOC-066
-# Origem da alteração: TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/task-doc-066-bloqueios-de-inativacao
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054 e TASK-ORG-052
+# Origem da alteração: TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Branch: docs/task-org-052-so-ativa-e-inativa
 
 openapi: 3.0.3
 
@@ -84,6 +84,9 @@ x-sura-adrs:
   - ADR-019 — Respostas e erros de autorização
   - ADR-020 — Catálogo de cargos em rota própria
   - ADR-025 — Dados de usuário na autenticação
+  - ADR-029 — Histórico funcional separado da trilha de auditoria
+  - ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI
+  - ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
@@ -99,6 +102,26 @@ x-sura-pendencias:
     contrato de origem não os distingue.
   - >-
     Definir o vocabulário completo de `region`, derivado de `stateCode` pelo servidor.
+  - >-
+    Histórico (TASK-DOC-064): definir como o escopo `property` de
+    `structures.history.read` se aplica ao histórico do setor, presente em várias
+    propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade
+    (RN-ORG-201).
+  - >-
+    Histórico (TASK-DOC-064): definir de onde o aplicativo lê quem alterou e quando
+    em "Ver alterações" no conflito de edição. Os campos alterados saem da comparação
+    entre a versão aberta e a recarregada depois do HTTP 412; as operações de histórico
+    exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a
+    edição também é feita por Recursos Humanos, e o registro não traz campo de última
+    alteração.
+  - >-
+    Histórico (TASK-DOC-064): definir quais vínculos de cada registro entram na ação
+    `linksChanged` e se o nome de quem fez a alteração (`actor.name`) é gravado no item
+    ou consultado no Serviço de Usuários na leitura.
+  - >-
+    Histórico (TASK-DOC-064): definir se `HistoryChange` guarda, junto do identificador,
+    o nome da referência no momento da alteração (responsável, setores), que a tela
+    mostra por decisão de Bianca Volpato de 2026-11-11. Decidir junto com `actor.name`.
 
 paths:
 
@@ -107,7 +130,7 @@ paths:
       tags: [Propriedades]
       summary: Listar propriedades
       operationId: listProperties
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-169]
       description: |
@@ -115,8 +138,8 @@ paths:
         A listagem pode omitir `history` e `sectors`.
 
         Sem o filtro `status`, as propriedades inativas não são devolvidas: a listagem traz
-        apenas as situações `active` e `implementation`. Com `status: inactive`, as
-        inativas são devolvidas (RN-ORG-167, RN-ORG-168 e RN-ORG-169).
+        apenas as ativas. Com `status: inactive`, as inativas são devolvidas (RN-ORG-167,
+        RN-ORG-168 e RN-ORG-169).
 
         Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
         `desc`. O padrão é `name` em ordem `asc`.
@@ -129,10 +152,12 @@ paths:
           in: query
           required: false
           description: |
-            Situação das propriedades devolvidas. Quando omitido, as inativas não são
-            devolvidas.
+            Situação das propriedades devolvidas, uma por vez (TASK-DOC-057). `all` devolve
+            as propriedades de todas as situações, inclusive as inativas: é o que a opção
+            "Todas", padrão da lista, envia (RN-ORG-169). Quando omitido, as inativas não
+            são devolvidas.
           schema:
-            $ref: '#/components/schemas/PropertyStatus'
+            $ref: '#/components/schemas/StatusFilter'
         - name: search
           in: query
           required: false
@@ -184,7 +209,7 @@ paths:
       tags: [Propriedades]
       summary: Cadastrar propriedade
       operationId: createProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.create
       description: |
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
@@ -254,7 +279,7 @@ paths:
       tags: [Propriedades]
       summary: Obter valores de preenchimento do formulário de propriedade
       operationId: getPropertyFormOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.read
       description: |
         Valores de preenchimento do formulário de cadastro e de edição de propriedade.
@@ -262,17 +287,15 @@ paths:
 
         - `types`: os valores de `PropertyType`, `hotel` ("Hotel") e `headquarters`
           ("Sede");
-        - `statuses`: somente `active` ("Ativa") e `implementation` ("Em implantação"),
-          as situações aceitas no cadastro (`RN-ORG-199`). `inactive` não é devolvida,
-          porque a inativação tem rota própria (`inactivateProperty`). Decisão de Eduardo
-          Kipper de 2026-10-19 (TASK-ORG-020);
+        - a situação não faz parte das opções: a propriedade é cadastrada sempre `active`
+          (ADR-037);
         - `states`: as 27 unidades federativas, com a sigla em `value` e o rótulo no
           formato "PR — Paraná".
 
         A operação não consulta outro serviço.
       responses:
         '200':
-          description: Valores de tipo, situação e unidade federativa.
+          description: Valores de tipo e de unidade federativa.
           content:
             application/json:
               schema:
@@ -285,13 +308,9 @@ paths:
                     enum: [true]
                   data:
                     type: object
-                    required: [types, statuses, states]
+                    required: [types, states]
                     properties:
                       types:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/SelectOption'
-                      statuses:
                         type: array
                         items:
                           $ref: '#/components/schemas/SelectOption'
@@ -307,11 +326,6 @@ paths:
                       value: hotel
                     - label: Sede
                       value: headquarters
-                  statuses:
-                    - label: Ativa
-                      value: active
-                    - label: Em implantação
-                      value: implementation
                   states:
                     - label: PR — Paraná
                       value: PR
@@ -324,12 +338,97 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /properties/company-lookup:
+    get:
+      tags: [Propriedades]
+      summary: Sugerir o nome da propriedade pelo CNPJ
+      operationId: lookupCompanyByDocument
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.properties.create
+      x-sura-pendencia: >-
+        O código `COMPANY_NOT_FOUND` ainda precisa entrar no catálogo do ADR-019.
+      parameters:
+        - name: document
+          in: query
+          required: true
+          description: CNPJ com 14 dígitos, com ou sem máscara.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}\.?[0-9]{3}\.?[0-9]{3}/?[0-9]{4}-?[0-9]{2}$'
+          example: 12.345.678/0001-90
+      description: |
+        Consulta a empresa do CNPJ na BrasilAPI, pelo Serviço de Estrutura
+        Organizacional, conforme o ADR-033, e devolve o nome sugerido
+        para preencher o cadastro de propriedade. Somente o CNPJ é enviado à BrasilAPI.
+        O cliente nunca chama a BrasilAPI diretamente.
+
+        É um auxílio ao preenchimento, e não uma validação: por decisão de Eduardo
+        Kipper de 2026-11-06 (TASK-DOC-061), a BrasilAPI não tem acordo de nível de
+        serviço, e a consulta não é obrigatória. O cliente a faz sem bloquear o
+        formulário, e o colaborador pode editar o nome preenchido.
+
+        Por decisão de Eduardo Kipper de 2026-11-11 (TASK-DOC-061), a consulta não
+        devolve endereço: o endereço vem só da consulta por CEP. O cliente preenche o
+        nome somente quando o campo está vazio e nunca sobrescreve o que o colaborador
+        digitou.
+
+        CNPJ em formato inválido retorna `VALIDATION_ERROR`, sem consulta à BrasilAPI.
+        CNPJ não encontrado, BrasilAPI sem resposta no tempo limite, com o circuito
+        aberto, recusando a consulta por excesso de requisições ou sem acesso à internet
+        retornam `COMPANY_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
+        preenchimento manual.
+
+        O nome sugerido é o nome fantasia e, sem ele, a razão social. O restante da
+        resposta do provedor, inclusive dados de pessoas físicas, como o quadro de
+        sócios, não é devolvido nem gravado (ADR-033).
+      responses:
+        '200':
+          description: Empresa encontrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/CompanyLookup'
+              example:
+                success: true
+                data:
+                  document: '12345678000190'
+                  suggestedName: Hotel Exemplo
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: |
+            `COMPANY_NOT_FOUND` — a empresa não foi encontrada automaticamente; o cliente
+            oferece o preenchimento manual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: COMPANY_NOT_FOUND
+                  message: Não encontramos os dados deste CNPJ. Preencha o nome manualmente.
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /properties/managers:
     get:
       tags: [Propriedades]
       summary: Buscar responsáveis por propriedade
       operationId: listPropertyManagers
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
         Busca dos usuários que podem ser escolhidos como responsável da propriedade, no
@@ -435,7 +534,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar propriedade
       operationId: getProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.read
       responses:
         '200':
@@ -461,11 +560,8 @@ paths:
       tags: [Propriedades]
       summary: Editar propriedade
       operationId: updateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.update
-      x-sura-pendencias:
-        - >-
-          Não está definido se a edição pode passar a propriedade de `active` para `implementation` (RN-ORG-08). Aguarda decisão do PO (TASK-DOC-059).
       description: |
         **Substituição completa.** O corpo representa a propriedade inteira, e não apenas
         os campos alterados: o `PUT` substitui todos os dados editáveis. Um campo opcional
@@ -477,12 +573,9 @@ paths:
         tipo, mantidos por `PUT /property-types/{type}/sectors`. A inativação usa rota
         própria.
 
-        **Situação.** A propriedade passa de `implementation` para `active` por esta
-        operação, com a mesma permissão da edição (RN-ORG-08). A edição não leva a
-        propriedade para `inactive` nem a tira de `inactive`: um `status` que faça uma
-        dessas mudanças é recusado com HTTP 400, `VALIDATION_ERROR` e `details.field` igual
-        a `status`. A inativação usa `inactivateProperty`, e a reativação,
-        `activateProperty`. Decisão de Bianca Volpato de 2026-10-29 (TASK-DOC-059).
+        **Situação.** A edição não altera a situação: `status` não é aceito no corpo e,
+        se enviado, é recusado com HTTP 400 e `VALIDATION_ERROR` (ADR-011). A situação só
+        muda por `inactivateProperty` e `activateProperty` (RN-ORG-08, ADR-037).
 
         O tipo (`type`) é definido no cadastro e é imutável: não é aceito nesta operação e,
         se enviado, é recusado com HTTP 400 (ADR-017 e ADR-011).
@@ -498,6 +591,18 @@ paths:
         `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
         Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
         Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+
+        **Responsável obrigatório, exceto na propriedade inativa.** Sem `managerId`, ou com
+        `null`, a edição de uma propriedade `active` responde HTTP 400
+        com `VALIDATION_ERROR` e `details.field` igual a `managerId`, e nada é gravado. A
+        propriedade inativa fica sem responsável (`RN-ORG-21`), e a edição dela aceita o
+        corpo sem `managerId`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
+
+        **Sem responsável na propriedade inativa.** Na edição de uma propriedade inativa,
+        um `managerId` informado responde HTTP 400 com `VALIDATION_ERROR` e
+        `details.field` igual a `managerId`, sem consultar o Serviço de Usuários, e nada é
+        gravado. Para definir um responsável, a propriedade é reativada
+        (`activateProperty`). Decisão de Eduardo Kipper de 2026-11-06 (TASK-ORG-056).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -570,7 +675,7 @@ paths:
       tags: [Propriedades]
       summary: Inativar propriedade
       operationId: inactivateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.update
       x-sura-pendencias:
         - >-
@@ -660,12 +765,12 @@ paths:
       tags: [Propriedades]
       summary: Reativar propriedade
       operationId: activateProperty
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-regras: [RN-ORG-10, RN-ORG-21, RN-ORG-27, RN-ORG-28, RN-ORG-29, RN-ORG-30, RN-ORG-31]
       description: |
         Reativa uma propriedade inativa (RN-ORG-10). A propriedade volta sempre à situação
-        `active`, nunca a `implementation`, por decisão de Eduardo Kipper de 2026-10-22.
+        `active`, por decisão de Eduardo Kipper de 2026-10-22.
 
         **Responsável obrigatório.** O corpo informa em `managerId` o responsável da
         propriedade reativada, com o mesmo campo e as mesmas validações do cadastro e da
@@ -693,7 +798,7 @@ paths:
         por decisão de Eduardo Kipper de 2026-10-22.
 
         **Propriedade não inativa.** A operação só se aplica a propriedade `inactive`.
-        Reativar uma propriedade `active` ou em `implementation` retorna HTTP 409 com
+        Reativar uma propriedade `active` retorna HTTP 409 com
         `PROPERTY_NOT_INACTIVE`, por decisões de Eduardo Kipper de 2026-10-22.
 
         Exige controle otimista de concorrência, como a inativação: o cliente envia em
@@ -741,8 +846,7 @@ paths:
           $ref: '#/components/responses/PropertyNotFound'
         '409':
           description: |
-            `PROPERTY_NOT_INACTIVE` — a propriedade não está inativa: está `active` ou em
-            `implementation`.
+            `PROPERTY_NOT_INACTIVE` — a propriedade não está inativa: está `active`.
           content:
             application/json:
               schema:
@@ -778,12 +882,13 @@ paths:
       tags: [Propriedades]
       summary: Listar colaboradores vinculados à propriedade
       operationId: listPropertyLinkedUsers
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
-        Sem `users.personalData.read`, os campos `cpf` e `email` **não
-        existem no objeto**. Não devem ser retornados como `null`, mascarados ou ocultados
-        apenas pela interface.
+        Sem `users.personalData.read`, o campo `email` **não existe no objeto**. Não deve
+        ser retornado como `null`, mascarado ou ocultado apenas pela interface. O item não
+        traz CPF, porque o `UserLink` de `listPropertyUserLinks`, do contrato de Usuários, não
+        o fornece, por decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
 
         Operação somente de consulta. Movimentação e inativação de colaboradores pertencem
         ao Serviço de Usuários, conforme o ADR-016, pelas rotas `POST /users/{id}/transfer`
@@ -826,6 +931,48 @@ paths:
         '404':
           $ref: '#/components/responses/PropertyNotFound'
 
+  /properties/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    get:
+      tags: [Propriedades]
+      summary: Listar o histórico da propriedade
+      operationId: listPropertyHistory
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.history.read
+      x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
+      description: |
+        Histórico funcional da propriedade, ativa ou inativa, lido do banco do Serviço de Estrutura
+        Organizacional e separado da trilha de auditoria do ADR-008 (ADR-029). Os itens
+        vêm da alteração mais recente para a mais antiga. Consultar o histórico não cria
+        item no histórico (RN-ORG-153), e tentativas bloqueadas pelas validações de
+        negócio não aparecem (RN-ORG-155).
+
+        Ações, campos, filtros e permissão: decisão de Eduardo Kipper de 2026-11-06,
+        registrada na decisão DOC-064 do Suricato. A permissão `structures.history.read` tem escopo
+        `property`; no MVP, só o Administrador a recebe.
+
+        As 5 alterações mais recentes também vêm em `history`, no `getProperty`.
+      parameters:
+        - $ref: '#/components/parameters/HistoryOccurredFrom'
+        - $ref: '#/components/parameters/HistoryOccurredTo'
+        - $ref: '#/components/parameters/HistoryAction'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/HistoryPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /property-types/{type}/sectors:
     parameters:
       - $ref: '#/components/parameters/PropertyTypePath'
@@ -833,7 +980,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar os setores vinculados a um tipo de propriedade
       operationId: getPropertyTypeSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
         Devolve a lista vigente de setores do tipo de propriedade. Toda propriedade do
@@ -864,7 +1011,7 @@ paths:
       tags: [Propriedades]
       summary: Substituir os setores vinculados a um tipo de propriedade
       operationId: replacePropertyTypeSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.propertyTypeSectors.update
       x-sura-pendencias:
         - >-
@@ -995,7 +1142,7 @@ paths:
       tags: [Setores]
       summary: Listar setores
       operationId: listSectors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.sectors.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-170]
       description: |
@@ -1015,9 +1162,12 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos setores devolvidos. Quando omitido, os inativos não são devolvidos.
+          description: |
+            Situação dos setores devolvidos, uma por vez (TASK-DOC-057). `all` devolve os
+            setores ativos e inativos: é o que a opção "Todas", padrão da lista, envia
+            (RN-ORG-170). Quando omitido, os inativos não são devolvidos.
           schema:
-            $ref: '#/components/schemas/SectorStatus'
+            $ref: '#/components/schemas/StatusFilter'
         - name: search
           in: query
           required: false
@@ -1069,7 +1219,7 @@ paths:
       tags: [Setores]
       summary: Cadastrar setor
       operationId: createSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.create
       requestBody:
         required: true
@@ -1138,7 +1288,7 @@ paths:
       tags: [Setores]
       summary: Consultar o ranking de presença dos setores
       operationId: getSectorPresenceRanking
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
         Somente setores ativos participam. A ordenação é decrescente por `value`, com
@@ -1250,7 +1400,7 @@ paths:
       tags: [Setores]
       summary: Obter valores de preenchimento do formulário de setor
       operationId: getSectorFormOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: Cargos não fazem parte desta resposta; use `GET /job-titles` (ADR-020).
       responses:
@@ -1298,7 +1448,7 @@ paths:
       tags: [Setores]
       summary: Exportar o relatório de setores em CSV
       operationId: exportSectorsReport
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.sectors.read
       description: |
         Aceita `status`, `search`, `presence` e `type` com a mesma semântica da listagem,
@@ -1333,9 +1483,12 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos setores exportados. Quando omitido, os inativos não são exportados.
+          description: |
+            Situação dos setores exportados, uma por vez, como em `listSectors`, para que o
+            relatório use os mesmos filtros da lista (TASK-DOC-057). `all` exporta os setores
+            ativos e inativos. Quando omitido, os inativos não são exportados.
           schema:
-            $ref: '#/components/schemas/SectorStatus'
+            $ref: '#/components/schemas/StatusFilter'
         - name: search
           in: query
           required: false
@@ -1382,7 +1535,7 @@ paths:
       tags: [Setores]
       summary: Consultar setor
       operationId: getSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-regras: [RN-ORG-166]
       description: |
@@ -1430,7 +1583,7 @@ paths:
       tags: [Setores]
       summary: Editar setor
       operationId: updateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
@@ -1492,7 +1645,7 @@ paths:
       tags: [Setores]
       summary: Inativar setor
       operationId: inactivateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
@@ -1603,7 +1756,7 @@ paths:
       tags: [Setores]
       summary: Reativar setor
       operationId: activateSector
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-regras: [RN-ORG-70, RN-ORG-71]
       description: |
@@ -1665,7 +1818,7 @@ paths:
       tags: [Setores]
       summary: Consultar os cargos vinculados ao setor
       operationId: getSectorJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-pendencias:
         - >-
@@ -1701,7 +1854,7 @@ paths:
       tags: [Setores]
       summary: Substituir os cargos vinculados ao setor
       operationId: replaceSectorJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.sectorJobTitles.update
       x-sura-pendencias:
         - >-
@@ -1830,12 +1983,58 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
 
+  /sectors/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Listar o histórico do setor
+      operationId: listSectorHistory
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.history.read
+      x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
+      x-sura-pendencia: >-
+        Definir como o escopo `property` de `structures.history.read` se aplica a este
+        registro, que não pertence a uma única propriedade.
+      description: |
+        Histórico funcional do setor, ativo ou inativo, lido do banco do Serviço de Estrutura
+        Organizacional e separado da trilha de auditoria do ADR-008 (ADR-029). Os itens
+        vêm da alteração mais recente para a mais antiga. Consultar o histórico não cria
+        item no histórico (RN-ORG-153), e tentativas bloqueadas pelas validações de
+        negócio não aparecem (RN-ORG-155).
+
+        Ações, campos, filtros e permissão: decisão de Eduardo Kipper de 2026-11-06,
+        registrada na decisão DOC-064 do Suricato. A permissão `structures.history.read` tem escopo
+        `property`; no MVP, só o Administrador a recebe.
+
+        `Sector` não tem o campo `history`. O "Histórico recente" do detalhe do setor é
+        a primeira página desta operação com `pageSize=5`.
+      parameters:
+        - $ref: '#/components/parameters/HistoryOccurredFrom'
+        - $ref: '#/components/parameters/HistoryOccurredTo'
+        - $ref: '#/components/parameters/HistoryAction'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/HistoryPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /job-titles:
     get:
       tags: [Cargos]
       summary: Listar o catálogo de cargos
       operationId: listJobTitles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.jobTitles.read
       description: |
         Catálogo de cargos organizacionais, paginado por número de página e tamanho
@@ -1882,9 +2081,12 @@ paths:
         - name: status
           in: query
           required: false
-          description: Situação dos cargos devolvidos. Quando omitido, os inativos não são devolvidos.
+          description: |
+            Situação dos cargos devolvidos, uma por vez (TASK-DOC-057). `all` devolve os
+            cargos ativos e inativos: é o que a opção "Todas", padrão da lista, envia
+            (RN-ORG-170). Quando omitido, os inativos não são devolvidos.
           schema:
-            $ref: '#/components/schemas/JobTitleStatus'
+            $ref: '#/components/schemas/StatusFilter'
         - name: search
           in: query
           required: false
@@ -1954,7 +2156,7 @@ paths:
       tags: [Cargos]
       summary: Cadastrar cargo
       operationId: createJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.create
       x-sura-regras: [RN-ORG-78, RN-ORG-81, RN-ORG-106, RN-ORG-108, RN-ORG-109]
       description: |
@@ -1999,7 +2201,7 @@ paths:
       tags: [Interno]
       summary: Consultar os cargos superiores de um cargo
       operationId: getJobTitleAncestors
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       x-sura-consumidor: usuarios
       description: |
@@ -2065,7 +2267,7 @@ paths:
       tags: [Cargos]
       summary: Consultar cargo
       operationId: getJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       description: Devolve o cargo, ativo ou inativo (RN-ORG-167).
       responses:
@@ -2090,7 +2292,7 @@ paths:
       tags: [Cargos]
       summary: Editar cargo
       operationId: updateJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-regras: [RN-ORG-78, RN-ORG-89, RN-ORG-90, RN-ORG-103, RN-ORG-104]
       description: |
@@ -2132,7 +2334,7 @@ paths:
       tags: [Cargos]
       summary: Excluir cargo
       operationId: deleteJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.jobTitles.delete
       description: |
         Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
@@ -2187,7 +2389,7 @@ paths:
       tags: [Cargos]
       summary: Definir o cargo superior
       operationId: updateJobTitleParent
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       description: |
         Define o cargo superior do cargo na árvore de cargos, em Vínculos → Cargos
@@ -2290,7 +2492,7 @@ paths:
       tags: [Cargos]
       summary: Inativar cargo
       operationId: inactivateJobTitle
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-pendencias:
         - >-
@@ -2388,6 +2590,52 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
 
+  /job-titles/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    get:
+      tags: [Cargos]
+      summary: Listar o histórico do cargo
+      operationId: listJobTitleHistory
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.history.read
+      x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
+      x-sura-pendencia: >-
+        Definir como o escopo `property` de `structures.history.read` se aplica a este
+        registro, que não pertence a uma única propriedade.
+      description: |
+        Histórico funcional do cargo, ativo ou inativo, lido do banco do Serviço de Estrutura
+        Organizacional e separado da trilha de auditoria do ADR-008 (ADR-029). Os itens
+        vêm da alteração mais recente para a mais antiga. Consultar o histórico não cria
+        item no histórico (RN-ORG-153), e tentativas bloqueadas pelas validações de
+        negócio não aparecem (RN-ORG-155).
+
+        Ações, campos, filtros e permissão: decisão de Eduardo Kipper de 2026-11-06,
+        registrada na decisão DOC-064 do Suricato. A permissão `structures.history.read` tem escopo
+        `property`; no MVP, só o Administrador a recebe.
+
+        `JobTitle` não tem o campo `history`. O "Histórico recente" do detalhe do cargo é
+        a primeira página desta operação com `pageSize=5`.
+      parameters:
+        - $ref: '#/components/parameters/HistoryOccurredFrom'
+        - $ref: '#/components/parameters/HistoryOccurredTo'
+        - $ref: '#/components/parameters/HistoryAction'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/HistoryPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
 components:
 
   securitySchemes:
@@ -2449,6 +2697,42 @@ components:
         maximum: 100
         default: 20
 
+    HistoryOccurredFrom:
+      name: occurredFrom
+      in: query
+      required: false
+      description: |
+        Início do período do histórico, inclusivo, em ISO 8601 UTC. Filtro de período
+        decidido por Eduardo Kipper em 2026-11-06 (TASK-DOC-064).
+      schema:
+        type: string
+        format: date-time
+
+    HistoryOccurredTo:
+      name: occurredTo
+      in: query
+      required: false
+      description: |
+        Fim do período do histórico, inclusivo, em ISO 8601 UTC. Um valor anterior a
+        `occurredFrom` é recusado com HTTP 400 e `VALIDATION_ERROR`.
+      schema:
+        type: string
+        format: date-time
+
+    HistoryAction:
+      name: action
+      in: query
+      required: false
+      description: |
+        Tipos de ação do histórico, repetindo o parâmetro para mais de um. Sem ele, todas
+        as ações. Filtro decidido por Eduardo Kipper em 2026-11-06 (TASK-DOC-064).
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/HistoryAction'
+
     SortBy:
       name: sortBy
       in: query
@@ -2508,7 +2792,10 @@ components:
 
     PropertyStatus:
       type: string
-      enum: [active, implementation, inactive]
+      enum: [active, inactive]
+      description: |
+        Situação da propriedade: só Ativa e Inativa (ADR-037). A propriedade é cadastrada
+        `active` e só muda de situação por `inactivateProperty` e `activateProperty`.
 
     SectorType:
       type: string
@@ -2517,6 +2804,17 @@ components:
     SectorStatus:
       type: string
       enum: [active, inactive]
+
+    StatusFilter:
+      type: string
+      enum: [all, active, inactive]
+      description: |
+        Filtro de situação das listagens de propriedades, setores e cargos e do relatório
+        de setores, com um valor por vez (decisão DOC-057 q3 do Tech Lead, de 2026-10-28:
+        não há necessidade de filtrar por mais de uma situação). `all` devolve os registros
+        de todas as situações, inclusive os inativos, e é o valor da opção "Todas", padrão
+        das listas (decisão DEC-012 do Tech Lead, de 2026-11-16). `active` e `inactive`
+        restringem a uma situação.
 
     SectorPresence:
       type: string
@@ -2551,6 +2849,108 @@ components:
         totalPages:
           type: integer
           format: int32
+
+    HistoryAction:
+      type: string
+      enum: [created, updated, inactivated, activated, managersChanged, linksChanged]
+      description: |
+        Ação registrada no histórico, por decisão de Eduardo Kipper de 2026-11-06
+        (TASK-DOC-064): cadastro (`created`), edição (`updated`), inativação
+        (`inactivated`), reativação (`activated`), troca de responsáveis
+        (`managersChanged`) e vínculos (`linksChanged`).
+
+        PENDENTE: definir quais vínculos de cada registro entram em `linksChanged`.
+
+    HistoryActor:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: Colaborador que fez a alteração.
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário no Serviço de Usuários.
+        name:
+          type: string
+          nullable: true
+          description: |
+            Nome de quem fez a alteração. PENDENTE: definir se é gravado no item ou
+            consultado no Serviço de Usuários na leitura, e o que acontece quando ele não
+            responde.
+
+    HistoryChange:
+      type: object
+      required: [field, previousValue, newValue]
+      additionalProperties: false
+      description: |
+        Campo alterado, com o valor anterior e o novo (RN-ORG-148).
+
+        `field` traz o nome técnico, as situações e os tipos vêm como código, e os
+        campos que são referências, como o responsável e os setores, vêm como
+        identificadores. Por decisão de Bianca Volpato de 2026-11-11 (revisão do
+        SURA-Team/docs-sura#242), o cliente mostra o rótulo e os valores de situação e
+        de tipo do cadastro e da edição, e o nome da referência no momento da
+        alteração.
+
+        PENDENTE: definir se o item guarda, junto do identificador, o nome da
+        referência no momento da alteração, para o cliente não depender do Serviço de
+        Usuários na leitura. Decisão de Eduardo Kipper, junto com `actor.name`.
+      properties:
+        field:
+          type: string
+          description: Nome do campo, como no schema do registro, por exemplo `name`.
+        previousValue:
+          description: Valor anterior, no tipo do campo; `null` quando não havia valor.
+        newValue:
+          description: Valor novo, no tipo do campo; `null` quando o valor foi retirado.
+
+    HistoryEntry:
+      type: object
+      required: [id, occurredAt, action, actor, changes, reason]
+      additionalProperties: false
+      description: |
+        Item do histórico funcional (ADR-029): data e hora, quem fez, ação, campos com o
+        valor anterior e o novo, e motivo, quando houver (RN-ORG-147 a RN-ORG-149). Itens
+        não são alterados nem excluídos (RN-ORG-151 e RN-ORG-158).
+      properties:
+        id:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+          description: ISO 8601 em UTC. A formatação pertence ao cliente.
+        action:
+          $ref: '#/components/schemas/HistoryAction'
+        actor:
+          $ref: '#/components/schemas/HistoryActor'
+        changes:
+          type: array
+          description: Campos alterados. Vazia quando a ação não altera campos do registro.
+          items:
+            $ref: '#/components/schemas/HistoryChange'
+        reason:
+          type: string
+          nullable: true
+          description: Motivo, quando a regra de negócio exige um (RN-ORG-149).
+
+    CompanyLookup:
+      type: object
+      required: [document, suggestedName]
+      additionalProperties: false
+      description: |
+        Nome sugerido pelo CNPJ para o cadastro de propriedade (ADR-033). Não traz
+        endereço: o endereço vem só da consulta por CEP, por decisão de Eduardo Kipper
+        de 2026-11-11 (TASK-DOC-061).
+      properties:
+        document:
+          type: string
+          description: CNPJ consultado, só com os dígitos.
+        suggestedName:
+          type: string
+          nullable: true
+          description: |
+            Nome fantasia da empresa ou, sem ele, a razão social. Vem `null` quando o
+            provedor não informa nenhum dos dois; o colaborador preenche o nome.
 
     Property:
       type: object
@@ -2672,25 +3072,25 @@ components:
             $ref: '#/components/schemas/SectorRef'
         history:
           type: array
-          description: Pode ser omitido na listagem.
+          readOnly: true
+          maxItems: 5
+          description: |
+            As 5 alterações mais recentes da propriedade, da mais recente para a mais
+            antiga, para o "Histórico recente" do detalhe (decisão de Eduardo Kipper de
+            2026-11-06, TASK-DOC-064). O histórico completo vem de `listPropertyHistory`.
+
+            Sem `structures.history.read`, o campo **não existe no objeto**. Pode ser
+            omitido na listagem.
           items:
-            type: object
-            required: [occurredAt, description]
-            properties:
-              occurredAt:
-                type: string
-                format: date-time
-                description: ISO 8601 em UTC. A formatação pertence ao cliente.
-              description:
-                type: string
+            $ref: '#/components/schemas/HistoryEntry'
 
     PropertyInput:
       type: object
       additionalProperties: false
-      required: [type, name, document, status, zipCode, stateCode, city, addressLine, managerId]
+      required: [type, name, document, zipCode, stateCode, city, addressLine, managerId]
       description: |
-        Entrada do cadastro de propriedade. São obrigatórios o tipo, o nome, o CNPJ, a
-        situação, o endereço (CEP, UF, cidade e logradouro) e o responsável; telefone,
+        Entrada do cadastro de propriedade. São obrigatórios o tipo, o nome, o CNPJ, o
+        endereço (CEP, UF, cidade e logradouro) e o responsável; telefone,
         e-mail, observações e foto são opcionais (RN-ORG-198). `type` não poderá ser
         alterado depois (ADR-017). O código interno é gerado pelo sistema e não é aceito
         na entrada (RN-ORG-02). A foto é informada por `photoFileId`; `photoUrl` não é
@@ -2705,14 +3105,6 @@ components:
           description: CNPJ, somente dígitos.
         type:
           $ref: '#/components/schemas/PropertyType'
-        status:
-          type: string
-          enum: [active, implementation]
-          description: |
-            Situação escolhida por quem cadastra: `active`, para a propriedade em
-            funcionamento, ou `implementation`, para a propriedade que está sendo
-            implantada e já tem funcionários. A propriedade não é criada inativa; outro
-            valor é recusado com `VALIDATION_ERROR` (RN-ORG-199).
         zipCode:
           type: string
         stateCode:
@@ -2740,7 +3132,6 @@ components:
         name: Rede Andrade Curitiba
         document: '46905193000120'
         type: hotel
-        status: active
         zipCode: '80000100'
         stateCode: PR
         city: Curitiba
@@ -2769,7 +3160,7 @@ components:
     PropertyUpdateInput:
       type: object
       additionalProperties: false
-      required: [name, document, status, zipCode, stateCode, city, addressLine, managerId]
+      required: [name, document, zipCode, stateCode, city, addressLine]
       description: |
         Entrada da edição de propriedade. Igual a `PropertyInput`, exceto por `type`, que
         é imutável e é recusado com HTTP 400 se enviado (ADR-017). A foto é informada por
@@ -2778,8 +3169,16 @@ components:
         Como o `PUT` substitui a propriedade inteira, os campos obrigatórios são os de
         `PropertyInput`, exceto `type`. Um campo opcional omitido é apagado.
 
-        `status` não leva a propriedade para `inactive` nem a tira de `inactive`; essas
-        mudanças usam `inactivateProperty` e `activateProperty` (ver `updateProperty`).
+        `status` não é aceito: a situação só muda por `inactivateProperty` e
+        `activateProperty` (ver `updateProperty`, ADR-037).
+
+        `managerId` é obrigatório na propriedade `active` (HTTP 400
+        `VALIDATION_ERROR` sem ele). A propriedade inativa fica sem responsável
+        (`RN-ORG-21`), e a edição dela aceita o corpo sem `managerId`. Por isso o campo não
+        está em `required`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056). Na
+        propriedade inativa, um `managerId` informado é recusado com HTTP 400
+        `VALIDATION_ERROR`: o responsável é definido na reativação. Decisão de Eduardo
+        Kipper de 2026-11-06.
       properties:
         name:
           type: string
@@ -2788,8 +3187,6 @@ components:
           type: string
           minLength: 1
           description: CNPJ, somente dígitos.
-        status:
-          $ref: '#/components/schemas/PropertyStatus'
         zipCode:
           type: string
         stateCode:
@@ -2816,7 +3213,6 @@ components:
       example:
         name: Rede Andrade Curitiba
         document: '46905193000120'
-        status: active
         zipCode: '80000100'
         stateCode: PR
         city: Curitiba
@@ -3095,9 +3491,9 @@ components:
       required: [id, sector]
       additionalProperties: false
       description: |
-        `cpf` e `email` somente existem no objeto quando o solicitante possuir
-        `users.personalData.read`. Sem a permissão, os campos são
-        ausentes, e não nulos ou mascarados.
+        `email` somente existe no objeto quando o solicitante possuir
+        `users.personalData.read`. Sem a permissão, o campo é ausente, e não nulo ou
+        mascarado. O objeto não traz CPF (TASK-ORG-056).
       properties:
         id:
           type: string
@@ -3108,10 +3504,6 @@ components:
             Ausente enquanto o colaborador não concluiu o autocadastro
             (`registration_pending`), conforme o `UserLink` do contrato de Usuários.
           example: Adriana Almeida
-        cpf:
-          type: string
-          description: Somente dígitos. Exige `users.personalData.read`.
-          example: '12345678909'
         email:
           type: string
           format: email
@@ -3141,6 +3533,30 @@ components:
               description: Nunca ecoa segredos.
 
   responses:
+
+    HistoryPage:
+      description: Página do histórico, da alteração mais recente para a mais antiga.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, data]
+            additionalProperties: false
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              data:
+                type: object
+                required: [items, pagination]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HistoryEntry'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
 
     ValidationError:
       description: |

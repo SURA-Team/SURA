@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-054
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-15
 tags:
   - tipo/task
   - status/aprovado
@@ -16,39 +16,41 @@ tags:
 
 ## Objetivo
 
-Implementar a consulta que sugere o nome da propriedade a partir do CNPJ, se a TASK-DOC-061 mantiver a funcionalidade, com o provedor, o contrato e o comportamento de falha decididos nela.
+Implementar no `org-api` a operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ consultando a BrasilAPI, conforme o [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../../docs/02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md) e o contrato de Estrutura Organizacional.
 
 ## Contexto
 
 Categoria: backend. Módulo: Estrutura Organizacional. Origem: levantamento de impactos da revisão de telas (Figma REVIEW TELAS, arquivo `3MlgOKlfzupVt9GX9dqxdw`) de 2026-10-28.
 
-O frame PROP 02.1 diz "Informe o CNPJ e preenchemos o nome". O contrato de Estrutura Organizacional não tem operação de consulta de CNPJ, nenhum documento aprovado define integração com provedor externo, e o ponto está PENDENTE na [TASK-ORG-030](../../../docs/09-tasks/frontend/task-org-030-atualizar-o-cadastro-de-propriedade.md).
-
-A TASK-DOC-061 decide se a funcionalidade fica e, se ficar, propõe o ADR do provedor externo (custo, timeout, falhas e LGPD) e descreve a operação no contrato.
+O frame PROP 02.1 diz "Informe o CNPJ e preenchemos o nome". A TASK-DOC-061 (SURA-Team/docs-sura#244) levou o ponto ao PO, e as decisões do Tech Lead de 2026-11-06 e 2026-11-11, registradas na decisão DOC-061 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), estão no ADR-033 e na operação `lookupCompanyByDocument` do contrato: a função fica, o provedor é a BrasilAPI, a consulta é um auxílio que não bloqueia o cadastro e sugere só o nome, sem endereço.
 
 ## Repositório e branch
 
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api`
-- **Branch de trabalho:** `backend/task-org-054-consulta-de-cnpj`
+- **Branch de trabalho:** `feat/TASK-ORG-054-consulta-de-cnpj`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 
-Conforme decidido na TASK-DOC-061 e no ADR correspondente, depois de aceito:
+Conforme o ADR-033 e a operação `lookupCompanyByDocument` do contrato:
 
-- operação de consulta de CNPJ descrita no contrato;
-- cliente do provedor externo, com o timeout e o comportamento sem resposta definidos;
-- comportamento no ambiente local definido na decisão.
+- rota `GET /properties/company-lookup`, com a permissão `structures.properties.create`;
+- cliente da BrasilAPI no `org-api`, que envia só o CNPJ e devolve só o CNPJ e o nome sugerido (nome fantasia ou, sem ele, a razão social);
+- timeout, retentativa em leitura e circuit breaker, conforme a seção 5.4 do HLD geral do SURA, sem cache e sem limite próprio de consultas;
+- resposta `COMPANY_NOT_FOUND` (HTTP 404) para CNPJ não encontrado, BrasilAPI sem resposta no tempo limite, com o circuito aberto, recusando por excesso de consultas ou sem acesso à internet;
+- no ambiente local, chamada à BrasilAPI real; os testes automatizados usam um dublê do transporte HTTP.
 
 ## Fora do escopo
 
 - A validação do dígito verificador do CNPJ, na TASK-ORG-055;
-- o preenchimento do nome na tela, na TASK-ORG-030.
+- o preenchimento do nome na tela, na TASK-ORG-030;
+- o endereço pelo CNPJ, que vem só da consulta por CEP (ADR-033 e ADR-027).
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Contrato OpenAPI — Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `lookupCompanyByDocument`;
+- [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../../docs/02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md);
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md).
@@ -57,22 +59,22 @@ Conforme decidido na TASK-DOC-061 e no ADR correspondente, depois de aceito:
 
 - Respostas no envelope do contrato;
 - parâmetro desconhecido ou inválido recusado com HTTP 400 e `VALIDATION_ERROR` (ADR-011);
+- somente o CNPJ sai do SURA; a resposta do provedor não é gravada nem escrita em log (ADR-033);
 - testes de contrato da operação, com o provedor simulado.
 
 ## Dependências
 
-- **Bloqueante:** TASK-DOC-061, com o ADR do provedor aceito e a operação no contrato.
+- TASK-DOC-061, concluída: ADR-033 aceito e operação no contrato.
 - **Destrava** o ponto PENDENTE de CNPJ da [TASK-ORG-030](../../../docs/09-tasks/frontend/task-org-030-atualizar-o-cadastro-de-propriedade.md).
 
 ## Critérios de aceite
 
-- [ ] A operação responde conforme o contrato definido na TASK-DOC-061, com o nome sugerido para um CNPJ encontrado.
-- [ ] Timeout e falha do provedor produzem a resposta definida na TASK-DOC-061.
-- [ ] No ambiente local, a operação funciona conforme a decisão, sem depender do provedor real.
+- [ ] Dado um CNPJ encontrado, com ou sem máscara, a operação responde 200 com o CNPJ só com os dígitos e o nome fantasia ou, sem ele, a razão social.
+- [ ] Dado um CNPJ fora do formato, a operação responde 400 com `VALIDATION_ERROR`, sem consultar a BrasilAPI.
+- [ ] CNPJ não encontrado, tempo limite, falha da BrasilAPI e circuito aberto respondem 404 com `COMPANY_NOT_FOUND`.
+- [ ] A chamada à BrasilAPI leva só o CNPJ, e a resposta da operação não traz endereço nem outros dados do provedor.
 - [ ] Os testes de contrato cobrem CNPJ encontrado, não encontrado, inválido e provedor indisponível.
 
 ## Pendências
 
-> **PENDENTE:** manter ou remover a funcionalidade, a decidir na TASK-DOC-061. Se for removida, esta Task deve ser cancelada.
-
-> **PENDENTE:** provedor, timeout, comportamento sem resposta e avaliação de LGPD, a registrar no ADR proposto pela TASK-DOC-061.
+Nenhuma. A inclusão de `COMPANY_NOT_FOUND` no catálogo do ADR-019 é pendência do contrato e não bloqueia esta Task.

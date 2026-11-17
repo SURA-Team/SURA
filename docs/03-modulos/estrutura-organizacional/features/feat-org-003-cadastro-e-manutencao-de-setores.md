@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -132,5 +132,11 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
 > **PENDENTE (conflito):** as `RN-ORG-62` a `RN-ORG-64` (em revisão) ainda tratam usuários, convites e responsabilidades como impedimentos da inativação. A conciliação fica para a TASK-DOC-052. As responsabilidades do setor continuam existindo, conforme a decisão de Eduardo Kipper de 2026-10-28 (TASK-DOC-083), confirmada por ele em 2026-11-09, e não impedem a inativação.
+
+Por decisão de Eduardo Kipper de 2026-11-09, registrada na decisão DOC-067 do Suricato, na [TASK-DOC-067](../../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), diante dos frames revisados que voltavam a pedir cargos e uma tela de relatório:
+
+- o cadastro e a edição do setor continuam sem cargos, e os cargos do setor são escolhidos só no menu Vínculos, como decidido em 2026-10-09 ([FEAT-ORG-008](feat-org-008-vinculos.md));
+- o relatório continua um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, sem tela própria, sem geração em segundo plano e sem data de atualização;
+- a lista de setores não tem filtro por propriedade: o filtro é por tipo de propriedade (Hotel ou Sede).
 
 > **PENDENTE:** a Matriz de permissões (status: em revisão) pede controle de exportação separado da visualização; o ADR-018 usa a permissão de leitura de setores.

@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-15
 tags:
   - tipo/indice
   - status/aprovado
@@ -146,6 +146,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-081](documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md) | Documentação | Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional |
 | [TASK-DOC-082](documentacao/task-doc-082-definir-o-acesso-por-pastas-em-arquivos.md) | Documentação | Definir o acesso por pastas em Arquivos |
 | [TASK-DOC-083](documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) | Documentação | Definir os responsáveis de propriedade e de setor |
+| [TASK-DOC-084](documentacao/task-doc-084-consulta-de-usuario-por-identificador.md) | Documentação | Registrar a consulta de usuário por identificador para Estrutura Organizacional |
 | [TASK-DOC-086](documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md) | Documentação | Cancelamento de convites em lote e contagens por cargo para Estrutura Organizacional |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente |
@@ -213,9 +214,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-047](frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md) | Frontend | Atualizar os cargos do setor em Vínculos conforme a revisão de telas |
 | [TASK-ORG-048](frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md) | Frontend | Atualizar o cargo superior em Vínculos conforme a revisão de telas |
 | [TASK-ORG-049](frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md) | Frontend | Ajustar os cadastros de setor e de cargo sem os vínculos conforme a revisão de telas |
-| [TASK-ORG-050](backend/task-org-050-status-multiplo-nas-listagens.md) | Backend | Aceitar status múltiplo nas listagens |
+| [TASK-ORG-050](backend/task-org-050-status-multiplo-nas-listagens.md) | Backend | Aceitar `status=all` nas listagens de Estrutura Organizacional |
 | [TASK-ORG-051](backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md) | Backend | Implementar o endereço estruturado e a busca de CEP da propriedade |
-| [TASK-ORG-052](backend/task-org-052-transicao-de-situacao-da-propriedade.md) | Backend | Implementar a transição de situação da propriedade |
+| [TASK-ORG-052](backend/task-org-052-transicao-de-situacao-da-propriedade.md) | Backend | Implementar a situação única de cadastro da propriedade |
 | [TASK-ORG-053](backend/task-org-053-vocabulario-de-regiao.md) | Backend | Aplicar o vocabulário de região da propriedade |
 | [TASK-ORG-054](backend/task-org-054-consulta-de-cnpj.md) | Backend | Implementar a consulta de CNPJ |
 | [TASK-ORG-055](backend/task-org-055-validacoes-de-formato-no-backend.md) | Backend | Validar CNPJ, CEP e telefone no backend |
