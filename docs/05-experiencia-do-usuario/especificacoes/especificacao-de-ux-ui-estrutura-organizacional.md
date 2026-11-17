@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -113,7 +113,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. A decisão substitui a de 2026-10-23, abaixo.
 
-> **Decisão:** pelo Tech Lead, na mesma TASK-DOC-057 (DOC-057 do Suricato), em 2026-10-28 (q3), o filtro aceita uma situação por vez, sem status múltiplo, porque só existem as situações ativa e inativa; em 2026-11-06 (q2), "Em implantação" não aparece no filtro nem nos selos. Pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16, "Todas" envia `status=all`, valor novo do contrato, e a TASK-ORG-050, que implementaria o status múltiplo, foi cancelada. Essas decisões substituem o status múltiplo e a opção "Em implantação" da decisão de 2026-10-28 acima.
+> **Decisão:** pelo Tech Lead, na mesma TASK-DOC-057 (DOC-057 do Suricato), em 2026-10-28 (q3), o filtro aceita uma situação por vez, sem status múltiplo, porque só existem as situações ativa e inativa; em 2026-11-06 (q2), "Em implantação" não aparece no filtro nem nos selos. Pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16, "Todas" envia `status=all`, valor novo do contrato. Pela mesma DEC-012 (q1, atualizada em 2026-11-17), o `status=all` é implementado no `org-api` pela [TASK-ORG-050](../../09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md), revista no lugar, e no aplicativo pelas TASK-ORG-029, TASK-ORG-036 e TASK-ORG-041. Essas decisões substituem o status múltiplo e a opção "Em implantação" da decisão de 2026-10-28 acima.
 
 > **Decisão substituída:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 

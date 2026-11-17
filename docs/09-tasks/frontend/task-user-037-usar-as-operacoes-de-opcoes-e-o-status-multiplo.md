@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-USER-037
 modulo: usuarios
 area: frontend
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -25,7 +25,7 @@ Categoria: frontend (não visual). Módulo: Usuários. Origem: levantamento de i
 - `getUserFilterOptions`, `getInvitationOptions` e `getTransferOptions` são montados no cliente, com N chamadas a propriedades, setores e cargos (`src/services/users/users-service.api.js:186-281`). `getInvitationOptions` devolve `scope: {}`, e por isso as travas do convite não funcionam no modo API.
 - O filtro "Convite pendente" reúne `invited` e `invitation_expired` com uma requisição por status, juntando as páginas no cliente, e o total sai aproximado (`src/services/users/users-service.api.js:52-78`).
 - `src/app/sectors/[id]/index.jsx:46-67` carrega todas as páginas de propriedades, e `src/app/users/[id]/inactivate.jsx:40-52` também monta dados no cliente.
-- As operações de opções são descritas na TASK-DOC-073 e implementadas na TASK-USER-033; o status múltiplo é decidido na TASK-DOC-057 e implementado na TASK-ORG-050.
+- As operações de opções são descritas na TASK-DOC-073 e implementadas na TASK-USER-033; o filtro de situação é decidido na TASK-DOC-057, sem status múltiplo (DEC-012).
 
 ## Repositório e branch
 
@@ -60,7 +60,7 @@ Categoria: frontend (não visual). Módulo: Usuários. Origem: levantamento de i
 
 ## Dependências
 
-- TASK-USER-033 (operações de opções). A TASK-ORG-050 (status múltiplo) foi cancelada pela DEC-012;
+- TASK-USER-033 (operações de opções). a TASK-ORG-050, revista pela DEC-012 (q1, atualizada em 2026-11-17), implementa só o `status=all` no `org-api`, sem `listUsers`, e não é mais dependência desta Task;
 - destrava a verificação contra a API real da [TASK-USER-023](../../../docs/09-tasks/frontend/task-user-023-atualizar-a-lista-de-usuarios.md) e da [TASK-USER-024](../../../docs/09-tasks/frontend/task-user-024-atualizar-o-convite-de-colaborador.md).
 
 ## Critérios de aceite
