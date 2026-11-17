@@ -23,7 +23,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-06; revisão de 2026-10-23 (cache, limite e ambiente local); revisão de 2026-11-17 (propriedade) |
-| Decisores | Tech Lead |
+| Decisores | Tech Lead; executor da [TASK-DOC-058](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md), quanto à permissão da consulta da propriedade (revisão de 2026-11-17) |
 | Decisão no Suricato | `DOC-058`, pergunta q2, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) (revisão de 2026-11-17) |
 
 ## Contexto
@@ -46,7 +46,15 @@ O aplicativo não chama o ViaCEP diretamente. O **Serviço de Usuários** expõe
 - o provedor pode ser trocado sem publicar uma nova versão do aplicativo;
 - o aplicativo fala só com o API Gateway, como as demais rotas.
 
-Na propriedade, o **Serviço de Estrutura Organizacional** expõe a mesma consulta, `lookupPropertyAddressByPostalCode` (`GET /properties/address-lookup`), com as mesmas regras deste ADR, e é ele quem chama o ViaCEP (DOC-058, q2). A consulta exige `structures.properties.create` ou `structures.properties.update`, por decisão do executor da [TASK-DOC-058](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) de 2026-11-17. A consulta do Serviço de Usuários continua servindo ao autocadastro e ao perfil do usuário.
+Na propriedade, o **Serviço de Estrutura Organizacional** expõe a mesma consulta, `lookupPropertyAddressByPostalCode` (`GET /properties/address-lookup`), com as mesmas regras deste ADR, e é ele quem chama o ViaCEP (DOC-058, q2). A consulta do Serviço de Usuários continua servindo ao autocadastro e ao perfil do usuário.
+
+### Permissão da consulta da propriedade
+
+A consulta da propriedade exige `structures.properties.create` **ou** `structures.properties.update`: basta uma das duas, porque ela serve ao cadastro e à edição. Decisão do executor da [TASK-DOC-058](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md) de 2026-11-17. É decisão de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md), porque amplia o que as duas permissões autorizam, embora nenhuma permissão nova seja criada.
+
+- As duas permissões não aceitam escopo ("Nenhum" na [Matriz de Permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)): quem tem uma delas consulta o CEP para qualquer propriedade. Como a consulta não lê nem grava dado de propriedade, isso não expõe dado de nenhuma.
+- É a primeira operação dos contratos que aceita uma permissão ou outra (`x-sura-permissao` com "ou"). O resolvedor de permissões do `org-api` precisa aceitar a combinação, o que é parte da [TASK-ORG-051](../../09-tasks/backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md).
+- Alternativa considerada: permissão própria para a consulta. Não escolhida porque só quem cadastra ou edita propriedade precisa dela, e a permissão nova entraria no catálogo sem uso separado.
 
 ### Validação e resposta
 
@@ -56,15 +64,15 @@ Na propriedade, o **Serviço de Estrutura Organizacional** expõe a mesma consul
 
 ### Falha, indisponibilidade e CEP não encontrado
 
-Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto, recusa a consulta por excesso de requisições, não pode ser alcançado por falta de internet ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e o autocadastro não fica bloqueado. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
+Quando o ViaCEP não responde dentro do timeout, está com o circuito aberto, recusa a consulta por excesso de requisições, não pode ser alcançado por falta de internet ou não encontra o CEP, a consulta informa ao aplicativo que o endereço não foi encontrado automaticamente. O usuário então **preenche o endereço manualmente**, e nem o autocadastro nem o cadastro ou a edição de propriedade ficam bloqueados. A consulta de CEP é uma ajuda ao preenchimento, e não uma validação obrigatória.
 
 ### Cache
 
-O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
+O Serviço de Usuários **não guarda as respostas em cache**, e a consulta não depende do Redis. O mesmo vale para o Serviço de Estrutura Organizacional, na consulta da propriedade (revisão de 2026-11-17). Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (cache de 7 dias).
 
 ### Limite de consultas
 
-A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto).
+A consulta **não tem limite próprio** de consultas por usuário: vale só o limite do próprio ViaCEP. Quando o ViaCEP recusa a consulta por excesso, a resposta é a mesma do endereço não encontrado, e o usuário preenche o endereço manualmente. Decisão do Tech Lead de 2026-10-23, que substitui a de 2026-10-22 (30 consultas por minuto). Vale também para a consulta da propriedade, no Serviço de Estrutura Organizacional (revisão de 2026-11-17).
 
 ### Ambiente local
 
@@ -89,7 +97,7 @@ O ViaCEP é **opcional**: sem internet ou com o ViaCEP fora do ar, a consulta re
 - **BrasilAPI:** também é gratuita e agrega mais de uma fonte de CEP. Foi preterida porque a decisão de 2026-10-06 escolheu o ViaCEP. Permanece como substituta, já que a consulta pelo backend permite a troca sem afetar o aplicativo.
 - **Serviço pago com acordo de nível de serviço, como o dos Correios:** rejeitado porque exige contrato, e a consulta de CEP não é crítica, já que existe o preenchimento manual.
 - **Sem preenchimento automático:** rejeitada pela decisão de 2026-10-06.
-- **Propriedade consulta pelo Serviço de Usuários:** era o que o aplicativo fazia até a revisão de 2026-11-17. Foi substituída pela DOC-058 (q2), para que a propriedade não dependa de outro serviço no próprio cadastro.
+- **Propriedade consulta pelo Serviço de Usuários:** é o que o aplicativo faz hoje, e continua assim até a TASK-ORG-051 entregar a consulta no Serviço de Estrutura Organizacional e o aplicativo trocar a chamada. Foi substituída pela DOC-058 (q2), para que a propriedade não dependa de outro serviço no próprio cadastro.
 
 ## Pendências
 

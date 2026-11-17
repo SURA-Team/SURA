@@ -365,14 +365,14 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Retorno da consulta | Campo da tela | Campo do contrato de Estrutura |
 | --- | --- | --- |
 | `postalCode` | CEP | `zipCode`, só com dígitos |
-| `stateCode` (sigla da UF) | Estado | `stateCode` |
+| `stateCode` em `lookupPropertyAddressByPostalCode`; `state` em `lookupAddressByPostalCode`, enquanto o aplicativo usar a consulta de Usuários (sigla da UF) | Estado | `stateCode` |
 | `city` | Cidade | `city` |
 | `street` | Logradouro | parte de `addressLine` |
 | — | Número | parte de `addressLine` |
 | — | Complemento (opcional) | parte de `addressLine` |
 | `district` | Bairro | parte de `addressLine` |
 
-**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo o complemento quando ele estiver vazio, como no exemplo do contrato: "Avenida Central, 120 — Centro". O contrato não muda.
+**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela, como no exemplo do contrato: "Avenida Central, 120 — Centro". O formato está na descrição de `addressLine` no contrato, e `Property` não muda, por decisão do executor da TASK-DOC-058 de 2026-11-17.
 
 > **Decisão:** por Bianca Volpato em 2026-10-23, a etapa Endereço da propriedade troca "Endereço completo" pelos campos separados Logradouro, Número, Complemento (opcional) e Bairro, como no autocadastro, e o aplicativo compõe `addressLine` no formato acima. A decisão responde à pendência da TASK-UX-018 e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
 
@@ -392,9 +392,9 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 - A região continua derivada do estado pelo servidor, e não pela consulta.
 - `lookupPropertyAddressByPostalCode` exige `structures.properties.create` ou `structures.properties.update`, por decisão do executor da TASK-DOC-058 de 2026-11-17. A consulta no backend é implementada na [TASK-ORG-051](../../09-tasks/backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md). Até lá, o aplicativo usa `lookupAddressByPostalCode`, do Serviço de Usuários, que exige apenas autenticação.
 
-> **PENDENTE:** a `RN-ORG-198` torna o logradouro obrigatório, mas não trata de número e bairro. Definir se Número e Bairro são obrigatórios na propriedade; no autocadastro, o número é opcional.
+> **Decisão:** do executor da TASK-DOC-058, de 2026-11-17, registrada na `RN-ORG-198`: Número e Bairro são opcionais na propriedade, como o número no autocadastro. Logradouro continua obrigatório.
 
-> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima.
+> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima. Separar o texto por "," e "—" é frágil (logradouro com vírgula, "s/n", complemento). Decide a UX/UI, na aba Decisões do Suricato, com a recomendação do executor da TASK-DOC-058.
 
 > **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 

@@ -12,11 +12,11 @@ tags:
   - modulo/estrutura-organizacional
 ---
 
-# TASK-ORG-051 — Implementar o endereço estruturado e a busca de CEP da propriedade
+# TASK-ORG-051 — Implementar a busca de CEP da propriedade
 
 ## Objetivo
 
-Adequar o cadastro de propriedade no Serviço de Estrutura Organizacional ao formato de endereço e à busca de CEP que a TASK-DOC-058 definir.
+Implementar no Serviço de Estrutura Organizacional a consulta de endereço pelo CEP da propriedade, `lookupPropertyAddressByPostalCode`, conforme a [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato e a TASK-DOC-058.
 
 ## Contexto
 
@@ -24,14 +24,14 @@ Categoria: backend. Módulo: Estrutura Organizacional. Origem: levantamento de i
 
 - Os frames PROP 02.2 e 04.2 voltam a mostrar "Endereço completo" em campo único, sem os estados do CEP, contra a decisão de 23/10 registrada na seção 5.2.1 da Especificação de UX/UI de Estrutura Organizacional.
 - O contrato tem `zipCode`, `stateCode`, `city` e `addressLine` (schemas `Property`, `PropertyInput` e `PropertyUpdateInput`), e a tabela `properties` guarda o logradouro só em `address_line`. No `sura-app`, o formulário compõe e decompõe o texto (`property-form-model.js:187-221`).
-- O aplicativo busca o CEP da propriedade em `lookupAddressByPostalCode` (`GET /users/address-lookup`), do contrato de Usuários, que exige permissão daquele serviço.
+- O aplicativo busca o CEP da propriedade em `lookupAddressByPostalCode` (`GET /users/address-lookup`), do contrato de Usuários, que exige apenas autenticação.
 
-A decisão entre campo único e endereço estruturado, e o serviço e a permissão da busca de CEP para propriedade, são da TASK-DOC-058.
+A DOC-058 decidiu o endereço dividido em partes na tela (q1) e a consulta de CEP no Serviço de Estrutura Organizacional (q2). O endereço continua guardado em `address_line`, sem migração (TASK-DOC-058).
 
 ## Repositório e branch
 
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api`
-- **Branch de trabalho:** `backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade`
+- **Branch de trabalho:** `feat/TASK-ORG-051-busca-de-cep-da-propriedade`
 - **Branch base:** `dev`
 - **Responsável:** PENDENTE
 
@@ -61,8 +61,10 @@ Conforme a decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suri
 
 - Respostas no envelope do contrato;
 - campo desconhecido recusado com HTTP 400 e `VALIDATION_ERROR` (ADR-011);
-- `updateProperty` mantém o controle otimista por `If-Match` previsto no contrato (ADR-017);
-- alterações de cadastro geram evento de auditoria (ADR-008);
+- a operação aceita `structures.properties.create` ou `structures.properties.update`: o resolvedor de permissões precisa aceitar a combinação "uma ou outra", a primeira dos contratos (ADR-027, revisão de 2026-11-17);
+- a rota fixa `/properties/address-lookup` é registrada antes de `/properties/{id}`, para não ser tratada como identificador;
+- timeout, retentativa e circuit breaker da seção 5.4 do HLD geral, sem cache nem limite próprio (ADR-027);
+- o `org-api` passa a precisar de saída para a internet em homologação e produção, como o `users-api` (ADR-027 e TASK-INFRA-008);
 - testes de contrato de `lookupPropertyAddressByPostalCode`, com dublê do transporte HTTP do ViaCEP (ADR-027).
 
 ## Dependências

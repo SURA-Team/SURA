@@ -78,4 +78,8 @@ As duas questões estão decididas na [DOC-058](https://suricatotask.lovable.app
 Decisões do executor da Task, de 2026-11-17, pelo ADR-032:
 
 - **O endereço continua em `addressLine`**, composto pelo aplicativo a partir dos campos separados da tela, sem mudar `Property`. Motivo: a q1 trata da tela; guardar em campos separados exigiria migração e conversão dos endereços gravados, decisão de mão única. Como desfazer: acrescentar os campos a `Property`, com ADR e migração na TASK-ORG-051;
-- **a consulta de CEP exige `structures.properties.create` ou `structures.properties.update`**, sem permissão nova. Motivo: só quem cadastra ou edita propriedade a usa. Como desfazer: permissão própria, com ADR.
+- **Número e Bairro são opcionais** na propriedade (`RN-ORG-198`). Motivo: igual ao autocadastro; cobre imóvel "s/n" e CEP geral de cidade, que o ViaCEP devolve sem bairro. Como desfazer: tornar obrigatórios na regra e na validação do aplicativo.
+
+Decisão de mão única do executor da Task, de 2026-11-17, registrada na revisão do [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) (ADR-032): **a consulta de CEP exige `structures.properties.create` ou `structures.properties.update`**, sem permissão nova. Ela amplia o que as duas permissões autorizam, por isso toca em permissões. As duas não aceitam escopo, e o `org-api` precisa aceitar a combinação "uma ou outra".
+
+> **PENDENTE:** como a edição reabre os campos separados a partir de `addressLine`, inclusive em endereços antigos fora do formato. É fluxo de tela: decide a UX/UI, na aba Decisões do Suricato, com a recomendação do executor. Registrado na seção 5.2.1 da especificação.

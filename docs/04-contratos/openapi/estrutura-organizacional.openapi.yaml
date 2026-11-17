@@ -3126,6 +3126,12 @@ components:
           example: '80000100'
         addressLine:
           type: string
+          description: |
+            Endereço sem CEP, UF e cidade, composto pelo aplicativo a partir dos campos
+            separados da tela, no formato `<logradouro>, <número>, <complemento> — <bairro>`;
+            partes vazias são omitidas com o separador delas (DOC-058, q1, e seção 5.2.1 da
+            Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
+            como recebido, sem decompor.
           example: Avenida Central, 120 — Centro
         managerId:
           type: string
@@ -3233,6 +3239,12 @@ components:
           type: string
         addressLine:
           type: string
+          description: |
+            Endereço sem CEP, UF e cidade, composto pelo aplicativo a partir dos campos
+            separados da tela, no formato `<logradouro>, <número>, <complemento> — <bairro>`;
+            partes vazias são omitidas com o separador delas (DOC-058, q1, e seção 5.2.1 da
+            Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
+            como recebido, sem decompor.
         managerId:
           type: string
         phone:
@@ -3318,6 +3330,12 @@ components:
           type: string
         addressLine:
           type: string
+          description: |
+            Endereço sem CEP, UF e cidade, composto pelo aplicativo a partir dos campos
+            separados da tela, no formato `<logradouro>, <número>, <complemento> — <bairro>`;
+            partes vazias são omitidas com o separador delas (DOC-058, q1, e seção 5.2.1 da
+            Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
+            como recebido, sem decompor.
         managerId:
           type: string
         phone:
