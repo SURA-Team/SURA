@@ -1542,7 +1542,7 @@ Deve ser possível consultar o setor global e identificar em quais propriedades 
 
 ### RN-ORG-167 — Registros inativos nas listagens
 
-Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais.
+Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais. Exceção: as listas principais das telas Propriedades, Setores e Cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). Nas demais listagens, como a de usuários e as listas de seleção de setores, cargos e perfis, inclusive as do menu Vínculos, os Inativos continuam fora do padrão. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md); a delimitação às listas principais, sem as listas de seleção, é decisão de Bianca Volpato de 2026-10-28.
 
 ### RN-ORG-168 — Filtro por situação
 
@@ -1550,11 +1550,23 @@ As listagens devem permitir filtrar registros por status, inclusive para localiz
 
 ### RN-ORG-169 — Propriedades operacionais por padrão
 
-Na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+Na listagem de propriedades, o filtro de situação começa em "Todas", que traz as propriedades Ativas, Em implantação e Inativas. As propriedades Em implantação e Ativas continuam priorizadas na ordenação. As opções "Ativas", "Em implantação" e "Inativas" restringem a listagem à situação escolhida, e a situação Em implantação aparece como opção própria do filtro e como selo da propriedade. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
+
+Texto anterior, mantido por histórico: na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+
+> **PENDENTE:** o título "Propriedades operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-H`).
+
+> **PENDENTE:** com "Todas" como padrão, as Inativas entram na listagem, mas o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) só ordena `listProperties` por `name` ou `createdAt`, com padrão `name` em ordem `asc`, e não prevê a prioridade das Em implantação e Ativas. Definir se a prioridade vale na ordenação da listagem e, se valer, como o contrato a expressa (Produto e Tech Lead).
 
 ### RN-ORG-170 — Setores e cargos operacionais por padrão
 
-Setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+Setores e cargos Ativos devem ser priorizados nas consultas operacionais. Nas listas de setores e de cargos, o filtro de situação começa em "Todas", que traz os Ativos e os Inativos, e as opções "Ativas" e "Inativas" restringem a listagem à situação escolhida. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md).
+
+Texto anterior, mantido por histórico: setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+
+> **PENDENTE:** o título "Setores e cargos operacionais por padrão" não corresponde mais ao comportamento decidido. A troca do título depende de decisão de Produto e deve ser refletida na tabela de rastreabilidade (`RB-GCA-113-I`).
+
+> **PENDENTE:** com "Todas" como padrão, os Inativos entram nas listas de setores e de cargos, mas o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) só ordena `listSectors` e `listJobTitles` por `name` ou `createdAt`, com padrão `name` em ordem `asc`, e o catálogo de cargos é ordenado por nome (ADR-020). Definir se a prioridade dos Ativos vale na ordenação dessas listas e, se valer, como o contrato a expressa (Produto e Tech Lead).
 
 ### RN-ORG-171 — Vínculos encerrados
 
