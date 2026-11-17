@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -95,7 +95,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Elemento | Comportamento |
 | --- | --- |
-| Obrigatórios | Tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
+| Obrigatórios | Tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
 | Situação na criação | Sempre Ativa |
 | Situação na edição | Não editável. Muda só pelas ações de inativar e reativar |
 | Código interno | Gerado pelo sistema no formato `PRO-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |

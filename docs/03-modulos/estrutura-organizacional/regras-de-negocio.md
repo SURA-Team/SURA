@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/regra
   - status/aprovado
@@ -228,11 +228,10 @@ O cadastro da propriedade deve possuir, obrigatoriamente:
 - tipo;
 - nome;
 - CNPJ;
-- situação, conforme a `RN-ORG-199`;
 - endereço: CEP, UF, cidade e logradouro;
 - responsável (`RN-ORG-32`).
 
-Telefone, e-mail, observações e foto são opcionais. O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisões de Eduardo Kipper de 2026-10-09 e, quanto à situação, de 2026-10-13, registradas na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+Telefone, e-mail, observações e foto são opcionais. A situação não é informada no cadastro: a propriedade é criada sempre Ativa (`RN-ORG-199`). O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ### RN-ORG-199 — Situação na criação da propriedade
 
