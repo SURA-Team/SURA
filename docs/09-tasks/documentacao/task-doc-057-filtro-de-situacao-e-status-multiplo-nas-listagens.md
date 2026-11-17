@@ -7,7 +7,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: documentacao
-atualizado_em: 2026-10-29
+atualizado_em: 2026-11-17
 aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-29
 tags:
@@ -93,10 +93,11 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 > - critério 4: `RN-ORG-169` nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), com a ordenação registrada como pendência;
 > - critério 5: cada decisão cita quem decidiu e a data, e as pendências abaixo continuam abertas.
 
-> **PENDENTE:** a ordenação das listas com "Todas" como padrão. A `RN-ORG-169` e a `RN-ORG-170` priorizam os registros operacionais, mas o contrato só ordena por `name` ou `createdAt`. Registrado na `RN-ORG-169`, na `RN-ORG-170` e na seção 4.1 da Especificação de UX/UI — Estrutura Organizacional (Produto e Tech Lead).
-
-> **PENDENTE:** os títulos da `RN-ORG-169` e da `RN-ORG-170` não descrevem mais o comportamento decidido (Produto).
-
-> **PENDENTE:** os frames PROP 01.1 e PROP 01.7 não mostram a opção "Em implantação", os cards não mostram o selo, e o PROP 01.9 não mostra o campo "Situação" (UX/UI).
-
-> **PENDENTE:** a [TASK-ORG-050](../../../docs/09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md) não inclui `exportSectorsReport` no escopo.
+> **Registro — Task refeita pela DEC-012, 2026-11-17.** Depois do merge do `SURA-Team/docs-sura#222`, a Task foi refeita no `SURA-Team/docs-sura#257`, pela decisão DOC-057 (q2 e q3) do Tech Lead, de 2026-10-28, e pela DEC-012 do Tech Lead, de 2026-11-16, que substituem as decisões de 2026-10-28 registradas acima sobre "Em implantação" e sobre o status múltiplo:
+>
+> - o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles`, `exportSectorsReport` e `listUsers` aceita um valor por vez; nas listas de Estrutura Organizacional, "Todas" envia `status=all` (schema `StatusFilter`);
+> - não há opção nem selo próprio para "Em implantação" na lista de propriedades;
+> - "Convite pendente" faz duas requisições, com `invited` e com `invitation_expired`, juntadas no aplicativo;
+> - a ordem padrão das listas é alfabética por nome, sem prioridade por situação, e a `RN-ORG-169` e a `RN-ORG-170` têm títulos novos.
+>
+> Com isso, saem as pendências da ordenação, dos títulos das regras, dos frames de "Em implantação" e do escopo da TASK-ORG-050. Pela DEC-012 (q1, atualizada em 2026-11-17), a [TASK-ORG-050](../../../docs/09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md) foi revista no lugar e implementa o `status=all` no `org-api`, sem `listUsers`; no aplicativo, ele entra nas [TASK-ORG-029](../../../docs/09-tasks/frontend/task-org-029-atualizar-a-lista-de-propriedades.md), [TASK-ORG-036](../../../docs/09-tasks/frontend/task-org-036-atualizar-a-lista-de-setores.md) e [TASK-ORG-041](../../../docs/09-tasks/frontend/task-org-041-atualizar-a-lista-de-cargos.md), que já têm "Todas" no escopo. Os critérios 1, 3 e 4 passam a ter como evidência o `SURA-Team/docs-sura#257`.
