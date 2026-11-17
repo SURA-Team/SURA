@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -218,7 +218,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 | Bloco | Conteúdo | Gravação |
 | --- | --- | --- |
 | Perfis do cargo | Os perfis cadastrados, com os do cargo marcados, o contador e "+ Adicionar perfil". O `admin` não é oferecido. A nota "Os perfis valem para os próximos convites e transferências. Quem já ocupa o cargo mantém os perfis que tem." fica no bloco | "Salvar perfis": `replaceJobTitleRoles`, no Serviço de Usuários. Exige ao menos um perfil |
-| Árvore de cargos | "Cargo superior" ("Quem fica acima deste cargo na árvore de cargos."), um seletor com os cargos ativos e a opção "Sem cargo superior", que deixa o cargo no topo | "Salvar cargo superior": `updateJobTitleParent`, em Estrutura Organizacional, com `parentJobTitleId` igual ao cargo escolhido ou `null` |
+| Árvore de cargos | "Cargo superior" ("Quem fica acima deste cargo na árvore de cargos."), um seletor com os cargos ativos, sem o próprio cargo e os cargos abaixo dele (`listJobTitles` com `descendantOf`), e a opção "Sem cargo superior", que deixa o cargo no topo | "Salvar cargo superior": `updateJobTitleParent`, em Estrutura Organizacional, com `parentJobTitleId` igual ao cargo escolhido ou `null` |
 
 - Cada bloco tem o próprio "Salvar" e o próprio "Cancelar". Os rótulos "Salvar perfis" e "Salvar cargo superior" são proposta, porque o VINC 05.2 tem um único "Salvar". Salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo (FEAT-ORG-008 e TASK-ORG-018).
 - A falha de uma gravação não desfaz a outra. O pop-up de sucesso e o aviso de erro dizem qual das duas foi afetada.
@@ -246,7 +246,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 > O VINC 13.1 mostra um único texto, "Escolha outro cargo. Este já está acima do cargo que você está editando.", com o próprio cargo escolhido. O texto descreve a situação ao contrário: a recusa por ciclo ocorre quando o cargo escolhido está **abaixo** do cargo editado. As Mensagens propõem um texto para cada recusa, na seção 6.2.
 
-> **PENDENTE:** definir se o seletor de cargo superior oculta o próprio cargo e os cargos abaixo dele, o que evitaria as duas primeiras recusas. O contrato tem o filtro `descendantOf` em `listJobTitles`. Decisão da UX/UI.
+> **Decisão:** pela UX/UI em 2026-11-16, na decisão [DEC-014](https://suricatotask.lovable.app/decisoes) do Suricato, o seletor de cargo superior oculta o próprio cargo e os cargos abaixo dele na árvore (`listJobTitles` com `descendantOf`), como pede a [TASK-ORG-067](../../09-tasks/frontend/task-org-067-excluir-descendentes-do-seletor-de-cargo-superior.md). A opção "Sem cargo superior" continua (DOC-071). As duas primeiras recusas da tabela acima só ocorrem se a árvore mudar depois de a tela carregar, e a mensagem continua no campo.
 
 ### 6.5 Perfis
 

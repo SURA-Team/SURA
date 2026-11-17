@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-059
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -78,4 +78,10 @@ As três perguntas foram respondidas em 2026-10-29, em comentários na página d
 
 O erro da edição que leva a propriedade para Inativa ou a tira de Inativa (HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `status`) foi confirmado pelo Tech Lead em 2026-10-29.
 
-> **PENDENTE:** definir se a edição permite passar a propriedade de "Ativa" para "Em implantação" (PO). Registro na `RN-ORG-08` e no contrato (`updateProperty`).
+> **Registro — respostas substituídas, 2026-11-16.** As três respostas acima, registradas pelo docs-sura#225, foram substituídas pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16, que valem no lugar delas:
+>
+> - situação inicial: a propriedade é cadastrada sempre Ativa (q1);
+> - transição: a situação só muda por inativar e reativar a propriedade (q2);
+> - Status na edição: não se aplica, porque a propriedade só tem Ativa e Inativa (q3).
+>
+> A situação Em implantação sai do acervo, conforme o [ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md). A `RN-ORG-03`, a `RN-ORG-04`, a `RN-ORG-08`, a `RN-ORG-199`, a FEAT-ORG-001, a especificação (5.2 e 5.4) e o contrato (`createProperty`, `updateProperty` e `getPropertyFormOptions`) foram revistos pela [TASK-ORG-052](../backend/task-org-052-transicao-de-situacao-da-propriedade.md). Saiu a pendência da passagem de "Ativa" para "Em implantação".
