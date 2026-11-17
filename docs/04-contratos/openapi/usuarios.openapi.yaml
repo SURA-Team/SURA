@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-11-17
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057 e TASK-DOC-084
-# Origem da alteração: TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões de Eduardo Kipper de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Origem da alteração: TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -147,7 +147,7 @@ x-sura-pendencias:
 
   - >-
     A consulta de usuários por identificador consumida por Estrutura Organizacional, para
-    o `managerName` de `getProperty` e a conferência do responsável, consta em
+    o `managerName` de `getProperty` e de `listProperties` e a conferência do responsável, consta em
     `lookupUsersByIds` (TASK-DOC-084).
   - >-
     A contagem por setor e propriedade, que Estrutura Organizacional usa para recusar a
@@ -1353,7 +1353,7 @@ paths:
         Organizacional, que já verificou a permissão da operação de origem
         (`structures.properties.read`, `structures.properties.create` ou
         `structures.properties.update`). Mesmo padrão de `listPropertyManagerCandidates`,
-        por decisão de Eduardo Kipper de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
+        por decisão do Tech Lead de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
         A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
@@ -1363,11 +1363,12 @@ paths:
         partir do identificador.
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
-        obter o nome do responsável da propriedade (`managerName` de `getProperty`) e para
+        obter o nome do responsável da propriedade (`managerName` de `getProperty` e de
+        `listProperties`) e para
         conferir se o `managerId` informado em `createProperty`, `updateProperty` e
         `activateProperty` é candidato a responsável, sem depender dos primeiros resultados
         de `listPropertyManagerCandidates`. Os clientes não chamam esta operação. Decisões
-        de Eduardo Kipper de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
+        do Tech Lead de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
 
         **Resposta.** Devolve um item para cada identificador informado que corresponde a um
         usuário, em qualquer situação, com `id`, `name` e `managerCandidate`. O
@@ -1378,13 +1379,18 @@ paths:
         **Quem é candidato.** `managerCandidate` segue o critério de
         `listPropertyManagerCandidates`: usuário com situação `active` cujos perfis
         concedem a permissão `structures.properties.manage`, com ou sem escopo, inclusive
-        quem tem o `admin` (ADR-030). Nas demais situações, e sem a permissão, o usuário
-        volta na lista com `managerCandidate: false`.
+        quem tem o `admin` (ADR-030). O cálculo das permissões é o mesmo de
+        `getUserAuthorization`: permissões descontinuadas não contam. Nas demais situações,
+        e sem a permissão, o usuário volta na lista com `managerCandidate: false`.
 
-        **Identificadores.** Aceita até 100 identificadores por chamada, o que cobre uma
-        página de listagem com folga. Mais de 100, ou nenhum, retorna HTTP 400 com
-        `VALIDATION_ERROR` (ADR-011). Identificadores repetidos são tratados como um
-        conjunto: contam uma vez no limite e o usuário volta uma única vez na lista.
+        **Identificadores.** Aceita até 100 parâmetros `id` por chamada, contados como
+        enviados, inclusive os repetidos; cada identificador tem até 64 caracteres. Mais de
+        100, nenhum ou um identificador maior retorna HTTP 400 com `VALIDATION_ERROR`
+        (ADR-011). Um identificador repetido não gera erro: o usuário volta uma única vez,
+        na posição da primeira ocorrência. A página de `listProperties` vai até 100
+        propriedades; quando a consulta passar de 100 identificadores distintos, por
+        exemplo com vários responsáveis por propriedade (TASK-DOC-083), Estrutura
+        Organizacional divide os identificadores em mais de uma chamada.
 
         Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional pode
         repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral. O
@@ -1395,7 +1401,7 @@ paths:
           required: true
           description: |
             Identificador do usuário. Repita o parâmetro para consultar mais de um usuário,
-            até 100. Identificadores repetidos contam uma vez.
+            até 100 parâmetros, contados com os repetidos.
           schema:
             type: array
             minItems: 1
@@ -1403,6 +1409,7 @@ paths:
             items:
               type: string
               minLength: 1
+              maxLength: 64
           style: form
           explode: true
           example: [user-10, user-2, user-999]
