@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/overview
   - status/aprovado
@@ -67,7 +67,8 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 | Cadastro | Editar os dados do próprio perfil e anexar documentos | MVP |
 | Consulta | Listar, detalhar e buscar usuários | MVP |
 | Manutenção | Inativar com motivo e lista restritiva | MVP |
-| Manutenção | Editar dados, transferir, inativar pela propriedade e histórico | Posterior |
+| Manutenção | Reativar usuário inativo com novo vínculo (DOC-072) | MVP |
+| Manutenção | Editar dados de outro usuário (fora do MVP pela DOC-072), transferir, inativar pela propriedade e histórico | Posterior |
 | Perfis e Permissões | Criar, listar, detalhar e buscar perfis, vincular permissões ao perfil, vincular perfil ao usuário e histórico do perfil | Posterior |
 
 A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bianca Volpato em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
@@ -90,6 +91,7 @@ A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bia
 | Convite de funcionário | Não implementada | [FEAT-USER-012](features/feat-user-012-convite-de-funcionario.md) |
 | Autocadastro no primeiro acesso | Não implementada | [FEAT-USER-013](features/feat-user-013-autocadastro-no-primeiro-acesso.md) |
 | Dados do próprio perfil | Não implementada | [FEAT-USER-014](features/feat-user-014-dados-do-proprio-perfil.md) |
+| Reativação de usuário | Não implementada; backend na [TASK-USER-031](../../09-tasks/backend/task-user-031-edicao-e-reativacao-de-usuario.md) | [FEAT-USER-015](features/feat-user-015-reativacao-de-usuario.md) |
 
 ## Integrações
 
@@ -115,7 +117,7 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 ## Pendências
 
-> **PENDENTE:** especificar a reativação de usuário inativo, já que o convite não reativa usuários, conforme a [FEAT-USER-012](features/feat-user-012-convite-de-funcionario.md).
+> **PENDENTE:** a reativação entra no MVP pela decisão DOC-072 ([ADR-034](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md)), mas a situação de volta, o acesso, quem reativa, os perfis e a lista restritiva ainda dependem de decisão, conforme as pendências da [FEAT-USER-015](features/feat-user-015-reativacao-de-usuario.md).
 
 > **PENDENTE:** as pendências de dados do autocadastro, como outro dado obrigatório, a validação do telefone e o aceite de termo pela LGPD, estão na [FEAT-USER-013](features/feat-user-013-autocadastro-no-primeiro-acesso.md).
 

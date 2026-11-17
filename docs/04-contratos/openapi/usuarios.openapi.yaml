@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-11-17
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057 e TASK-USER-009
-# Origem da alteração: TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072 e TASK-USER-009
+# Origem da alteração: TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -349,8 +349,9 @@ paths:
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
-        Definir o nome da permissão de reativação de usuário inativo, que depende de uma
-        feature ainda não especificada (FEAT-USER-012). Definir o valor definitivo do
+        Definir o nome da permissão de reativação de usuário inativo, pendente na
+        FEAT-USER-015 (a reativação entra no MVP pela decisão DOC-072, ADR-034). Definir
+        o valor definitivo do
         link de download do aplicativo, mantido na configuração da Auth API
         (TASK-INFRA-012).
       description: |
@@ -651,8 +652,9 @@ paths:
         dados obrigatórios são informados em `completeMyRegistration`.
 
         Nome, sobrenome, CPF, e-mail, vínculo oficial e data de admissão não fazem parte do
-        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). A
-        correção deles é feita por quem tem a permissão de editar usuários (FEAT-USER-004).
+        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). No
+        MVP, nenhum usuário os altera nos dados de outro: a edição por terceiros não
+        existe, pela decisão DOC-072 (ADR-034 e FEAT-USER-004).
 
         Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
         CPF ou endereço em texto claro no evento.
@@ -950,9 +952,11 @@ paths:
         em `invited` ou `invitation_expired` cujo vínculo indicado no convite está nessa
         propriedade, no mesmo sentido de convite pendente de `inviteUser` e de
         `listInvitations`. Convites em `invitation_cancelled` não entram em nenhuma das
-        duas contagens (`RN-ORG-16`). Estrutura Organizacional usa os dois valores para
-        recusar a inativação da propriedade com `PROPERTY_HAS_LINKED_USERS` (`RN-ORG-13`
-        e `RN-ORG-16`).
+        duas contagens (`RN-ORG-16`). Estrutura Organizacional usa `collaboratorsCount`
+        para recusar a inativação da propriedade com `PROPERTY_HAS_LINKED_USERS`
+        (`RN-ORG-13`) e `pendingInvitationsCount` só para informar, em
+        `details.effects.pendingInvitationsCount`, quantos convites pendentes a inativação
+        cancela: o convite pendente não impede a inativação (TASK-DOC-066).
 
         Aceita até 100 propriedades por chamada, para que uma página da listagem de
         propriedades seja resolvida em uma única consulta. Devolve um item para cada
@@ -1461,7 +1465,10 @@ paths:
       x-sura-pendencia: >-
         Definir a resposta do detalhe e da listagem quando Estrutura Organizacional
         estiver indisponível para derivar o gestor e resolver os nomes de propriedade,
-        setor e cargo do vínculo oficial.
+        setor e cargo do vínculo oficial. Pela decisão DOC-072 (ADR-034), o CPF de outro
+        usuário passa a aparecer mascarado para quem não tem `users.personalData.read`;
+        falta definir o formato, o campo da resposta e a avaliação de LGPD. Até lá, o
+        CPF continua omitido para quem não tem a permissão, como descrito abaixo.
       description: |
         Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
         identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura
@@ -1688,7 +1695,10 @@ paths:
       x-sura-pendencia: >-
         A lista restritiva — quais motivos levam a ela, como a pessoa é identificada e o
         efeito da lista — não foi definida e fica fora deste contrato (FEAT-USER-006).
-        Também falta definir a reativação do usuário.
+        A reativação do usuário entra no MVP pela decisão DOC-072 (ADR-034 e
+        FEAT-USER-015), mas a operação depende da decisão sobre a situação em que o
+        usuário volta, o acesso, quem reativa, o novo vínculo e perfis e a lista
+        restritiva.
       description: |
         Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016 e a
         FEAT-USER-006.
@@ -3144,8 +3154,8 @@ components:
           type: string
           format: date
           description: |
-            Data de admissão informada no convite. Somente leitura para o próprio usuário;
-            corrigida só por quem tem a permissão de editar usuários (FEAT-USER-004).
+            Data de admissão informada no convite. Somente leitura para o próprio usuário.
+            No MVP, não é corrigida por outro usuário, pela decisão DOC-072 (ADR-034).
           example: '2026-10-05'
         manager:
           allOf:

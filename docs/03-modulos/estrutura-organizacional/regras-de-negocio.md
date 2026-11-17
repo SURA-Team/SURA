@@ -233,6 +233,8 @@ O cadastro da propriedade deve possuir, obrigatoriamente:
 
 Telefone, e-mail, observações e foto são opcionais. A situação não é informada no cadastro: a propriedade é criada sempre Ativa (`RN-ORG-199`). O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
+O endereço é dividido em partes — CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro —, preenchidas pela consulta por CEP ou manualmente, pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, pergunta q1, do Tech Lead, de 2026-11-06, registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md). Das partes, são obrigatórias CEP, UF, cidade e logradouro, como na lista acima; Número, Complemento e Bairro são opcionais, como o número no autocadastro, por decisão do executor da TASK-DOC-058 de 2026-11-17. O contrato guarda Logradouro, Número, Complemento e Bairro juntos em `addressLine`, composto pelo aplicativo, por decisão do mesmo executor e data.
+
 ### RN-ORG-199 — Situação na criação da propriedade
 
 A propriedade é criada sempre Ativa; quem cadastra não escolhe a situação. Fonte: decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)).
@@ -1214,6 +1216,10 @@ Para reativar o usuário como efetivo, deve ser definido novo vínculo válido P
 ### RN-ORG-112 — Reativação não restaura responsabilidades
 
 Responsabilidades encerradas pela inativação não devem ser restauradas automaticamente. Qualquer nova atribuição deve ocorrer de forma explícita.
+
+A reativação de usuário entra no MVP, pela decisão DOC-072 de Eduardo Kipper, de 2026-11-06, registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md). Ela é especificada na [FEAT-USER-015 — Reativação de usuário](../usuarios/features/feat-user-015-reativacao-de-usuario.md), e as `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` valem para ela.
+
+> **PENDENTE:** falta decidir a situação em que o usuário volta e como recupera o acesso, quem pode reativar, como o novo vínculo e os perfis são informados e se a lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) impede a reativação. Sem isso, a operação não pode ser descrita no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). A decisão de mão única que completa a DOC-072 precisa ser registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
 
 ## 13. Regras de Negócio — Gestor Organizacional
 

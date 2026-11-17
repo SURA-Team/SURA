@@ -43,6 +43,8 @@ A [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md), concluída,
 - não contar os convites em `invitation_cancelled` nem os usuários em outras situações;
 - devolver `pendingInvitationsCount: 0` para propriedade sem convites pendentes ou desconhecida pelo Serviço de Usuários, e não erro.
 
+Requisito técnico: a operação é somente leitura e não altera nenhum registro, como as demais contagens internas do contrato de Usuários.
+
 ## O que não deve ser feito (fora do escopo)
 
 - `collaboratorsCount` e `listPropertyUserLinks`, tratados na TASK-USER-003;
@@ -70,12 +72,10 @@ Desbloqueia: o `details.effects.pendingInvitationsCount` do 409 `PROPERTY_HAS_LI
 ## Critérios de aceite
 
 - [ ] `countPropertyUserLinks` devolve `pendingInvitationsCount` em cada item.
-- [ ] Um usuário em `invited` com o vínculo do convite na propriedade é contado em `pendingInvitationsCount`.
-- [ ] Um usuário em `invitation_expired` com o vínculo do convite na propriedade é contado em `pendingInvitationsCount`.
+- [ ] Um usuário em `invited` ou `invitation_expired`, com o vínculo do convite na propriedade, é contado em `pendingInvitationsCount`.
 - [ ] Um usuário em `invitation_cancelled` não é contado em `pendingInvitationsCount`.
 - [ ] Um convite pendente não é contado em `collaboratorsCount`, e um usuário `active` não é contado em `pendingInvitationsCount`.
 - [ ] Uma propriedade sem convites pendentes, ou desconhecida pelo Serviço de Usuários, devolve `pendingInvitationsCount: 0`.
-- [ ] A operação não altera nenhum registro.
 
 ## Pendências
 
