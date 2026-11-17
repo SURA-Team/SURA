@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ARQ-008
 modulo: arquivos
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -34,7 +34,7 @@ A [TASK-ARQ-005](../../../docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.
 - [ARQ 01.7 · Filtros — Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-16742)
 - [ARQ 01.8 · Lista — Filtrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-16939)
 - [ARQ 01.9 · Filtros — Período de datas inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-17046)
-- [ARQ 01.10 · Lista — Cartão em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-17238)
+- [ARQ 01.10 · Lista — Cartão em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-17238) (saiu das telas da busca pela [DEC-011](https://suricatotask.lovable.app/decisoes))
 
 ## Repositório e branch
 
@@ -46,7 +46,7 @@ A [TASK-ARQ-005](../../../docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.
 
 - Busca de arquivo e botão **Filtros**;
 - total de arquivos e ordenação ("Ordenar: Mais recentes");
-- card de cada arquivo com nome, data de envio, tipo e, quando for o caso, a situação "Em verificação";
+- card de cada arquivo com nome, data de envio e tipo, sem selo de situação, porque a busca só devolve arquivos liberados;
 - paginação com "Mostrando X de Y arquivos" e "Mostrar mais";
 - painel "Filtrar arquivos" com tipo de arquivo, responsável pelo envio e data de envio (De e Até), **Limpar** e "Ver N arquivos";
 - lista filtrada com os filtros aplicados, cada um removível, e **Limpar filtros**;
@@ -84,10 +84,11 @@ Nenhuma Task bloqueante identificada.
 ## Critérios de aceite
 
 - [ ] A lista, os cards, a paginação e o botão fixo seguem o frame ARQ 01.
-- [ ] Um arquivo em verificação aparece com a situação do frame ARQ 01.10.
 - [ ] O painel de filtros, as opções e a lista filtrada seguem os frames ARQ 01.1, 01.7 e 01.8, e cada filtro aplicado pode ser removido.
 - [ ] Uma data inicial maior que a final mostra o erro do frame ARQ 01.9 e não filtra.
 - [ ] Cada estado (carregando, vazio, sem resultados, erro de carregamento e sem permissão) aparece na situação correspondente, como nos frames ARQ 01.2 a 01.6.
+
+> **Registro — critério do ARQ 01.10.** O critério "Um arquivo em verificação aparece com a situação do frame ARQ 01.10" saiu por decisão da UX/UI de 2026-11-16, na [DEC-011](https://suricatotask.lovable.app/decisoes) do Suricato (q1): o contrato de Arquivos só devolve arquivos liberados em `searchFiles`, e o frame sai das telas da busca. Na mesma decisão (q2), o título do sem permissão (ARQ 01.6) é "Você não tem acesso a esta área".
 
 ## Pendências
 

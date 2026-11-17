@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: arquivos
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -60,11 +60,11 @@ Os frames foram consultados no Figma em 2026-10-13, na seção ARQUIVOS / Mobile
 
 | Situação no contrato | Rótulo no frame | Onde aparece |
 | --- | --- | --- |
-| `quarantined` | "Em verificação" | Resultado do envio, cartão da lista e pré-visualização |
+| `quarantined` | "Em verificação" | Resultado do envio e pré-visualização. A busca não devolve arquivo em verificação (ver abaixo) |
 | `released` | "Liberado" | Resultado do envio. Na lista e na pré-visualização, o arquivo liberado não tem selo de situação |
 | `removed` | "Recusado", no resultado do envio; "Arquivo indisponível", na consulta posterior | Resultado do envio e pré-visualização |
 
-> **PENDENTE:** definir se arquivos em verificação aparecem na busca (pendência da [TASK-ARQ-004 — Implementar a busca de arquivos](../../09-tasks/backend/task-arq-004-implementar-busca-de-arquivos.md) e do contrato). O frame ARQ 01.10 desenha o cartão em verificação; a TASK-ARQ-005 só o implementa depois da decisão.
+> **Decisão:** pela UX/UI em 2026-11-16, na decisão [DEC-011](https://suricatotask.lovable.app/decisoes) do Suricato (q1), arquivos em verificação não aparecem na busca: o contrato de Arquivos só devolve arquivos liberados em `searchFiles`. O frame ARQ 01.10, que desenha o cartão em verificação, sai das telas da busca.
 
 ### 4.2 Estados de ação e de formulário
 
@@ -86,7 +86,9 @@ Os frames foram consultados no Figma em 2026-10-13, na seção ARQUIVOS / Mobile
 | Vazio | Não há nenhum arquivo enviado | "Nenhum arquivo enviado ainda" / "Envie o primeiro documento para que ele fique disponível para a rede." e o botão "Enviar arquivo" no bloco | [ARQ 01.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3553) |
 | Nenhum resultado | A busca ou os filtros não retornam registros | "Nenhum arquivo encontrado" / "Não encontramos arquivos para “<termo>”. Revise a busca ou limpe os filtros." e o botão "Limpar busca", que limpa a busca e os filtros aplicados | [ARQ 01.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3342) |
 | Erro de carregamento | A consulta falha | "Não foi possível carregar os arquivos" / "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | [ARQ 01.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3763) |
-| Sem permissão | O colaborador não tem `files.files.read` | A lista e a busca não são exibidas. "Você não tem acesso aos arquivos" / "Fale com um administrador para liberar a consulta de arquivos da rede." e o botão "Voltar ao início" | [ARQ 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2811) |
+| Sem permissão | O colaborador não tem `files.files.read` | A lista e a busca não são exibidas. "Você não tem acesso a esta área" / "Fale com um administrador para liberar a consulta de arquivos da rede." e o botão "Voltar ao início" | [ARQ 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2811) |
+
+> **Decisão:** pela UX/UI em 2026-11-16, na decisão [DEC-011](https://suricatotask.lovable.app/decisoes) (q2), o título do sem permissão é "Você não tem acesso a esta área", como no frame ARQ 01.6 e nas outras listas do aplicativo.
 
 ### 4.4 Padrões das telas revisadas
 
@@ -238,7 +240,7 @@ O aplicativo não guarda o acesso de leitura além de 15 minutos (ADR-015). O co
 | Responsável pelo envio | "Todos os responsáveis" e os colaboradores (`uploadedById`) |
 | Data de envio | Campos "De" e "Até" (dd/mm/aaaa) (`uploadedFrom` e `uploadedTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser maior que a final." (ARQ 01.9) |
 
-**Conteúdo do cartão:** ícone de documento, nome, "Enviado em <data>" (dd/mm/aaaa) e selo com o tipo do arquivo (como "JPEG"). Um cartão em verificação mostra também o selo "Em verificação", ao lado do tipo, sem depender só de cor (ARQ 01.10). A ordem padrão é do envio mais recente para o mais antigo, com "Mostrar mais".
+**Conteúdo do cartão:** ícone de documento, nome, "Enviado em <data>" (dd/mm/aaaa) e selo com o tipo do arquivo (como "JPEG"). O cartão não tem selo de situação, porque a busca só devolve arquivos liberados ([DEC-011](https://suricatotask.lovable.app/decisoes), q1). A ordem padrão é do envio mais recente para o mais antigo, com "Mostrar mais".
 
 **Carga e ordenação.** A lista pede 10 itens por vez (`pageSize=10`) e oferece "Ordenar" com os valores de `sortBy` e `sortOrder` do contrato, conforme a seção 4.4.
 
@@ -259,15 +261,13 @@ O aplicativo não guarda o acesso de leitura além de 15 minutos (ADR-015). O co
 | Nenhum resultado | — | — | X |
 | Erro | X (falha no envio) | X | X |
 | Sem permissão | X | X | X |
-| Em verificação | X | X | X (condicional) |
+| Em verificação | X | X | — |
 | Recusado | X | X (arquivo indisponível) | — |
 | Acesso expirado | — | X | — |
 
 ## 10. Pendências
 
 > **PENDENTE:** definir os detalhes obrigatórios do envio e os tipos, os tamanhos e a retenção dos arquivos que não são fotos (`INV-001`). Afeta as três etapas do envio e o filtro de tipo.
-
-> **PENDENTE:** definir se arquivos em verificação aparecem na busca (TASK-ARQ-004).
 
 > **PENDENTE:** definir como o motivo da remoção na verificação chega ao aplicativo, o aviso ao fim da verificação e a repetição do envio em falha, com a validade da URL de escrita. Definir se o envio de vários arquivos faz parte da FEAT-ARQ-001.
 

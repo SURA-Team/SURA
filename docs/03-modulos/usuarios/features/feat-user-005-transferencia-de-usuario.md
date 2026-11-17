@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-005
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -33,7 +33,7 @@ Permitir transferir um usuário para outra propriedade ou para outro setor, pres
 1. O colaborador escolhe o usuário e o destino: propriedade, setor e cargo.
 2. O sistema valida a compatibilidade do destino.
 3. O colaborador confirma a transferência.
-4. O vínculo anterior é encerrado com histórico, e o novo vínculo passa a valer.
+4. O vínculo anterior é encerrado com histórico, e o novo vínculo passa a valer na própria operação, sem aceite do destino e sem agendamento (`RN-USER-109`).
 5. O gestor do usuário passa a ser derivado da estrutura do destino.
 
 ## Fluxos alternativos e exceções
@@ -41,8 +41,9 @@ Permitir transferir um usuário para outra propriedade ou para outro setor, pres
 | Situação | Resultado esperado |
 | --- | --- |
 | Destino incompleto ou incompatível | A transferência não é feita, e o colaborador é informado |
-| Destino rejeitado | Ver pendência |
-| Transferência cancelada antes de efetivada | Ver pendência |
+| Usuário em situação de convite (convidado, convite expirado ou convite cancelado) | A transferência não é feita. Para outro vínculo, o convite pendente é cancelado e um novo convite é enviado, conforme a [FEAT-USER-012](feat-user-012-convite-de-funcionario.md) (`RN-USER-108`) |
+| Destino rejeitado | Não ocorre: a transferência é imediata (`RN-USER-109`). O fluxo de aceite tem recorte posterior; ver pendência |
+| Transferência cancelada antes de efetivada | Não ocorre: a transferência é imediata (`RN-USER-109`). O fluxo de aceite tem recorte posterior; ver pendência |
 
 ## Regras relacionadas
 
@@ -55,12 +56,15 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | ` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
 | ` | Troca de cargo no mesmo setor, com data, motivo e autor |
 | `RN-ORG-118` | Gestor derivado do destino |
+| `RN-USER-11` | Um único vínculo oficial ativo, com os anteriores encerrados no histórico |
+| `RN-USER-108` | Usuário em situação de convite não é transferido |
+| `RN-USER-109` | Transferência imediata, sem aceite e sem agendamento |
 
 ## Estados e validações
 
 | Elemento | Comportamento |
 | --- | --- |
-| Vínculo | O usuário tem sempre um único vínculo oficial ativo |
+| Vínculo | O usuário tem sempre um único vínculo oficial ativo (`RN-USER-11`) |
 | Histórico | O vínculo anterior é encerrado, e não apagado |
 | Confirmação | A transferência é ação sensível e exige confirmação, conforme a seção 16 do Mapa do Módulo (status: em revisão) |
 
@@ -71,6 +75,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Uma transferência para destino incompatível não é feita.
 - [ ] O gestor exibido passa a ser o do destino.
 - [ ] A transferência só acontece depois da confirmação.
+- [ ] Um usuário em situação de convite não é transferido, e nada muda no convite.
 
 ## Referências
 
@@ -80,8 +85,17 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** decidir se a transferência tem aceite pelo destino, rejeição com motivo, cancelamento, reenvio e agendamento, como preveem as regras, ou se é imediata, como descrevem os Fluxos principais do usuário de Estrutura Organizacional. A operação única do ADR-016 não cobre esse fluxo.
+A transferência é imediata, sem aceite e sem agendamento, conforme a `RN-USER-109`, que vem da pergunta q3 da decisão [DOC-069](https://suricatotask.lovable.app/decisoes), do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). O usuário em situação de convite não é transferido, conforme a `RN-USER-108`, que vem da pergunta q2 da mesma decisão.
 
-> **PENDENTE:** definir quem representa a origem e o destino quando há aceite.
+Decisões do executor da [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md), de 2026-11-13, pelo ADR-032:
 
-> **PENDENTE:** o contrato do Serviço de Usuários não existe. Ele é tratado na [TASK-DOC-030](../../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md).
+- **Aceite, rejeição com motivo, cancelamento, reenvio e agendamento.** Ficam como recorte posterior e não são descontinuados, para não reutilizar identificadores nem quebrar referências. Motivo: a transferência já é imediata (`RN-USER-109`) e o contrato aprovado não tem data de efetivação. Como desfazer: reativar as regras e acrescentar a data de efetivação ao `TransferInput`, o que muda contrato, código e telas.
+- **Transferência em lote**, prevista na pergunta q1 da DOC-069. Usa N chamadas de `transferUser`, sem operação nova no contrato. Cada transferência é independente, sem atomicidade entre elas, e a falha parcial é devolvida item a item. Motivo: o contrato não muda e nenhuma Task exige operação própria. Como desfazer: acrescentar uma operação em lote ao contrato, o que é acrescentar rota, sem mudar a atual.
+
+Recomendações do executor à UX/UI, que decide tela, fluxo e layout e ainda não respondeu:
+
+> **PENDENTE:** a tela de colaboradores vinculados da propriedade mostra os convites pendentes separados dos colaboradores, com aviso de que não são transferidos. Responsável: UX/UI.
+
+> **PENDENTE:** na transferência pela tela da propriedade, quem transfere escolhe só a propriedade de destino, e cada colaborador mantém setor e cargo. Responsável: UX/UI.
+
+> **PENDENTE:** ao concluir a transferência de vários colaboradores, a tela lista quem não pôde ser transferido, com o motivo de cada um e a opção de tentar de novo só nesses. Responsável: UX/UI.
