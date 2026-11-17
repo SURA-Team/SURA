@@ -214,9 +214,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-047](frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md) | Frontend | Atualizar os cargos do setor em Vínculos conforme a revisão de telas |
 | [TASK-ORG-048](frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md) | Frontend | Atualizar o cargo superior em Vínculos conforme a revisão de telas |
 | [TASK-ORG-049](frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md) | Frontend | Ajustar os cadastros de setor e de cargo sem os vínculos conforme a revisão de telas |
-| [TASK-ORG-050](backend/task-org-050-status-multiplo-nas-listagens.md) | Backend | Aceitar status múltiplo nas listagens |
+| [TASK-ORG-050](backend/task-org-050-status-multiplo-nas-listagens.md) | Backend | Aceitar `status=all` nas listagens de Estrutura Organizacional |
 | [TASK-ORG-051](backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md) | Backend | Implementar o endereço estruturado e a busca de CEP da propriedade |
-| [TASK-ORG-052](backend/task-org-052-transicao-de-situacao-da-propriedade.md) | Backend | Implementar a transição de situação da propriedade |
+| [TASK-ORG-052](backend/task-org-052-transicao-de-situacao-da-propriedade.md) | Backend | Implementar a situação única de cadastro da propriedade |
 | [TASK-ORG-053](backend/task-org-053-vocabulario-de-regiao.md) | Backend | Aplicar o vocabulário de região da propriedade |
 | [TASK-ORG-054](backend/task-org-054-consulta-de-cnpj.md) | Backend | Implementar a consulta de CNPJ |
 | [TASK-ORG-055](backend/task-org-055-validacoes-de-formato-no-backend.md) | Backend | Validar CNPJ, CEP e telefone no backend |

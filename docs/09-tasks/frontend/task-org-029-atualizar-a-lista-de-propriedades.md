@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-029
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -115,9 +115,7 @@ Os critérios foram verificados por testes automatizados e, em 2026-10-28, no ap
 
 > **PENDENTE:** conflitos entre os frames PROP 01.1 e PROP 01.7 a 01.10 (situação, "Limpar", formato de "Mostrando"), as opções de "Ordenar", e a quantidade por carga (6 no PROP 01, 10 no aplicativo). A decisão é de UX/UI.
 
-> **PENDENTE:** desenho de "Em implantação" como opção do filtro de situação e como selo no card. A UX/UI vai desenhar a opção nas telas, conforme confirmado com o responsável pela Task em 2026-10-29.
-> - **O que destrava:** os frames da lista de propriedades com "Em implantação".
-> - **O que muda quando destravar:** o chip de situação e o selo do card no aplicativo, que hoje usa a escala amarela escolhida na TASK-ORG-012.
+> **Registro — revisão da TASK-DOC-057, 2026-11-16.** Pela decisão DOC-057 do Tech Lead (q2, de 2026-11-06, e q3, de 2026-10-28) e pela DEC-012, de 2026-11-16, o filtro de situação tem "Todas" (padrão, `status=all`), "Ativas" e "Inativas", com um valor por vez; não há opção nem selo "Em implantação"; e a ordem padrão é alfabética (TASK-DOC-056). Saiu a pendência do desenho de "Em implantação". O registro de 2026-10-29 acima vale só quanto a "Todas" como padrão.
 
 > **PENDENTE:** vocabulário de `region`. O contrato e o PROP 01.10 ainda não definem as opções de região.
 > - **O que destrava:** a TASK-DOC-060, a TASK-ORG-053 e a TASK-ORG-065, que definem e aplicam o vocabulário de `region` no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), e o desenho das opções no Figma.
