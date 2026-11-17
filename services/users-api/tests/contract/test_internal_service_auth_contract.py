@@ -1,0 +1,320 @@
+"""Token de servico nas operacoes internas do contrato de Usuarios (ADR-031, TASK-USER-034)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.pool import StaticPool
+from sura_common.service_auth import ServiceTokenVerifier
+from sura_common.service_auth.testing import ServiceTokenIssuer
+
+from users_api.api.dependencies import (
+    get_permission_resolver,
+    get_user_link_repository,
+    get_users_settings,
+)
+from users_api.api.internal_auth import (
+    INTERNAL_OPERATION_CONSUMERS,
+    SERVICE_IDENTIFIER,
+    build_jwks_fetcher,
+    get_service_token_verifier,
+)
+from users_api.application.ports.permission_resolver import AccessTokenRejectedError
+from users_api.domain.permissions import Principal
+from users_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
+from users_api.infrastructure.postgres_user_link_repository import (
+    PostgresUserLinkRepository,
+)
+from users_api.main import app
+from users_api.settings import load_users_settings
+
+STRUCTURE = "estrutura-organizacional"
+AUTH = "autenticacao-e-acessos"
+USERS = "usuarios"
+FILES = "arquivos"
+# O `users-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
+PROTECTED_ENVS = ["development", "production"]
+ISSUER = ServiceTokenIssuer()
+
+# Operacao -> requisicao valida o bastante para chegar a autenticacao.
+REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
+    "listPropertyUserLinks": ("GET", "/api/v1/users/links", {"params": {"propertyId": "p-1"}}),
+    "countPropertyUserLinks": (
+        "GET",
+        "/api/v1/users/link-counts",
+        {"params": {"propertyId": "p-1"}},
+    ),
+    "countSectorUserLinks": (
+        "GET",
+        "/api/v1/users/sector-link-counts",
+        {"params": {"sectorId": "s-1", "propertyId": "p-1"}},
+    ),
+    "listPropertyJobTitles": (
+        "GET",
+        "/api/v1/users/property-job-titles",
+        {"params": {"propertyId": "p-1"}},
+    ),
+    "listPropertyManagerCandidates": ("GET", "/api/v1/users/property-manager-candidates", {}),
+    "findUserIdentityByEmail": (
+        "GET",
+        "/api/v1/users/identity",
+        {"params": {"email": "adriana.almeida@exemplo.com"}},
+    ),
+    "getUserIdentity": ("GET", "/api/v1/users/user-1/identity", {}),
+    "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
+    "registerPermissionCatalog": (
+        "PUT",
+        "/api/v1/permission-catalogs/users",
+        {"json": {"permissions": []}},
+    ),
+}
+# Operacoes que conferem uma permissao do usuario (`x-sura-permissao`).
+USER_PERMISSION_OPERATIONS = [
+    "listPropertyUserLinks",
+    "countPropertyUserLinks",
+    "countSectorUserLinks",
+    "listPropertyJobTitles",
+]
+OPERATIONS = sorted(REQUESTS)
+
+
+class RecordingResolver:
+    """No lugar da Auth API: todo usuario e valido e nao tem permissao alguma."""
+
+    def __init__(self) -> None:
+        self.tokens: list[str] = []
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        del correlation_id
+        self.tokens.append(access_token)
+        if access_token == "recusado":
+            raise AccessTokenRejectedError
+
+        return Principal(permissions=())
+
+
+@pytest.fixture
+def resolver(client: TestClient) -> RecordingResolver:
+    del client
+    resolver = RecordingResolver()
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    links = PostgresUserLinkRepository(create_session_factory(engine))
+    app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    app.dependency_overrides[get_user_link_repository] = lambda: links
+
+    return resolver
+
+
+def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
+    settings = load_users_settings({"SURA_ENV": env})
+    verifier = ServiceTokenVerifier(
+        fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
+    )
+    app.dependency_overrides[get_users_settings] = lambda: settings
+    app.dependency_overrides[get_service_token_verifier] = lambda: verifier
+
+
+def _service_token(caller: str, **overrides: Any) -> str:
+    return ISSUER.issue(caller=caller, audience=SERVICE_IDENTIFIER, **overrides)
+
+
+def _consumer(operation: str) -> str:
+    return min(INTERNAL_OPERATION_CONSUMERS[operation])
+
+
+def _call(
+    client: TestClient,
+    operation: str,
+    service_token: str | None = None,
+    user_token: str | None = None,
+) -> Any:
+    method, path, kwargs = REQUESTS[operation]
+    headers = {}
+    if service_token is not None:
+        headers["Authorization"] = f"Bearer {service_token}"
+    if user_token is not None:
+        headers["X-Forwarded-Authorization"] = f"Bearer {user_token}"
+
+    return client.request(method, path, headers=headers, **kwargs)
+
+
+def _error(response: Any) -> dict[str, Any]:
+    return response.json()["error"]
+
+
+def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
+    # `x-sura-consumidor` das operacoes de consumo interno do contrato de Usuarios.
+    assert INTERNAL_OPERATION_CONSUMERS == {
+        "listPropertyUserLinks": {STRUCTURE},
+        "countPropertyUserLinks": {STRUCTURE},
+        "countSectorUserLinks": {STRUCTURE},
+        "listPropertyJobTitles": {STRUCTURE},
+        "listPropertyManagerCandidates": {STRUCTURE},
+        "findUserIdentityByEmail": {AUTH},
+        "getUserIdentity": {AUTH},
+        "getUserAuthorization": {AUTH},
+        # "todos os servicos do SURA, cada um para o proprio prefixo".
+        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES},
+    }
+    assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_SemCredencialDeServicoRetorna401(
+    client: TestClient, resolver: RecordingResolver, env: str, operation: str
+) -> None:
+    _use_environment(env)
+
+    response = _call(client, operation)
+
+    assert response.status_code == 401
+    assert _error(response)["code"] == "AUTH_ACCESS_TOKEN_FAILED"
+    assert resolver.tokens == []
+
+
+@pytest.mark.parametrize(
+    "invalid_token",
+    [
+        "nao-e-um-jwt",
+        ISSUER.issue(caller=STRUCTURE, audience="arquivos"),
+        ISSUER.issue(caller=STRUCTURE, audience=SERVICE_IDENTIFIER, exp=1),
+        ISSUER.issue(caller=STRUCTURE, audience=SERVICE_IDENTIFIER, tokenUse="access"),
+        ISSUER.issue(caller=STRUCTURE, audience=SERVICE_IDENTIFIER, iss="outro-emissor"),
+        ServiceTokenIssuer().issue(caller=STRUCTURE, audience=SERVICE_IDENTIFIER),
+    ],
+    ids=[
+        "malformado",
+        "aud-de-outro-servico",
+        "expirado",
+        "nao-e-de-servico",
+        "outro-emissor",
+        "chave-desconhecida",
+    ],
+)
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_CredencialDeServicoInvalidaRetorna401(
+    client: TestClient, resolver: RecordingResolver, operation: str, invalid_token: str
+) -> None:
+    _use_environment("production")
+
+    response = _call(client, operation, service_token=invalid_token, user_token="usuario")
+
+    assert response.status_code == 401
+    assert _error(response)["code"] == "AUTH_ACCESS_TOKEN_FAILED"
+
+
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_ServicoForaDaListaDeConsumidoresRetorna403(
+    client: TestClient, resolver: RecordingResolver, operation: str
+) -> None:
+    _use_environment("production")
+    outsider = next(
+        service
+        for service in (FILES, AUTH, "chat")
+        if service not in INTERNAL_OPERATION_CONSUMERS[operation]
+    )
+
+    response = _call(client, operation, _service_token(outsider), user_token="usuario")
+
+    assert response.status_code == 403
+    assert _error(response)["code"] == "FORBIDDEN"
+    # Nao e falta de permissao do usuario: nenhuma permissao e informada.
+    assert not _error(response).get("details")
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+@pytest.mark.parametrize("operation", ["findUserIdentityByEmail", "getUserIdentity"])
+def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
+    client: TestClient, resolver: RecordingResolver, env: str, operation: str
+) -> None:
+    _use_environment(env)
+
+    response = _call(client, operation, _service_token(AUTH))
+
+    assert response.status_code == 200
+    assert response.json()["data"]["id"] == "user-1"
+    # Sao chamadas sem usuario: a Auth API nao e consultada.
+    assert resolver.tokens == []
+
+
+@pytest.mark.parametrize("operation", USER_PERMISSION_OPERATIONS)
+def test_PermissaoDoUsuarioELidaDeXForwardedAuthorization(
+    client: TestClient, resolver: RecordingResolver, operation: str
+) -> None:
+    _use_environment("production")
+    service_token = _service_token(STRUCTURE)
+
+    without_user = _call(client, operation, service_token)
+    rejected_user = _call(client, operation, service_token, user_token="recusado")
+    without_permission = _call(client, operation, service_token, user_token="sem-permissao")
+
+    assert without_user.status_code == 401
+    assert rejected_user.status_code == 401
+    # O servico foi aceito, e a permissao conferida e a do usuario do cabecalho novo.
+    assert without_permission.status_code == 403
+    assert _error(without_permission)["details"]["requiredPermission"]
+    assert resolver.tokens == ["recusado", "sem-permissao"]
+
+
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_EmLocalETestOTokenDeServicoNaoEExigido(
+    client: TestClient, resolver: RecordingResolver, env: str
+) -> None:
+    _use_environment(env)
+
+    assert _call(client, "getUserIdentity").status_code == 200
+    # Chamador antigo: access token do usuario em `Authorization`.
+    legacy = client.get(
+        "/api/v1/users/links",
+        params={"propertyId": "p-1"},
+        headers={"Authorization": "Bearer usuario-antigo"},
+    )
+    # Chamador novo: o cabecalho do usuario tem precedencia.
+    forwarded = _call(client, "listPropertyUserLinks", "ignorado", user_token="usuario-novo")
+
+    assert legacy.status_code == 403
+    assert forwarded.status_code == 403
+    assert resolver.tokens == ["usuario-antigo", "usuario-novo"]
+
+
+def test_JwkSetELidoNoCaminhoDaAuthApiSemDuplicarOPrefixo() -> None:
+    # Valor do Compose: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
+    settings = load_users_settings(
+        {"SURA_ENV": "production", "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1"}
+    )
+    urls: list[str] = []
+
+    def auth_api(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json={"keys": []})
+
+    fetch_jwks = build_jwks_fetcher(
+        settings.auth_api_base_url, 1.0, transport=httpx.MockTransport(auth_api)
+    )
+
+    assert fetch_jwks() == {"keys": []}
+    assert urls == ["http://auth-api:8000/api/v1/.well-known/jwks.json"]
+
+
+def test_SemAsChavesDaAuthApiRetorna503(client: TestClient, resolver: RecordingResolver) -> None:
+    def unavailable() -> dict[str, Any]:
+        raise RuntimeError("auth-api fora")
+
+    _use_environment("production", fetch_jwks=unavailable)
+
+    response = _call(client, "getUserIdentity", _service_token(AUTH))
+
+    assert response.status_code == 503
