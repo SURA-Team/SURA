@@ -8,9 +8,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-11-12
 tags:
   - tipo/adr
   - status/aprovado
@@ -27,7 +25,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-02 |
-| Decisores | Eduardo Kipper |
+| Decisores | Tech Lead |
 | Revisão | Substitui a versão aceita em 2026-09-23 quanto à propriedade de perfil e permissão |
 
 ## Contexto
@@ -36,7 +34,7 @@ A fonte legada usava de forma sobreposta os conceitos de perfil, permissão, car
 
 A [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita (`P`) de permissão condicional (`C`), esta dependente de "próprio usuário, equipe, setor, propriedade, cadeia de gestão", e trata hierarquia como área própria.
 
-A versão de 2026-09-23 deste ADR tornou Estrutura Organizacional proprietária de papel, permissão e vínculos de acesso, porque o escopo condicional depende de setor, propriedade e cadeia de gestão. Em 2026-10-02, Eduardo Kipper revisou essa decisão a partir do levantamento de funcionalidades da [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md):
+A versão de 2026-09-23 deste ADR tornou Estrutura Organizacional proprietária de papel, permissão e vínculos de acesso, porque o escopo condicional depende de setor, propriedade e cadeia de gestão. Em 2026-10-02, o Tech Lead revisou essa decisão a partir do levantamento de funcionalidades da [TASK-DOC-032](../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md):
 
 - perfis de acesso são cadastráveis, sem quantidade limitada, e não têm relação com a estrutura organizacional;
 - a gestão de perfis é um braço do módulo de Usuários, responsável apenas pelo perfil e pelos vínculos do perfil;

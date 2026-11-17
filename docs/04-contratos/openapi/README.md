@@ -3,14 +3,12 @@ tipo: contrato
 aliases:
   - Contratos OpenAPI
   - Convenções dos contratos OpenAPI
-status: em-revisao
+status: aprovado
 area: contratos
-atualizado_em: 2026-10-15
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-11-12
 tags:
   - tipo/contrato
-  - status/em-revisao
+  - status/aprovado
   - area/contratos
 ---
 
@@ -137,7 +135,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
-| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos por Eduardo Kipper em 2026-10-07 (TASK-DOC-041) |
+| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041) |
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 
@@ -152,7 +150,7 @@ requisições.
 `FORBIDDEN`. Ele não indica permissão ausente: indica que a sessão foi aberta com a senha
 temporária do convite e que a troca de senha ainda não foi concluída. O cliente precisa
 tratá-lo de forma diferente de `FORBIDDEN`, abrindo a troca de senha, o que atende à regra
-de crescimento acima. A exceção foi decidida por Eduardo Kipper em 2026-10-07 e está
+de crescimento acima. A exceção foi decidida pelo Tech Lead em 2026-10-07 e está
 registrada no ADR-026.
 
 A indisponibilidade da resolução de permissões — falha do Serviço de Usuários, do Redis ou
@@ -160,7 +158,7 @@ da própria consulta — usa `SERVICE_UNAVAILABLE` (503), e a operação é impe
 *fail closed*, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md),
 o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e a
 revisão de 2026-10-15 do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md),
-decidida por Eduardo Kipper.
+decidida pelo Tech Lead.
 
 ### Códigos descontinuados
 
@@ -208,7 +206,7 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
 contrato OpenAPI do serviço que as fornece, e não em contrato separado, conforme decisão de
-Eduardo Kipper em 2026-10-06. Cada uma recebe a tag `Interno` e a extensão
+O Tech Lead em 2026-10-06. Cada uma recebe a tag `Interno` e a extensão
 `x-sura-consumidor`, com o serviço consumidor. Assim, cada serviço publica um único
 contrato para as suas interfaces REST, como determina a seção 5.3 do
 [HLD geral](../../02-arquitetura/hld/hld-geral-sura.md), e o mock de dependência do
@@ -216,15 +214,18 @@ contrato para as suas interfaces REST, como determina a seção 5.3 do
 gerado desse mesmo contrato. Os mecanismos de consistência entre serviços continuam
 detalhados nos HLDs e ADRs correspondentes.
 
-> **PENDENTE:** definir a autenticação entre serviços, que depende de ADR próprio ainda
-> não criado. Até lá, as operações com a tag `Interno` não declaram a credencial do
-> serviço chamador.
+A autenticação entre serviços e a exposição das rotas internas por ambiente estão no
+[ADR-031 — Autenticação entre serviços e exposição das rotas internas](../../02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md),
+com token de serviço emitido pela Auth API em `Authorization`, token do
+usuário opcional em `X-Forwarded-Authorization` e `x-sura-consumidor` como a lista dos
+serviços autorizados em cada operação. Até a implementação pela TASK-USER-034, as
+operações com a tag `Interno` não declaram a credencial do serviço chamador.
 
 ## Códigos de permissão
 
 Os códigos de permissão seguem o padrão `<serviço>.<recurso>.<ação>`, como
 `structures.properties.read` no contrato de Estrutura Organizacional, conforme decisão de
-Eduardo Kipper em 2026-10-06 para o contrato de Usuários. Cada parte começa por letra
+O Tech Lead em 2026-10-06 para o contrato de Usuários. Cada parte começa por letra
 minúscula e usa camelCase. Cada serviço declara as próprias permissões, com os escopos que
 cada uma aceita, e as registra no Serviço de Usuários na implantação
 (`registerPermissionCatalog`), conforme o
@@ -235,7 +236,7 @@ reutilizado.
 | Contrato | Códigos |
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
-| Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido por Eduardo Kipper em 2026-10-08 (ADR-030) |
+| Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
 
 O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
 apenas do contrato e desta tabela.

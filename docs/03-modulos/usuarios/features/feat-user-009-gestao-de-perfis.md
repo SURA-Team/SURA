@@ -4,9 +4,7 @@ status: aprovado
 identificador: FEAT-USER-009
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-11-12
 tags:
   - status/aprovado
   - tipo/feature
@@ -36,7 +34,7 @@ Permitir criar, listar e consultar perfis de acesso, sem limite de quantidade, e
 3. O sistema cria o perfil, ainda sem permissões, e registra no histórico.
 4. Ao abrir o perfil em Vínculos → Perfis, o colaborador vê as permissões vinculadas, com o escopo de cada uma, e as edita conforme a [FEAT-USER-010](feat-user-010-vinculo-de-permissoes-ao-perfil.md).
 
-> **Decisão:** por Eduardo Kipper em 2026-10-18, a consulta dos usuários de um perfil fica fora do MVP e passa ao recorte `posterior` do [Inventário de funcionalidades](../../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md). Os frames do Figma, referência do aplicativo, não têm essa consulta.
+> **Decisão:** pelo Tech Lead em 2026-10-18, a consulta dos usuários de um perfil fica fora do MVP e passa ao recorte `posterior` do [Inventário de funcionalidades](../../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md). Os frames do Figma, referência do aplicativo, não têm essa consulta.
 
 ## Fluxos alternativos e exceções
 

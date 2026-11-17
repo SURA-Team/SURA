@@ -2,12 +2,9 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-015
-execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-20
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-15
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -37,7 +34,7 @@ As três Tasks foram desenvolvidas em paralelo, cada uma com substitutos provis�
 | Exclusão de cargo em uso | Não é bloqueada, porque o inspetor de uso de cargos responde sempre "sem uso" |
 | Cargos aceitos em `jobTitleIds` no cadastro de setor | O catálogo de cargos usado pelo cadastro de setor é vazio |
 
-Quatro critérios vêm das Tasks de origem, que não puderam cumpri-los sem o cadastro real de setores e de cargos: da TASK-ORG-002, o `sectorId` repetido aceito como conjunto e a recusa de `presence` na entrada; da TASK-ORG-004, `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds`. A decisão é do responsável por elas, Guilherme Fischer, em 2026-10-15 (decisão P2 dos rascunhos de conclusão das duas Tasks).
+Quatro critérios vêm das Tasks de origem, que não puderam cumpri-los sem o cadastro real de setores e de cargos: da TASK-ORG-002, o `sectorId` repetido aceito como conjunto e a recusa de `presence` na entrada; da TASK-ORG-004, `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds`. A decisão é do responsável por elas, em 2026-10-15 (decisão P2 dos rascunhos de conclusão das duas Tasks).
 
 Esta Task trata somente o que depende de dados do próprio serviço de Estrutura Organizacional. O que depende do Serviço de Usuários fica com a TASK-ORG-005.
 

@@ -6,9 +6,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: infraestrutura
-atualizado_em: 2026-10-08
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -29,7 +27,7 @@ Escolher, contratar e configurar em cada ambiente o serviço que envia o código
 
 O código enviado vale por 600 segundos, com reenvio após 60 segundos. Um envio lento consome a validade antes de o usuário ler a mensagem.
 
-Em 2026-10-06, Eduardo Kipper decidiu que o cadastro de funcionários passa a ser feito por convite, conforme a [TASK-DOC-041](../documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O novo funcionário recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma senha temporária válida por 24 horas. Pelo ADR-026 — Convite e credencial temporária, com decisão `proposto` no PR #42, cada e-mail sai de um serviço:
+Em 2026-10-06, o Tech Lead decidiu que o cadastro de funcionários passa a ser feito por convite, conforme a [TASK-DOC-041](../documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O novo funcionário recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma senha temporária válida por 24 horas. Pelo ADR-026 — Convite e credencial temporária, com decisão `proposto` no PR #42, cada e-mail sai de um serviço:
 
 | E-mail | Serviço que envia |
 | --- | --- |

@@ -6,9 +6,7 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-05
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+atualizado_em: 2026-11-12
 tags:
   - tipo/hld
   - status/aprovado

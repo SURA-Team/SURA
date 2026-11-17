@@ -3,9 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-053
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
