@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-051
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -37,10 +37,10 @@ A decisão entre campo único e endereço estruturado, e o serviço e a permiss�
 
 ## Escopo
 
-Conforme decidido na TASK-DOC-058:
+Conforme a decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato e a TASK-DOC-058:
 
-- campos de endereço da propriedade no modelo, nos schemas de entrada e saída e na migração do banco, com a conversão dos dados existentes em `address_line`;
-- busca de CEP para o cadastro de propriedade, no serviço e com a permissão definidos.
+- implementar `lookupPropertyAddressByPostalCode` (`GET /properties/address-lookup`) no `org-api`, que consulta o ViaCEP conforme o ADR-027, com `structures.properties.create` ou `structures.properties.update` (DOC-058, q2);
+- o endereço continua guardado em `address_line`, composto pelo aplicativo a partir dos campos separados da tela, sem mudança de schema nem migração, por decisão do executor da TASK-DOC-058 de 2026-11-17.
 
 ## Fora do escopo
 
@@ -50,7 +50,7 @@ Conforme decidido na TASK-DOC-058:
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), schemas `Property`, `PropertyInput` e `PropertyUpdateInput`;
+- [Contrato OpenAPI — Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `lookupPropertyAddressByPostalCode` e schema `PropertyAddressLookup`;
 - [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `lookupAddressByPostalCode`;
 - `RN-ORG-198`, nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão);
 - [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.2.1;
@@ -63,7 +63,7 @@ Conforme decidido na TASK-DOC-058:
 - campo desconhecido recusado com HTTP 400 e `VALIDATION_ERROR` (ADR-011);
 - `updateProperty` mantém o controle otimista por `If-Match` previsto no contrato (ADR-017);
 - alterações de cadastro geram evento de auditoria (ADR-008);
-- testes de contrato de `createProperty`, `updateProperty` e `getProperty`.
+- testes de contrato de `lookupPropertyAddressByPostalCode`, com dublê do transporte HTTP do ViaCEP (ADR-027).
 
 ## Dependências
 
@@ -75,13 +75,12 @@ Conforme decidido na TASK-DOC-058:
 
 ## Critérios de aceite
 
-- [ ] `createProperty`, `updateProperty` e `getProperty` aceitam e devolvem os campos de endereço definidos na TASK-DOC-058, com a obrigatoriedade registrada no contrato.
-- [ ] A migração converte os endereços já gravados em `address_line`, e nenhuma propriedade existente fica sem endereço depois dela.
-- [ ] A busca de CEP para a propriedade responde no serviço e com a permissão definidos na TASK-DOC-058; sem essa permissão, a resposta é HTTP 403.
-- [ ] Os testes de contrato cobrem cadastro, edição e consulta com o novo formato.
+- [ ] Dado um CEP existente, quando quem tem `structures.properties.create` ou `structures.properties.update` consulta `GET /properties/address-lookup`, então a resposta é HTTP 200 com `postalCode`, `street`, `district`, `city` e `stateCode`; sem nenhuma das duas permissões, a resposta é HTTP 403.
+- [ ] CEP em formato inválido responde HTTP 400 com `VALIDATION_ERROR`, sem consulta ao ViaCEP; CEP não encontrado ou ViaCEP sem resposta, com o circuito aberto ou recusando a consulta responde HTTP 404 com `ADDRESS_NOT_FOUND`.
+- [ ] Os testes de contrato cobrem a consulta, sem sair para a internet.
 
 ## Pendências
 
-> **PENDENTE:** campo único ou endereço estruturado, e serviço e permissão da busca de CEP para propriedade, a decidir na TASK-DOC-058. Se a decisão mantiver o campo único e a busca atual, esta Task deve ser cancelada.
+A decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato definiu o endereço dividido em partes na tela (q1) e a consulta de CEP no Serviço de Estrutura Organizacional (q2). Como o endereço continua em `address_line`, esta Task não muda o schema nem migra dados, apesar do título.
 
-> **PENDENTE:** regra de conversão dos endereços existentes em `address_line` para o novo formato, a registrar na TASK-DOC-058.
+> **PENDENTE:** o código `ADDRESS_NOT_FOUND` precisa entrar no catálogo do ADR-019 para Estrutura Organizacional, como está no contrato.

@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/regra
   - status/aprovado
@@ -231,6 +231,8 @@ O cadastro da propriedade deve possuir, obrigatoriamente:
 - responsável (`RN-ORG-32`).
 
 Telefone, e-mail, observações e foto são opcionais. O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisões de Eduardo Kipper de 2026-10-09 e, quanto à situação, de 2026-10-13, registradas na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+O endereço é dividido em partes — CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro —, preenchidas pela consulta por CEP ou manualmente, pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, pergunta q1, do Tech Lead, de 2026-11-06, registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md). O contrato guarda Logradouro, Número, Complemento e Bairro juntos em `addressLine`, composto pelo aplicativo, por decisão do executor da TASK-DOC-058 de 2026-11-17.
 
 ### RN-ORG-199 — Situação na criação da propriedade
 

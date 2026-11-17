@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -349,14 +349,14 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **Decisão:** por Bianca Volpato em 2026-10-23, o cadastro e a edição de propriedade consultam o endereço pelo CEP, no modelo da etapa Endereço do autocadastro, descrita na [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md). A decisão responde à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md) e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
 
-> **PENDENTE:** o [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md), decidido por Eduardo Kipper, trata só do autocadastro. Confirmar com o decisor do ADR que a consulta pelo Serviço de Usuários também atende a propriedade, ou registrar essa extensão em novo ADR.
+> **Decisão:** pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead, de 2026-11-06, confirmada em reunião em 2026-11-13 e registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md): o endereço da propriedade é dividido em partes, preenchidas pelo CEP ou manualmente (q1), e é o Serviço de Estrutura Organizacional quem consulta o ViaCEP (q2), conforme a revisão de 2026-11-17 do [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md). Os frames PROP 02.2 e PROP 04.2 da revisão de telas de 2026-10-28, que voltaram ao campo único "Endereço completo", divergem desta decisão e devem ser redesenhados com os campos separados; a [TASK-ORG-025](../../09-tasks/frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md), que já usa os campos separados, continua valendo.
 
 **Frames:** ainda não desenhados para a propriedade (seção 11). Os frames equivalentes do autocadastro são [USR 03.12 · Cadastrar — Endereço — Consulta do CEP em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2470), [USR 03.2 · Cadastrar — Endereço — CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1262), [USR 03.3 · Cadastrar — Endereço — CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2555) e [USR 03.4 · Cadastrar — Endereço — CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696).
 
 **Fluxo:**
 
 1. Na etapa Endereço do cadastro (PROP 02.2) e na seção Endereço da edição (PROP 04.2), o colaborador informa o CEP, com a máscara "00000-000" da interface.
-2. Com o CEP em formato válido (8 dígitos), o aplicativo consulta o endereço pelo Serviço de Usuários (`lookupAddressByPostalCode`), nunca direto no ViaCEP (ADR-027). CEP em formato inválido é indicado sem consulta.
+2. Com o CEP em formato válido (8 dígitos), o aplicativo consulta o endereço pelo Serviço de Estrutura Organizacional (`lookupPropertyAddressByPostalCode`), nunca direto no ViaCEP (ADR-027 e DOC-058, q2). CEP em formato inválido é indicado sem consulta.
 3. O resultado preenche os campos conforme a tabela de correspondência abaixo.
 4. O colaborador confere o endereço, completa o que faltar e segue para a próxima etapa ou salva a seção.
 
@@ -365,7 +365,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Retorno da consulta | Campo da tela | Campo do contrato de Estrutura |
 | --- | --- | --- |
 | `postalCode` | CEP | `zipCode`, só com dígitos |
-| `state` (sigla da UF) | Estado | `stateCode` |
+| `stateCode` (sigla da UF) | Estado | `stateCode` |
 | `city` | Cidade | `city` |
 | `street` | Logradouro | parte de `addressLine` |
 | — | Número | parte de `addressLine` |
@@ -390,7 +390,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 - A consulta é uma ajuda ao preenchimento, e não uma validação obrigatória: o endereço gravado é o que o colaborador confirmar no formulário (ADR-027).
 - Na edição, abrir a seção Endereço não dispara a consulta nem substitui os valores atuais; a consulta só acontece quando o colaborador altera o CEP.
 - A região continua derivada do estado pelo servidor, e não pela consulta.
-- `lookupAddressByPostalCode` exige apenas autenticação, sem permissão própria. A consulta no backend é implementada na [TASK-USER-016 — Consultar endereço pelo CEP no Serviço de Usuários](../../09-tasks/backend/task-user-016-consultar-endereco-por-cep.md).
+- `lookupPropertyAddressByPostalCode` exige `structures.properties.create` ou `structures.properties.update`, por decisão do executor da TASK-DOC-058 de 2026-11-17. A consulta no backend é implementada na [TASK-ORG-051](../../09-tasks/backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md). Até lá, o aplicativo usa `lookupAddressByPostalCode`, do Serviço de Usuários, que exige apenas autenticação.
 
 > **PENDENTE:** a `RN-ORG-198` torna o logradouro obrigatório, mas não trata de número e bairro. Definir se Número e Bairro são obrigatórios na propriedade; no autocadastro, o número é opcional.
 
@@ -800,7 +800,7 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
 | Editar e inativar propriedade, inclusive passar de "Em implantação" para "Ativa" na edição (5.4) | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
 | Reativar propriedade | `structures.properties.update` (TASK-DOC-047) | RH e Administrador ("Ativar/Inativar Propriedade") |
-| Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | Nenhuma; `lookupAddressByPostalCode` exige apenas autenticação | Não consta da Matriz |
+| Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | `structures.properties.create` ou `structures.properties.update`, em `lookupPropertyAddressByPostalCode` (DOC-058, q2) | RH e Administrador, como o cadastro e a edição |
 | Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
