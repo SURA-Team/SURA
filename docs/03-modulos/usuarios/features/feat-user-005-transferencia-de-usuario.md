@@ -52,8 +52,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | `RN-USER-21` a `RN-USER-25` | Transferência entre propriedades, com setor e cargo obrigatórios no destino e histórico |
-| `RN-USER-26` a `RN-USER-48` | Transferência entre setores, com envio pela origem e aceite pelo destino |
-| `RN-USER-49` a `RN-USER-81` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
+| `RN-USER-26` a `RN-USER-48` | Transferência entre setores; o envio pela origem e o aceite pelo destino são recorte posterior (`RN-USER-109`) |
+| `RN-USER-49` a `RN-USER-81` | Aceite, cancelamento, efetivação agendada e impedimentos: recorte posterior; vale a transferência imediata (`RN-USER-109`) |
 | `RN-USER-15` a `RN-USER-20` | Troca de cargo no mesmo setor, com data, motivo e autor |
 | `RN-ORG-118` | Gestor derivado do destino |
 | `RN-USER-11` | Um único vínculo oficial ativo, com os anteriores encerrados no histórico |
