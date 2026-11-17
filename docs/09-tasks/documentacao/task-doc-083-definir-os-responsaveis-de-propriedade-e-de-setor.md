@@ -82,7 +82,7 @@ O responsável do setor na propriedade foi entregue pela [TASK-DOC-068](task-doc
 Decisões do executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032, coerentes com a DOC-068:
 
 - o responsável de setor é por setor em cada propriedade, em hotel e em sede (`RN-ORG-49`). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede;
-- o responsável do setor é opcional (`RN-ORG-41`). Motivo: sem responsável específico, vale o responsável da propriedade (`RN-ORG-46`), então o setor sempre tem alguém de referência. A propriedade continua exigindo responsável no cadastro e na reativação (`RN-ORG-31` e `RN-ORG-39`), porque a referência do setor depende dele. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
+- o responsável do setor é opcional (`RN-ORG-41`). Motivo: sem responsável específico, vale o responsável da propriedade (`RN-ORG-46`), então o setor sempre tem alguém de referência. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
 
 Para o responsável de setor, a DOC-068 decidiu também quem pode ser escolhido (só colaboradores do setor naquela propriedade, q8) e o limite (de 0 a 5, q7), e o executor da TASK-DOC-068 decidiu em 2026-11-17 que a transferência para fora do setor encerra a responsabilidade, como a inativação ([ADR-036](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md)).
 

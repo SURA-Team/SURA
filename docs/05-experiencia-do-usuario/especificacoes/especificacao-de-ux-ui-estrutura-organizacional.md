@@ -516,7 +516,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.7 Setor na propriedade
 
-**Frames:** [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16030), [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16123) e [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705), do histórico.
+**Frames** da página REVIEW TELAS, conforme a [DOC-068](https://suricatotask.lovable.app/decisoes), pergunta q19: [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8049), [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8145) e [PROP 05.2 · Setor — Histórico — Versão A](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8649). Os nós são os da [TASK-ORG-035](../../09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md).
 
 **Decisão:** as ações do setor na propriedade seguem a decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead. Entram no MVP o detalhe (q1), a troca de responsáveis (q6) e o histórico, com exportação em CSV (q17 e q18). "Inativar" não existe, porque a inativação do setor vale para todas as propriedades (q11 e q13, ADR-017), e "Exportar dados do Financeiro" foi removido do Figma (q15).
 
@@ -812,7 +812,9 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; ativar e inativar: Administrador |
-| Consultar o histórico de propriedade, setor e cargo | `structures.history.read`, escopo `property` (TASK-DOC-064) | Administrador, no MVP |
+| Consultar o setor na propriedade e os responsáveis dele (5.7) | `structures.properties.read`, escopo `property` (TASK-DOC-068) | RH e Administrador; demais conforme escopo |
+| Trocar os responsáveis do setor na propriedade (5.7) | `structures.propertySectorManagers.update`, escopo `property` (DOC-068, q9, e ADR-036) | Administrador, no MVP |
+| Consultar o histórico de propriedade, setor, setor na propriedade e cargo, e exportar o histórico do setor na propriedade em CSV | `structures.history.read`, escopo `property` (TASK-DOC-064 e DOC-068, q17 e q18) | Administrador, no MVP |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 

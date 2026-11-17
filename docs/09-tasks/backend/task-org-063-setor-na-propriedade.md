@@ -24,7 +24,7 @@ Categoria: backend. Módulo: Estrutura Organizacional. Origem: levantamento de i
 
 A tela PROP 05 (setor na propriedade) traz ações sem operação no contrato: detalhe, responsáveis, inativar nesta propriedade, exportar e histórico. "Inativar setor nesta propriedade" contraria o ADR-017, que vincula setores ao tipo de propriedade. A [TASK-ORG-035](../../../docs/09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md) está aprovada, mas a própria pendência dela condiciona a aprovação a essa decisão. No `sura-app`, a tela usa mock nos dois modos (`property-sectors-service.js:3-25`).
 
-A TASK-DOC-068 decide quais ações existem e, se houver exceção por propriedade, a nova versão do ADR-017.
+A [DOC-068](https://suricatotask.lovable.app/decisoes), do Tech Lead, decidiu as ações, sem exceção ao ADR-017, e a TASK-DOC-068 as descreveu no contrato (ver Pendências).
 
 ## Repositório e branch
 
