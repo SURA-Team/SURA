@@ -100,6 +100,4 @@ Categoria: documentação. Módulos: Estrutura Organizacional e Usuários. Orige
 > - "Convite pendente" faz duas requisições, com `invited` e com `invitation_expired`, juntadas no aplicativo;
 > - a ordem padrão das listas é alfabética por nome, sem prioridade por situação, e a `RN-ORG-169` e a `RN-ORG-170` têm títulos novos.
 >
-> Com isso, saem as pendências da ordenação, dos títulos das regras, dos frames de "Em implantação" e do escopo da TASK-ORG-050, que foi cancelada. Os critérios 1, 3 e 4 passam a ter como evidência o `SURA-Team/docs-sura#257`.
-
-> **PENDENTE:** em qual Task entra o `status=all` no `org-api` e no aplicativo, já que a TASK-ORG-050 foi cancelada (Tech Lead).
+> Com isso, saem as pendências da ordenação, dos títulos das regras, dos frames de "Em implantação" e do escopo da TASK-ORG-050. Pela DEC-012 (q1, atualizada em 2026-11-17), a [TASK-ORG-050](../../../docs/09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md) foi revista no lugar e implementa o `status=all` no `org-api`, sem `listUsers`; no aplicativo, ele entra nas [TASK-ORG-029](../../../docs/09-tasks/frontend/task-org-029-atualizar-a-lista-de-propriedades.md), [TASK-ORG-036](../../../docs/09-tasks/frontend/task-org-036-atualizar-a-lista-de-setores.md) e [TASK-ORG-041](../../../docs/09-tasks/frontend/task-org-041-atualizar-a-lista-de-cargos.md), que já têm "Todas" no escopo. Os critérios 1, 3 e 4 passam a ter como evidência o `SURA-Team/docs-sura#257`.

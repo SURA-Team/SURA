@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - status/aprovado
   - tipo/ux
@@ -117,7 +117,7 @@ As mensagens aparecem abaixo do campo recusado e nunca repetem o valor digitado.
 | Descrição da foto acima de 500 caracteres | **A descrição pode ter até 500 caracteres.** | sem frame |
 | Erro de validação do servidor (`VALIDATION_ERROR`) sem campo identificado | **Confira os campos preenchidos e tente de novo.** | sem frame |
 
-"Campo obrigatório." e "Selecione uma opção válida." valem para os campos obrigatórios decididos em `RN-ORG-198` e `RN-ORG-200`: na propriedade, tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; no setor, nome e tipo. Telefone, e-mail, observações e foto da propriedade são opcionais, e as mensagens de formato deles só aparecem quando forem preenchidos.
+"Campo obrigatório." e "Selecione uma opção válida." valem para os campos obrigatórios decididos em `RN-ORG-198` e `RN-ORG-200`: na propriedade, tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável (a situação não é informada no cadastro, `RN-ORG-199`); no setor, nome e tipo. Telefone, e-mail, observações e foto da propriedade são opcionais, e as mensagens de formato deles só aparecem quando forem preenchidos.
 
 ### 3.5 Conflito de edição concorrente
 
