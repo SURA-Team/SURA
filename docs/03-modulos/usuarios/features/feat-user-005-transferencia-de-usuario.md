@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-005
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -51,10 +51,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| ` | Transferência entre propriedades, com setor e cargo obrigatórios no destino e histórico |
-| ` | Transferência entre setores, com envio pela origem e aceite pelo destino |
-| ` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
-| ` | Troca de cargo no mesmo setor, com data, motivo e autor |
+| `RN-USER-21` a `RN-USER-25` | Transferência entre propriedades, com setor e cargo obrigatórios no destino e histórico |
+| `RN-USER-26` a `RN-USER-48` | Transferência entre setores, com envio pela origem e aceite pelo destino |
+| `RN-USER-49` a `RN-USER-81` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
+| `RN-USER-15` a `RN-USER-20` | Troca de cargo no mesmo setor, com data, motivo e autor |
 | `RN-ORG-118` | Gestor derivado do destino |
 | `RN-USER-11` | Um único vínculo oficial ativo, com os anteriores encerrados no histórico |
 | `RN-USER-108` | Usuário em situação de convite não é transferido |
