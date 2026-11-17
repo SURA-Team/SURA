@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -23,7 +23,7 @@ Registrar no contrato de Usuários as operações internas de que Estrutura Orga
 
 ## Contexto
 
-Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Origem: revisão de Eduardo Kipper de 2026-11-09 no PR #240, da [TASK-DOC-066 — Definir os bloqueios de inativação e de retirada de vínculo](../../../docs/09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), que pediu para indicar a Task que cria essas operações.
+Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Origem: revisão do Tech Lead de 2026-11-09 no PR #240, da [TASK-DOC-066 — Definir os bloqueios de inativação e de retirada de vínculo](../../../docs/09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), que pediu para indicar a Task que cria essas operações.
 
 Pelas decisões da TASK-DOC-066, as operações abaixo de Estrutura Organizacional cancelam os convites pendentes afetados quando são concluídas, e quem enviou cada convite é notificado no aplicativo:
 
@@ -44,7 +44,7 @@ A [TASK-ORG-060](../../../docs/09-tasks/backend/task-org-060-bloqueios-de-inativ
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-086-cancelamento-de-convites-e-contagens`
 - **Branch base:** `main`
-- **Responsável:** Guilherme Fischer
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 

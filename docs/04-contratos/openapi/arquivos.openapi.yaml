@@ -2,10 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-10-21
-# aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-22
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003 e TASK-ARQ-004
+# atualizado_em: 2026-11-15
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004 e TASK-DOC-074
+# Origem da alteração: TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -87,14 +86,12 @@ x-sura-adrs:
   - ADR-019 — Respostas e erros de autorização
   - ADR-021 — Mocks de dependências entre serviços
   - ADR-023 — Verificação de conteúdo e antimalware dos arquivos
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
 
 x-sura-pendencias:
   - >-
     Definir a validade da URL assinada de escrita e a forma do envio do binário (método
     HTTP e cabeçalhos exigidos). O ADR-003 exige apenas validade curta.
-  - >-
-    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
-    Afeta as operações com a tag `Interno`.
   - >-
     Confirmar se o intervalo entre a criação do registro e o recebimento do conteúdo é
     representado pela situação `quarantined` ou por uma situação própria de envio
@@ -443,8 +440,9 @@ paths:
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar, como `structures.properties.read` para a foto da
-        propriedade. PENDENTE: a autenticação do serviço chamador depende do ADR de
-        autenticação entre serviços, ainda não criado.
+        propriedade. A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Até a
+        implementação pela TASK-USER-034, a operação não declara essa credencial.
       description: |
         Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
         arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
@@ -498,8 +496,10 @@ paths:
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
-        próprio recurso antes de chamar. PENDENTE: a autenticação do serviço chamador
-        depende do ADR de autenticação entre serviços, ainda não criado.
+        próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
+        token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
+        essa credencial.
       description: |
         Operação de consumo interno. Registra que o recurso informado passou a usar o
         arquivo, como a propriedade que guarda `photoFileId` ou o usuário que guarda a
@@ -531,8 +531,10 @@ paths:
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
-        próprio recurso antes de chamar. PENDENTE: a autenticação do serviço chamador
-        depende do ADR de autenticação entre serviços, ainda não criado.
+        próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
+        token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
+        essa credencial.
       description: |
         Operação de consumo interno. Registra que o recurso deixou de usar o arquivo,
         como quando a foto da propriedade é trocada ou retirada. Sem nenhum vínculo

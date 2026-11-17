@@ -5,10 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-15
 tags:
   - tipo/indice
   - status/aprovado
@@ -146,6 +143,10 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-078](documentacao/task-doc-078-sincronizar-x-sura-status-dos-contratos-com-o-codigo.md) | Documentação | Sincronizar o `x-sura-status` dos contratos com o código |
 | [TASK-DOC-079](documentacao/task-doc-079-rever-as-tasks-visuais-com-pendencias-ou-conflitos.md) | Documentação | Rever as Tasks visuais aprovadas com pendências resolvidas ou conflitantes |
 | [TASK-DOC-080](documentacao/task-doc-080-higiene-do-acervo.md) | Documentação | Corrigir a higiene do acervo |
+| [TASK-DOC-081](documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md) | Documentação | Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional |
+| [TASK-DOC-082](documentacao/task-doc-082-definir-o-acesso-por-pastas-em-arquivos.md) | Documentação | Definir o acesso por pastas em Arquivos |
+| [TASK-DOC-083](documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) | Documentação | Definir os responsáveis de propriedade e de setor |
+| [TASK-DOC-084](documentacao/task-doc-084-consulta-de-usuario-por-identificador.md) | Documentação | Registrar a consulta de usuário por identificador para Estrutura Organizacional |
 | [TASK-DOC-086](documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md) | Documentação | Cancelamento de convites em lote e contagens por cargo para Estrutura Organizacional |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente |

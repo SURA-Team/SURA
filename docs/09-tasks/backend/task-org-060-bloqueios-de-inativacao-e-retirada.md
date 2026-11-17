@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: backend
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -56,7 +56,7 @@ Em todas as operações:
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api` (consultas ao `services/users-api`)
 - **Branch de trabalho:** `backend/task-org-060-bloqueios-de-inativacao-e-retirada`
 - **Branch base:** `dev`
-- **Responsável:** Eduardo Kipper
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 
@@ -64,10 +64,10 @@ Conforme decidido na TASK-DOC-066:
 
 - `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` recusam a operação com os impedimentos da tabela do Contexto, com os códigos e os `details` do contrato, inclusive `details.effects`;
 - as mesmas operações, quando concluídas, cancelam os convites pendentes afetados e disparam a notificação a quem enviou cada convite;
-- `inactivateSector`, quando concluída, retira todos os cargos da lista do setor, sem inativá-los nem alterá-los nos demais setores, por decisão de Eduardo Kipper de 2026-11-10;
+- `inactivateSector`, quando concluída, retira todos os cargos da lista do setor, sem inativá-los nem alterá-los nos demais setores, por decisão do Tech Lead de 2026-11-10;
 - `inactivateJobTitle` e `deleteJobTitle` aplicam a herança do cargo superior pelos cargos diretamente abaixo do cargo removido;
 - `inactivateSector` deixa de devolver `activeResponsibilitiesCount`;
-- retirada da recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, entregue pela [TASK-ORG-057](../../09-tasks/backend/task-org-057-arvore-de-cargos.md), que saiu do contrato: os cargos inferiores deixam de impedir a inativação e a exclusão, por decisão de Eduardo Kipper de 2026-11-10;
+- retirada da recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, entregue pela [TASK-ORG-057](../../09-tasks/backend/task-org-057-arvore-de-cargos.md), que saiu do contrato: os cargos inferiores deixam de impedir a inativação e a exclusão, por decisão do Tech Lead de 2026-11-10;
 - inspetores ligados às contagens reais do Serviço de Usuários, sem valores fixos em zero;
 - recusa com 503 `SERVICE_UNAVAILABLE` quando o Serviço de Usuários não responder.
 
@@ -75,7 +75,7 @@ Conforme decidido na TASK-DOC-066:
 
 - o destino da ação **Ver colaboradores** nas telas;
 - a criação, no contrato e no `users-api`, das operações de Usuários listadas em Dependências;
-- a consulta prévia da quantidade de convites a cancelar: o desenho no contrato e a implementação no backend ficam com Guilherme Fischer, depois da TASK-UX-022 (ver Pendências).
+- a consulta prévia da quantidade de convites a cancelar: o desenho no contrato e a implementação no backend ficam com o responsável pela TASK-DOC-066, depois da TASK-UX-022 (ver Pendências).
 
 ## Regras e referências
 
@@ -123,12 +123,12 @@ Conforme decidido na TASK-DOC-066:
 
 ## Pendências
 
-As pendências da versão de 2026-10-28 foram decididas na TASK-DOC-066: a lista fechada de impedimentos, os códigos, os campos de `details` e a escolha de `JOB_TITLE_HAS_LINKED_USERS` (Eduardo Kipper, 2026-10-31), e o comportamento com o Serviço de Usuários indisponível (Eduardo Kipper, 2026-10-31 e 2026-11-09).
+As pendências da versão de 2026-10-28 foram decididas na TASK-DOC-066: a lista fechada de impedimentos, os códigos, os campos de `details` e a escolha de `JOB_TITLE_HAS_LINKED_USERS` (Tech Lead, 2026-10-31), e o comportamento com o Serviço de Usuários indisponível (Tech Lead, 2026-10-31 e 2026-11-09).
 
 > **PENDENTE:** as operações de cancelamento de convites em lote e de contagem por cargo e por setor e cargo são propostas no contrato de Usuários pela [TASK-DOC-086](../../09-tasks/documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md); a Task de backend que as implementa no `users-api` ainda não existe.
 
-> **PENDENTE:** a operação de consulta prévia da quantidade de convites a cancelar. O desenho no contrato e a implementação no backend ficam com Guilherme Fischer, por decisão de Eduardo Kipper de 2026-11-10, depois da TASK-UX-022. As Tasks serão criadas quando a TASK-UX-022 for concluída.
+> **PENDENTE:** a operação de consulta prévia da quantidade de convites a cancelar. O desenho no contrato e a implementação no backend ficam com o responsável pela TASK-DOC-066, por decisão do Tech Lead de 2026-11-10, depois da TASK-UX-022. As Tasks serão criadas quando a TASK-UX-022 for concluída.
 
-> **PENDENTE:** se o 409 de `inactivateSector` ou a confirmação informam quantos cargos seriam retirados da lista do setor, a decidir por Eduardo Kipper.
+> **PENDENTE:** se o 409 de `inactivateSector` ou a confirmação informam quantos cargos seriam retirados da lista do setor, a decidir pelo Tech Lead.
 
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia não estão documentados, e nenhuma Task os cria.

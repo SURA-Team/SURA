@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/regra
   - status/aprovado
@@ -193,6 +193,10 @@ O sistema deve permitir, no mínimo, as seguintes transições:
 
 As transições que envolviam a suspensão temporária foram retiradas por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
+A transição de Em implantação para Ativa é feita na edição da propriedade, pelo campo de situação, por quem pode editar a propriedade. A edição não leva a propriedade para Inativa nem a tira de Inativa: a inativação e a reativação (`RN-ORG-10`) têm ações próprias. Fonte: decisão de Bianca Volpato de 2026-10-29, registrada na [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
+
+> **PENDENTE:** definir se a transição de Ativa para Em implantação é permitida na edição (PO). Registro nesta regra e no contrato (`updateProperty`).
+
 ### ~~RN-ORG-09 — Suspensão sem prazo~~ (descontinuada)
 
 > **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária, não há prazo de suspensão. O identificador não deve ser reutilizado.
@@ -235,7 +239,7 @@ Na criação, quem cadastra escolhe a situação da propriedade entre:
 - Ativa, para a propriedade em funcionamento;
 - Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
 
-A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), e mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
 
 ### 5.1 Inativação de propriedade
 
@@ -801,6 +805,8 @@ Todo usuário efetivado deve possuir apenas um cargo em seu vínculo organizacio
 
 O sistema não deve permitir que o usuário possua simultaneamente mais de uma propriedade, mais de um setor ou mais de um cargo no vínculo organizacional oficial.
 
+O usuário tem um único vínculo oficial ativo; os vínculos anteriores ficam encerrados no histórico. Fonte: decisão [DOC-069](https://suricatotask.lovable.app/decisoes), pergunta q4, do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). A decisão confirma o `officialLink` único do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) e a [FEAT-USER-005](../usuarios/features/feat-user-005-transferencia-de-usuario.md), aprovados, e o `users-api` da branch `dev`, em que `user_official_links` tem chave primária `user_id` e os vínculos encerrados ficam em `user_official_link_history`. Os "múltiplos vínculos" do [Modelo de Dados Conceitual Inicial](../../02-arquitetura/diagramas/modelo-de-dados-conceitual-inicial.md) e dos [Casos de uso de Estrutura Organizacional](casos-de-uso.md), ambos em revisão, não têm fonte aprovada; responsabilidades e atuação eventual em outra propriedade não criam vínculo (`RN-USER-02` a `RN-USER-08`). A revisão do Modelo de dados é da TASK-DOC-049.
+
 ### RN-USER-12 — Vínculo completo obrigatório
 
 Todo usuário efetivado deve possuir obrigatoriamente um vínculo composto por: Propriedade + Setor + Cargo
@@ -844,6 +850,10 @@ A alteração de cargo deve registrar:
 Após a alteração, apenas o novo cargo deve permanecer como cargo oficial ativo.
 
 ## 11. Regras de Negócio — Transferências Organizacionais
+
+> **Transferência vigente.** Pela `RN-USER-109` (seção 11.7), a transferência é imediata, sem aceite do destino e sem agendamento. Não se aplicam a ela o trecho "após a conclusão do fluxo de aceite" da `RN-USER-21`, o trecho "após aceite" da `RN-USER-26`, as `RN-USER-31` a `RN-USER-78`, no que dependem de envio, aceite, rejeição, reenvio, cancelamento ou agendamento, nem o fluxo de aceite citado na `RN-USER-80`. Essas regras têm recorte posterior, conforme a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml).
+>
+> As regras do fluxo de aceite e do agendamento ficam como recorte posterior, por decisão do executor da TASK-DOC-069 de 2026-11-13, sem serem descontinuadas.
 
 ### 11.1 Princípios gerais
 
@@ -901,9 +911,13 @@ A transferência não deve ser efetivada antes do aceite de responsável autoriz
 
 Enquanto a transferência estiver pendente de análise ou aceite, o vínculo atual do usuário deve permanecer ativo e inalterado.
 
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
+
 ### RN-USER-34 — Destino pode revisar o novo vínculo
 
 O responsável do setor de destino deve poder revisar e editar os dados referentes ao novo vínculo antes de aceitar a transferência.
+
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-35 — Efetivação somente após aceite
 
@@ -984,9 +998,13 @@ A transferência entre propriedades deve ser iniciada por responsável autorizad
 
 Enquanto a transferência aguardar análise, o vínculo atual do usuário deve permanecer ativo e inalterado.
 
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
+
 ### RN-USER-51 — Destino revisa novo vínculo
 
 O destino deve poder revisar e editar os dados referentes ao novo vínculo antes do aceite.
+
+> Não se aplica à transferência imediata da `RN-USER-109`; recorte posterior, por decisão de 2026-11-13 (início da seção 11).
 
 ### RN-USER-52 — Destino define setor e cargo válidos
 
@@ -1144,6 +1162,24 @@ Quando um usuário precisar retornar à propriedade ou setor anterior depois de 
 ### RN-USER-81 — Histórico de todas as movimentações
 
 O histórico deve preservar separadamente cada transferência concluída, permitindo reconstruir toda a trajetória organizacional do usuário.
+
+### 11.7 Transferência imediata e convites
+
+### RN-USER-108 — Convite não é transferido
+
+O usuário em situação de convite — convidado, convite expirado ou convite cancelado — não é transferido, nem sozinho nem junto com outros colaboradores. Para que o convidado trabalhe em outro vínculo, o convite pendente é cancelado e um novo convite é enviado, conforme a [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
+
+Fonte: decisão [DOC-069](https://suricatotask.lovable.app/decisoes), pergunta q2, do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md): o convite "permanece na propriedade/setor/cargo" e é cancelado na inativação ou na retirada do vínculo. A regra é coerente com a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, que recusa o convite com `USER_INVALID_STATE` por decisão do Tech Lead de 2026-10-23; com a FEAT-USER-012, aprovada, que prevê o cancelamento e o novo convite; com a `RN-ORG-16` e a `RN-ORG-58`, por decisão do Tech Lead de 2026-10-07; e com o `users-api` da branch `dev`. A [TASK-ORG-034](../../09-tasks/frontend/task-org-034-atualizar-colaboradores-vinculados-e-transferencia.md) lista os convites pendentes na tela de colaboradores vinculados, mas não define que eles sejam transferidos.
+
+> **PENDENTE:** como a tela de colaboradores vinculados da propriedade trata os convites pendentes. Recomendação do executor: mostrá-los separados dos colaboradores, com aviso de que não são transferidos. Responsável: UX/UI.
+
+### RN-USER-109 — Transferência imediata
+
+A transferência de propriedade ou de setor é imediata: o vínculo anterior é encerrado e preservado no histórico, e o novo vínculo passa a valer na própria operação, sem aceite do destino e sem agendamento.
+
+Fonte: decisão [DOC-069](https://suricatotask.lovable.app/decisoes), pergunta q3, do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). A decisão confirma a do Tech Lead de 2026-10-06 registrada na operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, cujo `TransferInput` não tem data de efetivação; a seção 12 da [Especificação de UX/UI de Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), aprovada; e a implementação da [TASK-USER-017](../../09-tasks/backend/task-user-017-transferir-usuario.md). As regras do fluxo de aceite e do agendamento ficam como recorte posterior, por decisão do executor da TASK-DOC-069 de 2026-11-13.
+
+> A transferência de vários colaboradores, prevista na pergunta q1 da [DOC-069](https://suricatotask.lovable.app/decisoes), usa N chamadas de `transferUser`, sem atomicidade entre elas, por decisão do executor da TASK-DOC-069 de 2026-11-13.
 
 ## 12. Regras de Negócio — Inativação e Reativação do Usuário
 

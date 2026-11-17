@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/overview
   - status/aprovado
@@ -51,7 +51,7 @@ O módulo de Usuários mantém o cadastro das pessoas que usam o SURA: dados cad
 | Convite | Registro do novo funcionário feito por quem tem a permissão de convite, com e-mail, propriedade, setor, cargo e data de admissão, sem aprovação | Decisão de Eduardo Kipper de 2026-10-06; [FEAT-USER-012](features/feat-user-012-convite-de-funcionario.md). Substitui o pré-cadastro da FEAT-USER-001, obsoleta |
 | Autocadastro | Dados pessoais informados pelo próprio funcionário depois do primeiro acesso: nome, sobrenome, CPF, telefone, endereço e foto opcional | Decisão de Eduardo Kipper de 2026-10-06; [FEAT-USER-013](features/feat-user-013-autocadastro-no-primeiro-acesso.md) |
 | Data de admissão | Data de contratação informada no convite, de 01/01/2000 até hoje; só registrada, sem definir o início do vínculo | Decisão de Eduardo Kipper de 2026-10-06; FEAT-USER-012 |
-| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis | `RN-USER-01` a `RN-USER-14` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão) |
+| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis. Cada usuário tem um único vínculo oficial ativo; os anteriores ficam encerrados no histórico, e responsabilidades ou atuação eventual em outra propriedade não criam vínculo | `RN-USER-01` a `RN-USER-14` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão). Cardinalidade: decisão [DOC-069](https://suricatotask.lovable.app/decisoes), pergunta q4, do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md). A decisão confirma o `officialLink` único do [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) e a [FEAT-USER-005](features/feat-user-005-transferencia-de-usuario.md), aprovados, e o `users-api`, em que `user_official_links` tem chave primária `user_id`; os "múltiplos vínculos" do Modelo de Dados Conceitual Inicial (em revisão) não têm fonte aprovada e são revistos na TASK-DOC-049 |
 | Gestor | Derivado da estrutura organizacional, e não cadastrado | `RN-ORG-113` (em revisão) |
 | Perfil de acesso (`role`) | Conjunto de permissões atribuído ao usuário; sem limite de quantidade, com `admin` garantido | ADR-007 e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) |
 | Permissão e escopo | Ação permitida, irrestrita ou condicional a `self`, `team`, `sector`, `property` ou `managementChain` | ADR-007 |
@@ -123,7 +123,9 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 > **PENDENTE:** definir a lista restritiva e o catálogo de motivos de inativação; nenhuma fonte trata do tema. É o conflito C6 do inventário da TASK-DOC-032.
 
-> **PENDENTE:** decidir se a transferência tem aceite pelo destino, como preveem as regras de Estrutura Organizacional, ou se é imediata.
+A transferência é imediata, sem aceite e sem agendamento (`RN-USER-109`), pela pergunta q3 da [DOC-069](https://suricatotask.lovable.app/decisoes). As regras de aceite e de agendamento ficam como recorte posterior, por decisão do executor da TASK-DOC-069 de 2026-11-13, registrada na [FEAT-USER-005](features/feat-user-005-transferencia-de-usuario.md).
+
+A transferência de vários colaboradores para um mesmo destino, prevista na pergunta q1 da DOC-069, usa N chamadas de `transferUser`, sem atomicidade entre elas, por decisão do executor da TASK-DOC-069 de 2026-11-13. As questões de tela da mesma transferência ficam com a UX/UI e estão na [FEAT-USER-005](features/feat-user-005-transferencia-de-usuario.md).
 
 > **PENDENTE:** definir a lista de documentos, os tipos e o tamanho. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](../../09-tasks/documentacao/inventario-task-doc-027.md).
 

@@ -6,9 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-28
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -37,7 +35,7 @@ Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Orige
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-069-transferencia-em-lote-e-vinculo`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 
@@ -46,7 +44,7 @@ Categoria: documentação. Módulos: Usuários e Estrutura Organizacional. Orige
 - registrar a transferência em lote e o tratamento de convites na [FEAT-USER-005 — Transferência de usuário](../../../docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) e no contrato de Usuários;
 - registrar a cardinalidade do vínculo no [Overview de Usuários](../../../docs/03-modulos/usuarios/README.md).
 
-Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelhado, para aprovação do autor.
+Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho, conforme o ADR-032.
 
 ## Fora do escopo
 
@@ -71,10 +69,14 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 - [ ] A transferência em lote está decidida: operação própria ou N chamadas de `transferUser`, com atomicidade e comportamento de falha parcial registrados na FEAT-USER-005 e, se houver operação, no contrato de Usuários.
 - [ ] O tratamento de convites pendentes na transferência está registrado, coerente com a `RN-ORG-58` ou com a nova versão dela.
-- [ ] Está registrado se a transferência é imediata ou com aceite, e as RN conflitantes estão descontinuadas, sem reutilizar identificadores.
+- [ ] Está registrado que a transferência é imediata, e as RN conflitantes de aceite e agendamento estão marcadas como recorte posterior, sem reutilizar identificadores.
 - [ ] A cardinalidade do vínculo (único ou múltiplo) está registrada no Overview de Usuários, com quem decidiu e a data.
-- [ ] Os documentos alterados estão em `rascunhos/`, submetidos ao autor para aprovação.
+- [ ] Os documentos alterados estão em `docs/`, em PR em rascunho, para revisão de quem não é o autor.
 
 ## Pendências
 
-> **PENDENTE:** decisão de Produto sobre transferência em lote, convites, aceite pelo destino e cardinalidade do vínculo. Registrar nas RN-USER, na FEAT-USER-005, no contrato de Usuários e no Overview de Usuários.
+As quatro questões do contexto estão decididas na [DOC-069](https://suricatotask.lovable.app/decisoes), do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato: transferir vários colaboradores de uma vez (q1), o convite pendente permanece no vínculo em que foi feito (q2), transferência imediata (q3) e vínculo oficial único (q4).
+
+Decisões do executor da Task, de 2026-11-13, pelo ADR-032: aceite, rejeição, cancelamento, reenvio e agendamento ficam como recorte posterior; a transferência em lote usa N chamadas de `transferUser`, sem atomicidade entre elas. O motivo e como desfazer estão na [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) e no PR.
+
+> **PENDENTE:** três questões de tela, que são da UX/UI: os convites pendentes na tela de colaboradores vinculados, a escolha só da propriedade de destino na transferência em lote e a lista de quem não pôde ser transferido. A recomendação do executor está na FEAT-USER-005. A TASK-ORG-034 depende dessas respostas.

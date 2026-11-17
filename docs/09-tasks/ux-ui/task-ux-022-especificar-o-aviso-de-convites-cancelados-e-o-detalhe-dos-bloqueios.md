@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-10
+atualizado_em: 2026-11-12
 tags:
   - tipo/task
   - status/aprovado
@@ -22,23 +22,23 @@ Definir, na especificação de UX/UI e nas mensagens, como as telas avisam que u
 
 Categoria: UX/UI. Módulo: Estrutura Organizacional. Origem: [TASK-DOC-066 — Definir os bloqueios de inativação e de retirada de vínculo](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
-Decisões de Eduardo Kipper registradas na página de decisões da TASK-DOC-066:
+Decisões do Tech Lead registradas na página de decisões da TASK-DOC-066:
 
 - **2026-10-31 (pergunta 12):** os convites pendentes não bloqueiam mais. Em qualquer inativação ou ação que cancele convites, e não só na propriedade, a tela informa a quantidade de convites pendentes e explica que eles serão cancelados e que sai uma notificação. Ele pediu uma solicitação à UX para validar essas telas.
-- **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade. O detalhe por propriedade, também pedido nessa data, foi retirado por Eduardo Kipper em 2026-11-10, na revisão do PR #240. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
+- **2026-10-31 (pergunta 11):** a recusa da inativação do setor traz o detalhe por tipo de propriedade. O detalhe por propriedade, também pedido nessa data, foi retirado pelo Tech Lead em 2026-11-10, na revisão do PR #240. Ele pediu uma solicitação à UX para planejar como a pessoa vê esse detalhe, na mensagem de erro ou em um possível botão de detalhes.
 - **2026-11-05 (esclarecimento 3):** a notificação vai, no aplicativo, para quem enviou cada convite.
 
-Decisões de Guilherme Fischer de 2026-11-07, na mesma página:
+Decisões do responsável pela TASK-DOC-066 de 2026-11-07, na mesma página:
 
 - **Esclarecimento 5:** a operação de consulta prévia que dá a quantidade de convites antes da confirmação fica PENDENTE no contrato e é desenhada depois desta Task. Opções não escolhidas: propor já a operação, como desenho provisório; informar os convites só depois de concluída a ação.
 - **Esclarecimento 6:** o bloqueio da inativação da propriedade mostra os usuários e, separados, os convites pendentes que seriam cancelados. Opção não escolhida: mostrar só os usuários. A contagem vem em `details.effects.pendingInvitationsCount` do 409 (esclarecimento 2).
 
 Decisões sobre os frames dos bloqueios, registradas na mesma página:
 
-- **Eduardo Kipper e Bianca Volpato, 2026-11-03 (perguntas 13 a 15):** nos bloqueios de inativação de propriedade, setor e cargo, a ação é **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo que a pessoa tentou inativar.
-- **Guilherme Fischer, 2026-11-10, na revisão do PR #240:** a ação do bloqueio da inativação do setor é revista nesta Task, junto com o detalhamento por tipo de propriedade. Bianca Volpato apontou que os colaboradores não bloqueiam a inativação do setor e que **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
-- **Bianca Volpato, 2026-10-30 (pergunta 16):** o frame VINC 12.1 segue a seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada.
-- **Bianca Volpato, 2026-10-30 (pergunta 17):** os títulos dos bloqueios de inativação seguem as Mensagens: "Não é possível inativar".
+- **Tech Lead e UX/UI, 2026-11-03 (perguntas 13 a 15):** nos bloqueios de inativação de propriedade, setor e cargo, a ação é **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, pelo setor ou pelo cargo que a pessoa tentou inativar.
+- **Responsável pela TASK-DOC-066, 2026-11-10, na revisão do PR #240:** a ação do bloqueio da inativação do setor é revista nesta Task, junto com o detalhamento por tipo de propriedade. A UX/UI apontou que os colaboradores não bloqueiam a inativação do setor e que **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
+- **UX/UI, 2026-10-30 (pergunta 16):** o frame VINC 12.1 segue a seção 4.5 das Mensagens de Estrutura Organizacional, com a lista das propriedades que impediram a retirada.
+- **UX/UI, 2026-10-30 (pergunta 17):** os títulos dos bloqueios de inativação seguem as Mensagens: "Não é possível inativar".
 
 Hoje, os frames [PROP 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9580), [SET 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12862), [CARG 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) e [VINC 12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172) mostram:
 
@@ -49,7 +49,7 @@ Hoje, os frames [PROP 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/
 | CARG 03.2 | Título "Não dá para inativar Analista Financeiro"; **Ver vínculos** |
 | VINC 12.1 | Total de pessoas e convites, sem a lista das propriedades; cita convites, que não impedem mais a retirada |
 
-As ações que cancelam convites, pelas decisões de Eduardo Kipper de 2026-10-31:
+As ações que cancelam convites, pelas decisões do Tech Lead de 2026-10-31:
 
 | Ação | Tela atual da confirmação ou do aviso |
 | --- | --- |
@@ -66,7 +66,7 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `ux/task-ux-022-aviso-de-convites-e-detalhe-dos-bloqueios`
 - **Branch base:** `main`
-- **Responsável:** Bianca Volpato
+- **Responsável:** definido na tarefa do Suricato
 
 ## Escopo
 
@@ -113,4 +113,4 @@ Os rascunhos da TASK-DOC-066 já registram, como pendência com UX, que os texto
 
 ## Pendências
 
-> **PENDENTE:** a operação de consulta prévia que dá a quantidade de convites antes da confirmação. Nenhuma operação que o aplicativo pode chamar devolve essa contagem: `countPropertyUserLinks` e `countSectorUserLinks`, do contrato de Usuários, são de uso interno. Por decisão de Guilherme Fischer de 2026-11-07, ela é desenhada no contrato depois desta Task; a especificação desta Task define o que a confirmação precisa mostrar.
+> **PENDENTE:** a operação de consulta prévia que dá a quantidade de convites antes da confirmação. Nenhuma operação que o aplicativo pode chamar devolve essa contagem: `countPropertyUserLinks` e `countSectorUserLinks`, do contrato de Usuários, são de uso interno. Por decisão do responsável pela TASK-DOC-066 de 2026-11-07, ela é desenhada no contrato depois desta Task; a especificação desta Task define o que a confirmação precisa mostrar.

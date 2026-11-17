@@ -3,9 +3,7 @@ tipo: ux
 status: aprovado
 modulo: arquivos
 area: ux-ui
-atualizado_em: 2026-10-13
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-13
+atualizado_em: 2026-11-12
 tags:
   - tipo/ux
   - status/aprovado
@@ -74,7 +72,7 @@ Os frames foram consultados no Figma em 2026-10-13, na seção ARQUIVOS / Mobile
 | --- | --- |
 | Validação de campo | Mensagem abaixo do campo recusado, com o campo em destaque; a etapa não avança enquanto houver erro. O servidor identifica o campo em `details.field`, mas nunca devolve o valor (`VALIDATION_ERROR`, ADR-011) |
 | Enviando | O botão mostra o gerúndio da ação ("Enviando…") e fica bloqueado ([ARQ 02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-7369)) |
-| Cancelar | "Cancelar" e "Voltar" da primeira etapa saem do envio. Com arquivo escolhido ou detalhes preenchidos, o pop-up "Descartar este envio?" / "O arquivo selecionado e as informações preenchidas serão perdidos." oferece "Descartar envio" e "Continuar editando" ([ARQ 02.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-7070)) |
+| Cancelar | "Cancelar" e "Voltar" da primeira etapa saem do envio sem pedir confirmação e mantêm o rascunho no aparelho, com o arquivo escolhido (4.4). O pop-up "Descartar este envio?" do [ARQ 02.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-7070) deixa de ser usado |
 | Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED` leva ao login, conforme a [Especificação de UX/UI — Retomada de Acesso](especificacao-de-ux-ui-retomada-de-acesso.md) |
 | Sem permissão para a ação | Se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica. O envio usa o pop-up da seção 5.1 |
 | Falha de conexão ou serviço indisponível | A ação não é concluída, a tela informa a falha e permite tentar de novo. Cada ação tem texto próprio nas seções 5 a 8 |
@@ -83,12 +81,33 @@ Os frames foram consultados no Figma em 2026-10-13, na seção ARQUIVOS / Mobile
 
 | Estado | Quando ocorre | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Carregando | Ao abrir a lista, buscar, filtrar ou trocar de página | "Carregando arquivos…" | [ARQ 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2741) |
-| Preenchido | A consulta retorna registros | Cartões, contagem "Mostrando 1–6 de 48 arquivos" e paginação | [ARQ 01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-479) |
+| Carregando | Ao abrir a lista, buscar, filtrar ou ordenar | "Carregando arquivos…" | [ARQ 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2741) |
+| Preenchido | A consulta retorna registros | Cartões, contagem acumulada "Mostrando 10 de 48 arquivos", controle "Ordenar" e o botão "Mostrar mais" (4.4) | [ARQ 01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-479) |
 | Vazio | Não há nenhum arquivo enviado | "Nenhum arquivo enviado ainda" / "Envie o primeiro documento para que ele fique disponível para a rede." e o botão "Enviar arquivo" no bloco | [ARQ 01.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3553) |
 | Nenhum resultado | A busca ou os filtros não retornam registros | "Nenhum arquivo encontrado" / "Não encontramos arquivos para “<termo>”. Revise a busca ou limpe os filtros." e o botão "Limpar busca", que limpa a busca e os filtros aplicados | [ARQ 01.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3342) |
 | Erro de carregamento | A consulta falha | "Não foi possível carregar os arquivos" / "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | [ARQ 01.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3763) |
 | Sem permissão | O colaborador não tem `files.files.read` | A lista e a busca não são exibidas. "Você não tem acesso aos arquivos" / "Fale com um administrador para liberar a consulta de arquivos da rede." e o botão "Voltar ao início" | [ARQ 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2811) |
+
+### 4.4 Padrões das telas revisadas
+
+As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, do tempo estimado e do rascunho estão nas seções 4.4 e 4.5 da [Especificação de UX/UI — Estrutura Organizacional](especificacao-de-ux-ui-estrutura-organizacional.md) e valem para Arquivos, com as particularidades abaixo. As decisões são do Tech Lead e da UX/UI, em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
+
+**Lista.** A lista de arquivos carrega 10 itens por vez (`pageSize=10`), com "Mostrar mais" e a contagem acumulada, como "Mostrando 10 de 48 arquivos". O botão do painel de filtros mostra "Ver <N> arquivos".
+
+| Critério de "Ordenar" | `sortBy` | Seta para cima | Seta para baixo |
+| --- | --- | --- | --- |
+| "Data" | `uploadedAt` | `asc` (mais antigos primeiro) | `desc` (mais recentes primeiro) |
+| "Nome" | `name` | `asc` (A a Z) | `desc` (Z a A) |
+
+A lista abre em "Data" com a seta para baixo, dos mais recentes para os mais antigos, que é o padrão do [ARQ 01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-479) e o do contrato. A ordem escolhida não é guardada: ao sair e voltar, a lista abre de novo nessa ordem.
+
+**Tempo estimado.** O envio mostra "Etapa <X> de 3 · cerca de 1 min" nas três etapas.
+
+**Rascunho do envio.** O envio guarda o rascunho no aparelho, conforme a seção 4.5 da Especificação de UX/UI — Estrutura Organizacional: salvo a cada campo, um rascunho de envio, válido por 7 dias, retomado pelo aviso "Continuar de onde parou?" e mantido ao tocar em "Cancelar". O rascunho guarda também uma cópia do arquivo escolhido, apagada com o rascunho ao fim dos 7 dias.
+
+> **Decisão:** pela UX/UI e pelo Tech Lead em 2026-10-29, pela TASK-DOC-056, o arquivo escolhido também é guardado no rascunho, porque o rascunho só com os detalhes teria pouca utilidade, e a cópia no aparelho é apagada depois de 7 dias.
+
+> **PENDENTE:** avaliação do Jurídico sobre guardar no aparelho, por até 7 dias, uma cópia do arquivo escolhido (LGPD), antes da implementação do rascunho, na TASK-ORG-064.
 
 ## 5. Envio de arquivo
 
@@ -209,7 +228,7 @@ O aplicativo não guarda o acesso de leitura além de 15 minutos (ADR-015). O co
 1. O colaborador abre "Arquivos" ("Consulte, pesquise e envie documentos da rede.").
 2. A lista mostra "Arquivos da rede", com a contagem de itens exibidos.
 3. O colaborador busca em "Buscar arquivo" pelo nome do arquivo, sem diferenciar maiúsculas de minúsculas.
-4. Em "Filtros", o painel "Filtrar arquivos" oferece os filtros da tabela abaixo, com "Limpar" e "Aplicar filtros". Os filtros se combinam.
+4. Em "Filtros", o painel "Filtrar arquivos" oferece os filtros da tabela abaixo, com "Limpar" e o botão "Ver <N> arquivos", que aplica os filtros (4.4). Os filtros se combinam.
 5. Com filtros aplicados, a lista mostra um chip para cada um ("Data de envio: 01/09/2024 – 30/09/2024" e "Enviado por <nome>"), que pode ser removido pelo ✕, e o link "Limpar filtros", que devolve o resultado sem filtros.
 6. Tocar em um cartão abre a pré-visualização (seção 7).
 
@@ -219,11 +238,11 @@ O aplicativo não guarda o acesso de leitura além de 15 minutos (ADR-015). O co
 | Responsável pelo envio | "Todos os responsáveis" e os colaboradores (`uploadedById`) |
 | Data de envio | Campos "De" e "Até" (dd/mm/aaaa) (`uploadedFrom` e `uploadedTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser maior que a final." (ARQ 01.9) |
 
-**Conteúdo do cartão:** ícone de documento, nome, "Enviado em <data>" (dd/mm/aaaa) e selo com o tipo do arquivo (como "JPEG"). Um cartão em verificação mostra também o selo "Em verificação", ao lado do tipo, sem depender só de cor (ARQ 01.10). A ordem padrão é do envio mais recente para o mais antigo, com paginação.
+**Conteúdo do cartão:** ícone de documento, nome, "Enviado em <data>" (dd/mm/aaaa) e selo com o tipo do arquivo (como "JPEG"). Um cartão em verificação mostra também o selo "Em verificação", ao lado do tipo, sem depender só de cor (ARQ 01.10). A ordem padrão é do envio mais recente para o mais antigo, com "Mostrar mais".
 
-**Paginação e ordenação.** O contrato pagina com `pageSize` padrão 20 e máximo 100 e ordena por `name` ou `uploadedAt`, crescente ou decrescente. Os frames mostram 6 itens por página e não têm controle de ordenação.
+**Carga e ordenação.** A lista pede 10 itens por vez (`pageSize=10`) e oferece "Ordenar" com os valores de `sortBy` e `sortOrder` do contrato, conforme a seção 4.4.
 
-> **PENDENTE:** definir os campos de busca, a ordenação, o tamanho da página e se a busca alcança o conteúdo do arquivo (FEAT-ARQ-007). Definir também se o resultado pode ser exportado: os frames não oferecem a exportação.
+> **PENDENTE:** definir os campos de busca e se a busca alcança o conteúdo do arquivo (FEAT-ARQ-007). Definir também se o resultado pode ser exportado: os frames não oferecem a exportação.
 
 > **PENDENTE:** o contrato devolve só `uploadedById`. O nome do chip "Enviado por" e as opções do filtro "Responsável pelo envio" pertencem ao Serviço de Usuários (ADR-001), e a forma de obtê-los ainda não está definida.
 
@@ -254,7 +273,7 @@ O aplicativo não guarda o acesso de leitura além de 15 minutos (ADR-015). O co
 
 > **PENDENTE:** definir quais tipos têm pré-visualização, se baixar é uma permissão distinta e quem visualiza cada arquivo sem permissões por pasta (FEAT-ARQ-002).
 
-> **PENDENTE:** definir os campos de busca, a ordenação, a paginação, o alcance da busca no conteúdo, a exportação, a origem dos nomes do filtro "Enviado por" e se "Até" é inclusivo (FEAT-ARQ-007).
+> **PENDENTE:** definir os campos de busca, o alcance da busca no conteúdo, a exportação, a origem dos nomes do filtro "Enviado por" e se "Até" é inclusivo (FEAT-ARQ-007).
 
 > **PENDENTE:** definir se o botão "Enviar arquivo" é oculto sem `files.files.create`, onde as telas de Arquivos ficam no aplicativo (menu e navegação) e em qual cliente são implementadas, conforme a pendência da TASK-ARQ-005.
 
@@ -266,7 +285,8 @@ Os frames de Arquivos cobrem a lista e seus estados, os filtros, as três etapas
 
 | Tela | Estados sem frame |
 | --- | --- |
-| Envio | Nenhum arquivo escolhido ao tocar em "Próximo"; `VALIDATION_ERROR` sem campo identificado |
+| Envio | Nenhum arquivo escolhido ao tocar em "Próximo"; `VALIDATION_ERROR` sem campo identificado; aviso "Continuar de onde parou?" (4.4) |
+| Lista | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar"; botão de filtros com 0 e sem número (4.4) |
 
 O Inventário de wireframes lista só os frames ARQ 01 a ARQ 03.1. Os 22 frames novos (ARQ 01.5 a ARQ 01.10, ARQ 02.4 a ARQ 02.13 e ARQ 03.2 a ARQ 03.7) estão no Figma e ainda não constam dele.
 
@@ -290,9 +310,9 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 | Tipo de arquivo do filtro, tipo e situação do arquivo e chips de filtros aplicados | Badge & Chip |
 | Ações da tela | Button |
 | Cartões de arquivo e blocos de detalhes | Card |
-| Paginação da lista | Pagination |
+| "Mostrar mais" da lista, no lugar da paginação (4.4) | **PENDENTE**: `Pagination` deixa de ser usado, e o componente do botão não está definido |
 | Etapas do envio | Stepper |
-| Descartar envio e sem permissão para enviar | Pop-Up |
+| Sem permissão para enviar | Pop-Up |
 | Avisos e erros | Alert |
 | Carregando | Loader |
 
@@ -304,4 +324,5 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 - [TASK-ARQ-005 — Implementar as telas de arquivos](../../09-tasks/frontend/task-arq-005-telas-de-arquivos.md);
 - FEAT-ARQ-001, FEAT-ARQ-002 e FEAT-ARQ-007, citadas na seção 1;
 - [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml);
+- [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md), origem da seção 4.4;
 - [Referências do Figma](../figma/referencias-do-figma.md) e [Inventário de wireframes](../figma/inventario-de-wireframes.md).
