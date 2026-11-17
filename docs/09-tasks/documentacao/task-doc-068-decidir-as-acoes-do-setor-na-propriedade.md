@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-068
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -41,7 +41,7 @@ Categoria: documentação. Módulo: Estrutura Organizacional. Origem: levantamen
 - descrever no contrato as operações aprovadas;
 - se a decisão criar exceção por propriedade, propor nova versão do ADR-017.
 
-Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho, conforme o ADR-032.
+Os documentos são alterados no próprio arquivo, em `docs/`, num PR, conforme o ADR-032.
 
 ## Fora do escopo
 
@@ -68,12 +68,14 @@ Os documentos são alterados no próprio arquivo, em `docs/`, num PR em rascunho
 - [ ] Cada ação dos frames PROP 05 a 05.2 (detalhe, responsáveis, inativar nesta propriedade, exportar e histórico) tem decisão registrada na FEAT-ORG-002, com quem decidiu e a data.
 - [ ] Cada ação aprovada para o MVP tem operação descrita no contrato de Estrutura Organizacional, com permissão, respostas e erros, e o arquivo passa na validação OpenAPI usada no repositório.
 - [ ] "Inativar setor nesta propriedade" foi removida, e a seção 5.7 da especificação registra a remoção, sem exceção ao ADR-017.
-- [ ] Os documentos alterados estão em `docs/`, em PR em rascunho, para revisão de quem não é o autor.
+- [ ] Os documentos alterados estão em `docs/`, em PR, para revisão de quem não é o autor.
 
 ## Pendências
 
-Decisão de Guilherme Fischer, executor da Task, de 2026-11-13, pelo ADR-032: detalhe e responsáveis ficam no MVP; "Inativar" e "Exportar dados do Financeiro" são removidas, pelo ADR-017 e pelo ADR-018; o histórico fica como `posterior`. Registrada na seção 5.7 da especificação e na FEAT-ORG-002.
+As ações do setor na propriedade estão decididas na [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead (perguntas q1 a q19): detalhe, troca de responsáveis e histórico, com exportação em CSV, no MVP; "Inativar setor nesta propriedade" e a exportação de dados do setor não existem. A decisão está registrada na seção 5.7 da especificação, na FEAT-ORG-002 e no Contrato OpenAPI de Estrutura Organizacional, sem exceção ao ADR-017.
 
-Decisões do executor da Task, de 2026-11-15, pelo ADR-032, registradas em `replacePropertySectorManagers`: elegibilidade pelo critério do responsável da propriedade (`structures.properties.manage`), sem limite de responsáveis, encerramento pela inativação do responsável e não pela transferência, `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado.
+As permissões dos responsáveis do setor estão no [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md).
 
-> **PENDENTE:** como marcar o principal, como escolher a pessoa e como ver todos os colaboradores do setor são da UX/UI. A proposta está na seção 5.7 da especificação, e a decisão vai para a aba Decisões do Suricato; o contrato aceita qualquer fluxo que envie a lista completa. O escopo decidido em 2026-11-13 aguarda a confirmação do papel de PO na revisão deste PR.
+Decisões do executor da Task, pelo ADR-032, registradas no contrato: escopo `property` da permissão `structures.propertySectorManagers.update`, encerramento da responsabilidade pela saída do setor, operação própria para o histórico do setor na propriedade e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15).
+
+> **PENDENTE:** como marcar o principal, como escolher a pessoa e como ver todos os colaboradores do setor são da UX/UI. A proposta está na seção 5.7 da especificação; o contrato aceita qualquer fluxo que envie a lista completa.

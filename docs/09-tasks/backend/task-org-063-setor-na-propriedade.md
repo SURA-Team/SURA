@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-063
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -42,7 +42,7 @@ Conforme decidido na TASK-DOC-068:
 ## Fora do escopo
 
 - As ações não aprovadas na TASK-DOC-068;
-- o histórico funcional, na TASK-ORG-058, se a TASK-DOC-068 aprovar o histórico do setor na propriedade;
+- o histórico do setor na propriedade (`listPropertySectorHistory` e `exportPropertySectorHistory`), aprovado pela DOC-068 (q17 e q18), na TASK-ORG-058;
 - a integração do aplicativo, na TASK-ORG-066.
 
 ## Regras e referências
@@ -72,4 +72,6 @@ Conforme decidido na TASK-DOC-068:
 
 ## Pendências
 
-> **PENDENTE:** quais ações do setor na propriedade existem e se há exceção ao ADR-017, a decidir na TASK-DOC-068. Se nenhuma operação nova for aprovada, esta Task deve ser cancelada.
+As ações do setor na propriedade estão decididas na [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead, e descritas no Contrato OpenAPI de Estrutura Organizacional pela TASK-DOC-068, sem exceção ao ADR-017: `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, com a permissão `structures.propertySectorManagers.update` ([ADR-036](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md)), e o filtro `sectorId` em `listPropertyLinkedUsers`. "Inativar setor nesta propriedade" e a exportação de dados do setor não existem.
+
+> **PENDENTE:** o contrato de Usuários ainda não tem o filtro por setor em `listPropertyUserLinks`, a contagem de convites pendentes por setor e propriedade, a consulta de nomes por `userId` nem o aviso da inativação e da transferência de usuário. As dependências estão em `x-sura-pendencias` das operações acima.
