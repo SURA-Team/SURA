@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-17
 tags:
   - tipo/regra
   - status/aprovado
@@ -393,6 +393,8 @@ Um vínculo Setor × Propriedade pode possuir responsáveis específicos, mas es
 
 Um vínculo Setor × Propriedade pode possuir mais de um responsável específico ativo simultaneamente.
 
+O limite é de 5 responsáveis específicos por Setor × Propriedade, pela decisão DOC-068 do Suricato, pergunta q7, do Tech Lead.
+
 ### RN-ORG-43 — Principal do setor
 
 Quando existirem responsáveis específicos em um Setor × Propriedade, exatamente um deles deve ser marcado como Principal.
@@ -428,6 +430,8 @@ Um usuário pode ser responsável simultaneamente por mais de um Setor × Propri
 ### RN-ORG-51 — Vínculo oficial diferente do escopo de responsabilidade
 
 O usuário responsável não precisa possuir seu vínculo organizacional oficial na mesma propriedade ou no mesmo setor pelo qual responde.
+
+A regra vale para o responsável da propriedade, mas não para o responsável específico de Setor × Propriedade: este precisa ser colaborador do setor naquela propriedade, com vínculo oficial nela, pela decisão DOC-068 do Suricato, pergunta q8, do Tech Lead. A transferência para fora do setor ou da propriedade encerra a responsabilidade específica, como a inativação (`RN-ORG-111`), por decisão do executor da TASK-DOC-068 de 2026-11-17, registrada no [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md).
 
 ### RN-ORG-52 — Responsabilidade não cria estrutura
 
