@@ -137,15 +137,18 @@ O código é gerado pelo SURA no formato `PRO-` seguido de quatro dígitos, como
 
 A propriedade deve possuir um dos seguintes status:
 
-- Em implantação;
 - Ativa;
 - Inativa.
 
+A situação Em implantação foi retirada pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)).
+
 A situação de suspensão temporária (`RN-ORG-06`) foi retirada por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). A situação na criação segue a `RN-ORG-199`.
 
-### RN-ORG-04 — Propriedade em implantação
+### ~~RN-ORG-04 — Propriedade em implantação~~ (descontinuada)
 
-Uma propriedade com status Em implantação pode receber normalmente:
+> **Descontinuada** pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)): a propriedade só tem as situações Ativa e Inativa. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: uma propriedade com status Em implantação pode receber normalmente:
 
 - setores;
 - responsáveis;
@@ -187,15 +190,14 @@ Texto original, mantido por histórico: ao alterar uma propriedade para Temporar
 
 O sistema deve permitir, no mínimo, as seguintes transições:
 
-- Em implantação → Ativa;
 - Ativa → Inativa;
 - Inativa → Ativa.
 
 As transições que envolviam a suspensão temporária foram retiradas por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-A transição de Em implantação para Ativa é feita na edição da propriedade, pelo campo de situação, por quem pode editar a propriedade. A edição não leva a propriedade para Inativa nem a tira de Inativa: a inativação e a reativação (`RN-ORG-10`) têm ações próprias. Fonte: decisão de Bianca Volpato de 2026-10-29, registrada na [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
+A situação só muda pela inativação e pela reativação (`RN-ORG-10`), que têm ações próprias. A edição da propriedade não altera a situação. Fonte: decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16, registradas na [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md) ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)).
 
-> **PENDENTE:** definir se a transição de Ativa para Em implantação é permitida na edição (PO). Registro nesta regra e no contrato (`updateProperty`).
+Texto anterior, mantido por histórico: a transição de Em implantação para Ativa era feita na edição da propriedade, pelo campo de situação (decisão de 2026-10-29 registrada pelo docs-sura#225, substituída pela DOC-059 e pela DEC-013).
 
 ### ~~RN-ORG-09 — Suspensão sem prazo~~ (descontinuada)
 
@@ -226,20 +228,20 @@ O cadastro da propriedade deve possuir, obrigatoriamente:
 - tipo;
 - nome;
 - CNPJ;
-- situação, conforme a `RN-ORG-199`;
 - endereço: CEP, UF, cidade e logradouro;
 - responsável (`RN-ORG-32`).
 
-Telefone, e-mail, observações e foto são opcionais. O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisões de Eduardo Kipper de 2026-10-09 e, quanto à situação, de 2026-10-13, registradas na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+Telefone, e-mail, observações e foto são opcionais. A situação não é informada no cadastro: a propriedade é criada sempre Ativa (`RN-ORG-199`). O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+O endereço é dividido em partes — CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro —, preenchidas pela consulta por CEP ou manualmente, pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, pergunta q1, do Tech Lead, de 2026-11-06, registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md). Das partes, são obrigatórias CEP, UF, cidade e logradouro, como na lista acima; Número, Complemento e Bairro são opcionais, como o número no autocadastro, por decisão do executor da TASK-DOC-058 de 2026-11-17. O contrato guarda Logradouro, Número, Complemento e Bairro juntos em `addressLine`, composto pelo aplicativo, por decisão do mesmo executor e data.
 
 ### RN-ORG-199 — Situação na criação da propriedade
 
-Na criação, quem cadastra escolhe a situação da propriedade entre:
+A propriedade é criada sempre Ativa; quem cadastra não escolhe a situação. Fonte: decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)).
 
-- Ativa, para a propriedade em funcionamento;
-- Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
+Texto anterior, mantido por histórico: na criação, quem cadastra escolhia a situação entre Ativa, para a propriedade em funcionamento, e Em implantação, para a propriedade que estava sendo implantada e já tinha funcionários.
 
-A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), e mantida por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md).
+A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ### 5.1 Inativação de propriedade
 
@@ -347,7 +349,7 @@ O histórico anterior à inativação deve permanecer preservado e consultável 
 
 ### RN-ORG-31 — Responsável obrigatório da propriedade
 
-Toda propriedade com status Em implantação ou Ativa deve possuir pelo menos um responsável ativo.
+Toda propriedade com status Ativa deve possuir pelo menos um responsável ativo.
 
 ### RN-ORG-32 — Responsável na criação
 
@@ -379,7 +381,7 @@ Quando a responsabilidade principal for encerrada e permanecerem outros respons�
 
 ### RN-ORG-39 — Último responsável
 
-O sistema não deve permitir que uma propriedade Em implantação ou Ativa fique sem responsável ativo. Se a operação remover o último responsável, outro deve ser definido antes da conclusão, salvo quando a própria propriedade estiver sendo inativada.
+O sistema não deve permitir que uma propriedade Ativa fique sem responsável ativo. Se a operação remover o último responsável, outro deve ser definido antes da conclusão, salvo quando a própria propriedade estiver sendo inativada.
 
 ### RN-ORG-40 — Propriedade inativa
 
@@ -546,7 +548,7 @@ A exclusão definitiva de setores pode existir exclusivamente em ambientes de de
 
 ### RN-ORG-202 — Contagem de propriedades do setor
 
-A contagem de propriedades do setor considera somente as propriedades com status Ativa ou Em implantação (`RN-ORG-03`) dos tipos de propriedade aos quais o setor está vinculado. Propriedades com status Inativa não entram na contagem. Fonte: decisão de Eduardo Kipper de 2026-10-21, na revisão do pull request da [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md).
+A contagem de propriedades do setor considera somente as propriedades com status Ativa (`RN-ORG-03`) dos tipos de propriedade aos quais o setor está vinculado. Propriedades com status Inativa não entram na contagem. Fonte: decisão de Eduardo Kipper de 2026-10-21, na revisão do pull request da [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md).
 
 ## 8. Regras de Negócio — Cargos
 
@@ -1205,7 +1207,7 @@ A inativação do usuário deve encerrar suas responsabilidades organizacionais 
 
 ### RN-USER-85 — Proteção do último responsável obrigatório
 
-Quando a inativação do usuário deixaria uma propriedade Em implantação ou Ativa sem responsável ativo, a inativação deve ser bloqueada até que outro responsável seja definido.
+Quando a inativação do usuário deixaria uma propriedade Ativa sem responsável ativo, a inativação deve ser bloqueada até que outro responsável seja definido.
 
 ### RN-USER-86 — Reativação não restaura vínculo
 
@@ -1218,6 +1220,10 @@ Para reativar o usuário como efetivo, deve ser definido novo vínculo válido P
 ### RN-ORG-112 — Reativação não restaura responsabilidades
 
 Responsabilidades encerradas pela inativação não devem ser restauradas automaticamente. Qualquer nova atribuição deve ocorrer de forma explícita.
+
+A reativação de usuário entra no MVP, pela decisão DOC-072 de Eduardo Kipper, de 2026-11-06, registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md). Ela é especificada na [FEAT-USER-015 — Reativação de usuário](../usuarios/features/feat-user-015-reativacao-de-usuario.md), e as `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` valem para ela.
+
+> **PENDENTE:** falta decidir a situação em que o usuário volta e como recupera o acesso, quem pode reativar, como o novo vínculo e os perfis são informados e se a lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) impede a reativação. Sem isso, a operação não pode ser descrita no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). A decisão de mão única que completa a DOC-072 precisa ser registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
 
 ## 13. Regras de Negócio — Gestor Organizacional
 
@@ -1309,7 +1315,7 @@ Um vínculo organizacional somente deve ser considerado válido quando a combina
 
 ### RN-USER-89 — Status válido da propriedade
 
-A propriedade deve estar com status Em implantação ou Ativa.
+A propriedade deve estar com status Ativa.
 
 ### RN-USER-90 — Propriedade inativa
 
@@ -1542,19 +1548,23 @@ Deve ser possível consultar o setor global e identificar em quais propriedades 
 
 ### RN-ORG-167 — Registros inativos nas listagens
 
-Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais.
+Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais. Exceção: as listas principais das telas Propriedades, Setores e Cargos apresentam os Inativos por padrão, porque o filtro de situação delas começa em "Todas" (`RN-ORG-169` e `RN-ORG-170`). Nas demais listagens, como a de usuários e as listas de seleção de setores, cargos e perfis, inclusive as do menu Vínculos, os Inativos continuam fora do padrão. Fonte: decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, registrada na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md); a delimitação às listas principais, sem as listas de seleção, é decisão de Bianca Volpato de 2026-10-28.
 
 ### RN-ORG-168 — Filtro por situação
 
 As listagens devem permitir filtrar registros por status, inclusive para localização de registros inativos.
 
-### RN-ORG-169 — Propriedades operacionais por padrão
+### RN-ORG-169 — Filtro de situação da listagem de propriedades
 
-Na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
+Na listagem de propriedades, o filtro de situação começa em "Todas", que traz as propriedades de todas as situações, inclusive as Inativas. As opções "Ativas" e "Inativas" restringem a listagem a uma situação; o filtro aceita uma situação por vez. A ordem padrão é alfabética por nome, sem prioridade por situação. Fonte: decisões do Tech Lead e da UX/UI de 2026-10-28 (DOC-057 q1) e do Tech Lead de 2026-10-28 (DOC-057 q3, uma situação por vez), 2026-11-06 (DOC-057 q2, sem Em implantação no filtro e nos selos) e 2026-11-16 (DEC-012, "Todas" como `status=all`), registradas na [TASK-DOC-057](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md); a ordem, pela decisão de 2026-10-29 registrada na [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md).
 
-### RN-ORG-170 — Setores e cargos operacionais por padrão
+Texto anterior, mantido por histórico: "Propriedades operacionais por padrão" — na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
 
-Setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+### RN-ORG-170 — Filtro de situação das listagens de setores e cargos
+
+Nas listas de setores e de cargos, o filtro de situação começa em "Todas", que traz os Ativos e os Inativos, e as opções "Ativas" e "Inativas" restringem a listagem a uma situação; o filtro aceita uma situação por vez. A ordem padrão é alfabética por nome, sem prioridade por situação. Nas listas de seleção, os Inativos continuam fora por padrão (`RN-ORG-167`). Fonte: as mesmas decisões da `RN-ORG-169`.
+
+Texto anterior, mantido por histórico: "Setores e cargos operacionais por padrão" — setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
 
 ### RN-ORG-171 — Vínculos encerrados
 
@@ -1780,7 +1790,7 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-070` | `RN-ORG-01` | Estrutura Organizacional | Conceito de propriedade |
 | `RB-GCA-071` | `RN-ORG-02` | Estrutura Organizacional | Identificação da propriedade |
 | `RB-GCA-072` | `RN-ORG-03` | Estrutura Organizacional | Status da propriedade |
-| `RB-GCA-073` | `RN-ORG-04` | Estrutura Organizacional | Propriedade em implantação |
+| `RB-GCA-073` | `RN-ORG-04` | Estrutura Organizacional | Propriedade em implantação (descontinuada) |
 | `RB-GCA-074` | `RN-ORG-05` | Estrutura Organizacional | Propriedade ativa |
 | `RB-GCA-075` | `RN-ORG-06` | Estrutura Organizacional | Propriedade temporariamente suspensa |
 | `RB-GCA-075-A` | `RN-ORG-07` | Estrutura Organizacional | Dados obrigatórios da suspensão |
@@ -2052,8 +2062,8 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-113-E` | `RN-ORG-166` | Estrutura Organizacional | Consulta de setor global |
 | `RB-GCA-113-F` | `RN-ORG-167` | Estrutura Organizacional | Registros inativos nas listagens |
 | `RB-GCA-113-G` | `RN-ORG-168` | Estrutura Organizacional | Filtro por situação |
-| `RB-GCA-113-H` | `RN-ORG-169` | Estrutura Organizacional | Propriedades operacionais por padrão |
-| `RB-GCA-113-I` | `RN-ORG-170` | Estrutura Organizacional | Setores e cargos operacionais por padrão |
+| `RB-GCA-113-H` | `RN-ORG-169` | Estrutura Organizacional | Filtro de situação da listagem de propriedades |
+| `RB-GCA-113-I` | `RN-ORG-170` | Estrutura Organizacional | Filtro de situação das listagens de setores e cargos |
 | `RB-GCA-113-J` | `RN-ORG-171` | Estrutura Organizacional | Vínculos encerrados |
 | `RB-GCA-114` | `RN-ORG-172` | Estrutura Organizacional | Relatórios organizacionais |
 | `RB-GCA-114-A` | `RN-ORG-173` | Estrutura Organizacional | Usuários por propriedade |

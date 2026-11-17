@@ -46,10 +46,12 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
 | `structures.properties.read` | Listar e consultar propriedades, obter os valores de preenchimento do formulário, buscar os responsáveis, listar os colaboradores vinculados à propriedade e consultar o setor dentro da propriedade, com os responsáveis dele. | `listProperties`, `getProperty`, `getPropertyFormOptions`, `listPropertyManagers`, `listPropertyLinkedUsers`, `getPropertySector` e `getPropertySectorManagers` | `property` |
-| `structures.properties.create` | Cadastrar propriedade. | `createProperty` | Nenhum |
-| `structures.properties.update` | Editar, inativar e reativar propriedade. | `updateProperty`, `inactivateProperty` e `activateProperty` | Nenhum |
+| `structures.properties.create` | Cadastrar propriedade e consultar o endereço pelo CEP no cadastro. | `createProperty` e `lookupPropertyAddressByPostalCode` | Nenhum |
+| `structures.properties.update` | Editar, inativar e reativar propriedade e consultar o endereço pelo CEP na edição. | `updateProperty`, `inactivateProperty`, `activateProperty` e `lookupPropertyAddressByPostalCode` | Nenhum |
 | `structures.properties.manage` | Não autoriza nenhuma operação. Marca os usuários que podem ser escolhidos como responsáveis de propriedade. | Nenhuma. É lida por `listPropertyManagers` e por `listPropertyManagerCandidates`, do Contrato OpenAPI de Usuários | `property` |
 | `structures.propertySectorManagers.update` | Substituir os responsáveis específicos do setor na propriedade, com o principal. | `replacePropertySectorManagers` | `property` |
+
+A consulta do endereço pelo CEP (`lookupPropertyAddressByPostalCode`) aceita `structures.properties.create` ou `structures.properties.update`: basta uma das duas, porque serve ao cadastro e à edição. É o Serviço de Estrutura Organizacional quem consulta o ViaCEP, pela decisão DOC-058 do Suricato, pergunta q2, e pelo [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md). A permissão é decisão do executor da TASK-DOC-058 de 2026-11-17.
 
 ## 3. Permissões de setores
 

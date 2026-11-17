@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-030
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-16
 tags:
   - tipo/task
   - status/aprovado
@@ -89,6 +89,6 @@ Nenhuma Task bloqueante identificada.
 
 ## Pendências
 
-> **PENDENTE:** **Situação inicial.** O frame PROP 02.1 diz "A propriedade entra como Ativa. Você pode mudar depois", mas o frame PROP 02.10 mostra as opções de situação e a [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md) oferece Ativa e Em implantação (`RN-ORG-199`). Falta decidir se a situação sai do cadastro.
+> **Registro — situação inicial, 2026-11-16.** Pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../../docs/02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)), a propriedade é cadastrada sempre Ativa: o cadastro não tem campo de situação, vale o aviso do PROP 02.1 sem "Você pode mudar depois", e o PROP 02.10 deixa de ser usado. Saiu a pendência da situação inicial.
 
 > **PENDENTE:** **Nome sugerido pelo CNPJ.** O frame PROP 02.1 preenche o nome da propriedade a partir do CNPJ. Falta confirmar de onde vem esse dado, porque não há operação de consulta de CNPJ no contrato.
