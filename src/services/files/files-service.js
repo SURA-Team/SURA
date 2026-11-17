@@ -31,7 +31,11 @@ export async function getFileUploaderOptions(context) {
 // Folga antes do fim da validade da URL de escrita: o envio do binário precisa
 // começar e terminar antes dela.
 const UPLOAD_URL_SAFETY_MS = 60 * 1000;
-const REUSABLE_UPLOAD_ERRORS = new Set(["NETWORK_ERROR", "FILE_READ_FAILED"]);
+const REUSABLE_UPLOAD_ERRORS = new Set([
+  "NETWORK_ERROR",
+  "REQUEST_TIMEOUT",
+  "FILE_READ_FAILED",
+]);
 
 /**
  * O registro criado numa tentativa anterior pode ser reaproveitado na seguinte

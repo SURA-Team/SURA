@@ -23,6 +23,7 @@ jest.mock("expo-file-system", () => ({
 
 const { apiRequest } = require("../http/client");
 const {
+  UPLOAD_TIMEOUT_MS,
   readFileContent,
   searchFiles,
   uploadFileContent,
@@ -97,6 +98,7 @@ describe("files-service.api uploadImage", () => {
       method: "PUT",
       headers: { "Content-Type": "image/jpeg" },
       body: bytes,
+      signal: expect.any(Object),
     });
   });
 
@@ -140,6 +142,33 @@ describe("files-service.api uploadImage", () => {
     },
   );
 
+  it("armazenamento que não responde vira REQUEST_TIMEOUT depois do limite", async () => {
+    jest.useFakeTimers();
+    try {
+      mockLocalFile();
+      global.fetch.mockImplementationOnce(
+        (_, { signal }) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener("abort", () => {
+              const abort = new Error("Aborted");
+              abort.name = "AbortError";
+              reject(abort);
+            });
+          }),
+      );
+
+      const upload = uploadImage({ uri: URI, contentType: "image/jpeg" });
+      const assertion = expect(upload).rejects.toMatchObject({
+        status: 0,
+        code: "REQUEST_TIMEOUT",
+      });
+      await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS);
+      await assertion;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("recusa do armazenamento vira FILE_UPLOAD_FAILED", async () => {
     mockLocalFile();
     global.fetch.mockResolvedValueOnce({ ok: false, status: 403 });
@@ -171,6 +200,7 @@ describe("files-service.api envio pelas telas de Arquivos", () => {
       method: "PUT",
       headers: { "Content-Type": "image/heic" },
       body: bytes,
+      signal: expect.any(Object),
     });
   });
 });
@@ -206,6 +236,7 @@ describe("sendFile com a API real (telas de Arquivos)", () => {
       method: "PUT",
       headers: { "Content-Type": created.contentType },
       body: bytes,
+      signal: expect.any(Object),
     });
   });
 

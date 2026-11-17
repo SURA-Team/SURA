@@ -142,12 +142,22 @@ export async function uploadImage({ uri, name, contentType, purpose = "general" 
   return { fileId: upload.fileId };
 }
 
+// Limite do envio do binário. Sem ele, um armazenamento que o aparelho não
+// alcança (porta bloqueada, endereço da URL assinada errado) deixa a tela em
+// "Enviando…" para sempre. Folga para 10 MB (`FILE_MAX_SIZE_BYTES`) em uma
+// conexão lenta.
+export const UPLOAD_TIMEOUT_MS = 120 * 1000;
+
 async function sendBinary(uploadUrl, { content, contentType }) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+
   try {
     const response = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentType },
       body: content.body,
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -161,9 +171,11 @@ async function sendBinary(uploadUrl, { content, contentType }) {
 
     throw new ApiRequestError("Não foi possível enviar o arquivo.", {
       status: 0,
-      code: "NETWORK_ERROR",
+      code: error?.name === "AbortError" ? "REQUEST_TIMEOUT" : "NETWORK_ERROR",
       cause: error,
     });
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
