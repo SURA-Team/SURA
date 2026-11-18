@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-18
 tags:
   - tipo/task
   - status/aprovado
@@ -97,6 +97,7 @@ Conforme decidido na TASK-DOC-066:
 - **Bloqueante:** operações do Contrato OpenAPI de Usuários que ainda não existem. Hoje há só `cancelInvitation`, que cancela um convite por vez. Faltam:
   - cancelar em lote os convites pendentes de uma propriedade, de um setor e de um cargo no setor;
   - contar os ocupantes ativos e os convites pendentes por setor e cargo, para `replaceSectorJobTitles`, e por cargo, para `inactivateJobTitle`.
+- **Bloqueante:** a [TASK-USER-009](task-user-009-devolver-convites-pendentes-por-propriedade.md), porque `countPropertyUserLinks` ainda não devolve `pendingInvitationsCount`, que `inactivateProperty` informa em `details.effects.pendingInvitationsCount`.
 - **Bloqueante:** mecanismo de notificações no aplicativo e serviço que as envie. Nenhum dos dois existe nem está documentado.
 - **Destrava** os critérios de bloqueio, contra a API real, de:
   - [TASK-ORG-031](../../09-tasks/frontend/task-org-031-atualizar-o-detalhe-e-a-inativacao-da-propriedade.md);
