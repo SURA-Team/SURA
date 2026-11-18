@@ -1,7 +1,7 @@
 ---
 tipo: adr
 status: aprovado
-identificador: ADR-034
+identificador: ADR-038
 decisao: aceito
 area: arquitetura
 atualizado_em: 2026-11-16
@@ -12,7 +12,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-034 — Monorepo do SURA
+# ADR-038 — Monorepo do SURA
 
 | Campo | Valor |
 |---|---|
@@ -24,7 +24,7 @@ tags:
 
 O SURA está dividido em três repositórios: `SURA-Team/SURA` (aplicação web, serviços `auth-api`, `files-api`, `org-api` e `users-api`, pacotes e infraestrutura, com branch padrão `dev`), `SURA-Team/sura-app` (aplicativo React Native) e `SURA-Team/docs-sura` (este acervo, com branch padrão `main`). Uma mesma entrega costuma gerar PRs em mais de um repositório, o que dificulta a leitura da revisão e a localização de cada parte.
 
-O repositório `SURA` já é um monorepo. A reunião que definiu a adoção de Spec-Driven Development (ver o [ADR-035 — Spec-Driven Development com o Spec Kit](ADR-035-spec-driven-development-com-spec-kit.md)) apontou o monorepo como primeiro passo, para que o agente de IA tenha a spec, o contrato e o código no mesmo contexto.
+O repositório `SURA` já é um monorepo. A reunião que definiu a adoção de Spec-Driven Development (ver o [ADR-039 — Spec-Driven Development com o Spec Kit](ADR-039-spec-driven-development-com-spec-kit.md)) apontou o monorepo como primeiro passo, para que o agente de IA tenha a spec, o contrato e o código no mesmo contexto.
 
 ## Decisão
 
@@ -55,6 +55,6 @@ O repositório `SURA` já é um monorepo. A reunião que definiu a adoção de S
 ## Referências
 
 - [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md)
-- [ADR-035 — Spec-Driven Development com o Spec Kit](ADR-035-spec-driven-development-com-spec-kit.md)
+- [ADR-039 — Spec-Driven Development com o Spec Kit](ADR-039-spec-driven-development-com-spec-kit.md)
 - [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md)
 - [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md)

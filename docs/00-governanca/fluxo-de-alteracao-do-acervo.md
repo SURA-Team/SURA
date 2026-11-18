@@ -64,7 +64,7 @@ Parta da `main` atualizada. Com tarefa, o nome é um prefixo (`feat/`, `fix/`, `
 
 - Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), sem `aprovado_por` e `aprovado_em`.
 - Use os modelos de `templates/`.
-- Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses? Fora as decisões de mão única, documente depois do código. Exceção: a partir da instalação do Spec Kit, tarefa e funcionalidade novas têm `spec.md` e `plan.md` antes do código, conforme o [ADR-035 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-035-spec-driven-development-com-spec-kit.md).
+- Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses? Fora as decisões de mão única, documente depois do código. Exceção: a partir da instalação do Spec Kit, tarefa e funcionalidade novas têm `spec.md` e `plan.md` antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 
 ### 5.3 Abrir o PR
 

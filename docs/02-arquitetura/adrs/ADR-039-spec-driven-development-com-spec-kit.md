@@ -1,7 +1,7 @@
 ---
 tipo: adr
 status: aprovado
-identificador: ADR-035
+identificador: ADR-039
 decisao: aceito
 area: arquitetura
 atualizado_em: 2026-11-16
@@ -12,7 +12,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-035 — Spec-Driven Development com o Spec Kit
+# ADR-039 — Spec-Driven Development com o Spec Kit
 
 | Campo | Valor |
 |---|---|
@@ -31,7 +31,7 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 ## Decisão
 
 1. **Abrangência.** O SDD com o Spec Kit vale para toda tarefa e funcionalidade nova iniciada depois da instalação do item 2, em qualquer módulo, inclusive nos que já existem. O código já implementado não ganha spec retroativa: as Feature Specs, Tasks e contratos existentes ficam como estão, e só o trabalho novo sobre eles passa a ter spec.
-2. **Instalação.** O `specify` é instalado com versão fixa na raiz do repositório `SURA`, que é o monorepo do [ADR-034 — Monorepo do SURA](ADR-034-monorepo-do-sura.md), com a integração do Claude Code. Os modelos do Spec Kit são traduzidos para português do Brasil, mantendo as seções originais, e a constituição do Spec Kit aponta para o `AGENTS.md` em vez de copiar as regras dele.
+2. **Instalação.** O `specify` é instalado com versão fixa na raiz do repositório `SURA`, que é o monorepo do [ADR-038 — Monorepo do SURA](ADR-038-monorepo-do-sura.md), com a integração do Claude Code. Os modelos do Spec Kit são traduzidos para português do Brasil, mantendo as seções originais, e a constituição do Spec Kit aponta para o `AGENTS.md` em vez de copiar as regras dele.
 3. **Spec antes do código.** `spec.md` e `plan.md` entram por PR próprio antes do PR de implementação, o que substitui a regra "documente depois do código" do `AGENTS.md` para o trabalho novo. Ajustes descobertos durante a implementação alteram `spec.md` ou `plan.md` no PR do código.
 4. **Quem escreve cada arquivo:**
 
@@ -72,7 +72,7 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 ## Referências
 
 - [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md)
-- [ADR-034 — Monorepo do SURA](ADR-034-monorepo-do-sura.md)
+- [ADR-038 — Monorepo do SURA](ADR-038-monorepo-do-sura.md)
 - [Visão do Produto do SURA](../../01-produto/visao-e-estrategia/visao-do-produto.md)
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [Spec Kit](https://github.com/github/spec-kit)
