@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-18
 tags:
   - tipo/task
   - status/aprovado
@@ -32,7 +32,7 @@ A [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md), concluída,
 ## Repositório e branch
 
 - **Repositório:** `SURA-Team/SURA`
-- **Branch de trabalho:** `backend/task-user-009-convites-pendentes-por-propriedade`
+- **Branch de trabalho:** `feat/TASK-USER-009-convites-pendentes-por-propriedade`
 - **Branch base:** `dev`
 - **Responsável:** definido na tarefa do Suricato
 
