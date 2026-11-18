@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -61,10 +61,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | `RN-ORG-78` e `RN-ORG-81` | Nome único em todo o SURA |
-| ` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
+| `RN-ORG-82` a `RN-ORG-87` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
 | `RN-ORG-88`, `RN-ORG-89` e `RN-ORG-90` | Código único e permanente, no formato `CAR-0001`, não exibido nas telas; troca de nome com histórico |
 | `RN-ORG-96`, `RN-ORG-98`, `RN-ORG-99` e `RN-ORG-100` | Exclusão só do cargo que nunca entrou em uso; efeitos do cargo inativo; a `RN-ORG-100` ainda trata convites pendentes como impedimento, em conflito com a decisão de 2026-10-31 (ver Pendências) |
-| ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
+| `RN-ORG-106` a `RN-ORG-110` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
 | `RN-ORG-107` e `RN-ORG-201` | O cadastro do cargo não tem setor e exige ao menos um perfil |
 | ADR-030 | Perfis do cargo como modelo para convites e transferências futuros; cargo nunca sem perfil; `admin` fora dos cargos; árvore de cargos; herança do cargo superior pelos cargos inferiores na inativação e na exclusão |
 | `RN-ORG-165` | Consulta dos ocupantes |

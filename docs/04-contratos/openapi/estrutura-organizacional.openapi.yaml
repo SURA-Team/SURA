@@ -3,9 +3,9 @@
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-11-17
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052 e TASK-DOC-058
-# Origem da alteração: TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/task-doc-058-endereco-da-propriedade
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058 e TASK-DOC-084
+# Origem da alteração: TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Branch: docs/TASK-DOC-084-consulta-por-identificador
 
 openapi: 3.0.3
 
@@ -215,13 +215,15 @@ paths:
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
         conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
 
-        **Responsável conferido.** O `managerId` informado é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
+        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
+        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
+        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
+        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
+        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
+        Usuários não responde; a conferência não depende dos primeiros resultados de
+        `listPropertyManagerCandidates`. Decisões do Tech Lead de 2026-10-23
+        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
       requestBody:
         required: true
         content:
@@ -239,7 +241,7 @@ paths:
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, parâmetro de
             consulta desconhecido, referência de arquivo inválida ou responsável
-            (`managerId`) que não é candidato.
+            (`managerId`) que não é candidato ou que não existe.
           content:
             application/json:
               schema:
@@ -263,7 +265,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -673,13 +676,16 @@ paths:
         obtido em `GET /properties/{id}` (ADR-017).
 
         **Responsável conferido.** O `managerId` é conferido só quando muda: manter o
-        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido
+        em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, pelo
+        identificador: é candidato o usuário devolvido com `managerCandidate` verdadeiro, ou
+        seja, `active` com `structures.properties.manage`. Quem não volta na lista ou não é
+        candidato recebe HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a
+        `managerId`. A operação responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada,
+        só quando o Serviço de Usuários não responde; a conferência não depende dos primeiros
+        resultados de `listPropertyManagerCandidates`. Decisões do Tech Lead de
+        2026-10-23 (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e
+        TASK-DOC-084).
 
         **Responsável obrigatório, exceto na propriedade inativa.** Sem `managerId`, ou com
         `null`, a edição de uma propriedade `active` responde HTTP 400
@@ -714,7 +720,7 @@ paths:
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, inclusive `type`,
             parâmetro de consulta desconhecido ou responsável (`managerId`) novo que não é
-            candidato.
+            candidato ou que não existe.
           content:
             application/json:
               schema:
@@ -734,7 +740,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -869,13 +876,15 @@ paths:
         `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
         Eduardo Kipper de 2026-10-22.
 
-        **Responsável conferido.** O `managerId` informado é conferido em
-        `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do
-        contrato de Usuários: é candidato o usuário `active` com
-        `structures.properties.manage`. Quem não é candidato recebe HTTP 400 com
-        `VALIDATION_ERROR` e `details.field` igual a `managerId`. Sem resposta do Serviço de
-        Usuários, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` e nada é gravado.
-        Decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023).
+        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
+        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
+        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
+        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
+        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
+        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
+        Usuários não responde; a conferência não depende dos primeiros resultados de
+        `listPropertyManagerCandidates`. Decisões do Tech Lead de 2026-10-23
+        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
 
         A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
         setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
@@ -915,7 +924,7 @@ paths:
           description: |
             `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
             inclusive a falta do responsável (`managerId`, RN-ORG-31) ou o responsável que
-            não é candidato, conforme o ADR-011.
+            não é candidato ou que não existe, conforme o ADR-011.
           content:
             application/json:
               schema:
@@ -953,7 +962,8 @@ paths:
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
             ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`), e nada foi gravado.
+            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
               schema:
@@ -3149,6 +3159,13 @@ components:
           example: user-10
         managerName:
           type: string
+          description: |
+            Nome do responsável, obtido em `lookupUsersByIds` (`GET /users/lookup`) do
+            contrato de Usuários, pelo `managerId`, em qualquer situação do usuário, em
+            `getProperty` e em `listProperties`. Ausente na propriedade inativa, que não tem
+            responsável, quando o Serviço de Usuários não responde e quando
+            `lookupUsersByIds` não devolve o `managerId`, sempre sem impedir a resposta.
+            Decisão do Tech Lead de 2026-11-05 (TASK-ORG-056 e TASK-DOC-084).
           example: Ana Prado
         phone:
           type: string
