@@ -85,9 +85,9 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-03`, `RN-ORG-04`, `RN-ORG-05`, `RN-ORG-08` e `RN-ORG-10` | Situações da propriedade e transições permitidas |
 | `RN-ORG-198` e `RN-ORG-199` | Campos obrigatórios do cadastro e situação na criação |
 | `RN-ORG-11` e `RN-ORG-12` | Sem exclusão em produção |
-| ` | Bloqueios e efeitos da inativação e da reativação |
-| ` | Responsável obrigatório desde o cadastro, com um principal |
-| ` | Validação de impactos antes de alteração estrutural |
+| `RN-ORG-13` a `RN-ORG-30` (a `RN-ORG-14` está descontinuada) | Bloqueios e efeitos da inativação e da reativação |
+| `RN-ORG-31` a `RN-ORG-40` | Responsável obrigatório desde o cadastro, com um principal |
+| `RN-ORG-134` a `RN-ORG-141` | Validação de impactos antes de alteração estrutural |
 | `RN-ORG-163` e `RN-ORG-169` | Conteúdo do detalhe e ordem da listagem |
 | `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 

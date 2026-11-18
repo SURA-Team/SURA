@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -66,12 +66,12 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| ` | Condições e efeitos da inativação do setor |
+| `RN-ORG-61` a `RN-ORG-65` | Condições e efeitos da inativação do setor |
 | `RN-ORG-66` e `RN-ORG-67` | Código interno único e permanente, no formato `SET-0001`, gerado pelo sistema e não exibido nas telas; nome único |
 | `RN-ORG-200` | Nome e tipo obrigatórios; o cadastro não pede cargos |
 | `RN-ORG-182` | Exportação em CSV no MVP, no formato do ADR-018 |
 | `RN-ORG-68` e `RN-ORG-69` | Troca de nome permitida, com histórico |
-| ` | Reativação sem restaurar vínculos; sem exclusão em produção |
+| `RN-ORG-70` a `RN-ORG-73` | Reativação sem restaurar vínculos; sem exclusão em produção |
 | `RN-ORG-94` (descontinuada) | A inativação do setor não inativa cargos; a retirada dos cargos da lista do setor segue a decisão de 2026-11-10, abaixo |
 | `RN-ORG-137` | Transferências pendentes não impedem a inativação |
 | `RN-ORG-166` e `RN-ORG-170` | Detalhe mostra as propriedades em que o setor está ativo; listagem prioriza ativos |

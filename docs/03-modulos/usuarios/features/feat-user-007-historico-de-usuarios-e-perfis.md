@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-007
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -43,7 +43,7 @@ Permitir consultar as alterações feitas em um usuário e em um perfil: o que m
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| ` | Conteúdo e imutabilidade do histórico, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| `RN-ORG-146` a `RN-ORG-160` | Conteúdo e imutabilidade do histórico, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
 | ADR-008 | Alterações de cadastro na auditoria, com consulta protegida por permissão própria |
 
 ## Estados e validações
