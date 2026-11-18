@@ -78,6 +78,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-041](backend/task-auth-041-enviar-e-mail-unico-do-convite.md) | Backend | Enviar o convite em um único e-mail pela Auth API |
 | [TASK-AUTH-042](backend/task-auth-042-senha-temporaria-curta-e-facil-de-copiar.md) | Backend | Gerar a senha temporária do convite curta e fácil de copiar |
 | [TASK-AUTH-043](backend/task-auth-043-e-mails-no-visual-do-figma.md) | Backend | Aplicar o visual do Figma aos e-mails da Auth API |
+| [TASK-AUTH-044](backend/task-auth-044-token-de-servico-e-rotas-internas-da-auth-api.md) | Backend | Emitir o token de serviço e proteger as rotas internas da Auth API |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos |

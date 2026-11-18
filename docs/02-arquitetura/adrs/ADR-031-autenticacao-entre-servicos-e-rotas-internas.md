@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-18
 tags:
   - tipo/adr
   - status/aprovado
@@ -124,7 +124,7 @@ A dispensa do token vale só quando o ambiente é `local` ou `test`. Desenvolvim
 
 ### Implementação
 
-A implementação nos serviços fica na [TASK-USER-034 — Proteger as rotas internas com a autenticação entre serviços](../../09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), depois que este ADR for aceito. A decisão é de mão única: no Suricato, o código só é liberado depois da confirmação na reunião de sexta.
+A implementação nos serviços fica na [TASK-USER-034 — Proteger as rotas internas com a autenticação entre serviços](../../09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), para o `users-api`, o `files-api` e os serviços chamadores, e na [TASK-AUTH-044 — Emitir o token de serviço e proteger as rotas internas da Auth API](../../09-tasks/backend/task-auth-044-token-de-servico-e-rotas-internas-da-auth-api.md), para a emissão do token de serviço e as rotas internas do `auth-api`. A decisão é de mão única: no Suricato, o código só é liberado depois da confirmação na reunião de sexta.
 
 ## Alternativas consideradas
 
