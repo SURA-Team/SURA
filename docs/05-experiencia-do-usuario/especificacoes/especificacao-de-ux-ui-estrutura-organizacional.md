@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -26,11 +26,12 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - catálogo de cargos: lista com busca, cadastro, detalhe, edição e inativação ([FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md));
 - busca e filtros de cada lista ([FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md));
 - reativação de propriedade, setor e cargo inativos (5.8, 6.7 e 7.6) e preenchimento do endereço da propriedade pelo CEP (5.2.1), acrescentados pela [TASK-UX-018 — Especificar a reativação e o preenchimento do endereço pelo CEP em Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md);
+- histórico de propriedade, setor e cargo, com o "Histórico recente" no detalhe, e o conteúdo de "Ver alterações" no conflito de edição (4.3 e 4.6), acrescentados pela [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), conforme a [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md);
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão, confirmação, alteração salva e conflito de edição concorrente.
 
 ### Fora do escopo
 
-- Histórico, ocupantes do cargo e inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011;
+- Ocupantes do cargo e inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011. O histórico, que a TASK-UX-011 também punha como `posterior`, entra no MVP por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, com consulta só do Administrador (4.6);
 - as telas do menu Vínculos — setores do tipo de propriedade, cargos do setor, perfis e cargo superior do cargo e permissões do perfil —, descritas na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e especificadas na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os cadastros de setor e de cargo não mantêm vínculos;
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 11.
@@ -90,28 +91,29 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o botão "Limpar busca" limpa também os filtros aplicados, em coerência com o texto "Revise a busca ou limpe os filtros" dos frames de nenhum resultado.
 
-> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". Essas opções valem, conforme a decisão de 2026-10-28 abaixo, e a lista de propriedades acrescenta "Em implantação".
+> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". Essas opções valem para as três listas, conforme as decisões abaixo.
 
 **Filtro de situação.** O campo "Situação" oferece as opções abaixo, com "Todas" como padrão:
 
 | Lista | Opções |
 | --- | --- |
-| Propriedades | "Todas" (padrão), "Ativas", "Em implantação" e "Inativas" |
+| Propriedades | "Todas" (padrão), "Ativas" e "Inativas" |
 | Setores | "Todas" (padrão), "Ativas" e "Inativas" |
 | Cargos | "Todas" (padrão), "Ativas" e "Inativas" |
 
 | Opção | Parâmetro enviado | Resultado |
 | --- | --- | --- |
-| Todas (padrão) | `status` com todas as situações da entidade: `active`, `implementation` e `inactive` em propriedades; `active` e `inactive` em setores e cargos | Todos os itens, inclusive os inativos |
-| Ativas | `status=active` | Só os itens ativos. Na lista de propriedades, as em implantação ficam de fora |
-| Em implantação (só propriedades) | `status=implementation` | Só as propriedades em implantação |
+| Todas (padrão) | `status=all` | Todos os itens, inclusive os inativos |
+| Ativas | `status=active` | Só os itens ativos |
 | Inativas | `status=inactive` | Só os itens inativos |
 
-"Limpar" e "Limpar busca" voltam a situação para "Todas". "Todas" envia as situações em um único parâmetro `status` com vários valores, que o contrato passa a aceitar; omitir `status` continua devolvendo só os itens não inativos e não é usado pelo filtro.
+"Limpar" e "Limpar busca" voltam a situação para "Todas". O filtro envia uma situação por vez, e "Todas" envia o valor `all` do contrato; omitir `status` continua devolvendo só os itens não inativos e não é usado pelo filtro.
 
-**Selo de situação.** O card de propriedade mostra o selo "Em implantação" para a propriedade em `implementation`, além dos selos de ativa e inativa. O selo não depende só de cor (5.1).
+**Selo de situação.** O card mostra o selo de ativa ou de inativa, que não depende só de cor (5.1). Não há selo "Em implantação".
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. Na lista de propriedades, "Em implantação" é uma opção própria do filtro e aparece como selo no card. O parâmetro `status` das listagens passa a aceitar mais de um valor. A decisão substitui a de 2026-10-23, abaixo.
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): o filtro de situação das listas de propriedades, setores e cargos volta a oferecer "Todas", como nos frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12383) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816) da página REVIEW TELAS, e "Todas" é o padrão e inclui os inativos. A decisão substitui a de 2026-10-23, abaixo.
+
+> **Decisão:** pelo Tech Lead, na mesma TASK-DOC-057 (DOC-057 do Suricato), em 2026-10-28 (q3), o filtro aceita uma situação por vez, sem status múltiplo, porque só existem as situações ativa e inativa; em 2026-11-06 (q2), "Em implantação" não aparece no filtro nem nos selos. Pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16, "Todas" envia `status=all`, valor novo do contrato. Pela mesma DEC-012 (q1, atualizada em 2026-11-17), o `status=all` é implementado no `org-api` pela [TASK-ORG-050](../../09-tasks/backend/task-org-050-status-multiplo-nas-listagens.md), revista no lugar, e no aplicativo pelas TASK-ORG-029, TASK-ORG-036 e TASK-ORG-041. Essas decisões substituem o status múltiplo e a opção "Em implantação" da decisão de 2026-10-28 acima.
 
 > **Decisão substituída:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 
@@ -119,11 +121,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
-> **PENDENTE:** na página REVIEW TELAS, os frames [PROP 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8502) e [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8949) não mostram a opção "Em implantação" do filtro, e os cards não mostram o selo "Em implantação" (seção 11). O [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9814) não mostra o campo "Situação" no painel.
-
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): com "Todas" como padrão, as listas de propriedades, setores e cargos abrem em ordem alfabética ("Nome" com a seta para cima, `sortBy=name` e `sortOrder=asc`), sem prioridade por situação. Os inativos se distinguem pelo selo de situação, que não depende só de cor (seção 9). A decisão responde à pendência deixada pela TASK-DOC-057 sobre a prioridade por situação na ordenação (4.4).
-
-> **PENDENTE:** a `RN-ORG-169` e a `RN-ORG-170` ainda dizem que as propriedades Em implantação e Ativas e os setores e cargos ativos são priorizados na ordenação. Revisar o texto das regras para a ordem alfabética decidida acima ([Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), Produto).
 
 ### 4.2 Estados dos formulários e das ações
 
@@ -155,7 +153,21 @@ Aplica-se à edição e à inativação da propriedade e do setor, à alteraçã
 
 Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O texto está na seção 3.5 das Mensagens. O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
-> **PENDENTE:** falta definir como "Ver alterações" apresenta o que mudou.
+**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor anterior e o novo, quem alterou e quando. Em seguida, o colaborador escolhe entre:
+
+- descartar as próprias mudanças e ficar com a versão atual; ou
+- revisar as próprias mudanças sobre a versão atual, com os campos em conflito destacados, e salvar de novo com o `ETag` da versão atual.
+
+> **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, "Ver alterações" nos demais casos desta seção:
+>
+> - na inativação da propriedade e do setor, em que não há mudanças próprias para revisar, mostra o que a outra pessoa alterou e oferece "Cancelar", que fica com a versão atual sem inativar, ou confirmar de novo a inativação sobre a versão atual, com o `ETag` dela;
+> - na alteração dos setores do tipo de propriedade e da lista de cargos do setor, mostra os itens que a outra pessoa incluiu e retirou e oferece descartar a própria seleção ou revisá-la sobre a lista atual, com os itens em conflito destacados.
+
+> **Direção:** por sugestão de Bianca Volpato na revisão de 2026-11-15 do SURA-Team/docs-sura#242, os campos alterados pela outra pessoa, com o valor anterior e o novo, saem da comparação entre a versão que o colaborador abriu e a versão atual, recarregada depois do HTTP 412. Assim, "Ver alterações" não depende das operações de histórico (4.6) para mostrar os campos.
+
+> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+
+> **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
 
@@ -233,6 +245,27 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 
 > **PENDENTE:** ajustar os frames que mostram o selo "Rascunho salvo" com o formulário vazio e durante o envio; definir a partir de quando contam os 7 dias; se o rascunho é apagado ao concluir o cadastro e no logout; e os textos e as ações do aviso "Continuar de onde parou?", que não tem frame (UX).
 
+### 4.6 Histórico
+
+Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md). Consulta o histórico quem tem `structures.history.read`; no MVP, só o Administrador (decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato).
+
+**Histórico recente:** o detalhe do registro mostra as 5 alterações mais recentes, da mais recente para a mais antiga, e dá acesso ao histórico completo.
+
+**Histórico completo:** lista as alterações do registro, da mais recente para a mais antiga, cada uma com data e hora, quem fez, ação, campos alterados com o valor anterior e o novo, e motivo, quando houver. Os filtros são período e tipo de ação: Cadastro, Edição, Inativação, Reativação, Troca de responsáveis e Vínculos.
+
+| Situação | Comportamento |
+| --- | --- |
+| Carregando, vazio, nenhum resultado e erro de carregamento | Seguem 4.1 |
+| Sem `structures.history.read` | O detalhe não mostra o bloco "Histórico recente", e nenhum aviso aparece no lugar dele. O aviso de falta de permissão, conforme a seção 8, fica só para o histórico completo. Sugestão de Bianca Volpato na revisão do SURA-Team/docs-sura#242, aceita por Henrique Gravi em 2026-11-10 |
+
+> O histórico completo vem de `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, conforme o contrato de Estrutura Organizacional. O "Histórico recente" da propriedade vem de `history` em `getProperty`. `Sector` e `JobTitle` não têm esse campo, então o "Histórico recente" do setor e o do cargo vêm da primeira página de `listSectorHistory` e de `listJobTitleHistory`, com `pageSize=5`. Sem `structures.history.read`, o aplicativo não chama essas operações.
+
+> **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, os campos alterados aparecem com o rótulo e os valores de situação e de tipo do cadastro e da edição (5.2, 5.4, 6.2, 6.4 e 7.4), e os campos que são referências, como o responsável e os setores, aparecem com o nome da referência no momento da alteração. Cada item traz em `changes` o nome técnico do campo (`field`, por exemplo `name`) e os valores no tipo do campo: as situações e os tipos vêm como código (por exemplo, `active`), e as referências, como identificadores.
+
+> **PENDENTE:** definir se o item do histórico guarda, junto do identificador, o nome da referência no momento da alteração, para a tela não depender do Serviço de Usuários na leitura. É uma decisão do contrato (`HistoryChange`), de Eduardo Kipper, e vale decidi-la junto com a pendência de `actor.name` (nome de quem fez a alteração).
+
+> **PENDENTE:** o frame [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03, e nenhum frame mostra o histórico completo nem os filtros (seção 11).
+
 ## 5. Propriedades
 
 ### 5.1 Lista de propriedades
@@ -244,7 +277,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
 2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas", "Em implantação" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
+4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
 6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
@@ -253,7 +286,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 | Elemento | Origem | Observação |
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
-| Situação | `status` | Texto e indicação visual que não dependem só de cor. A propriedade em `implementation` mostra o selo "Em implantação" (4.1) |
+| Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
 **Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
@@ -270,7 +303,7 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
-| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. Status: somente "Ativa", para a propriedade em funcionamento, ou "Em implantação", para a que está sendo implantada e já tem funcionários (`RN-ORG-199`) |
+| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. A propriedade entra como Ativa, sem campo de situação (`RN-ORG-199`) |
 | 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
 | 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
@@ -284,9 +317,9 @@ O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PRO
 | Campo inválido | `VALIDATION_ERROR` com o campo recusado; mensagem no campo; texto na seção 3.4 das Mensagens |
 | Falha no envio da foto | O cadastro não é enviado com uma foto que não chegou ao Serviço de Arquivos. O frame mostra "Não foi possível enviar" / "O arquivo tem mais de 10 MB." e o botão "Escolher outra foto" |
 
-> Os campos obrigatórios, a situação na criação e o código interno foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199`), conforme a [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O campo "Status" pode vir preenchido com "Ativa", como no frame, e oferece somente "Ativa" e "Em implantação". O código interno é gerado pelo sistema e não aparece no cadastro.
+> Os campos obrigatórios, a situação na criação e o código interno foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199`), conforme a [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O código interno é gerado pelo sistema e não aparece no cadastro.
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-29, na revisão das telas, o cadastro mantém a escolha da situação entre "Ativa" e "Em implantação" (`RN-ORG-199`), conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md). Na página REVIEW TELAS do Figma, vale o campo "Status" de [PROP 02.10 · Cadastrar — Status — Opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10951). O aviso "A propriedade entra como Ativa. Você pode mudar depois." de [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689) sai, e o frame passa a ter o campo "Status" (seção 11).
+> **Decisão:** pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)), a propriedade é cadastrada sempre Ativa, e o cadastro não tem o campo "Status". Vale o aviso de [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), sem o "Você pode mudar depois", porque a situação só muda por inativar e reativar; o frame [PROP 02.10 · Cadastrar — Status — Opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10951) deixa de ser usado. A decisão substitui a de 2026-10-29, registrada pela TASK-DOC-059, que mantinha a escolha entre "Ativa" e "Em implantação".
 
 > **PENDENTE:** os frames não marcam os campos obrigatórios e os opcionais (seção 11).
 
@@ -313,14 +346,14 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **Decisão:** por Bianca Volpato em 2026-10-23, o cadastro e a edição de propriedade consultam o endereço pelo CEP, no modelo da etapa Endereço do autocadastro, descrita na [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md). A decisão responde à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md) e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
 
-> **PENDENTE:** o [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md), decidido por Eduardo Kipper, trata só do autocadastro. Confirmar com o decisor do ADR que a consulta pelo Serviço de Usuários também atende a propriedade, ou registrar essa extensão em novo ADR.
+> **Decisão:** pela decisão [DOC-058](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead, de 2026-11-06, confirmada em reunião em 2026-11-13 e registrada na [TASK-DOC-058 — Definir o endereço da propriedade e a busca por CEP](../../09-tasks/documentacao/task-doc-058-endereco-da-propriedade-e-busca-por-cep.md): o endereço da propriedade é dividido em partes, preenchidas pelo CEP ou manualmente (q1), e é o Serviço de Estrutura Organizacional quem consulta o ViaCEP (q2), conforme a revisão de 2026-11-17 do [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md). Os frames PROP 02.2 e PROP 04.2 da revisão de telas de 2026-10-28, que voltaram ao campo único "Endereço completo", divergem desta decisão e devem ser redesenhados com os campos separados; a [TASK-ORG-025](../../09-tasks/frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md), que já usa os campos separados, continua valendo.
 
 **Frames:** ainda não desenhados para a propriedade (seção 11). Os frames equivalentes do autocadastro são [USR 03.12 · Cadastrar — Endereço — Consulta do CEP em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2470), [USR 03.2 · Cadastrar — Endereço — CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1262), [USR 03.3 · Cadastrar — Endereço — CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2555) e [USR 03.4 · Cadastrar — Endereço — CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696).
 
 **Fluxo:**
 
 1. Na etapa Endereço do cadastro (PROP 02.2) e na seção Endereço da edição (PROP 04.2), o colaborador informa o CEP, com a máscara "00000-000" da interface.
-2. Com o CEP em formato válido (8 dígitos), o aplicativo consulta o endereço pelo Serviço de Usuários (`lookupAddressByPostalCode`), nunca direto no ViaCEP (ADR-027). CEP em formato inválido é indicado sem consulta.
+2. Com o CEP em formato válido (8 dígitos), o aplicativo consulta o endereço pelo Serviço de Estrutura Organizacional (`lookupPropertyAddressByPostalCode`), nunca direto no ViaCEP (ADR-027 e DOC-058, q2). CEP em formato inválido é indicado sem consulta.
 3. O resultado preenche os campos conforme a tabela de correspondência abaixo.
 4. O colaborador confere o endereço, completa o que faltar e segue para a próxima etapa ou salva a seção.
 
@@ -329,14 +362,14 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Retorno da consulta | Campo da tela | Campo do contrato de Estrutura |
 | --- | --- | --- |
 | `postalCode` | CEP | `zipCode`, só com dígitos |
-| `state` (sigla da UF) | Estado | `stateCode` |
+| `stateCode` em `lookupPropertyAddressByPostalCode`; `state` em `lookupAddressByPostalCode`, enquanto o aplicativo usar a consulta de Usuários (sigla da UF) | Estado | `stateCode` |
 | `city` | Cidade | `city` |
 | `street` | Logradouro | parte de `addressLine` |
 | — | Número | parte de `addressLine` |
 | — | Complemento (opcional) | parte de `addressLine` |
 | `district` | Bairro | parte de `addressLine` |
 
-**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo o complemento quando ele estiver vazio, como no exemplo do contrato: "Avenida Central, 120 — Centro". O contrato não muda.
+**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela, como no exemplo do contrato: "Avenida Central, 120 — Centro". O formato está na descrição de `addressLine` no contrato, e `Property` não muda, por decisão do executor da TASK-DOC-058 de 2026-11-17.
 
 > **Decisão:** por Bianca Volpato em 2026-10-23, a etapa Endereço da propriedade troca "Endereço completo" pelos campos separados Logradouro, Número, Complemento (opcional) e Bairro, como no autocadastro, e o aplicativo compõe `addressLine` no formato acima. A decisão responde à pendência da TASK-UX-018 e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
 
@@ -354,11 +387,11 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 - A consulta é uma ajuda ao preenchimento, e não uma validação obrigatória: o endereço gravado é o que o colaborador confirmar no formulário (ADR-027).
 - Na edição, abrir a seção Endereço não dispara a consulta nem substitui os valores atuais; a consulta só acontece quando o colaborador altera o CEP.
 - A região continua derivada do estado pelo servidor, e não pela consulta.
-- `lookupAddressByPostalCode` exige apenas autenticação, sem permissão própria. A consulta no backend é implementada na [TASK-USER-016 — Consultar endereço pelo CEP no Serviço de Usuários](../../09-tasks/backend/task-user-016-consultar-endereco-por-cep.md).
+- `lookupPropertyAddressByPostalCode` exige `structures.properties.create` ou `structures.properties.update`, por decisão do executor da TASK-DOC-058 de 2026-11-17. A consulta no backend é implementada na [TASK-ORG-051](../../09-tasks/backend/task-org-051-endereco-estruturado-e-busca-de-cep-da-propriedade.md). Até lá, o aplicativo usa `lookupAddressByPostalCode`, do Serviço de Usuários, que exige apenas autenticação.
 
-> **PENDENTE:** a `RN-ORG-198` torna o logradouro obrigatório, mas não trata de número e bairro. Definir se Número e Bairro são obrigatórios na propriedade; no autocadastro, o número é opcional.
+> **Decisão:** do executor da TASK-DOC-058, de 2026-11-17, registrada na `RN-ORG-198`: Número e Bairro são opcionais na propriedade, como o número no autocadastro. Logradouro continua obrigatório.
 
-> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima.
+> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima. Separar o texto por "," e "—" é frágil (logradouro com vírgula, "s/n", complemento). Decide a UX/UI, na aba Decisões do Suricato, com a recomendação do executor da TASK-DOC-058.
 
 > **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 
@@ -374,7 +407,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
-| Histórico recente | — | Fora do escopo do MVP |
+| Histórico recente | As 5 alterações mais recentes (4.6) | Só para quem tem `structures.history.read` |
 
 **Ações:** "Editar" (`structures.properties.update`) e "Inativar" (ver 5.5). Nenhuma ação de excluir.
 
@@ -399,7 +432,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 - **O tipo de propriedade não é editável.** O ADR-017 torna o tipo imutável, e o servidor recusa `type` na edição com HTTP 400. O campo aparece só para leitura; corrigir um tipo errado exige inativar e cadastrar outra propriedade.
 - A edição não altera colaboradores nem setores.
-- **O "Status" é editável na seção Dados gerais.** É por ele que a propriedade passa de "Em implantação" para "Ativa" (`RN-ORG-08`). O campo não oferece "Inativa", e a propriedade inativa não sai dessa situação pela edição.
+- **A situação não é editável.** Ela aparece só para leitura na seção Dados gerais e muda só por inativar (5.5) e reativar (`RN-ORG-08`).
 - A inativação também tem ação própria (5.5).
 - O conflito de edição segue 4.3.
 
@@ -409,11 +442,9 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | CNPJ de outra propriedade | `PROPERTY_ALREADY_EXISTS`; mensagem de duplicidade no campo; texto na seção 4.1 das Mensagens |
 | Versão desatualizada | Ver 4.3 |
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017, e o "Status" é um campo selecionável.
+> **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017. O "Status" selecionável dessa decisão foi substituído pela decisão abaixo.
 
-> **Decisão:** por Bianca Volpato em 2026-10-29, na revisão das telas, o "Status" continua editável na edição, entre "Ativa" e "Em implantação", e a passagem de "Em implantação" para "Ativa" é feita por ele, com a permissão da edição (`structures.properties.update`), conforme a [TASK-DOC-059](../../09-tasks/documentacao/task-doc-059-situacao-inicial-e-transicoes-da-propriedade.md). Na página REVIEW TELAS do Figma, vale o campo selecionável de [PROP 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623). Em [PROP 04.5 · Editar — Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), o campo deixa de aparecer bloqueado, e sai o texto "A situação muda apenas por Inativar ou Reativar." O valor "Ativo" de PROP 04.1 passa a "Ativa" (seção 11).
-
-> **PENDENTE:** definir se o "Status" da edição permite passar de "Ativa" para "Em implantação" (PO). Registro na `RN-ORG-08`.
+> **Decisão:** pela decisão DOC-059 do Tech Lead, de 2026-10-29 (q1 a q3), confirmada em reunião em 2026-11-13, e DEC-013, de 2026-11-16 ([ADR-037 — Propriedade só Ativa e Inativa](../../02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md)), a situação não é editável e só muda por inativar e reativar. Vale o frame [PROP 04.5 · Editar — Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), com o "Status" bloqueado e o texto "A situação muda apenas por Inativar ou Reativar."; o valor "Ativo" de [PROP 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623) passa a "Ativa" (seção 11). A decisão substitui a de 2026-10-29, registrada pela TASK-DOC-059, que deixava o "Status" editável entre "Ativa" e "Em implantação".
 
 > A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). A reativação da propriedade (`RN-ORG-10`) não é feita pela edição, que não entra nem sai de `inactive` (`RN-ORG-199`): ela é a operação `activateProperty` do [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), registrada pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). O comportamento da tela é especificado na [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
 
@@ -492,13 +523,15 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
 
+> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.6). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, é tratada na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
+
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
 ### 5.8 Reativação de propriedade
 
 **Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
 
-**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`, nunca a `implementation`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
 
 **Fluxo** (`RN-ORG-10` e `RN-ORG-31`):
 
@@ -515,7 +548,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 | Resultado | Comportamento |
 | --- | --- |
 | Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade aparece como ativa na lista. A tela mostra o aviso da seção 3.3 das Mensagens |
-| Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa ou em implantação. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
+| Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
 | Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
@@ -572,13 +605,15 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) e [SET 03.3 · Detalhes — Cargos do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2255-1813). O SET 03.3 acrescenta "Cargos do setor" ("<n> cargos vinculados à <setor> e quantas pessoas ocupam cada um"), com sigla, nome, quantidade de colaboradores e "Ver" em cada cargo, e o link "Ver todos os cargos".
 
-**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e "Mostrar mais" (4.4). O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`).
+**Conteúdo:** resumo com nome, situação, quantidade de propriedades e de colaboradores; "Responsáveis por hotel", com busca "Buscar hotel ou responsável", "Filtros", cards por propriedade ("Gerente responsável", "Equipe", "Ver hotel") e "Mostrar mais" (4.4). O detalhe mostra em quais propriedades o setor está ativo (`RN-ORG-166`). Para quem tem `structures.history.read`, o detalhe mostra também o "Histórico recente", com as 5 alterações mais recentes do setor (4.6); para os demais, o bloco não aparece.
 
 **Ações:** "Ver hotel" abre o setor na propriedade (5.7). Editar e inativar: ver 6.4 e 6.5.
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> O detalhe do setor vem de `getSector`, e os cargos do setor, de `getSectorJobTitles`.
+> **PENDENTE:** o frame SET 03 não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03 (seção 11).
+
+> O detalhe do setor vem de `getSector`; os cargos do setor, de `getSectorJobTitles`; e o "Histórico recente", de `listSectorHistory` (4.6).
 
 ### 6.4 Edição de setor
 
@@ -617,7 +652,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Comportamento** (ADR-018 e FEAT-ORG-003):
 
-- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=active&status=inactive`, como a lista (4.1).
+- O relatório usa a busca e os filtros aplicados na lista e exporta todos os resultados, sem paginação. Com a situação "Todas", envia `status=all`, como a lista (4.1).
 - O arquivo é CSV, com as colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, e abre no Excel em português do Brasil.
 - O download é feito com o cabeçalho `Authorization` e salvo a partir da resposta, sem token em URL (TASK-ORG-006).
 - Quem não tem `structures.sectors.read` não vê a ação.
@@ -703,7 +738,9 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o código do cargo, gerado pelo sistema, não aparece nas telas.
 
-> **PENDENTE:** o frame tem "Colaboradores vinculados" e "Histórico recente". A TASK-UX-011 põe ocupantes e histórico como `posterior`, mas a FEAT-ORG-005 inclui os ocupantes no detalhe, e o Serviço de Usuários ainda não tem operação para listá-los. Definir se a seção de colaboradores entra no MVP.
+> O "Histórico recente" do frame segue 4.6 e vem de `listJobTitleHistory` (TASK-DOC-064).
+
+> **PENDENTE:** o frame tem "Colaboradores vinculados". A TASK-UX-011 põe os ocupantes como `posterior`, mas a FEAT-ORG-005 inclui os ocupantes no detalhe, e o Serviço de Usuários ainda não tem operação para listá-los. Definir se a seção de colaboradores entra no MVP.
 
 ### 7.4 Edição de cargo
 
@@ -756,9 +793,9 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | --- | --- | --- |
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
-| Editar e inativar propriedade, inclusive passar de "Em implantação" para "Ativa" na edição (5.4) | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
+| Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
 | Reativar propriedade | `structures.properties.update` (TASK-DOC-047) | RH e Administrador ("Ativar/Inativar Propriedade") |
-| Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | Nenhuma; `lookupAddressByPostalCode` exige apenas autenticação | Não consta da Matriz |
+| Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | `structures.properties.create` ou `structures.properties.update`, em `lookupPropertyAddressByPostalCode` (DOC-058, q2) | RH e Administrador, como o cadastro e a edição |
 | Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
@@ -768,6 +805,7 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; ativar e inativar: Administrador |
+| Consultar o histórico de propriedade, setor e cargo | `structures.history.read`, escopo `property` (TASK-DOC-064) | Administrador, no MVP |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 
@@ -812,16 +850,18 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 | Tela | Estados ou telas sem frame |
 | --- | --- |
-| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; opção "Em implantação" no campo "Situação" de PROP 01.1 e PROP 01.7, campo "Situação" no painel de PROP 01.9, e selo "Em implantação" no card de propriedade (4.1) |
+| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; campo "Situação" no painel de PROP 01.9 (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
-| Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
+| Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`) |
 | Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
-| Situação da propriedade, na página REVIEW TELAS (PROP 02.1, 04.1 e 04.5) | Campo "Status" com "Ativa" e "Em implantação" no lugar do aviso "A propriedade entra como Ativa" em PROP 02.1; valor "Ativa" no lugar de "Ativo" em PROP 04.1; "Status" selecionável e sem o texto "A situação muda apenas por Inativar ou Reativar." em PROP 04.5 (5.2 e 5.4) |
+| Situação da propriedade, na página REVIEW TELAS (PROP 02.1 e 04.1) | Aviso de PROP 02.1 sem "Você pode mudar depois"; valor "Ativa" no lugar de "Ativo" em PROP 04.1 (5.2 e 5.4) |
 | Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação com o campo "Responsável", responsável recusado, aviso de reativada e propriedade não inativa (5.8) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
+| Histórico (PROP 03, SET 03, CARG 03) | Bloco "Histórico recente" no detalhe do setor, tela do histórico completo com os filtros de período e de tipo de ação, e seus estados (4.6) |
+| Conflito de edição (PROP 04.6, SET 04.6) | Tela de "Ver alterações", com os campos alterados pela outra pessoa e as escolhas de descartar ou revisar as próprias mudanças (4.3) |
 | Listas da REVIEW TELAS (PROP, SET, CARG) | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 e 7 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar" e o controle na lista de cargos; botão de filtros com 0 e sem número (4.4) |
 | Cadastros da REVIEW TELAS (PROP 02, SET 02, CARG 02) | O mesmo tempo estimado em todas as etapas do SET 02; aviso "Continuar de onde parou?"; "Cancelar" sem o pop-up de descarte no cadastro (4.5) |
 | Cadastro de propriedade (PROP 02.1 e PROP 02.2) | Estados da consulta por CNPJ: consultando, nome sugerido e CNPJ não encontrado (5.2.2) |
@@ -834,8 +874,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 ## 12. Critérios de validação
 
 - [ ] As listas de propriedades, setores e cargos abrem com o filtro de situação em "Todas" e mostram os itens de todas as situações, inclusive os inativos.
-- [ ] O filtro de situação oferece "Todas", "Ativas" e "Inativas" em setores e cargos, e "Todas", "Ativas", "Em implantação" e "Inativas" em propriedades; cada opção, exceto "Todas", mostra somente os itens daquela situação.
-- [ ] Na lista de propriedades, "Ativas" não mostra as propriedades em implantação, e o card de uma propriedade em implantação mostra o selo "Em implantação".
+- [ ] O filtro de situação oferece "Todas", "Ativas" e "Inativas" em propriedades, setores e cargos; "Todas" envia `status=all`, e cada outra opção mostra somente os itens daquela situação.
 - [ ] As listas carregam 10 itens por vez (`pageSize=10`); "Mostrar mais" acrescenta os próximos 10, ou a quantidade que falta quando restam menos de 10, e some quando todos os itens foram carregados.
 - [ ] Com 70 propriedades, a lista mostra "Mostrando 10 de 70 propriedades" ao abrir e "Mostrando 20 de 70 propriedades" depois de um toque em "Mostrar mais".
 - [ ] O botão do painel de filtros mostra a quantidade de itens dos filtros escolhidos antes de aplicá-los, mostra 0 quando nenhum item atende aos filtros e aparece sem número quando a contagem falha.
@@ -849,14 +888,14 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Um rascunho com mais de 7 dias não é oferecido e é apagado do aparelho.
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
-- [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
+- [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, não tem campo de situação, e a propriedade cadastrada fica "Ativa".
 - [ ] O cadastro de setor não é enviado sem nome ou sem tipo, e não tem etapa de cargos.
 - [ ] O cadastro de cargo não tem setor e não é enviado sem ao menos um perfil.
 - [ ] As edições de setor e de cargo não alteram cargos do setor, perfis do cargo nem cargo superior, mantidos no menu Vínculos.
 - [ ] O cadastro de propriedade envia a foto ao Serviço de Arquivos antes de salvar.
 - [ ] O cadastro com CNPJ já existente mostra a mensagem de duplicidade no campo CNPJ.
 - [ ] O tipo de uma propriedade cadastrada não pode ser alterado na edição.
-- [ ] Na edição, o "Status" de uma propriedade "Em implantação" pode ser alterado para "Ativa", e o campo não oferece "Inativa".
+- [ ] Na edição, a situação aparece só para leitura e não é enviada.
 - [ ] Uma edição de propriedade ou de setor sobre versão desatualizada recebe HTTP 412, recarrega o registro e não sobrescreve a alteração de outra pessoa.
 - [ ] A inativação de propriedade pede confirmação e, quando bloqueada por usuários vinculados ou convites pendentes, mostra a quantidade.
 - [ ] Os setores da propriedade são somente leitura, e a alteração dos setores do tipo avisa que vale para todas as propriedades do tipo.
@@ -886,6 +925,9 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Com `COMPANY_NOT_FOUND` ou a consulta sem resposta, o cadastro continua com preenchimento manual, sem bloqueio.
 - [ ] O painel de filtros da lista de setores oferece "Tipo de propriedade" (Hotel ou Sede), e não "Propriedade", e o relatório exportado respeita esse filtro.
 - [ ] Nenhuma tela de setor oferece a tela de relatório SET 05 nem a escolha de cargos no cadastro ou na edição.
+- [ ] O detalhe da propriedade, do setor e do cargo mostra as 5 alterações mais recentes a quem tem `structures.history.read`, e não mostra o histórico a quem não tem.
+- [ ] O histórico completo mostra as alterações da mais recente para a mais antiga e filtra por período e por tipo de ação.
+- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor anterior e o novo, quem alterou e quando, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
 
 ## 13. Referências
 
@@ -899,5 +941,6 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [TASK-DOC-056 — Registrar os padrões transversais das telas revisadas](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md), origem das seções 4.4 e 4.5;
 - [TASK-DOC-061 — Definir o nome sugerido pelo CNPJ](../../09-tasks/documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md) e [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md), origem da seção 5.2.2;
 - [TASK-DOC-067 — Definir o filtro por propriedade, os cargos no cadastro e o relatório de setores](../../09-tasks/documentacao/task-doc-067-setores-filtro-por-propriedade-cargos-e-relatorio.md), origem das decisões de 2026-11-09 nas seções 6.1, 6.2, 6.4 e 6.6;
+- [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), origem das seções 4.3 (Ver alterações) e 4.6;
 - [Referências do Figma](../figma/referencias-do-figma.md), [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md);
 - [Wireframe — MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209).

@@ -5,9 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-29
+atualizado_em: 2026-11-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -41,10 +39,12 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - Redesenho da tela de nova senha, que é reutilizada;
 - dados do próprio perfil e documentos opcionais (FEAT-USER-014);
 - conteúdo dos e-mails do convite, definido em [Conteúdo e Mensagens — E-mails do Convite](../conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), e mensagens do login com senha temporária, definidas na seção 9 de [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md);
-- edição, histórico e perfis, cujo recorte é `posterior`. A transferência saiu desta lista pela decisão de recorte de 2026-10-22, registrada acima;
+- edição dos dados de outro usuário, que não entra no MVP (DOC-072), e histórico e perfis, cujo recorte é `posterior`. A transferência saiu desta lista pela decisão de recorte de 2026-10-22, registrada acima;
 - a transferência com aceite pelo destino, de recorte `posterior`, e a troca de cargo no mesmo setor e na mesma propriedade, ainda sem definição no contrato de Usuários (`x-sura-pendencia` de `transferUser`);
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 16.
+
+> **Decisão de recorte:** por Eduardo Kipper em 2026-11-06, na decisão DOC-072 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md): a edição dos dados de outro usuário não entra no MVP, e a reativação de usuário entra no MVP, especificada na [FEAT-USER-015 — Reativação de usuário](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md). Os frames de edição ([USR 05 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18843), [USR 05.1 · Editar — Campos travados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20013) e [USR 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19763)) ficam fora desta especificação (seção 14.2). As telas da reativação ainda não estão aqui: ver a pendência da seção 5.3.
 
 ## 2. Fontes e situação delas
 
@@ -68,7 +68,7 @@ Os frames foram consultados no Figma em 2026-10-13. Os textos entre aspas foram 
 3. **Nada é apresentado como concluído antes da resposta de sucesso.** Vale para o convite, o reenvio, o cancelamento e a inativação (ADR-026 e ADR-025). Em falha, a tela informa que a ação não foi concluída e permite repetir, sem duplicar.
 4. **Convite pendente não é usuário ativo.** A situação aparece como texto, e não só como cor (Mapa do Módulo, seção 16).
 5. **O aplicativo fica bloqueado até a conclusão do autocadastro** (FEAT-USER-013).
-6. **CPF e endereço de outro usuário só aparecem com `users.personalData.read`.** Sem a permissão, os campos são omitidos pelo servidor (contrato).
+6. **CPF e endereço de outro usuário dependem de `users.personalData.read`.** Com a permissão, aparecem completos. Sem ela, o endereço é omitido pelo servidor (contrato), e o CPF aparece mascarado (DOC-072); o formato e o lugar da máscara estão pendentes (seção 10).
 7. **O gestor é derivado, e não cadastrado** (`RN-ORG-113`): a tela o mostra, mas nunca o edita.
 8. **Ações sensíveis pedem confirmação** (Mapa do Módulo, seção 16).
 
@@ -98,7 +98,7 @@ Valem para a lista de usuários (seção 9) e, nas partes aplicáveis, para a de
 | Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED` leva ao login, conforme a [Especificação de UX/UI — Retomada de Acesso](especificacao-de-ux-ui-retomada-de-acesso.md) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica. O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar usuários ou convidar colaboradores>. Fale com o administrador do SURA.", com "Entendi", em [USR 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3677) e [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) |
 | Serviço indisponível | `SERVICE_UNAVAILABLE`: a ação não é concluída, a tela informa a indisponibilidade e permite tentar de novo. Mensagem do contrato: "Serviço temporariamente indisponível. Tente novamente." Cada ação tem texto próprio nas seções 5 a 12 |
-| Alteração salva | **Não se aplica no MVP:** não há edição de usuário. O resultado das ações concluídas é mostrado pelas telas e pop-ups de sucesso de cada seção |
+| Alteração salva | **Não se aplica no MVP:** não há edição dos dados de outro usuário (DOC-072). O resultado das ações concluídas é mostrado pelas telas e pop-ups de sucesso de cada seção |
 
 ### 4.3 Padrões das telas revisadas
 
@@ -179,6 +179,8 @@ O convite é recusado com HTTP 409, e o formulário mantém os dados preenchidos
 | Usuário inativo | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` | "Este e-mail pertence a um usuário inativo." / "Para devolver o acesso, reative o usuário em vez de convidar de novo." (USR 02.10, campo em aviso) |
 
 Os textos dos frames valem no lugar dos textos do contrato. O e-mail de um convite cancelado é aceito: o mesmo usuário volta à situação convidado (FEAT-USER-012), e a tela segue o fluxo normal, sem mensagem de e-mail em uso.
+
+> **PENDENTE:** a reativação entra no MVP (DOC-072), mas não tem frame: falta definir de onde ela é iniciada (o [USR 04.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3125) não tem ação, e o USR 02.10 só orienta a reativar), as telas e os textos. Decisão de tela a registrar na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Bianca Volpato. As telas dependem também de como o usuário volta, pendente na [FEAT-USER-015](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md).
 
 ### 5.4 Falha no envio do convite
 
@@ -353,19 +355,21 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 **Inativos.** Aparecem só com o filtro de situação "Inativo" (`RN-ORG-168`).
 
-**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, em uma única requisição:
+**Filtro de situação.** Cada chip de "Status" envia o parâmetro `status` de `listUsers` abaixo, uma situação por requisição:
 
 | Opção | Parâmetro enviado | Resultado |
 | --- | --- | --- |
 | Todos (padrão) | `status` omitido | Os usuários de todas as situações, exceto os inativos |
 | Ativo | `status=active` | Só os usuários ativos |
 | Inativo | `status=inactive` | Só os usuários inativos |
-| Convite pendente | `status=invited&status=invitation_expired` | Os usuários nas situações convidado e convite expirado |
+| Convite pendente | Duas requisições, `status=invited` e `status=invitation_expired`, juntadas no aplicativo | Os usuários nas situações convidado e convite expirado, em um único chip |
 | Cadastro pendente | `status=registration_pending` | Só os usuários em cadastro pendente |
 
 "Limpar" volta a situação para "Todos".
 
-> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", e o parâmetro `status` de `listUsers` passa a aceitar mais de um valor. "Convite pendente" é atendido em uma única requisição, com as duas situações, e o aplicativo deixa de fazer uma requisição por situação e juntar as páginas. Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+> **Decisão:** por Bianca Volpato e Eduardo Kipper em 2026-10-28, pela [TASK-DOC-057 — Definir o filtro de situação e o status múltiplo nas listagens](../../09-tasks/documentacao/task-doc-057-filtro-de-situacao-e-status-multiplo-nas-listagens.md): a lista de usuários mantém as opções "Todos" (padrão, sem os inativos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente". Diferentemente das listas de Estrutura Organizacional, em que "Todas" inclui os inativos, aqui "Todos" continua sem os inativos.
+
+> **Decisão:** pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16 (q2), "Convite pendente" junta `invited` e `invitation_expired` em um único chip. O parâmetro `status` de `listUsers` continua com um valor por vez (DOC-057 q3, do Tech Lead, de 2026-10-28), e a decisão de 2026-10-28 acima deixa de valer quanto ao status múltiplo. Como juntar ficou com quem executa a TASK-DOC-057, que manteve, por enquanto, as duas requisições juntadas no aplicativo, sem mudança no contrato. Como desfazer: um valor agregado em `listUsers`, com total exato do servidor.
 
 > **PENDENTE:** os usuários de "Convite pendente" e de "Cadastro pendente" ainda não têm nome. Definir como a lista os exibe e se a busca os encontra (FEAT-USER-008). Os convites pendentes também têm lista própria (seção 6).
 
@@ -377,13 +381,13 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 **Permissão:** `users.users.read`.
 
-**Conteúdo** ("Detalhes do usuário" / "Dados cadastrais do usuário."). A tela não mostra "Editar" nem histórico, que são do recorte `posterior`.
+**Conteúdo** ("Detalhes do usuário" / "Dados cadastrais do usuário."). A tela não mostra "Editar", porque a edição dos dados de outro usuário não entra no MVP (DOC-072), nem histórico, que é do recorte `posterior`.
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
 | Resumo | "USUÁRIO", nome, situação, o chip "Cargo <cargo>" e os botões "Transferir usuário" e "Inativar usuário" | A situação aparece como texto |
 | Dados do usuário ("Contato, vínculo e endereço.") | Propriedade do vínculo, gestor, setor, e-mail, telefone, CPF e endereço, nesta ordem | O gestor é **derivado** da estrutura no momento da consulta (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta, o da propriedade. Não é editável. Sem gestor, o campo é omitido |
-| Dados restritos | CPF e endereço | Só a quem tem `users.personalData.read` |
+| Dados restritos | CPF e endereço | Completos só para quem tem `users.personalData.read`. Sem a permissão, o endereço é omitido, e o CPF aparece mascarado (DOC-072) |
 
 **Ações.** "Transferir usuário" só aparece para usuário ativo, em cadastro pendente ou bloqueado e para quem tem `users.users.transfer` (seção 12). "Inativar usuário" só aparece para usuário ativo e para quem tem `users.users.inactivate` (seção 11). Não há ação de excluir.
 
@@ -393,11 +397,15 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 | Erro de carregamento | "Não foi possível carregar o usuário" / "Verifique sua conexão e tente novamente." e o botão "Tentar novamente" (USR 04.2) |
 | Usuário não encontrado (`USER_NOT_FOUND`) ou sem acesso (`FORBIDDEN`: fora do escopo) | A tela não distingue os dois casos, conforme o ADR-007 e o ADR-019: "Usuário não encontrado ou sem acesso" / "Ele pode ter sido removido ou estar fora do seu escopo de acesso." e o botão "Voltar para usuários" (USR 04.3) |
 | Usuário inativo | Um aviso diz "Usuário inativo" / "O acesso deste usuário está bloqueado. Dados restritos não são exibidos."; a situação mostra "Inativo", e os botões "Transferir usuário" e "Inativar usuário" não aparecem. O bloco "Dados do usuário" ("Contato e vínculo.") mostra só a propriedade do vínculo, o e-mail e o telefone, sem gestor, setor, CPF nem endereço (USR 04.4) |
-| Sem permissão para CPF e endereço | Sem `users.personalData.read`, o servidor omite os dois campos, e a tela não mostra as linhas "CPF" e "Endereço". O subtítulo do bloco passa a "Contato e vínculo." (USR 04.5) |
+| Sem permissão para dados pessoais | Sem `users.personalData.read`, o servidor omite o endereço, e a tela não mostra a linha "Endereço". O CPF aparece mascarado, pela DOC-072; até o formato ser definido (pendência abaixo), o contrato continua omitindo o CPF, e a tela não mostra a linha "CPF". O subtítulo do bloco passa a "Contato e vínculo." (USR 04.5) |
 
 > **PENDENTE:** o frame do usuário inativo mostra a propriedade do vínculo e não mostra o motivo, mas o contrato encerra o vínculo oficial do inativo (`RN-USER-82`) e devolve o motivo (`inactivationReason`). Definir o que o detalhe do inativo mostra.
 
 > **PENDENTE:** o contrato deixa pendente a resposta do detalhe quando Estrutura Organizacional está indisponível e o gestor e os nomes do vínculo não podem ser resolvidos.
+
+"Transferir usuário" fica no Resumo do detalhe, como nesta seção e na seção 12.1: a edição dos dados de outro usuário, onde os frames revisados em 2026-10-28 puseram o atalho, não entra no MVP (DOC-072). O [USR 04 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18773) revisado, que mostra "Editar usuário" e não mostra "Transferir usuário", diverge desta especificação (seção 14.2).
+
+> **PENDENTE:** a DOC-072 decidiu que o CPF aparece mascarado para quem não tem `users.personalData.read`, mas não definiu o formato da máscara, se ela é aplicada pelo Serviço de Usuários, nem quem faz a avaliação de LGPD. Decisão de mão única a registrar na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
 
 ## 11. Inativação de usuário
 
@@ -573,6 +581,9 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | Frame | Divergência | Fonte |
 | --- | --- | --- |
 | USR 04.4 | Usuário inativo mostra a propriedade do vínculo e não mostra o motivo | Contrato e `RN-USER-82` |
+| USR 04 (REVIEW TELAS) | Mostra "Editar usuário" e não mostra "Transferir usuário" no Resumo | DOC-072 e seções 10 e 12.1 |
+| USR 05, USR 05.1 e USR 07.2 | Desenham a edição dos dados de outro usuário, que não entra no MVP | DOC-072 |
+| USR 04.5 | Não mostra o CPF a quem não tem `users.personalData.read`, que deve vê-lo mascarado | DOC-072 |
 | PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |
 
 ## 15. Componentes do Design System
@@ -622,6 +633,8 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 > **PENDENTE:** na transferência (seção 12), definir como o aplicativo conhece as travas do ADR-030 para um usuário específico, o escopo da permissão e a árvore de cargos que limitam o destino, e o comportamento sem `users.roles.read` quando o cargo muda.
 
 > **PENDENTE:** a TASK-UX-019 pede os textos novos "no documento de mensagens de Usuários", mas esse documento não existe: as mensagens de Usuários ficam nesta especificação, e a pasta de conteúdo e mensagens só tem os e-mails do convite e as mensagens de senha, de Estrutura Organizacional e de Vínculos. Os textos da transferência ficam na seção 12, como os das seções 5 a 11, por decisão de Bianca Volpato em 2026-10-23. Cabe a Produto decidir se é criado um documento de mensagens de Usuários.
+
+> **PENDENTE:** da DOC-072 (aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes)) ainda faltam: o formato e o lugar da máscara do CPF e a avaliação de LGPD (seção 10, mão única, Eduardo Kipper); como o usuário volta na reativação, quem reativa e a lista restritiva ([FEAT-USER-015](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md), mão única, Eduardo Kipper); e o ponto de entrada, as telas e os textos da reativação (seção 5.3, tela, Bianca Volpato). Os frames listados na seção 14.2 por causa da DOC-072 também precisam de ajuste.
 
 ## Referências
 
