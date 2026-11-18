@@ -511,21 +511,23 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.7 Setor na propriedade
 
-**Frames:** [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16030) e [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16123).
+**Frames** da página REVIEW TELAS, conforme a [DOC-068](https://suricatotask.lovable.app/decisoes), pergunta q19: [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8049), [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8145) e [PROP 05.2 · Setor — Histórico — Versão A](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8649). Os nós são os da [TASK-ORG-035](../../09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md).
 
-**Conteúdo** (`RN-ORG-164`): "Detalhes do setor" da propriedade selecionada, com situação do vínculo, responsáveis específicos, usuários ativos e cargos. Sem responsável específico, vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`).
+**Decisão:** as ações do setor na propriedade seguem a decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead. Entram no MVP o detalhe (q1), a troca de responsáveis (q6) e o histórico, com exportação em CSV (q17 e q18). "Inativar" não existe, porque a inativação do setor vale para todas as propriedades (q11 e q13, ADR-017), e "Exportar dados do Financeiro" foi removido do Figma (q15).
 
-**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável"; "Salvar alterações" registra no histórico do setor.
+**Conteúdo** (`RN-ORG-164`): "Detalhes do setor" da propriedade selecionada, com a situação, os responsáveis específicos, os colaboradores e os cargos. Os dados vêm dos colaboradores vinculados ao setor naquela propriedade (q2 e q4). Cada colaborador aparece com a foto, o nome e, abaixo do nome, o cargo (q3). Sem responsável específico, vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`).
 
-> **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos (FEAT-ORG-002).
+**Situação:** o selo mostra só "Com colaboradores" (q5). No detalhe da propriedade, os setores sem colaboradores ficam ocultos e só aparecem no convite e nas operações que dependem deles; o setor volta a aparecer quando alguém é transferido ou convidado para ele (q13).
 
-> **PENDENTE:** o frame PROP 05.1 é ambíguo quanto à quantidade de responsáveis. As regras preveem vários, com um principal (`RN-ORG-42` e `RN-ORG-43`). Definir como marcar o principal e como selecionar a pessoa, que não está desenhado.
+**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável". O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade.
 
-> **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
+**Histórico (PROP 05.2):** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, e exporta o resultado em CSV (q17 e q18).
 
-> Nota: com a TASK-DOC-064, o histórico de propriedade, setor e cargo entrou no MVP (4.6). A ação de histórico do setor dentro da propriedade, do frame PROP 05.2, é tratada na [TASK-DOC-068 — Decidir as ações do setor na propriedade](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md).
+**Contrato:** o detalhe usa `getPropertySector` (`GET /properties/{id}/sectors/{sectorId}`, com `structures.properties.read`), que traz a situação (`link.status`), os responsáveis com o principal, a indicação de que vale o responsável da propriedade quando não há responsável específico, a contagem de colaboradores ativos e os cargos. A lista de colaboradores e a escolha do responsável usam `listPropertyLinkedUsers` com o filtro `sectorId`. A edição do responsável usa `replacePropertySectorManagers` (`PUT /properties/{id}/sectors/{sectorId}/managers`), com `structures.propertySectorManagers.update` (ADR-036), `If-Match` e o corpo `{managers: [{userId, primary}]}`; `getPropertySectorManagers` relê a lista. O histórico usa `listPropertySectorHistory` e a exportação, `exportPropertySectorHistory`, com `structures.history.read`. O contrato aceita qualquer fluxo de tela que envie a lista completa.
 
-> **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
+> **Proposta:** do executor da TASK-DOC-068, de 2026-11-15, para a UX/UI: a edição do responsável (PROP 05.1) mostra a lista de responsáveis com o principal destacado e a ação "Tornar principal" em cada linha; o primeiro adicionado vira principal; ao remover o principal e sobrar outros, a tela obriga a escolher o novo antes de salvar (`RN-ORG-38` e `RN-ORG-47`); a pessoa é escolhida por busca por nome entre os colaboradores do setor na propriedade. Opções não escolhidas: marcar o principal por botão de opção em cada linha; escolher a pessoa em lista suspensa completa. Como desfazer: é decisão de tela, sem efeito no contrato.
+
+> **Proposta:** do executor da TASK-DOC-068, de 2026-11-15, para a UX/UI: o detalhe mostra 5 colaboradores e a ação "Ver todos" abre a lista paginada, com 20 por página, por `listPropertyLinkedUsers` com o filtro `sectorId`. Os cargos do setor aparecem no detalhe, vindos de `jobTitles` de `getPropertySector`. Opções não escolhidas: mostrar só a contagem, sem lista; lista completa em tela própria. Como desfazer: decisão de tela, sem efeito no contrato.
 
 ### 5.8 Reativação de propriedade
 
@@ -805,7 +807,9 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; ativar e inativar: Administrador |
-| Consultar o histórico de propriedade, setor e cargo | `structures.history.read`, escopo `property` (TASK-DOC-064) | Administrador, no MVP |
+| Consultar o setor na propriedade e os responsáveis dele (5.7) | `structures.properties.read`, escopo `property` (TASK-DOC-068) | RH e Administrador; demais conforme escopo |
+| Trocar os responsáveis do setor na propriedade (5.7) | `structures.propertySectorManagers.update`, escopo `property` (DOC-068, q9, e ADR-036) | Administrador, no MVP |
+| Consultar o histórico de propriedade, setor, setor na propriedade e cargo, e exportar o histórico do setor na propriedade em CSV | `structures.history.read`, escopo `property` (TASK-DOC-064 e DOC-068, q17 e q18) | Administrador, no MVP |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 

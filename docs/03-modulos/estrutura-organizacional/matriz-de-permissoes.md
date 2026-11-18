@@ -45,10 +45,11 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, in
 
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
-| `structures.properties.read` | Listar e consultar propriedades, obter os valores de preenchimento do formulário, buscar os responsáveis e listar os colaboradores vinculados à propriedade. | `listProperties`, `getProperty`, `getPropertyFormOptions`, `listPropertyManagers` e `listPropertyLinkedUsers` | `property` |
+| `structures.properties.read` | Listar e consultar propriedades, obter os valores de preenchimento do formulário, buscar os responsáveis, listar os colaboradores vinculados à propriedade e consultar o setor dentro da propriedade, com os responsáveis dele. | `listProperties`, `getProperty`, `getPropertyFormOptions`, `listPropertyManagers`, `listPropertyLinkedUsers`, `getPropertySector` e `getPropertySectorManagers` | `property` |
 | `structures.properties.create` | Cadastrar propriedade e consultar o endereço pelo CEP no cadastro. | `createProperty` e `lookupPropertyAddressByPostalCode` | Nenhum |
 | `structures.properties.update` | Editar, inativar e reativar propriedade e consultar o endereço pelo CEP na edição. | `updateProperty`, `inactivateProperty`, `activateProperty` e `lookupPropertyAddressByPostalCode` | Nenhum |
 | `structures.properties.manage` | Não autoriza nenhuma operação. Marca os usuários que podem ser escolhidos como responsáveis de propriedade. | Nenhuma. É lida por `listPropertyManagers` e por `listPropertyManagerCandidates`, do Contrato OpenAPI de Usuários | `property` |
+| `structures.propertySectorManagers.update` | Substituir os responsáveis específicos do setor na propriedade, com o principal. | `replacePropertySectorManagers` | `property` |
 
 A consulta do endereço pelo CEP (`lookupPropertyAddressByPostalCode`) aceita `structures.properties.create` ou `structures.properties.update`: basta uma das duas, porque serve ao cadastro e à edição. É o Serviço de Estrutura Organizacional quem consulta o ViaCEP, pela decisão DOC-058 do Suricato, pergunta q2, e pelo [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md). A permissão é decisão do executor da TASK-DOC-058 de 2026-11-17.
 
@@ -61,6 +62,8 @@ A consulta do endereço pelo CEP (`lookupPropertyAddressByPostalCode`) aceita `s
 | `structures.sectors.update` | Editar, inativar e reativar setor. | `updateSector`, `inactivateSector` e `activateSector` | Nenhum |
 | `structures.propertyTypeSectors.update` | Substituir os setores vinculados a um tipo de propriedade (`hotel` ou `headquarters`). A alteração atinge de uma só vez todas as propriedades do tipo. | `replacePropertyTypeSectors` | Nenhum |
 | `structures.sectorJobTitles.update` | Substituir os cargos vinculados ao setor. | `replaceSectorJobTitles` | Nenhum |
+
+A substituição dos responsáveis do setor na propriedade usa a permissão própria `structures.propertySectorManagers.update` (seção 2), pela decisão DOC-068 do Suricato, pergunta q9. Ela aceita o escopo `property`, por decisão do executor da TASK-DOC-068 de 2026-11-17: concedida com esse escopo, vale só para a propriedade de quem a tem. As duas decisões estão no [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md). Só pode ser escolhido como responsável o colaborador do setor naquela propriedade (DOC-068, q8), e não quem tem `structures.properties.manage`. A consulta do setor na propriedade e dos responsáveis dele usa `structures.properties.read`, porque é um recurso da propriedade, e o escopo `property` dessa permissão limita a consulta à propriedade de quem a tem; `structures.sectors.read` não tem escopo.
 
 A permissão `structures.propertyTypeSectors.update` é separada da edição de propriedade e da edição de setor porque atinge todas as propriedades do tipo, conforme a revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
@@ -79,7 +82,7 @@ Por decisão de Eduardo Kipper de 2026-10-28, registrada na TASK-DOC-051, `struc
 
 Hoje, todas as permissões `structures.*` ainda são registradas sem escopos aceitos (`allowedScopes: []`), porque o `org-api` não avalia escopo, conforme a decisão D6 da [TASK-ORG-020 — Implementar as opções do formulário e a busca de responsáveis de propriedade](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md). Enquanto o catálogo do `org-api` não registrar `property` nessas duas permissões, elas só podem ser concedidas sem escopo.
 
-> **PENDENTE:** registrar `allowedScopes: [property]` em `structures.properties.read` e `structures.properties.manage` no catálogo do `org-api` e no Contrato OpenAPI de Estrutura Organizacional, e avaliar o escopo nas operações correspondentes, conforme a regra a ser definida na TASK-DOC-075. A avaliação do escopo no `org-api` está prevista na TASK-USER-035; a mudança no catálogo e no contrato, na TASK-DOC-081.
+> **PENDENTE:** registrar `allowedScopes: [property]` em `structures.properties.read`, `structures.properties.manage` e `structures.propertySectorManagers.update` (ADR-036) no catálogo do `org-api` e no Contrato OpenAPI de Estrutura Organizacional, e avaliar o escopo nas operações correspondentes, conforme a regra a ser definida na TASK-DOC-075. A avaliação do escopo no `org-api` está prevista na TASK-USER-035; a mudança no catálogo e no contrato, na TASK-DOC-081.
 
 ## 5. Permissões de Usuários usadas pela Estrutura Organizacional
 
@@ -131,11 +134,12 @@ No MVP, pelo recorte de 2026-10-22 descrito na seção 1, o tipo Perfis e os per
 Estas ações constavam do material de origem, mas nenhuma operação dos contratos as atende hoje e, portanto, não existe permissão para elas. Elas ficam registradas para não se perderem. Uma nova permissão só entra nesta matriz junto com a operação correspondente no contrato.
 
 - Excluir propriedade e excluir setor.
-- Definir o responsável pelo setor, que passa a existir por decisão de Eduardo Kipper de 2026-10-28 e será definido na TASK-DOC-083.
 - Visualizar a hierarquia (geral, por propriedade, por setor e por cargo), visualizar os subordinados de um gestor, consultar a cadeia de gestão, validar a hierarquia e exportar o organograma.
 - Consultar o histórico organizacional do usuário e auditar as alterações de vínculo. O histórico da propriedade, do setor e do cargo tem operações e permissão próprias desde a TASK-DOC-064 (seção 9).
 - Gerar relatórios por propriedade, por cargo e de gestores, consultar vínculos inconsistentes e exportar dados organizacionais. O relatório de setores já existe, em `exportSectorsReport`.
 - Gerenciar múltiplos vínculos de um usuário.
+
+O responsável pelo setor, que constava desta lista, passou a ser atendido pela [TASK-DOC-068](../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), com a operação `replacePropertySectorManagers` e a permissão `structures.propertySectorManagers.update` (seção 2). Os pontos sobre o responsável da propriedade continuam com a TASK-DOC-083.
 
 ## 8. Perfis que possuem cada permissão
 
@@ -147,6 +151,7 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | `structures.properties.create` | Sem escopo |
 | `structures.properties.update` | Sem escopo |
 | `structures.properties.manage` | Sem escopo |
+| `structures.propertySectorManagers.update` | Sem escopo |
 | `structures.sectors.read` | Sem escopo |
 | `structures.sectors.create` | Sem escopo |
 | `structures.sectors.update` | Sem escopo |
@@ -169,9 +174,11 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
-| `structures.history.read` | Consultar o histórico da propriedade, do setor e do cargo, completo e recente. | `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e o campo `history` de `getProperty` | `property` |
+| `structures.history.read` | Consultar o histórico da propriedade, do setor, do setor na propriedade e do cargo, completo e recente, e exportar o histórico do setor na propriedade em CSV. | `listPropertyHistory`, `listSectorHistory`, `listPropertySectorHistory`, `exportPropertySectorHistory`, `listJobTitleHistory` e o campo `history` de `getProperty` | `property` |
 
 Por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato e na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), a consulta ao histórico de propriedade, setor e cargo exige `structures.history.read`, com escopo `property`, e no MVP só o Administrador a recebe. A decisão de mão única está no [ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta](../../02-arquitetura/adrs/ADR-035-historico-da-estrutura-no-detalhe-e-permissao-propria.md). Esta seção fica depois da 8 para não mudar a numeração das seções citadas por outros documentos.
+
+O histórico do setor na propriedade (`listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV) entra no MVP pela decisão DOC-068 do Suricato, perguntas q17 e q18. Como é um recurso da propriedade, o escopo `property` se aplica a ele sem a pendência abaixo.
 
 > **PENDENTE:** definir como o escopo `property` de `structures.history.read` se aplica ao histórico do setor, presente em várias propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade (`RN-ORG-201`).
 

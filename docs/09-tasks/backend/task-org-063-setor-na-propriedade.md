@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-063
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -24,7 +24,7 @@ Categoria: backend. Módulo: Estrutura Organizacional. Origem: levantamento de i
 
 A tela PROP 05 (setor na propriedade) traz ações sem operação no contrato: detalhe, responsáveis, inativar nesta propriedade, exportar e histórico. "Inativar setor nesta propriedade" contraria o ADR-017, que vincula setores ao tipo de propriedade. A [TASK-ORG-035](../../../docs/09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md) está aprovada, mas a própria pendência dela condiciona a aprovação a essa decisão. No `sura-app`, a tela usa mock nos dois modos (`property-sectors-service.js:3-25`).
 
-A TASK-DOC-068 decide quais ações existem e, se houver exceção por propriedade, a nova versão do ADR-017.
+A [DOC-068](https://suricatotask.lovable.app/decisoes), do Tech Lead, decidiu as ações, sem exceção ao ADR-017, e a TASK-DOC-068 as descreveu no contrato (ver Pendências).
 
 ## Repositório e branch
 
@@ -42,7 +42,7 @@ Conforme decidido na TASK-DOC-068:
 ## Fora do escopo
 
 - As ações não aprovadas na TASK-DOC-068;
-- o histórico funcional, na TASK-ORG-058, se a TASK-DOC-068 aprovar o histórico do setor na propriedade;
+- o histórico do setor na propriedade (`listPropertySectorHistory` e `exportPropertySectorHistory`), aprovado pela DOC-068 (q17 e q18), na TASK-ORG-058;
 - a integração do aplicativo, na TASK-ORG-066.
 
 ## Regras e referências
@@ -72,4 +72,6 @@ Conforme decidido na TASK-DOC-068:
 
 ## Pendências
 
-> **PENDENTE:** quais ações do setor na propriedade existem e se há exceção ao ADR-017, a decidir na TASK-DOC-068. Se nenhuma operação nova for aprovada, esta Task deve ser cancelada.
+As ações do setor na propriedade estão decididas na [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead, e descritas no Contrato OpenAPI de Estrutura Organizacional pela TASK-DOC-068, sem exceção ao ADR-017: `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, com a permissão `structures.propertySectorManagers.update` ([ADR-036](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md)), e o filtro `sectorId` em `listPropertyLinkedUsers`. "Inativar setor nesta propriedade" e a exportação de dados do setor não existem.
+
+> **PENDENTE:** o contrato de Usuários ainda não tem o filtro por setor em `listPropertyUserLinks`, a contagem de convites pendentes por setor e propriedade nem o aviso da inativação e da transferência de usuário. As dependências estão em `x-sura-pendencias` das operações acima. Os nomes dos responsáveis por `userId` já vêm de `lookupUsersByIds` (TASK-DOC-084).

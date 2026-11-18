@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/feature
   - status/aprovado
@@ -97,4 +97,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos do setor.
+Ações do setor dentro da propriedade, pela decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead, com respostas de 2026-11-03 a 2026-11-15, registrada na [TASK-DOC-068](../../../09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md): detalhe do setor na propriedade (q1 a q5), troca de responsáveis (q6 a q10) e histórico com exportação em CSV (q17 e q18) entram no MVP. "Inativar setor nesta propriedade" não existe, porque a inativação do setor vale para todas as propriedades (q11 e q13, ADR-017), e a exportação de dados do setor também não (q15).
+
+O contrato descreve as operações aprovadas, ainda não implementadas: `getPropertySector` (detalhe, com a situação "Com colaboradores"), `getPropertySectorManagers` e `replacePropertySectorManagers` (consulta e substituição dos responsáveis específicos, de 0 a 5, só colaboradores do setor naquela propriedade, com a permissão `structures.propertySectorManagers.update`, ADR-036), `listPropertySectorHistory` e `exportPropertySectorHistory` (histórico e CSV), além do filtro opcional `sectorId` em `listPropertyLinkedUsers` para a lista de colaboradores do setor. A implementação é da [TASK-ORG-063](../../../09-tasks/backend/task-org-063-setor-na-propriedade.md) e da [TASK-ORG-066](../../../09-tasks/frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md).
+
+Decisões do executor da TASK-DOC-068, pelo ADR-032, descritas em `replacePropertySectorManagers`: a transferência para fora do setor ou da propriedade encerra a responsabilidade, como a inativação (`RN-ORG-111` e nova versão da `RN-ORG-51`), e a permissão aceita o escopo `property`.

@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-058
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -43,6 +43,7 @@ Conforme decidido na TASK-DOC-064 e no ADR-029:
 - tabela de histórico funcional no banco do `org-api`, com permissão só de inclusão e leitura para o usuário da aplicação;
 - gravação do item de histórico na mesma transação de cada alteração definida como evento de histórico;
 - operações de consulta do histórico de propriedade, setor e cargo descritas no contrato;
+- histórico do setor na propriedade, `listPropertySectorHistory` e `exportPropertySectorHistory` (CSV), acrescentados pela TASK-DOC-068 conforme a [DOC-068](https://suricatotask.lovable.app/decisoes), perguntas q17 e q18, com o item `managersChanged` gravado por `replacePropertySectorManagers`;
 - `Property.history` preenchido conforme o contrato.
 
 ## Fora do escopo

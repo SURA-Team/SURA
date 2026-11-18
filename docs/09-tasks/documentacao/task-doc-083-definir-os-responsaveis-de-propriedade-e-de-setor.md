@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-17
 tags:
   - tipo/task
   - status/aprovado
@@ -72,17 +72,20 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 - [ ] `RN-ORG-31` e as demais regras afetadas estão coerentes com vários responsáveis.
 - [ ] A Matriz de Permissões — Estrutura Organizacional tem a permissão e a operação do responsável de setor, e o item saiu da seção 7.
 - [ ] Os documentos que usam o responsável único estão listados, com a nova versão proposta para cada um.
-- [ ] As cinco pendências abaixo estão resolvidas, com quem decidiu e a data.
+- [ ] As pendências abaixo estão resolvidas, com quem decidiu e a data.
 - [ ] Os campos de aprovação dos documentos alterados não foram preenchidos pela IA.
 
 ## Pendências
 
-> **PENDENTE:** definir se o responsável de setor é por setor em cada propriedade (por exemplo, Governança do Hotel X) ou por setor da sede apenas. Decidir com o Tech Lead nesta Task.
+O responsável do setor na propriedade foi entregue pela [TASK-DOC-068](task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), conforme a decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead: a operação `replacePropertySectorManagers`, a permissão `structures.propertySectorManagers.update`, a saída do item da seção 7 da Matriz de Permissões e as regras do responsável de setor. Com isso, a parte do responsável de setor do escopo e dos critérios de aceite 1 e 3 desta Task está atendida, e o que segue aberto aqui é o responsável da propriedade.
 
-> **PENDENTE:** definir se o setor precisa ter ao menos um responsável e se a propriedade continua exigindo ao menos um na reativação e no cadastro. Decidir com o Tech Lead nesta Task.
+Decisões do executor da TASK-DOC-068, de 2026-11-15, pelo ADR-032, coerentes com a DOC-068:
 
-> **PENDENTE:** definir quem pode ser escolhido como responsável de setor: uma permissão de elegibilidade própria, como `structures.properties.manage` faz para propriedade, ou outro critério. Decidir com o Tech Lead nesta Task.
+- o responsável de setor é por setor em cada propriedade, em hotel e em sede (`RN-ORG-49`). O gerente operacional do hotel Lapa responde só pelo hotel Lapa, e o gerente financeiro da sede 1 responde só pela sede 1. Opção não escolhida: responsável por setor só na sede;
+- o responsável do setor é opcional (`RN-ORG-41`). Motivo: sem responsável específico, vale o responsável da propriedade (`RN-ORG-46`), então o setor sempre tem alguém de referência. Opção não escolhida: exigir ao menos um responsável por setor. Como desfazer: exigir responsável no setor é mudança de regra e de contrato, com validação nova no `PUT`.
 
-> **PENDENTE:** definir se há limite de responsáveis por propriedade ou por setor. Decidir com o Tech Lead nesta Task.
+Para o responsável de setor, a DOC-068 decidiu também quem pode ser escolhido (só colaboradores do setor naquela propriedade, q8) e o limite (de 0 a 5, q7), e o executor da TASK-DOC-068 decidiu em 2026-11-17 que a transferência para fora do setor encerra a responsabilidade, como a inativação ([ADR-036](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md)).
 
-> **PENDENTE:** definir o que acontece com a responsabilidade quando o responsável é transferido ou desligado. Decidir com o Tech Lead nesta Task.
+> **PENDENTE:** definir se há limite de responsáveis por propriedade. Decide quem executar esta Task (ADR-032).
+
+> **PENDENTE:** definir o que acontece com a responsabilidade pela propriedade quando o responsável é transferido ou desligado. Decide quem executar esta Task (ADR-032).
