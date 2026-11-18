@@ -49,7 +49,7 @@ Requisito técnico: a operação é somente leitura e não altera nenhum registr
 
 - `collaboratorsCount` e `listPropertyUserLinks`, tratados na TASK-USER-003;
 - o envio, o reenvio, o cancelamento e a expiração de convites, tratados na [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md);
-- o cancelamento dos convites pendentes na inativação da propriedade e o `details.effects` do 409 em Estrutura Organizacional, tratados na TASK-ORG-008 e na TASK-ORG-005, conforme a TASK-DOC-066.
+- o cancelamento dos convites pendentes na inativação da propriedade e o `details.effects` do 409 em Estrutura Organizacional, tratados na [TASK-ORG-060](task-org-060-bloqueios-de-inativacao-e-retirada.md), conforme a TASK-DOC-066.
 
 ## Regras e referências
 
@@ -67,7 +67,7 @@ Bloqueada por: nenhuma. As dependências já foram atendidas:
 - a [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](task-user-003-consulta-de-vinculos-e-contagens.md), concluída, implementou a operação;
 - a [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](task-user-005-implementar-cadastro-de-usuario.md), concluída, cria os usuários em `invited`, com o vínculo indicado no convite.
 
-Desbloqueia: o `details.effects.pendingInvitationsCount` do 409 `PROPERTY_HAS_LINKED_USERS` em Estrutura Organizacional, hoje pendente na [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md).
+Desbloqueia: o `details.effects.pendingInvitationsCount` do 409 `PROPERTY_HAS_LINKED_USERS` em Estrutura Organizacional, implementado na [TASK-ORG-060](task-org-060-bloqueios-de-inativacao-e-retirada.md).
 
 ## Critérios de aceite
 
@@ -79,8 +79,4 @@ Desbloqueia: o `details.effects.pendingInvitationsCount` do 409 `PROPERTY_HAS_LI
 
 ## Pendências
 
-Nenhuma. As pendências da primeira versão foram resolvidas:
-
-- repositório e branch base: definidos conforme a sugestão do Tech Lead na revisão de 2026-10-18 do pull request desta Task (docs-sura#98), no padrão da TASK-USER-003 e da TASK-USER-004;
-- identificador, escopo e ordem: o Tech Lead confirmou o identificador 009 e aprovou o escopo e os critérios na mesma revisão;
-- vínculo indicado no convite: a TASK-USER-005, concluída, registra o usuário convidado com o vínculo indicado no convite.
+Nenhuma.
