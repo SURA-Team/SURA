@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - arquivos
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-18
 tags:
   - tipo/task
   - status/aprovado
@@ -68,6 +68,7 @@ Conforme o ADR-031 aceito:
 ## Dependências
 
 - **Bloqueante:** TASK-DOC-074, com o ADR-031 aceito e os contratos atualizados.
+- **Bloqueante:** [TASK-AUTH-044 — Emitir o token de serviço e proteger as rotas internas da Auth API](task-auth-044-token-de-servico-e-rotas-internas-da-auth-api.md), para os critérios 2 e 3, que ficaram abertos na primeira parte desta Task (`SURA-Team/SURA#126`): os serviços chamadores obtêm o token de serviço na Auth API. A decisão 3 do #126 deixou a emissão para essa Task, onde também ficam as rotas internas do `auth-api`.
 - **Destrava** a foto de perfil de [TASK-USER-029](../../../docs/09-tasks/frontend/task-user-029-atualizar-o-autocadastro-no-primeiro-acesso.md) fora do ambiente local, e o vínculo da foto da propriedade em homologação.
 
 ## Critérios de aceite
