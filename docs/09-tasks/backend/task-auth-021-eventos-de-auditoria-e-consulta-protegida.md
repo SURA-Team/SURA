@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-AUTH-021
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-19
 tags:
   - tipo/task
   - status/aprovado
@@ -16,7 +16,7 @@ tags:
 
 ## Objetivo
 
-Emitir os eventos de auditoria nas categorias definidas, restringir a consulta por permissão própria e registrar a própria consulta como evento.
+Emitir os eventos de auditoria nas categorias definidas. A consulta protegida da auditoria, que dá nome a esta Task, saiu dela em 2026-11-19 e vai para uma continuação (ver Fora do escopo).
 
 ## Contexto
 
@@ -26,12 +26,11 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../02-arquitetura/adrs/ADR-0
 
 - Classificar cada evento emitido em segurança, alteração de cadastro ou log técnico;
 - registrar usuário, ação, recurso, resultado, data e hora e identificador de correlação;
-- exigir permissão específica de auditoria para consultar ou exportar;
-- emitir evento de auditoria a cada consulta e a cada exportação de auditoria;
 - garantir que senha, token bruto, código de recuperação e `resetToken` nunca sejam gravados.
 
 ## Fora do escopo
 
+- A consulta e a exportação da auditoria: a permissão específica exigida para elas e o evento que cada consulta e cada exportação geram. Nenhum contrato tem rota de consulta de auditoria, e esses critérios ficaram travados. Por decisão do papel de PO de 2026-11-19, no comentário da tarefa TASK-AUTH-021 no Suricato, saem desta Task e vão para uma continuação no formato de spec;
 - Arquivamento e retenção, tratados na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
 - formato dos nomes e campos, tratado na [TASK-AUTH-023](../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
 - processo de preservação formal por investigação.
@@ -64,12 +63,9 @@ Relacionada: [TASK-INFRA-001 — Arquivar a auditoria no S3 com Object Lock](../
 - [ ] Um login bem-sucedido, um login com falha e uma autorização negada geram eventos distintos, na categoria de segurança.
 - [ ] Uma alteração de cadastro gera evento na categoria de alterações de cadastro.
 - [ ] Todo evento contém usuário, ação, recurso, resultado, data e hora e identificador de correlação.
-- [ ] Uma consulta à auditoria sem a permissão específica retorna HTTP 403 com `FORBIDDEN`.
-- [ ] Uma consulta à auditoria com permissão gera, ela própria, um evento de auditoria identificando quem consultou.
-- [ ] Uma exportação de auditoria gera evento com quem exportou e o filtro aplicado.
 - [ ] Nenhum evento contém senha, token bruto, código de recuperação ou `resetToken`, verificado sobre uma amostra de todos os tipos emitidos.
 - [ ] HTTP 401 e HTTP 403 produzem eventos distinguíveis, atendendo `RN-AUTH-29`.
 
 ## Pendências
 
-> **PENDENTE:** definir no contrato de autorização o código da permissão específica para consultar e exportar auditoria. O ADR-008 exige uma permissão própria, mas não define seu identificador. O registro é tratado na [TASK-DOC-031](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md).
+> **PENDENTE:** a spec de continuação com a consulta e a exportação da auditoria. Ela leva os critérios que saíram desta Task: consulta sem a permissão `auth.audit.read` ([ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)) retorna HTTP 403 com `FORBIDDEN`; consulta com a permissão gera evento identificando quem consultou; exportação gera evento com quem exportou e o filtro aplicado. Depende de uma rota de consulta no contrato de Autenticação e Acessos e de onde a consulta lê a auditoria, PENDENTE na [TASK-AUTH-034](task-auth-034-gravar-auditoria-em-log-estruturado.md).
