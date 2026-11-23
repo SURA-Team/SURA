@@ -1,0 +1,168 @@
+# Especificação da funcionalidade: Histórico de propriedades, setores e cargos
+
+**Branch da spec**: `docs/SPEC-012-historico-da-estrutura`
+
+**Tarefa no Suricato**: SPEC-012
+
+**Criada em**: 2026-11-23
+
+**Entrada**: descrição de quem pediu: "Histórico de propriedades, setores e cargos. Use o número 012 e o nome curto `historico-da-estrutura` (pasta specs/012-historico-da-estrutura/). Use como base as Tasks TASK-ORG-058 (docs/09-tasks/), a referência FEAT-ORG-006 e as decisões já registradas no acervo. Descreva só o que ainda falta fazer, sem repetir o que já está entregue."
+
+## Referências do acervo
+
+O que já está decidido e documentado não é repetido aqui. Esta spec descreve só o que falta entregar.
+
+- [FEAT-ORG-006 — Histórico de propriedades, setores e cargos](../../docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md): atores, ações registradas, fluxo, filtros e critérios de aceite do histórico.
+- [ADR-029 — Histórico funcional separado da trilha de auditoria](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) e [ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta](../../docs/02-arquitetura/adrs/ADR-035-historico-da-estrutura-no-detalhe-e-permissao-propria.md): onde o histórico fica, ações, 5 alterações no detalhe e permissão `structures.history.read`.
+- [ADR-008 — Retenção e integridade da auditoria](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): a auditoria continua separada e é emitida como hoje.
+- Regras `RN-ORG-147` a `RN-ORG-160` (conteúdo, imutabilidade e retenção), `RN-ORG-161` a `RN-ORG-166` (consultas), `RN-ORG-20`, `RN-ORG-23`, `RN-ORG-69` e `RN-ORG-90`, nas [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md).
+- [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): operações `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory`, `listPropertySectorHistory` e `exportPropertySectorHistory`, campo `Property.history` e schemas `HistoryEntry`, `HistoryChange`, `HistoryActor` e `HistoryAction`, já descritos (TASK-DOC-064 e TASK-DOC-068), ainda não implementados.
+- [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 4.3 ("Ver alterações") e 4.6 (Histórico), e a [Matriz de permissões](../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md).
+- Task substituída por esta spec: [TASK-ORG-058](../../docs/09-tasks/backend/task-org-058-operacoes-de-historico.md). Contexto: [TASK-DOC-064](../../docs/09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md) e [TASK-DOC-068](../../docs/09-tasks/documentacao/task-doc-068-decidir-as-acoes-do-setor-na-propriedade.md), do histórico do setor na propriedade.
+
+## Situação atual (o que falta)
+
+Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035, o contrato das operações de histórico e a especificação de UX/UI. O que falta:
+
+- O `org-api` não grava nem devolve histórico: não existe registro de histórico, nenhuma operação de consulta está implementada e `getProperty` não devolve `history` no formato `HistoryEntry`.
+- Os detalhes de propriedade, setor e cargo não mostram o "Histórico recente"; não existem o histórico completo, os filtros nem a exportação do histórico do setor na propriedade; "Ver alterações" no conflito de edição não está entregue.
+- Seguem sem decisão três pontos do contrato (as marcações `[NEEDS CLARIFICATION]` abaixo).
+
+## Telas e estados
+
+Frames do Figma (arquivo WIREFRAME, página PÓS-MVP, seção [HISTÓRICOS](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2572-4593)). Componentes do Design System, pelo nome: "HIST / Item da linha do tempo", "HIST / Ícone do evento" e "HIST / Filtros do histórico". As propriedades visuais ficam no Figma.
+
+| Tela | Frame | Estados aplicáveis |
+| --- | --- | --- |
+| Propriedade, entrada nos detalhes ("Histórico recente") | HIST 01.0, e o bloco em [PROP 03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477) | carregamento, vazio, preenchido, erro, sem permissão (o bloco não aparece e nada o substitui) |
+| Propriedade, linha do tempo e filtros | HIST 01.1 e HIST 01.2 | carregamento, vazio, preenchido, sem resultados no filtro, período inválido, erro, indisponível, sem permissão |
+| Setor, entrada, linha do tempo e filtros | HIST 02.0, 02.1 e 02.2 | os mesmos; o frame [SET 03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) ainda não tem o bloco "Histórico recente" |
+| Cargo, entrada, linha do tempo e filtros | HIST 03.0, 03.1 e 03.2, e o bloco em [CARG 03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20747) | os mesmos |
+| Estados comuns | HIST 07.1 (carregando), 07.2 (sem resultados), 07.3 (erro), 07.4 (sem permissão) e 07.5 (período inválido) | os cinco |
+| Histórico do setor na propriedade, com exportação em CSV | frame PROP 05.2 (DOC-068) | carregamento, vazio, preenchido, exportando, sucesso, erro, sem permissão |
+| "Ver alterações" no conflito de edição | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) | preenchido, erro ao carregar a versão atual, descartar, revisar |
+
+Pendências de UX (da UX/UI, não do PO): o bloco "Histórico recente" em SET 03, a confirmação e o sucesso da exportação em CSV, e os textos e as duas escolhas de "Ver alterações", que não constam da seção 3.5 das Mensagens nem de frame.
+
+## Cenários de usuário e testes
+
+### História de usuário 1 - O sistema grava o histórico de cada alteração (Prioridade: P1)
+
+Cada alteração de propriedade, setor e cargo que a FEAT-ORG-006 define como ação (cadastro, edição, inativação, reativação, troca de responsáveis, vínculos) passa a gerar um item de histórico, com responsável, data e hora, valores anteriores e novos e motivo, quando houver.
+
+**Por que esta prioridade**: sem o registro, nenhuma consulta ou tela tem o que mostrar, e o histórico não pode ser reconstruído depois.
+
+**Teste independente**: alterar um registro e conferir o item gravado, sem tela alguma.
+
+**Cenários de aceite**:
+
+1. **Dado** uma propriedade existente, **quando** um dado cadastral é editado, **então** existe um item de edição com o campo, o valor anterior, o novo, o responsável e a data e hora.
+2. **Dado** um setor ou cargo, **quando** o nome muda, **então** o item de edição registra a troca de nome.
+3. **Dado** um registro, **quando** é inativado ou reativado, **então** o item correspondente é gravado.
+4. **Dado** uma troca de responsáveis (inclusive do setor na propriedade), **então** o item de troca de responsáveis é gravado.
+5. **Dado** uma alteração recusada por validação de negócio ou bloqueada, **então** nenhum item de histórico é gravado.
+6. **Dado** uma alteração que falha, **então** nenhum item fica gravado sem a alteração, e nenhuma alteração fica sem o item.
+7. **Dado** um item gravado, **quando** alguém tenta alterá-lo ou excluí-lo, **então** a tentativa é impedida, inclusive pela conta com que a aplicação acessa o histórico.
+8. **Dado** a alteração, **então** a trilha de auditoria continua sendo emitida como hoje, independente do histórico.
+
+---
+
+### História de usuário 2 - O Administrador consulta o histórico completo, com filtros (Prioridade: P1)
+
+O colaborador com `structures.history.read` abre o histórico completo do registro, da alteração mais recente para a mais antiga, e filtra por período e tipo de ação.
+
+**Por que esta prioridade**: é o objetivo da FEAT-ORG-006.
+
+**Teste independente**: consultar o histórico de um registro com alterações conhecidas, com e sem filtros.
+
+**Cenários de aceite**:
+
+1. **Dado** um registro com alterações, **quando** o histórico completo é aberto, **então** os itens aparecem do mais recente ao mais antigo, com data e hora, quem fez, ação, campos com valor anterior e novo e motivo.
+2. **Dado** o filtro por período ou por tipo de ação, **então** só as alterações que atendem a ele aparecem; sem resultado, aparece o estado "sem resultados".
+3. **Dado** um período inválido, **então** o estado de período inválido é mostrado e a consulta não é feita.
+4. **Dado** um colaborador sem `structures.history.read`, **quando** tenta o histórico completo, **então** é informado da falta de permissão.
+5. **Dado** qualquer consulta, **então** nenhum item de histórico é criado (`RN-ORG-153`).
+6. **Dado** o histórico do setor na propriedade, **então** ele traz os itens do setor e as trocas de responsáveis daquela propriedade, e pode ser exportado em CSV com os mesmos filtros.
+
+---
+
+### História de usuário 3 - "Histórico recente" nos detalhes (Prioridade: P2)
+
+Os detalhes da propriedade, do setor e do cargo mostram as 5 alterações mais recentes a quem tem a permissão.
+
+**Por que esta prioridade**: depende do registro e da consulta (histórias 1 e 2).
+
+**Teste independente**: abrir o detalhe com e sem a permissão.
+
+**Cenários de aceite**:
+
+1. **Dado** um colaborador com `structures.history.read`, **quando** abre o detalhe, **então** vê as 5 alterações mais recentes e o acesso ao histórico completo.
+2. **Dado** um colaborador sem a permissão, **então** o bloco não aparece, nenhum aviso o substitui e a propriedade não traz o campo `history`.
+3. **Dado** um registro sem alterações além do cadastro, **então** o bloco mostra o estado vazio ou o cadastro, conforme o frame.
+
+---
+
+### História de usuário 4 - "Ver alterações" no conflito de edição (Prioridade: P3)
+
+No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa alterou, com valor anterior e novo, quem alterou e quando, e o colaborador descarta ou revisa as próprias mudanças.
+
+**Por que esta prioridade**: depende da decisão de onde vêm "quem" e "quando" para quem não tem a permissão de histórico.
+
+**Teste independente**: provocar o conflito (HTTP 412) com duas edições simultâneas.
+
+**Cenários de aceite**:
+
+1. **Dado** o conflito, **quando** o colaborador escolhe "Ver alterações", **então** vê os campos alterados pela outra pessoa, comparando a versão que abriu com a atual.
+2. **Dado** o conflito, **então** o colaborador vê quem alterou e quando [NEEDS CLARIFICATION: de onde o aplicativo lê quem alterou e quando em "Ver alterações", já que `structures.history.read` é só do Administrador no MVP, a edição também é de Recursos Humanos e o registro não traz campo de última alteração? Opções: liberar essa leitura no conflito sem a permissão, incluir a informação no registro, ou mostrar só os campos].
+3. **Dado** a escolha de descartar ou revisar, **então** nada da outra pessoa é sobrescrito e o envio usa a versão atual.
+
+### Casos de borda
+
+- Alteração sem campo alterado (por exemplo, só vínculo): a lista de campos alterados fica vazia.
+- Quem fez a alteração foi inativado ou o Serviço de Usuários não responde: o item continua legível, com o comportamento definido na pergunta [NEEDS CLARIFICATION: o nome de quem fez a alteração e o nome das referências (responsável, setores) são gravados no item no momento da alteração ou consultados no Serviço de Usuários na leitura? Se consultados, o que a tela mostra quando ele não responde?].
+- Registro com muitos itens: a lista é paginada, e a exportação em CSV traz todos os itens correspondentes.
+- Inativação de propriedade que encerra o responsável: entra no histórico como troca de responsáveis (`RN-ORG-21` e `RN-ORG-23`).
+- Setor presente em várias propriedades: o histórico do setor vale para todas; o da propriedade mostra só as trocas de responsáveis daquela propriedade.
+- Senha, token e dados que o ADR-029 exclui nunca entram no histórico.
+
+## Requisitos
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE gravar um item de histórico junto de cada alteração que a FEAT-ORG-006 define como ação, e só se a alteração for concluída.
+- **FR-002**: Cada item DEVE trazer ação, registro, responsável, data e hora, campos com valor anterior e novo e motivo, quando houver (`RN-ORG-147` a `RN-ORG-149`).
+- **FR-003**: O histórico DEVE ser imutável: itens não são alterados nem excluídos, nem pela aplicação (`RN-ORG-151` e `RN-ORG-158`).
+- **FR-004**: A consulta DEVE existir para propriedade, setor, cargo e setor na propriedade, com filtros de período e de tipo de ação, da alteração mais recente para a mais antiga e paginada.
+- **FR-005**: A exportação em CSV do histórico do setor na propriedade DEVE trazer todos os itens do filtro.
+- **FR-006**: O detalhe da propriedade, do setor e do cargo DEVE trazer as 5 alterações mais recentes, só para quem tem `structures.history.read`.
+- **FR-007**: Sem `structures.history.read`, as consultas DEVEM responder como as demais operações sem permissão, e o campo `history` não existe na propriedade.
+- **FR-008**: A permissão `structures.history.read` DEVE valer para propriedade, setor e cargo [NEEDS CLARIFICATION: como o escopo `property` de `structures.history.read` se aplica ao setor, presente em várias propriedades (ADR-017), e ao cargo, que é um catálogo sem propriedade (`RN-ORG-201`)? Inclui definir quais vínculos de cada registro entram na ação "Vínculos": setores do tipo de propriedade, cargos do setor e cargo superior na árvore de cargos].
+- **FR-009**: Consultar o histórico NÃO DEVE gerar item de histórico, e alteração recusada ou bloqueada NÃO DEVE aparecer nele.
+- **FR-010**: As telas DEVEM tratar todos os estados da seção "Telas e estados".
+- **FR-011**: "Ver alterações" DEVE mostrar os campos alterados pela outra pessoa a partir da comparação entre a versão aberta e a atual.
+- **FR-012**: A trilha de auditoria (ADR-008) DEVE continuar sendo emitida, separada do histórico.
+
+### Entidades principais
+
+- **Item de histórico**: registro imutável de uma alteração de propriedade, setor ou cargo, com ação, registro afetado, responsável, data e hora, campos alterados e motivo.
+- **Campo alterado**: nome do campo, valor anterior e valor novo.
+- **Ação**: cadastro, edição, inativação, reativação, troca de responsáveis e vínculos.
+
+## Critérios de sucesso
+
+### Resultados mensuráveis
+
+- **SC-001**: 100% das alterações definidas como ação geram exatamente um item, e 0% das recusadas ou bloqueadas geram item.
+- **SC-002**: O Administrador chega ao histórico completo de um registro a partir do detalhe em até 2 interações e filtra por período e tipo de ação sem sair da tela.
+- **SC-003**: 100% das consultas de colaboradores sem a permissão são recusadas, e 0% dos detalhes mostram o bloco ou um aviso no lugar dele.
+- **SC-004**: Em 100% das tentativas testadas, nenhum item de histórico pode ser alterado ou excluído pela aplicação.
+- **SC-005**: Em um registro com 1.000 itens, a primeira página do histórico aparece em até 2 segundos, em condições normais de uso.
+
+## Premissas
+
+- No MVP, só o Administrador tem `structures.history.read` (ADR-035); Recursos Humanos não vê o histórico.
+- O contrato oficial já descreve as operações; ajustes decorrentes das respostas às perguntas abertas alteram o contrato no PR do plano.
+- O histórico de usuários e perfis (FEAT-USER-007) e o de arquivos (FEAT-ARQ-006) estão fora desta spec.
+- A retenção é por tempo indeterminado (`RN-ORG-157`).
+- A TASK-ORG-058 cobria só o `org-api` e deixava as telas fora; esta spec inclui as telas porque o histórico só entrega valor com elas, e o plano pode separar as entregas.
+- A identificação de quem fez a alteração depende do Serviço de Usuários, nos termos da decisão pendente.
