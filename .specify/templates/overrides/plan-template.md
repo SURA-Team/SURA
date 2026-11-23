@@ -45,9 +45,10 @@
 ## Contratos e decisões do acervo
 
 <!--
-  O contrato oficial fica em docs/04-contratos/ e é alterado no mesmo PR, quando a
-  funcionalidade mudar o contrato. A pasta contracts/ desta spec não substitui o
-  contrato do acervo. Decisão de mão única vira ADR em docs/02-arquitetura/adrs/
+  O contrato oficial fica em docs/04-contratos/. Quando a funcionalidade cria ou
+  muda uma rota, um campo ou um evento, ele é alterado neste PR, da spec e do
+  plano, antes do código (princípio II da constituição). A pasta contracts/ desta
+  spec não substitui o contrato do acervo. Decisão de mão única vira ADR em docs/02-arquitetura/adrs/
   (ADR-032).
 -->
 

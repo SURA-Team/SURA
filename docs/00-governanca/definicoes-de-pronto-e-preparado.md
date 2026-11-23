@@ -19,6 +19,7 @@ Uma Tarefa está pronta quando:
 
 - [ ] os testes e o CI estão verdes;
 - [ ] o contrato está sincronizado com o código;
+- [ ] numa spec, cada cenário de aceite tem teste automatizado ou, quando não der, a verificação manual descrita na descrição do PR;
 - [ ] o PR recebeu 1 aprovação de alguém que não é o autor e o merge do autor, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md);
 - [ ] o documento de referência foi atualizado, se uma regra mudou.
 
