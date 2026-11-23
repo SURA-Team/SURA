@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -21,11 +21,12 @@ Ele vale para pessoas e agentes de IA. As regras de decisão e de aprovação es
 
 | Nível | Quando usar | O que registrar | Critérios de aceite |
 | --- | --- | --- | --- |
-| Retoque | Cor, texto, espaçamento ou bug visual | Só a tarefa no Suricato, com "o quê", "onde" e "pronto quando". Sem documento | 1 |
-| Tarefa | Entrega curta e verificável que muda comportamento, regra ou dado | Task em `docs/09-tasks/<categoria>/`, conforme o [modelo de Task](../../templates/task.md), e a tarefa no Suricato | No máximo 5 |
-| Épico | Trabalho que vira várias tarefas | Proposta curta e, se houver decisão de mão única, um ADR | Nenhum |
+| Retoque | Cor, texto, espaçamento ou bug visual | Só a tarefa no Suricato, com "o quê", "onde" e "pronto quando". Sem documento e fora do Spec Kit, numa branch `fix/<chave>` | 1 |
+| Spec | Trabalho novo que muda comportamento, regra ou dado | A tarefa no Suricato, com o dev dono da spec como responsável, e a pasta `specs/NNN-nome/` do Spec Kit, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md) | Os cenários de aceite das histórias de usuário, sem limite de quantidade |
+| Task antiga | Task já escrita em `docs/09-tasks/<categoria>/`, executada até o fim no fluxo dela | A Task e a tarefa no Suricato | Os do arquivo da Task |
+| Épico | Trabalho que vira várias specs | Proposta curta e, se houver decisão de mão única, um ADR | Nenhum |
 
-Se muda comportamento, regra ou dado, deixa de ser Retoque e vira Tarefa. O modelo do Retoque está em [`templates/retoque.md`](../../templates/retoque.md).
+Se muda comportamento, regra ou dado, deixa de ser Retoque e vira spec. O modelo do Retoque está em [`templates/retoque.md`](../../templates/retoque.md).
 
 Os critérios seguem as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md): o que vale para toda tarefa fica na Definição de Pronto, e o que depende de outra tarefa é dependência, não critério.
 
@@ -50,7 +51,7 @@ Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com que
 ## 5. Branch e pull request
 
 - O nome da branch é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto: `feat/TASK-ORG-053-regiao`. Um Retoque também usa a chave da tarefa dele.
-- O PR é aberto **em rascunho no primeiro commit**. No `docs-sura`, ele mira a `main`; nos repositórios de código (`SURA` e `sura-app`), a `dev`.
+- O PR é aberto **em rascunho no primeiro commit** e mira a `dev` do monorepo `SURA-Team/SURA`, onde ficam o código e a documentação, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Numa spec, o PR da spec e do plano usa a branch `docs/<chave>-<nome>`, e o de implementação, `feat/<chave>-<nome>`.
 - O PR cita a chave da tarefa e, quando houver, o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - A pessoa responsável cria a própria branch. O agente só cria branch quando a pessoa pedir.
 - A IA não altera `main` nem `dev` e não marca PR como pronto sem pedido explícito na conversa, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
@@ -63,9 +64,11 @@ A IA não faz merge.
 
 ## 7. Status da tarefa
 
-O status mora no Suricato. Ele é atualizado pelo webhook do GitHub quando o PR de código recebe merge. O arquivo da Task no `docs-sura` não guarda status de execução, os critérios de aceite não são marcados nele, e entregar código não exige PR no `docs-sura`. A comprovação de cada critério vai na descrição do PR.
+O status mora no Suricato. Ele é atualizado pelo webhook do GitHub quando o PR recebe merge. O arquivo da Task não guarda status de execução, e os critérios de aceite não são marcados nele. A comprovação de cada critério vai na descrição do PR.
 
-Só abre PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada. Esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.
+O webhook reconhece a tarefa pelo identificador `TASK-…` e lê os critérios no arquivo da Task. Enquanto ele não reconhece as specs, o dev dono atualiza à mão o status da tarefa de uma spec.
+
+Só altere `docs/` quando a entrega mudou uma regra, um contrato ou uma decisão documentada, no mesmo PR do código ou num PR próprio que cite o de código.
 
 ## 8. Fluxo do agente
 

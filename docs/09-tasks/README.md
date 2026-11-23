@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-23
 tags:
   - tipo/indice
   - status/aprovado
@@ -17,6 +17,8 @@ tags:
 Este diretório concentra **todas as tasks do SURA**, independentemente do módulo ou da área que as originou. A separação é feita por **categoria de execução**, em subdiretórios.
 
 Uma Task é o documento curto, executável e verificável que orienta uma entrega. O desenvolvedor deve compreender aproximadamente 80% do trabalho apenas lendo a Task; os demais documentos servem como aprofundamento.
+
+Desde o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), trabalho novo não cria Task aqui: ele usa o `tasks.md` da spec, em `specs/`. As Tasks deste diretório seguem no fluxo delas até serem concluídas.
 
 O status de execução de cada Task mora no Suricato, e não no arquivo. Os critérios de aceite não são marcados no arquivo: a comprovação vai na descrição do PR da entrega. O ciclo completo está no [Guia de execução de tasks](../00-governanca/guia-de-execucao-de-tasks.md).
 
@@ -368,7 +370,7 @@ No sentido inverso, a Feature Spec e o `README.md` do módulo devem apontar para
 2. Identifique a categoria e o módulo ou a área.
 3. Pesquise o prefixo do identificador e defina o próximo número.
 4. Crie o arquivo direto em `docs/09-tasks/<categoria>/`, em branch própria, e abra o PR em rascunho no primeiro commit.
-5. Escreva no máximo 5 critérios de aceite objetivos e verificáveis, cobrindo sucesso e erros relevantes.
+5. Escreva critérios de aceite objetivos e verificáveis, cobrindo sucesso e erros relevantes.
 6. Registre a decisão que falta na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) e cite o id dela na Task.
 7. Inclua a task no índice deste documento.
 8. A aprovação é o merge do PR, conforme o [Fluxo de alteração do acervo](../00-governanca/fluxo-de-alteracao-do-acervo.md).

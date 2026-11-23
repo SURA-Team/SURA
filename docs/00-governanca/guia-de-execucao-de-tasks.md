@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -13,90 +13,70 @@ tags:
 
 ## 1. Objetivo
 
-Este guia mostra o ciclo de uma Task do SURA: da Task na `main` à tarefa no Suricato, à execução no GitHub e ao encerramento.
+Este guia mostra como o trabalho anda do pedido ao merge no monorepo `SURA-Team/SURA`, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Código e documentação ficam no mesmo repositório, e todo PR mira a `dev`.
 
-Ele cobre dois casos:
+Há três caminhos:
 
-- **Task executada no `docs-sura`:** a entrega é documentação deste repositório;
-- **Task executada em repositório externo:** a entrega é código ou configuração em outro repositório, como o backend `SURA` ou o aplicativo `sura-app`.
+- **Spec:** tarefa ou funcionalidade nova, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md);
+- **Task antiga:** Task escrita em `docs/09-tasks/` antes do Spec Kit, executada até o fim no fluxo dela;
+- **Retoque:** ajuste pequeno, sem documento.
 
-O caminho de cada documento até a `main` está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). A tarefa no Suricato está no [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). As regras de decisão e aprovação vêm do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+O caminho de cada documento até a `dev` está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). A tarefa no Suricato está no [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). As regras de decisão e aprovação vêm do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
-## 2. Visão geral
+## 2. Qual caminho seguir
 
-```mermaid
-flowchart TB
-    T1["Task escrita em docs/09-tasks/ por PR"] --> T2["Merge pelo autor depois de 1 aprovação"]
-    T2 --> C1["Tarefa no Suricato"]
-    C1 --> E1["Responsável cria a branch e abre o PR em rascunho"]
-    E1 --> E2{"Onde fica a entrega?"}
-    E2 -- "docs-sura" --> E3["PR no docs-sura"]
-    E2 -- "repositório externo" --> E4["PR de código contra a dev"]
-    E3 --> F1["Merge pelo autor depois de 1 aprovação"]
-    E4 --> F1
-    F1 --> F2["Status atualizado no Suricato"]
-```
+| Situação | Caminho | Branch | Critérios de aceite |
+| --- | --- | --- | --- |
+| Trabalho novo que muda comportamento, regra ou dado | Spec (seção 4) | `docs/<chave>-<nome>` para spec e plano; `feat/<chave>-<nome>` para a implementação | Os cenários de aceite das histórias de usuário do `spec.md` |
+| Task já escrita em `docs/09-tasks/` | Task antiga (seção 5) | `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa | Os do arquivo da Task |
+| Cor, texto, espaçamento ou bug visual | Retoque (seção 6) | `fix/<chave>-<nome>` | 1 |
+
+Se muda comportamento, regra ou dado, deixa de ser Retoque.
 
 ## 3. Papéis
 
-| Papel | O que faz neste ciclo |
+| Papel | O que faz |
 | --- | --- |
 | Quem pede | Confirma a prévia da tarefa no Suricato |
-| Responsável | Cria a branch, abre o PR em rascunho no primeiro commit, executa, indica os revisores e faz o merge depois da aprovação, conforme a [seção 6 do Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#6-quem-faz-o-merge) |
-| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite |
-| Agente de IA | Ajuda a escrever e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
+| PO | Decide escopo e prioridade e escreve o `spec.md` |
+| UX/UI | Decide tela, fluxo e layout e os registra no `spec.md`, com os links do Figma |
+| Tech Lead | Escreve o `plan.md` com as decisões técnicas da spec |
+| Dev dono da spec ou responsável pela Task | Cria a branch, abre o PR em rascunho no primeiro commit, executa, indica os revisores e faz o merge depois da aprovação |
+| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, um dev que não é o dono faz a validação por revisão cruzada |
+| Agente de IA | Ajuda a escrever, roda as skills do Spec Kit e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
 
-## 4. Etapa 1 — Task na `main`
+## 4. Spec
 
-A Task é um documento como outro qualquer: é escrita direto em `docs/09-tasks/<categoria>/`, com o [modelo de Task](../../templates/task.md), e vale depois do merge, conforme o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). Antes de começar, ela atende à [Definição de Preparado](definicoes-de-pronto-e-preparado.md#2-definição-de-preparado).
-
-## 5. Etapa 2 — Tarefa no Suricato
-
-A tarefa é criada conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). Decisão pendente não vira tarefa com pontos: vai para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), e a tarefa que depende dela cita o id.
-
-## 6. Etapa 3 — Execução no `docs-sura`
-
-1. **Criar a branch** a partir da `main`, com a chave da tarefa no nome.
-2. **Abrir o PR em rascunho** no primeiro commit.
-3. **Escrever** direto em `docs/`.
-4. **Revisar e fazer o merge**, conforme a seção 9.
-
-## 7. Etapa 3 — Execução em repositório externo
-
-Use este caminho quando a entrega for código ou configuração em outro repositório.
-
-Nos repositórios de código, a `dev` é a branch de desenvolvimento e a `main` é reservada à produção. O PR de código é aberto em rascunho contra a `dev`.
-
-**Não existe mais PR irmão.** Entregar código não exige PR no `docs-sura` para marcar a Task como concluída:
-
-- o status da tarefa mora no Suricato e é atualizado pelo webhook do GitHub quando o PR de código recebe merge;
-- o arquivo da Task no `docs-sura` não guarda status de execução;
-- só abre PR no `docs-sura` quando a entrega mudou uma regra, um contrato ou uma decisão documentada. Esse PR é independente, cita o PR de código e não precisa ter o mesmo nome de branch.
+O ciclo, os comandos e as regras estão na seção "Spec-Driven Development" do [`AGENTS.md`](../../AGENTS.md). Em resumo:
 
 ```mermaid
-sequenceDiagram
-    actor Resp as Responsável
-    participant Ext as Repositório externo
-    actor Rev as Revisores
-    participant Sur as Suricato
-
-    Resp->>Ext: cria a branch a partir da dev
-    Resp->>Ext: abre o PR em rascunho no primeiro commit
-    Resp->>Ext: implementa
-    Rev->>Ext: revisa e aprova
-    Resp->>Ext: faz o merge depois da aprovação
-    Ext-->>Sur: webhook atualiza o status da tarefa
+flowchart TB
+    S0["Tarefa no Suricato, com o dev dono como responsável"] --> S1["PO e UX/UI escrevem o spec.md (/speckit-specify)"]
+    S1 --> S2["Tech Lead escreve o plan.md (/speckit-plan)"]
+    S2 --> S3["PR da spec e do plano: 1 aprovação e merge na dev"]
+    S3 --> S4["Dev dono: tasks.md e código (/speckit-tasks e /speckit-implement)"]
+    S4 --> S5["PR de implementação: revisão cruzada contra o spec.md"]
+    S5 --> S6["Merge na dev e status no Suricato"]
 ```
 
-## 8. Conclusão da Task
+- A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
+- Enquanto o webhook do Suricato não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
-A Task está concluída quando atende à [Definição de Pronto](definicoes-de-pronto-e-preparado.md#1-definição-de-pronto). A evidência de cada critério de aceite fica na descrição do PR: o arquivo, o trecho, o teste ou o PR de código que comprova o item.
+## 5. Task antiga
 
-Se um critério ficar travado há mais de 3 dias úteis, ele sai da Task e vira tarefa de continuação, com aprovação de quem responde pelo papel de PO num comentário.
+1. **Criar a branch** a partir da `dev` atualizada, com a chave da tarefa no nome.
+2. **Abrir o PR em rascunho** no primeiro commit, contra a `dev`.
+3. **Executar** no código e, se a entrega mudou uma regra, um contrato ou uma decisão documentada, em `docs/`, no mesmo PR.
+4. **Comprovar** cada critério de aceite na descrição do PR: o arquivo, o trecho ou o teste que comprova o item. Os critérios **não são marcados** no arquivo da Task, e o índice das [Tasks do SURA](../09-tasks/README.md) não tem coluna de situação.
+5. **Revisar e fazer o merge**, conforme a seção 7. O status da tarefa é atualizado no Suricato pelo webhook do GitHub.
 
-Os critérios de aceite **não são marcados** no arquivo da Task: a comprovação vai na descrição do PR, e o status fica no Suricato. O índice das [Tasks do SURA](../09-tasks/README.md) não tem coluna de situação.
+A Task está concluída quando atende à [Definição de Pronto](definicoes-de-pronto-e-preparado.md#1-definição-de-pronto). Se um critério ficar travado há mais de 3 dias úteis, ele sai da Task e vira tarefa de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 
-## 9. Revisão e merge
+## 6. Retoque
+
+O Retoque fica fora do Spec Kit. Ele tem só a tarefa no Suricato, com "o quê", "onde" e "pronto quando", conforme o [modelo de Retoque](../../templates/retoque.md), e vai numa branch `fix/<chave>-<nome>`, com 1 critério de aceite comprovado na descrição do PR.
+
+## 7. Revisão e merge
 
 Os revisores conferem, em cada PR:
 
@@ -105,21 +85,23 @@ Os revisores conferem, em cada PR:
 
 Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
-## 10. Verificação antes de pedir revisão
+## 8. Verificação antes de pedir revisão
 
-- [ ] A branch foi criada a partir da base atualizada: `main` no `docs-sura`, `dev` nos repositórios de código.
-- [ ] O PR está em rascunho e cita a chave da tarefa.
+- [ ] A branch foi criada a partir da `dev` atualizada.
+- [ ] O PR está em rascunho, mira a `dev` e cita a chave da tarefa.
 - [ ] Cada critério de aceite tem evidência na descrição do PR.
 - [ ] A Definição de Pronto foi atendida.
 - [ ] A descrição do PR diz quem deve aprovar.
 
-## 11. Tasks aprovadas antes deste guia
+## 9. Tasks aprovadas antes do ADR-032
 
 Algumas Tasks escritas antes do [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) pedem entregáveis em `rascunhos/` ou com `status: rascunho`: a `TASK-DOC-016`, a `TASK-DOC-023` e a `TASK-DOC-028`. Elas ficam como estão; quando alguém pegar uma delas, vale a regra nova: o entregável é escrito direto em `docs/`, e a aprovação é o merge.
 
-## 12. Referências
+## 10. Referências
 
 - [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md)
+- [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md)
+- [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md)
 - [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md)
 - [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md)
 - [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md)

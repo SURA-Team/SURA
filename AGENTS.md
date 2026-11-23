@@ -96,7 +96,9 @@ Se faltar um arquivo, siga com as fontes disponíveis e registre a ausência qua
 
 ## Tipos de documento
 
-Hierarquia: HLD → Overview do módulo → Feature Spec → Task → Desenvolvimento. Requisitos, regras, OpenAPI, ADRs, testes e design são referências laterais. O desenvolvedor deve entender cerca de 80% do trabalho só pela Task.
+Hierarquia do acervo: HLD → Overview do módulo → Feature Spec → Task → Desenvolvimento. Requisitos, regras, OpenAPI, ADRs, testes e design são referências laterais. Numa Task antiga, o desenvolvedor deve entender cerca de 80% do trabalho só pela Task.
+
+Em trabalho novo, a Feature Spec e a Task dão lugar ao `spec.md`, ao `plan.md` e ao `tasks.md`, conforme a seção [Spec-Driven Development](#spec-driven-development). Não crie Feature Spec nem Task em `docs/` para trabalho novo.
 
 | Documento | Uso |
 | --- | --- |
@@ -115,11 +117,12 @@ Não misture esses objetivos num documento sem pedido explícito. Documentos ope
 
 | Nível | O que é | Critérios de aceite |
 | --- | --- | --- |
-| Retoque | Cor, texto, espaçamento ou bug visual. Só "o quê", "onde" e "pronto quando", sem documento | 1 |
-| Tarefa | O modelo de Task | No máximo 5 |
-| Épico | Proposta curta, mais ADR se houver decisão de mão única; vira várias tarefas | Nenhum |
+| Retoque | Cor, texto, espaçamento ou bug visual. Só "o quê", "onde" e "pronto quando", sem documento e fora do Spec Kit, numa branch `fix/<chave>` | 1 |
+| Spec | Trabalho novo que muda comportamento, regra ou dado, conforme a seção [Spec-Driven Development](#spec-driven-development) | Os cenários de aceite das histórias de usuário do `spec.md`, sem limite de quantidade |
+| Task antiga | Task já escrita em `docs/09-tasks/`, executada até o fim no fluxo dela | Os do arquivo da Task |
+| Épico | Proposta curta, mais ADR se houver decisão de mão única; vira várias specs | Nenhum |
 
-Se muda comportamento, regra ou dado, deixa de ser Retoque.
+Se muda comportamento, regra ou dado, deixa de ser Retoque e vira spec.
 
 Critérios de aceite ficam em checklist e são objetivos, verificáveis, ligados ao escopo e compatíveis com as regras e contratos vigentes. Use o formato Dado / Quando / Então quando couber. Evite "funcionar corretamente" sem condição verificável.
 
@@ -146,7 +149,9 @@ O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/
 
 ## Spec-Driven Development
 
-Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks já existentes em `docs/09-tasks/` seguem o fluxo antigo até serem concluídas.
+Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks já existentes em `docs/09-tasks/` seguem o fluxo antigo até serem concluídas. O Retoque fica fora do Spec Kit, conforme os [Níveis de trabalho](#níveis-de-trabalho-e-critérios-de-aceite).
+
+O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
 ### Ciclo
 
@@ -166,6 +171,9 @@ Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development 
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
 6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
 7. **Constituição.** A [constituição do Spec Kit](.specify/memory/constitution.md) só aponta para este arquivo e para os ADRs. Regra nova entra aqui ou num ADR, e a constituição ganha só o apontamento.
+8. **Tela, fluxo e layout.** A UX/UI registra no `spec.md` o comportamento das telas, os estados e os links dos frames do Figma, sem copiar propriedades visuais. Para consultar as telas, use o MCP do Figma no Claude. `docs/05-experiencia-do-usuario/` continua guardando o que é compartilhado entre funcionalidades, como o Design System e as referências do Figma.
+9. **Critérios de aceite.** São os cenários de aceite de cada história de usuário, no formato Dado / Quando / Então, sem limite de quantidade. Um cenário travado há mais de 3 dias úteis sai da spec e vira spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
+10. **Status no Suricato.** Enquanto o webhook do Suricato não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
 ### Ferramenta
 
