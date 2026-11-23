@@ -1,0 +1,162 @@
+// Design tokens extraídos dos estilos existentes em `src/app` e `src/components`.
+// Os valores hexadecimais são preservados exatamente como estavam; apenas a
+// nomenclatura é nova.
+const colors = {
+  background: {
+    default: "#FDFBF5",
+    alt: "#FFFFFF",
+    // Mesmo valor do `backgroundColor` do expo-splash-screen em `app.json`.
+    // Manter os dois iguais evita piscada entre o splash nativo e a abertura.
+    splash: "#1A1265",
+  },
+  surface: {
+    default: "#FFFFFF",
+    modal: "#FEFCF5",
+    brandMark: "#FFFDF5",
+    tint: "#F0EEFF",
+    tintAlt: "#F0EFFF",
+    tintStrong: "#F1F0FF",
+    tintSoft: "#F0EDFF",
+    // Cartão de registro inativo, esmaecido (PROP 01).
+    inactive: "#F7F7F8",
+  },
+  text: {
+    primary: "#202534",
+    heading: "#201B3D",
+    input: "#131927",
+    black: "#000000",
+    secondary: "#4D5461",
+    secondaryAlt: "#4F5261",
+    muted: "#74778A",
+    mutedAlt: "#77748A",
+    subtle: "#6D7182",
+    faint: "#565A6C",
+    placeholder: "#777B8C",
+    onBrand: "#FFFFFF",
+    onBrandSoft: "#F1F0FF",
+    onBrandFaint: "#DEDDFE",
+    onBrandMuted: "#D7D2FA",
+    onBrandDim: "#C8C2EC",
+    // Subitens do menu (VINC 01 da página REVIEW TELAS; TASK-ORG-045).
+    onBrandSubitem: "#C9C7F7",
+    onDarkMuted: "#FFFFFFE0",
+    violetStrong: "#291C7A",
+  },
+  border: {
+    default: "#DFE1E8",
+    subtle: "#E1E2E7",
+    lavender: "#F1F0FF",
+    lavenderStrong: "#DEDDFE",
+    violet: "#C7BFFF",
+    onDark: "#35237E",
+    onDarkSubtle: "rgba(255,255,255,0.08)",
+    onDarkStrong: "rgba(255,255,255,0.16)",
+    onDarkFaint: "#FFFFFF38",
+    // Borda do item selecionado do menu (VINC 01; TASK-ORG-045).
+    menuSelected: "rgba(115,102,217,0.6)",
+  },
+  brand: {
+    primary: "#4A45C0",
+    // Mesmo tom do gradiente do cabeçalho, usado quando uma etapa já foi
+    // concluída: precisa ficar mais escuro que `primary` (a etapa atual) para
+    // que os dois estados do passo a passo se distingam sem depender da cor.
+    deep: "#1A1265",
+    primaryDark: "#382BB7",
+    primaryAlt: "#6156D9",
+    primaryVivid: "#5147D8",
+    eyebrow: "#4A45BF",
+    accent: "#786CF3",
+    onPrimary: "#FFFFFF",
+  },
+  icon: {
+    default: "#202534",
+    muted: "#697080",
+    faint: "#9AA0AE",
+    subtle: "#73788B",
+  },
+  status: {
+    successBackground: "#EAF8F0",
+    successText: "#267547",
+    warningBackground: "#FFF6E4",
+    warningText: "#8A5A08",
+    neutralBackground: "#ECEEF1",
+    neutralText: "#5E6470",
+    danger: "#D93E39",
+    // Fundo de selos e alertas de erro, como o convite "Expirado" (USR 08).
+    dangerBackground: "#FDEDEC",
+    dangerText: "#DE1F4A",
+    // Fundo dos avisos informativos, como o dos campos travados (USR 02.7).
+    infoBackground: "#F0EFFF",
+    infoBorder: "#4A45C0",
+    dangerBorder: "#D93E39",
+    // Selos com contorno dos convites pendentes (USR 08, TASK-USER-025).
+    pendingBadgeBackground: "#FFF8E6",
+    pendingBadgeBorder: "#F5C451",
+    pendingBadgeText: "#8C5E00",
+    expiredBadgeBackground: "#FEF3F2",
+    expiredBadgeBorder: "#D92D20",
+    expiredBadgeText: "#B42318",
+    online: "#49D17D",
+  },
+  overlay: {
+    scrim: "rgba(10,8,28,0.56)",
+    loading: "rgba(14, 13, 32, 0.68)",
+    modal: "rgba(14, 13, 32, 0.5)",
+    whiteSoft: "rgba(255,255,255,0.10)",
+    brandActive: "rgba(122,105,244,0.28)",
+    // Fundo do item selecionado do menu (VINC 01; TASK-ORG-045).
+    menuSelected: "rgba(74,61,168,0.75)",
+    onDarkFill: "#FFFFFF1A",
+  },
+  avatarPalette: ["#E3B78C", "#6E8B82", "#8A6B65"],
+  // Escalas do DESIGN-SYSTEM do Figma (frame Colors), de 900 a 50.
+  palette: {
+    primary: { 900: "#1A1265", 800: "#2A2380", 700: "#3A34A0", 600: "#4A45C0", 500: "#5E5AD9", 400: "#7668FF", 300: "#9A94FF", 200: "#BDB9FF", 100: "#DEDDFE", 50: "#F1F0FF" },
+    grey: { 900: "#131927", 800: "#212936", 700: "#394050", 600: "#4D5461", 500: "#6D717F", 400: "#9EA2AE", 300: "#D2D5DB", 200: "#E5E7EA", 100: "#F3F4F6", 50: "#F9FAFB" },
+    green: { 900: "#1C4D27", 800: "#256533", 700: "#308242", 600: "#3DA755", 500: "#43B75D", 50: "#ECF8EF" },
+    red: { 900: "#641D1A", 800: "#832523", 700: "#A9302D", 600: "#D93E39", 500: "#EE443F", 50: "#FDECEC" },
+    yellow: { 900: "#6B4700", 800: "#8C5E00", 700: "#B57900", 600: "#E89B00", 500: "#FFAA00", 50: "#FFF7E6" },
+  },
+  // Valores dos wireframes de Estrutura Organizacional que não estão nas
+  // escalas acima (TASK-ORG-012).
+  wireframe: {
+    cardBorderWarm: "#E0DED6",
+    errorStrong: "#D92D20",
+    errorText: "#B42318",
+    errorSurface: "#FEF3F2",
+    errorBorder: "#FECDCA",
+    successBorder: "#BFE3C8",
+    skeletonStrong: "#ECEEF3",
+    skeletonSoft: "#F1F2F6",
+    photoPlaceholder: "#E9E7F7",
+    emptyPhotoSurface: "#F8F7FF",
+    emptyPhotoBorder: "#C7BFFF",
+    photoBadge: "rgba(26,18,101,0.88)",
+    divider: "#E3E3E8",
+    heading: "#212430",
+    avatarInitials: "#E8E5FF",
+    historyText: "#292B38",
+    filterBorder: "#C2C4D1",
+  },
+  // Séries de gráfico: barra e texto de cada uma.
+  chart: {
+    primary: "#4A45C0",
+    primaryText: "#4A45C0",
+    secondary: "#E0A33A",
+    secondaryText: "#8A5A08",
+  },
+  gradients: {
+    header: {
+      colors: ["#211071", "#17085F", "#12064D"],
+      locations: [0, 0.58, 1],
+    },
+    screen: {
+      colors: ["#170c63", "#24138b", "#12084f"],
+      locations: [0, 0.48, 1],
+      start: { x: 1, y: 0.5 },
+      end: { x: 0, y: 0.3 },
+    },
+  },
+};
+
+export default colors;

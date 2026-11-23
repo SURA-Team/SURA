@@ -1,0 +1,539 @@
+# Estratégia de testes
+
+## Situação atual
+
+Existem testes automatizados da camada de serviços, executados com Jest e o
+preset `jest-expo`:
+
+```bash
+npm test            # execução única
+npm run test:watch  # modo interativo
+```
+
+O ESLint está configurado em `eslint.config.js` (`eslint-config-expo`) e roda com
+`npm run lint`. Ainda não há pipeline de CI versionado, testes de componentes,
+nem verificação de tipos com escopo correto — o TypeScript inclui o diretório
+local ignorado `example/`, produzindo erros que não representam o app principal.
+
+O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow`,
+`LoginPanel` e `src/app/properties.jsx`, além de um import não utilizado em
+`SearchFilterBar`.
+
+Para o que não é automatizado, toda entrega deve executar o checklist manual
+deste documento e registrar plataforma e resultado no pull request.
+
+### Validação da home — 18/09/2026
+
+- `npm test -- --runInBand`: 28 suítes e 411 testes aprovados.
+- Testes de home e login repetidos após os ajustes de acessibilidade: 12 aprovados.
+- ESLint dos arquivos alterados e `git diff --check`: aprovados. O lint global
+  ainda encontra sete erros preexistentes no `AuthFlow`.
+- `npx expo export --platform all`: bundles de web, Android e iOS gerados.
+- Navegador com mocks: login, restauração, logout, bloqueio de `/home` sem sessão,
+  navegação para propriedades, tarefas, lista recolhida e progresso de 0% a 100%.
+  Layout conferido em larguras de 320 e 390 pixels.
+- Android e iOS foram compilados; a interação em dispositivos nativos ainda
+  precisa de validação manual.
+
+## Pirâmide sugerida
+
+### Testes unitários
+
+Cobertos hoje em `src/services/__tests__`:
+
+- seleção entre implementação real e mockada, e leitura segura das variáveis de
+  ambiente;
+- login mockado: sucesso, credenciais inválidas, usuário inativo, erro interno,
+  timeout e validação de entrada;
+- normalização da sessão entregue ao `AuthProvider`;
+- redefinição de senha em três etapas (TASK-AUTH-033): pedido do código com
+  resposta neutra e os cenários de erro e de 429, cada código de erro de
+  `verifyPasswordCode` e de `resetPassword` no mock, a política da nova senha
+  (8 caracteres, quatro classes e o limite de 72 bytes), a chamada real a
+  `verify-code` e, em `features/auth/__tests__`, as regras e as três telas
+  (`password-reset-model.test.js` e `password-reset-screens.test.js`);
+- mock de propriedades conforme o contrato (TASK-ORG-012): lista sem as
+  inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
+  campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
+  desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
+  inativação bloqueada por usuários e convites;
+- chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
+- conversão do formulário para o contrato, mensagens de campo e leitura das
+  recusas do servidor;
+- filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
+  e iniciais do avatar;
+- mock do setor na propriedade (responsáveis, histórico, exportação e
+  inativação);
+- mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
+  presença em lista, com setor nos dois tipos e setor sem vínculo com lista
+  vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
+  rótulos em português e erro determinístico; setores do tipo com lista completa,
+  repetidos como conjunto, reflexo na presença e nas propriedades, 400, 403, 409
+  `SECTOR_HAS_LINKED_USERS`, 428 e 412;
+- chamadas da API real de setores (`sectors-service.api.test.js`): caminho sem o
+  prefixo, query, download como arquivo sem token na URL, `PUT` com `sectorIds`
+  e `If-Match`, e cadastro, consulta, edição, inativação e cargos do setor;
+- catálogo de cargos (`job-titles-service.test.js`): `/job-titles`, busca,
+  `sectorType`, `descendantOf`, 400, 403, 500 e ausência de `role` nos itens, e
+  as chamadas reais de consulta, cadastro, edição e inativação sem `If-Match`;
+- manutenção de setores (TASK-ORG-013, `sectors-maintenance.test.js`): cadastro
+  com código gerado e presença vazia, que aparece na lista e no detalhe; nome
+  repetido sem diferenciar maiúsculas e acentos; nome e tipo obrigatórios;
+  edição com 428, 412 e o cenário `conflito`; inativação livre, bloqueada com
+  `details` e já inativa; lista de cargos do setor com o mesmo cargo em vários
+  setores, cargo inativo, retirada bloqueada sem aplicar nada, setor inativo,
+  412, 403 e reflexo no filtro `sectorType`;
+- manutenção de cargos (TASK-ORG-013, `job-titles-maintenance.test.js`):
+  cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
+  inválidos, inclusive `parentJobTitleId`, recusado no cadastro e na edição;
+  edição sem `If-Match`, que mantém o cargo superior;
+  inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
+- cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
+  `Authorization` no cabeçalho, bytes crus com o BOM, nome de
+  `Content-Disposition` e erro no envelope JSON;
+- entrega do arquivo (`deliver-file.test.js`): gravação dos bytes no cache e
+  folha de compartilhamento no Android e no iOS; `Blob` local na web;
+- leitura do arquivo local (TASK-ARQ-007, `local-file.test.js` e
+  `files-service.api.test.js`): bytes, tamanho e tipo no Android/iOS e na web;
+  arquivo inexistente, vazio ou com erro na leitura como `FILE_READ_FAILED`;
+  `sizeBytes` do `POST /files` igual aos bytes lidos; `PUT` com os mesmos bytes
+  e o mesmo `Content-Type`; leitura que falha sem `POST /files` nem `PUT`;
+- permissões do usuário: tabela por papel no modo mock
+  (`permissions-service.test.js`) e, com os mocks desligados
+  (TASK-AUTH-040, `permissions-service.api.test.js`), `GET /api/v1/auth/me/permissions`
+  autenticado pelo cliente HTTP real com `fetch` simulado: sucesso, permissão
+  com escopo, 401 com o tratamento de sessão, 403, 404, 503, falha de rede e
+  resposta inválida, sem cair na tabela do mock; nas telas de cargos
+  (`job-title-effective-permissions.test.js`), o `admin` sem
+  `structures.jobTitles.create` não vê o cadastro, e o 503 mostra a falha de
+  carregamento com "Tentar novamente";
+- garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
+  acontece quando os mocks estão desligados.
+
+`src/services/__tests__/device-unlock-and-renewal.test.js` cobre os critérios da
+TASK-AUTH-019 contra a API real simulada (espião em `fetch`), com
+`expo-secure-store`, `expo-crypto`, `expo-file-system`,
+`expo-local-authentication` e `expo-network` substituídos por versões em
+memória: identificador de dispositivo, reinstalação, desbloqueio antes da
+renovação, recusa e ausência de desbloqueio, identificador fora de logs,
+renovação única, estados da retomada e HTTP 401 nas chamadas autenticadas.
+
+Ainda falta: limpeza após falha de persistência.
+
+### Testes de componentes
+
+Os testes de `src/features/auth/__tests__/home-navigation.test.js` verificam que
+o login só navega após autenticar e salvar a sessão, falhas mantêm o formulário
+aberto, o logout aguarda a limpeza do armazenamento e a abertura com sessão
+guardada passa pela retomada (sucesso, login, sem conexão e conexão perdida).
+Os de `src/features/auth/__tests__/password-policy.test.js` cobrem a política de
+senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vários
+bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
+senha e o indicador `PasswordRequirements`.
+`src/features/auth/__tests__/password-reset-screens.test.js` cobre os critérios
+de aceite da TASK-AUTH-033 nas três telas da redefinição de senha: resposta
+neutra sem o e-mail, só seis dígitos enviados, código recusado fora da tela,
+reenvio com a contagem de 60 s, limite de 72 bytes na nova senha e na
+confirmação, envio com o `resetToken` e o `resetToken` recusado que volta ao
+pedido do código. A navegação entre as etapas dentro do `AuthFlow` ainda é
+conferida só à mão (checklist abaixo).
+
+`src/features/properties/__tests__/property-list-states.test.js` cobre os estados
+da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
+preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão,
+inclusive os que o mock não reproduz, e o "Mostrar mais" (TASK-ORG-029), que
+pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se a
+carga falhar, mantém as carregadas com "Tentar novamente";
+`property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
+propriedades". O mesmo `property-list-states.test.js` cobre o painel de
+filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
+fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
+abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
+esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+pede login.
+
+`property-create-screen.test.js` cobre o cadastro revisado (TASK-ORG-030): a
+linha "Etapa X de 4 · cerca de 2 min", a etapa 1 na ordem CNPJ, nome, tipo e
+situação, os rótulos "(opcional)" do contato, a barra fixa fora da rolagem com
+"Cancelar" e "Continuar: Endereço", o aviso de campos destacados e o pop-up de
+cadastro concluído com "Vincular setores agora", "Ver propriedade" e
+"Cadastrar outra propriedade".
+
+`src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
+telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
+está ativo, os cargos do setor só para leitura (inclusive o cargo recém-vinculado
+por `replaceSectorJobTitles`) e nunca o código interno, e só oferece editar e
+inativar com a permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
+termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
+permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
+a validação e a leitura das recusas.
+`src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
+trecho do nome, nenhum resultado, sem permissão, o cadastro sem setor e com um
+único perfil, sem o `admin`, o bloqueio sem perfil, a gravação em duas etapas, o pop-up
+"Perfis não gravados" que abre Vínculos → Cargos quando os perfis falham, o cargo cadastrado que
+aparece no catálogo, o nome repetido, a edição sem setor, perfis nem cargo
+superior e a ausência do código interno.
+`src/services/__tests__/job-title-roles-service.test.js` cobre `listRoles`,
+`getJobTitleRoles` e `replaceJobTitleRoles` no mock (lista com o `admin`
+protegido, `ROLE_IS_PROTECTED`, lista vazia, cargo inativo, 503 e 403),
+`getRole`, `listPermissions` e `replaceRolePermissions` (escopo não aceito,
+código fora do catálogo, repetido, `admin`, 503 e 403) e as chamadas reais.
+`src/services/__tests__/job-titles-service.test.js` cobre também
+`updateJobTitleParent`: só o cargo superior muda, e o próprio cargo, o cargo
+inativo e o ciclo são recusados.
+
+`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
+textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
+400 e 403 e os pop-ups de alcance e de bloqueio.
+
+`src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
+tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
+montagem das permissões do perfil. `link-screens.test.js` abre as telas de
+Vínculos sobre o mock pelos critérios de aceite da TASK-ORG-018: o item do menu
+por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
+administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
+retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
+seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
+seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
+indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
+próprio cargo como superior, as duas gravações independentes de
+Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+
+`src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
+transferência de usuário sobre o mock (TASK-USER-018): o botão só com
+`users.users.transfer` e `users.roles.read`, o destino igual bloqueado, a
+transferência sem troca de cargo (sem `roles`), a troca de cargo com os perfis
+sugeridos e ajustados, a lista vazia bloqueada, `FORBIDDEN`, 503 e a falha de
+conexão.
+
+`src/features/users/__tests__/invitations-screen.test.js` abre os convites
+pendentes sobre o mock (TASK-USER-025): a barra fixa "Convidar colaborador",
+desabilitada enquanto a lista carrega e ausente no estado vazio e sem permissão,
+o aviso de sucesso no reenvio, o informativo no cancelamento e o de erro em
+`USER_INVALID_STATE`. `invitation-card.test.js` confere o card do USR 08: selos
+com contorno, "Cancelar convite" em texto vermelho e as ações bloqueadas
+enquanto uma está em andamento.
+
+`src/features/properties/__tests__/property-photo-cache.test.js` confere que o
+detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
+
+`src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
+de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
+que o código interno não aparece.
+
+Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
+mensagens, estados de loading e filtros de menu por permissão.
+
+### Testes de integração
+
+Os cenários de login bem-sucedido, credenciais inválidas, conta inativa e timeout
+já são exercitados pela camada de mocks, assim como a renovação recusada e sem
+resposta. Faltam expiração e logout.
+
+### Testes ponta a ponta
+
+Adicionar depois que as rotas e contratos estabilizarem. O conjunto mínimo deve
+cobrir login, restauração da sessão, logout e redefinição de senha.
+
+## Checklist manual
+
+Executar em Android, iOS e web quando a mudança afetar código compartilhado.
+
+### Inicialização
+
+- [ ] O app inicia sem tela branca ou erro no console.
+- [ ] Splash e fontes terminam de carregar.
+- [ ] Durante a animação de abertura, nada do app aparece por cima ou ao redor.
+- [ ] Depois da abertura, a landing aparece com o login fechado, com ou sem
+      sessão salva (com sessão, a biometria é pedida sobre a landing).
+- [ ] A landing page se adapta a diferentes tamanhos de tela.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
+      erro compreensível.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=true`, o app inicia e navega sem backend.
+
+### Login
+
+- [ ] Teclado não encobre o campo focado.
+- [ ] Mostrar/ocultar senha funciona.
+- [ ] Uma senha com mais de 72 bytes em UTF-8 (por exemplo, 37 letras “é”)
+      mostra “Sua senha é muito longa.” e não é enviada; com 36 “é”, é enviada.
+- [ ] Login válido navega para `/home`.
+- [ ] Credenciais inválidas exibem mensagem apropriada.
+- [ ] Conta bloqueada/inativa exibe mensagem apropriada.
+- [ ] Timeout ou API indisponível não trava a interface.
+- [ ] Múltiplos toques não geram requisições duplicadas, quando houver loading.
+
+### Sessão
+
+- [ ] Reabrir o app com sessão salva pede biometria ou PIN depois da animação de
+      abertura e, desbloqueado, abre a home sem tela de sucesso.
+- [ ] Cancelar ou recusar o desbloqueio abre o login com “Entre com seu e-mail e
+      sua senha para continuar.”
+- [ ] Aparelho só com PIN aceita o PIN; aparelho sem biometria nem PIN abre o
+      login direto.
+- [ ] Em modo avião, depois do desbloqueio aparece “Sem conexão”; **Tentar
+      novamente** pede o desbloqueio de novo.
+- [ ] `retomada-recusada@sura.test` (mock) termina no login;
+      `retomada-sem-resposta@sura.test` mostra a mensagem de conexão perdida e
+      **Ir para o login**.
+- [ ] No iOS, desinstalar e reinstalar exige login por e-mail e senha.
+- [ ] O Face ID mostra o texto de permissão do `app.json`.
+- [ ] Logout remove os dados e retorna à landing page.
+- [ ] As rotas `/home`, `/properties`, `/sectors` e `/links` redirecionam sem autenticação.
+
+### Home
+
+- [ ] Após o login, a home inicia com 4 pendentes, 0 em andamento, 0 concluídas e 0%.
+- [ ] Primeiro toque deixa a tarefa em andamento; segundo conclui e soma 25%;
+      terceiro retorna a pendente e remove os 25%.
+- [ ] “Ver todas” revela a quarta tarefa; recolher a lista preserva os indicadores.
+- [ ] Concluir todas resulta em 0 pendentes, 0 em andamento, 4 concluídas e 100%.
+- [ ] Os cartões de indicadores rolam horizontalmente em telas estreitas.
+- [ ] A página rola até a atividade recente e respeita a área segura inferior.
+- [ ] Busca e notificações ficam estáticas; lembretes e atividade não mudam ao tocar nas tarefas.
+- [ ] O menu abre propriedades e setores e permite sair da conta.
+- [ ] Leitor de tela anuncia a tarefa, seu estado e a porcentagem do progresso.
+
+### Recuperação e ajuda
+
+- [ ] E-mail vazio é rejeitado.
+- [ ] Solicitação válida mostra "Confira seu e-mail" sem enumerar contas nem repetir o e-mail.
+- [ ] "Digitar código" abre a verificação; o reenvio fica desabilitado, com contagem, por 60 s.
+- [ ] No mock, os códigos de `mocks.md` levam a cada recusa; tentativas esgotadas voltam ao pedido, com o e-mail preenchido.
+- [ ] A nova senha mostra os requisitos que faltam e recusa mais de 72 bytes.
+- [ ] O voltar da nova senha leva ao pedido do código, e não à verificação de um código já usado.
+- [ ] A conclusão leva ao login.
+- [ ] FAQ abre, fecha e navega para o fluxo correto.
+- [ ] Voltar mantém um histórico coerente.
+
+### Propriedades
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
+[inventário de wireframes](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md):
+
+- [ ] Abrir, buscar e filtrar mostram os cartões em esqueleto e "Carregando
+      propriedades…" (PROP 01.5).
+- [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
+      encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
+      ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
+- [ ] "Adicionar propriedade" fica numa barra fixa no rodapé enquanto a lista
+      rola, e não aparece no estado vazio, que traz o botão no cartão
+      (PROP 01 e 01.3, TASK-ORG-029).
+- [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
+      "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
+      quando todas estão na tela (PROP 01, TASK-ORG-029).
+- [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
+      "Inativas"; as inativas só aparecem com "Inativas", e os filtros
+      aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
+      mesmo vale para setores e cargos. Na lista de propriedades, a situação
+      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
+- [ ] No painel "Filtrar propriedades", "Ver N propriedades" mostra quantas a
+      busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
+      conta tipo, região e "Inativas", volta tudo ao padrão e já aplica na
+      lista (PROP 01.1, TASK-ORG-029).
+- [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
+      "Limpar busca" limpa a busca e os filtros (PROP 01.2).
+- [ ] O CNPJ é encontrado com e sem máscara.
+- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade" nem as ações
+      do detalhe.
+- [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
+      propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
+      TASK-ORG-029).
+- [ ] O cadastro mostra "Etapa X de 4 · cerca de 2 min", começa pelo CNPJ e
+      tem a barra fixa no rodapé com "Cancelar" (ou "Voltar") e "Continuar:
+      <próxima etapa>", e "Cadastrar propriedade" na última (PROP 02.1 a 02.4,
+      TASK-ORG-030).
+- [ ] Avançar uma etapa com campo vazio mostra o aviso e as mensagens dos campos
+      (PROP 02.5); o "Status" do cadastro só oferece Ativa e Em implantação.
+- [ ] Ao concluir, o pop-up "<nome> cadastrada!" oferece "Vincular setores
+      agora" (setores do tipo, em Vínculos), "Ver propriedade" e "Cadastrar
+      outra propriedade", que reabre o cadastro vazio (PROP 02.8).
+- [ ] Cadastrar com o CNPJ de outra propriedade volta à etapa 1 com o campo em
+      destaque (PROP 02.7).
+- [ ] Uma foto acima de 10 MB mostra "Não foi possível enviar" (PROP 02.6); uma
+      válida mostra a pré-visualização com nome e tamanho (PROP 02.5).
+- [ ] "Cadastrar propriedade" mostra "Cadastrando…" enquanto envia (PROP 02.6).
+- [ ] O código interno (`PRO-0001`) não aparece em nenhuma tela.
+- [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
+      depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
+      (PROP 04.5).
+- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
+      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
+      "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
+- [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
+- [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
+      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      uma propriedade recém-cadastrada é inativada.
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
+      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
+      (PROP 05.2).
+
+### Setores
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
+
+- [ ] O cartão de Manutenção mostra "Presente em: Hotéis e sedes", e o de
+      Qualidade, "Não vinculado a hotéis nem a sedes"; Marketing (inativo) não
+      aparece na lista.
+- [ ] "Exportar relatório" na web baixa `relatorio-setores-<data>.csv` sem abrir
+      outra página; no Android e no iOS, abre a folha de compartilhamento com o
+      arquivo. Em seguida aparece "Relatório de setores baixado.".
+- [ ] O arquivo abre com duplo clique no Excel em português com seis colunas
+      (Setor, Tipo, Presença, Propriedades, Colaboradores e Status) e os acentos
+      corretos ("Recepção", "Hotéis, Sedes").
+- [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
+- [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
+      `Authorization` e a URL não tem token.
+- [ ] O detalhe da propriedade mostra os setores só para leitura, sem "Alterar
+      setores do tipo".
+
+### Vínculos
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames da seção VÍNCULOS do
+Figma (Especificação de UX/UI — Vínculos, seção 7):
+
+- [ ] "Vínculos" aparece no menu abaixo de "Estruturas" para todas as contas de
+      teste com leitura de setores, cargos ou perfis.
+- [ ] Com `admin`, a tela mostra os quatro tipos com "Pode editar" e, no topo, o
+      aviso fixo "Só existe um administrador" (VINC 08); com `manager`, só
+      Propriedades e Setores, com "Só consulta" (VINC 02.1).
+- [ ] Em Propriedades → Hotéis, marcar Qualidade e salvar pede "Alterar o tipo
+      Hotéis?" e, com "Aplicar a todas", mostra "Alterações salvas" (VINC 14 e
+      09.1).
+- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
+      propriedades nomeadas e "e mais N propriedades" (VINC 12.1).
+- [ ] Desmarcar todos e salvar mostra "Selecione ao menos um setor para o
+      tipo.", sem pop-up.
+- [ ] Numa sede, marcar Qualidade e aplicar mostra "Esta lista foi alterada" e
+      "Recarregar", que traz Qualidade marcada e diz o que mudou (VINC 11.1).
+- [ ] Em Setores → Recepção, desmarcar Recepcionista e salvar mostra "Não é
+      possível retirar o cargo" com as contagens (VINC 12.2).
+- [ ] Em Cargos, o Agente de Reservas aparece "Sem perfil" e abre com o aviso
+      de cargo sem perfil e "Salvar perfil" bloqueado; o "Perfil do cargo"
+      aceita um único perfil.
+- [ ] Com `rh@sura.test`, Vínculos não mostra Perfis, e o cargo abre só com o
+      cargo superior.
+- [ ] Em Cargos → Gerente Geral, o campo "Cargo superior" não oferece o
+      próprio cargo nem os sete cargos ativos abaixo dele, como Gerente de
+      Recepção, Recepcionista e Camareira, e oferece o Analista Financeiro
+      (TASK-ORG-067).
+- [ ] Em Perfis, o Administrador abre com o aviso e sem caixas; em Governança,
+      salvar mostra o erro de gravação.
+- [ ] Sair de qualquer seleção com alteração pede "Descartar alterações?"
+      (VINC 10.1 a 10.4).
+- [ ] O código interno de cargo (`CAR-0001`) e os códigos de permissão não
+      aparecem em nenhuma tela.
+
+### Arquivos
+
+Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
+`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
+telas sobre o mock; o checklist confere o que eles não alcançam.
+
+- [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
+      contas.
+- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
+- [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
+      "Liberado", já na lista ao voltar.
+- [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
+- [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
+      e "Solicitar novo acesso" a traz de volta.
+- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+- [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
+      Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
+      o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
+      (TASK-ARQ-007).
+
+### Teclado
+
+- [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
+      centraliza na faixa acima do teclado — inclusive a busca da lista de
+      propriedades e o responsável no cadastro.
+- [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
+      mantém o campo novo centralizado.
+- [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
+      console.
+
+### Endereço da propriedade pelo CEP
+
+- [ ] Com mocks e sem mocks, digitar um CEP completo na etapa Endereço do
+      cadastro de propriedade mostra "Buscando o endereço…", preenche Estado,
+      Cidade, Logradouro e Bairro bloqueados e deixa Número e Complemento livres
+      (TASK-ORG-025). No mock, use 80010-000 ou 01310-100.
+- [ ] Um CEP inexistente mostra "CEP não encontrado. Preencha o endereço
+      abaixo." e o cadastro segue com o endereço digitado.
+- [ ] Sem mocks, com o users-api parado, o preenchimento manual continua e o
+      cadastro é salvo.
+- [ ] Na edição, abrir a seção Endereço não consulta o CEP e mostra o endereço
+      gravado nos campos separados.
+- [ ] Sem mocks, o CEP do autocadastro também é consultado na API real.
+
+### Transferência de usuário
+
+- [ ] Com `admin@sura.test` ou a conta de RH, o detalhe de um usuário ativo
+      mostra "Transferir usuário"; com `gestor@sura.test`, não mostra.
+- [ ] Trocar só o setor ou a propriedade, confirmar e fechar: o detalhe mostra
+      o novo vínculo.
+- [ ] Trocar o cargo: o bloco "Perfis do novo cargo" aparece com os perfis do
+      cargo marcados; desmarcar todos desabilita "Transferir".
+- [ ] Sem mocks, o usuário transferido aparece no setor de destino no resumo da
+      propriedade (TASK-USER-018).
+
+### Convites pendentes
+
+- [ ] Com `admin@sura.test`, Usuários → Convites pendentes mostra o resumo sem
+      a situação zerada, como "2 convites • 2 pendentes" (TASK-USER-025).
+- [ ] "Convidar colaborador" fica fixo no rodapé ao rolar a lista, com o ícone
+      de pessoa com "+", e abre o formulário de convite.
+- [ ] Reenviar mostra o aviso verde; cancelar mostra o aviso informativo e o
+      convite sai da lista.
+- [ ] Cancelar o convite de `ja.aceito@gmail.com` mostra o aviso vermelho
+      "Esta ação não está disponível para a situação atual do usuário.".
+
+### Área segura inferior
+
+- [ ] Num Android com a navegação de três botões, o "Cadastrar propriedade" do cadastro de
+      propriedade e o "Adicionar foto" da edição ficam acima da barra do
+      sistema e respondem ao toque, sem acionar o "Início" (TASK-ORG-027).
+- [ ] Com a navegação por gestos, os mesmos botões continuam visíveis e
+      acessíveis.
+- [ ] Nas telas de setores, cargos, Vínculos, usuários e arquivos, nenhum
+      conteúdo fica sob a barra do sistema ao rolar.
+
+### Reativação de cargo, setor e propriedade
+
+- [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
+      propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
+      e o item ativo mostra "Inativar" (TASK-ORG-024).
+- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
+      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
+      situação, volta a listá-lo.
+- [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o
+      pop-up de item já ativo (ou "Edição em conflito", no setor e na
+      propriedade lidos antes da mudança).
+
+### Acessibilidade
+
+- [ ] Botões possuem rótulos compreensíveis por leitor de tela.
+- [ ] Ordem de foco acompanha a ordem visual.
+- [ ] Texto continua legível com fonte ampliada.
+- [ ] Contraste é suficiente em temas claro e escuro.
+- [ ] A interface não depende apenas de cor para comunicar estado.
+
+## Critérios mínimos para CI
+
+Quando configurada, a CI deve executar em instalação limpa:
+
+1. instalação determinística com `npm ci`;
+2. `npm run lint` sem perguntas ou alterações automáticas;
+3. verificação de tipos com escopo correto;
+4. `npm test` — testes unitários e, quando existirem, de componentes;
+5. validação da configuração do Expo;
+6. build ou exportação de fumaça para as plataformas suportadas.
+
+Os itens 1, 2 e 4 já são executáveis. O item 3 depende de corrigir o escopo do
+`tsconfig.json`, e os itens 5 e 6 ainda precisam ser definidos.

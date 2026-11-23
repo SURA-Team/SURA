@@ -1,0 +1,139 @@
+import {
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_STATUS_VALUES,
+} from "../../properties/property-status";
+
+// Opcoes de preenchimento do cadastro de propriedades.
+//
+// `type`, `region` e `status` usam exatamente os mesmos valores que
+// `properties-fixtures.js` grava em cada propriedade, para que um item recem
+// criado continue sendo encontrado pela busca e pelos filtros da listagem.
+
+export const PROPERTY_TYPE_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Hotel", value: "hotel" }),
+  Object.freeze({ label: "Sede", value: "headquarters" }),
+]);
+
+// Montadas a partir do vocabulario, e nao escritas a mao, para que o rotulo do
+// formulario e o do card da listagem nunca divirjam.
+export const PROPERTY_STATUS_OPTIONS = Object.freeze(
+  PROPERTY_STATUS_VALUES.map((value) =>
+    Object.freeze({ label: PROPERTY_STATUS_LABELS[value], value }),
+  ),
+);
+
+// A regiao nao aparece no formulario: ela e derivada do estado escolhido, com o
+// mesmo vocabulario usado pelo filtro de regiao da listagem.
+const STATE_SEEDS = [
+  ["AC", "Acre", "north"],
+  ["AL", "Alagoas", "northeast"],
+  ["AM", "Amazonas", "north"],
+  ["AP", "Amapá", "north"],
+  ["BA", "Bahia", "northeast"],
+  ["CE", "Ceará", "northeast"],
+  ["DF", "Distrito Federal", "midwest"],
+  ["ES", "Espírito Santo", "southeast"],
+  ["GO", "Goiás", "midwest"],
+  ["MA", "Maranhão", "northeast"],
+  ["MG", "Minas Gerais", "southeast"],
+  ["MS", "Mato Grosso do Sul", "midwest"],
+  ["MT", "Mato Grosso", "midwest"],
+  ["PA", "Pará", "north"],
+  ["PB", "Paraíba", "northeast"],
+  ["PE", "Pernambuco", "northeast"],
+  ["PI", "Piauí", "northeast"],
+  ["PR", "Paraná", "south"],
+  ["RJ", "Rio de Janeiro", "southeast"],
+  ["RN", "Rio Grande do Norte", "northeast"],
+  ["RO", "Rondônia", "north"],
+  ["RR", "Roraima", "north"],
+  ["RS", "Rio Grande do Sul", "south"],
+  ["SC", "Santa Catarina", "south"],
+  ["SE", "Sergipe", "northeast"],
+  ["SP", "São Paulo", "southeast"],
+  ["TO", "Tocantins", "north"],
+];
+
+export const STATE_OPTIONS = Object.freeze(
+  STATE_SEEDS.map(([value, name]) =>
+    Object.freeze({ label: `${value} — ${name}`, value }),
+  ),
+);
+
+const REGION_BY_STATE = Object.freeze(
+  Object.fromEntries(STATE_SEEDS.map(([value, , region]) => [value, region])),
+);
+
+export function findRegionByState(state) {
+  return REGION_BY_STATE[String(state ?? "").toUpperCase()] ?? null;
+}
+
+// Base simulada da busca por responsavel. Grande o bastante para que o limite de
+// resultados e a busca parcial signifiquem alguma coisa, e com acento suficiente
+// para exercitar a normalizacao.
+//
+// Telefone vem so com digitos, como um backend costuma devolver: quem exibe
+// aplica a mascara.
+const MANAGER_SEEDS = [
+  ["Ana Prado", "41999990001"],
+  ["André Bittencourt", "41999990002"],
+  ["Bruno Salgado", "11988880003"],
+  ["Camila Antunes", "21977770004"],
+  ["Carla Meneses", "41999990005"],
+  ["Cássio Ferreira", "4133330006"],
+  ["Diego Fontes", "51966660007"],
+  ["Eduarda Nogueira", "31955550008"],
+  ["Fábio Rezende", "71944440009"],
+  ["Gabriel Assunção", "81933330010"],
+  ["Helena Vasques", "41999990011"],
+  ["Inês Carvalho", "48922220012"],
+  ["João Mendonça", "62911110013"],
+  ["Júlia Barreto", "85900000014"],
+  ["Luciana Peçanha", "2133330015"],
+  ["Marcos Vinícius Alencar", "11987650016"],
+  ["Natália Siqueira", "47998760017"],
+  ["Otávio Bastos", "61987650018"],
+  ["Patrícia Coimbra", "27996540019"],
+  ["Rafael Quintanilha", "19995430020"],
+  ["Sônia Delgado", "1633330021"],
+  ["Thiago Albuquerque", "92994320022"],
+  ["Vanessa Portilho", "65993210023"],
+];
+
+function toSlug(name) {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Cadastro simulado dos responsaveis, com os contatos de cada um. */
+export const MOCK_PROPERTY_MANAGERS = Object.freeze(
+  MANAGER_SEEDS.map(([name, phone]) =>
+    Object.freeze({
+      id: `manager-${toSlug(name)}`,
+      name,
+      phone,
+      email: `${toSlug(name)}@redeandrade.com.br`,
+    }),
+  ),
+);
+
+/** Mesma base no formato `{ label, value }` usado pela validacao do cadastro. */
+export const PROPERTY_MANAGER_OPTIONS = Object.freeze(
+  MOCK_PROPERTY_MANAGERS.map((manager) =>
+    Object.freeze({ label: manager.name, value: manager.id }),
+  ),
+);
+
+// Cenario de erro deterministico do `createProperty`, equivalente ao
+// `erro@sura.test` do login. Ver `docs/mocks.md`.
+export const MOCK_PROPERTY_ERROR_NAME = "propriedade com erro";
+
+// Salvar a edição com este nome simula outra pessoa salvando antes: a resposta
+// é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
+export const MOCK_PROPERTY_CONFLICT_NAME = "conflito";
+
+export const MOCK_PHOTO_DESCRIPTION_MAX_LENGTH = 500;

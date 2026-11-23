@@ -1,0 +1,497 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import FilterChips from "@/components/ui/FilterChips";
+import Icon from "@/components/ui/Icon";
+import PageHeading from "@/components/ui/PageHeading";
+import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import FileCard from "@/features/files/components/FileCard";
+import FileFilterPanel from "@/features/files/components/FileFilterPanel";
+import {
+  DEFAULT_FILE_SORT,
+  EMPTY_FILE_FILTERS,
+  FILE_LIST_PAGE_SIZE,
+  FILE_SORT_ORDERS,
+  describeAppliedFilters,
+  describeSort,
+  findDateRangeErrors,
+  formatFileListTotal,
+  formatLoadMoreLabel,
+  formatLoadedSummary,
+  formatSortFieldLabel,
+  hasMoreFiles,
+  isListNarrowed,
+  mergeFilePages,
+  removeAppliedFilter,
+  toSearchParams,
+  toggleSortField,
+  toggleSortOrder,
+} from "@/features/files/file-list-model";
+import useFileServiceContext from "@/features/files/useFileServiceContext";
+import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
+import useHardwareBack from "@/hooks/useHardwareBack";
+import { searchFiles } from "@/services/files/files-service";
+import { colors, fontVariants, typography } from "@/theme";
+
+/**
+ * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
+ * ARQ 01 a 01.10 da REVIEW TELAS).
+ *
+ * Estados (seção 4.3 da especificação de UX/UI de Arquivos): carregando,
+ * preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão.
+ * Carga de 10 em 10 com "Mostrar mais", "Ordenar" e "Ver N arquivos" seguem a
+ * seção 4.4.
+ */
+function isEmptySearch(value) {
+  return value === "";
+}
+
+export default function FilesScreen() {
+  const context = useFileServiceContext();
+  const uploaderOptions = useFileUploaderOptions(context);
+  const [search, setSearch] = useState("");
+  // A busca vazia vale na hora: "Limpar busca" recarrega a lista sem esperar o
+  // intervalo e sem mostrar de novo o "Nenhum arquivo encontrado".
+  const debouncedSearch = useDebouncedValue(search.trim(), undefined, {
+    isImmediate: isEmptySearch,
+  });
+  const [filtersVisible, setFiltersVisible] = useState(false);
+  const [draftFilters, setDraftFilters] = useState(EMPTY_FILE_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILE_FILTERS);
+  // Recusas das datas ao tocar em "Ver N arquivos" (data incompleta).
+  const [submitErrors, setSubmitErrors] = useState({});
+  // A ordem escolhida vale só enquanto o colaborador está na lista (seção 4.4).
+  const [sort, setSort] = useState(DEFAULT_FILE_SORT);
+  // Total que o painel vai mostrar, guardado com a consulta que o contou.
+  const [preview, setPreview] = useState({ query: null, total: null });
+  // Arquivos carregados até aqui e o total da consulta (ARQ 01).
+  const [items, setItems] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
+  // Páginas carregadas e total de páginas da última resposta: decidem o
+  // "Mostrar mais".
+  const [pages, setPages] = useState({ loaded: 1, total: 1 });
+  const [loadState, setLoadState] = useState("loading");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  // Cargas de "Mostrar mais" já feitas. Fica em ref para que recarregar ao
+  // voltar à tela não dependa dela.
+  const loadedPagesRef = useRef(1);
+  const requestIdRef = useRef(0);
+  // Busca, filtros e ordem da última carga: quando mudam, a lista volta para a
+  // primeira página.
+  const queryKeyRef = useRef(null);
+
+  const queryFor = useCallback(
+    (page, pageSize, filters) => ({
+      page,
+      pageSize,
+      search: debouncedSearch,
+      ...toSearchParams(filters).params,
+      sortBy: sort.sortBy,
+      sortOrder: sort.sortOrder,
+    }),
+    [debouncedSearch, sort],
+  );
+
+  // Recarrega a cada foco: ao voltar do envio, a lista mostra o arquivo
+  // liberado. As páginas já abertas por "Mostrar mais" são pedidas de novo,
+  // para a lista não encolher. "Tentar novamente" chama o mesmo carregamento.
+  const loadList = useCallback(() => {
+    let isMounted = true;
+    // Invalida qualquer carga em andamento, inclusive a de "Mostrar mais".
+    const requestId = ++requestIdRef.current;
+    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
+    if (queryKey !== queryKeyRef.current) {
+      queryKeyRef.current = queryKey;
+      loadedPagesRef.current = 1;
+    }
+    const pageNumbers = Array.from({ length: loadedPagesRef.current }, (_, index) => index + 1);
+    setLoadState("loading");
+    setLoadMoreFailed(false);
+    setLoadingMore(false);
+
+    Promise.all(
+      pageNumbers.map((page) =>
+        searchFiles(queryFor(page, FILE_LIST_PAGE_SIZE, appliedFilters), context),
+      ),
+    )
+      .then((responses) => {
+        if (!isMounted || requestId !== requestIdRef.current) return;
+
+        setItems(responses.reduce((loaded, response) => mergeFilePages(loaded, response.items), []));
+        const { pagination } = responses[responses.length - 1];
+        setTotalItems(pagination.totalItems);
+        setPages({ loaded: responses.length, total: pagination.totalPages });
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        if (!isMounted || requestId !== requestIdRef.current) return;
+        setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [appliedFilters, context, debouncedSearch, queryFor, sort]);
+
+  useFocusEffect(loadList);
+
+  // Período inválido aparece enquanto as datas são escolhidas e bloqueia
+  // "Ver N arquivos" (ARQ 01.9).
+  const rangeErrors = findDateRangeErrors(draftFilters);
+  const hasRangeError = Boolean(rangeErrors.uploadedFrom);
+  const draftIsValid = !toSearchParams(draftFilters).errors;
+  const previewQuery = draftIsValid
+    ? JSON.stringify({ search: debouncedSearch, filters: draftFilters })
+    : null;
+
+  // Com o painel aberto, conta o que as escolhas dele vão mostrar, com a busca
+  // digitada, antes de aplicar. Só o total interessa: pede um item. Com uma
+  // data incompleta ou um período inválido, não consulta (o servidor recusaria).
+  useEffect(() => {
+    if (!filtersVisible || !previewQuery) return undefined;
+
+    let isCurrent = true;
+    const query = previewQuery;
+
+    searchFiles(queryFor(1, 1, draftFilters), context)
+      .then((response) => {
+        if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
+      })
+      .catch(() => {
+        if (isCurrent) setPreview({ query, total: null });
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [context, draftFilters, filtersVisible, previewQuery, queryFor]);
+  // Enquanto o rascunho é inválido, o botão mantém o último total contado,
+  // como o "Ver 48 arquivos" bloqueado do ARQ 01.9.
+  const previewTotal = !previewQuery
+    ? preview.total
+    : preview.query === previewQuery
+      ? preview.total
+      : null;
+
+  // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
+  function handleLoadMore() {
+    const nextPage = loadedPagesRef.current + 1;
+    const requestId = requestIdRef.current;
+    setLoadingMore(true);
+    setLoadMoreFailed(false);
+
+    searchFiles(queryFor(nextPage, FILE_LIST_PAGE_SIZE, appliedFilters), context)
+      .then((response) => {
+        // Uma busca, um filtro ou uma ordem nova começou enquanto esta carga corria.
+        if (requestId !== requestIdRef.current) return;
+
+        loadedPagesRef.current = nextPage;
+        setItems((current) => mergeFilePages(current, response.items));
+        setTotalItems(response.pagination.totalItems);
+        setPages({ loaded: nextPage, total: response.pagination.totalPages });
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setLoadMoreFailed(true);
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoadingMore(false);
+      });
+  }
+
+  function handleFilterChange(key, value) {
+    setDraftFilters((current) => ({ ...current, [key]: value }));
+    if (key === "uploadedFrom" || key === "uploadedTo") setSubmitErrors({});
+  }
+
+  function applyFilters(nextFilters) {
+    setDraftFilters(nextFilters);
+    setAppliedFilters(nextFilters);
+    setSubmitErrors({});
+  }
+
+  function handleApplyFilters() {
+    const result = toSearchParams(draftFilters);
+    if (result.errors) {
+      setSubmitErrors(result.errors);
+      return;
+    }
+    applyFilters({ ...draftFilters });
+    setFiltersVisible(false);
+  }
+
+  function handleClearFilters() {
+    applyFilters(EMPTY_FILE_FILTERS);
+  }
+
+  // "Limpar busca" limpa a busca e os filtros aplicados (ARQ 01.2).
+  function handleClearSearch() {
+    setSearch("");
+    applyFilters(EMPTY_FILE_FILTERS);
+  }
+
+  function openUpload() {
+    router.push("/files/upload");
+  }
+
+  const handleHardwareBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/home");
+    return true;
+  }, []);
+
+  useHardwareBack(handleHardwareBack);
+
+  const isForbidden = loadState === "forbidden";
+  const isNarrowed = isListNarrowed(debouncedSearch, appliedFilters);
+  const isEmpty = loadState === "ready" && totalItems === 0 && !isNarrowed;
+  const isWithoutResults = loadState === "ready" && totalItems === 0 && isNarrowed;
+  const hasList = loadState === "ready" && totalItems > 0;
+
+  function renderContent() {
+    if (loadState === "loading") {
+      return <SkeletonList label="Carregando arquivos…" />;
+    }
+
+    if (loadState === "error") {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: loadList }}
+          description="Verifique sua conexão e tente novamente."
+          icon="alert-circle"
+          title="Não foi possível carregar os arquivos"
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
+    if (isEmpty) {
+      return (
+        <StateCard
+          action={{ label: "Enviar arquivo", onPress: openUpload, primary: true }}
+          description="Envie o primeiro documento para que ele fique disponível para a rede."
+          icon="folder"
+          title="Nenhum arquivo enviado ainda"
+        />
+      );
+    }
+
+    if (isWithoutResults) {
+      return (
+        <StateCard
+          action={{ label: "Limpar busca", onPress: handleClearSearch }}
+          description={
+            debouncedSearch
+              ? `Não encontramos arquivos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
+              : "Não encontramos arquivos com os filtros aplicados. Revise a busca ou limpe os filtros."
+          }
+          icon="search-minus"
+          title="Nenhum arquivo encontrado"
+        />
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.list}>
+          {items.map((file) => (
+            <FileCard
+              file={file}
+              key={file.id}
+              onPress={() => router.push(`/files/${encodeURIComponent(file.id)}`)}
+            />
+          ))}
+        </View>
+        <View style={styles.loadMore}>
+          <Text style={styles.loadedSummary}>{formatLoadedSummary(items.length, totalItems)}</Text>
+          {loadMoreFailed ? (
+            // A carga seguinte falhou: as já carregadas ficam, com o erro de
+            // carregamento da seção 4.3 da especificação de UX/UI.
+            <StateCard
+              action={{ label: "Tentar novamente", onPress: handleLoadMore }}
+              description="Verifique sua conexão e tente novamente."
+              icon="alert-circle"
+              title="Não foi possível carregar os arquivos"
+              tone={STATE_CARD_TONES.WARNING}
+            />
+          ) : hasMoreFiles(pages.loaded, pages.total) ? (
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label={formatLoadMoreLabel(pages.loaded, totalItems)}
+              loading={loadingMore}
+              onPress={handleLoadMore}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.loadMoreButton}
+              textStyle={styles.loadMoreButtonText}
+            />
+          ) : null}
+        </View>
+      </>
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        <PageHeading subtitle="Consulte, pesquise e envie documentos da rede." title="Arquivos" />
+
+        {isForbidden ? (
+          // ARQ 01.6: sem `files.files.read`, nem busca nem filtros.
+          <StateCard
+            action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+            description="Fale com um administrador para liberar a consulta de arquivos da rede."
+            icon="lock"
+            title="Você não tem acesso a esta área"
+          />
+        ) : (
+          <>
+            <SearchFilterBar
+              filtersVisible={filtersVisible}
+              onChangeText={setSearch}
+              onFilterPress={() => setFiltersVisible((visible) => !visible)}
+              placeholder="Buscar arquivo"
+              value={search}
+            />
+            {filtersVisible ? (
+              <FileFilterPanel
+                applyDisabled={hasRangeError}
+                errors={{ ...submitErrors, ...rangeErrors }}
+                onApply={handleApplyFilters}
+                onChange={handleFilterChange}
+                onClear={handleClearFilters}
+                previewTotal={previewTotal}
+                uploaderOptions={uploaderOptions}
+                values={draftFilters}
+              />
+            ) : null}
+            <FilterChips
+              chips={describeAppliedFilters(appliedFilters, uploaderOptions)}
+              onClear={handleClearFilters}
+              onRemove={(key) => applyFilters(removeAppliedFilter(appliedFilters, key))}
+            />
+            {/* "48 arquivos" e "Ordenar" (ARQ 01), também com o painel aberto
+                (ARQ 01.1) e abaixo dos chips dos filtros (ARQ 01.8). */}
+            {hasList ? (
+              <View style={styles.listHeader}>
+                <Text style={styles.listTotal}>{formatFileListTotal(totalItems)}</Text>
+                <View style={styles.sortControl}>
+                  <Pressable
+                    accessibilityHint="Troca o critério entre data e nome"
+                    accessibilityLabel={`Ordenar por ${formatSortFieldLabel(sort).toLowerCase()}`}
+                    accessibilityRole="button"
+                    hitSlop={4}
+                    onPress={() => setSort(toggleSortField)}
+                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.sortText}>{formatSortFieldLabel(sort)}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityHint="Inverte a ordem da lista"
+                    accessibilityLabel={`Ordem: ${describeSort(sort)}`}
+                    accessibilityRole="button"
+                    hitSlop={4}
+                    onPress={() => setSort(toggleSortOrder)}
+                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
+                  >
+                    <Icon
+                      color={colors.brand.primary}
+                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "sort-down" : "sort-up"}
+                      size={16}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+            {/* ARQ 01.3: no estado vazio o botão fica dentro do cartão. */}
+            {renderContent()}
+          </>
+        )}
+      </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (ARQ 01). Não aparece no
+          vazio, que traz o botão no cartão (ARQ 01.3), nem sem permissão
+          (ARQ 01.6). Aparece a todos que leem a lista, como nos frames: sem
+          `files.files.create`, o servidor recusa e o envio mostra o pop-up "Sem
+          permissão para enviar" (pendência da especificação de UX/UI, seção 5). */}
+      {!isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="upload"
+            iconSize={20}
+            label="Enviar arquivo"
+            onPress={openUpload}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.uploadButton}
+            textStyle={styles.uploadButtonText}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background.default },
+  content: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    gap: 16,
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  uploadButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  listTotal: {
+    ...fontVariants.inter.semiBold,
+    flexShrink: 1,
+    fontSize: 14,
+    color: colors.palette.grey[900],
+  },
+  // "Data ↓" do ARQ 01: o critério e a seta são toques separados.
+  sortControl: { flexDirection: "row", alignItems: "center" },
+  sortButton: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 12 },
+  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  pressed: { opacity: 0.7 },
+  list: { gap: 16 },
+  loadMore: { gap: 12 },
+  // "Mostrando X de Y arquivos" e "Mostrar mais N", como no ARQ 01.
+  loadedSummary: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    textAlign: "center",
+    color: colors.palette.grey[600],
+  },
+  loadMoreButton: {
+    borderRadius: 8,
+    borderColor: colors.palette.primary[50],
+    backgroundColor: colors.palette.primary[50],
+  },
+  loadMoreButtonText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    color: colors.brand.primary,
+  },
+});

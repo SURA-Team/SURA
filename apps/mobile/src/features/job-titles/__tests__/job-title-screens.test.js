@@ -1,0 +1,469 @@
+// Telas do catálogo de cargos sobre o mock de cliente (TASK-ORG-013): a busca
+// por trecho do nome, o cargo cadastrado no catálogo, o nome repetido e a
+// ausência do código interno em qualquer tela.
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: { roles: ["admin"] }, params: {} };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      dismissTo: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockSession.params,
+  };
+});
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, null, children);
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { resetJobTitles } = require("@/services/mocks/job-titles-store");
+const {
+  getJobTitleRoles,
+  resetJobTitleRoles,
+} = require("@/services/job-title-roles/job-title-roles-service.mock");
+const { listJobTitles } = require("@/services/job-titles/job-titles-service");
+const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
+const AppModal = require("@/components/ui/AppModal").default;
+const Card = require("@/components/ui/Card").default;
+const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const SectionSelect = require("@/components/ui/SectionSelect").default;
+const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
+const JobTitlesScreen = require("../../../app/job-titles/index").default;
+const NewJobTitleScreen = require("../../../app/job-titles/new").default;
+const JobTitleDetailsScreen = require("../../../app/job-titles/[id]/index").default;
+const EditJobTitleScreen = require("../../../app/job-titles/[id]/edit").default;
+
+let renderer;
+
+async function render(Screen, { roles = ["admin"], params = {} } = {}) {
+  mockSession.user = { roles };
+  mockSession.params = params;
+  await act(async () => {
+    renderer = create(React.createElement(Screen));
+  });
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function showsInternalCode() {
+  return texts().some((text) => /CAR-\d{4}/.test(text));
+}
+
+async function pressButton(label) {
+  const button = renderer.root.find(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  );
+  await act(async () => {
+    await button.props.onPress();
+  });
+}
+
+async function search(value) {
+  await act(async () => {
+    renderer.root.findByType(SearchFilterBar).props.onChangeText(value);
+  });
+}
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+  resetJobTitles();
+  resetJobTitleRoles();
+});
+
+describe("catálogo de cargos", () => {
+  it("busca por trecho do nome, sem mostrar o código interno", async () => {
+    await render(JobTitlesScreen);
+    expect(texts()).toContain("Analista Financeiro");
+    expect(showsInternalCode()).toBe(false);
+
+    await search("recep");
+
+    expect(texts()).toEqual(expect.arrayContaining(["Gerente de Recepção", "Recepcionista"]));
+    expect(texts()).not.toContain("Analista Financeiro");
+  });
+
+  it("mostra nenhum resultado com \"Limpar busca\"", async () => {
+    await render(JobTitlesScreen);
+    await search("zzz");
+
+    expect(texts()).toContain("Nenhum cargo encontrado");
+    expect(texts()).toContain("Limpar busca");
+  });
+
+  it("mostra \"Você não tem acesso a esta área\" sem `structures.jobTitles.read`", async () => {
+    await render(JobTitlesScreen, { roles: ["manager"] });
+
+    expect(texts()).toContain("Você não tem acesso a esta área");
+    expect(texts()).toContain("Fale com um administrador para liberar a visualização de cargos.");
+  });
+});
+
+describe("cadastro de cargo", () => {
+  async function fill(name, roleCodes = ["recepcao"]) {
+    const fields = renderer.root.findByType(JobTitleDataFields);
+    await act(async () => {
+      fields.props.onChange("name", name);
+      fields.props.onChange("roles", roleCodes);
+    });
+  }
+
+  async function fillAndSubmit(name, roleCodes) {
+    await fill(name, roleCodes);
+    await pressButton("Próximo");
+    await pressButton("Cadastrar cargo");
+  }
+
+  function roleOption(name) {
+    return renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "radio" &&
+        node.props.accessibilityLabel === name &&
+        typeof node.props.onPress === "function",
+    );
+  }
+
+  it("oferece os perfis sem o `admin`, para escolher um só, e não tem setor", async () => {
+    await render(NewJobTitleScreen);
+    const options = renderer.root
+      .findAll((node) => node.props.accessibilityRole === "radio")
+      .map((node) => node.props.accessibilityLabel);
+
+    expect(options).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
+    expect(options).not.toContain("Administrador");
+    expect(texts().some((text) => /setor/i.test(text))).toBe(false);
+  });
+
+  it("não avança sem perfil", async () => {
+    await render(NewJobTitleScreen);
+    await fill("Sommelier", []);
+    await pressButton("Próximo");
+
+    expect(texts()).toContain("Selecione um perfil.");
+    expect(texts()).not.toContain("Cadastrar cargo");
+  });
+
+  it("cadastra em duas etapas, e o cargo aparece no catálogo com o perfil", async () => {
+    await render(NewJobTitleScreen);
+    await fill("Sommelier", []);
+    // Escolher outro perfil troca a escolha (decisão de 2026-10-22 para o MVP).
+    await act(async () => roleOption("Governança").props.onPress());
+    await act(async () => roleOption("Recepção").props.onPress());
+    expect(roleOption("Governança").props.accessibilityState.checked).toBe(false);
+    await pressButton("Próximo");
+    expect(texts()).toContain("Recepção");
+    await pressButton("Cadastrar cargo");
+
+    expect(texts()).toContain("Cargo cadastrado");
+    expect(texts()).toContain("Sommelier foi criado e já aparece na lista de cargos.");
+    act(() => renderer.unmount());
+
+    const { items } = await listJobTitles({ search: "somm" }, { roles: ["admin"] });
+    const { roles } = await getJobTitleRoles(items[0].id, { roles: ["admin"] });
+    expect(roles.map((role) => role.code)).toEqual(["recepcao"]);
+
+    await render(JobTitlesScreen);
+    await search("somm");
+    expect(texts()).toContain("Sommelier");
+    expect(showsInternalCode()).toBe(false);
+  });
+
+  it("avisa para concluir em Vínculos → Cargos quando os perfis não são gravados", async () => {
+    await render(NewJobTitleScreen);
+    await fillAndSubmit("Falha nos perfis");
+
+    // VINC 07.5 e seção 6.3 das Mensagens de Vínculos (TASK-ORG-018).
+    expect(texts()).toContain("Perfis não gravados");
+    expect(texts()).toContain(
+      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
+    );
+
+    // O cargo ficou criado, sem perfil.
+    const { items } = await listJobTitles({ search: "falha nos" }, { roles: ["admin"] });
+    expect(items).toHaveLength(1);
+    await expect(getJobTitleRoles(items[0].id, { roles: ["admin"] })).resolves.toMatchObject({
+      roles: [],
+    });
+
+    // "Ir para Vínculos" abre os perfis do cargo em Vínculos → Cargos.
+    const { router } = require("expo-router");
+    await pressButton("Ir para Vínculos");
+    expect(router.replace).toHaveBeenCalledWith(`/links/job-titles/${items[0].id}`);
+  });
+
+  it("aponta o nome repetido no campo", async () => {
+    await render(NewJobTitleScreen);
+    await fillAndSubmit("recepcionista");
+
+    expect(texts()).toContain("Já existe um cargo com este nome no SURA.");
+  });
+
+  it("mostra \"Sem permissão para esta ação\" ao perfil sem a permissão", async () => {
+    await render(NewJobTitleScreen, { roles: ["manager"] });
+
+    expect(texts()).toContain("Sem permissão para esta ação");
+  });
+});
+
+describe("detalhe e edição de cargo", () => {
+  it("a edição não oferece setor, perfis nem cargo superior", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const shown = texts();
+
+    expect(shown).toContain("Editar cargo");
+    expect(shown.some((text) => /setor|perfis|superior/i.test(text))).toBe(false);
+    expect(renderer.root.findAll((node) => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
+  });
+
+  it("o detalhe mostra nome e descrição, sem o código interno", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: "job-title-receptionist" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Recepcionista", "Atende hóspedes na recepção."]),
+    );
+    expect(showsInternalCode()).toBe(false);
+  });
+
+  it("a edição mostra \"Sem permissão para esta ação\" ao perfil sem a permissão", async () => {
+    await render(EditJobTitleScreen, {
+      roles: ["manager"],
+      params: { id: "job-title-receptionist" },
+    });
+
+    // O perfil não lê o catálogo: a leitura do cargo já é recusada.
+    expect(texts()).toContain("Sem permissão para esta ação");
+  });
+});
+
+// TASK-ORG-044; frames CARG 04, 04.1, 04.3 e 07.2 da página REVIEW TELAS.
+describe("edição de cargo revisada", () => {
+  it("o resumo mostra o nome e a situação, sem setor nem código interno", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const summary = renderer.root.findByType(Card);
+    const summaryTexts = summary
+      .findAll((node) => typeof node.type === "string" && typeof node.props.children === "string")
+      .map((node) => node.props.children);
+
+    expect(summaryTexts).toEqual(["Recepcionista", "Ativo"]);
+    expect(showsInternalCode()).toBe(false);
+  });
+
+  it("\"Seção da edição\" começa em Dados gerais, a única seção", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const sectionSelect = renderer.root.findByType(SectionSelect);
+
+    expect(sectionSelect.props.label).toBe("Seção da edição");
+    expect(sectionSelect.props.options.map((option) => option.label)).toEqual(["Dados gerais"]);
+    expect(texts()).toContain("Dados gerais");
+  });
+
+  it("traz os textos do cabeçalho e da seção do CARG 04", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Editar cargo",
+        "Atualize as informações e mantenha o cadastro completo.",
+        "Dados do cargo",
+        "Atualize as informações do cargo.",
+      ]),
+    );
+  });
+
+  it("a barra com Cancelar e Salvar alterações fica fora da rolagem", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const actionBar = renderer.root.findByProps({ testID: "job-title-edit-action-bar" });
+    const scroll = renderer.root.findByType(KeyboardAwareScrollView);
+    const labels = (node) =>
+      node.findAll((child) => typeof child.props.label === "string").map((child) => child.props.label);
+
+    expect(labels(actionBar)).toEqual(
+      expect.arrayContaining(["Cancelar", "Salvar alterações"]),
+    );
+    expect(labels(scroll)).not.toContain("Salvar alterações");
+    expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
+  });
+
+  it("salvar mostra \"Alterações salvas\" acima do resumo, com o nome novo", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Salvar alterações");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining(["Alterações salvas", "O histórico do cargo foi atualizado."]),
+    );
+    expect(shown.indexOf("Alterações salvas")).toBeLessThan(
+      shown.indexOf("Recepcionista bilíngue"),
+    );
+    expect(
+      renderer.root
+        .findByType(Card)
+        .findAll((node) => typeof node.type === "string" && node.props.children === "Recepcionista bilíngue"),
+    ).toHaveLength(1);
+  });
+
+  it("Cancelar sem alterações sai sem perguntar", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await pressButton("Cancelar");
+
+    expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
+  });
+
+  it("Cancelar com alterações pede o \"Descartar alterações?\" do CARG 04.3", async () => {
+    const { router } = require("expo-router");
+    router.replace.mockClear();
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    await act(async () => {
+      renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+    });
+    await pressButton("Cancelar");
+    const modal = renderer.root.findByType(AppModal);
+
+    expect(modal.props.visible).toBe(true);
+    expect(modal.props.title).toBe("Descartar alterações?");
+    expect(modal.props.description).toBe(
+      "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
+    );
+    expect(modal.props.primaryAction.label).toBe("Sim, descartar");
+    expect(modal.props.secondaryAction.label).toBe("Continuar editando");
+    expect(router.replace).not.toHaveBeenCalled();
+
+    await act(async () => {
+      modal.props.primaryAction.onPress();
+    });
+    expect(router.replace).toHaveBeenCalledWith("/job-titles/job-title-receptionist");
+  });
+
+  it("a recusa do servidor ao salvar mostra o \"Sem permissão para esta ação\" do CARG 07.2", async () => {
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const update = jest
+      .spyOn(jobTitlesService, "updateJobTitle")
+      .mockRejectedValue(Object.assign(new Error("Proibido"), { code: "FORBIDDEN" }));
+
+    try {
+      await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+      await act(async () => {
+        renderer.root.findByType(JobTitleDataFields).props.onChange("name", "Recepcionista bilíngue");
+      });
+      await pressButton("Salvar alterações");
+      const modal = renderer.root.findByType(AppModal);
+
+      expect(modal.props.visible).toBe(true);
+      expect(modal.props.title).toBe("Sem permissão para esta ação");
+      expect(modal.props.description).toBe(
+        "Seu perfil não permite editar cargos. Fale com o administrador do SURA.",
+      );
+      expect(modal.props.primaryAction.label).toBe("Entendi");
+    } finally {
+      update.mockRestore();
+    }
+  });
+});
+
+// TASK-ORG-024; seção 7.6 da especificação de UX/UI.
+describe("reativação de cargo", () => {
+  const INACTIVE_JOB_TITLE = "job-title-night-auditor";
+
+  function dialog() {
+    const AppModal = require("@/components/ui/AppModal").default;
+    return renderer.root.findByType(AppModal);
+  }
+
+  async function pressDialogButton(label) {
+    const button = dialog().find(
+      (node) => node.props.label === label && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      await button.props.onPress();
+    });
+  }
+
+  it("oferece \"Reativar cargo\" só no cargo inativo", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: "job-title-receptionist" } });
+    expect(texts()).toContain("Inativar cargo");
+    expect(texts()).not.toContain("Reativar cargo");
+    act(() => renderer.unmount());
+
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    expect(texts()).toContain("Reativar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+  });
+
+  it("pede confirmação e reativa o cargo", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await pressButton("Reativar cargo");
+
+    expect(dialog().props.title).toBe("Reativar cargo?");
+
+    await pressDialogButton("Reativar");
+
+    expect(texts()).toContain("Cargo reativado.");
+    expect(texts()).toContain("Inativar cargo");
+  });
+
+  it("mostra \"Cargo já ativo\" quando outra pessoa reativou antes", async () => {
+    const { activateJobTitle } = require("@/services/job-titles/job-titles-service");
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await activateJobTitle(INACTIVE_JOB_TITLE, { roles: ["admin"] });
+
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+
+    expect(dialog().props.title).toBe("Cargo já ativo");
+    expect(texts()).toContain("Inativar cargo");
+  });
+
+  it("mostra \"Sem permissão para esta ação\" quando o servidor recusa", async () => {
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const activate = jest.spyOn(jobTitlesService, "activateJobTitle").mockRejectedValue(
+      Object.assign(new Error("Proibido"), { status: 403, code: "FORBIDDEN" }),
+    );
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+
+    expect(dialog().props.title).toBe("Sem permissão para esta ação");
+    activate.mockRestore();
+  });
+
+  it("a lista mostra o cargo ativo depois da reativação", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
+    await pressButton("Reativar cargo");
+    await pressDialogButton("Reativar");
+    act(() => renderer.unmount());
+
+    await render(JobTitlesScreen);
+
+    expect(texts()).toContain("Auditor Noturno");
+  });
+});

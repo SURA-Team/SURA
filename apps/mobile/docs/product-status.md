@@ -1,0 +1,111 @@
+# Estado do produto
+
+Atualizado em 22 de outubro de 2026.
+
+Este inventário diferencia interface pronta de integração funcional. Atualize-o
+sempre que um fluxo mudar de estado.
+
+## Legenda
+
+- **Implementado:** fluxo principal integrado no código atual.
+- **Parcial:** há integração, mas faltam partes essenciais.
+- **Simulado:** a interface responde localmente, sem operação real correspondente.
+- **Planejado:** estrutura ou intenção presente, sem fluxo utilizável.
+
+## Funcionalidades
+
+| Área | Estado | Observação |
+| --- | --- | --- |
+| Tela de acesso | Implementado | Inicia com o formulário de login aberto; mantém a apresentação ao voltar |
+| Login | Implementado | Chama `/api/v1/auth/login`, persiste a sessão e navega para `/home` |
+| Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
+| Restauração da sessão | Implementado | Restaura os dados armazenados, mas exige novo login ao iniciar para liberar a área autenticada |
+| Logout | Implementado | Limpa a sessão local e encerra a sessão no servidor (`/api/v1/auth/logout`) em segundo plano |
+| Recuperação de senha | Parcial | Três etapas do ADR-014 (AUTH 03.1 a 03.3, TASK-AUTH-033): pedido do código com resposta neutra, verificação do código de seis dígitos com reenvio após 60 s e nova senha com a política do ADR-006. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-AUTH-027). Textos de erro do código e do token, reenvio e conclusão são propostos, à espera de Produto/UX |
+| Ajuda/FAQ | Implementado | Conteúdo local e estático |
+| Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
+| Seleção de assunto | Simulado | Campo visual sem seletor |
+| Anexo de imagem | Simulado | Botão visual sem seleção ou upload |
+| Home autenticada | Planejado | Exibe o cabeçalho padrão e somente uma mensagem provisória |
+| Lembretes, atividade recente, busca e notificações | Simulado | Conteúdo estático; busca e notificações são apenas visuais |
+| Listagem de propriedades | Parcial | PROP 01 a 01.9: busca, filtros de tipo, região e situação, chips dos filtros aplicados, "Mostrando X de Y propriedades" com "Mostrar mais" (10 por carga), total com "Ordenar: A–Z/Z–A", situação em chips no painel com "Limpar (n)" e "Ver N propriedades", e "Adicionar propriedade" fixo no rodapé (TASK-ORG-029) e os estados de carregando, vazio, nenhum resultado, erro e sem permissão. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-ORG-012) |
+| Detalhes da propriedade | Parcial | PROP 03: resumo com foto, informações cadastrais, setores do tipo só para leitura, resumo organizacional e histórico; integrado ao contrato e ao mock. A alteração dos setores do tipo saiu do detalhe e fica em Vínculos → Propriedades (TASK-ORG-018) |
+| Cadastro de propriedades | Parcial | PROP 02.1 a 02.9 revisados (TASK-ORG-030): quatro etapas com "Etapa X de 4 · cerca de 2 min", CNPJ primeiro, contato com "(opcional)", barra fixa com "Continuar: <etapa>" e "Cadastrar propriedade", aviso de campos destacados, "Cadastrando…", CNPJ duplicado e pop-up de concluído com "Vincular setores agora", "Ver propriedade" e "Cadastrar outra propriedade". Sem o "Rascunho salvo" (TASK-ORG-064) e sem o nome sugerido pelo CNPJ (TASK-DOC-061); integrado ao contrato e ao mock. Endereço pelo CEP (`lookupAddressByPostalCode`), com Logradouro, Número, Complemento e Bairro separados (TASK-ORG-025; seção 5.2.1), sem frame próprio |
+| Edição de propriedades | Parcial | PROP 04.1 a 04.9: por seção, tipo só leitura, `ETag`/`If-Match`, conflito (412), descarte e foto; integrada ao contrato e ao mock. A seção Endereço consulta o CEP só quando ele muda (TASK-ORG-025) |
+| Inativação de propriedade | Parcial | PROP 03.1, 03.2 e 07: confirmação, bloqueio com usuários e convites, ação sem permissão; integrada ao contrato e ao mock |
+| Reativação de cargo, setor e propriedade | Parcial | "Reativar" no detalhe do item inativo, só com a permissão de edição: confirmação, item já ativo (409), conflito (412/428) em setor e propriedade, sem permissão e falha; a propriedade pede o responsável no pop-up e volta como Ativa (TASK-ORG-024; seções 5.8, 6.7 e 7.6 da especificação de UX/UI). Integrada ao contrato e ao mock; sem validação contra o backend real |
+| Setor na propriedade | Simulado | PROP 05, 05.1 e 05.2 (detalhe, responsável e histórico) só sobre mock: o contrato não tem as operações |
+| Listagem de setores | Parcial | SET 01 a 01.9: gráfico de presença (propriedades ou colaboradores), busca, filtros de presença, tipo e situação, chips, paginação, "Ver detalhes", "Adicionar setor" e os estados de carregando, vazio, nenhum resultado, erro e sem permissão (TASK-ORG-006 e TASK-ORG-013). Integrada ao contrato e ao mock; sem validação contra o backend real. O filtro "Propriedade" do frame é `presence`, porque o contrato não tem filtro por propriedade |
+| Detalhe do setor | Parcial | SET 03 e 03.3: resumo, tipo, situação, contagens, as propriedades em que o setor está ativo e os cargos do setor só para leitura; "Editar" e "Inativar" no resumo, até haver frame (TASK-ORG-013). Sem "Responsáveis por hotel" nem a quantidade de ocupantes de cada cargo, que o contrato não tem; incluir e retirar cargos fica em Vínculos → Setores (TASK-ORG-018) |
+| Cadastro de setor | Parcial | SET 02.1, 02.3 e 02.5 a 02.8: etapas "Dados" e "Revisão", nome e tipo obrigatórios, nome duplicado e pop-up de concluído; sem a etapa "Cargos", que vai para o menu Vínculos (TASK-ORG-013) |
+| Edição e inativação de setor | Parcial | SET 04.1, 04.5 a 04.7, 03.1, 03.2 e 07: nome e tipo com `ETag`/`If-Match`, conflito (412), descarte, confirmação e bloqueio da inativação; sem a seção "Cargos" (SET 04.4) e sem o pop-up "Antes de confirmar" (SET 04), cuja ação está pendente na especificação (TASK-ORG-013) |
+| Menu Vínculos | Parcial | VINC 01 a 17 (`/links`, TASK-ORG-018): tipos de vínculo por permissão, com "Pode editar" ou "Só consulta", e aviso de administrador único (`listUsers` com `role=admin`, só mock). Listas e seleções com carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações; seleções só para consulta sem a permissão de edição. Integrado aos contratos e ao mock, sem validação contra o backend real. Sem "+ Adicionar perfil" (o cadastro de perfil não tem tela) e sem o link "Ver perfis" do aviso, cujo destino está pendente. O menu e a tela de tipos seguem a revisão da página REVIEW TELAS (TASK-ORG-045; VINC 01 e 02 a 02.4): menu com os tamanhos e as cores do VINC 01, cartões de tipo com ícone, selo com lápis ou cadeado e contagem na linha do selo, e carregamento com cinco cartões. O tipo Perfis continua só para o `admin`, com o ícone de Usuários, e a descrição de Cargos continua "Perfis e cargo superior de cada cargo", até a decisão sobre Perfis em Vínculos |
+| Setores do tipo de propriedade | Parcial | Vínculos → Propriedades (`/links/properties/[type]`; VINC 03.1 a 03.2.5, 09.1, 10.1, 11.1, 12.1 e 14): aviso de alcance, seleção vazia, bloqueio da retirada com as propriedades, conflito (412) com "Recarregar", erros 400 e 403, lista completa e `If-Match`. Sem a quantidade de propriedades do tipo, cuja fonte está pendente na especificação |
+| Cargos do setor | Parcial | Vínculos → Setores (`/links/sectors` e `/links/sectors/[id]`; VINC 04.1 a 04.2.5, 09.2, 10.2, 11.2 e 12.2): busca e filtros de presença, tipo e situação, bloqueio da retirada com os cargos, setor inativo, conflito (412) e lista completa com `If-Match`. Leitura também no detalhe do setor |
+| Perfis e cargo superior do cargo | Parcial | Vínculos → Cargos (`/links/job-titles` e `/links/job-titles/[id]`; VINC 05.1 a 05.2.5, 09.3, 10.3, 13.1 e 13.2): um único perfil, sem o `admin` (`replaceJobTitleRoles` com lista de um item), bloco só para quem tem o papel `admin`, cargo superior entre os ativos, sem o próprio cargo nem os cargos abaixo dele (`listJobTitles` com `descendantOf`, TASK-ORG-067), ou "Sem cargo superior" (`updateJobTitleParent`), cada um com o próprio "Salvar", e as recusas pelo próprio cargo, por ciclo e por cargo inativo |
+| Permissões do perfil | Parcial | Vínculos → Perfis (`/links/roles` e `/links/roles/[code]`; VINC 06.1 a 06.2.5, 09.4 e 10.4): permissões do catálogo agrupadas por módulo, pela descrição, com o "Alcance" entre os escopos aceitos, e o `admin` sem edição. Só para quem tem o papel `admin`. Sem busca e filtro, que `listRoles` não tem |
+| Relatório de setores | Parcial | CSV baixado com o cabeçalho `Authorization` e entregue a partir da resposta: na web, por download local; no Android e no iOS, pela folha de compartilhamento (ADR-018). Sem validação contra o backend real nem no Excel |
+| Catálogo de cargos | Parcial | CARG 01 a 03.2 e 04 a 04.3 (`/job-titles`): lista com busca por trecho do nome, filtro de situação e paginação, cadastro em "Dados" e "Revisão" com um único perfil, sem o `admin` (decisão para o MVP), gravado em duas etapas (`createJobTitle` e `replaceJobTitleRoles`, ADR-030) e o pop-up "Perfis não gravados", que abre Vínculos → Cargos, quando os perfis não são gravados, detalhe, edição sem setor, perfis nem cargo superior e sem controle otimista, e inativação com confirmação e bloqueio (TASK-ORG-013). A edição segue a revisão da página REVIEW TELAS (TASK-ORG-044; CARG 04, 04.1, 04.3 e 07.2): resumo com nome e situação, "Seção da edição" só com "Dados gerais", barra fixa com "Cancelar" e "Salvar alterações" e "Sim, descartar"; sem o status selecionável, o "Setor vinculado", o código do cargo no resumo e o conflito de edição (CARG 04.2), pendentes na Task. Integrado ao contrato e ao mock; sem validação contra o backend real. Sem os indicadores e os colaboradores do cargo, sem o filtro "Setor" e sem o "Setor vinculado", que o cargo do catálogo não tem (RN-ORG-201) |
+| Lista e detalhe de usuários | Parcial | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008). Integrado ao contrato e ao mock; sem validação contra o backend real. As opções dos filtros vêm de Estrutura Organizacional, e "Convite pendente" faz uma chamada por situação |
+| Convite de funcionário | Parcial | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio, e cargo sem perfil no campo Cargo, com o link para Vínculos → Cargos só com `users.jobTitleRoles.update` (TASK-USER-019). Integrado ao contrato e ao mock; sem validação contra o backend real. No modo real, as opções vêm de Estrutura Organizacional e nada é travado, porque o contrato ainda não informa o escopo |
+| Convites pendentes | Parcial | Lista de quem convidou, no visual do USR 08 revisado (TASK-USER-025): resumo sem a situação zerada, selos com contorno, reenvio e cancelamento com avisos de sucesso, informativo e de erro, e "Convidar colaborador" numa barra fixa. Integrado ao contrato e ao mock; sem validação contra o backend real |
+| Primeiro acesso com senha temporária | Parcial | Login com `passwordChangeRequired` leva à troca obrigatória ("Crie uma nova senha"), que chama `changePassword` da Auth API no modo real; no mock, a senha temporária é `Convite@2026` |
+| Autocadastro | Parcial | Quatro etapas (Dados, Endereço, Perfil e Revisão), consulta de CEP, foto e conclusão; o app fica bloqueado até concluir. No modo real, consome `/users/me`, `/users/me/registration`, `/users/address-lookup` e o Serviço de Arquivos (TASK-USER-022); a recusa assíncrona da foto não aparece na tela |
+| Inativação de usuário | Parcial | Motivo obrigatório e confirmação. Integrado ao contrato e ao mock; sem validação contra o backend real |
+| Transferência de usuário | Parcial | Novo vínculo a partir do atual, perfis sugeridos do cargo de destino quando o cargo muda, confirmação e erros do contrato (TASK-USER-018). Integrada ao contrato e ao mock; sem validação contra o backend real. Sem `getUserRoles`, a lista de perfis vazia nunca é enviada |
+| Lista e busca de arquivos | Implementado | Busca por nome, filtros de tipo (em chips), responsável e data de envio com "Ver N arquivos", chips dos filtros aplicados, "Ordenar" por data ou nome, carga de 10 em 10 com "Mostrar mais" e botão fixo "Enviar arquivo" (TASK-ARQ-005 e TASK-ARQ-008). Sem backend de busca ainda; o nome do responsável, no filtro e no chip, só vem no mock |
+| Envio de arquivo | Implementado | Três etapas, envio em duas etapas pela URL assinada e acompanhamento até liberado ou recusado (TASK-ARQ-005). Só imagens, como o contrato; o aviso ao fim da verificação fora da tela ainda não foi definido |
+| Pré-visualização de arquivo | Implementado | Imagem pelo acesso de leitura de 15 minutos, tipo, data e responsável pelo envio (o nome só vem no mock), com os estados em verificação, sem permissão, acesso expirado, indisponível e erro (TASK-ARQ-005) |
+| Foto da propriedade | Parcial | Câmera e galeria via `expo-image-picker` e envio em duas etapas ao Serviço de Arquivos (ADR-015), com o arquivo lido pelo `expo-file-system` antes do envio (TASK-ARQ-007); envio contra o serviço real ainda sem validação no aparelho |
+| Menu e permissões | Parcial | Sem mocks, permissões efetivas de `GET /auth/me/permissions`, comparadas só pelo código (o escopo ainda não é avaliado; TASK-AUTH-040); no mock, resolvidas por papel: `admin` e `hr` cadastram, editam e inativam propriedades, setores e cargos. O menu Estruturas tem Propriedades, Setores e Cargos; Vínculos aparece com qualquer leitura de vínculo |
+| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores, cargos, vínculos, usuários e arquivos pela sessão; autorização de operações continua no servidor |
+| Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
+
+## Próximos marcos sugeridos
+
+O planejamento oficial está nas Tasks do `docs-sura`, em
+[`docs/09-tasks/frontend`](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend). Os marcos abaixo são
+sugestões técnicas deste repositório e não substituem as Tasks: um item sem Task
+correspondente precisa virar Task no `docs-sura` antes de ser executado.
+
+### M1 — Base de engenharia reproduzível
+
+- ~~configurar ESLint sem instalação interativa~~ — feito: `eslint.config.js`
+  versionado, com `eslint` e `eslint-config-expo` em `devDependencies`;
+- corrigir os erros de `react-hooks` reportados em `AuthFlow` e `LoginPanel`
+  (o padrão `useState(() => new Animated.Value(...))` usado em `AppHeader` e nos
+  componentes do cadastro de propriedades não dispara a regra);
+- corrigir o escopo do TypeScript;
+- remover ou corrigir o script `reset-project`;
+- fixar a versão suportada de Node;
+- adicionar CI com validações mínimas (`npm run lint` e `npm test` já existem).
+
+### M2 — Autenticação completa
+
+- validar expiração durante o uso do aplicativo;
+- aplicar refresh e revogação conforme o ADR-005;
+- ~~concluir a redefinição de senha em três etapas, conforme o ADR-014~~ —
+  feito na TASK-AUTH-033, falta validar contra o backend da TASK-AUTH-027;
+- acompanhar a migração para `camelCase` e `/api/v1`
+  ([TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md)).
+
+### M3 — Suporte funcional
+
+- escolher e integrar o serviço de atendimento;
+- validar os campos;
+- implementar assunto e anexos;
+- definir tratamento e retenção dos dados;
+- confirmar SLA exibido ao usuário.
+
+### M4 — Primeira distribuição
+
+- substituir identificadores provisórios;
+- configurar ambientes e EAS;
+- validar ícones e splash;
+- concluir testes de dispositivo e acessibilidade;
+- aprovar termos e política de privacidade.
+
+## Responsáveis e datas
+
+Responsáveis, prioridades de negócio e datas-alvo não podem ser inferidos do
+repositório e devem ser preenchidos pelo time de produto.
