@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-AUTH-022
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
 
 # TASK-AUTH-022 — Dividir o limite de requisições entre gateway e Auth API
+
+Substituída pela spec specs/003-limite-de-requisicoes/ (ADR-039).
 
 ## Objetivo
 
