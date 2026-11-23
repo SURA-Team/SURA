@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-AUTH-044
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-11-18
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
 
 # TASK-AUTH-044 — Emitir o token de serviço e proteger as rotas internas da Auth API
+
+Substituída pela spec specs/004-token-de-servico/ (ADR-039).
 
 ## Objetivo
 
