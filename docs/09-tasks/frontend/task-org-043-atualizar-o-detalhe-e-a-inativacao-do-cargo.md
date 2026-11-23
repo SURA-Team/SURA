@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-043
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-043 — Atualizar o detalhe e a inativação de cargo conforme a revisão de telas
+
+Substituída pela spec specs/007-cargos/ (ADR-039).
 
 ## Objetivo
 
