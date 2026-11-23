@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-083
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-11-17
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-083 — Definir os responsáveis de propriedade e de setor
+
+Substituída pela spec specs/013-responsaveis-de-propriedade-e-setor/ (ADR-039).
 
 ## Objetivo
 
