@@ -57,3 +57,56 @@ Thumbs.db
 .cache/
 .cursorignore
 .cursorindexingignore
+
+# ---------------------------------------------------------------------------
+# Acervo de documentação (docs/, templates/ e assets/)
+# ---------------------------------------------------------------------------
+
+# A raiz do repositório também é um vault do Obsidian: a configuração
+# compartilhada pela equipe é versionada e a configuração pessoal de cada
+# máquina não é.
+.obsidian/*
+!.obsidian/snippets/
+!.obsidian/app.json
+!.obsidian/appearance.json
+!.obsidian/core-plugins.json
+!.obsidian/community-plugins.json
+!.obsidian/graph.json
+!.obsidian/templates.json
+!.obsidian/hotkeys.json
+!.obsidian/types.json
+!.obsidian/bookmarks.json
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/plugins/*/data.json
+
+# Configuração pessoal do Claude Code em cada máquina.
+.claude/settings.local.json
+
+# Sistema operacional e arquivos temporários de editores e de escritório.
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100
+.Trashes
+*~
+*.tmp
+*.bak
+~$*.doc*
+~$*.xls*
+~$*.ppt*
+.~lock.*#
+
+# Renders e exportações geradas a partir da documentação: o Markdown é a fonte.
+*.pdf.tmp
+/export/
+/build/
+
+# Visualização HTML dos contratos OpenAPI, gerada localmente por
+# scripts/gerar-visualizacao.ps1 ou scripts/gerar-visualizacao.sh. O YAML é a
+# fonte; consulte docs/04-contratos/openapi/README.md.
+/docs/04-contratos/visualizacao/
+
+# Segredos.
+*.key

@@ -1,2 +1,4 @@
-# Scripts executados dentro de contêineres Linux precisam de fim de linha LF.
+# Scripts de shell precisam de fim de linha LF para rodar no Git Bash, no macOS,
+# no Linux e dentro de contêineres, mesmo quando o checkout é feito no Windows
+# com core.autocrlf.
 *.sh text eol=lf
