@@ -185,7 +185,7 @@ Quando o modelo e o texto desta seção divergirem, vale o modelo.
 
 ### 8.1 Task ou Especificação de Desenvolvimento
 
-Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md). Segue as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md). Vale para as Tasks já escritas em `docs/09-tasks/`; trabalho novo usa o `tasks.md` da spec, conforme o ADR-039.
+Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md). Segue as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md). Vale para as Tasks de `docs/09-tasks/` já em andamento; as não iniciadas viram specs, e trabalho novo usa o `tasks.md` da spec, conforme o ADR-039.
 
 Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
 

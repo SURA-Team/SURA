@@ -11,7 +11,7 @@ tags:
 
 # Template — Task
 
-Desde o ADR-039, trabalho novo não usa este template: ele segue o Spec Kit, em `specs/`, conforme a seção "Spec-Driven Development" do [AGENTS.md](../AGENTS.md). Este template fica para ajustar as Tasks já escritas em `docs/09-tasks/`.
+Desde o ADR-039, trabalho novo não usa este template: ele segue o Spec Kit, em `specs/`, conforme a seção "Spec-Driven Development" do [AGENTS.md](../AGENTS.md). Este template fica para ajustar as Tasks de `docs/09-tasks/` já em andamento.
 
 Use este template para registrar **uma única entrega curta, executável e verificável**. A Task deve reunir aproximadamente 80% das informações necessárias para sua execução e apontar para as fontes que aprofundam regras, contratos e decisões.
 

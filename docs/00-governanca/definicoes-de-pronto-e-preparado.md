@@ -32,7 +32,7 @@ Uma Tarefa pode começar quando:
 
 ## 3. Critérios de aceite
 
-- Na spec, são os cenários de aceite das histórias de usuário, sem limite de quantidade, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na Task antiga, são os do arquivo da Task. No Retoque, 1; no Épico, nenhum.
+- Na spec, são os cenários de aceite das histórias de usuário, sem limite de quantidade, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na Task em andamento, são os do arquivo da Task. No Retoque, 1; no Épico, nenhum.
 - Critério que depende de outra tarefa é dependência, não critério.
 - Use o formato Dado / Quando / Então quando couber.
 - Critério travado há mais de 3 dias úteis sai da Task ou da spec e vira tarefa ou spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.

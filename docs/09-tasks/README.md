@@ -18,7 +18,7 @@ Este diretório concentra **todas as tasks do SURA**, independentemente do módu
 
 Uma Task é o documento curto, executável e verificável que orienta uma entrega. O desenvolvedor deve compreender aproximadamente 80% do trabalho apenas lendo a Task; os demais documentos servem como aprofundamento.
 
-Desde o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), trabalho novo não cria Task aqui: ele usa o `tasks.md` da spec, em `specs/`. As Tasks deste diretório seguem no fluxo delas até serem concluídas.
+Desde o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), trabalho novo não cria Task aqui: ele usa o `tasks.md` da spec, em `specs/`. As Tasks deste diretório já em andamento seguem no fluxo delas até serem concluídas; as ainda não iniciadas viram specs e, no PR da spec, recebem `status: obsoleto`, com link para a spec.
 
 O status de execução de cada Task mora no Suricato, e não no arquivo. Os critérios de aceite não são marcados no arquivo: a comprovação vai na descrição do PR da entrega. O ciclo completo está no [Guia de execução de tasks](../00-governanca/guia-de-execucao-de-tasks.md).
 

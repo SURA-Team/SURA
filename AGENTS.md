@@ -96,7 +96,7 @@ Se faltar um arquivo, siga com as fontes disponíveis e registre a ausência qua
 
 ## Tipos de documento
 
-Hierarquia do acervo: HLD → Overview do módulo → Feature Spec → Task → Desenvolvimento. Requisitos, regras, OpenAPI, ADRs, testes e design são referências laterais. Numa Task antiga, o desenvolvedor deve entender cerca de 80% do trabalho só pela Task.
+Hierarquia do acervo: HLD → Overview do módulo → Feature Spec → Task → Desenvolvimento. Requisitos, regras, OpenAPI, ADRs, testes e design são referências laterais. Numa Task em andamento, o desenvolvedor deve entender cerca de 80% do trabalho só pela Task.
 
 Em trabalho novo, a Feature Spec e a Task dão lugar ao `spec.md`, ao `plan.md` e ao `tasks.md`, conforme a seção [Spec-Driven Development](#spec-driven-development). Não crie Feature Spec nem Task em `docs/` para trabalho novo.
 
@@ -119,7 +119,7 @@ Não misture esses objetivos num documento sem pedido explícito. Documentos ope
 | --- | --- | --- |
 | Retoque | Cor, texto, espaçamento ou bug visual. Só "o quê", "onde" e "pronto quando", sem documento e fora do Spec Kit, numa branch `fix/<chave>` | 1 |
 | Spec | Trabalho novo que muda comportamento, regra ou dado, conforme a seção [Spec-Driven Development](#spec-driven-development) | Os cenários de aceite das histórias de usuário do `spec.md`, sem limite de quantidade |
-| Task antiga | Task já escrita em `docs/09-tasks/`, executada até o fim no fluxo dela | Os do arquivo da Task |
+| Task em andamento | Task de `docs/09-tasks/` já iniciada, executada até o fim no fluxo dela. A Task ainda não iniciada vira spec | Os do arquivo da Task |
 | Épico | Proposta curta, mais ADR se houver decisão de mão única; vira várias specs | Nenhum |
 
 Se muda comportamento, regra ou dado, deixa de ser Retoque e vira spec.
@@ -149,7 +149,7 @@ O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/
 
 ## Spec-Driven Development
 
-Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks já existentes em `docs/09-tasks/` seguem o fluxo antigo até serem concluídas. O Retoque fica fora do Spec Kit, conforme os [Níveis de trabalho](#níveis-de-trabalho-e-critérios-de-aceite).
+Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks de `docs/09-tasks/` já em andamento terminam no fluxo antigo; as ainda não iniciadas viram specs: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec. O Retoque fica fora do Spec Kit, conforme os [Níveis de trabalho](#níveis-de-trabalho-e-critérios-de-aceite).
 
 O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
