@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-081
 modulo:
   - usuarios
@@ -9,13 +9,15 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-081 — Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional
+
+Substituída pela spec specs/020-escopo-de-permissoes/ (ADR-039).
 
 ## Objetivo
 
