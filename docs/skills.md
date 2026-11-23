@@ -59,6 +59,16 @@ Observações:
   repositório de origem da skill (comandos `ecc`, `codex login`, arquivos em
   `docker/plugin-setup/`) e não se aplica ao SURA. Ignore-a.
 
+### Skills do Spec Kit
+
+As skills `speckit-*` (`speckit-specify`, `speckit-clarify`, `speckit-plan`,
+`speckit-tasks`, `speckit-analyze`, `speckit-checklist`, `speckit-implement`,
+`speckit-converge` e `speckit-constitution`) foram instaladas pelo Spec Kit e
+conduzem o ciclo de Spec-Driven Development do ADR-039. Elas não estão no
+`skills-lock.json`: são atualizadas pelo próprio Spec Kit, conforme a seção
+"Spec-Driven Development" do [`AGENTS.md`](../AGENTS.md), e não por
+`npx skills update`.
+
 ## Como usar
 
 ### O agente escolhe sozinho

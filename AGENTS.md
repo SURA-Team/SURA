@@ -25,7 +25,7 @@ Antes de uma tarefa extensa ou com alto consumo de tokens (baixar repositórios,
 
 ## Fonte de verdade
 
-1. Vale como decisão o que está em `docs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id.
+1. Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. `specs/` guarda as specs do Spec Kit, conforme a seção [Spec-Driven Development](#spec-driven-development).
 2. Branch e PR aberto são propostas: nunca use o conteúdo deles como requisito, regra, contrato ou decisão. PR fechado sem merge não vale.
 3. A pasta `rascunhos/` foi descontinuada: não crie documentos nela nem a use como fonte.
 4. Uma decisão mora em um lugar só. Os outros documentos apontam para ela com link.
@@ -143,6 +143,36 @@ O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/
 2. **A aprovação é o merge do PR.** Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente (decisão 2 do ADR-032). O Git registra quem aprovou e quando.
 3. PRs, tarefas e ADRs citam o id da decisão e o link da aba Decisões do Suricato.
 4. Não existe mais PR irmão: código e documento ficam no mesmo repositório. O status da tarefa fica no Suricato e é atualizado pelo webhook do GitHub quando o PR recebe merge. Só altere `docs/` quando a entrega mudou uma regra, um contrato ou uma decisão documentada, no mesmo PR do código ou em um PR próprio que cite o de código.
+
+## Spec-Driven Development
+
+Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks já existentes em `docs/09-tasks/` seguem o fluxo antigo até serem concluídas.
+
+### Ciclo
+
+| Etapa | Comando do Spec Kit | Quem faz | Resultado |
+| --- | --- | --- | --- |
+| 1. Spec | `/speckit-specify` e, se houver dúvida, `/speckit-clarify` | PO, com a UX/UI para tela, fluxo e layout | `spec.md`: problema, escopo, comportamento e critérios de aceite |
+| 2. Planejamento | `/speckit-plan` | Tech Lead | `plan.md`: arquitetura, contratos e decisões técnicas |
+| 3. Implementação | `/speckit-tasks`, `/speckit-analyze` e `/speckit-implement` | Dev dono da spec | `tasks.md` e o código |
+| 4. Validação | Revisão do PR | Outro dev, por revisão cruzada | Testes conferidos contra os critérios de aceite do `spec.md` |
+
+### Regras
+
+1. **Uma spec, um dono.** Cada spec é uma tarefa no Suricato, com o dev dono como responsável. O `tasks.md` é o checklist interno dessa tarefa: não cria tarefas no Suricato nem arquivos em `docs/09-tasks/`.
+2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. As branches seguem a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: `docs/<chave>-<nome>` para o PR da spec e do plano, e `feat/<chave>-<nome>` para o PR de implementação.
+3. **Spec antes do código.** `spec.md` e `plan.md` entram por PR próprio antes do PR de implementação. Ajustes descobertos durante a implementação alteram o `spec.md` ou o `plan.md` no PR do código.
+4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/` e é alterado no mesmo PR quando a funcionalidade o muda; a pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
+5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
+6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
+7. **Constituição.** A [constituição do Spec Kit](.specify/memory/constitution.md) só aponta para este arquivo e para os ADRs. Regra nova entra aqui ou num ADR, e a constituição ganha só o apontamento.
+
+### Ferramenta
+
+- O Spec Kit está fixado na versão registrada em `.specify/init-options.json`, com a integração do Claude Code (skills em `.claude/skills/speckit-*`) e os scripts em Python (`.specify/scripts/python/`).
+- As skills chamam `python3`: cada máquina precisa de Python 3.11 ou mais recente com esse comando disponível.
+- Para atualizar a versão, rode `uvx --from git+https://github.com/github/spec-kit.git@<versão> specify init --here --force --non-interactive --integration claude --script py --ignore-agent-tools` num PR próprio e confira no diff que `.specify/templates/overrides/` e `.specify/memory/constitution.md` foram preservados.
+- A extensão de Git do Spec Kit, que cria branches numeradas, fica desligada.
 
 ## Código
 
