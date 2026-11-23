@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-086
 modulo:
   - usuarios
@@ -9,13 +9,15 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-086 — Cancelamento de convites em lote e contagens por cargo para Estrutura Organizacional
+
+Substituída pela spec specs/010-bloqueios-de-inativacao/ (ADR-039).
 
 ## Objetivo
 

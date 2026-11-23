@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-UX-022
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/ux-ui
   - modulo/estrutura-organizacional
 ---
 
 # TASK-UX-022 — Especificar o aviso de convites cancelados e o detalhe dos bloqueios
+
+Substituída pela spec specs/010-bloqueios-de-inativacao/ (ADR-039).
 
 ## Objetivo
 
