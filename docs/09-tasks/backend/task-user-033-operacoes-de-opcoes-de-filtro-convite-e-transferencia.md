@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-033
 modulo: usuarios
 area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/usuarios
 ---
 
 # TASK-USER-033 — Implementar as opções de filtro, de convite e de transferência
+
+Substituída pela spec specs/019-opcoes-de-filtro-do-servidor/ (ADR-039).
 
 ## Objetivo
 
