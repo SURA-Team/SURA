@@ -1,12 +1,12 @@
 # Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
 #
 # A sincronização automática agora é feita por WEBHOOK, sem gastar minutos do GitHub Actions:
-# a cada push na main e a cada evento de pull request, o GitHub avisa o Suricato
+# a cada push na dev e a cada evento de pull request, o GitHub avisa o Suricato
 # (Settings → Webhooks), e o próprio Suricato lê as Tasks pela API do GitHub. As regras são
 # as mesmas destes scripts. Configuração em Suricato → Configurações do workspace → Integrações.
 #
 # Este workflow fica só como reserva, para rodar manualmente pela aba Actions (Run workflow)
-# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da main.
+# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da dev (ADR-038).
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
 name: Sincronizar tasks com o Suricato
@@ -23,8 +23,8 @@ env:
 
 jobs:
   sync:
-    # Só as Tasks da main (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Só as Tasks da dev (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:

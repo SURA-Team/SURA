@@ -16,8 +16,8 @@ import path from "node:path";
 import { marked } from "marked";
 
 const TASKS_DIR = "docs/09-tasks";
-const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/docs-sura";
-const BRANCH = process.env.GITHUB_REF_NAME || "main";
+const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/SURA";
+const BRANCH = process.env.GITHUB_REF_NAME || "dev";
 const DRY_RUN = !!process.env.DRY_RUN;
 
 // Tasks em-revisao ou rascunho ainda não foram validadas e ficam de fora.

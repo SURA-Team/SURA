@@ -76,7 +76,7 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # Mock gerado do contrato do docs-sura; acesso só via Toxiproxy (ADR-021).
+  # Mock gerado do contrato em docs/04-contratos/openapi; acesso só via Toxiproxy (ADR-021).
   mock-org:
     image: stoplight/prism:5.14.2
     command:
@@ -88,7 +88,7 @@ services:
       ]
     volumes:
       - type: bind
-        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        source: ../../docs/04-contratos/openapi
         target: /contratos
         read_only: true
         bind:
@@ -112,7 +112,7 @@ services:
       ]
     volumes:
       - type: bind
-        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        source: ../../docs/04-contratos/openapi
         target: /contratos
         read_only: true
         bind:
@@ -135,7 +135,7 @@ services:
       ]
     volumes:
       - type: bind
-        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        source: ../../docs/04-contratos/openapi
         target: /contratos
         read_only: true
         bind:
@@ -160,7 +160,7 @@ services:
       ]
     volumes:
       - type: bind
-        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        source: ../../docs/04-contratos/openapi
         target: /contratos
         read_only: true
         bind:

@@ -4,9 +4,9 @@
 // no nome da branch e nos arquivos de Task alterados. O Suricato guarda o link do PR na
 // tarefa e, enquanto ele está aberto e pronto para revisão, move a tarefa para o status de
 // revisão, mas só se todos os critérios de aceite da Task estiverem marcados. Os critérios
-// são lidos do arquivo da Task como está no PR (quando o PR altera o arquivo) ou na main.
+// são lidos do arquivo da Task como está no PR (quando o PR altera o arquivo) ou na dev.
 // Rascunho, merge e PR fechado só atualizam o link: a conclusão continua vindo do arquivo
-// da Task na main (suricato-sync.mjs), depois do merge.
+// da Task na dev (suricato-sync.mjs), depois do merge.
 //
 // Uso no GitHub Actions: .github/workflows/suricato-sync.yml (evento pull_request)
 // Teste local sem enviar nada: DRY_RUN=1 GITHUB_EVENT_PATH=evento.json node scripts/suricato-pr.mjs
@@ -15,7 +15,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const TASKS_DIR = "docs/09-tasks";
-const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/docs-sura";
+const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/SURA";
 const API = process.env.GITHUB_API_URL || "https://api.github.com";
 const DRY_RUN = !!process.env.DRY_RUN;
 const TASK_ID = /\btask-([a-z]+(?:-[a-z]+)*)-(\d+)/gi;
@@ -67,7 +67,7 @@ async function changedFiles(number) {
   return files.filter((f) => f.startsWith(`${TASKS_DIR}/`) && f.endsWith(".md"));
 }
 
-/** Arquivos de Task da main (checkout do workflow), por identificador. */
+/** Arquivos de Task da dev (checkout do workflow), por identificador. */
 async function mainTaskFiles() {
   const byKey = new Map();
   try {
@@ -81,7 +81,7 @@ async function mainTaskFiles() {
   return byKey;
 }
 
-/** Critérios de aceite de cada Task, lidos do PR quando ele altera o arquivo, senão da main. */
+/** Critérios de aceite de cada Task, lidos do PR quando ele altera o arquivo, senão da dev. */
 async function criteriaByKey(keys, files, headSha) {
   const inPr = new Map(files.map((f) => [taskIds(path.basename(f))[0], f]));
   const onMain = await mainTaskFiles();

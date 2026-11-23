@@ -1,1 +1,9 @@
-{}
+{
+  "userIgnoreFilters": [
+    "apps/",
+    "services/",
+    "packages/",
+    "infra/",
+    "node_modules/"
+  ]
+}

@@ -69,9 +69,10 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 ## Documentação
 
 A fonte de verdade do projeto — requisitos, regras de negócio, ADRs, contratos
-OpenAPI e Tasks — é o repositório
-[`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
-somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
+OpenAPI e Tasks — é o acervo em [`docs/`](docs/README.md), que veio do antigo
+repositório `docs-sura` ([ADR-038](docs/02-arquitetura/adrs/ADR-038-monorepo-do-sura.md)).
+O aplicativo React Native fica em [`apps/mobile/`](apps/mobile/README.md). Este
+README descreve somente como trabalhar no código. A pasta `docs/dev/` é
 documentação legada e não deve ser usada como fonte; as instruções para agentes
 de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
 [`docs/skills.md`](docs/skills.md).
@@ -202,11 +203,10 @@ Copy-Item infra/compose/.env.example infra/compose/.env
 O arquivo `infra/compose/.env` e ignorado pelo Git e deve conter apenas valores
 locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
 
-Os mocks de dependência exigem o `docs-sura` clonado ao lado deste repositório
-(`../docs-sura`) ou o caminho do clone em `DOCS_SURA_DIR` (veja
-[Mocks de dependência](#mocks-de-dependência)). Sem ele, o `up` para e mostra o
-caminho que falta. Mantenha o clone atualizado: se faltar algum dos contratos
-usados pelos mocks, o Toxiproxy não sobe e nenhum mock fica disponível.
+Os mocks de dependência leem os contratos de `docs/04-contratos/openapi/`, no
+próprio checkout (veja [Mocks de dependência](#mocks-de-dependência)). Se faltar
+algum dos contratos usados pelos mocks, o Toxiproxy não sobe e nenhum mock fica
+disponível.
 
 Para subir a stack local:
 
@@ -258,10 +258,10 @@ imagens foram baixadas uma vez (`up -d --pull never` com a interface de rede des
 
 Quem já tinha o ambiente antes dos bancos por serviço precisa, uma única vez:
 
-1. atualizar o clone do `docs-sura`;
-2. copiar as novas chaves do `infra/compose/.env.example` para o
-   `infra/compose/.env` (senhas `*_DB_PASSWORD`, `S3_*` e `DOCS_SURA_DIR`);
-3. recriar os volumes, porque os bancos por serviço só são criados com o volume
+1. copiar as novas chaves do `infra/compose/.env.example` para o
+   `infra/compose/.env` (senhas `*_DB_PASSWORD` e `S3_*`) e remover a
+   `DOCS_SURA_DIR`, que deixou de ser usada com o monorepo;
+2. recriar os volumes, porque os bancos por serviço só são criados com o volume
    vazio. **Isso apaga os dados locais do PostgreSQL, do Redis e do S3:**
 
 ```powershell
@@ -357,13 +357,12 @@ serviço consumidor  ->  Toxiproxy  ->  Prism (mock gerado do contrato)
 ```
 
 - O **Prism** responde com os exemplos declarados no contrato. O mock não é
-  escrito à mão: para mudar uma resposta, mude o contrato no `docs-sura`.
+  escrito à mão: para mudar uma resposta, mude o contrato em `docs/04-contratos/openapi/`.
 - O **Toxiproxy** fica entre o consumidor e o mock e simula latência, queda e
   reset de conexão, para exercitar timeout e circuit breaker.
 
-Os contratos são lidos do clone local do `docs-sura` (`../docs-sura`), na branch
-que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` no
-`infra/compose/.env`.
+Os contratos são lidos de `docs/04-contratos/openapi/`, na branch que estiver em
+checkout: os mocks acompanham o contrato da mesma branch do código.
 
 | Dependência | Contrato | Consumidor dentro do Compose | Consumidor fora do Docker |
 | --- | --- | --- | --- |
