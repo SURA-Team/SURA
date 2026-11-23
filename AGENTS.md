@@ -54,7 +54,7 @@ Quem decide cada assunto e onde a decisão fica registrada estão na decisão 2 
 
 ### Como agir
 
-1. **Dentro do escopo da tarefa — mão única ou mão dupla, critérios de aceite, regras de negócio e implementação:** quem decide é quem executa a tarefa. O agente propõe uma resposta com recomendação, a pessoa decide, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha, e a pergunta não vai ao Tech Lead nem a quem pediu: se a pessoa da conversa não for quem executa, diga a ela que a decisão é de quem executa.
+1. **Dentro do escopo da tarefa — mão única ou mão dupla, critérios de aceite, regras de negócio e implementação:** quem decide é quem executa a tarefa. O agente propõe uma resposta com recomendação, a pessoa decide, e a escolha fica registrada no PR em 2 ou 3 linhas: "Decisão / Motivo / Como desfazer". A IA não decide sozinha, e a pergunta não vai ao Tech Lead nem a quem pediu: se a pessoa da conversa não for quem executa, diga a ela que a decisão é de quem executa. Exceção: numa tarefa ou funcionalidade nova, a partir da instalação do Spec Kit, as decisões técnicas ficam no `plan.md`, escrito pelo Tech Lead, e o que falta nele é levado ao Tech Lead como proposta de ajuste do `plan.md`, conforme o item 4 do [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 2. **Mão única:** além do registro no PR, quem decidiu escreve um ADR de 1 página em `docs/02-arquitetura/adrs/`. O PR de código que depende dele só recebe merge depois do merge do ADR.
 3. **Tela, fluxo e layout (exceção):** são da UX/UI, mesmo dentro da tarefa. Não decida: peça à pessoa que faça um pedido à UX/UI, como tarefa no Suricato, ou que registre a decisão para UX/UI na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta que recomenda, e siga com o que não depende dela.
 4. **Escopo e prioridade** (o que entra ou sai da tarefa e em que ordem): são do papel de PO. Não abra tarefa de documentação: peça à pessoa que registre a decisão pendente na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). O agente redige o título, o contexto e a resposta que recomenda, com o motivo, e segue com o que não depende da decisão. Nunca leve uma pergunta aberta.
@@ -73,7 +73,7 @@ Se faltar um arquivo, siga com as fontes disponíveis e registre a ausência qua
 
 ## Documentos
 
-1. **Documente depois do código**, exceto decisão de mão única. Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses?
+1. **Documente depois do código**, exceto decisão de mão única. Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses? Exceção: a partir da instalação do Spec Kit, tarefa e funcionalidade novas têm `spec.md` e `plan.md` antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 2. Escreva o documento novo ou alterado direto no caminho final em `docs/`, numa branch própria, e abra PR em rascunho. O PR é o rascunho, e o diff mostra o que mudou.
 3. Documento aprovado é alterado no próprio arquivo, por PR.
 4. Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md). Os campos `aprovado_por` e `aprovado_em` deixaram de existir: nunca os preencha. Não crie rodapés nem links para mapas de área ou de módulo.
