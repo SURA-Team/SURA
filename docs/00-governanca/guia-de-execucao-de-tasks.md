@@ -15,11 +15,12 @@ tags:
 
 Este guia mostra como o trabalho anda do pedido ao merge no monorepo `SURA-Team/SURA`, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Código e documentação ficam no mesmo repositório, e todo PR mira a `dev`.
 
-Há três caminhos:
+Há quatro caminhos:
 
 - **Spec:** tarefa ou funcionalidade nova, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md);
 - **Task em andamento:** Task de `docs/09-tasks/` já iniciada antes do Spec Kit, executada até o fim no fluxo dela. As Tasks ainda não iniciadas não seguem este caminho: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec;
-- **Retoque:** ajuste pequeno, sem documento.
+- **Retoque:** ajuste pequeno, sem documento;
+- **Tarefa técnica:** trabalho sem funcionalidade para o usuário — contratação ou escolha de fornecedor, provisionamento de infraestrutura e manutenção do acervo ou do repositório —, sem spec.
 
 O caminho de cada documento até a `dev` está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). A tarefa no Suricato está no [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). As regras de decisão e aprovação vêm do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
 
@@ -30,6 +31,7 @@ O caminho de cada documento até a `dev` está no [Fluxo de alteração do acerv
 | Trabalho novo que muda comportamento, regra ou dado | Spec (seção 4) | `docs/<chave>-<nome>` para spec e plano; `feat/<chave>-<nome>` para a implementação | Os cenários de aceite das histórias de usuário do `spec.md` |
 | Task de `docs/09-tasks/` já iniciada | Task em andamento (seção 5) | `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa | Os do arquivo da Task |
 | Cor, texto, espaçamento ou bug visual | Retoque (seção 6) | `fix/<chave>-<nome>` | 1 |
+| Contratação, provisionamento de infraestrutura ou manutenção do acervo e do repositório | Tarefa técnica (seção 7) | `chore/<chave>-<nome>` | Os do arquivo da Task, quando houver, ou os da tarefa no Suricato |
 
 Se muda comportamento, regra ou dado, deixa de ser Retoque.
 
@@ -68,7 +70,7 @@ flowchart TB
 2. **Abrir o PR em rascunho** no primeiro commit, contra a `dev`.
 3. **Executar** no código e, se a entrega mudou uma regra, um contrato ou uma decisão documentada, em `docs/`, no mesmo PR.
 4. **Comprovar** cada critério de aceite na descrição do PR: o arquivo, o trecho ou o teste que comprova o item. Os critérios **não são marcados** no arquivo da Task, e o índice das [Tasks do SURA](../09-tasks/README.md) não tem coluna de situação.
-5. **Revisar e fazer o merge**, conforme a seção 7. O status da tarefa é atualizado no Suricato pelo webhook do GitHub.
+5. **Revisar e fazer o merge**, conforme a seção 8. O status da tarefa é atualizado no Suricato pelo webhook do GitHub.
 
 A Task está concluída quando atende à [Definição de Pronto](definicoes-de-pronto-e-preparado.md#1-definição-de-pronto). Se um critério ficar travado há mais de 3 dias úteis, ele sai da Task e vira tarefa de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 
@@ -76,7 +78,11 @@ A Task está concluída quando atende à [Definição de Pronto](definicoes-de-p
 
 O Retoque fica fora do Spec Kit. Ele tem só a tarefa no Suricato, com "o quê", "onde" e "pronto quando", conforme o [modelo de Retoque](../../templates/retoque.md), e vai numa branch `fix/<chave>-<nome>`, com 1 critério de aceite comprovado na descrição do PR.
 
-## 7. Revisão e merge
+## 7. Tarefa técnica
+
+Trabalho sem funcionalidade para o usuário — contratação ou escolha de fornecedor, provisionamento de infraestrutura e manutenção do acervo ou do repositório — fica fora do Spec Kit. Ele tem a tarefa no Suricato e vai numa branch `chore/<chave>-<nome>`. Uma Task não iniciada que seja tarefa técnica segue no próprio arquivo, com os critérios dele; sem Task, os critérios ficam na tarefa no Suricato. A comprovação vai na descrição do PR.
+
+## 8. Revisão e merge
 
 Os revisores conferem, em cada PR:
 
@@ -85,7 +91,7 @@ Os revisores conferem, em cada PR:
 
 Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente, conforme a decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
-## 8. Verificação antes de pedir revisão
+## 9. Verificação antes de pedir revisão
 
 - [ ] A branch foi criada a partir da `dev` atualizada.
 - [ ] O PR está em rascunho, mira a `dev` e cita a chave da tarefa.
@@ -93,11 +99,11 @@ Depois de 1 aprovação de alguém que não seja o autor, o autor faz o merge e 
 - [ ] A Definição de Pronto foi atendida.
 - [ ] A descrição do PR diz quem deve aprovar.
 
-## 9. Tasks aprovadas antes do ADR-032
+## 10. Tasks aprovadas antes do ADR-032
 
 Algumas Tasks escritas antes do [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) pedem entregáveis em `rascunhos/` ou com `status: rascunho`: a `TASK-DOC-016`, a `TASK-DOC-023` e a `TASK-DOC-028`. Elas ficam como estão; quando alguém pegar uma delas, vale a regra nova: o entregável é escrito direto em `docs/`, e a aprovação é o merge.
 
-## 10. Referências
+## 11. Referências
 
 - [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md)
 - [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md)
