@@ -23,7 +23,7 @@ Ele vale para pessoas e agentes de IA. As regras de decisão e de aprovação es
 | --- | --- | --- | --- |
 | Retoque | Cor, texto, espaçamento ou bug visual | Só a tarefa no Suricato, com "o quê", "onde" e "pronto quando". Sem documento e fora do Spec Kit, numa branch `fix/<chave>` | 1 |
 | Spec | Trabalho novo que muda comportamento, regra ou dado | A tarefa no Suricato, com o dev dono da spec como responsável, e a pasta `specs/NNN-nome/` do Spec Kit, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md) | Os cenários de aceite das histórias de usuário, sem limite de quantidade |
-| Task antiga | Task já escrita em `docs/09-tasks/<categoria>/`, executada até o fim no fluxo dela | A Task e a tarefa no Suricato | Os do arquivo da Task |
+| Task em andamento | Task de `docs/09-tasks/<categoria>/` já iniciada, executada até o fim no fluxo dela. A não iniciada vira spec | A Task e a tarefa no Suricato | Os do arquivo da Task |
 | Épico | Trabalho que vira várias specs | Proposta curta e, se houver decisão de mão única, um ADR | Nenhum |
 
 Se muda comportamento, regra ou dado, deixa de ser Retoque e vira spec. O modelo do Retoque está em [`templates/retoque.md`](../../templates/retoque.md).

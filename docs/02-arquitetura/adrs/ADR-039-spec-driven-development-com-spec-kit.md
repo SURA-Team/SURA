@@ -30,7 +30,7 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 
 ## Decisão
 
-1. **Abrangência.** O SDD com o Spec Kit vale para toda tarefa e funcionalidade nova iniciada depois da instalação do item 2, em qualquer módulo, inclusive nos que já existem. O código já implementado não ganha spec retroativa: as Feature Specs, Tasks e contratos existentes ficam como estão, e só o trabalho novo sobre eles passa a ter spec. O Retoque, definido no `AGENTS.md`, fica fora do Spec Kit e segue numa branch `fix/<chave>`.
+1. **Abrangência.** O SDD com o Spec Kit vale para toda tarefa e funcionalidade nova iniciada depois da instalação do item 2, em qualquer módulo, inclusive nos que já existem. O código já implementado não ganha spec retroativa: as Feature Specs, Tasks e contratos existentes ficam como estão, e só o trabalho novo sobre eles passa a ter spec. As Tasks de `docs/09-tasks/` já em andamento terminam no fluxo antigo; as ainda não iniciadas viram specs: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec. O Retoque, definido no `AGENTS.md`, fica fora do Spec Kit e segue numa branch `fix/<chave>`.
 2. **Instalação.** O `specify` é instalado com versão fixa na raiz do repositório `SURA`, que é o monorepo do [ADR-038 — Monorepo do SURA](ADR-038-monorepo-do-sura.md), com a integração do Claude Code. Os modelos do Spec Kit são traduzidos para português do Brasil, mantendo as seções originais, e a constituição do Spec Kit aponta para o `AGENTS.md` em vez de copiar as regras dele.
 3. **Spec antes do código.** `spec.md` e `plan.md` entram por PR próprio antes do PR de implementação, o que substitui a regra "documente depois do código" do `AGENTS.md` para o trabalho novo. Ajustes descobertos durante a implementação alteram `spec.md` ou `plan.md` no PR do código.
 4. **Quem escreve cada arquivo:**
@@ -56,7 +56,7 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 
 - O Spec Kit cria no `SURA` a pasta de configuração `.specify/` e uma pasta por funcionalidade, além dos comandos do agente em `.claude/`.
 - O `AGENTS.md`, o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md) e as [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) precisam registrar a regra do item 3, o ciclo de quatro etapas e as propriedades dos arquivos do Spec Kit.
-- As Tasks já existentes em `docs/09-tasks/` continuam sincronizadas com o Suricato até serem concluídas; trabalho novo não cria arquivos nessa pasta.
+- As Tasks de `docs/09-tasks/` já em andamento continuam sincronizadas com o Suricato até serem concluídas, e as não iniciadas viram specs, conforme o item 1; trabalho novo não cria arquivos nessa pasta.
 - Os primeiros módulos a nascer no novo formato são Chat e Gerenciamento de Tarefas, que ainda não têm documentos em `docs/`. O inventário de funcionalidades de cada módulo, que define o recorte do MVP, passa a ser a entrada dos primeiros `spec.md`.
 - O Tech Lead passa a ser etapa obrigatória de toda funcionalidade nova, pelo `plan.md`. Se isso atrasar as entregas, deve aparecer no lead time.
 

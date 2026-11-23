@@ -18,7 +18,7 @@ Este guia mostra como o trabalho anda do pedido ao merge no monorepo `SURA-Team/
 Há três caminhos:
 
 - **Spec:** tarefa ou funcionalidade nova, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md);
-- **Task antiga:** Task escrita em `docs/09-tasks/` antes do Spec Kit, executada até o fim no fluxo dela;
+- **Task em andamento:** Task de `docs/09-tasks/` já iniciada antes do Spec Kit, executada até o fim no fluxo dela. As Tasks ainda não iniciadas não seguem este caminho: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec;
 - **Retoque:** ajuste pequeno, sem documento.
 
 O caminho de cada documento até a `dev` está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). A tarefa no Suricato está no [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md). As regras de decisão e aprovação vêm do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
@@ -28,7 +28,7 @@ O caminho de cada documento até a `dev` está no [Fluxo de alteração do acerv
 | Situação | Caminho | Branch | Critérios de aceite |
 | --- | --- | --- | --- |
 | Trabalho novo que muda comportamento, regra ou dado | Spec (seção 4) | `docs/<chave>-<nome>` para spec e plano; `feat/<chave>-<nome>` para a implementação | Os cenários de aceite das histórias de usuário do `spec.md` |
-| Task já escrita em `docs/09-tasks/` | Task antiga (seção 5) | `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa | Os do arquivo da Task |
+| Task de `docs/09-tasks/` já iniciada | Task em andamento (seção 5) | `feat/`, `fix/`, `docs/` ou `chore/` mais a chave da tarefa | Os do arquivo da Task |
 | Cor, texto, espaçamento ou bug visual | Retoque (seção 6) | `fix/<chave>-<nome>` | 1 |
 
 Se muda comportamento, regra ou dado, deixa de ser Retoque.
@@ -62,7 +62,7 @@ flowchart TB
 - A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
 - Enquanto o webhook do Suricato não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
-## 5. Task antiga
+## 5. Task em andamento
 
 1. **Criar a branch** a partir da `dev` atualizada, com a chave da tarefa no nome.
 2. **Abrir o PR em rascunho** no primeiro commit, contra a `dev`.

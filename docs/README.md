@@ -273,7 +273,7 @@ ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
 6. Inclua critérios de aceite objetivos quando o documento representar uma feature ou task.
 7. Revise links relativos, referências e pendências antes do pull request.
 
-O caminho completo — branch, PR em rascunho, revisão e merge — está no [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de specs, Tasks antigas e Retoques está no [Guia de execução de tasks](00-governanca/guia-de-execucao-de-tasks.md).
+O caminho completo — branch, PR em rascunho, revisão e merge — está no [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de specs, Tasks em andamento e Retoques está no [Guia de execução de tasks](00-governanca/guia-de-execucao-de-tasks.md).
 
 ## Critérios de aceite
 
