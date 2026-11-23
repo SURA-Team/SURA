@@ -1,0 +1,251 @@
+# Especificação da funcionalidade: Usuários — lista, convite, detalhe e inativação
+
+**Branch da spec**: `docs/SPEC-015-usuarios-lista-convite-e-detalhe`
+
+**Tarefa no Suricato**: SPEC-015 — Usuários: lista, convite, detalhe e inativação
+
+**Criada em**: 2026-11-23
+
+**Entrada**: descrição de quem pediu: "Usuários: lista, convite, detalhe e inativação. Use como base as Tasks TASK-USER-023, TASK-USER-024, TASK-USER-026, TASK-USER-028 (docs/09-tasks/), a referência FEAT-USER-004, 006, 008 e 012 e as decisões já registradas no acervo. Descreva só o que ainda falta fazer, sem repetir o que já está entregue."
+
+## Referências do acervo
+
+O que já existe e **não é repetido aqui**: as telas de Usuários do aplicativo entregues pela [TASK-USER-008](../../docs/09-tasks/frontend/task-user-008-telas-de-usuarios.md) (convite, convites pendentes, lista com busca e filtros, detalhe e inativação), o tratamento do cargo sem perfil no convite ([TASK-USER-019](../../docs/09-tasks/frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md)) e a transferência ([TASK-USER-018](../../docs/09-tasks/frontend/task-user-018-transferir-usuario-no-aplicativo.md)). Esta spec descreve **só o que muda** para as telas ficarem iguais à revisão feita no Figma, na página **REVIEW TELAS**, [seção USUÁRIOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18290), e conforme as decisões posteriores do acervo. Convites pendentes (TASK-USER-025), edição (TASK-USER-027) e autocadastro (TASK-USER-029) ficam fora.
+
+- Feature Specs: [FEAT-USER-004](../../docs/03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md), [FEAT-USER-006](../../docs/03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md), [FEAT-USER-008](../../docs/03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md), [FEAT-USER-012](../../docs/03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md); também [FEAT-USER-013](../../docs/03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md) e [FEAT-USER-015](../../docs/03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md), citadas pelas Tasks e pelas decisões abaixo.
+- Regras: `RN-ORG-167` e `RN-ORG-168` (inativos ocultos por padrão), `RN-ORG-113` (gestor derivado), `RN-USER-82` a `RN-USER-85` (inativação e último responsável), `RN-AUTH-02` (e-mail único), nas [Regras de negócio](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), seção `RN-USER`.
+- Decisões e ADRs: [ADR-034](../../docs/02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md) (DOC-072: sem edição de outro usuário; CPF mascarado sem `users.personalData.read`; reativação no MVP), [ADR-016](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [ADR-007](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); DOC-056 (padrões das telas revisadas), DOC-057 e DEC-012 (filtro de situação e "Convite pendente").
+- Comportamento, textos e estados atuais: [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 4, 5, 9, 10, 11 e 14.
+- Contrato: [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers`, `getUser`, `inviteUser` e `inactivateUser`. Esta spec não pede mudança de contrato; onde o contrato não cobre algo, a lacuna está em "Premissas" ou nas perguntas em aberto.
+- Tasks substituídas por esta spec: [TASK-USER-023](../../docs/09-tasks/frontend/task-user-023-atualizar-a-lista-de-usuarios.md), [TASK-USER-024](../../docs/09-tasks/frontend/task-user-024-atualizar-o-convite-de-colaborador.md), [TASK-USER-026](../../docs/09-tasks/frontend/task-user-026-atualizar-o-detalhe-do-usuario.md) e [TASK-USER-028](../../docs/09-tasks/frontend/task-user-028-atualizar-a-inativacao-do-usuario.md).
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Encontrar usuários na lista revisada (Prioridade: P1)
+
+O colaborador com permissão de consulta abre "Usuários", vê quantos usuários existem, busca por nome ou e-mail, ordena, filtra por situação, propriedade, setor, cargo e data de cadastro e carrega mais resultados com "Mostrar mais". A lista sempre respeita o escopo da permissão e esconde os inativos, salvo com o filtro de situação.
+
+**Por que esta prioridade**: é a porta de entrada do módulo; o detalhe, o convite e a inativação partem dela.
+
+**Teste independente**: com um conjunto de usuários de várias situações, abrir a lista, buscar, filtrar e carregar mais, e conferir cada estado contra os frames USR 01 a 01.8.
+
+**Cenários de aceite**:
+
+1. **Dado** um colaborador com permissão de consulta, **quando** abre a lista, **então** vê o título "Usuários", a busca, o botão **Filtros**, a quantidade de usuários, o controle **Ordenar**, um card por usuário (iniciais, nome, "Cargo · Setor", situação em texto e propriedade) e o botão fixo **Convidar colaborador** no rodapé, como em USR 01.
+2. **Dado** mais usuários do que a primeira página, **quando** o colaborador toca em **Mostrar mais**, **então** a lista acrescenta os próximos 10 e a contagem acumulada ("Mostrando N de total") é atualizada.
+3. **Dado** o painel de filtros aberto, **quando** o colaborador escolhe situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e período "De"/"Até" e aplica, **então** a lista mostra só o que atende a todos os filtros, e o painel mostra os filtros preenchidos como em USR 01.1 e 01.7.
+4. **Dado** uma data inicial posterior à final, **quando** o colaborador tenta aplicar, **então** o painel mostra "A data inicial deve ser anterior à data final" (USR 01.8) e a lista não é filtrada.
+5. **Dado** a situação "Todos", **quando** a lista é carregada, **então** nenhum usuário inativo aparece; com a situação "Inativo", só inativos aparecem.
+6. **Dado** um usuário fora do escopo do colaborador, **quando** qualquer busca ou filtro é feito, **então** esse usuário nunca aparece.
+7. **Dado** cada situação de tela (carregando, vazio, nenhum resultado, erro de carregamento, sem permissão), **quando** ela ocorre, **então** a lista mostra o estado correspondente da tabela "Estados da lista" abaixo, com a ação indicada.
+
+**Estados da lista** (frames: [USR 01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18291), [01.1 · Filtros abertos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18447), [01.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18644), [01.3 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18688), [01.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18729), [01.5 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19719), [01.6 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21335), [01.7 · Filtros preenchidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21396), [01.8 · Período de datas inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22497)):
+
+| Estado | Comportamento | Ação |
+| --- | --- | --- |
+| Inicial / preenchido | Cards, contagem, **Ordenar**, **Mostrar mais** e barra fixa | **Convidar colaborador** (só com permissão de convite) |
+| Carregamento | Cards em esqueleto; busca e **Convidar colaborador** continuam visíveis | — |
+| Vazio (nenhum usuário cadastrado) | Mensagem de vazio dentro do bloco | **Convidar colaborador** |
+| Nenhum resultado | Mensagem de nenhum usuário para a busca ou os filtros | **Limpar busca** |
+| Erro | Mensagem de que não foi possível carregar | **Tentar novamente** |
+| Sem permissão | Título e subtítulo mantidos; lista e busca ocultas; texto sem o nome técnico da permissão | **Voltar ao início** |
+| Filtros inválidos | Erro de período no painel; nada é filtrado | Corrigir as datas |
+| Offline | A lista informa a falta de conexão como erro de carregamento e permite repetir | **Tentar novamente** |
+
+Componentes do Design System, pelo nome: Navbar: Top, Input, Dropdown, Card, Badge & Chip, Avatar, Button, Alert, Loader (ver a seção 15 da Especificação de UX/UI — Usuários).
+
+---
+
+### História de usuário 2 - Enviar o convite com o formulário revisado (Prioridade: P1)
+
+O colaborador com permissão de convite preenche o formulário de etapa única (e-mail, propriedade, setor, cargo e data de admissão), com os campos que o escopo fixa já preenchidos e travados, e recebe uma resposta clara para cada resultado possível do envio.
+
+**Por que esta prioridade**: é a forma de entrada de novos funcionários no SURA.
+
+**Teste independente**: percorrer o formulário com dados válidos e com cada tipo de erro, e conferir cada estado contra os frames USR 02.x e 07.1.
+
+**Cenários de aceite**:
+
+1. **Dado** o formulário "Dados do convite" em etapa única, **quando** o colaborador o abre, **então** vê o selo "Rascunho salvo" conforme o rascunho, os cinco campos e os botões, como em USR 02.1.
+2. **Dado** um escopo que fixa propriedade (e, se for o caso, setor), **quando** o formulário abre, **então** esses campos aparecem preenchidos, sem edição, com o aviso "Alguns campos estão travados" (USR 02.7).
+3. **Dado** e-mail inválido, campo obrigatório ausente, propriedade não escolhida, data fora de 01/01/2000 até hoje, setor não ativo na propriedade ou cargo de outro setor, **quando** o colaborador tenta enviar, **então** o convite não é enviado e o erro aparece junto ao campo, como em USR 02.8 e 02.12 a 02.15.
+4. **Dado** uma data de admissão com ano diferente do atual, **quando** o colaborador envia, **então** o aviso de confirmação (USR 02.4) aparece e o convite só segue com **Confirmar e enviar**; **Revisar data** volta a editar a data sem enviar.
+5. **Dado** um e-mail já cadastrado (ativo, cadastro pendente), com convite pendente ou de usuário inativo, **quando** o colaborador envia, **então** o convite não é enviado e a mensagem de USR 02.2, 02.9 (com o link para os convites pendentes) ou 02.10 aparece, mantendo os dados preenchidos.
+6. **Dado** um envio em andamento, **quando** o colaborador aguarda, **então** o botão mostra "Enviando convite…" e a tela fica bloqueada (USR 02.11).
+7. **Dado** uma falha no envio, **quando** a resposta chega, **então** o convite não aparece como enviado, os dados são mantidos e **Tentar novamente** repete o envio sem duplicar o convite (USR 02.5).
+8. **Dado** o envio com sucesso, **quando** a resposta chega, **então** a tela mostra o resumo do convite com **Convidar outro colaborador** e **Voltar para usuários** (USR 02.3).
+9. **Dado** alterações não salvas, **quando** o colaborador tenta sair do convite, **então** a confirmação de descartar alterações (USR 02.16) aparece.
+10. **Dado** um colaborador sem permissão de convite, **quando** tenta convidar (ou o servidor recusa o escopo), **então** vê o aviso de USR 07.1, sem o nome técnico da permissão.
+
+**Estados do convite** (frames: [USR 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19141), [02.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19206), [02.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19276), [02.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19770), [02.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19942), [02.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20182), [02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20253), [02.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20338), [02.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20409), [02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20480), [02.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22002), [02.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22092), [02.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22177), [02.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22262), [02.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22769), [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19756)):
+
+| Estado | Comportamento |
+| --- | --- |
+| Inicial | Formulário com "Rascunho salvo", campos vazios ou retomados do rascunho |
+| Campos travados | Campos fixados pelo escopo preenchidos, sem edição, com aviso |
+| Validação | Erro por campo (obrigatório, e-mail, data, propriedade, setor, cargo) e envio bloqueado |
+| Confirmação | Aviso de ano da admissão diferente do atual; descartar alterações |
+| Enviando | "Enviando convite…", tela bloqueada |
+| Sucesso | Resumo do convite e as duas saídas |
+| Erro | Falha no envio com **Tentar novamente**, dados mantidos; e-mail já cadastrado, com convite pendente ou de usuário inativo |
+| Indisponível / offline | Tratados como a falha no envio |
+| Sem permissão | Aviso de USR 07.1 |
+
+Componentes do Design System, pelo nome: Input, Dropdown, Button, Alert, Pop-Up, Loader.
+
+---
+
+### História de usuário 3 - Consultar o detalhe do usuário revisado (Prioridade: P2)
+
+O colaborador abre um usuário da lista e vê o resumo, o vínculo, o contato e, conforme a permissão, os dados pessoais; vê também o bloco de inativação e os estados de carregamento, erro e acesso negado.
+
+**Por que esta prioridade**: é o ponto de partida da inativação e da leitura do cadastro, mas depende da lista.
+
+**Teste independente**: abrir usuários ativo, inativo, com e sem permissão de dados pessoais, inexistente e fora do escopo, e conferir contra os frames USR 04 a 04.5.
+
+**Cenários de aceite**:
+
+1. **Dado** um usuário ativo dentro do escopo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, cargo e os dados do usuário (vínculo com propriedade, gestor e setor; contato com e-mail e telefone; dados pessoais), como em USR 04, e o bloco "Inativar usuário" no fim da tela com a explicação do efeito.
+2. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o detalhe de outro usuário, **então** o endereço não aparece e o CPF segue o tratamento da pergunta em aberto abaixo (USR 04.5).
+3. **Dado** um usuário inativo, **quando** o colaborador abre o detalhe, **então** vê o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir (USR 04.4).
+4. **Dado** um usuário inexistente ou fora do escopo, **quando** o colaborador abre o detalhe, **então** vê a mesma tela para os dois casos, com **Voltar para usuários** (USR 04.3).
+5. **Dado** o carregamento ou a falha dele, **quando** o detalhe é aberto, **então** vê o estado de carregando (USR 04.1) ou o de erro com **Tentar novamente** (USR 04.2).
+6. **Dado** qualquer usuário, **quando** o detalhe é aberto, **então** não há ação de editar os dados de outro usuário (ADR-034), e **Transferir usuário** continua onde a especificação de UX/UI o definiu.
+
+**Estados do detalhe** (frames: [USR 04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18773), [04.1 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21593), [04.2 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21633), [04.3 · Não encontrado ou sem acesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21669), [04.4 · Usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21705), [04.5 · Sem CPF e endereço](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21765)):
+
+| Estado | Comportamento |
+| --- | --- |
+| Inicial / preenchido | Resumo, dados do usuário e bloco de inativação |
+| Carregamento | Blocos em esqueleto e texto de carregando |
+| Erro | Mensagem e **Tentar novamente** |
+| Indisponível | Mesma tela de erro de carregamento |
+| Não encontrado / sem acesso | Mensagem única e **Voltar para usuários** |
+| Sem permissão (dados pessoais) | Endereço oculto; CPF conforme a pergunta em aberto; subtítulo do bloco ajustado |
+| Usuário inativo | Aviso de acesso bloqueado; sem dados restritos; sem ações de inativar e transferir |
+| Offline | Tratado como erro de carregamento |
+
+Componentes do Design System, pelo nome: Navbar: Top, Card, Badge & Chip, Avatar, Button, Alert, Loader.
+
+---
+
+### História de usuário 4 - Inativar um usuário com motivo (Prioridade: P2)
+
+O colaborador com permissão de inativação informa o motivo, confirma e vê o resultado, ou o bloqueio quando a inativação não pode acontecer. Nada aparece como concluído antes da resposta de sucesso.
+
+**Por que esta prioridade**: é a ação de maior impacto (revoga o acesso na hora), mas é usada com menos frequência que a consulta e o convite.
+
+**Teste independente**: inativar um usuário com sucesso e provocar cada recusa (sem motivo, último responsável, indisponibilidade, já inativo, sem permissão), conferindo contra USR 06 a 07.
+
+**Cenários de aceite**:
+
+1. **Dado** o detalhe de um usuário ativo, **quando** o colaborador toca em **Inativar usuário**, **então** a tela "Inativar usuário" mostra o resumo do usuário, o campo de motivo em texto livre e a barra fixa com **Cancelar** e **Inativar usuário** (USR 06).
+2. **Dado** o motivo vazio, **quando** o colaborador tenta avançar, **então** o campo é indicado (USR 06.2) e a inativação não avança nem pede confirmação.
+3. **Dado** o motivo preenchido, **quando** o colaborador toca em **Inativar usuário**, **então** o pop-up de atenção pede confirmação com **Sim, inativar** e **Manter ativo** (AUTH 05 · Pop-up — Atenção), e nada é enviado antes disso.
+4. **Dado** a confirmação, **quando** o envio está em andamento, **então** o botão mostra o gerúndio da ação e a tela fica bloqueada (USR 06.1).
+5. **Dado** a resposta de sucesso, **quando** ela chega, **então** o pop-up de concluído (AUTH 05 · Pop-up — Concluído; USR 06.7) aparece com **Voltar para usuários**, e só então a inativação aparece como concluída.
+6. **Dado** o último responsável ativo de uma propriedade, **quando** a inativação é pedida, **então** ela é bloqueada, a situação não muda e a tela mostra USR 06.3 (`RN-USER-85`).
+7. **Dado** indisponibilidade, **quando** a inativação falha, **então** ela aparece como não concluída (USR 06.4), o usuário continua ativo e o colaborador pode repetir com segurança.
+8. **Dado** um usuário já inativo, **quando** a inativação é pedida, **então** a tela mostra USR 06.5 e nada é alterado.
+9. **Dado** o motivo preenchido, **quando** o colaborador tenta sair, **então** a confirmação de descartar alterações (USR 06.6) aparece.
+10. **Dado** um colaborador sem permissão de inativar, **quando** tenta a ação, **então** vê o aviso de USR 07, sem o nome técnico da permissão.
+
+**Estados da inativação** (frames: [USR 06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18913), [AUTH 05 · Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19132), [AUTH 05 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20175), [06.1 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21829), [06.2 · Motivo ausente](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21871), [06.3 · Último responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21001), [06.4 · Indisponibilidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21008), [06.5 · Já inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-21015), [06.6 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22777), [06.7 · Inativado com sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-22785), [USR 07 · Sem permissão — Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19749)):
+
+| Estado | Comportamento |
+| --- | --- |
+| Inicial | Resumo do usuário, motivo vazio, **Cancelar** e **Inativar usuário** |
+| Validação | Motivo ausente indicado no campo |
+| Confirmação | Pop-up de atenção; descartar alterações |
+| Enviando | Gerúndio no botão, tela bloqueada |
+| Sucesso | Pop-up de concluído e **Voltar para usuários** |
+| Erro / bloqueio | Último responsável; usuário já inativo |
+| Indisponível / offline | Inativação não concluída, com repetição possível |
+| Sem permissão | Aviso de USR 07 |
+
+Componentes do Design System, pelo nome: Input, Button, Pop-Up, Alert, Loader.
+
+### Casos de borda
+
+- O colaborador perde a conexão durante o envio do convite ou da inativação: a ação não aparece como concluída e pode ser repetida sem duplicar o convite nem a inativação.
+- O escopo do colaborador muda entre uma página e outra da lista: o servidor continua limitando o resultado ao escopo.
+- O colaborador filtra por "Inativo" e abre um usuário inativo: o detalhe mostra o aviso de acesso bloqueado, sem dados restritos.
+- O e-mail é de um convite cancelado: o convite é aceito normalmente, sem mensagem de e-mail em uso (FEAT-USER-012).
+- A propriedade é trocada no formulário do convite: setor e cargo escolhidos são limpos (seção 5.1 da Especificação de UX/UI).
+- O usuário é inativado enquanto outro colaborador está com o detalhe aberto: a nova tentativa de inativar mostra "já inativo" e não altera nada.
+
+## Requisitos *(obrigatório)*
+
+Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são citados pelo identificador.
+
+### Requisitos funcionais
+
+**Lista**
+
+- **FR-001**: A lista DEVE mostrar a busca por nome ou e-mail, o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 01).
+- **FR-002**: A lista DEVE carregar 10 usuários por vez, com **Mostrar mais** e a contagem acumulada, conforme DOC-056.
+- **FR-003**: O painel de filtros DEVE oferecer situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e data de cadastro (De e Até), e mostrar os filtros preenchidos (USR 01.1 e 01.7); "Convite pendente" junta convidado e convite expirado (DEC-012).
+- **FR-004**: A lista DEVE ocultar os inativos, exceto com o filtro de situação "Inativo" (`RN-ORG-167` e `RN-ORG-168`), e DEVE mostrar só usuários dentro do escopo da permissão.
+- **FR-005**: O sistema DEVE recusar o período com data inicial posterior à final, mostrando "A data inicial deve ser anterior à data final" e sem filtrar (USR 01.8).
+- **FR-006**: A lista DEVE mostrar o botão fixo **Convidar colaborador** só a quem tem permissão de convite, e os estados de carregando, vazio, nenhum resultado, erro e sem permissão com as ações da tabela da história 1.
+
+**Convite**
+
+- **FR-007**: O formulário DEVE ter etapa única com "Rascunho salvo", e-mail, propriedade, setor, cargo e data de admissão, e DEVE mostrar travados e preenchidos os campos fixados pelo escopo, com o aviso "Alguns campos estão travados" (USR 02.1 e 02.7).
+- **FR-008**: O convite NÃO DEVE ser enviado, e o erro DEVE aparecer junto ao campo, quando faltar campo, o e-mail for inválido, a propriedade não for escolhida, a data estiver fora de 01/01/2000 até hoje, o setor não estiver ativo na propriedade ou o cargo for de outro setor (USR 02.8 e 02.12 a 02.15).
+- **FR-009**: O sistema DEVE exigir a confirmação da data de admissão quando o ano for diferente do atual, com **Confirmar e enviar** e **Revisar data** (USR 02.4).
+- **FR-010**: O sistema DEVE recusar e-mail já cadastrado, com convite pendente (com o link para os convites pendentes) ou de usuário inativo, com a mensagem do frame correspondente, mantendo os dados (USR 02.2, 02.9 e 02.10).
+- **FR-011**: O envio DEVE mostrar "Enviando convite…"; só depois do sucesso DEVE mostrar o resumo com **Convidar outro colaborador** e **Voltar para usuários**; na falha DEVE manter os dados e oferecer **Tentar novamente** sem duplicar o convite (USR 02.11, 02.3 e 02.5).
+- **FR-012**: Sair do convite com alterações não salvas DEVE pedir a confirmação de descartar (USR 02.16); a falta de permissão DEVE mostrar o aviso de USR 07.1, sem o nome técnico da permissão.
+
+**Detalhe**
+
+- **FR-013**: O detalhe DEVE mostrar nome, situação, cargo, o vínculo (propriedade, gestor e setor), o contato (e-mail e telefone), os dados pessoais conforme a permissão e, no fim, o bloco "Inativar usuário" com a explicação do efeito (USR 04).
+- **FR-014**: O detalhe NÃO DEVE oferecer a edição dos dados de outro usuário nem o botão "Editar usuário" (ADR-034, DOC-072); a divergência do frame USR 04 com a decisão fica registrada em "Premissas".
+- **FR-015**: Sem a permissão de dados pessoais, o detalhe DEVE ocultar o endereço e tratar o CPF conforme FR-026 (USR 04.5).
+- **FR-016**: O detalhe de usuário inativo DEVE mostrar o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir (USR 04.4).
+- **FR-017**: O detalhe DEVE mostrar os estados de carregando, erro com **Tentar novamente** e usuário não encontrado ou sem acesso (mesma tela para os dois), com **Voltar para usuários** (USR 04.1 a 04.3).
+
+**Inativação**
+
+- **FR-018**: A tela de inativação DEVE mostrar o resumo do usuário, o motivo em texto livre obrigatório e a barra fixa com **Cancelar** e **Inativar usuário**; sem motivo, DEVE indicar o campo e não avançar (USR 06 e 06.2).
+- **FR-019**: A inativação DEVE pedir confirmação com **Sim, inativar** e **Manter ativo** antes de enviar, mostrar o envio em andamento e só aparecer como concluída depois da resposta de sucesso, com **Voltar para usuários** (AUTH 05, USR 06.1 e 06.7).
+- **FR-020**: O sistema DEVE bloquear a inativação do último responsável ativo de uma propriedade, mostrando USR 06.3 (`RN-USER-85`); em indisponibilidade DEVE mostrá-la como não concluída e permitir repetir (USR 06.4); para usuário já inativo DEVE mostrar USR 06.5.
+- **FR-021**: Sair da inativação com o motivo preenchido DEVE pedir a confirmação de descartar (USR 06.6); a falta de permissão DEVE mostrar o aviso de USR 07, sem o nome técnico da permissão.
+- **FR-022**: Os textos que prometem "dá para reativar depois" (detalhe, confirmação e resultado da inativação) e o aviso de e-mail de usuário inativo no convite DEVEM seguir a decisão sobre a reativação [NEEDS CLARIFICATION: esses textos podem prometer a reativação, e esta spec deve incluir uma ação de reativar? A reativação entra no MVP (ADR-034, FEAT-USER-015), mas a FEAT-USER-015 ainda não define quem reativa, a permissão, a situação em que o usuário volta nem as telas, e não há frame. Até a decisão, nenhuma tela oferece ação de reativar.]
+
+**Transversais**
+
+- **FR-023**: Toda ação (convite, inativação) DEVE aparecer como concluída só depois da resposta de sucesso; em falha, DEVE informar que não foi concluída e permitir repetir.
+- **FR-024**: Nenhuma mensagem de falta de permissão DEVE mostrar o nome técnico da permissão.
+- **FR-025**: A lista DEVE exibir os usuários nas situações "Convite pendente" e "Cadastro pendente", que ainda não têm nome [NEEDS CLARIFICATION: como o card mostra quem ainda não tem nome (por exemplo, o e-mail no lugar do nome) e a busca por nome encontra esses usuários? A FEAT-USER-008 e a TASK-USER-023 deixam em aberto, e falta confirmar se o contrato da busca aceita essas situações.]
+- **FR-026**: O detalhe de outro usuário DEVE mostrar o CPF mascarado a quem não tem `users.personalData.read` [NEEDS CLARIFICATION: qual o formato da máscara, quem a aplica (o serviço ou o aplicativo) e quem faz a avaliação de LGPD? A DOC-072 decidiu pela máscara, mas deixou isso pendente (decide Eduardo Kipper); até lá o contrato omite o CPF, e o frame USR 04.5 não o mostra.]
+
+### Entidades principais
+
+- **Usuário**: pessoa com acesso ao SURA; tem situação (convidado, convite expirado, convite cancelado, cadastro pendente, ativo, inativo, bloqueado), vínculo oficial (propriedade, setor e cargo), gestor derivado, contato e dados pessoais restritos.
+- **Convite**: registro do envio para um e-mail, com propriedade, setor, cargo, data de admissão, quem convidou e a data; prazo de 24 horas para o primeiro acesso.
+- **Inativação**: registro do encerramento do acesso, com motivo em texto livre, quem inativou e a data.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Em 100% dos frames revisados citados nas histórias (USR 01 a 01.8, 02.1 a 02.16, 04 a 04.5, 06 a 06.7, 07, 07.1 e AUTH 05), a tela do aplicativo mostra o estado, os textos e as ações do frame, verificado por revisão visual contra o Figma.
+- **SC-002**: Um colaborador com permissão de convite envia um convite válido em até 2 minutos, sem erro de preenchimento que não esteja indicado junto ao campo.
+- **SC-003**: Nenhum convite, nenhuma inativação e nenhum outro resultado de ação aparece como concluído sem resposta de sucesso, em 100% dos cenários de falha e de indisponibilidade testados.
+- **SC-004**: Nenhum usuário fora do escopo e nenhum usuário inativo (fora do filtro de situação) aparece na lista em 100% dos casos testados de busca e filtros.
+- **SC-005**: Em 100% dos casos de falta de permissão, a mensagem não mostra o nome técnico da permissão.
+- **SC-006**: Um colaborador acha um usuário pelo nome ou por filtros em até 3 interações a partir da lista aberta.
+
+## Premissas
+
+- O aplicativo já tem as telas da TASK-USER-008; esta spec cobre só a revisão das telas e os comportamentos novos descritos acima, sem refazer o que já funciona (por exemplo, o convite com os cinco campos e a confirmação de ano).
+- **Divergência dos frames com decisões posteriores:** o frame USR 04 revisado mostra "Editar usuário" e não mostra "Transferir usuário". Seguem-se a ADR-034 (sem edição de outro usuário) e a Especificação de UX/UI — Usuários (seções 10, 12.1 e 14.2): o detalhe não oferece edição e mantém "Transferir usuário". A TASK-USER-026 previa o botão "Editar usuário"; essa parte não é feita. O ajuste do frame é da UX/UI.
+- **Textos da confirmação e do resultado da inativação:** a Especificação de UX/UI (de 2026-10-13) traz "Confirmar" e "Cancelar"; as Tasks apontam os frames revisados, com **Sim, inativar** e **Manter ativo**. Vale o frame revisado; a Especificação de UX/UI deve ser atualizada no plano.
+- O contrato de Usuários não muda por esta spec. Lacunas já registradas no acervo, que o plano deve tratar: consulta do escopo da permissão de convite (para travar os campos e filtrar as opções), formato da máscara do CPF e como juntar convidado e convite expirado no chip "Convite pendente" (hoje, duas consultas juntadas no aplicativo, DEC-012).
+- O rascunho do convite guarda no aparelho o e-mail e a data de admissão do convidado, por até 7 dias (DOC-056). A avaliação do Jurídico (LGPD) é pendência já registrada na Especificação de UX/UI — Usuários e deve ser resolvida antes da implementação do rascunho.
+- Os estados sem frame da seção 14.1 da Especificação de UX/UI (por exemplo, carregando e erro do "Mostrar mais" e o controle "Ordenar") seguem o que a UX/UI desenhar; se faltar frame, valem os textos propostos naquela especificação.
+- O que o detalhe do usuário inativo mostra sobre o vínculo e o motivo da inativação diverge entre o frame USR 04.4 e o contrato; segue o frame até a UX/UI decidir (pendência da seção 10 da Especificação de UX/UI).
+- Convites pendentes (TASK-USER-025), edição (TASK-USER-027), autocadastro (TASK-USER-029), transferência e a reativação em si ficam fora desta spec.
+- Depende dos serviços de Usuários e de Estrutura Organizacional já existentes; enquanto algum não responder, valem os mocks gerados do contrato (ADR-021).
