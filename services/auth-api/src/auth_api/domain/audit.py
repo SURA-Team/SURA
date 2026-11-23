@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
+from auth_api.domain.request_origin import current_client_ip
+
 # Chaves de metadados que nunca entram em um evento de auditoria (ADR-008),
 # comparadas em minusculas.
 SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
@@ -175,8 +177,8 @@ def audit_category(event_type: AuditEventType) -> AuditCategory:
 class AuditEvent:
     """Evento de auditoria sem tokens, hashes ou credenciais.
 
-    Registra usuario, acao (`event_type`), recurso, resultado (`success`), data e hora e
-    identificador de correlacao (secao 7 do HLD geral, ADR-008, TASK-AUTH-021). O
+    Registra usuario, endereco IP, acao (`event_type`), recurso, resultado (`success`),
+    data e hora e identificador de correlacao (secao 7 do HLD geral, ADR-008, TASK-AUTH-021). O
     identificador do recurso fica vazio quando a acao nao chegou a ter um, como no login
     recusado ou no token ausente.
     """
@@ -195,6 +197,8 @@ class AuditEvent:
     resource_type: AuditResourceType | None = None
     resource_id: str | None = None
     correlation_id: str | None = None
+    # Dado pessoal (ADR-008). Sem valor informado, e o IP da requisicao em andamento.
+    ip_address: str | None = field(default_factory=current_client_ip)
 
     def __repr__(self) -> str:
         return (
@@ -210,6 +214,7 @@ class AuditEvent:
             f"resource_type={self.resource_type!r}, "
             f"resource_id={self.resource_id!r}, "
             f"correlation_id={self.correlation_id!r}, "
+            "ip_address=<redacted>, "
             "metadata=<redacted>"
             ")"
         )

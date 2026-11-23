@@ -27,3 +27,16 @@ def test_get_or_create_correlation_id_gera_valor_quando_ausente() -> None:
 
 def test_correlation_id_header_segue_padrao_http() -> None:
     assert CORRELATION_ID_HEADER == "X-Correlation-ID"
+
+
+def test_get_or_create_correlation_id_aceita_os_formatos_em_uso() -> None:
+    for value in ("req-001", "0b6f5e0e-8f1f-4a52-9d0e-5c2f8f1f2a3b", "trace:abc.DEF_1", "a" * 128):
+        assert get_or_create_correlation_id(value) == value
+
+
+def test_get_or_create_correlation_id_substitui_valor_fora_do_tamanho_ou_do_formato() -> None:
+    for value in ("a" * 129, "com espaco", "linha\nnova", 'aspas"', "acentuação", "a;b", "{json}"):
+        correlation_id = get_or_create_correlation_id(value)
+
+        assert correlation_id != value
+        assert str(UUID(correlation_id)) == correlation_id

@@ -95,6 +95,7 @@ class StdoutAuditRepository:
                 "resourceType": _enum_value(event.resource_type),
                 "resourceId": event.resource_id,
                 "correlationId": event.correlation_id,
+                "ipAddress": event.ip_address,
                 "metadata": _filter_sensitive_metadata(event.metadata),
             },
         )
