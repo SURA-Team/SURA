@@ -1,0 +1,713 @@
+# Modo mock (desenvolvimento sem backend)
+
+O aplicativo possui uma camada de mocks local, assíncrona e centralizada. Com ela
+habilitada, **nenhuma chamada de rede acontece**: `fetch` nunca é executado e
+todos os fluxos funcionam offline.
+
+## Como habilitar e desabilitar
+
+O modo é controlado por uma única variável de ambiente:
+
+```dotenv
+# .env.local
+EXPO_PUBLIC_USE_MOCKS=true
+```
+
+| Valor | Efeito |
+| --- | --- |
+| `true`, `1`, `yes`, `on` | Usa os mocks locais. `EXPO_PUBLIC_API_BASE_URL` deixa de ser obrigatória. |
+| `false`, `0`, `no`, `off`, ausente | Usa a API real. `EXPO_PUBLIC_API_BASE_URL` volta a ser obrigatória e validada. |
+| Qualquer outro valor | Tratado como `false`, para que um erro de digitação não desligue a integração real sem aviso. |
+
+Trocar entre mock e API real exige **apenas** editar essa variável. Nenhum código
+de tela, componente, hook ou provider precisa mudar.
+
+Variáveis `EXPO_PUBLIC_` são embutidas no bundle durante o build. Depois de
+alterar o `.env.local`, reinicie o servidor de desenvolvimento
+(`npm start`) para que o novo valor seja aplicado.
+
+### Latência artificial
+
+```dotenv
+EXPO_PUBLIC_MOCK_LATENCY_MS=250
+```
+
+Padrão de 250 ms, máximo de 10000 ms. Serve para manter os estados de loading
+testáveis. Use `0` para respostas imediatas — é o valor usado pelos testes
+automatizados. Valores inválidos ou negativos voltam ao padrão.
+
+## Credenciais de teste
+
+Todas as contas usam a senha `123456`.
+
+| E-mail | Papel | Cenário |
+| --- | --- | --- |
+| `admin@sura.test` | `admin` | Login bem-sucedido. |
+| `rh@sura.test` | `hr` | Login bem-sucedido. |
+| `gestor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, a propriedade vem travada pelo escopo. |
+| `gestor-setor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, propriedade e setor vêm travados pelo escopo. |
+| `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
+| `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
+| `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
+| `retomada-recusada@sura.test` | `employee` | Login bem-sucedido; a renovação é recusada (HTTP 401 `AUTH_REFRESH_FAILED`). |
+| `retomada-sem-resposta@sura.test` | `employee` | Login bem-sucedido; a renovação perde a resposta (`status: 0`, `REQUEST_TIMEOUT`). |
+| `retomada-sem-conexao@sura.test` | `employee` | Login bem-sucedido; na primeira retomada de cada execução o aparelho parece sem conexão (`services/network/network-service.mock.js`), sem precisar de modo avião. |
+
+O papel viaja em `user.roles`, uma lista.
+
+O desbloqueio local é do aparelho, não da API: no modo mock a retomada continua
+pedindo biometria ou PIN de verdade. Para exercitar os estados da retomada, entre
+com uma das contas acima, feche o app e abra de novo.
+
+## Cenários de erro reproduzíveis
+
+Todos os erros são instâncias de `ApiRequestError`, com os mesmos `status` e
+`code` que o cliente HTTP real produziria. O tratamento existente nas telas
+(incluindo `getLoginErrorMessage`) continua valendo sem alteração.
+
+### `login({ email, password })`
+
+| Entrada | Resultado |
+| --- | --- |
+| E-mail e senha corretos | Sessão normalizada. |
+| Senha incorreta | `ApiRequestError` 401 `INVALID_CREDENTIALS`. |
+| E-mail inexistente | `ApiRequestError` 401 `INVALID_CREDENTIALS` (mesma resposta da senha incorreta, para não permitir enumeração de contas). |
+| `inativo@sura.test` | `ApiRequestError` 403 `ACCOUNT_INACTIVE`. |
+| `erro@sura.test` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+| `timeout@sura.test` | Espera prolongada e `ApiRequestError` 0 `REQUEST_TIMEOUT`. |
+| E-mail ou senha vazios | `ApiRequestError` 400 `VALIDATION_ERROR`. |
+
+O cenário de timeout espera oito vezes a latência configurada — 2 segundos no
+padrão de 250 ms — o suficiente para observar o loading sem travar os testes.
+
+### `refreshSession({ refreshToken })`
+
+Os refresh tokens mockados têm o formato `mock-refresh-token.<id da conta>.<geração>`;
+cada renovação devolve a geração seguinte, imitando a rotação. Como na API, a
+resposta não traz `user`.
+
+| Entrada | Resultado |
+| --- | --- |
+| Token emitido pelo mock | Par novo de tokens. |
+| Token desconhecido | `ApiRequestError` 401 `AUTH_REFRESH_FAILED`. |
+| Token de `retomada-recusada@sura.test` | `ApiRequestError` 401 `AUTH_REFRESH_FAILED`. |
+| Token de `retomada-sem-resposta@sura.test` | Espera prolongada e `ApiRequestError` 0 `REQUEST_TIMEOUT`. |
+
+O mock não guarda estado entre chamadas: ele não detecta reutilização de um
+refresh token já rotacionado.
+
+### Redefinição de senha (TASK-AUTH-033)
+
+As três operações do ADR-014 seguem o contrato de Autenticação e Acessos. O
+resultado depende só do código digitado, para qualquer e-mail válido, como a
+API, que não revela se a conta existe. Pela tela: "Esqueci minha senha", um
+e-mail qualquer, "Digitar código" e um dos códigos abaixo.
+
+`forgotPassword({ email })`:
+
+| Entrada | Resultado |
+| --- | --- |
+| Qualquer e-mail válido | Sucesso, só com `message`, a mesma para conta existente ou não. Não traz código nem `resetToken`. |
+| `erro@sura.test` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+| `limite@sura.test` | `ApiRequestError` 429 `AUTH_RATE_LIMIT_EXCEEDED`. |
+| E-mail sem formato válido | `ApiRequestError` 400 `VALIDATION_ERROR`. |
+
+`verifyPasswordCode({ email, code })` (`MOCK_PASSWORD_RESET_CODES`):
+
+| Código | Resultado | Depois, no `resetPassword` |
+| --- | --- | --- |
+| `123456` | `{ resetToken, expiresIn: 600 }` | Sucesso com senha dentro da política |
+| `444444` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_INVALID` |
+| `555555` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_EXPIRED` |
+| `666666` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_ALREADY_USED` |
+| `111111` | 400 `PASSWORD_CODE_EXPIRED` | — |
+| `222222` | 400 `PASSWORD_CODE_ALREADY_USED` | — |
+| `333333` | 400 `PASSWORD_CODE_ATTEMPTS_EXCEEDED` | — |
+| Qualquer outro com seis dígitos | 400 `PASSWORD_CODE_INVALID` | — |
+| Sem exatamente seis dígitos, ou e-mail inválido | 400 `VALIDATION_ERROR` | — |
+
+`resetPassword({ resetToken, newPassword })` recusa a nova senha fora da
+política do ADR-006 (menos de 8 caracteres, mais de 72 bytes em UTF-8 ou sem
+uma das quatro classes) com 400 `VALIDATION_ERROR` em `details.field:
+"newPassword"`, sem repetir o valor; token vazio também volta 400
+`VALIDATION_ERROR`.
+
+O mock não guarda estado: não conta tentativas, não marca código nem token como
+usados e não troca a senha de nenhuma conta, que continua entrando com `123456`.
+
+### Propriedades (TASK-ORG-012)
+
+O mock segue o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
+mesmos formatos (`Property`, `PropertyInput`, `PropertyUpdateInput`), mesmos
+códigos de erro e o mesmo controle otimista por `ETag` (ADR-017). O
+`context.roles` das escritas existe só no mock, que não tem sessão; a API real
+deriva as permissões do access token.
+
+| Operação | Resultado |
+| --- | --- |
+| `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
+| `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
+| `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
+| `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
+| `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
+| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
+| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`. |
+
+Recusas, iguais às do contrato:
+
+| Situação | Erro |
+| --- | --- |
+| Campo obrigatório ausente, inválido ou desconhecido (inclusive `photoUrl`, `code` e, na edição, `type`) | 400 `VALIDATION_ERROR`, com `details.field` |
+| CNPJ com máscara (o contrato recebe só dígitos) | 400 `VALIDATION_ERROR`, `details.field: "document"` |
+| Cadastro com `status: "inactive"` (RN-ORG-199) | 400 `VALIDATION_ERROR`, `details.field: "status"` |
+| CNPJ de outra propriedade | 409 `PROPERTY_ALREADY_EXISTS` |
+| Sem a permissão | 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Edição ou inativação sem `etag` | 428 `PRECONDITION_REQUIRED` |
+| `etag` de uma versão anterior | 412 `PRECONDITION_FAILED` |
+| Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
+| Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
+| Reativar a que não está inativa | 409 `PROPERTY_NOT_INACTIVE` |
+| Reativar sem responsável ou com responsável fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
+
+Cenários determinísticos:
+
+| Entrada | Resultado |
+| --- | --- |
+| Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+| Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
+| `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+
+Toda propriedade de um tipo tem exatamente os setores vigentes desse tipo, como
+no ADR-017. Os iniciais estão em `sectorsOfType` (`properties-fixtures.js`), e
+a lista vigente, que `replacePropertyTypeSectors` altera, em
+`mocks/property-type-sectors-store.js`, lida a cada resposta pelos mocks de
+propriedades, de setores e do setor na propriedade.
+
+Uma propriedade sem colaboradores e sem convites só existe depois de cadastrada
+na execução: as das fixtures que não estão inativas têm colaboradores.
+
+A foto segue o ADR-015. A tela envia a imagem ao mock do Serviço de Arquivos
+(`uploadImage`, em `services/files/`) assim que ela é escolhida e guarda o
+`fileId`, que vai como `photoFileId`. O mock recusa tipo fora de JPEG, PNG, WebP
+e HEIC e tamanho acima de 10 MB com 400 `VALIDATION_ERROR`, como o `createFile`.
+As propriedades devolvem `photoUrl`: para as fixtures, `mock-asset://<chave>`,
+que `features/properties/property-images.js` resolve para a imagem do bundle;
+para uma foto enviada na execução, a URI local. Sem `photoFileId` na edição, a
+foto é removida.
+
+### Setor na propriedade (PROP 05, 05.1 e 05.2)
+
+O contrato não tem essas operações (pendência da seção 5.7 da especificação de
+UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
+mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+
+- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
+  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
+  propriedade: 404 `SECTOR_NOT_FOUND`.
+- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
+  equipe do setor e a troca da lista completa de responsáveis. Exige
+  `structures.sectors.update`.
+- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
+  responde 409 `SECTOR_ALREADY_INACTIVE`.
+- `listPropertySectorHistory`, `exportPropertySectorHistory` e
+  `exportPropertySectorData`: histórico com os filtros de período, tipo de
+  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
+
+### `getUserPermissions({ roles })`
+
+No modo mock, as permissões são resolvidas a partir dos papéis da sessão, que
+chegam por parâmetro porque o mock não tem sessão para consultar. Sem papéis,
+cai no perfil comum. Com os mocks desligados, elas vêm de
+`GET /auth/me/permissions`, que deriva o usuário do token
+([api-contract.md](api-contract.md#permissões-efetivas), TASK-AUTH-040).
+
+| Papel | Permissões |
+| --- | --- |
+| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
+| `hr` | as mesmas do `admin`, menos `users.roles.update`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
+| `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create`, `files.files.read` |
+| `employee` | `structures.properties.read`, `structures.sectors.read` |
+| desconhecido | nenhuma |
+
+Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
+área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
+e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
+`structures.properties.update`, as ações do detalhe somem, e a
+rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que
+não foi concedido; recusar a operação continua sendo do servidor.
+
+### Status de uma propriedade
+
+Os três valores válidos vivem em `src/services/properties/property-status.js`,
+com os rótulos que o formulário e o card exibem:
+
+| Valor | Rótulo |
+| --- | --- |
+| `active` | Ativa |
+| `implementation` | Em implantação |
+| `inactive` | Inativa |
+
+O cadastro só oferece Ativa e Em implantação (RN-ORG-199). A edição não oferece
+Inativa: inativar é a ação própria do detalhe (`inactivateProperty`), e a
+reativar é a ação "Reativar" do detalhe da propriedade inativa
+(`activateProperty`, TASK-ORG-024), que pede o responsável e devolve a
+propriedade como `active`. As propriedades inativas das fixtures são Porto
+Velho (`property-6`), São Luís (`property-13`), Goiânia (`property-17`), Araras
+(`property-25`) e Joinville (`property-31`); o mock não volta ao estado inicial
+entre testes, então cada teste que reativa usa uma delas.
+
+### Setores (TASK-ORG-006)
+
+`src/services/mocks/fixtures/sectors-fixtures.js` traz 21 setores, cada um com
+`id`, `code` (`SET-0001`, que não vai para a tela), `name`, `type`
+(`operational`, `administrative`, `support`), `collaboratorsCount` e `status`
+(`active`, `inactive`).
+
+`presence` e `propertiesCount` não ficam nas fixtures: são derivados, a cada
+resposta, dos tipos de propriedade aos quais o setor está vinculado (ADR-017).
+`presence` é uma lista, na ordem `hotels`, `headquarters`; `propertiesCount`
+conta as propriedades das fixtures desses tipos (24 hotéis e 6 sedes).
+Manutenção existe nos dois tipos; Qualidade é ativa e não está em tipo algum,
+com `presence: []`; Marketing é inativo e também sem vínculo.
+
+Os colaboradores são fixos e seguem a proporção da rede: cerca de 1600 nos
+setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores
+administrativos das sedes e poucos nos de apoio (Manutenção, Lavanderia,
+Tecnologia e Operações).
+
+- `listSectors({ page, pageSize, search, filters, sortOrder })`: mesmo formato
+  paginado de `listProperties`, ordenado por nome. Sem `filters.status`, os
+  inativos ficam de fora (RN-ORG-167); `status: "inactive"` os devolve. A busca
+  é pelo nome, ignorando caixa e acento; `presence` seleciona os setores cuja
+  lista contém o valor. Página fora do intervalo cai na última.
+- `getSectorPresenceRanking({ metric, limit })`: todos os setores **ativos**
+  (ou os `limit` primeiros), do maior para o menor por `propertiesCount` (o
+  padrão) ou `collaboratorsCount` (`"collaborators"`), com `max` para a escala.
+  O gráfico mostra 6 linhas por vez e rola o restante. Métrica desconhecida cai
+  em propriedades.
+- `exportSectorsReport({ search, filters })`: o próprio arquivo, como a resposta
+  `text/csv` da API: `{ bytes, contentType, fileName }`, com os setores que a
+  busca e os filtros selecionam, sem paginar. Formato do ADR-018: colunas Setor,
+  Tipo, Presença, Propriedades, Colaboradores e Status; `;`; UTF-8 com BOM;
+  aspas duplas com duplicação interna; linhas em `\r\n`; rótulos em português
+  (presença como "Hotéis, Sedes"). A tela entrega o arquivo como no modo real.
+- `getPropertyTypeSectors(type)`: `{ type, sectors, etag }`, com `sectors` em
+  `SectorRef`. Tipo fora de `hotel` e `headquarters`: 400 `VALIDATION_ERROR`,
+  `details.field: "type"`.
+- `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`: substitui
+  a lista completa, de uma vez, e devolve `{ type, sectors, etag }` com a versão
+  seguinte. Repetidos contam uma vez.
+
+Recusas de `replacePropertyTypeSectors`, iguais às do contrato, sem aplicar
+nada:
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.propertyTypeSectors.update` | 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Sem `etag` | 428 `PRECONDITION_REQUIRED` |
+| `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
+| `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
+| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+
+Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
+um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
+
+| Entrada | Resultado |
+| --- | --- |
+| Busca `erro` em `exportSectorsReport` | 500 `INTERNAL_SERVER_ERROR` |
+| Incluir Qualidade no tipo Sede (`MOCK_TYPE_SECTORS_CONFLICT`) | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse incluído Qualidade antes; a lista recarregada já a traz, e a nova tentativa passa |
+
+#### Cadastro, edição e inativação de setor (TASK-ORG-013)
+
+Os setores vigentes ficam em `src/services/mocks/sectors-store.js`: os das
+fixtures mais os cadastrados e editados na execução, com a versão que vira o
+`ETag`. Os mocks de setores, de propriedades e do setor na propriedade leem
+daqui.
+
+- `getSectorFormOptions()`: `{ types }` com os três tipos.
+- `getSector(id)`: `{ sector, etag }`, ativo ou inativo.
+- `createSector({ name, type }, { roles })`: nasce ativo, com `presence: []`,
+  contagens em zero, `code` sequencial e `jobTitles` resolvidos. `jobTitleIds`
+  é aceito e validado, mas a tela não o envia.
+- `updateSector(id, { name, type }, { etag, roles })` e
+  `inactivateSector(id, { etag, roles })`: com `If-Match`, devolvem
+  `{ sector, etag }` com a versão seguinte.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.sectors.create` (cadastro) ou `structures.sectors.update` (edição e inativação) | 403 `FORBIDDEN` |
+| Setor inexistente | 404 `SECTOR_NOT_FOUND` |
+| Nome vazio, tipo fora dos três ou campo desconhecido | 400 `VALIDATION_ERROR`, com `details.field` |
+| Nome de outro setor, sem diferenciar maiúsculas e acentos | 409 `SECTOR_ALREADY_EXISTS` |
+| Sem `etag` / `etag` de versão anterior | 428 `PRECONDITION_REQUIRED` / 412 `PRECONDITION_FAILED` |
+| Inativar setor já inativo | 409 `SECTOR_ALREADY_INACTIVE` |
+| Reativar setor ativo (`activateSector`, TASK-ORG-024; Marketing é o inativo das fixtures) | 409 `SECTOR_ALREADY_ACTIVE` |
+| Inativar setor vinculado a tipo de propriedade, com colaboradores ou com convites pendentes | 409 `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`, `linkedUsersCount`, `pendingInvitationsCount` e `activeResponsibilitiesCount` (sempre 0) |
+
+| Entrada | Resultado |
+| --- | --- |
+| Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+| Nome `conflito` na edição (`MOCK_SECTOR_CONFLICT_NAME`) | 412, como se outra pessoa tivesse salvo antes |
+| Inativar Qualidade | Passa: é o único setor ativo sem vínculo |
+| Inativar Recepção | 409, com 3 convites pendentes (`MOCK_SECTOR_PENDING_INVITATIONS`) |
+
+#### Cargos do setor (TASK-ORG-013)
+
+`src/services/mocks/sector-job-titles-store.js` guarda a lista de cargos de cada
+setor e sua versão, a partir dos setores que as fixtures de cargos indicam. Um
+mesmo cargo pode estar em vários setores (RN-ORG-201). O detalhe do setor mostra
+a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-018).
+
+- `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
+- `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a
+  lista completa, de uma vez. Repetidos contam uma vez.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.sectorJobTitles.update` | 403 `FORBIDDEN` |
+| Sem `etag` / `etag` desatualizado | 428 / 412 |
+| Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
+| Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
+| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+
+A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
+
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
+Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+aparelho, ou pelo serviço, com a tela aberta.
+
+### Cargos (TASK-ORG-006 e TASK-ORG-013)
+
+`fixtures/job-titles-fixtures.js` traz 13 cargos no formato `JobTitle` (`id`,
+`code`, `name`, `description`, `parentJobTitleId`, `status`), um deles inativo,
+e, só no mock, os setores que listam cada cargo no início da execução, ponto de
+partida da lista de cargos de cada setor. Os cargos vigentes, com os
+cadastrados e editados na execução, ficam em
+`src/services/mocks/job-titles-store.js`.
+
+`listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder }, { roles })`
+devolve `{ items, pagination }` ordenado por nome. Sem `status`, os inativos
+ficam de fora; `search` procura trecho do nome, ignorando caixa e acento;
+`descendantOf` devolve os cargos inferiores na árvore, e página vazia para cargo
+inexistente.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.jobTitles.read` | 403 `FORBIDDEN` |
+| `pageSize` fora de 1 a 100 ou `status` desconhecido | 400 `VALIDATION_ERROR`, com `details.field` |
+| Busca `erro` | 500 `INTERNAL_SERVER_ERROR` |
+
+`getJobTitle(id, { roles })`, `createJobTitle(input, { roles })`,
+`updateJobTitle(id, input, { roles })`, `inactivateJobTitle(id, { roles })` e
+`activateJobTitle(id, { roles })` seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
+`code` sequencial; a edição substitui nome e descrição e mantém o cargo
+superior. O `parentJobTitleId` no corpo é recusado como campo desconhecido,
+como no contrato. Reativar um cargo ativo volta 409 `JOB_TITLE_ALREADY_ACTIVE`;
+Auditor Noturno é o cargo inativo das fixtures (TASK-ORG-024).
+
+`updateJobTitleParent(id, { parentJobTitleId }, { roles })` muda só o cargo
+superior (ADR-030); `null` põe o cargo no topo. Exige
+`structures.jobTitles.update`. O próprio cargo, um cargo inexistente ou um
+cargo inativo, como Auditor Noturno, voltam 400 `VALIDATION_ERROR` com
+`details.field: "parentJobTitleId"`; um cargo abaixo deste na árvore volta 409
+`JOB_TITLE_HIERARCHY_CYCLE` (por exemplo, Recepcionista como superior do Gerente
+Geral).
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.jobTitles.read`, `.create` ou `.update` | 403 `FORBIDDEN` |
+| Cargo inexistente | 404 `JOB_TITLE_NOT_FOUND` |
+| Nome vazio ou campo desconhecido (inclusive `sectorId` e `parentJobTitleId`) | 400 `VALIDATION_ERROR`, com `details.field` |
+| Nome de outro cargo, sem diferenciar maiúsculas e acentos | 409 `JOB_TITLE_ALREADY_EXISTS` |
+| Inativar cargo já inativo | 409 `JOB_TITLE_ALREADY_INACTIVE` |
+| Inativar Recepcionista, Camareira ou Concierge (ocupantes ou convites) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com as contagens |
+| Inativar cargo com cargos inferiores ativos, como Gerente Geral | 409 `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, com `details.subordinatesCount` |
+| Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+
+Analista de Suporte, Analista Financeiro e Agente de Reservas, por exemplo, podem
+ser inativados.
+
+#### Perfis do cargo (TASK-ORG-013)
+
+`src/services/job-title-roles/` segue `listRoles`, `getJobTitleRoles` e
+`replaceJobTitleRoles` do contrato de Usuários (ADR-030), com a API e o mock.
+`fixtures/roles-fixtures.js` traz seis perfis: o `admin`, protegido, e cinco de
+exemplo (Colaborador, Gerente de hotel, Governança, Recepção e Recursos
+Humanos), cada um com permissões iniciais (`MOCK_ROLES` e
+`seedPermissionsOf`), e os perfis iniciais dos cargos das fixtures
+(`MOCK_JOB_TITLE_ROLE_SEEDS`). Agente de Reservas começa sem perfil, como um
+cargo cuja segunda etapa do cadastro falhou. Os perfis de cada cargo e as
+permissões de cada perfil gravados na execução ficam só em memória
+(`src/services/mocks/roles-store.js`); cargo sem perfil devolve lista vazia.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `users.roles.read` (listar e consultar) ou `users.jobTitleRoles.update` (gravar) | 403 `FORBIDDEN` |
+| Cargo inexistente ou inativo | 400 `VALIDATION_ERROR`, `details.field: "jobTitleId"` |
+| Lista vazia ou perfil inexistente | 400 `VALIDATION_ERROR`, `details.field: "roles"` |
+| Lista com o `admin` | 409 `ROLE_IS_PROTECTED` |
+| Cargo de nome `Falha nos perfis` (`MOCK_JOB_TITLE_ROLES_FAILURE_NAME`) | 503 `SERVICE_UNAVAILABLE`, sem gravar: cadastrar esse cargo pela tela mostra "Perfis não gravados" |
+
+#### Permissões do perfil (TASK-ORG-018)
+
+`getRole(code, { roles })`, `listPermissions({ service }, { roles })` e
+`replaceRolePermissions(code, { permissions }, { roles })` seguem o contrato de
+Usuários (ADR-007 e ADR-030). O catálogo (`MOCK_PERMISSION_CATALOG`) tem as
+permissões que o app conhece e mais `auth.audit.read`, cada uma com a descrição
+e os escopos aceitos (`allowedScopes`). O `admin` vem com `protected: true` e
+sem permissões listadas.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `users.roles.read` (consultar) ou `users.roles.update` (gravar) | 403 `FORBIDDEN` |
+| Perfil inexistente | 404 `ROLE_NOT_FOUND` |
+| Código fora do catálogo, repetido, `users.adminRole.assign` ou escopo não aceito | 400 `VALIDATION_ERROR`, com o código em `details.field` |
+| Permissões do `admin` | 409 `ROLE_IS_PROTECTED` |
+| Perfil Governança (`MOCK_ROLE_PERMISSIONS_FAILURE_CODE`) | 503 `SERVICE_UNAVAILABLE`, sem gravar, como a Auth API indisponível |
+
+### Usuários (TASK-USER-008)
+
+`src/services/users/users-service.js` segue as operações do contrato de Usuários
+do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
+`listInvitations`, `resendInvitation` e `cancelInvitation`), com o contexto de
+quem pergunta (`{ roles, userId }`) no segundo argumento. A fachada escolhe
+entre a API (`users-service.api.js`) e o mock, como as demais.
+
+Duas operações não existem no contrato. No mock, elas vêm das fixtures; no
+modo real, são montadas a partir de Estrutura Organizacional (veja
+[api-contract.md](api-contract.md#usuários)):
+
+- `getInvitationOptions(context)`: escopo da permissão de convite e as
+  propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
+  teste está em `MOCK_INVITATION_SCOPES`.
+- `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
+- `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
+  da transferência (TASK-USER-018); exige `users.users.transfer`.
+
+Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
+propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
+convites são datados a partir do início da execução, então "pendente" está
+sempre dentro do prazo e "expirado" sempre fora dele.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
+| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
+| Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
+| Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
+| Transferência | Transferir **Ana Prado** para outra propriedade ou setor (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas |
+| Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
+| Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
+| Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
+| E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
+| Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
+| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+| Convite cancelado | Convidar `convite.cancelado@gmail.com` | Aceito: o registro volta a `invited` |
+| Cargo sem perfil | Convidar um e-mail que comece com `sem-perfil` | 409 `JOB_TITLE_WITHOUT_ROLES`; o campo Cargo mostra a recusa e os dados ficam no formulário |
+| Falha no envio | Convidar um e-mail que comece com `falha-envio` | 503 na primeira tentativa de cada e-mail na execução; a repetição é aceita sem duplicar |
+| Fora do escopo | Convidar para outra propriedade com `gestor@sura.test` (só chamando o serviço: a tela trava o campo) | 403 `FORBIDDEN` |
+| Reenvio indisponível | Reenviar `reenvio.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Cancelamento indisponível | Cancelar `cancelamento.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Convidado já trocou a senha | Reenviar ou cancelar `ja.aceito@gmail.com` (admin) | 409 `USER_INVALID_STATE`; o convite sai da lista |
+
+Cada conta vê só os convites que ela mesma enviou: `gestor@sura.test` tem três
+(dois pendentes e um expirado) e `admin@sura.test` tem os dos cenários acima.
+
+### Primeiro acesso: senha temporária, nova senha e autocadastro
+
+Todo convite do mock tem a mesma senha temporária, `Convite@2026`
+(`MOCK_TEMPORARY_PASSWORD`). Ela vale para quem está na situação `invited`,
+inclusive quem foi convidado pela tela de convite na execução atual.
+
+| Conta | Senha | Resultado |
+| --- | --- | --- |
+| `primeiro.acesso@gmail.com` | `Convite@2026` | Sessão restrita (`passwordChangeRequired: true`): abre "Crie uma nova senha" e, depois, o autocadastro |
+| `falha-cadastro@gmail.com` | `Convite@2026` | Mesmo fluxo; concluir o autocadastro falha na primeira tentativa (503) e passa na repetição |
+| `carlos.rocha@gmail.com` (convite expirado) | `Convite@2026` | 401 `AUTH_TEMPORARY_PASSWORD_EXPIRED`, com a mensagem de senha vencida |
+| `debora.campos@gmail.com` (cadastro pendente) | `123456` | Entra direto no autocadastro, como quem fechou o app no meio |
+| Quem já trocou a senha nesta execução | a nova senha | A temporária deixa de valer; com o cadastro pendente, volta ao autocadastro |
+
+`changePassword({ accessToken, currentPassword, newPassword })` recusa a nova
+senha igual à atual (`RN-AUTH-40`) ou fora da política com
+`VALIDATION_ERROR` em `newPassword`. Senhas trocadas ficam só na memória da
+execução.
+
+No autocadastro:
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
+| CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+
+A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
+convidado a `registration_pending`, como no ADR-026.
+
+### Arquivos
+
+O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+e serve às telas da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+`src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
+arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
+direto. As imagens servidas são as fotos locais das propriedades.
+
+Permissões por papel, só no mock (o contrato ainda não tem matriz):
+
+| Conta | `files.files.read` | `files.files.create` |
+| --- | --- | --- |
+| `admin@sura.test` e `rh@sura.test` | Sim | Sim |
+| `gestor@sura.test` | Sim | Não: o envio mostra "Sem permissão para enviar" |
+| Demais contas | Não: a lista mostra "Você não tem acesso aos arquivos" e o menu esconde Arquivos | Não |
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
+| Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
+| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão), `released`; o arquivo passa a aparecer na busca |
+| Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
+| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` no envio do binário; o registro criado fica órfão |
+| Tipo ou tamanho recusado | Escolher um arquivo que não seja JPEG, PNG, WebP ou HEIC, ou acima de 10 MB | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
+| Acesso expirado | Abrir "Teste – acesso que expira em 30 s" | O acesso de leitura vale 30 s, em vez dos 15 minutos do ADR-015 |
+| Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
+| Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
+| Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+
+A busca devolve só arquivos `released`: removidos e fotos de perfil nunca
+aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
+de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+
+## Organização do código
+
+```text
+src/config/env.js                     isMockModeEnabled(), getMockLatencyMs(), getApiBaseUrl()
+src/services/service-mode.js          selectServiceImplementation(real, mock)
+src/services/mocks/
+  mock-latency.js                     latência artificial e espera do cenário de timeout
+  fixtures/auth-fixtures.js           contas, papéis, cenários, tokens e payload de login
+  fixtures/properties-fixtures.js     dataset de propriedades
+  fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
+  fixtures/permissions-fixtures.js    permissões por papel
+  fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
+  fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
+  fixtures/job-titles-fixtures.js     catálogo de cargos
+  fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
+  fixtures/files-fixtures.js          arquivos, responsáveis pelo envio e cenários
+  property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
+  sectors-store.js                    setores vigentes (fixtures, cadastrados e editados) e sua versão
+  sector-job-titles-store.js          lista de cargos de cada setor e sua versão
+  job-titles-store.js                 cargos vigentes (fixtures, cadastrados e editados)
+src/services/auth/
+  auth-service.js                     fachada pública: escolhe entre API e mock
+  auth-service.api.js                 implementação real (HTTP)
+  auth-service.mock.js                implementação mockada
+  parse-session-response.js           montagem da sessão, compartilhada pelas duas
+src/services/properties/
+  properties-service.js               fachada pública: escolhe entre API e mock
+  properties-service.api.js           implementação real (contrato de Estrutura Organizacional)
+  properties-service.mock.js          implementação mockada
+src/services/files/
+  files-service.js                    fachada pública: escolhe entre API e mock
+  files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
+  files-service.mock.js               implementação mockada
+src/services/property-sectors/
+  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.mock.js    implementação local
+src/services/permissions/
+  permissions-service.js              fachada pública: escolhe entre API e mock
+  permissions-service.api.js          implementação real (`GET /auth/me/permissions`)
+  permissions-service.mock.js         implementação local
+src/services/sectors/
+  sectors-service.js                  fachada pública: escolhe entre API e mock
+  sectors-service.api.js              implementação real (contrato de Estrutura Organizacional)
+  sectors-service.mock.js             implementação mockada
+src/services/job-titles/
+  job-titles-service.js               fachada pública: escolhe entre API e mock
+  job-titles-service.api.js           implementação real (`/job-titles`)
+  job-titles-service.mock.js          implementação mockada
+src/services/users/
+  users-service.js                    fachada pública: escolhe entre API e mock (perfil próprio só mock)
+  users-service.api.js                implementação real (contrato de Usuários)
+  users-service.mock.js               implementação mockada
+src/services/files/
+  files-service.js                    fachada pública: escolhe entre API e mock
+  files-service.api.js                implementação real (HTTP e envio pela URL assinada)
+  files-service.mock.js               implementação mockada
+  file-types.js                       vocabulário do contrato (situações, tipos, limites)
+  local-file.js                       leitura do arquivo escolhido no aparelho, com `expo-file-system` (conteúdo e tamanho)
+  local-file.web.js                   leitura do arquivo escolhido no navegador
+  local-file-error.js                 erro `FILE_READ_FAILED` da leitura
+```
+
+A decisão entre mock e API real acontece **apenas** em
+`src/services/service-mode.js`, consumido pela fachada do serviço. Telas,
+componentes, hooks e providers não contêm nenhuma condicional de modo e
+continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
+
+- `login({ email, password })`
+- `forgotPassword({ email })`
+- `verifyPasswordCode({ email, code })`
+- `resetPassword({ resetToken, newPassword })`
+- `listProperties({ page, pageSize, search, filters, sortOrder })`
+- `getProperty(id)`
+- `getPropertyFormOptions()`
+- `listPropertyManagers({ query, limit })`
+- `createProperty(input, { roles })`
+- `updateProperty(id, input, { etag, roles })`
+- `inactivateProperty(id, { etag, roles })`
+- `uploadImage({ uri, name, contentType, sizeBytes })`
+- `getUserPermissions({ roles })`
+- `listSectors({ page, pageSize, search, filters, sortOrder })`
+- `getSectorPresenceRanking({ metric, limit })`
+- `exportSectorsReport({ search, filters })`
+- `searchFiles(params, { roles })`
+- `getFile(fileId, { roles })`
+- `getFilePreviewUrl(fileId, { roles })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
+- `getFileUploaderOptions({ roles })`
+- `getPropertyTypeSectors(type)`
+- `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
+- `getSectorFormOptions()`
+- `getSector(id)`
+- `createSector(input, { roles })`
+- `updateSector(id, input, { etag, roles })`
+- `inactivateSector(id, { etag, roles })`
+- `getSectorJobTitles(id)`
+- `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`
+- `listJobTitles(params, { roles })`
+- `getJobTitle(id, { roles })`
+- `createJobTitle(input, { roles })`
+- `listRoles(params, { roles })`
+- `getJobTitleRoles(jobTitleId, { roles })`
+- `replaceJobTitleRoles(jobTitleId, { roles: codes }, { roles })`
+- `updateJobTitle(id, input, { roles })`
+- `inactivateJobTitle(id, { roles })`
+
+As implementações real e mockada de login compartilham
+`parse-session-response.js`, então as duas produzem exatamente a mesma sessão
+para o `AuthProvider`.
+
+## O que continua real no modo mock
+
+A persistência de sessão **não** é mockada. `expo-secure-store` no Android e iOS
+e `sessionStorage` na web continuam sendo usados normalmente, porque são
+armazenamento local do dispositivo e não dependem de rede.
+
+## Limitações conhecidas
+
+- No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
+- As operações do setor na propriedade ainda usam a implementação local nos
+  dois modos. O perfil próprio e o autocadastro passaram à API real com os
+  mocks desligados (TASK-USER-022). Quando os endpoints
+  existirem, basta criar `*-service.api.js` e trocar o re-export por
+  `selectServiceImplementation`, como em `properties-service.js`.
+- O mock não persiste alterações entre execuções: cada início do aplicativo volta
+  ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
+  vive só na memória da execução atual.

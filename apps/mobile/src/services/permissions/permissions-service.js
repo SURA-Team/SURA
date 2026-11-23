@@ -1,0 +1,74 @@
+import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./permissions-service.api";
+import * as mockImplementation from "./permissions-service.mock";
+
+// Fachada pública do serviço de permissões. Com os mocks desligados, as
+// permissões efetivas vêm de `getCurrentUserPermissions`
+// (`GET /auth/me/permissions`); com os mocks, da tabela por papel de
+// `src/services/mocks/fixtures/permissions-fixtures.js` (TASK-AUTH-040).
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
+}
+
+/**
+ * Códigos das permissões do usuário da sessão. `{ roles }` só é usado pelo
+ * mock, que não tem sessão; a API real deriva o usuário do access token. Uma
+ * falha da consulta é rejeitada, e a tela mostra o estado de falha de
+ * carregamento, sem conceder nenhuma permissão.
+ *
+ * @param {{ roles?: string[] }} [context]
+ * @returns {Promise<string[]>}
+ */
+export async function getUserPermissions(context = {}) {
+  return implementation().getUserPermissions(context);
+}
+
+export { ROLES, hasRole, isAdmin } from "./roles";
+
+// Vocabulario de permissoes que o app conhece. Quem decide quais delas o usuario
+// tem e o backend: a interface apenas esconde o que nao foi concedido, e o
+// servidor continua sendo quem recusa a operacao.
+export const PERMISSIONS = Object.freeze({
+  PROPERTIES_READ: "structures.properties.read",
+  PROPERTIES_CREATE: "structures.properties.create",
+  PROPERTIES_UPDATE: "structures.properties.update",
+  SECTORS_READ: "structures.sectors.read",
+  SECTORS_CREATE: "structures.sectors.create",
+  SECTORS_UPDATE: "structures.sectors.update",
+  // Setores do tipo e cargos do setor, com os nomes de três partes do ADR-017 e
+  // da seção 6 da Matriz de permissões (TASK-DOC-045). As telas ficam no menu
+  // Vínculos (TASK-ORG-018).
+  PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypeSectors.update",
+  SECTOR_JOB_TITLES_UPDATE: "structures.sectorJobTitles.update",
+  JOB_TITLES_READ: "structures.jobTitles.read",
+  JOB_TITLES_CREATE: "structures.jobTitles.create",
+  // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
+  JOB_TITLES_UPDATE: "structures.jobTitles.update",
+  // Perfis e perfis do cargo, do contrato de Usuarios (ADR-030). O cadastro de
+  // cargo usa as duas para oferecer e gravar os perfis.
+  ROLES_READ: "users.roles.read",
+  JOB_TITLE_ROLES_UPDATE: "users.jobTitleRoles.update",
+  // Cadastro de perfil e permissões do perfil (`createRole` e
+  // `replaceRolePermissions`), usadas em Vínculos → Perfis (TASK-ORG-018).
+  ROLES_CREATE: "users.roles.create",
+  ROLES_UPDATE: "users.roles.update",
+  // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
+  USERS_READ: "users.users.read",
+  USERS_INACTIVATE: "users.users.inactivate",
+  USERS_TRANSFER: "users.users.transfer",
+  USERS_INVITATIONS_CREATE: "users.invitations.create",
+  // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
+  USERS_PERSONAL_DATA_READ: "users.personalData.read",
+  // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
+  FILES_READ: "files.files.read",
+  FILES_CREATE: "files.files.create",
+});
+
+// Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem
+// `users.roles.read`, porque os perfis em Vínculos são só do `admin`
+// (TASK-ORG-018). Fonte única do menu (`AppHeader`) e de
+// `features/links/link-permissions.js`.
+export const LINK_MENU_PERMISSIONS = Object.freeze([
+  PERMISSIONS.SECTORS_READ,
+  PERMISSIONS.JOB_TITLES_READ,
+]);

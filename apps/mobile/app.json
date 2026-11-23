@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "sura-app",
+    "slug": "sura-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "suraapp",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1A1265",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.suraapp"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1A1265",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "O S.U.R.A. usa o Face ID para retomar seu acesso com segurança."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O S.U.R.A. usa o Face ID para retomar seu acesso com segurança."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O S.U.R.A. acessa suas fotos para você escolher a imagem da propriedade.",
+          "cameraPermission": "O S.U.R.A. acessa sua câmera para você fotografar a propriedade."
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fe78f992-e3a2-4e6e-9356-4ecd16a3649a"
+      }
+    },
+    "owner": "edukipper",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fe78f992-e3a2-4e6e-9356-4ecd16a3649a"
+    }
+  }
+}

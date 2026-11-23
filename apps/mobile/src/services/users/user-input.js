@@ -1,0 +1,55 @@
+// Regras de entrada do convite e do autocadastro que o mock (como o servidor)
+// e os formulários aplicam da mesma forma. Módulo folha, sem imports.
+
+export const MIN_ADMISSION_DATE = "2000-01-01";
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Espaços das pontas removidos e minúsculas, como o contrato normaliza. */
+export function normalizeEmail(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+export function onlyDigits(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+/**
+ * CPF com 11 dígitos, dígitos verificadores válidos e sem todos os números
+ * iguais, como `completeMyRegistration` exige.
+ */
+export function isValidCpf(value) {
+  const digits = onlyDigits(value);
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+
+  const checkDigit = (length) => {
+    const sum = [...digits.slice(0, length)].reduce(
+      (total, digit, index) => total + Number(digit) * (length + 1 - index),
+      0,
+    );
+    const rest = (sum * 10) % 11;
+
+    return rest === 10 ? 0 : rest;
+  };
+
+  return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10]);
+}
+
+/** Telefone com DDD: 10 dígitos (fixo) ou 11 (celular), sem o código do país. */
+export function isValidPhone(value) {
+  const digits = onlyDigits(value);
+
+  return /^[1-9]{2}\d{8,9}$/.test(digits);
+}
+
+/** CEP com 8 dígitos, com ou sem hífen. */
+export function isValidPostalCode(value) {
+  return /^\d{5}-?\d{3}$/.test(String(value ?? "").trim());
+}
+
+/** Data local de hoje, `AAAA-MM-DD`. */
+export function todayIsoDate(now = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

@@ -1,0 +1,3870 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Usuários
+# Status: aprovado
+# atualizado_em: 2026-11-17
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084 e TASK-USER-009
+# Origem da alteração: TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Usuários
+  version: 1.0.0
+  description: |
+    Contrato das operações do Serviço de Usuários do SURA — Sistema Unificado Rede Andrade.
+
+    O Serviço de Usuários é o dono do cadastro, da situação e do vínculo oficial dos
+    usuários, e executa a movimentação e a inativação de colaboradores, conforme o
+    ADR-016. Este contrato reúne no mesmo arquivo as operações chamadas pelos clientes e
+    as operações de consumo interno, chamadas apenas por outros serviços do SURA.
+
+    Documentos relacionados:
+      - Overview do módulo: `docs/03-modulos/usuarios/README.md`
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Matriz de permissões de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md` (em revisão)
+      - Regras de negócio de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (em revisão)
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`
+      - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
+      - Contrato de Autenticação e Acessos: `autenticacao-e-acessos.openapi.yaml`
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` marca as operações de consumo interno e nomeia o serviço
+    consumidor; operações sem ele são chamadas pelos clientes.
+    O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+
+    **Permissões.** Os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, já usado no
+    contrato de Estrutura Organizacional, conforme decisão de Eduardo Kipper em
+    2026-10-06. O módulo de Usuários ainda não tem matriz de permissões própria; os
+    códigos deste contrato são registrados apenas aqui e nas Convenções dos contratos
+    OpenAPI. Cada serviço declara e registra as próprias permissões, conforme o ADR-007.
+
+    **Cadastro por convite.** Por decisão de Eduardo Kipper de 2026-10-06, o RH não
+    participa do cadastro. Quem tem `users.invitations.create` convida o funcionário com
+    e-mail, vínculo oficial e data de admissão (FEAT-USER-012); o próprio funcionário
+    troca a senha temporária no primeiro acesso (FEAT-AUTH-009, contrato de Autenticação
+    e Acessos) e completa os dados pelo autocadastro (FEAT-USER-013); depois, mantém o
+    próprio perfil (FEAT-USER-014). A senha temporária é gerada e enviada pela Auth API,
+    e nunca passa por este serviço (ADR-025 e ADR-026). A operação `createUser`, do
+    cadastro completo pelo RH (FEAT-USER-002, obsoleta), foi removida.
+
+    Permissões introduzidas pelo cadastro por convite (decisões de Eduardo Kipper de
+    2026-10-06 e 2026-10-07):
+
+      - `users.invitations.create` — convidar funcionários. Sem escopo, convida para
+        qualquer cargo; com escopo de propriedade ou de setor, só para cargos inferiores
+        ao seu (ADR-007 e ADR-030); o escopo trava os campos do vínculo no convite;
+      - `users.personalData.read` — ver CPF, endereço e documentos de outros usuários.
+        Sem ela, esses campos não aparecem nas respostas de `listUsers` e `getUser`.
+
+    Situações do usuário: `invited` (convidado), `registration_pending` (cadastro
+    pendente), `active` (ativo), `invitation_expired` (convite expirado),
+    `invitation_cancelled` (convite cancelado), `inactive` e `blocked`.
+
+    **Perfis e permissões.** O Serviço de Usuários é o dono dos perfis (`roles`), do
+    vínculo entre perfil e permissão, dos perfis de cada cargo e do vínculo entre
+    usuário e perfil (ADR-007 e ADR-030). Os perfis de um usuário são os do vínculo
+    entre usuário e perfil. Os perfis do cargo são um modelo: o convidado recebe uma
+    cópia deles, a transferência os sugere, e mudá-los não altera quem já ocupa o cargo.
+    O perfil `admin` existe desde a instalação, recebe todas as permissões registradas,
+    sem escopo, e só chega ao usuário por `replaceUserRoles`, nunca por convite nem
+    por transferência (ADR-013 e ADR-030). O SURA mantém ao menos dois usuários ativos
+    com o `admin`; enquanto houver só um, o cliente avisa os administradores a cada
+    acesso, a partir de `listUsers` com `role=admin` e `status=active` (ADR-030). Cada
+    serviço registra o catálogo das próprias permissões em `registerPermissionCatalog`,
+    e a Auth API, única consumidora, obtém perfis e permissões em
+    `getUserAuthorization`. Permissões introduzidas por estas operações (decisões de
+    Eduardo Kipper de 2026-10-08):
+
+      - `users.roles.read` — consultar perfis, o catálogo de permissões, os perfis de um
+        cargo e os perfis de um usuário;
+      - `users.roles.create`, `users.roles.update` e `users.roles.delete` — cadastrar,
+        editar, vincular permissões e excluir perfis;
+      - `users.jobTitleRoles.update` — definir os perfis de um cargo;
+      - `users.userRoles.update` — alterar os perfis de um usuário;
+      - `users.adminRole.assign` — atribuir e remover o perfil `admin`. Reservada ao
+        `admin`: não pode ser vinculada a outro perfil.
+
+    A permissão de consulta e exportação da auditoria (ADR-008) é `auth.audit.read`,
+    declarada e registrada pela Auth API, sem escopo (ADR-030).
+
+    **Administrador inicial.** Um comando de implantação do Serviço de Usuários, e não
+    uma operação HTTP, cria o primeiro administrador a partir do e-mail configurado por
+    ambiente: na situação `invited`, com o `admin` e sem vínculo oficial (ADR-030). O
+    primeiro acesso e o autocadastro seguem o fluxo do convite.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Base pública exposta pelo API Gateway e prefixo das APIs internas entre serviços,
+      conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Usuários
+    description: Consulta, transferência e inativação de usuários.
+  - name: Convites
+    description: Convite de funcionário, reenvio e cancelamento (FEAT-USER-012).
+  - name: Perfil próprio
+    description: |
+      Autocadastro no primeiro acesso (FEAT-USER-013), dados do próprio perfil
+      (FEAT-USER-014) e consulta de endereço por CEP (ADR-027).
+  - name: Perfis e permissões
+    description: |
+      Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários (ADR-007 e
+      ADR-030).
+  - name: Interno
+    description: |
+      Operações de consumo interno, chamadas apenas por outros serviços do SURA e nunca
+      pelos clientes. Cada operação informa o serviço consumidor em `x-sura-consumidor`.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-007 — Modelo de autorização
+  - ADR-008 — Retenção e integridade da auditoria
+  - ADR-009 — Redis para limite de requisições e cache
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-013 — Identidade e papéis na autenticação
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-021 — Mocks de dependências entre serviços
+  - ADR-025 — Dados de usuário na autenticação
+  - ADR-026 — Convite e credencial temporária (Aceito)
+  - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
+
+x-sura-pendencias:
+  - >-
+    As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025) constam
+    em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
+
+  - >-
+    A consulta de usuários por identificador consumida por Estrutura Organizacional, para
+    o `managerName` de `getProperty` e de `listProperties` e a conferência do responsável, consta em
+    `lookupUsersByIds` (TASK-DOC-084).
+  - >-
+    A contagem por setor e propriedade, que Estrutura Organizacional usa para recusar a
+    retirada de setor do tipo de propriedade, consta em `countSectorUserLinks`
+    (TASK-DOC-046). A contagem de colaboradores só por setor, usada em
+    `Sector.collaboratorsCount` e na métrica `collaborators` do ranking de presença,
+    continua sem operação neste contrato.
+
+paths:
+
+  /users:
+    get:
+      tags: [Usuários]
+      summary: Listar e buscar usuários
+      operationId: listUsers
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-regras: [RN-ORG-167, RN-ORG-168]
+      x-sura-pendencia: >-
+        Definir o escopo de cada perfil na consulta de usuários (FEAT-USER-004 e
+        FEAT-USER-008); se o CPF vale como filtro; e se a busca também encontra
+        convidados, que ainda não têm nome. Os convites pendentes têm lista própria em
+        `listInvitations`.
+      description: |
+        Listagem paginada de usuários, com texto de busca e filtros, conforme a
+        FEAT-USER-004 e a FEAT-USER-008.
+
+        **Inativos.** Sem o filtro `status`, os usuários inativos **não são devolvidos**:
+        a listagem traz as demais situações. Os inativos só aparecem com
+        `status=inactive` (`RN-ORG-167` e `RN-ORG-168`).
+
+        **Busca e filtros.** `search` devolve os usuários cujo nome ou e-mail contém o
+        texto. Cada filtro informado restringe o resultado ao valor escolhido, e os
+        filtros se combinam. `role` restringe aos usuários que têm o perfil informado; com
+        `role=admin` e `status=active`, `pagination.totalItems` informa quantos
+        administradores ativos existem, base do aviso do mínimo de dois administradores
+        (ADR-030). `propertyId`, `sectorId` e `jobTitleId` usam os
+        identificadores guardados no vínculo oficial, sem consulta ao banco de Estrutura
+        Organizacional (ADR-001). `createdFrom` e `createdTo` filtram pela data de
+        cadastro (`createdAt`), inclusive nas duas pontas. Parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011).
+
+        **Ordenação.** Por `name` ou `createdAt`, crescente ou decrescente; o padrão é
+        `name` crescente, conforme decisão de Eduardo Kipper em 2026-10-06.
+
+        **Escopo.** O resultado é limitado ao escopo da permissão do solicitante,
+        conforme o ADR-007: um usuário fora do escopo nunca aparece na listagem.
+
+        `manager` pode ser omitido nos itens da listagem. O vínculo oficial dos itens
+        traz identificador e nome de propriedade, setor e cargo, resolvidos pelo Serviço
+        de Usuários em Estrutura Organizacional, como no detalhe (`getUser`); a
+        indisponibilidade de Estrutura Organizacional segue a pendência registrada em
+        `getUser`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Texto procurado no nome e no e-mail do usuário.
+          schema:
+            type: string
+            minLength: 1
+          example: adriana
+        - name: status
+          in: query
+          required: false
+          description: |
+            Situação do usuário, uma por vez. Sem este filtro, os usuários inativos não são
+            devolvidos. O filtro "Convite pendente" do aplicativo faz duas requisições, uma
+            com `invited` e outra com `invitation_expired`, e junta os resultados no
+            aplicativo. Decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e
+            2026-11-16 (TASK-DOC-057).
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          required: false
+          description: Código de um perfil que o usuário tem (ADR-030).
+          schema:
+            $ref: '#/components/schemas/RoleCode'
+          example: admin
+        - name: propertyId
+          in: query
+          required: false
+          description: Propriedade do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: property-1
+        - name: sectorId
+          in: query
+          required: false
+          description: Setor do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: sector-reception
+        - name: jobTitleId
+          in: query
+          required: false
+          description: Cargo do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: job-title-receptionist
+        - name: createdFrom
+          in: query
+          required: false
+          description: |
+            Data de cadastro inicial, inclusive, no formato `AAAA-MM-DD`. Posterior a
+            `createdTo` retorna `VALIDATION_ERROR`.
+          schema:
+            type: string
+            format: date
+          example: '2026-10-01'
+        - name: createdTo
+          in: query
+          required: false
+          description: Data de cadastro final, inclusive, no formato `AAAA-MM-DD`.
+          schema:
+            type: string
+            format: date
+          example: '2026-10-31'
+        - name: sortBy
+          in: query
+          required: false
+          description: Campo de ordenação.
+          schema:
+            type: string
+            enum: [name, createdAt]
+            default: name
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sentido da ordenação.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Página de usuários.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-1
+                      name: Adriana Almeida
+                      email: adriana.almeida@exemplo.com
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-1
+                          name: Sede Curitiba
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                      documentFileIds: [file-101, file-102]
+                      createdAt: '2026-10-06T13:00:00Z'
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/invitations:
+    post:
+      tags: [Convites]
+      summary: Convidar funcionário
+      operationId: inviteUser
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
+      x-sura-pendencia: >-
+        Definir o nome da permissão de reativação de usuário inativo, pendente na
+        FEAT-USER-015 (a reativação entra no MVP pela decisão DOC-072, ADR-034). Definir
+        o valor definitivo do
+        link de download do aplicativo, mantido na configuração da Auth API
+        (TASK-INFRA-012).
+      description: |
+        Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
+        Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
+
+        **Dados do convite.** Somente e-mail, vínculo oficial e data de admissão. O nome e
+        os demais dados pessoais são informados depois pelo próprio funcionário, em
+        `completeMyRegistration`. Não há aprovação prévia.
+
+        **Alcance.** `users.invitations.create` aceita os escopos `property` e `sector`,
+        ou nenhum (ADR-007 e ADR-030):
+
+        | Permissão do solicitante | Pode convidar para |
+        |---|---|
+        | Sem escopo | Qualquer cargo, em qualquer propriedade e setor |
+        | `property` ou `sector` | Cargos inferiores ao cargo do solicitante na árvore de cargos de Estrutura Organizacional, dentro da própria propriedade ou do próprio setor |
+
+        Propriedade ou setor fora do escopo, cargo que não é inferior ao do solicitante, ou
+        solicitante com permissão de escopo e sem vínculo oficial retornam `FORBIDDEN`. O
+        cliente usa o escopo para travar os campos do vínculo e obtém os cargos
+        convidáveis em `listJobTitles` com `descendantOf` (contrato de Estrutura
+        Organizacional).
+
+        **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios e validados em
+        Estrutura Organizacional, como no vínculo já existente: setor ativo na propriedade
+        e cargo que pertence ao setor. Vínculo incompleto, desconhecido ou incompatível
+        retorna `VALIDATION_ERROR`.
+
+        **Perfis.** O convidado recebe uma cópia dos perfis do cargo (ADR-030). Mudanças
+        posteriores nos perfis do cargo não o alcançam. Cargo sem perfil, o que só ocorre
+        quando a segunda etapa do cadastro do cargo falha, retorna
+        `JOB_TITLE_WITHOUT_ROLES`, porque o convidado não conseguiria autenticar
+        (`RN-AUTH-12`).
+
+        **Data de admissão.** Obrigatória, de 2000-01-01 até a data atual; data futura ou
+        anterior retorna `VALIDATION_ERROR`. A confirmação quando o ano é diferente do
+        atual é feita pelo cliente, antes do envio. A data é só registrada e não define o
+        início do vínculo. Decisões de Eduardo Kipper de 2026-10-06.
+
+        **E-mail em uso.** O convite é recusado com HTTP 409 quando o e-mail já pertence a
+        um usuário ou a um convite pendente, com um código para cada caso, porque o
+        cliente mostra uma orientação diferente em cada um (`RN-AUTH-02`). O e-mail de um
+        convite cancelado (`invitation_cancelled`) aceita um novo convite: o mesmo registro
+        volta a `invited`, com o novo vínculo e a nova data de admissão.
+
+        | Caso | Código |
+        |---|---|
+        | Usuário ativo, em cadastro pendente ou bloqueado | `USER_EMAIL_ALREADY_IN_USE` |
+        | Convite pendente (`invited` ou `invitation_expired`) | `USER_INVITATION_ALREADY_PENDING` |
+        | Usuário inativo, que é reativado pelo fluxo próprio, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+
+        **Efeito.** O usuário é registrado na situação `invited`. O Serviço de Usuários
+        solicita à Auth API a emissão da senha temporária, e a Auth API a gera e envia um
+        único e-mail do convite, com a senha temporária e o link de download do
+        aplicativo. O Serviço de Usuários não envia e-mail (ADR-026). Se a Auth API ou o
+        envio falharem, o convite não é apresentado como
+        criado, a resposta é `SERVICE_UNAVAILABLE` e a repetição é segura, sem convite
+        duplicado.
+
+        O convite gera evento de auditoria, conforme o ADR-008.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationInput'
+            example:
+              email: adriana.almeida@exemplo.com
+              officialLink:
+                propertyId: property-1
+                sectorId: sector-reception
+                jobTitleId: job-title-receptionist
+              admissionDate: '2026-10-05'
+      responses:
+        '201':
+          description: Convite enviado. Usuário registrado na situação `invited`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-2
+                  email: adriana.almeida@exemplo.com
+                  status: invited
+                  officialLink:
+                    property:
+                      id: property-1
+                      name: Sede Curitiba
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
+                  admissionDate: '2026-10-05'
+                  invitation:
+                    invitedBy:
+                      id: user-10
+                      name: Ana Prado
+                    sentAt: '2026-10-07T13:00:00Z'
+                    expiresAt: '2026-10-08T13:00:00Z'
+                  documentFileIds: []
+                  createdAt: '2026-10-07T13:00:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — campo obrigatório ausente, campo desconhecido, e-mail em
+            formato inválido, data de admissão fora do intervalo, propriedade, setor ou cargo
+            inexistente ou vínculo incompatível. `details.field` identifica o campo recusado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: admissionDate
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/InvitationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    get:
+      tags: [Convites]
+      summary: Listar os convites pendentes enviados pelo solicitante
+      operationId: listInvitations
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      x-sura-pendencia: >-
+        Definir se outros colaboradores com `users.invitations.create` no mesmo escopo
+        também veem, reenviam e cancelam os convites (FEAT-USER-012).
+      description: |
+        Lista os convites enviados pelo solicitante que ainda estão nas situações
+        `invited` ou `invitation_expired`, do mais recente para o mais antigo, conforme a
+        FEAT-USER-012. Com `status`, restringe a uma das duas situações.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          required: false
+          description: Restringe a `invited` ou a `invitation_expired`.
+          schema:
+            type: string
+            enum: [invited, invitation_expired]
+      responses:
+        '200':
+          description: Página de convites pendentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/{id}/invitation/resend:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Convites]
+      summary: Reenviar o convite
+      operationId: resendInvitation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      description: |
+        Reenvia o convite de um usuário nas situações `invited` ou `invitation_expired`,
+        conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo.
+
+        A Auth API invalida a senha temporária anterior, gera uma nova, válida por 24
+        horas, e envia de novo o mesmo e-mail único do convite, com a nova senha e o link
+        de download. O Serviço de Usuários não envia e-mail (ADR-026). O usuário volta à
+        situação `invited`.
+        Em outra situação, a resposta é `USER_INVALID_STATE`. O reenvio gera evento de
+        auditoria.
+      responses:
+        '200':
+          description: Convite reenviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/invitation/cancel:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Convites]
+      summary: Cancelar o convite
+      operationId: cancelInvitation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      description: |
+        Cancela o convite de um usuário nas situações `invited` ou `invitation_expired`,
+        conforme a FEAT-USER-012 e o ADR-026. Só quem convidou pode cancelar. Sem corpo.
+
+        O Serviço de Usuários solicita à Auth API a revogação da senha temporária e das
+        sessões abertas com ela, e só informa sucesso depois da confirmação, como na
+        inativação do ADR-025. O usuário passa à situação `invitation_cancelled`. Em outra
+        situação, a resposta é `USER_INVALID_STATE`. O cancelamento gera evento de
+        auditoria.
+      responses:
+        '200':
+          description: Convite cancelado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/me:
+    get:
+      tags: [Perfil próprio]
+      summary: Consultar o próprio perfil
+      operationId: getMyProfile
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Devolve todos os dados do próprio usuário, inclusive CPF, endereço, documentos,
+        vínculo oficial e data de admissão, conforme a FEAT-USER-014. Disponível em
+        qualquer situação que permita sessão, inclusive `registration_pending`.
+
+        A primeira requisição autenticada que o Serviço de Usuários recebe de um usuário
+        na situação `invited` o passa a `registration_pending`, conforme o ADR-026: ela só
+        é possível depois da troca da senha temporária.
+      responses:
+        '200':
+          description: Perfil do usuário autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+
+    patch:
+      tags: [Perfil próprio]
+      summary: Editar o próprio perfil
+      operationId: updateMyProfile
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-pendencia: >-
+        Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
+        o tamanho dos documentos aceitos (INV-001), que dependem do contrato de Arquivos.
+      description: |
+        Edita os dados que o próprio usuário pode alterar, conforme a FEAT-USER-014 e a
+        decisão de Eduardo Kipper de 2026-10-06: telefone, endereço, foto, data de
+        nascimento e documentos. Só os campos enviados são alterados. Exige a situação
+        `active`; em `registration_pending`, a resposta é `USER_INVALID_STATE`, porque os
+        dados obrigatórios são informados em `completeMyRegistration`.
+
+        Nome, sobrenome, CPF, e-mail, vínculo oficial e data de admissão não fazem parte do
+        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). No
+        MVP, nenhum usuário os altera nos dados de outro: a edição por terceiros não
+        existe, pela decisão DOC-072 (ADR-034 e FEAT-USER-004).
+
+        Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
+        CPF ou endereço em texto claro no evento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateInput'
+            example:
+              phone: '+5541999998888'
+              address:
+                postalCode: '80010000'
+                street: Rua XV de Novembro
+                number: '100'
+                district: Centro
+                city: Curitiba
+                state: PR
+      responses:
+        '200':
+          description: Perfil atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /users/me/registration:
+    post:
+      tags: [Perfil próprio]
+      summary: Concluir o autocadastro
+      operationId: completeMyRegistration
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-pendencia: >-
+        Definir a validação do telefone e se há outro dado obrigatório além dos listados
+        (P-03 da TASK-DOC-041, transferida à FEAT-USER-013).
+      description: |
+        Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a
+        situação `registration_pending`; em outra situação, a resposta é
+        `USER_INVALID_STATE`. Os dados valem direto, sem aprovação.
+
+        **Campos obrigatórios:** `firstName`, `lastName`, `cpf`, `phone` e `address`, com
+        `postalCode`, `street`, `district`, `city` e `state`. **Opcionais:** `number`,
+        `complement` e `photoFileId`. O endereço pode vir de `lookupAddressByPostalCode`
+        ou ser preenchido manualmente (ADR-027).
+
+        **CPF.** 11 dígitos, sem máscara, com dígitos verificadores válidos e sem todos os
+        números iguais; caso contrário, `VALIDATION_ERROR`. CPF já cadastrado em outro
+        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409).
+
+        **Foto.** `photoFileId` referencia um arquivo previamente enviado ao Serviço de
+        Arquivos (ADR-015). A foto passa pela verificação do ADR-023; reprovada, ela não é
+        gravada, e o autocadastro pode ser concluído sem foto.
+
+        Concluído o autocadastro, o usuário passa à situação `active`. Gera evento de
+        auditoria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationInput'
+            example:
+              firstName: Adriana
+              lastName: Almeida
+              cpf: '52998224725'
+              phone: '+5541999998888'
+              address:
+                postalCode: '80010000'
+                street: Rua XV de Novembro
+                number: '100'
+                district: Centro
+                city: Curitiba
+                state: PR
+      responses:
+        '200':
+          description: Autocadastro concluído. Usuário na situação `active`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '409':
+          description: |
+            `USER_CPF_ALREADY_IN_USE` — CPF já cadastrado em outro usuário.
+            `USER_INVALID_STATE` — o usuário não está na situação `registration_pending`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_CPF_ALREADY_IN_USE
+                  message: Este CPF já está cadastrado.
+
+  /users/address-lookup:
+    get:
+      tags: [Perfil próprio]
+      summary: Consultar endereço pelo CEP
+      operationId: lookupAddressByPostalCode
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      parameters:
+        - name: postalCode
+          in: query
+          required: true
+          description: CEP com 8 dígitos, com ou sem hífen.
+          schema:
+            type: string
+            pattern: '^[0-9]{5}-?[0-9]{3}$'
+          example: 80010-000
+      description: |
+        Consulta o endereço de um CEP no ViaCEP, pelo Serviço de Usuários, conforme o
+        ADR-027 (status: Aceito). Somente o CEP é enviado ao ViaCEP. O cliente nunca
+        chama o ViaCEP diretamente.
+
+        CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
+        não encontrado, ViaCEP sem resposta no tempo limite ou com o circuito aberto
+        retornam `ADDRESS_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
+        preenchimento manual, sem bloquear o autocadastro. O mesmo vale quando o ViaCEP
+        recusa a consulta por excesso de requisições ou quando o serviço não tem acesso à
+        internet: o ViaCEP é opcional, e o cliente só não preenche o endereço
+        automaticamente.
+
+        A consulta não tem cache nem limite próprio de consultas: vale só o limite do
+        próprio ViaCEP. Decisão de Eduardo Kipper de 2026-10-23.
+      responses:
+        '200':
+          description: Endereço encontrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/AddressLookup'
+              example:
+                success: true
+                data:
+                  postalCode: '80010000'
+                  street: Rua XV de Novembro
+                  district: Centro
+                  city: Curitiba
+                  state: PR
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          description: |
+            `ADDRESS_NOT_FOUND` — o endereço não foi encontrado automaticamente; o cliente
+            oferece o preenchimento manual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ADDRESS_NOT_FOUND
+                  message: Não encontramos o endereço deste CEP. Preencha os dados manualmente.
+
+  /users/links:
+    get:
+      tags: [Interno]
+      summary: Listar os vínculos de colaboradores de uma propriedade
+      operationId: listPropertyUserLinks
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-regras: [RN-USER-82, RN-USER-84]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
+        ADR-016. Os clientes não chamam esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional
+        pode repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral,
+        e mantê-la em cache de vida curta. Nada é replicado no banco do consumidor.
+
+        **Critério de vínculo.** Um usuário é colaborador da propriedade quando o seu
+        vínculo oficial vigente — propriedade, setor e cargo — está nessa propriedade e a
+        sua situação (`UserStatus`) é `active`, `registration_pending` ou `blocked`. Não
+        são colaboradores os usuários em `inactive`, `invited`, `invitation_expired` ou
+        `invitation_cancelled`: a inativação encerra o vínculo oficial (`RN-USER-82`), o
+        usuário inativo deixa de contar como ocupante (`RN-USER-84`), e um convite ainda
+        não é colaborador, conforme a decisão de Eduardo Kipper de 2026-10-15.
+
+        O mesmo critério vale para esta operação e para `countPropertyUserLinks`: o total
+        de itens da paginação é igual ao `collaboratorsCount` devolvido por
+        `countPropertyUserLinks` para a mesma propriedade.
+
+        A ordenação é por `name`, crescente. Os colaboradores ainda sem nome, que não
+        concluíram o autocadastro, vêm depois dos demais, ordenados por `id`. Uma
+        propriedade sem colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
+        página vazia, e não erro: o Serviço de Usuários não valida a existência da
+        propriedade, que pertence a Estrutura Organizacional.
+
+        `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
+        não possuir `users.personalData.read`, conforme o contrato de
+        Estrutura Organizacional. O consumidor não persiste os dados recebidos.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - $ref: '#/components/parameters/PropertyIdQuery'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de vínculos de colaboradores da propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UserLink'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-1
+                      name: Adriana Almeida
+                      email: adriana.almeida@exemplo.com
+                      sectorId: sector-reception
+                      jobTitleId: job-title-receptionist
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/link-counts:
+    get:
+      tags: [Interno]
+      summary: Contar os colaboradores de uma ou mais propriedades
+      operationId: countPropertyUserLinks
+      x-sura-status: AJUSTE_APROVADO
+      x-sura-pendencia: >-
+        O `users-api` ainda não devolve `pendingInvitationsCount` (conferido na `dev` em 2026-11-17); a implementação é da TASK-USER-009.
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-regras: [RN-USER-82, RN-USER-84]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        preencher `collaboratorsCount` da propriedade, conforme o ADR-016. Os clientes
+        não chamam esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
+        vínculo de `listPropertyUserLinks`: `collaboratorsCount` conta os usuários cujo
+        vínculo oficial vigente está na propriedade e cuja situação é `active`,
+        `registration_pending` ou `blocked`. Para a mesma propriedade, o valor é igual ao
+        total de itens da paginação de `listPropertyUserLinks`.
+
+        `pendingInvitationsCount` conta os convites pendentes da propriedade: os usuários
+        em `invited` ou `invitation_expired` cujo vínculo indicado no convite está nessa
+        propriedade, no mesmo sentido de convite pendente de `inviteUser` e de
+        `listInvitations`. Convites em `invitation_cancelled` não entram em nenhuma das
+        duas contagens (`RN-ORG-16`). Estrutura Organizacional usa `collaboratorsCount`
+        para recusar a inativação da propriedade com `PROPERTY_HAS_LINKED_USERS`
+        (`RN-ORG-13`) e `pendingInvitationsCount` só para informar, em
+        `details.effects.pendingInvitationsCount`, quantos convites pendentes a inativação
+        cancela: o convite pendente não impede a inativação (TASK-DOC-066).
+
+        Aceita até 100 propriedades por chamada, para que uma página da listagem de
+        propriedades seja resolvida em uma única consulta. Devolve um item para cada
+        `propertyId` distinto informado, na ordem recebida; uma propriedade sem
+        colaboradores nem convites pendentes, ou desconhecida pelo Serviço de Usuários,
+        devolve `collaboratorsCount: 0` e `pendingInvitationsCount: 0`, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+      responses:
+        '200':
+          description: Contagem de colaboradores por propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PropertyUserLinkCount'
+              example:
+                success: true
+                data:
+                  items:
+                    - propertyId: property-1
+                      collaboratorsCount: 120
+                      pendingInvitationsCount: 2
+                    - propertyId: property-2
+                      collaboratorsCount: 0
+                      pendingInvitationsCount: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/sector-link-counts:
+    get:
+      tags: [Interno]
+      summary: Contar os colaboradores e os convites pendentes por setor e propriedade
+      operationId: countSectorUserLinks
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        recusar com `SECTOR_HAS_LINKED_USERS` a retirada de um setor do tipo de
+        propriedade em `replacePropertyTypeSectors` (ADR-017). Os clientes não chamam
+        esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente. Devolve um item para cada
+        par formado por um `sectorId` e um `propertyId` informados, sem repetição, na
+        ordem dos setores e, dentro de cada setor, na ordem das propriedades:
+
+        - `linkedUsersCount` conta os usuários cujo vínculo oficial vigente está no setor
+          e na propriedade e cuja situação é `active`, `registration_pending` ou
+          `blocked`, o mesmo critério de colaborador de `countPropertyUserLinks`;
+        - `pendingInvitationsCount` conta os usuários em `invited` ou `invitation_expired`
+          cujo vínculo indicado no convite está no setor e na propriedade, no mesmo
+          sentido de `pendingInvitationsCount` de `countPropertyUserLinks`. Convites em
+          `invitation_cancelled` não entram em nenhuma das duas contagens.
+
+        Um setor ou uma propriedade sem vínculos, ou desconhecidos pelo Serviço de
+        Usuários, devolvem `linkedUsersCount: 0` e `pendingInvitationsCount: 0`, e não
+        erro: o Serviço de Usuários não conhece o cadastro de setores e propriedades
+        (ADR-001).
+
+        Aceita até 100 setores e até 100 propriedades por chamada. Quando o tipo de
+        propriedade tiver mais de 100 propriedades, Estrutura Organizacional faz mais de
+        uma chamada.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - name: sectorId
+          in: query
+          required: true
+          description: |
+            Identificador do setor em Estrutura Organizacional. Repita o parâmetro para
+            consultar mais de um setor, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [sector-reception, sector-finance]
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+      responses:
+        '200':
+          description: Contagem de colaboradores e convites pendentes por setor e propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SectorUserLinkCount'
+              example:
+                success: true
+                data:
+                  items:
+                    - sectorId: sector-reception
+                      propertyId: property-1
+                      linkedUsersCount: 12
+                      pendingInvitationsCount: 1
+                    - sectorId: sector-reception
+                      propertyId: property-2
+                      linkedUsersCount: 0
+                      pendingInvitationsCount: 0
+                    - sectorId: sector-finance
+                      propertyId: property-1
+                      linkedUsersCount: 0
+                      pendingInvitationsCount: 0
+                    - sectorId: sector-finance
+                      propertyId: property-2
+                      linkedUsersCount: 3
+                      pendingInvitationsCount: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-job-titles:
+    get:
+      tags: [Interno]
+      summary: Listar os cargos distintos de quem tem vínculo oficial em cada propriedade
+      operationId: listPropertyJobTitles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        calcular o `jobTitlesCount` da propriedade (TASK-ORG-010). Os clientes não chamam
+        esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente. Para cada propriedade, devolve
+        os identificadores distintos de cargo (`jobTitleId`) das pessoas com vínculo
+        oficial vigente nela e situação `active`, `registration_pending` ou `blocked`, o
+        mesmo critério de colaborador de `countPropertyUserLinks`. Um cargo ocupado por
+        várias pessoas aparece uma vez.
+
+        A lista não é filtrada pela situação do cargo nem do setor: a situação do cargo
+        pertence a Estrutura Organizacional (ADR-020), que retira os cargos inativos e
+        conta o restante.
+
+        Aceita até 100 propriedades por chamada, para que uma página da listagem de
+        propriedades seja resolvida em uma única consulta. Devolve um item para cada
+        `propertyId` distinto informado, na ordem recebida, com os cargos em ordem
+        crescente de identificador. Uma propriedade sem vínculos, ou desconhecida pelo
+        Serviço de Usuários, devolve `jobTitleIds` vazio, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+      responses:
+        '200':
+          description: Cargos distintos por propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PropertyJobTitles'
+              example:
+                success: true
+                data:
+                  items:
+                    - propertyId: property-1
+                      jobTitleIds: [job-title-housekeeper, job-title-receptionist]
+                    - propertyId: property-2
+                      jobTitleIds: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-manager-candidates:
+    get:
+      tags: [Interno]
+      summary: Buscar os candidatos a responsável de propriedade
+      operationId: listPropertyManagerCandidates
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é Estrutura
+        Organizacional, que já verificou `structures.properties.read` em
+        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
+        usuários a quem não tem permissão.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
+        clientes não chamam esta operação. Decisões de Eduardo Kipper de 2026-10-19
+        (TASK-ORG-020).
+
+        **Quem é candidato.** Usuários com situação `active` cujos perfis concedem a
+        permissão `structures.properties.manage`, com ou sem escopo. A permissão é
+        declarada e registrada por Estrutura Organizacional em
+        `registerPermissionCatalog` e só marca quem pode ser responsável de propriedade.
+        Quem tem o `admin` recebe todas as permissões registradas e, por isso, é
+        candidato (ADR-030). O cálculo das permissões é o mesmo de
+        `getUserAuthorization`: permissões descontinuadas não contam.
+
+        **Busca.** `query` procura o texto, por "contém", no nome ou no e-mail do
+        usuário, ignorando caixa e acento. `query` omitida ou vazia devolve o início da
+        lista. O resultado é ordenado por nome, em ordem crescente, com desempate por
+        `id`, e tem no máximo `limit` itens. Sem candidatos, a lista vem vazia, e não
+        erro.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional
+        pode repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral.
+        O consumidor não persiste os dados recebidos.
+
+        O texto de `query` pode conter nome ou e-mail e viaja no endereço da consulta:
+        quem registra a requisição, nos dois serviços, não grava o valor do parâmetro.
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Texto procurado no nome e no e-mail do usuário.
+          schema:
+            type: string
+            maxLength: 254
+          example: ana
+        - name: limit
+          in: query
+          required: false
+          description: |
+            Quantidade máxima de itens devolvidos, de 1 a 50. Valor fora desse intervalo
+            ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+            default: 8
+      responses:
+        '200':
+          description: Candidatos a responsável encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 50
+                        items:
+                          $ref: '#/components/schemas/PropertyManagerCandidate'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-10
+                      name: Ana Prado
+                      phone: '41999990001'
+                      email: ana.prado@exemplo.com
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /users/lookup:
+    get:
+      tags: [Interno]
+      summary: Consultar usuários por identificador
+      operationId: lookupUsersByIds
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é Estrutura
+        Organizacional, que já verificou a permissão da operação de origem
+        (`structures.properties.read`, `structures.properties.create` ou
+        `structures.properties.update`). Mesmo padrão de `listPropertyManagerCandidates`,
+        por decisão do Tech Lead de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
+        A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque devolveria o nome de qualquer usuário a
+        partir do identificador.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        obter o nome do responsável da propriedade (`managerName` de `getProperty` e de
+        `listProperties`) e para
+        conferir se o `managerId` informado em `createProperty`, `updateProperty` e
+        `activateProperty` é candidato a responsável, sem depender dos primeiros resultados
+        de `listPropertyManagerCandidates`. Os clientes não chamam esta operação. Decisões
+        do Tech Lead de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
+
+        **Resposta.** Devolve um item para cada identificador informado que corresponde a um
+        usuário, em qualquer situação, com `id`, `name` e `managerCandidate`. O
+        identificador que não corresponde a nenhum usuário não gera erro: só não volta na
+        lista. Sem nenhum usuário encontrado, a lista vem vazia, e não erro. Os itens
+        seguem a ordem dos identificadores informados.
+
+        **Quem é candidato.** `managerCandidate` segue o critério de
+        `listPropertyManagerCandidates`: usuário com situação `active` cujos perfis
+        concedem a permissão `structures.properties.manage`, com ou sem escopo, inclusive
+        quem tem o `admin` (ADR-030). O cálculo das permissões é o mesmo de
+        `getUserAuthorization`: permissões descontinuadas não contam. Nas demais situações,
+        e sem a permissão, o usuário volta na lista com `managerCandidate: false`.
+
+        **Identificadores.** Aceita até 100 parâmetros `id` por chamada, contados como
+        enviados, inclusive os repetidos; cada identificador tem até 64 caracteres. Mais de
+        100, nenhum ou um identificador maior retorna HTTP 400 com `VALIDATION_ERROR`
+        (ADR-011). Um identificador repetido não gera erro: o usuário volta uma única vez,
+        na posição da primeira ocorrência. A página de `listProperties` vai até 100
+        propriedades; quando a consulta passar de 100 identificadores distintos, por
+        exemplo com vários responsáveis por propriedade (TASK-DOC-083), Estrutura
+        Organizacional divide os identificadores em mais de uma chamada.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional pode
+        repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral. O
+        consumidor não persiste os dados recebidos.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: |
+            Identificador do usuário. Repita o parâmetro para consultar mais de um usuário,
+            até 100 parâmetros, contados com os repetidos.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+              maxLength: 64
+          style: form
+          explode: true
+          example: [user-10, user-2, user-999]
+      responses:
+        '200':
+          description: Usuários encontrados, na ordem dos identificadores informados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 100
+                        items:
+                          $ref: '#/components/schemas/UserLookupItem'
+              examples:
+                encontrados:
+                  summary: Dois usuários encontrados; `user-999` não existe e não volta na lista
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: user-10
+                          name: Ana Prado
+                          managerCandidate: true
+                        - id: user-2
+                          name: Bruno Carvalho
+                          managerCandidate: false
+                nenhum:
+                  summary: Nenhum identificador corresponde a um usuário
+                  value:
+                    success: true
+                    data:
+                      items: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /users/identity:
+    get:
+      tags: [Interno]
+      summary: Localizar a identidade de um usuário pelo e-mail
+      operationId: findUserIdentityByEmail
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-permissao: >-
+        Não exige permissão de usuário: a Auth API chama esta operação antes de existir
+        sessão. A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
+      description: |
+        **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
+        redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
+        (ADR-025). Os clientes não chamam esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente: a Auth API aplica timeout,
+        retentativa e circuit breaker, conforme a seção 5.4 do HLD geral. O resultado não
+        é mantido em cache nem replicado no banco da Auth API (ADR-025).
+
+        **E-mail em minúsculas.** O Serviço de Usuários grava o e-mail já convertido para
+        minúsculas, e a Auth API envia a consulta também em minúsculas; a comparação é
+        exata. Decisão da revisão técnica da TASK-AUTH-029, em 2026-10-09.
+
+        O e-mail é dado pessoal e viaja no endereço da consulta: quem registra a
+        requisição, nos dois serviços, não grava o valor do parâmetro `email`.
+      parameters:
+        - name: email
+          in: query
+          required: true
+          description: E-mail do usuário.
+          schema:
+            type: string
+            format: email
+            maxLength: 254
+          example: adriana.almeida@exemplo.com
+      responses:
+        '200':
+          description: Identidade do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIdentityEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  email: adriana.almeida@exemplo.com
+                  status: active
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+  /users/{id}/identity:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Interno]
+      summary: Consultar a identidade de um usuário pelo identificador
+      operationId: getUserIdentity
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é a Auth API. A autenticação do serviço
+        chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
+        serviços de `x-sura-consumidor`.
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
+        `id` e `status`.
+      description: |
+        **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
+        situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
+        detalhe completo do usuário é `getUser`.
+
+        Somente leitura, sem efeito colateral e idempotente, com as mesmas regras de
+        timeout, retentativa, circuit breaker e ausência de cache de
+        `findUserIdentityByEmail`. Usuários inativos também são devolvidos, com a
+        situação correspondente: a decisão de negar o acesso é da Auth API.
+      responses:
+        '200':
+          description: Identidade do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIdentityEnvelope'
+              examples:
+                ativo:
+                  summary: Usuário ativo
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      email: adriana.almeida@exemplo.com
+                      status: active
+                inativo:
+                  summary: Usuário inativo, devolvido com a situação; a decisão de negar o acesso é da Auth API
+                  value:
+                    success: true
+                    data:
+                      id: user-2
+                      email: bruno.carvalho@exemplo.com
+                      status: inactive
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Usuários]
+      summary: Consultar usuário
+      operationId: getUser
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-regras: [RN-ORG-113]
+      x-sura-pendencia: >-
+        Definir a resposta do detalhe e da listagem quando Estrutura Organizacional
+        estiver indisponível para derivar o gestor e resolver os nomes de propriedade,
+        setor e cargo do vínculo oficial. Pela decisão DOC-072 (ADR-034), o CPF de outro
+        usuário passa a aparecer mascarado para quem não tem `users.personalData.read`;
+        falta definir o formato, o campo da resposta e a avaliação de LGPD. Até lá, o
+        CPF continua omitido para quem não tem a permissão, como descrito abaixo.
+      description: |
+        Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
+        identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura
+        no momento da consulta (`RN-ORG-113`) e documentos, conforme a FEAT-USER-004.
+        Usuários inativos também podem ser consultados.
+
+        Os nomes do vínculo oficial e o gestor são resolvidos pelo Serviço de Usuários
+        em Estrutura Organizacional, por consulta síncrona, conforme decisão de Eduardo
+        Kipper em 2026-10-06; o cliente não consulta Estrutura Organizacional para
+        montar o detalhe.
+
+        Um usuário fora do escopo da permissão do solicitante não pode ser aberto e
+        retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019.
+
+        CPF, endereço e documentos só são devolvidos a quem tem `users.personalData.read`;
+        para os demais, `cpf` e `address` são omitidos e `documentFileIds` vem vazio. O
+        próprio usuário consulta os próprios dados em `getMyProfile`.
+      responses:
+        '200':
+          description: Usuário encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: active
+                  officialLink:
+                    property:
+                      id: property-1
+                      name: Sede Curitiba
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
+                  manager:
+                    id: user-10
+                    name: Ana Prado
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+  /users/{id}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Usuários]
+      summary: Transferir usuário de propriedade ou de setor
+      operationId: transferUser
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.transfer
+      x-sura-regras: [RN-ORG-118]
+      x-sura-pendencia: >-
+        A troca de cargo no mesmo setor e na mesma propriedade não é transferência de
+        propriedade nem de setor e não é coberta pelo ADR-016. Definir se usa esta
+        operação ou operação própria.
+      description: |
+        Substitui o vínculo oficial do usuário pelo destino informado — propriedade, setor
+        e cargo, todos obrigatórios —, conforme o ADR-016 e a FEAT-USER-005. Cobre a
+        transferência de propriedade e a transferência de setor.
+
+        A transferência é **imediata**: o vínculo anterior é encerrado e preservado no
+        histórico, e o novo vínculo passa a valer na resposta, conforme decisão de Eduardo
+        Kipper em 2026-10-06. A transferência com aceite pelo destino tem recorte
+        `posterior`. O gestor do usuário passa a ser derivado da estrutura do destino
+        (`RN-ORG-118`). A operação gera evento de auditoria, conforme o ADR-008.
+
+        O Serviço de Usuários valida em Estrutura Organizacional que o setor está ativo na
+        propriedade e que o cargo pertence ao setor. Destino incompleto, desconhecido ou
+        incompatível retorna `VALIDATION_ERROR` e não altera o vínculo. Com Estrutura
+        Organizacional indisponível, a transferência não é feita.
+
+        **Permissão.** A matriz de permissões de Estrutura Organizacional agrupa
+        "Transferir Usuário de Propriedade" e "Transferir Usuário de Setor" na área de
+        Estrutura Organizacional; conforme o ADR-016, essas permissões são verificadas pelo
+        Serviço de Usuários, que executa a mutação. Esta operação exige
+        `users.users.transfer`.
+
+        **Alcance.** `users.users.transfer` aceita os escopos `property` e `sector`, ou
+        nenhum (ADR-030). Com escopo, o cargo de destino precisa ser inferior ao cargo do
+        solicitante na árvore de cargos, e tanto o vínculo atual do usuário (origem)
+        quanto o destino precisam estar no alcance: com `property`, na propriedade do
+        solicitante; com `sector`, na propriedade e no setor do solicitante, porque o
+        mesmo setor existe em várias propriedades. Sem escopo, o destino pode ser
+        qualquer cargo. A mesma operação dá vínculo oficial a um usuário que ainda não
+        tem, como o administrador inicial; como a origem não existe, só quem tem o
+        `admin` faz essa transferência. Decisão de Eduardo Kipper de 2026-10-23.
+
+        **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
+
+        1. o cargo atual do usuário transferido precisa ser inferior ao cargo do
+           solicitante na árvore de cargos. Quem tem o `admin` não está sujeito a esta
+           trava, e quem não tem vínculo oficial nem o `admin` não transfere;
+        2. um usuário com o `admin` só é transferido por quem também tem o `admin`.
+
+        Origem ou cargo de destino fora do alcance, ou qualquer das travas, retorna
+        `FORBIDDEN`. Destino igual ao vínculo atual (mesma propriedade, setor e cargo)
+        retorna `TRANSFER_SAME_DESTINATION` e não gera histórico. Transferem-se os
+        usuários `active`, `registration_pending` e `blocked`; o convite pendente
+        (`invited`, `invitation_expired` ou `invitation_cancelled`) retorna
+        `USER_INVALID_STATE`.
+
+        **Perfis.** Quando o cargo muda, `roles` é obrigatório e traz a lista final de
+        perfis do usuário. O cliente a preenche com a sugestão de `getJobTitleRoles` para o
+        cargo de destino, e quem transfere confirma ou ajusta. Sem mudança de cargo,
+        `roles` não é aceito e os perfis não mudam. `roles` não aceita o `admin`, e um
+        `admin` que o usuário já tenha é mantido: a transferência nunca atribui nem remove
+        o `admin`. Lista vazia retorna `USER_WITHOUT_ROLES` (`RN-AUTH-12`), exceto para o
+        usuário que tem o `admin`, que fica só com ele.
+
+        Em toda transferência, como manda o ADR-030, o Serviço de Usuários solicita à
+        Auth API a invalidação do cache de autorização do usuário
+        (`invalidateAuthorizationCache`, contrato de Autenticação e Acessos) e só devolve
+        sucesso depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token
+        mudam na renovação seguinte (ADR-013).
+
+        A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferInput'
+            example:
+              propertyId: property-2
+              sectorId: sector-reception
+              jobTitleId: job-title-receptionist
+              roles: [recepcao]
+      responses:
+        '200':
+          description: Transferência efetivada; o usuário é devolvido com o novo vínculo oficial.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: active
+                  officialLink:
+                    property:
+                      id: property-2
+                      name: Hotel Rede Andrade Centro
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
+                  manager:
+                    id: user-20
+                    name: Bruno Costa
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
+            ou cargo inexistente, setor não ativo na propriedade, cargo que não pertence
+            ao setor, `roles` ausente na troca de cargo, `roles` informado sem troca de
+            cargo, perfil inexistente ou `admin` em `roles`. `details.field` identifica o
+            campo recusado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: O cargo informado não pertence ao setor.
+                  details:
+                    field: jobTitleId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ALREADY_INACTIVE` | O usuário está inativo e não tem vínculo oficial a transferir |
+            | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
+            | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
+            | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_ALREADY_INACTIVE
+                  message: O usuário está inativo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/inactivate:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Usuários]
+      summary: Inativar usuário
+      operationId: inactivateUser
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.inactivate
+      x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
+      x-sura-pendencia: >-
+        A lista restritiva — quais motivos levam a ela, como a pessoa é identificada e o
+        efeito da lista — não foi definida e fica fora deste contrato (FEAT-USER-006).
+        A reativação do usuário entra no MVP pela decisão DOC-072 (ADR-034 e
+        FEAT-USER-015), mas a operação depende da decisão sobre a situação em que o
+        usuário volta, o acesso, quem reativa, o novo vínculo e perfis e a lista
+        restritiva.
+      description: |
+        Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016 e a
+        FEAT-USER-006.
+
+        **Motivo.** `reason` é obrigatório, em texto livre, sem catálogo de motivos,
+        conforme decisão de Eduardo Kipper em 2026-10-06. Inativação sem motivo retorna
+        `VALIDATION_ERROR` e não altera o usuário. O motivo é registrado no histórico do
+        vínculo encerrado (`RN-USER-83`) e no evento de auditoria (ADR-008), e devolvido
+        em `inactivationReason` no detalhe do usuário inativo.
+
+        Efeitos: o vínculo oficial é encerrado e preservado no histórico (`RN-USER-82` e
+        `RN-USER-83`); o usuário deixa de contar como colaborador da propriedade
+        (`RN-USER-84`); suas responsabilidades organizacionais são encerradas
+        (`RN-ORG-111`); e a operação gera evento de auditoria, conforme o ADR-008.
+
+        **Revogação imediata.** O Serviço de Usuários solicita de forma síncrona e
+        idempotente à Auth API a revogação de todas as sessões e refresh tokens do
+        usuário, conforme o ADR-025. O sucesso só é devolvido depois que a situação
+        inativa estiver persistida e a Auth API confirmar a revogação. Falha ou
+        indisponibilidade da Auth API retorna HTTP 503 com `SERVICE_UNAVAILABLE`, a
+        inativação não é dada como concluída e a operação pode ser repetida com segurança.
+
+        **Último responsável.** A inativação que deixaria uma propriedade sem responsável
+        ativo é bloqueada até que outro responsável seja definido (`RN-USER-85` e
+        FEAT-USER-006), sem alterar a situação e sem solicitar revogação à Auth API.
+
+        **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
+
+        1. o cargo atual do usuário inativado precisa ser inferior ao cargo do
+           solicitante na árvore de cargos. Quem tem o `admin` não está sujeito a esta
+           trava, e quem não tem vínculo oficial nem o `admin` não inativa;
+        2. um usuário com o `admin` só é inativado por quem também tem o `admin`.
+
+        Qualquer das travas retorna `FORBIDDEN`, sem alterar a situação.
+
+        **Mínimo de dois administradores.** A inativação que deixaria menos de dois
+        usuários ativos com o perfil `admin` é recusada com `USER_ADMIN_MINIMUM`, sem
+        alterar a situação (ADR-030). Antes, o `admin` precisa ser atribuído a outra
+        pessoa.
+
+        **Permissão.** A matriz de permissões de Estrutura Organizacional agrupa
+        "Encerrar Vínculo Organizacional" na área de Estrutura Organizacional; conforme o
+        ADR-016, essa permissão é verificada pelo Serviço de Usuários, que executa a
+        mutação. Esta operação exige `users.users.inactivate`.
+
+        A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InactivationInput'
+            example:
+              reason: Pedido de desligamento do colaborador.
+      responses:
+        '200':
+          description: Usuário inativado e sessões revogadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: inactive
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
+                  inactivationReason: Pedido de desligamento do colaborador.
+        '400':
+          description: '`VALIDATION_ERROR` — `reason` ausente ou vazio, ou campo desconhecido no corpo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: reason
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ALREADY_INACTIVE` | O usuário já está inativo |
+            | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` |
+            | `USER_ADMIN_MINIMUM` | A inativação deixaria menos de dois usuários ativos com o perfil `admin` (ADR-030) |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_IS_LAST_PROPERTY_MANAGER
+                  message: O usuário é o último responsável de uma propriedade.
+                  details:
+                    propertyIds: [property-1]
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /roles:
+    get:
+      tags: [Perfis e permissões]
+      summary: Listar perfis
+      operationId: listRoles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Lista os perfis cadastrados, inclusive o `admin`, ordenados por `name`, conforme o
+        ADR-007 e o ADR-030.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de perfis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Role'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - code: admin
+                      name: Administrador
+                      protected: true
+                      permissions: []
+                    - code: gerente-de-hotel
+                      name: Gerente de hotel
+                      description: Gestão de uma propriedade.
+                      protected: false
+                      permissions:
+                        - code: users.invitations.create
+                          scope: property
+                        - code: users.users.read
+                          scope: property
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 2
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Perfis e permissões]
+      summary: Cadastrar perfil
+      operationId: createRole
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.create
+      description: |
+        Cadastra um perfil, sem permissões, conforme o ADR-007. O código é informado no
+        cadastro, é único, fica em minúsculas e não muda depois: é o valor levado em
+        `roles` no token (ADR-013). As permissões são vinculadas em
+        `replaceRolePermissions`. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+            example:
+              code: gerente-de-hotel
+              name: Gerente de hotel
+              description: Gestão de uma propriedade.
+      responses:
+        '201':
+          description: Perfil cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`ROLE_ALREADY_EXISTS` — já existe perfil com o código informado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_ALREADY_EXISTS
+                  message: Já existe um perfil com este código.
+
+  /roles/{code}:
+    parameters:
+      - $ref: '#/components/parameters/RoleCodePath'
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar perfil
+      operationId: getRole
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve o perfil com as permissões vinculadas. Para o `admin`, `permissions` vem
+        vazio e `protected` é `true`: ele tem todas as permissões registradas, sem escopo
+        (ADR-030).
+      responses:
+        '200':
+          description: Perfil encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Editar perfil
+      operationId: updateRole
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.update
+      description: |
+        Substitui o nome e a descrição do perfil. O código não muda. O `admin` também
+        pode ter nome e descrição editados. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateInput'
+            example:
+              name: Gerente de hotel
+              description: Gestão de uma propriedade e da sua equipe.
+      responses:
+        '200':
+          description: Perfil atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+
+    delete:
+      tags: [Perfis e permissões]
+      summary: Excluir perfil
+      operationId: deleteRole
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.delete
+      description: |
+        Exclui um perfil que não está vinculado a cargo nem atribuído a usuário (ADR-030).
+        O `admin` não pode ser excluído. O código excluído não é reutilizado. Gera evento
+        de auditoria (ADR-008).
+      responses:
+        '204':
+          description: Perfil excluído. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `ROLE_IN_USE` | O perfil está vinculado a cargo ou atribuído a usuário; inclui `details.jobTitlesCount` e `details.usersCount` |
+            | `ROLE_IS_PROTECTED` | O perfil é o `admin` |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_IN_USE
+                  message: O perfil está em uso e não pode ser excluído.
+                  details:
+                    jobTitlesCount: 2
+                    usersCount: 1
+
+  /roles/{code}/permissions:
+    parameters:
+      - $ref: '#/components/parameters/RoleCodePath'
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir as permissões do perfil
+      operationId: replaceRolePermissions
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.update
+      description: |
+        Substitui a lista completa de permissões do perfil, cada uma com escopo opcional,
+        conforme o ADR-007. Lista vazia remove todas.
+
+        **Validação.** Cada código precisa constar do catálogo registrado e não estar
+        descontinuado. O escopo, quando informado, precisa constar dos escopos aceitos
+        pela permissão no catálogo (`allowedScopes`). Um mesmo código aparece uma vez.
+        `users.adminRole.assign` é reservada ao `admin` e não é aceita. Qualquer violação
+        retorna `VALIDATION_ERROR`, com o código recusado em `details.field`.
+
+        **Admin.** As permissões do `admin` não são editáveis: `ROLE_IS_PROTECTED`.
+
+        **Efeito.** O Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização de todos os usuários com o perfil, pelo cargo ou por atribuição
+        direta (`invalidateAuthorizationCache`), e só devolve sucesso depois da
+        confirmação. Com a Auth API indisponível, a resposta é `SERVICE_UNAVAILABLE` e as
+        permissões não mudam (ADR-030). Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePermissionsInput'
+            example:
+              permissions:
+                - code: users.invitations.create
+                  scope: property
+                - code: users.users.read
+                  scope: property
+      responses:
+        '200':
+          description: Permissões do perfil substituídas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleIsProtected'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /permissions:
+    get:
+      tags: [Perfis e permissões]
+      summary: Listar o catálogo de permissões
+      operationId: listPermissions
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Lista as permissões registradas pelos serviços em `registerPermissionCatalog`,
+        com os escopos que cada uma aceita, para que a tela de perfis ofereça apenas
+        combinações válidas (ADR-007 e ADR-030). Sem `includeDiscontinued`, as
+        descontinuadas não são devolvidas. Ordenação por `code`.
+      parameters:
+        - name: service
+          in: query
+          required: false
+          description: Prefixo do serviço que declarou a permissão.
+          schema:
+            $ref: '#/components/schemas/ServicePrefix'
+        - name: includeDiscontinued
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Catálogo de permissões.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CatalogPermission'
+              example:
+                success: true
+                data:
+                  items:
+                    - code: auth.audit.read
+                      service: auth
+                      description: Consultar e exportar a auditoria.
+                      allowedScopes: []
+                      status: active
+                    - code: users.invitations.create
+                      service: users
+                      description: Convidar funcionários.
+                      allowedScopes: [property, sector]
+                      status: active
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /job-title-roles/{jobTitleId}:
+    parameters:
+      - name: jobTitleId
+        in: path
+        required: true
+        description: Identificador do cargo em Estrutura Organizacional.
+        schema:
+          type: string
+          minLength: 1
+        example: job-title-receptionist
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar os perfis de um cargo
+      operationId: getJobTitleRoles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve os perfis do cargo (ADR-030), usados como modelo no convite e como
+        sugestão na transferência. Um cargo sem perfil, o que só ocorre quando a segunda
+        etapa do cadastro do cargo falha, ou desconhecido pelo Serviço de Usuários,
+        devolve lista vazia, e não erro.
+      responses:
+        '200':
+          description: Perfis do cargo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleRolesEnvelope'
+              example:
+                success: true
+                data:
+                  jobTitleId: job-title-receptionist
+                  roles:
+                    - code: recepcao
+                      name: Recepção
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir os perfis de um cargo
+      operationId: replaceJobTitleRoles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.jobTitleRoles.update
+      description: |
+        Substitui a lista completa de perfis do cargo, conforme o ADR-030. É a segunda
+        etapa do cadastro do cargo, feita pelo cliente logo depois de `createJobTitle`
+        (contrato de Estrutura Organizacional), e a edição em Vínculos → Cargos.
+
+        **Modelo, e não vínculo vivo.** A mudança vale só para convites e transferências
+        futuros. Quem já ocupa o cargo mantém os perfis que tem, e o cache de autorização
+        de ninguém é invalidado.
+
+        **Validação.** O cargo precisa existir e estar ativo em Estrutura Organizacional;
+        cargo inexistente ou inativo retorna `VALIDATION_ERROR` com `details.field` igual
+        a `jobTitleId`. A lista precisa ter ao menos um perfil, porque o cargo nunca fica
+        sem perfil, e cada perfil precisa existir; lista vazia ou perfil inexistente
+        retorna `VALIDATION_ERROR` com `details.field` igual a `roles`. O `admin` não é
+        aceito: `ROLE_IS_PROTECTED`.
+
+        **Efeito.** Com Estrutura Organizacional indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCodesInput'
+            example:
+              roles: [recepcao]
+      responses:
+        '200':
+          description: Perfis do cargo substituídos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleRolesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`ROLE_IS_PROTECTED` — a lista inclui o `admin`, que não pode ser vinculado a cargo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_IS_PROTECTED
+                  message: O perfil admin não pode ser vinculado a cargo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar os perfis de um usuário
+      operationId: getUserRoles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve os perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Eles
+        vieram do cargo no convite ou na transferência, ou foram alterados em
+        `replaceUserRoles`; a origem não é guardada.
+      responses:
+        '200':
+          description: Perfis do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRolesEnvelope'
+              example:
+                success: true
+                data:
+                  userId: user-10
+                  roles:
+                    - code: gerente-de-hotel
+                      name: Gerente de hotel
+                    - code: auditoria
+                      name: Auditoria
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir os perfis de um usuário
+      operationId: replaceUserRoles
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.userRoles.update
+      description: |
+        Substitui a lista completa de perfis do usuário, na tela do usuário
+        (FEAT-USER-011 e ADR-030). Não altera os perfis do cargo.
+
+        **Admin.** Incluir ou retirar o `admin` exige também `users.adminRole.assign`,
+        que só o `admin` tem; sem ela, a resposta é `FORBIDDEN` com essa permissão em
+        `details.requiredPermission`. Um administrador pode retirar o `admin` de outro,
+        desde que continuem existindo ao menos dois usuários ativos com o `admin`; caso
+        contrário, a resposta é `USER_ADMIN_MINIMUM`.
+
+        **Usuário sem perfil.** Lista vazia retorna `USER_WITHOUT_ROLES`, porque o
+        usuário nunca fica sem perfil (`RN-AUTH-12`).
+
+        **Validação.** Perfil inexistente retorna `VALIDATION_ERROR` com `details.field`
+        igual a `roles`. Usuário inativo ou com convite cancelado retorna
+        `USER_INVALID_STATE`.
+
+        **Efeito.** O Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização do usuário (`invalidateAuthorizationCache`) e só devolve sucesso
+        depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token mudam na renovação seguinte
+        (ADR-013). Cada perfil incluído ou retirado gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCodesInput'
+            example:
+              roles: [auditoria]
+      responses:
+        '200':
+          description: Perfis do usuário substituídos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRolesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ADMIN_MINIMUM` | Retiraria o `admin` e deixaria menos de dois usuários ativos com ele |
+            | `USER_WITHOUT_ROLES` | O usuário ficaria sem nenhum perfil |
+            | `USER_INVALID_STATE` | Usuário inativo ou com convite cancelado |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_ADMIN_MINIMUM
+                  message: O SURA precisa de ao menos dois administradores ativos.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/authorization:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Interno]
+      summary: Obter os perfis e as permissões de um usuário
+      operationId: getUserAuthorization
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é a Auth API, que a
+        consulta também no login, quando ainda não há access token. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-regras: [RN-AUTH-12]
+      description: |
+        **Consumo interno.** Chamada **apenas pela Auth API**, no login, na renovação e
+        na resolução de permissões. Os serviços de domínio nunca a chamam: eles resolvem
+        autorização pela Auth API, conforme o ADR-007. Os clientes também não a chamam.
+
+        **Perfis.** `roles` traz os códigos dos perfis do vínculo entre usuário e perfil,
+        sem repetição, em minúsculas e sem enumeração (ADR-013 e ADR-030). Nunca vem
+        vazio.
+
+        **Permissões.** União das permissões dos perfis. Cada item tem `code` e, quando
+        condicional, `scope`. Se um código é concedido sem escopo por algum perfil, ele
+        aparece só uma vez e sem escopo; senão, aparece uma vez por escopo distinto. O
+        `admin` recebe todas as permissões registradas e não descontinuadas, sem escopo.
+        Permissões descontinuadas nunca são devolvidas.
+
+        **Situação.** Para usuários em situação que não inicia sessão (`RN-AUTH-01`) —
+        `invitation_expired`, `invitation_cancelled`, `inactive` e `blocked` — a resposta
+        é `USER_INVALID_STATE`.
+
+        Somente leitura, sem efeito colateral e idempotente. A Auth API mantém o
+        resultado em cache no Redis (ADR-009) até a invalidação pedida por este serviço.
+      responses:
+        '200':
+          description: Perfis e permissões do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAuthorizationEnvelope'
+              example:
+                success: true
+                data:
+                  userId: user-1
+                  roles: [gerente-de-hotel, auditoria]
+                  permissions:
+                    - code: auth.audit.read
+                    - code: users.invitations.create
+                      scope: property
+                    - code: users.users.read
+                      scope: property
+                    - code: users.users.read
+                      scope: sector
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /permission-catalogs/{service}:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        description: Prefixo do serviço que registra o catálogo.
+        schema:
+          $ref: '#/components/schemas/ServicePrefix'
+        example: auth
+    put:
+      tags: [Interno]
+      summary: Registrar o catálogo de permissões de um serviço
+      operationId: registerPermissionCatalog
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma permissão de usuário; restrita ao consumidor interno
+      x-sura-consumidor: todos os serviços do SURA, cada um para o próprio prefixo
+      description: |
+        **Consumo interno.** Cada serviço declara em código o catálogo das próprias
+        permissões e o registra aqui na implantação, conforme o ADR-007. Os clientes não
+        chamam esta operação, e não há cadastro manual de permissão.
+
+        **Substituição.** O corpo é o catálogo completo do serviço. O registro é
+        idempotente: repetir o mesmo catálogo não muda nada.
+
+        **Formato do código.** `<serviço>.<recurso>.<ação>`, com cada parte iniciada por
+        letra minúscula e escrita em camelCase, como `users.personalData.read`. O prefixo
+        do código precisa ser igual a `{service}`; outro prefixo retorna
+        `VALIDATION_ERROR`. Um código descontinuado não pode voltar ao catálogo.
+
+        **Escopos aceitos.** `allowedScopes` lista os escopos do ADR-007 que a permissão
+        aceita; lista vazia significa que ela só é concedida sem escopo.
+
+        **Descontinuação.** Uma permissão registrada antes e ausente do novo catálogo é
+        descontinuada: sai dos perfis em que estava, deixa de ser resolvida e o código
+        não é reutilizado (ADR-030). Quando isso acontece, o Serviço de Usuários solicita
+        à Auth API a invalidação de todo o cache de autorização e só devolve sucesso
+        depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE`, nada muda e a implantação pode repetir o registro.
+
+        **Inclusão.** Uma permissão ausente do catálogo registrado antes é incluída. Como o
+        `admin` recebe todas as permissões registradas, quando o registro inclui ao menos
+        uma permissão o Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização dos usuários com o `admin` e só devolve sucesso depois da confirmação;
+        com a Auth API indisponível, a resposta é `SERVICE_UNAVAILABLE`, nada muda e a
+        implantação pode repetir o registro (ADR-030). Um registro que inclui e
+        descontinua permissões invalida o cache de todos, o que abrange os
+        administradores. Repetir o mesmo catálogo não inclui nem descontinua nada e não
+        solicita invalidação.
+
+        Gera evento de auditoria com as permissões incluídas e descontinuadas (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionCatalogInput'
+            example:
+              permissions:
+                - code: auth.audit.read
+                  description: Consultar e exportar a auditoria.
+                  allowedScopes: []
+      responses:
+        '200':
+          description: Catálogo registrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [service, registered, discontinued]
+                    additionalProperties: false
+                    properties:
+                      service:
+                        $ref: '#/components/schemas/ServicePrefix'
+                      registered:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Quantidade de permissões ativas do serviço depois do registro.
+                      discontinued:
+                        type: array
+                        description: Códigos descontinuados por este registro.
+                        items:
+                          $ref: '#/components/schemas/PermissionCode'
+              example:
+                success: true
+                data:
+                  service: auth
+                  registered: 1
+                  discontinued: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
+        perfis a partir do token e resolve as permissões pela Auth API, conforme o
+        ADR-007; o cliente não envia perfis nem permissões no corpo ou na query.
+
+  parameters:
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: |
+        Itens por página. Padrão 20 e máximo 100, conforme decisão de Eduardo Kipper em
+        2026-10-06. Valor acima do máximo retorna `VALIDATION_ERROR`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    PropertyIdQuery:
+      name: propertyId
+      in: query
+      required: true
+      description: Identificador da propriedade em Estrutura Organizacional.
+      schema:
+        type: string
+        minLength: 1
+      example: property-1
+
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Identificador do usuário.
+      schema:
+        type: string
+      example: user-1
+
+    RoleCodePath:
+      name: code
+      in: path
+      required: true
+      description: Código do perfil.
+      schema:
+        $ref: '#/components/schemas/RoleCode'
+      example: gerente-de-hotel
+
+  schemas:
+
+    RoleCode:
+      type: string
+      pattern: '^[a-z][a-z0-9-]{1,49}$'
+      description: |
+        Código estável de um perfil de autorização, em minúsculas, que é o valor levado em
+        `roles` no token. Lista aberta, sem enumeração, conforme o ADR-013; `admin` é o
+        único código garantido. Não confundir com cargo (`jobTitle`, ADR-020).
+      example: gerente-de-hotel
+
+    PermissionCode:
+      type: string
+      pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
+      description: |
+        Código de permissão no formato `<serviço>.<recurso>.<ação>`, com cada parte em
+        camelCase, declarado pelo serviço que o verifica (ADR-007). Um recurso aninhado
+        recebe nome composto em camelCase, sem quarta parte: os setores do tipo de
+        propriedade são `structures.propertyTypeSectors.update`.
+      example: users.invitations.create
+
+    PermissionScope:
+      type: string
+      description: |
+        Escopo condicional de uma permissão, conforme o ADR-007. Enumeração fechada:
+        acrescentar um valor exige alteração de contrato e novo ADR.
+
+        | Valor | Significado |
+        |---|---|
+        | `self` | Apenas o próprio usuário |
+        | `team` | A equipe do usuário |
+        | `sector` | O setor do usuário |
+        | `property` | A propriedade do usuário |
+        | `managementChain` | A cadeia de gestão abaixo do usuário |
+      enum: [self, team, sector, property, managementChain]
+
+    ServicePrefix:
+      type: string
+      pattern: '^[a-z][a-zA-Z]*$'
+      description: Prefixo dos códigos de permissão de um serviço, como `users`, `structures` ou `auth`.
+      example: users
+
+    Permission:
+      type: object
+      description: |
+        Permissão concedida. Sem `scope`, é irrestrita; com `scope`, é condicional
+        (ADR-007). Mesmo formato de `Permission` no contrato de Autenticação e Acessos.
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/PermissionCode'
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+
+    Role:
+      type: object
+      description: Perfil de autorização, com as permissões vinculadas (ADR-007 e ADR-030).
+      required: [code, name, protected, permissions]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          example: Gerente de hotel
+        description:
+          type: string
+          example: Gestão de uma propriedade.
+        protected:
+          type: boolean
+          description: |
+            `true` somente para o `admin`, que não pode ser excluído, vinculado a cargo
+            nem ter as permissões editadas, e que tem todas as permissões registradas, sem
+            escopo (ADR-030).
+        permissions:
+          type: array
+          description: Permissões vinculadas. Vazio para o `admin`, conforme `protected`.
+          items:
+            $ref: '#/components/schemas/Permission'
+
+    RoleInput:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    RoleUpdateInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      description: O código não é aceito, porque não muda depois do cadastro.
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    RolePermissionsInput:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          description: Lista completa das permissões do perfil. Cada código aparece uma vez.
+          items:
+            $ref: '#/components/schemas/Permission'
+
+    RoleEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Role'
+
+    RoleRef:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          example: Gerente de hotel
+
+    RoleCodesInput:
+      type: object
+      required: [roles]
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          uniqueItems: true
+          description: Lista completa dos códigos de perfil.
+          items:
+            $ref: '#/components/schemas/RoleCode'
+
+    JobTitleRolesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [jobTitleId, roles]
+          additionalProperties: false
+          properties:
+            jobTitleId:
+              type: string
+              example: job-title-receptionist
+            roles:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleRef'
+
+    UserRolesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [userId, roles]
+          additionalProperties: false
+          properties:
+            userId:
+              type: string
+              example: user-10
+            roles:
+              type: array
+              minItems: 1
+              description: Perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Nunca vem vazio.
+              items:
+                $ref: '#/components/schemas/RoleRef'
+
+    CatalogPermission:
+      type: object
+      description: Permissão registrada por um serviço (ADR-007 e ADR-030).
+      required: [code, service, description, allowedScopes, status]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/PermissionCode'
+        service:
+          $ref: '#/components/schemas/ServicePrefix'
+        description:
+          type: string
+          example: Convidar funcionários.
+        allowedScopes:
+          type: array
+          uniqueItems: true
+          description: Escopos aceitos no vínculo com perfil. Vazio quando só é concedida sem escopo.
+          items:
+            $ref: '#/components/schemas/PermissionScope'
+        status:
+          type: string
+          description: '`discontinued` quando o serviço deixou de declará-la.'
+          enum: [active, discontinued]
+
+    PermissionCatalogInput:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          description: Catálogo completo do serviço. Cada código aparece uma vez.
+          items:
+            type: object
+            required: [code, description, allowedScopes]
+            additionalProperties: false
+            properties:
+              code:
+                $ref: '#/components/schemas/PermissionCode'
+              description:
+                type: string
+                minLength: 1
+              allowedScopes:
+                type: array
+                uniqueItems: true
+                items:
+                  $ref: '#/components/schemas/PermissionScope'
+
+    UserAuthorizationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [userId, roles, permissions]
+          additionalProperties: false
+          properties:
+            userId:
+              type: string
+              example: user-10
+            roles:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              description: Códigos dos perfis do usuário. Nunca vazio (`RN-AUTH-12`).
+              items:
+                $ref: '#/components/schemas/RoleCode'
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/Permission'
+
+    UserStatus:
+      type: string
+      description: |
+        Situação do usuário. `invited`, `registration_pending`, `active`,
+        `invitation_expired` e `invitation_cancelled` vêm da decisão de Eduardo Kipper de
+        2026-10-06 (FEAT-USER-012 e ADR-026); `inactive` e `blocked` vêm do Mapa do Módulo,
+        citado no Overview de Usuários (em revisão).
+
+        | Valor | Significado | Inicia sessão (`RN-AUTH-01`) |
+        |---|---|---|
+        | `invited` | Convite enviado; senha temporária ainda não trocada | Sim, com a senha temporária |
+        | `registration_pending` | Senha trocada; autocadastro não concluído | Sim |
+        | `active` | Autocadastro concluído | Sim |
+        | `invitation_expired` | Senha temporária vencida sem uso | Não |
+        | `invitation_cancelled` | Convite cancelado por quem convidou | Não |
+        | `inactive` | Usuário inativado (FEAT-USER-006) | Não |
+        | `blocked` | Bloqueado | Não |
+
+        PENDENTE: conciliar `blocked` com a inativação, conforme a FEAT-USER-006.
+      enum: [invited, registration_pending, active, invitation_expired, invitation_cancelled, inactive, blocked]
+
+    OfficialLink:
+      type: object
+      description: |
+        Vínculo oficial do usuário: uma propriedade, um setor e um cargo, sempre completos
+        e compatíveis. Os identificadores pertencem a Estrutura Organizacional, que
+        mantém os nomes.
+      required: [propertyId, sectorId, jobTitleId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          minLength: 1
+          example: property-1
+        sectorId:
+          type: string
+          minLength: 1
+          example: sector-reception
+        jobTitleId:
+          type: string
+          minLength: 1
+          example: job-title-receptionist
+
+    TransferInput:
+      type: object
+      description: |
+        Destino da transferência e, quando o cargo muda, a lista final de perfis do
+        usuário (ADR-030). Campos desconhecidos são rejeitados com `VALIDATION_ERROR`
+        (ADR-011).
+      required: [propertyId, sectorId, jobTitleId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          minLength: 1
+          example: property-2
+        sectorId:
+          type: string
+          minLength: 1
+          example: sector-reception
+        jobTitleId:
+          type: string
+          minLength: 1
+          example: job-title-receptionist
+        roles:
+          type: array
+          uniqueItems: true
+          description: |
+            Obrigatório quando o cargo muda e não aceito quando o cargo continua o mesmo.
+            Lista final de perfis do usuário, sugerida a partir de `getJobTitleRoles` do
+            cargo de destino e confirmada por quem transfere. Não aceita o `admin`; um
+            `admin` que o usuário já tenha é mantido, e só então a lista pode vir vazia.
+          items:
+            $ref: '#/components/schemas/RoleCode'
+          example: [recepcao]
+
+    InvitationInput:
+      type: object
+      description: |
+        Dados do convite, conforme a FEAT-USER-012: somente e-mail, vínculo oficial e data
+        de admissão. Não há nome, gestor nem senha; campos desconhecidos são rejeitados com
+        `VALIDATION_ERROR` (ADR-011).
+      required: [email, officialLink, admissionDate]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          description: |
+            Normalizado com remoção de espaços nas extremidades e conversão para
+            minúsculas, como no login do contrato de Autenticação e Acessos.
+        officialLink:
+          $ref: '#/components/schemas/OfficialLink'
+        admissionDate:
+          type: string
+          format: date
+          description: Data de admissão, de 2000-01-01 até a data atual.
+          example: '2026-10-05'
+
+    Address:
+      type: object
+      description: |
+        Endereço do usuário. Logradouro, bairro, cidade e UF vêm da consulta por CEP
+        (ADR-027) ou do preenchimento manual. Número e complemento são opcionais, conforme
+        decisão de Eduardo Kipper de 2026-10-06.
+      required: [postalCode, street, district, city, state]
+      additionalProperties: false
+      properties:
+        postalCode:
+          type: string
+          pattern: '^[0-9]{8}$'
+          description: CEP com 8 dígitos, sem hífen.
+          example: '80010000'
+        street:
+          type: string
+          minLength: 1
+          example: Rua XV de Novembro
+        number:
+          type: string
+          minLength: 1
+          example: '100'
+        complement:
+          type: string
+          minLength: 1
+          example: Sala 3
+        district:
+          type: string
+          minLength: 1
+          example: Centro
+        city:
+          type: string
+          minLength: 1
+          example: Curitiba
+        state:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Sigla da UF.
+          example: PR
+
+    AddressLookup:
+      type: object
+      description: Endereço devolvido pela consulta por CEP (ADR-027), sem número nem complemento.
+      required: [postalCode, street, district, city, state]
+      additionalProperties: false
+      properties:
+        postalCode:
+          type: string
+          example: '80010000'
+        street:
+          type: string
+          example: Rua XV de Novembro
+        district:
+          type: string
+          example: Centro
+        city:
+          type: string
+          example: Curitiba
+        state:
+          type: string
+          example: PR
+
+    RegistrationInput:
+      type: object
+      description: |
+        Dados do autocadastro do primeiro acesso, conforme a FEAT-USER-013. Campos
+        desconhecidos são rejeitados com `VALIDATION_ERROR` (ADR-011).
+      required: [firstName, lastName, cpf, phone, address]
+      additionalProperties: false
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          example: Adriana
+        lastName:
+          type: string
+          minLength: 1
+          example: Almeida
+        cpf:
+          type: string
+          pattern: '^[0-9]{11}$'
+          description: |
+            CPF com 11 dígitos, sem máscara. Os dígitos verificadores são validados, e CPF
+            com todos os números iguais é recusado. Único entre os usuários.
+          example: '52998224725'
+        phone:
+          type: string
+          minLength: 1
+          description: |
+            Telefone de contato.
+            PENDENTE: definir a validação, como DDD obrigatório, celular ou fixo e
+            quantidade de dígitos (FEAT-USER-013).
+          example: '+5541999998888'
+        address:
+          $ref: '#/components/schemas/Address'
+        photoFileId:
+          type: string
+          minLength: 1
+          description: |
+            Foto de perfil opcional, enviada antes ao Serviço de Arquivos (ADR-015). Não
+            aparece em pastas nem listagens de arquivos.
+
+    ProfileUpdateInput:
+      type: object
+      description: |
+        Dados que o próprio usuário pode alterar, conforme a FEAT-USER-014. Só os campos
+        enviados são alterados. Nome, sobrenome, CPF, e-mail, vínculo oficial e data de
+        admissão não fazem parte deste corpo.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        address:
+          $ref: '#/components/schemas/Address'
+        photoFileId:
+          type: string
+          minLength: 1
+          nullable: true
+          description: Nova foto de perfil, ou `null` para remover a foto.
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+          description: Data de nascimento, opcional.
+        documentFileIds:
+          type: array
+          uniqueItems: true
+          description: |
+            Lista completa dos documentos do usuário, previamente enviados ao Serviço de
+            Arquivos. Os documentos são opcionais.
+            PENDENTE: o contrato de Arquivos ainda aceita somente imagens; os tipos e o
+            tamanho dos documentos dependem do item `INV-001`.
+          items:
+            type: string
+            minLength: 1
+
+    Invitation:
+      type: object
+      description: Dados do convite, presentes enquanto o usuário está nas situações de convite.
+      required: [invitedBy, sentAt, expiresAt]
+      additionalProperties: false
+      properties:
+        invitedBy:
+          $ref: '#/components/schemas/UserRef'
+        sentAt:
+          type: string
+          format: date-time
+          description: Data e hora do último envio ou reenvio, em ISO 8601 UTC.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da senha temporária, 24 horas depois do envio.
+
+    User:
+      type: object
+      description: |
+        Usuário. CPF, endereço e documentos de outro usuário só aparecem para quem tem
+        `users.personalData.read`; para os demais, esses campos são omitidos. O próprio
+        usuário sempre os vê em `getMyProfile`. Decisão de Eduardo Kipper de 2026-10-07.
+      required: [id, email, status, documentFileIds, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o
+            usuário não concluiu o autocadastro.
+          example: Adriana Almeida
+        firstName:
+          type: string
+          example: Adriana
+        lastName:
+          type: string
+          example: Almeida
+        email:
+          type: string
+          format: email
+          description: Usado pela Auth API para localizar o usuário no login (ADR-025).
+          example: adriana.almeida@exemplo.com
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        officialLink:
+          allOf:
+            - $ref: '#/components/schemas/OfficialLinkDetail'
+          description: |
+            Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
+            inativação encerra o vínculo (`RN-USER-82`), e quando um usuário com o `admin`
+            ainda não recebeu vínculo, como o administrador inicial (ADR-030).
+        admissionDate:
+          type: string
+          format: date
+          description: |
+            Data de admissão informada no convite. Somente leitura para o próprio usuário.
+            No MVP, não é corrigida por outro usuário, pela decisão DOC-072 (ADR-034).
+          example: '2026-10-05'
+        manager:
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+          description: |
+            Gestor derivado da estrutura no momento da consulta, e não cadastrado
+            (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta,
+            o responsável principal da propriedade. Ausente quando a estrutura não define
+            responsável ou quando o usuário está inativo. Pode ser omitido na listagem.
+        cpf:
+          type: string
+          description: CPF sem máscara. Restrito, conforme a descrição do schema.
+          example: '52998224725'
+        phone:
+          type: string
+          example: '+5541999998888'
+        address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          description: Endereço. Restrito, conforme a descrição do schema.
+        birthDate:
+          type: string
+          format: date
+        photoFileId:
+          type: string
+          description: Identificador da foto de perfil no Serviço de Arquivos (ADR-015).
+        invitation:
+          allOf:
+            - $ref: '#/components/schemas/Invitation'
+          description: Presente nas situações `invited`, `invitation_expired` e `invitation_cancelled`.
+        documentFileIds:
+          type: array
+          description: |
+            Identificadores (`fileId`) dos documentos no Serviço de Arquivos (ADR-015).
+            Restrito, conforme a descrição do schema; para quem não pode vê-los, vem vazio.
+          items:
+            type: string
+          example: [file-101, file-102]
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e hora do convite, em ISO 8601 UTC.
+          example: '2026-10-06T13:00:00Z'
+        inactivationReason:
+          type: string
+          description: |
+            Motivo informado na inativação. Presente somente quando o usuário está
+            inativo.
+
+    InactivationInput:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: |
+            Motivo da inativação, em texto livre e obrigatório, sem catálogo de motivos,
+            conforme decisão de Eduardo Kipper em 2026-10-06.
+
+    OfficialLinkDetail:
+      type: object
+      description: |
+        Vínculo oficial devolvido pelo Serviço de Usuários, com identificador e nome da
+        propriedade, do setor e do cargo. Os identificadores vêm do vínculo guardado neste
+        serviço; os nomes são resolvidos pelo Serviço de Usuários em Estrutura
+        Organizacional no momento da consulta, por chamada síncrona, como o ADR-016 faz
+        com as contagens, conforme decisão de Eduardo Kipper em 2026-10-06. Nada é
+        replicado.
+      required: [property, sector, jobTitle]
+      additionalProperties: false
+      properties:
+        property:
+          $ref: '#/components/schemas/NamedRef'
+        sector:
+          $ref: '#/components/schemas/NamedRef'
+        jobTitle:
+          $ref: '#/components/schemas/NamedRef'
+
+    NamedRef:
+      type: object
+      description: Referência a um registro de Estrutura Organizacional, com identificador e nome.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
+
+    UserRef:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-10
+        name:
+          type: string
+          example: Ana Prado
+
+    UserEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/User'
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    UserLink:
+      type: object
+      description: |
+        Vínculo oficial vigente de um colaborador na propriedade consultada. Os nomes do
+        setor e do cargo pertencem a Estrutura Organizacional, que os resolve.
+      required: [id, email, sectorId, jobTitleId]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário.
+          example: user-1
+        name:
+          type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o
+            usuário não concluiu o autocadastro, como em `User.name`: é o caso do
+            colaborador em `registration_pending`.
+          example: Adriana Almeida
+        email:
+          type: string
+          format: email
+          description: |
+            Dado pessoal. O consumidor só o repassa a quem possuir
+            `users.personalData.read`, por decisão de Eduardo Kipper de 2026-10-07,
+            confirmada em 2026-11-05 (TASK-ORG-056). O objeto não traz CPF.
+          example: adriana.almeida@exemplo.com
+        sectorId:
+          type: string
+          example: sector-reception
+        jobTitleId:
+          type: string
+          example: job-title-receptionist
+
+    PropertyManagerCandidate:
+      type: object
+      description: |
+        Candidato a responsável de propriedade, no formato do schema `Manager` do contrato
+        de Estrutura Organizacional, que o devolve sem alteração em `listPropertyManagers`.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, usado como `managerId` da propriedade.
+          example: user-10
+        name:
+          type: string
+          description: Nome completo, formado por `firstName` e `lastName`.
+          example: Ana Prado
+        phone:
+          type: string
+          description: Telefone do usuário. Ausente quando não informado.
+          example: '41999990001'
+        email:
+          type: string
+          format: email
+          example: ana.prado@exemplo.com
+
+    UserLookupItem:
+      type: object
+      description: |
+        Usuário devolvido por `lookupUsersByIds`, em qualquer situação. Estrutura
+        Organizacional usa `name` como `managerName` de `Property` e `managerCandidate` na
+        conferência do responsável.
+      required: [id, managerCandidate]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, usado como `managerId` da propriedade.
+          example: user-10
+        name:
+          type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o usuário
+            não concluiu o autocadastro, como em `User`; nesse caso ele não é candidato.
+          example: Ana Prado
+        managerCandidate:
+          type: boolean
+          description: |
+            Verdadeiro quando o usuário é candidato a responsável de propriedade, pelo
+            critério de `listPropertyManagerCandidates`: situação `active` e perfis que
+            concedem `structures.properties.manage`.
+          example: true
+
+    PropertyUserLinkCount:
+      type: object
+      required: [propertyId, collaboratorsCount, pendingInvitationsCount]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          example: property-1
+        collaboratorsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente na propriedade e situação `active`,
+            `registration_pending` ou `blocked`.
+          example: 120
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite está na propriedade. Não entram em `collaboratorsCount`.
+          example: 2
+
+    SectorUserLinkCount:
+      type: object
+      required: [sectorId, propertyId, linkedUsersCount, pendingInvitationsCount]
+      additionalProperties: false
+      properties:
+        sectorId:
+          type: string
+          example: sector-reception
+        propertyId:
+          type: string
+          example: property-1
+        linkedUsersCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente no setor e na propriedade e situação
+            `active`, `registration_pending` ou `blocked`.
+          example: 12
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite está no setor e na propriedade. Não entram em
+            `linkedUsersCount`.
+          example: 1
+
+    PropertyJobTitles:
+      type: object
+      required: [propertyId, jobTitleIds]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          example: property-1
+        jobTitleIds:
+          type: array
+          description: |
+            Identificadores distintos de cargo das pessoas com vínculo oficial vigente na
+            propriedade, em ordem crescente, sem filtro pela situação do cargo nem do setor.
+          items:
+            type: string
+          example: [job-title-housekeeper, job-title-receptionist]
+
+    UserIdentity:
+      type: object
+      description: |
+        Dados do usuário de que a Auth API precisa para autenticar: identificador, e-mail
+        e situação (ADR-025). Nunca inclui senha ou hash, que pertencem à Auth API.
+      required: [id, email, status]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        email:
+          type: string
+          format: email
+          example: adriana.almeida@exemplo.com
+        status:
+          $ref: '#/components/schemas/UserStatus'
+
+    UserIdentityEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/UserIdentity'
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+    ForbiddenError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [FORBIDDEN]
+            message:
+              type: string
+            details:
+              type: object
+              required: [requiredPermission]
+              additionalProperties: false
+              properties:
+                requiredPermission:
+                  type: string
+                  description: Código da permissão que bloqueou a operação.
+
+    PasswordChangeRequiredError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      description: |
+        Erro `AUTH_PASSWORD_CHANGE_REQUIRED` da sessão restrita (`RN-AUTH-38`, ADR-026).
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [AUTH_PASSWORD_CHANGE_REQUIRED]
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido, conforme o ADR-011. O erro pode
+        identificar o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: pageSize
+
+    AccessTokenFailed:
+      description: '`AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão encerrada.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente.
+        `details.requiredPermission` é sempre informado, conforme o ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ForbiddenError'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
+              details:
+                requiredPermission: users.users.read
+
+    ForbiddenOrPasswordChangeRequired:
+      description: |
+        Uma de duas respostas HTTP 403:
+
+        - `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente, com
+          `details.requiredPermission`, conforme o ADR-019;
+        - `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária
+          do convite e a troca de senha ainda não foi concluída (`RN-AUTH-38`), como a
+          resposta `PasswordChangeRequired` do contrato de Autenticação e Acessos
+          (ADR-026).
+      content:
+        application/json:
+          schema:
+            # Os dois se excluem pelo `error.code`; `anyOf` porque o lint so compara o
+            # primeiro nivel dos schemas.
+            anyOf:
+              - $ref: '#/components/schemas/ForbiddenError'
+              - $ref: '#/components/schemas/PasswordChangeRequiredError'
+          examples:
+            semPermissao:
+              summary: Permissão ausente
+              value:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para realizar esta ação.
+                  details:
+                    requiredPermission: users.links.read
+            sessaoRestrita:
+              summary: Sessão aberta com a senha temporária
+              value:
+                success: false
+                error:
+                  code: AUTH_PASSWORD_CHANGE_REQUIRED
+                  message: Troque sua senha para continuar.
+
+    UserNotFound:
+      description: '`USER_NOT_FOUND` — usuário inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_NOT_FOUND
+              message: Usuário não encontrado.
+
+    InvitationConflict:
+      description: |
+        O e-mail do convite já está em uso (`RN-AUTH-02`), com um código para cada caso,
+        conforme decisão de Eduardo Kipper de 2026-10-07:
+
+        - `USER_EMAIL_ALREADY_IN_USE` — usuário ativo, em cadastro pendente ou bloqueado;
+        - `USER_INVITATION_ALREADY_PENDING` — convite pendente para o e-mail; o cliente
+          orienta a reenviar o convite;
+        - `USER_EMAIL_BELONGS_TO_INACTIVE_USER` — usuário inativo; quem tem a permissão de
+          reativação verifica o motivo da inativação e reativa o usuário pelo fluxo
+          próprio.
+
+        Ou o cargo do convite não tem perfil vinculado (ADR-030):
+
+        - `JOB_TITLE_WITHOUT_ROLES` — o cliente orienta a vincular perfis ao cargo antes
+          de convidar.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            usuarioExistente:
+              value:
+                success: false
+                error:
+                  code: USER_EMAIL_ALREADY_IN_USE
+                  message: Já existe um usuário com este e-mail.
+            convitePendente:
+              value:
+                success: false
+                error:
+                  code: USER_INVITATION_ALREADY_PENDING
+                  message: Já existe um convite pendente para este e-mail. Reenvie o convite.
+            usuarioInativo:
+              value:
+                success: false
+                error:
+                  code: USER_EMAIL_BELONGS_TO_INACTIVE_USER
+                  message: Este e-mail pertence a um usuário inativo.
+            cargoSemPerfil:
+              value:
+                success: false
+                error:
+                  code: JOB_TITLE_WITHOUT_ROLES
+                  message: O cargo não tem perfil de acesso vinculado.
+
+    RoleNotFound:
+      description: '`ROLE_NOT_FOUND` — perfil inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: ROLE_NOT_FOUND
+              message: Perfil não encontrado.
+
+    RoleIsProtected:
+      description: |
+        `ROLE_IS_PROTECTED` — a operação não é permitida para o perfil `admin` (ADR-030).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: ROLE_IS_PROTECTED
+              message: O perfil de administrador não pode ser alterado desta forma.
+
+    InvalidState:
+      description: |
+        `USER_INVALID_STATE` — a situação do usuário não permite a operação, como reenviar
+        um convite já aceito, cancelar um convite já cancelado ou concluir um autocadastro
+        já concluído.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_INVALID_STATE
+              message: Esta ação não está disponível para a situação atual do usuário.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — uma dependência necessária à operação está indisponível,
+        e a operação não foi concluída, conforme o ADR-025 e o ADR-007. O cliente informa
+        a indisponibilidade e permite tentar de novo depois.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível. Tente novamente.
+
+security:
+  - bearerAuth: []

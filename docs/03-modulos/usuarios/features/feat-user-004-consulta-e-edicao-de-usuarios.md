@@ -1,0 +1,83 @@
+---
+tipo: feature
+status: aprovado
+identificador: FEAT-USER-004
+modulo: usuarios
+area: produto
+atualizado_em: 2026-11-12
+tags:
+  - tipo/feature
+  - status/aprovado
+  - modulo/usuarios
+  - area/produto
+---
+
+# FEAT-USER-004 — Consulta e edição de usuários
+
+## Objetivo
+
+Permitir listar os usuários e consultar o detalhe de um usuário.
+
+No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios dados pela [FEAT-USER-014 — Dados do próprio perfil](feat-user-014-dados-do-proprio-perfil.md). A regra vem da decisão DOC-072 de Eduardo Kipper, de 2026-11-06, registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) e no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md). O nome da feature foi mantido para preservar as referências.
+
+## Atores
+
+- Colaborador com a permissão de consulta, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão de Eduardo Kipper de 2026-10-06.
+- Demais perfis, que consultam conforme o escopo da [Matriz de permissões de Estrutura Organizacional](../../estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão).
+
+## Pré-condições
+
+- O colaborador está autenticado e tem a permissão da ação.
+
+## Fluxo principal
+
+1. O colaborador abre a lista de usuários, que mostra primeiro os ativos.
+2. O colaborador abre o detalhe, que mostra dados cadastrais, situação, vínculo oficial, gestor, perfis e documentos.
+
+## Fluxos alternativos e exceções
+
+| Situação | Resultado esperado |
+| --- | --- |
+| Colaborador fora do escopo do usuário | O usuário não aparece na lista e não pode ser aberto |
+| Colaborador sem a permissão de dados pessoais (`users.personalData.read`) | O CPF de outro usuário aparece mascarado (DOC-072); o endereço e os documentos não aparecem |
+| Correção de nome, sobrenome, CPF, e-mail, telefone ou data de admissão de outro usuário | Não existe no MVP (DOC-072). O próprio usuário altera os dados que a FEAT-USER-014 permite |
+| Mudança de lotação, situação ou gestor | Não é feita por esta feature: lotação e situação mudam pela [FEAT-USER-005](feat-user-005-transferencia-de-usuario.md) e pela [FEAT-USER-006](feat-user-006-inativacao-de-usuario.md), conforme o ADR-016, e o gestor é derivado da estrutura (`RN-ORG-113`) |
+| Usuário inativo | Pode ser reativado pela [FEAT-USER-015 — Reativação de usuário](feat-user-015-reativacao-de-usuario.md) |
+
+## Regras relacionadas
+
+| Regra | Aplicação nesta feature |
+| --- | --- |
+| ADR-016 | Lotação e situação não mudam por edição genérica: usam a [FEAT-USER-005](feat-user-005-transferencia-de-usuario.md) e a [FEAT-USER-006](feat-user-006-inativacao-de-usuario.md) |
+| `RN-ORG-161` a `RN-ORG-171` | Situação atual primeiro, histórico separado e inativos por filtro, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) |
+| `RN-ORG-113` | O gestor é derivado da estrutura e não é cadastrado |
+
+## Estados e validações
+
+| Elemento | Comportamento |
+| --- | --- |
+| Estados da tela | Carregando, lista vazia, nenhum resultado, erro e sem permissão, conforme a seção 17 do Mapa do Módulo (status: em revisão). O estado "alteração salva" não se aplica no MVP, porque não há edição de outro usuário |
+| CPF de outro usuário | Completo para quem tem `users.personalData.read`; mascarado para os demais (DOC-072) |
+
+## Critérios de aceite
+
+- [ ] A lista mostra os usuários ativos e só mostra inativos com o filtro de situação.
+- [ ] O detalhe mostra dados cadastrais, situação, vínculo oficial, gestor e perfis.
+- [ ] Sem `users.personalData.read`, o detalhe de outro usuário mostra o CPF mascarado e não mostra endereço nem documentos.
+- [ ] O detalhe não oferece a edição dos dados de outro usuário.
+- [ ] Um colaborador fora do escopo não consegue abrir o usuário.
+
+## Referências
+
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
+- [ADR-025 — Dados de usuário na autenticação](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)
+- [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md)
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers` e `getUser`
+- [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 11.3, 16 e 17 (status: em revisão)
+- [TASK-DOC-072 — Decidir a edição de usuário por terceiros e a reativação](../../../09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md)
+
+## Pendências
+
+> **PENDENTE:** a DOC-072 decidiu que o CPF aparece mascarado para quem não tem `users.personalData.read`, mas não definiu o formato da máscara, se ela é aplicada pelo Serviço de Usuários, e quem faz a avaliação de LGPD. Até a decisão, o contrato continua omitindo o CPF para quem não tem a permissão. A decisão de mão única que completa a DOC-072 precisa ser registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
+
+> **PENDENTE:** definir o escopo de cada perfil na consulta. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta".

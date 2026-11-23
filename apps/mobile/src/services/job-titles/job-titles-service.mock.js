@@ -1,0 +1,358 @@
+import { ApiRequestError } from "../http/errors";
+import { PERMISSIONS } from "../permissions/permissions-service";
+import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
+import { mockLatency } from "../mocks/mock-latency";
+import {
+  JOB_TITLE_STATUS,
+  JOB_TITLES_MAX_PAGE_SIZE,
+  JOB_TITLES_PAGE_SIZE,
+  MOCK_JOB_TITLE_ERROR_NAME,
+  MOCK_JOB_TITLE_LINKED_USERS,
+} from "../mocks/fixtures/job-titles-fixtures";
+import {
+  addJobTitleRecord,
+  allJobTitleRecords,
+  findJobTitleRecord,
+  saveJobTitleRecord,
+} from "../mocks/job-titles-store";
+import { sectorIdsListingJobTitle } from "../mocks/sector-job-titles-store";
+import { allSectorRecords } from "../mocks/sectors-store";
+
+// Mock de cliente (ADR-021) das operações do catálogo de cargos do contrato
+// `estrutura-organizacional.openapi.yaml` (ADR-020). A edição e a inativação de
+// cargo não têm controle otimista (TASK-DOC-042).
+
+function validationError(field) {
+  return new ApiRequestError("Um ou mais campos são inválidos.", {
+    status: 400,
+    code: "VALIDATION_ERROR",
+    details: { field },
+  });
+}
+
+/** `FORBIDDEN` com `details.requiredPermission` (ADR-019). */
+function assertPermission(context, permission) {
+  if (findPermissionsByRoles(context?.roles).includes(permission)) return;
+
+  throw new ApiRequestError("Você não tem permissão para esta ação.", {
+    status: 403,
+    code: "FORBIDDEN",
+    details: { requiredPermission: permission },
+  });
+}
+
+function normalizeSearchValue(value = "") {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+/** Cargos inferiores ao informado, em qualquer nível, sem incluí-lo (ADR-030). */
+function descendantIdsOf(jobTitleId) {
+  const jobTitles = allJobTitleRecords();
+  const descendants = new Set();
+  let frontier = [jobTitleId];
+
+  while (frontier.length > 0) {
+    const children = jobTitles
+      .filter(
+        (jobTitle) =>
+          frontier.includes(jobTitle.parentJobTitleId) && !descendants.has(jobTitle.id),
+      )
+      .map((jobTitle) => jobTitle.id);
+
+    children.forEach((id) => descendants.add(id));
+    frontier = children;
+  }
+
+  return descendants;
+}
+
+/** Tipos dos setores que listam o cargo (base provisória da TASK-ORG-017). */
+function sectorTypesOf(jobTitle) {
+  const sectors = allSectorRecords();
+  const listing = sectorIdsListingJobTitle(
+    jobTitle.id,
+    sectors.map((sector) => sector.id),
+  );
+
+  return sectors.filter((sector) => listing.includes(sector.id)).map((sector) => sector.type);
+}
+
+/**
+ * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020).
+ * Sem `status`, os inativos ficam de fora; `search` procura trecho do nome;
+ * `sectorType` considera os setores que listam o cargo (TASK-ORG-017);
+ * `descendantOf` devolve os cargos inferiores e, se o cargo não existir, página
+ * vazia. `pageSize` acima de 100 é 400. Exige `structures.jobTitles.read`.
+ *
+ * A busca `erro` simula a falha interna do servidor.
+ */
+export async function listJobTitles(
+  {
+    page = 1,
+    pageSize = JOB_TITLES_PAGE_SIZE,
+    search = "",
+    status,
+    sectorType,
+    descendantOf,
+    sortOrder = "asc",
+  } = {},
+  { roles } = {},
+) {
+  await mockLatency();
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_READ);
+
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > JOB_TITLES_MAX_PAGE_SIZE) {
+    throw validationError("pageSize");
+  }
+  if (status && !Object.values(JOB_TITLE_STATUS).includes(status)) {
+    throw validationError("status");
+  }
+
+  const normalizedSearch = normalizeSearchValue(search);
+  if (normalizedSearch === MOCK_JOB_TITLE_ERROR_NAME) {
+    throw new ApiRequestError("Erro interno do servidor.", {
+      status: 500,
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  }
+
+  const descendants = descendantOf ? descendantIdsOf(descendantOf) : null;
+  const filtered = allJobTitleRecords().filter((jobTitle) => {
+    const matchesStatus = status
+      ? jobTitle.status === status
+      : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE;
+    const matchesSearch =
+      !normalizedSearch || normalizeSearchValue(jobTitle.name).includes(normalizedSearch);
+    const matchesSectorType = !sectorType || sectorTypesOf(jobTitle).includes(sectorType);
+    const matchesDescendant = !descendants || descendants.has(jobTitle.id);
+
+    return matchesStatus && matchesSearch && matchesSectorType && matchesDescendant;
+  }).sort((a, b) => {
+    const order = a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+    return sortOrder === "desc" ? -order : order;
+  });
+
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    items: filtered.slice(start, start + pageSize),
+    pagination: { page: safePage, pageSize, totalItems, totalPages },
+  };
+}
+
+function findJobTitleOrThrow(id) {
+  const jobTitle = findJobTitleRecord(String(id ?? "").trim());
+
+  if (!jobTitle) {
+    throw new ApiRequestError("Cargo não encontrado.", {
+      status: 404,
+      code: "JOB_TITLE_NOT_FOUND",
+    });
+  }
+
+  return jobTitle;
+}
+
+/** `getJobTitle`: ativo ou inativo (RN-ORG-167). */
+export async function getJobTitle(id, { roles } = {}) {
+  await mockLatency();
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_READ);
+
+  return findJobTitleOrThrow(id);
+}
+
+const JOB_TITLE_INPUT_FIELDS = ["name", "description"];
+
+/**
+ * `JobTitleInput`: nome obrigatório e descrição opcional. O cargo superior não
+ * é aceito: tem rota própria, `updateJobTitleParent` (ADR-030), do menu
+ * Vínculos (TASK-ORG-018).
+ */
+function readJobTitleInput(input = {}) {
+  const unknownField = Object.keys(input).find(
+    (field) => !JOB_TITLE_INPUT_FIELDS.includes(field),
+  );
+  if (unknownField) throw validationError(unknownField);
+
+  const name = String(input.name ?? "").trim();
+  if (!name) throw validationError("name");
+
+  const description = String(input.description ?? "").trim();
+
+  return { name, description };
+}
+
+function assertNotTheErrorScenario(name) {
+  if (normalizeSearchValue(name) === MOCK_JOB_TITLE_ERROR_NAME) {
+    throw new ApiRequestError("Erro interno do servidor.", {
+      status: 500,
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  }
+}
+
+/** Nome único em todo o SURA, sem diferenciar maiúsculas e acentos (RN-ORG-78 e RN-ORG-81). */
+function assertNameIsAvailable(name, ignoredId = null) {
+  const normalizedName = normalizeSearchValue(name);
+  const isDuplicated = allJobTitleRecords().some(
+    (jobTitle) =>
+      jobTitle.id !== ignoredId && normalizeSearchValue(jobTitle.name) === normalizedName,
+  );
+
+  if (isDuplicated) {
+    throw new ApiRequestError("Já existe um cargo com este nome no SURA.", {
+      status: 409,
+      code: "JOB_TITLE_ALREADY_EXISTS",
+    });
+  }
+}
+
+/**
+ * `createJobTitle`. Nasce ativo, com código gerado aqui (RN-ORG-106 e
+ * RN-ORG-109). O cargo não pertence a um setor: os setores o escolhem no
+ * catálogo (RN-ORG-201).
+ *
+ * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
+ * as permissões do access token.
+ */
+export async function createJobTitle(input = {}, context = {}) {
+  await mockLatency();
+
+  assertPermission(context, PERMISSIONS.JOB_TITLES_CREATE);
+
+  const values = readJobTitleInput(input);
+
+  assertNotTheErrorScenario(values.name);
+  assertNameIsAvailable(values.name);
+
+  return addJobTitleRecord(values);
+}
+
+/** `updateJobTitle`: nome e descrição, sem `If-Match`; o cargo superior fica como está. */
+export async function updateJobTitle(id, input = {}, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  const values = readJobTitleInput(input);
+
+  assertNotTheErrorScenario(values.name);
+  assertNameIsAvailable(values.name, current.id);
+
+  const { description, ...rest } = current;
+
+  return saveJobTitleRecord(rest, {
+    name: values.name,
+    ...(values.description ? { description: values.description } : {}),
+  });
+}
+
+/**
+ * `updateJobTitleParent` (ADR-030): o cargo superior precisa existir, estar
+ * ativo e não ser o próprio cargo (`VALIDATION_ERROR` em `parentJobTitleId`);
+ * um cargo abaixo deste formaria ciclo (`JOB_TITLE_HIERARCHY_CYCLE`). `null`
+ * põe o cargo no topo. Nada mais do cargo muda.
+ */
+export async function updateJobTitleParent(id, { parentJobTitleId } = {}, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  if (parentJobTitleId === undefined) throw validationError("parentJobTitleId");
+
+  if (parentJobTitleId !== null) {
+    const parent = findJobTitleRecord(parentJobTitleId);
+
+    if (!parent || parent.id === current.id || parent.status !== JOB_TITLE_STATUS.ACTIVE) {
+      throw validationError("parentJobTitleId");
+    }
+
+    if (descendantIdsOf(current.id).has(parent.id)) {
+      throw new ApiRequestError("O cargo superior escolhido está abaixo deste cargo.", {
+        status: 409,
+        code: "JOB_TITLE_HIERARCHY_CYCLE",
+      });
+    }
+  }
+
+  return saveJobTitleRecord(current, { parentJobTitleId });
+}
+
+/**
+ * `inactivateJobTitle`. Recusada com ocupantes ativos ou convites pendentes
+ * (RN-ORG-84 e RN-ORG-100) ou com cargos inferiores ativos (ADR-030). O cargo
+ * inativo continua nas listas dos setores, sem poder ser escolhido de novo.
+ */
+export async function inactivateJobTitle(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  if (current.status === JOB_TITLE_STATUS.INACTIVE) {
+    throw new ApiRequestError("Este cargo já está inativo.", {
+      status: 409,
+      code: "JOB_TITLE_ALREADY_INACTIVE",
+    });
+  }
+
+  const linked = MOCK_JOB_TITLE_LINKED_USERS[current.id];
+  if (linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0)) {
+    throw new ApiRequestError("O cargo possui ocupantes ativos.", {
+      status: 409,
+      code: "JOB_TITLE_HAS_LINKED_USERS",
+      details: { ...linked },
+    });
+  }
+
+  const subordinatesCount = allJobTitleRecords().filter(
+    (jobTitle) =>
+      jobTitle.parentJobTitleId === current.id && jobTitle.status === JOB_TITLE_STATUS.ACTIVE,
+  ).length;
+
+  if (subordinatesCount > 0) {
+    throw new ApiRequestError("O cargo possui cargos inferiores ativos.", {
+      status: 409,
+      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
+      details: { subordinatesCount },
+    });
+  }
+
+  return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
+}
+
+/**
+ * `activateJobTitle`: reativa o cargo inativo, sem restaurar os ocupantes
+ * anteriores (RN-ORG-83 e RN-ORG-87). Cargo ativo é 409
+ * `JOB_TITLE_ALREADY_ACTIVE`.
+ */
+export async function activateJobTitle(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  if (current.status !== JOB_TITLE_STATUS.INACTIVE) {
+    throw new ApiRequestError("Este cargo já está ativo.", {
+      status: 409,
+      code: "JOB_TITLE_ALREADY_ACTIVE",
+    });
+  }
+
+  return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.ACTIVE });
+}

@@ -1,0 +1,102 @@
+import { ROLES } from "../../permissions/roles";
+
+// Permissoes concedidas a cada papel. No backend real essa tabela vive no
+// servidor e o app so recebe a lista ja resolvida; aqui ela e explicita para que
+// dê para exercitar os dois lados da regra trocando de conta no login.
+//
+// Cadastrar, editar e inativar propriedade (`structures.properties.update`) sao
+// privilegios de administrador e do RH, conforme a secao 8 da especificacao de
+// UX/UI de Estrutura Organizacional. Gerente e colaborador comum enxergam a
+// listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
+// de edicao, nem as rotas de cadastro e edicao.
+//
+// A alteração dos setores do tipo e o catálogo de cargos ficam com quem já
+// cadastra e edita setores (ADR-017 e ADR-020), como na seção 8 da
+// especificação de UX/UI. Quem cadastra cargo também lista os perfis e grava
+// os perfis do cargo (ADR-030). Os perfis reais são definidos na homologação;
+// a escolha aqui é só do mock.
+//
+// Em Vínculos (TASK-ORG-018), só o administrador altera as permissões dos
+// perfis; o RH as consulta. O gerente e o colaborador veem Propriedades e
+// Setores só para consulta, porque têm `structures.sectors.read`.
+//
+// Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
+// (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
+// usuario. O colaborador comum nao tem acesso a Usuarios.
+//
+// Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
+// administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
+// do envio) e o colaborador comum nao acessa Arquivos.
+const PERMISSIONS_BY_ROLE = Object.freeze({
+  [ROLES.ADMIN]: Object.freeze([
+    "structures.properties.read",
+    "structures.properties.create",
+    "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
+    "structures.sectors.update",
+    "structures.sectorJobTitles.update",
+    "structures.propertyTypeSectors.update",
+    "structures.jobTitles.read",
+    "structures.jobTitles.create",
+    "structures.jobTitles.update",
+    "users.roles.read",
+    "users.roles.update",
+    "users.jobTitleRoles.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.users.transfer",
+    "users.invitations.create",
+    "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
+  ]),
+  [ROLES.HR]: Object.freeze([
+    "structures.properties.read",
+    "structures.properties.create",
+    "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
+    "structures.sectors.update",
+    "structures.sectorJobTitles.update",
+    "structures.propertyTypeSectors.update",
+    "structures.jobTitles.read",
+    "structures.jobTitles.create",
+    "structures.jobTitles.update",
+    "users.roles.read",
+    "users.jobTitleRoles.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.users.transfer",
+    "users.invitations.create",
+    "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
+  ]),
+  [ROLES.MANAGER]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+    "users.users.read",
+    "users.invitations.create",
+    "files.files.read",
+  ]),
+  [ROLES.EMPLOYEE]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+  ]),
+});
+
+// Usada quando a sessao nao traz papel algum — por exemplo uma sessao antiga,
+// gravada antes de `User.Roles` existir no contrato.
+export const MOCK_DEFAULT_PERMISSIONS = PERMISSIONS_BY_ROLE[ROLES.EMPLOYEE];
+
+/** Uniao das permissoes de todos os papeis informados, sem repeticao. */
+export function findPermissionsByRoles(roles) {
+  if (!Array.isArray(roles) || roles.length === 0) {
+    return [...MOCK_DEFAULT_PERMISSIONS];
+  }
+
+  const granted = roles.flatMap((role) => PERMISSIONS_BY_ROLE[role] ?? []);
+
+  return [...new Set(granted)];
+}

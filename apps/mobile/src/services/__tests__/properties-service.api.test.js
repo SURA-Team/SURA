@@ -1,0 +1,104 @@
+// Chamadas da API real de propriedades (TASK-ORG-012): caminho, método, corpo
+// e `If-Match` de cada operação do contrato `estrutura-organizacional.openapi.yaml`.
+jest.mock("../http/client", () => ({ apiRequest: jest.fn() }));
+
+const { apiRequest } = require("../http/client");
+const api = require("../properties/properties-service.api");
+
+beforeEach(() => {
+  apiRequest.mockReset();
+});
+
+describe("properties-service.api", () => {
+  it("lista com os filtros na query, sem os vazios", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listProperties({
+      page: 2,
+      pageSize: 6,
+      search: " sede ",
+      filters: { type: "hotel", region: "", status: "inactive" },
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/properties?page=2&pageSize=6&search=sede&type=hotel&status=inactive",
+      { authenticated: true },
+    );
+  });
+
+  it("ordena pelo nome com sortBy e sortOrder (TASK-ORG-029)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listProperties({ page: 1, pageSize: 10, sortOrder: "desc" });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/properties?page=1&pageSize=10&sortBy=name&sortOrder=desc",
+      { authenticated: true },
+    );
+  });
+
+  it("consulta com o ETag", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "p 1" }, etag: '"v1"' });
+
+    await expect(api.getProperty("p 1")).resolves.toEqual({
+      property: { id: "p 1" },
+      etag: '"v1"',
+    });
+    expect(apiRequest).toHaveBeenCalledWith("/properties/p%201", {
+      authenticated: true,
+      withEtag: true,
+    });
+  });
+
+  it("busca responsáveis em `/properties/managers`", async () => {
+    apiRequest.mockResolvedValue({ items: [] });
+
+    await api.listPropertyManagers({ query: "ana", limit: 8 });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/properties/managers?query=ana&limit=8",
+      { authenticated: true },
+    );
+  });
+
+  it("cadastra com POST e o corpo do contrato", async () => {
+    const input = { name: "Sede", type: "headquarters" };
+    apiRequest.mockResolvedValue({ id: "p1" });
+
+    await api.createProperty(input, { roles: ["admin"] });
+
+    expect(apiRequest).toHaveBeenCalledWith("/properties", {
+      method: "POST",
+      authenticated: true,
+      body: input,
+    });
+  });
+
+  it("edita com PUT e `If-Match`", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "p1" }, etag: '"v2"' });
+
+    const result = await api.updateProperty("p1", { name: "Novo" }, { etag: '"v1"' });
+
+    expect(result).toEqual({ property: { id: "p1" }, etag: '"v2"' });
+    expect(apiRequest).toHaveBeenCalledWith("/properties/p1", {
+      method: "PUT",
+      authenticated: true,
+      body: { name: "Novo" },
+      headers: { "If-Match": '"v1"' },
+      withEtag: true,
+    });
+  });
+
+  it("inativa com POST sem corpo e `If-Match`", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "p1" }, etag: '"v3"' });
+
+    await api.inactivateProperty("p1", { etag: '"v2"' });
+
+    expect(apiRequest).toHaveBeenCalledWith("/properties/p1/inactivate", {
+      method: "POST",
+      authenticated: true,
+      headers: { "If-Match": '"v2"' },
+      withEtag: true,
+    });
+  });
+});

@@ -1,0 +1,136 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import PageHeading from "@/components/ui/PageHeading";
+import LinkCard from "@/features/links/components/LinkCard";
+import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
+import { countLabel, getPropertyTypeLinkLabel } from "@/features/links/link-messages";
+import { LINK_TYPES, canEditLinkType } from "@/features/links/link-permissions";
+import { editabilityBadge } from "@/features/links/link-presentation";
+import useHardwareBack from "@/hooks/useHardwareBack";
+import useLinkPermissionsState from "@/features/links/use-link-permissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { getPropertyTypeSectors } from "@/services/sectors/sectors-service";
+import { colors } from "@/theme";
+
+// "Sede" e "Hotéis", na ordem do VINC 03.1.
+const PROPERTY_TYPES = ["headquarters", "hotel"];
+
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/links");
+}
+
+/**
+ * Vínculos → Propriedades: escolha do tipo de propriedade (VINC 03.1, 03.1.1,
+ * 03.1.4 e 03.1.5). Cada cartão mostra quantos setores o tipo tem.
+ *
+ * PENDENTE na especificação (6.2): de onde vem a quantidade de propriedades do
+ * tipo; o cartão não a mostra.
+ */
+export default function LinkPropertyTypesScreen() {
+  const {
+    permissions,
+    isLoaded: permissionsLoaded,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = useLinkPermissionsState();
+  const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
+  const canEdit = canEditLinkType(permissions, LINK_TYPES.PROPERTIES);
+  const [sectorCounts, setSectorCounts] = useState(null);
+  const [loadState, setLoadState] = useState("loading");
+
+  const load = useCallback(() => {
+    if (!permissionsLoaded || !canRead) return undefined;
+
+    let isMounted = true;
+    setLoadState("loading");
+
+    Promise.all(PROPERTY_TYPES.map((type) => getPropertyTypeSectors(type)))
+      .then((results) => {
+        if (!isMounted) return;
+        setSectorCounts(Object.fromEntries(results.map((item) => [item.type, item.sectors.length])));
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        if (isMounted) setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [canRead, permissionsLoaded]);
+
+  useFocusEffect(load);
+
+  useHardwareBack(
+    useCallback(() => {
+      leave();
+      return true;
+    }, []),
+  );
+
+  function renderContent() {
+    if (permissionsFailed || loadState === "error") {
+      return (
+        <LinkLoadError
+          entity="os tipos de propriedade"
+          onRetry={permissionsFailed ? reloadPermissions : load}
+        />
+      );
+    }
+
+    if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
+      return <LinkNoAccess access="a visualização de setores" />;
+    }
+
+    if (!permissionsLoaded || loadState === "loading") {
+      return <LinkLoading entity="tipos de propriedade" />;
+    }
+
+    return (
+      <View style={styles.list}>
+        {PROPERTY_TYPES.map((type) => (
+          <LinkCard
+            badges={[editabilityBadge(canEdit)]}
+            key={type}
+            lines={[countLabel(sectorCounts[type], "setor", "setores")]}
+            onPress={() => router.push(`/links/properties/${type}`)}
+            title={getPropertyTypeLinkLabel(type)}
+          />
+        ))}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <PageHeading
+          backAccessibilityLabel="Voltar"
+          onBack={leave}
+          subtitle="Escolha o tipo para ver os setores vinculados."
+          title="Propriedades"
+        />
+        {renderContent()}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background.default },
+  content: {
+    paddingBottom: 24,
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    gap: 16,
+  },
+  list: { gap: 16 },
+});

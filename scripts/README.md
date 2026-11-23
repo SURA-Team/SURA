@@ -24,3 +24,11 @@ Comportamento:
 - Se a credencial do identificador ainda nao existir, cria exatamente uma diretamente no banco.
 - Se ela ja existir, nao duplica o registro e informa isso claramente na saida.
 - O script nao depende de rota HTTP, token, sessao ou permissao previa.
+
+## Scripts do acervo de documentação
+
+Vieram do antigo repositório `docs-sura` com o monorepo (ADR-038).
+
+- `gerar-visualizacao.ps1` e `gerar-visualizacao.sh`: geram localmente a visualização HTML dos contratos OpenAPI em `docs/04-contratos/visualizacao/`, que não é versionada. Consulte as [Convenções dos contratos OpenAPI](../docs/04-contratos/openapi/README.md).
+- `suricato-sync.mjs`: envia as Tasks de `docs/09-tasks/` da `dev` para o Suricato. Roda pelo workflow manual `.github/workflows/suricato-sync.yml`, reserva do webhook do Suricato.
+- `suricato-pr.mjs`: vincula um pull request à Task citada no título, na branch ou nos arquivos alterados.

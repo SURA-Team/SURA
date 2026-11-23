@@ -1,0 +1,111 @@
+import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./users-service.api";
+import * as mockImplementation from "./users-service.mock";
+
+// Fachada do Serviço de Usuários. Consulta, inativação e convites escolhem entre
+// a API e o mock (TASK-USER-002, TASK-USER-005, TASK-USER-006 e TASK-USER-007).
+//
+// O segundo argumento das operações é o contexto de quem pergunta
+// (`{ roles, userId }`). No backend real ele sai do token; o mock o recebe por
+// parâmetro porque não tem sessão para consultar.
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
+}
+
+/** `{ items, pagination }`, com itens no formato `User`. */
+export async function listUsers(params = {}, context = {}) {
+  return implementation().listUsers(params, context);
+}
+
+/** O usuário no formato `User`, inclusive inativo. */
+export async function getUser(id, context = {}) {
+  return implementation().getUser(id, context);
+}
+
+/** Devolve o usuário inativado, com `inactivationReason`. */
+export async function inactivateUser(id, { reason } = {}, context = {}) {
+  return implementation().inactivateUser(id, { reason }, context);
+}
+
+/**
+ * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles? }`.
+ * `roles` só vai quando o cargo muda. Devolve o usuário com o novo vínculo.
+ */
+export async function transferUser(id, input, context = {}) {
+  return implementation().transferUser(id, input, context);
+}
+
+/**
+ * Destinos da transferência, no formato das opções do convite. Fora do
+ * contrato, como `getInvitationOptions`.
+ */
+export async function getTransferOptions(context = {}) {
+  return implementation().getTransferOptions(context);
+}
+
+/** `input` no formato de `InvitationInput`; devolve o convidado. */
+export async function inviteUser(input, context = {}) {
+  return implementation().inviteUser(input, context);
+}
+
+/** Convites pendentes enviados por quem pergunta, do mais recente ao mais antigo. */
+export async function listInvitations(params = {}, context = {}) {
+  return implementation().listInvitations(params, context);
+}
+
+export async function resendInvitation(id, context = {}) {
+  return implementation().resendInvitation(id, context);
+}
+
+export async function cancelInvitation(id, context = {}) {
+  return implementation().cancelInvitation(id, context);
+}
+
+/**
+ * Escopo do convite e opções do vínculo. Fora do contrato: na API, montadas a
+ * partir de Estrutura Organizacional, sem escopo.
+ */
+export async function getInvitationOptions(context = {}) {
+  return implementation().getInvitationOptions(context);
+}
+
+/** Propriedades, setores e cargos dos filtros da lista. Fora do contrato. */
+export async function getUserFilterOptions() {
+  return implementation().getUserFilterOptions();
+}
+
+// Perfil próprio e autocadastro (TASK-USER-022). `context` é `{ userId, email }`
+// da sessão, usado só pelo mock: na API o servidor obtém o usuário do token.
+
+/**
+ * `getMyProfile`: o próprio usuário, com CPF e endereço. A primeira consulta de
+ * um convidado depois da troca da senha temporária o passa a
+ * `registration_pending` (ADR-026).
+ */
+export async function getMyProfile(context = {}) {
+  return implementation().getMyProfile(context);
+}
+
+/** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
+export async function completeMyRegistration(input, context = {}) {
+  return implementation().completeMyRegistration(input, context);
+}
+
+/**
+ * `lookupAddressByPostalCode`: endereço do CEP, pelo ViaCEP (ADR-027). Usada no
+ * autocadastro e no endereço da propriedade (TASK-ORG-025).
+ */
+export async function lookupAddressByPostalCode(postalCode) {
+  return implementation().lookupAddressByPostalCode(postalCode);
+}
+
+/**
+ * Envio da foto de perfil ao Serviço de Arquivos (ADR-015), antes do
+ * autocadastro, que leva só o `fileId`. Devolve `{ fileId, verification }`;
+ * na API, a verificação do ADR-023 é assíncrona e sempre começa `pending`.
+ */
+export async function uploadProfilePhoto(file) {
+  return implementation().uploadProfilePhoto(file);
+}
+
+export { TRANSFERABLE_USER_STATUSES, USER_STATUS, USER_STATUS_LABELS } from "./user-status";

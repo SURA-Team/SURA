@@ -1,0 +1,447 @@
+# Arquitetura
+
+## Visão geral
+
+O S.U.R.A. é uma aplicação Expo/React Native que atende Android, iOS e web a
+partir do mesmo código. A aplicação usa Expo Router, componentes funcionais React
+e serviços JavaScript para comunicação com a API e persistência da sessão.
+
+```text
+Rotas (`src/app`)
+        |
+        v
+Componentes e fluxos de interface
+        |
+        v
+AuthProvider / hooks
+        |
+        v
+Fachada dos serviços (escolhe a implementação)
+        |
+        +--> Implementação real --> cliente HTTP --> API remota
+        |
+        +--> Implementação mock --> fixtures locais (sem rede)
+        |
+        +--> SecureStore (native) / sessionStorage (web)
+```
+
+## Camadas
+
+### Rotas
+
+- `src/app/_layout.jsx`: carrega fontes, controla a splash screen, instala o
+  `AuthProvider` e declara a pilha de navegação.
+- `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
+  recuperação de senha e suporte.
+- `src/app/home.jsx`: primeira rota autenticada; mostra o `AppHeader` padrão e
+  a mensagem provisória "Tela em desenvolvimento".
+- `src/app/properties/index.jsx`: listagem de propriedades.
+- `src/app/properties/new.jsx`: cadastro em quatro etapas.
+- `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
+- `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
+  seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
+  da leitura em `If-Match`. Exige `structures.properties.update`.
+- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
+  `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
+  chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
+  essas operações; no modo API, os chips não abrem essas telas.
+- `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
+  busca, filtros, paginação e exportação do relatório.
+- `src/app/links/`: menu Vínculos (TASK-ORG-018). `index.jsx` escolhe o tipo
+  de vínculo; cada tipo tem a lista e a seleção:
+  `properties/index.jsx` e `properties/[type].jsx` (setores do tipo de
+  propriedade), `sectors/index.jsx` e `sectors/[id].jsx` (cargos do setor),
+  `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
+  `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
+  abre só para consulta sem a permissão de edição do tipo.
+- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
+  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+  negado.
+- `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
+  escopo da permissão de convite e a tela de convite enviado.
+- `src/app/users/invitations.jsx`: convites pendentes de quem convidou, com
+  reenvio e cancelamento.
+- `src/app/users/[id]/index.jsx`: detalhe do usuário.
+- `src/app/users/[id]/inactivate.jsx`: inativação com motivo e confirmação.
+- `src/app/files/index.jsx`: lista e busca de arquivos.
+- `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
+  `features/files/components/FileUploadFlow`.
+- `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
+
+- `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
+  (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
+- `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
+  (FEAT-USER-013), com a tela de conclusão.
+
+O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
+`services/auth/access-stage.js`): `password-change` quando a sessão vem com
+`passwordChangeRequired`, `registration` quando o perfil está em cadastro
+pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
+`first-access`; o restante do app fica bloqueado até a etapa terminar.
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
+abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
+"Arquivos" são itens de primeiro nível; um item de primeiro nível com
+`permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
+`users.users.read`, e "Arquivos", `files.files.read`), e um item com
+`anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
+setores ou de cargos, `LINK_MENU_PERMISSIONS` em
+`services/permissions/permissions-service.js`, a mesma lista que a tela Vínculos
+usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só do
+`admin`).
+
+As permissões são consultadas pelo conteúdo dos papéis da sessão
+(`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
+`user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
+telas não podem recarregar e perder uma edição em andamento. As telas de
+Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+`features/links/use-link-permissions.js`).
+
+As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
+pilha e voltam com `router.back()`.
+
+`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
+acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
+só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`features/files/file-list-model.js`, `file-upload-model.js` e
+`file-preview-model.js`.
+
+A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
+`AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
+tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários e arquivos). Depois da
+abertura, a tela de acesso mostra a landing com o painel de login fechado,
+inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
+sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com
+refresh token guardado, o `AuthProvider` pede o desbloqueio local e renova a
+sessão, e só então `isAuthenticated` passa a valer e o app abre `/home`. A
+retomada (`SessionResumeOverlay`) fica por cima da pilha, sem desmontá-la, e
+também é usada quando uma chamada autenticada recebe HTTP 401 durante o uso.
+Ver [security-and-data.md](security-and-data.md#desbloqueio-local-e-retomada-do-acesso).
+Sair remove o acesso às rotas protegidas.
+
+### Interface
+
+Os componentes são organizados por responsabilidade, sempre com um diretório por
+componente (`<Nome>/index.jsx`):
+
+- `src/components/ui`: primitivas reutilizáveis por qualquer tela
+  (`AccordionItem`, `AppModal`, `Avatar`, `AvatarStack`, `BackButton`,
+  `Button`, `Card`, `Chip`, `FieldError`, `FilterChips`, `FilterPanel`,
+  `FormSection`, `Icon`, `ImagePickerSheet`, `InlineNotice`, `InlineSelect`,
+  `LabeledValue`, `Loading`, `LoadingOverlay`, `Logo`, `OptionSheet`,
+  `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
+  `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
+  `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
+  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
+  cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
+  também às telas de setores, cargos e usuários.
+- `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
+  `KeyboardAwareScrollView`, `ScreenBackground`).
+- `src/features/<domínio>/components`: componentes de um domínio específico.
+  Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
+  `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
+  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
+  `PropertyForm`,
+  `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
+  `PropertyContactStep` e `PropertyPhotoStep`), `sectors` (`SectorCard`,
+  `SectorList`, `SectorPresenceCard`, `SectorDetails` e `SectorDataFields`, com
+  os rótulos e contagens por extenso em `sector-presentation.js`, o formulário
+  em `sector-form-model.js`, os filtros em `sector-list-filters.js` e os pop-ups
+  em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
+  com `job-title-presentation.js`, `job-title-form-model.js` e
+  `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
+  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
+  textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
+  selos em `link-presentation.js`, as leituras completas das seleções em
+  `link-loaders.js` e a saída com confirmação em `use-leave-guard.js`).
+
+O `ReviewStepForm` é o cadastro em duas etapas, "Dados" e "Revisão", do setor e
+do cargo (TASK-ORG-013): recebe os campos da etapa "Dados" por `renderDataStep`,
+a validação, as linhas da revisão e a leitura das recusas do servidor, e volta à
+etapa "Dados" com o campo em destaque quando o servidor recusa um campo.
+
+O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
+um campo, um seletor, um botão de voltar. A feature tem a composição e a
+regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
+ao confirmar. Um componente de `ui` nunca importa de `features`.
+
+Um domínio também pode ter módulos que não são componentes, ao lado de
+`components/`. Em `features/properties/`:
+
+- `property-form-model.js`: etapas, máscaras, validação, a tradução de uma
+  propriedade para o formulário (`toPropertyFormValues`) e do formulário para o
+  contrato (`toPropertyInput` e `toPropertyUpdateInput`), e a leitura das
+  recusas do servidor (`readSubmitError`);
+- `property-presentation.js`: rótulos, cores da situação e formatação;
+- `property-list-filters.js`: campos e chips dos filtros da lista;
+- `property-dialogs.js`: os pop-ups com os textos dos frames;
+- `property-images.js`: a fonte da imagem a partir da `photoUrl`;
+- `use-property-sector.js`: carregamento do setor na propriedade.
+
+O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
+campos, validação por etapa e transição animada entre elas.
+
+A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
+independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
+o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
+`updateProperty` é a propriedade gravada com os campos da seção por cima
+(`mergeStepValues`), para nada de outra seção ir de carona.
+
+Nos dois casos a rota fica com o que é navegação e serviço: carregar as opções,
+chamar `createProperty` ou `updateProperty` e sair da tela.
+
+A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
+guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
+`currentStep` e `furthestStep`, e devolve o toque em `onStepPress` — é o
+`PropertyForm` que valida antes de deixar avançar. Por isso o componente não
+sabe nada sobre propriedades e serve a qualquer fluxo em etapas.
+
+Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
+componente diretamente. As dependências internas usam o alias `@/*`, que aponta
+para `src/*` (por exemplo `@/components/ui/Button`,
+`@/features/auth/components/AuthFlow`, `@/theme`). O alias é resolvido pelo
+Metro através de `tsconfig.json`, sem configuração adicional de Babel ou Metro.
+Imports relativos ficam restritos a arquivos do mesmo diretório, como
+`LoginPanel/index.jsx` importando `./KeyboardContext`.
+
+O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
+senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
+rotas do Expo Router.
+
+### Campo focado acima do teclado
+
+`KeyboardAwareScrollView` é a rolagem das telas com formulário. Ele escuta o
+teclado, mede o campo focado e o centraliza na faixa que sobra acima do teclado.
+Rolar é responsabilidade dele, e não do input: só o container conhece a área
+visível, o deslocamento atual e o limite da rolagem.
+
+Os campos não sabem em que tela estão. Eles chamam `useKeyboardAwareInput()`,
+que devolve um `onFocus` já composto — o do chamador continua sendo chamado, e o
+aviso ao container acontece além dele. O aviso viaja por um contexto pequeno;
+fora do container ele é `null`, e a tela funciona igual, só sem a centralização.
+
+O comportamento é o mesmo para qualquer tipo de campo — texto, número, e-mail,
+telefone, busca —, porque não depende do teclado, e sim do foco. Quando a troca
+de campo muda a altura do teclado (numérico versus alfabético), o recálculo
+depende de a plataforma emitir `keyboardDidShow` de novo com a altura nova; isso
+está no checklist manual de [testing.md](testing.md).
+
+#### Regra: todo campo centraliza
+
+1. **Campos só pelos componentes de input**: `TextField`, `SearchField`,
+   `AutocompleteField` (e `FormField`, na autenticação). O lint proíbe importar
+   `TextInput` do `react-native` fora deles. Um campo novo que não caiba em
+   nenhum vira componente em `src/components/ui`, chama
+   `useKeyboardAwareInput` e entra na lista de exceções do `eslint.config.js`.
+2. **Toda rolagem que contém campo é um container**:
+   - telas e painéis: `KeyboardAwareScrollView`;
+   - listas longas com campo (uma busca no cabeçalho, por exemplo):
+     `KeyboardAwareFlatList`, que usa o container como rolagem da `FlatList` sem
+     perder a virtualização;
+   - **modais**: o modal é outra camada, e a rolagem da tela de trás não o
+     alcança. O conteúdo do modal precisa do próprio `KeyboardAwareScrollView`.
+     Não use `KeyboardAvoidingView` — no Android ele não faz nada com
+     `behavior` indefinido, e os dois disputariam a posição.
+3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
+   `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
+   padding.
+
+Esquecer o item 2 não quebra nada visível no simulador sem teclado. Por isso, em
+desenvolvimento, o primeiro foco de cada campo fora de um container gera um
+`console.warn`.
+
+O container repassa `onLayout`, `onContentSizeChange` e `onScroll` para quem
+usa, sem abrir mão dos seus — é o que permite a `FlatList`, que sempre manda os
+três, usá-lo como rolagem.
+
+A conta em si vive em `center-focused-input.js`, separada da renderização: é a
+parte calculável do comportamento, e é onde estão os limites que erram na prática
+— deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
+cobrindo tudo. Por isso ela é a parte coberta por testes.
+
+### Design tokens (`src/theme`)
+
+Não existe CSS global em React Native, então a padronização visual é feita por
+módulos JavaScript simples, importados pelos componentes que precisam deles:
+
+- `colors.js`: paleta atual (fundos, superfícies, texto, bordas, cores de
+  marca, estados de feedback, sobreposições e os gradientes usados em
+  `ScreenBackground` e `AppHeader`).
+- `typography.js`: `fontFamilies` (pesos de Inter e Montserrat carregados em
+  `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
+  `label`, `body`, `bodyMedium`).
+- `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
+  `FilterPanel` compartilham a mesma sombra).
+- `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
+  "@/theme"`).
+
+Espaçamentos (`padding`, `margin`, `gap`) e raios de borda não são tokens: são
+escritos como literais em pixels no `StyleSheet` de cada componente. As escalas
+`spacing` e `radii` existiram e foram removidas, porque a indireção obrigava a
+consultar o token para saber a medida real sem simplificar nada.
+
+Os tokens restantes só substituem valores literais repetidos; não há um
+"stylesheet global" que estilize componentes automaticamente. Medidas
+estritamente locais de um único componente, e as cores decorativas internas dos
+ícones SVG em `Icon`, permanecem como literais no próprio arquivo.
+
+### Estado de autenticação
+
+`AuthProvider` é a fonte de verdade da sessão em memória. Ele expõe `session`,
+`user`, `isAuthenticated`, `isRestoringSession`, `signIn()` e `signOut()`.
+
+O `user` carrega `roles`, e é dele que `useUserPermissions()` parte para pedir a
+lista de permissões ao serviço. A interface usa essa lista apenas para esconder
+o que não foi concedido — o botão "Adicionar Propriedade" e a rota
+`/properties/new` exigem `structures.properties.create`, e as ações dos detalhes e a rota `/properties/[id]/edit` exigem
+`structures.properties.update`. Isso não é controle de acesso: quem recusa a
+operação é o servidor.
+
+`useUserPermissionsState()` devolve também `isLoaded`, `hasError` e `reload`. A
+lista de propriedades trata a consulta que falhou como erro, com "Tentar
+novamente", e não como falta de permissão.
+
+Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
+(`install-marker.js`) e, com refresh token guardado, inicia a retomada com
+desbloqueio quando a animação de abertura termina. Ao autenticar, salva tokens e
+metadados antes de atualizar o estado em memória. Ao sair, remove os tokens e os
+metadados, mas não o identificador de dispositivo, e descarta a retomada em
+andamento. O provider também registra no cliente HTTP o handler que recupera o
+acesso depois de um HTTP 401 e o que encerra a sessão quando a chamada repetida
+também recebe HTTP 401.
+
+### Serviços
+
+- `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
+  normaliza falhas como `ApiRequestError` e, em chamadas autenticadas, leva o
+  HTTP 401 ao handler de recuperação e repete a chamada uma vez; um novo 401 na
+  repetição encerra a sessão. Com `responseType: "file"`, devolve os bytes crus
+  da resposta de sucesso, com o tipo e o nome de `Content-Disposition`.
+- `services/http/query-string.js`: query sem os parâmetros vazios.
+- `services/http/errors.js`: representa erros da API e converte falhas de login
+  em mensagens voltadas ao usuário.
+- `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
+  Delega para `auth-service.api.js` (HTTP) ou `auth-service.mock.js` conforme o
+  modo configurado.
+- `services/auth/parse-session-response.js`: escolhe, da resposta de login e de
+  renovação (já em camelCase), os campos do modelo interno de sessão, sem
+  conversão de caixa. Compartilhado pelas duas implementações.
+- `services/auth/session-renewal.js`: ponto único de renovação; impede duas
+  renovações simultâneas com o mesmo refresh token.
+- `services/auth/session-resume.js`: uma tentativa de retomada (desbloqueio
+  local, verificação de conexão e renovação) e os textos da retomada.
+- `services/auth/session-activity.js`: estimativa local da janela de sessão.
+- `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
+- `services/storage/device-identifier.js`: identificador de dispositivo.
+- `services/storage/install-marker.js`: detecta a reinstalação e apaga
+  identificador e tokens antigos.
+- `services/properties/properties-service.js`: fachada de propriedades
+  (`listProperties`, `getProperty`, `getPropertyFormOptions`,
+  `listPropertyManagers`, `createProperty`, `updateProperty`,
+  `inactivateProperty`, `activateProperty`), com a API do contrato e o mock.
+- `services/files/files-service.js`: envio de imagem ao Serviço de Arquivos
+  (`uploadImage`), com a API e o mock.
+- `services/files/deliver-file.js` e `deliver-file.web.js`: entregam ao usuário
+  um arquivo já baixado (ADR-018). No Android e no iOS, gravam os bytes no cache
+  com `expo-file-system` e abrem a folha de compartilhamento do `expo-sharing`;
+  na web, salvam por um `Blob` local. Nenhum dos dois navega até a rota da API.
+- `services/property-sectors/property-sectors-service.js`: setor na
+  propriedade, só mock.
+- `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
+  `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
+  `getSector`, `createSector`, `updateSector`, `inactivateSector`,
+  `activateSector`), dos cargos
+  do setor (`getSectorJobTitles`, `replaceSectorJobTitles`) e dos setores do
+  tipo de propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`),
+  com a API do contrato e o mock (TASK-ORG-006, TASK-ORG-013 e TASK-ORG-018).
+- `services/job-titles/job-titles-service.js`: catálogo de cargos
+  (`listJobTitles`, `getJobTitle`, `createJobTitle`, `updateJobTitle`,
+  `updateJobTitleParent`, `inactivateJobTitle`, `activateJobTitle`, em
+  `/job-titles`), com a API e
+  o mock (ADR-020, ADR-030, TASK-ORG-013 e TASK-ORG-018).
+- `services/job-title-roles/job-title-roles-service.js`: perfis, permissões do
+  perfil e perfis do cargo, do contrato de Usuários (`listRoles`, `getRole`,
+  `listPermissions`, `replaceRolePermissions`, `getJobTitleRoles`,
+  `replaceJobTitleRoles`), com a API e o mock (ADR-007, ADR-030, TASK-ORG-013 e
+  TASK-ORG-018). O cadastro de cargo grava em duas etapas: `createJobTitle` e
+  `replaceJobTitleRoles`.
+- `services/permissions/permissions-service.js`: fachada de permissões, que
+  escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
+  vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/service-mode.js`: único ponto de escolha entre implementação real e
+  mockada.
+- `services/mocks/`: latência artificial e fixtures do modo mock.
+
+Telas, componentes, hooks e providers nunca decidem entre mock e API: importam
+sempre a fachada do serviço, que resolve a implementação internamente.
+
+## Configuração
+
+`src/config/env.js` concentra a leitura das variáveis públicas:
+
+- `getApiBaseUrl()` lê `EXPO_PUBLIC_API_BASE_URL`, exige protocolo HTTP/HTTPS e
+  remove barras finais. Só é chamada pela implementação real, então a variável
+  não é exigida no modo mock.
+- `isMockModeEnabled()` interpreta `EXPO_PUBLIC_USE_MOCKS`. Valores não
+  reconhecidos são tratados como `false`.
+- `getMockLatencyMs()` interpreta `EXPO_PUBLIC_MOCK_LATENCY_MS`, com padrão de
+  250 ms e limite de 10000 ms.
+
+As variáveis são públicas e nunca devem conter segredos. Como o Metro as embute
+literalmente no bundle, cada uma é lida com notação de ponto em `process.env`.
+
+Os detalhes do modo mock, incluindo credenciais e cenários, estão em
+[mocks.md](mocks.md).
+
+`app.json` define a identidade e os plugins do projeto. Antes de uma distribuição
+real, ainda precisam ser confirmados nome público e slug, pacote Android, bundle
+identifier do iOS, esquema de deep link, estratégia de versões e configuração por
+ambiente.
+
+## Decisões e limitações atuais
+
+- O armazenamento é diferente por plataforma: SecureStore em native e
+  `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
+  real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
+- Permissões e o setor na propriedade ainda usam dados locais nos dois modos.
+  Ver limitações em [mocks.md](mocks.md).
+- `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
+  client precisa de um build novo.
+- A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
+  de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
+  aplicativo precisa de um novo build do dev client depois desta mudança.
+- `expo-local-authentication`, `expo-crypto`, `expo-network` e
+  `expo-file-system` são módulos nativos: depois desta mudança o dev client
+  precisa de um build novo.
+- O cliente HTTP não implementa retry, exceto a repetição única depois de
+  recuperar o acesso num HTTP 401.
+- Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
+  em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
+  locais continuam como literais nos próprios componentes.
+
+## Decisões arquiteturais
+
+As decisões de arquitetura do SURA, inclusive as que afetam o aplicativo, são
+registradas como ADRs no repositório `docs-sura`, em
+[`docs/02-arquitetura/adrs`](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs). Não crie ADRs neste
+repositório.
+
+Decisões já tomadas que o código ainda não aplica:
+
+| Assunto | Decisão |
+| --- | --- |
+| Expiração da sessão, refresh, revogação e validade dos tokens | [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
+| Redefinição de senha (código de seis dígitos por e-mail, sem deep link) | [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
+| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes AWS](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) |
+
+Ainda sem decisão no `docs-sura`, e que devem ser propostas lá antes de
+implementadas:
+
+- estratégia de tipos para o código atual em JSX;
+- integração real com o canal de suporte.

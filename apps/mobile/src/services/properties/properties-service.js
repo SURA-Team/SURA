@@ -1,0 +1,64 @@
+import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./properties-service.api";
+import * as mockImplementation from "./properties-service.mock";
+
+// Fachada pública do serviço de propriedades (TASK-ORG-012). As telas importam
+// sempre este módulo; a escolha entre a API do contrato
+// `estrutura-organizacional.openapi.yaml` e o mock acontece aqui.
+//
+// `context.roles` só é usado pelo mock, que não tem sessão; a API real deriva as
+// permissões do access token.
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
+}
+
+/** `{ items, pagination }`. `filters`: `type`, `region` e `status`. */
+export async function listProperties({ page, pageSize, search, filters, sortOrder } = {}) {
+  return implementation().listProperties({ page, pageSize, search, filters, sortOrder });
+}
+
+/** `{ property, etag }`. */
+export async function getProperty(id) {
+  return implementation().getProperty(id);
+}
+
+/** `{ types, statuses, states }`, cada um com `{ label, value }`. */
+export async function getPropertyFormOptions() {
+  return implementation().getPropertyFormOptions();
+}
+
+/** `{ items }` com `{ id, name, phone?, email? }`. */
+export async function listPropertyManagers({ query, limit } = {}) {
+  return implementation().listPropertyManagers({ query, limit });
+}
+
+/** `input` no formato de `PropertyInput`; devolve a propriedade criada. */
+export async function createProperty(input, context = {}) {
+  return implementation().createProperty(input, context);
+}
+
+/** `input` no formato de `PropertyUpdateInput`; devolve `{ property, etag }`. */
+export async function updateProperty(id, input, { etag, roles } = {}) {
+  return implementation().updateProperty(id, input, { etag, roles });
+}
+
+/** Devolve `{ property, etag }`. */
+export async function inactivateProperty(id, { etag, roles } = {}) {
+  return implementation().inactivateProperty(id, { etag, roles });
+}
+
+/**
+ * Reativa a propriedade inativa com o responsável escolhido (TASK-ORG-024);
+ * devolve `{ property, etag }`.
+ */
+export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {
+  return implementation().activateProperty(id, { managerId }, { etag, roles });
+}
+
+export { MANAGER_SEARCH_DEFAULT_LIMIT } from "./properties-service.mock";
+export {
+  PROPERTY_STATUS,
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_STATUS_VALUES,
+  isPropertyStatus,
+} from "./property-status";

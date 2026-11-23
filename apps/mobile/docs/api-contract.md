@@ -1,0 +1,613 @@
+# Contrato da API
+
+Este documento descreve como o aplicativo consome a API **no código atual**. Ele
+não é a fonte do contrato.
+
+A fonte do contrato são as especificações OpenAPI do repositório
+[`docs-sura`](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/README.md):
+
+- [contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml);
+- [contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+
+Quando este documento e o contrato divergirem, vale o contrato. As divergências
+já conhecidas estão na seção [Divergências em relação ao contrato](#divergências-em-relação-ao-contrato)
+e são resolvidas pelas Tasks citadas lá, não por alteração deste documento.
+
+## Configuração
+
+A URL base é fornecida por `EXPO_PUBLIC_API_BASE_URL` e leva só o host, sem
+`/api/v1`. O cliente (`buildUrl`, em `services/http/client.js`) monta
+`<URL base>` + `API_PATH_PREFIX` (`/api/v1`, em `config/env.js`) + o caminho do
+serviço, de modo que o prefixo do
+[ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)
+fica em um só lugar e os serviços chamam caminhos como `/auth/login`. O cliente
+envia e aceita JSON, usa timeout padrão de 15 segundos e adiciona o cabeçalho
+Bearer apenas em chamadas autenticadas. Os caminhos abaixo já incluem o prefixo.
+Uma URL base com caminho (por exemplo, `http://localhost:8000/api/v1`) é recusada
+com erro de configuração antes de qualquer requisição, para o prefixo não sair
+duplicado.
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, este contrato não é exercitado: o aplicativo
+usa a camada de mocks local e nenhuma requisição HTTP é feita. Os mocks produzem
+os mesmos `status` e `code` descritos aqui, para que o tratamento de erros seja
+idêntico nos dois modos. Ver [mocks.md](mocks.md).
+
+## Envelope de resposta
+
+O cliente aceita uma resposta JSON direta ou o envelope:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+Em uma falha de negócio, espera:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "CODIGO_DO_ERRO",
+    "message": "Descrição legível",
+    "details": {}
+  }
+}
+```
+
+Uma resposta HTTP não bem-sucedida também é convertida em erro. Respostas que não
+sejam JSON são descartadas pelo parser atual, exceto nos downloads com
+`responseType: "file"`: a resposta de sucesso é lida em bytes, sem conversão (o
+BOM do CSV é preservado), e devolvida como `{ bytes, contentType, fileName }`,
+com o nome tirado de `Content-Disposition`; o erro continua no envelope JSON
+(ADR-018 e ADR-011).
+
+## Login
+
+`POST /api/v1/auth/login`
+
+Requisição:
+
+```json
+{
+  "email": "usuario@exemplo.com",
+  "password": "senha",
+  "deviceIdentifier": "3f1c2a8e-..."
+}
+```
+
+`deviceIdentifier` é o identificador de dispositivo descrito em
+[security-and-data.md](security-and-data.md#identificador-de-dispositivo). Na
+web ele não existe e o campo fica fora do corpo; a API real recusa esse login
+(a versão web está fora da TASK-AUTH-019).
+
+Resposta esperada dentro de `data`, ou diretamente no corpo:
+
+```json
+{
+  "accessToken": "...",
+  "refreshToken": "...",
+  "tokenType": "Bearer",
+  "expiresIn": 900,
+  "refreshExpiresIn": 604800,
+  "sessionInactivityTimeout": 1800,
+  "sessionAbsoluteTimeout": 43200,
+  "user": {
+    "id": "...",
+    "email": "usuario@exemplo.com",
+    "roles": ["admin"]
+  }
+}
+```
+
+Todo o corpo chega em camelCase
+([ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md),
+TASK-AUTH-023 no `SURA`), e o app não converte caixa de chave
+(TASK-AUTH-024). `parseSessionResponse` (`services/auth/parse-session-response.js`)
+só escolhe os campos guardados na sessão; `sessionInactivityTimeout` e
+`sessionAbsoluteTimeout` ausentes viram `null`.
+
+`accessToken` é obrigatório. Os demais campos são opcionais no parser atual.
+
+O app não lê os campos da confirmação de atividade, descontinuada pelo
+[ADR-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+(TASK-AUTH-020): se o backend ainda os enviar, eles são ignorados.
+
+`user.roles` é a lista de papéis do usuário. Quando o campo vem ausente, o
+parser entrega uma lista vazia, para que quem lê permissões nunca precise
+tratar `undefined`. Hoje a Auth API devolve `user` só com `id` e `email`, sem
+`roles`, embora o contrato exija o campo. Os papéis reconhecidos pelo app hoje são
+`admin`, `hr`, `manager` e `employee`. O vocabulário definitivo, com sete papéis,
+está no [ADR-013 — Identidade e papéis na autenticação](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md).
+
+### Tratamento atual de erros de login
+
+| Condição | Mensagem apresentada |
+| --- | --- |
+| HTTP 400 ou 401 | Usuário ou senha inválidos |
+| HTTP 403 ou indicação de conta inativa/bloqueada | Usuário sem acesso ativo |
+| Timeout ou falha de rede | Não foi possível conectar ao servidor |
+| Demais falhas | Não foi possível realizar o login |
+
+O app também procura textos conhecidos na mensagem. Os códigos de erro oficiais
+estão no contrato de Autenticação e Acessos e no
+[ADR-019 — Respostas e erros de autorização](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+a troca da busca por texto pelos códigos ainda não foi feita no app.
+
+## Redefinição de senha em três etapas
+
+O app segue o [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
+([TASK-AUTH-033](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md)),
+sem deep link, dentro do painel de login (`features/auth/components/AuthFlow`):
+
+| Etapa (frame) | Fachada | Operação |
+| --- | --- | --- |
+| Pedido do código (AUTH 03.1) e reenvio (AUTH 03.2) | `forgotPassword({ email })` | `POST /api/v1/auth/password/forgot` com `{ email }` |
+| Verificação do código (AUTH 03.2) | `verifyPasswordCode({ email, code })` | `POST /api/v1/auth/password/verify-code`, devolve `{ resetToken, expiresIn }` |
+| Nova senha (AUTH 03.3) | `resetPassword({ resetToken, newPassword })` | `POST /api/v1/auth/password/reset` |
+
+Como o app trata as respostas (`features/auth/password-reset-model.js`):
+
+- a `message` das respostas nunca é exibida; o pedido e o reenvio aceitos mostram
+  os textos fixos das seções 3.2 e 3.3 das Mensagens de Recuperação, sem o e-mail;
+- só um código com exatamente seis dígitos é enviado;
+- `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED` e `PASSWORD_CODE_ALREADY_USED`
+  mostram uma mensagem no campo e limpam o código; `PASSWORD_CODE_ATTEMPTS_EXCEEDED`
+  volta ao pedido do código, com o e-mail preenchido;
+- `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED` e
+  `PASSWORD_RESET_TOKEN_ALREADY_USED` também voltam ao pedido do código;
+- `VALIDATION_ERROR` na nova senha mostra uma mensagem fixa no campo, sem o
+  valor digitado nem o texto do servidor;
+- 429 `AUTH_RATE_LIMIT_EXCEEDED` mostra "Muitas tentativas"; o reenvio fica
+  desabilitado, com contagem, nos 60 segundos seguintes a cada pedido aceito.
+
+A nova senha passa pela política da interface (`password-policy.js`, ADR-006),
+e a nova senha e a confirmação são recusadas acima de 72 bytes em UTF-8. Os
+textos de erro do código e do token, o comportamento do reenvio e a tela de
+conclusão ainda não estão definidos no acervo e estão marcados como "Proposto"
+no código.
+
+## Propriedades e permissões
+
+As telas de propriedades consomem o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+pela fachada `services/properties/properties-service.js`, que escolhe entre
+`properties-service.api.js` e o mock (TASK-ORG-012). Todas as chamadas são
+autenticadas.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listProperties({ page, pageSize, search, filters, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=name&sortOrder=&search=&type=&region=&status=`; `sortBy` só vai com `sortOrder` |
+| `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
+| `getPropertyFormOptions()` | `GET /properties/form-options` |
+| `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
+| `createProperty(input)` | `POST /properties` com `PropertyInput` |
+| `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
+| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
+| `activateProperty(id, { managerId }, { etag })` | `POST /properties/{id}/activate` com `{ managerId }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024) |
+
+Como o app monta os corpos (`features/properties/property-form-model.js`):
+
+- `addressLine` é composto dos campos Logradouro, Número, Complemento e Bairro
+  no formato `<logradouro>, <número>, <complemento> — <bairro>`, sem as partes
+  vazias (seção 5.2.1 da especificação, TASK-ORG-025). Na edição, o texto
+  gravado nesse formato volta aos campos; o que não segue o formato vai inteiro
+  para Logradouro. Uma recusa em `addressLine` aponta Logradouro.
+
+- CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
+- a UF vai em `stateCode`; a região é derivada pelo servidor;
+- opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
+- `type` nunca vai na edição (ADR-017), e `code` e `photoUrl` nunca vão;
+- a edição envia todos os dados editáveis, com só a seção aberta alterada,
+  porque o `PUT /properties/{id}` substitui a propriedade inteira: o opcional
+  omitido é apagado, e sem `photoFileId` a foto é removida;
+- os setores da propriedade são os do seu tipo e aparecem no detalhe só para
+  leitura; nenhuma tela de propriedade os altera: a alteração fica em
+  Vínculos → Propriedades (TASK-ORG-018).
+
+`apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
+`ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
+quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
+propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
+usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
+editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
+provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
+(`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
+no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
+mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
+servidor não consegue resolver as permissões), a tela mostra o estado de erro
+com a opção de tentar de novo.
+
+A foto vai antes de salvar, pelo
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+(`services/files/files-service.api.js`): `POST /files` com `contentType`,
+`sizeBytes` e `purpose: "general"`, depois o binário na `uploadUrl`, e o
+`fileId` volta como `photoFileId`. O tipo vai em minúsculas e com `image/jpg`
+convertido para `image/jpeg`; tipo vazio ou fora de `FileContentType` é recusado
+no aparelho com `VALIDATION_ERROR`, sem chamar o `POST /files`. O contrato não fixa o método da URL
+assinada; o app usa `PUT`.
+
+O arquivo é lido antes do `POST /files` (`services/files/local-file.js`, com a
+classe `File` do `expo-file-system` no Android e no iOS, e
+`local-file.web.js`, com `fetch` conferindo `response.ok`, na web). O
+`sizeBytes` é o tamanho dos bytes lidos, e não o informado pelo seletor; o `PUT`
+leva esses mesmos bytes e o mesmo `Content-Type` declarado no `POST /files`, que
+a assinatura da URL exige. Arquivo inexistente, sem acesso ou vazio recusa com
+`FILE_READ_FAILED`, sem chamar o `POST /files` nem o `PUT` (TASK-ARQ-007). O
+mesmo vale para o envio pelas telas de Arquivos (`sendFile`).
+
+A `photoUrl` vale 15 minutos (ADR-015). O app não a guarda: cada leitura da
+propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
+`expo-image` (`PROPERTY_PHOTO_CACHE_POLICY`, em
+`features/properties/property-images.js`), sem cache em memória nem em disco
+(TASK-ORG-006).
+
+## Permissões efetivas
+
+`services/permissions/permissions-service.js` escolhe entre
+`permissions-service.api.js` e o mock por `selectServiceImplementation`
+(TASK-AUTH-040). Com os mocks desligados, `getUserPermissions()` chama
+`getCurrentUserPermissions` (`GET /auth/me/permissions`, autenticado, do
+[contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
+e devolve os `code` de `data.permissions`, sem repetir; os papéis da sessão não
+são enviados nem usados. Uma permissão com `scope` entra pelo código, como a
+irrestrita: o app ainda não avalia o escopo (pendência da TASK-AUTH-040). O HTTP
+401 segue o tratamento de sessão do cliente HTTP; 403, 503, falha de rede ou
+resposta sem a lista rejeitam a consulta, e a tela mostra o estado de falha de
+carregamento, sem conceder nenhuma permissão. Com os mocks, as permissões saem da
+tabela por papel de [mocks.md](mocks.md#getuserpermissions-roles-), sem rede.
+
+As permissões são strings no
+formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
+`.update`; `structures.sectors.read`, `.create` e `.update`;
+`structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`;
+`structures.jobTitles.read`, `.create` e `.update`; `users.roles.read`,
+`.create` e `.update`; `users.jobTitleRoles.update`). A interface só esconde o
+que não foi concedido; recusar a operação é do servidor. Os nomes dos setores do
+tipo e dos cargos do setor são os de três partes do ADR-017, do contrato e da
+seção 6 da Matriz de permissões (TASK-DOC-045).
+
+## Setores e setores do tipo de propriedade
+
+A fachada `services/sectors/sectors-service.js` escolhe entre
+`sectors-service.api.js` e o mock (TASK-ORG-006). Todas as chamadas são
+autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
+| `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
+| `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
+| `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
+| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+| `getSectorFormOptions()` | `GET /sectors/form-options`, devolve `{ types }` |
+| `getSector(id)` | `GET /sectors/{id}`, devolve `{ sector, etag }` |
+| `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
+| `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
+| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
+| `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
+| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
+
+As telas de setor da TASK-ORG-013 usam essas operações assim:
+
+- a lista (`/sectors`) manda `status` pelo filtro "Situação" e abre o detalhe
+  por "Ver detalhes". O filtro "Propriedade" do frame não existe no contrato: a
+  tela usa `presence`, com o rótulo "Presente em";
+- o detalhe (`/sectors/[id]`) mostra as propriedades em que o setor está ativo
+  com `listProperties` filtrado por cada `type` da presença, como manda a
+  descrição de `getSector`. Sem `structures.properties.read`, ou com falha nessa
+  consulta, o resto do detalhe aparece;
+- o cadastro (`/sectors/new`) envia só `name` e `type`: o cadastro não pede
+  cargos (RN-ORG-200), e `jobTitleIds` sai do contrato na TASK-DOC-043.
+  `SECTOR_ALREADY_EXISTS` volta à etapa "Dados" com o campo Nome em destaque;
+- a edição (`/sectors/[id]/edit`) e a inativação, no detalhe, usam o `ETag` de
+  `getSector`. Com HTTP 412 ou 428, a tela recarrega o setor antes do pop-up
+  "Edição em conflito". `SECTOR_HAS_LINKED_USERS` mostra o texto da seção 5.2
+  das Mensagens, sem as contagens de `details`, cujo formato está pendente na
+  especificação;
+- o detalhe mostra os cargos do setor só para leitura, com
+  `getSectorJobTitles`; a falha dessa consulta não derruba a tela. Incluir e
+  retirar cargos fica em Vínculos → Setores (TASK-ORG-018).
+
+- `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
+  e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis
+  nem a sedes" (seção 5.1 das Mensagens de Estrutura Organizacional).
+- O relatório é baixado pela requisição autenticada, com o cabeçalho
+  `Authorization` e `Accept: text/csv, application/json`; nenhum token vai na
+  URL e o navegador não navega até a rota. O arquivo é entregue a partir dos
+  bytes recebidos (`services/files/deliver-file.js`): no Android e no iOS, pela
+  folha de compartilhamento, como `text/csv` (UTI
+  `public.comma-separated-values-text`); na web, por download de um `Blob`
+  local. O formato (`;`, UTF-8 com BOM, rótulos em português) é do servidor
+  (ADR-018); o app não converte o conteúdo.
+- `replacePropertyTypeSectors` envia sempre a lista completa pretendida, e não a
+  diferença, com o `ETag` da leitura em `If-Match`. Com HTTP 412, quem chamar
+  deve recarregar a lista com `getPropertyTypeSectors` antes de nova tentativa.
+  A tela `/links/properties/[type]` usa as duas operações. Com HTTP
+  409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
+  propriedades de `details`, com as contagens não zeradas, e resume as demais
+  ("e mais N propriedades").
+
+### Vínculos
+
+As telas de `/links` (TASK-ORG-018) usam as operações abaixo, sempre com a
+lista completa:
+
+| Tela | Leitura | Gravação |
+| --- | --- | --- |
+| Propriedades → setores do tipo | `getPropertyTypeSectors` e `listSectors` | `replacePropertyTypeSectors`, com `If-Match` |
+| Setores → cargos do setor | `getSector`, `getSectorJobTitles` e `listJobTitles` | `replaceSectorJobTitles`, com `If-Match` |
+| Cargos → perfis e cargo superior | `getJobTitle`, `listJobTitles` (também com `descendantOf`, para quem edita o cargo superior), `getJobTitleRoles` e `listRoles` | `replaceJobTitleRoles` e `updateJobTitleParent`, separadamente |
+| Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
+
+- HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
+  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar" vira
+  "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
+- `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
+  contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+- O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
+  dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
+- `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`
+  aparecem no campo "Cargo superior". O ciclo só ocorre se a árvore mudar depois
+  que a tela carregou: o cargo recusado sai das opções, e o campo volta ao cargo
+  superior gravado.
+- `FORBIDDEN` na gravação abre "Sem permissão para esta ação", sem o nome da
+  permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
+  da seleção, e nada é dado como salvo.
+- O aviso de administrador único usa `listUsers` com `role=admin` e
+  `status=active` (`pagination.totalItems` igual a 1).
+
+## Usuários
+
+`services/users/users-service.js` consome o contrato de Usuários, sob o mesmo
+prefixo `/api/v1`. O contexto de quem pergunta (`{ roles, userId }`) só serve
+ao mock: o servidor deriva papéis e identidade do access token.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `inactivateUser(id, { reason })` | `POST /users/{id}/inactivate` com `{ reason }` (`users.users.inactivate`) |
+| `transferUser(id, { propertyId, sectorId, jobTitleId, roles? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018) |
+| `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
+| `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
+| `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
+| `cancelInvitation(id)` | `POST /users/{id}/invitation/cancel`, sem corpo |
+
+Divergências conhecidas:
+
+- O filtro "Convite pendente" reúne `invited` e `invitation_expired`, e o
+  contrato aceita uma situação por vez. Com mais de uma, `listUsers` pede a
+  mesma página de cada situação e junta as respostas por nome: cada usuário
+  aparece uma vez, mas a página pode ter até `pageSize` itens por situação,
+  `totalPages` é o maior dos dois, as últimas páginas podem trazer uma
+  situação só e a ordem por nome vale dentro de cada página.
+- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
+  modo real, as duas são montadas com `listProperties`, `listSectors`,
+  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
+  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
+  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+- Por isso, no modo real, o convite e os filtros também dependem de
+  `structures.properties.read`, `structures.sectors.read` e, nos filtros,
+  `structures.jobTitles.read`, além das permissões de Usuários. A tela de
+  convite só mostra "Sem permissão para esta ação" sem
+  `users.invitations.create`; um `FORBIDDEN` das opções vira o erro de
+  carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
+  filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
+  convida ou consulta usuários tem essas leituras.
+- `getTransferOptions` também não existe no contrato: devolve as mesmas
+  propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
+  servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
+  Especificação de UX/UI — Usuários).
+- A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
+  cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
+  PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a
+  definição, "Transferir usuário" só aparece com `users.users.transfer` e
+  `users.roles.read`.
+  `getUserRoles` está `APROVADO_NAO_IMPLEMENTADO` no backend: sem saber se o
+  usuário tem o `admin`, a tela nunca envia a lista de perfis vazia, embora o
+  contrato a aceite para quem tem o `admin`.
+- Abrir o convite faz uma chamada `getPropertyTypeSectors` por tipo de
+  propriedade e uma `getSectorJobTitles` por setor, em paralelo, o que pesa em
+  rede móvel e no limite de requisições. Fica junto da pendência das operações
+  que faltam no contrato.
+- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode`
+  chamam `/users/me`, `/users/me/registration` e `/users/address-lookup` no
+  modo real (TASK-USER-022). O endereço da propriedade usa a mesma consulta
+  (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
+  preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
+  Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
+  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
+  recusa posterior da foto não aparece na tela do autocadastro.
+
+## Cargos
+
+`services/job-titles/job-titles-service.js` consome o catálogo de cargos
+(ADR-020). O cargo é `jobTitle`; `role` designa só o papel de autorização
+(`user.roles`).
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
+| `getJobTitle(id)` | `GET /job-titles/{id}` |
+| `createJobTitle({ name, description? })` | `POST /job-titles` |
+| `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
+| `updateJobTitleParent(id, { parentJobTitleId })` | `PUT /job-titles/{id}/parent`, com `parentJobTitleId` ou `null` |
+| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+| `activateJobTitle(id)` | `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match` (TASK-ORG-024) |
+
+As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
+filtro `status`. A edição e a inativação de cargo não têm controle otimista
+(TASK-DOC-042), por isso não há conflito de edição. O `JobTitleInput` só aceita
+`name` e `description`: o cargo superior tem rota própria,
+`PUT /job-titles/{id}/parent` (`updateJobTitleParent`, ADR-030), usada só em
+Vínculos → Cargos (TASK-ORG-018). A reativação (`activateJobTitle`) fica no detalhe do cargo (TASK-ORG-024);
+`deleteJobTitle` não é consumido: a tela não exclui cargo no MVP.
+
+### Perfis do cargo
+
+`services/job-title-roles/job-title-roles-service.js` consome as operações de
+perfis do contrato de Usuários (ADR-030), sob o mesmo prefixo `/api/v1`:
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listRoles({ page, pageSize })` | `GET /roles?page=&pageSize=` (`users.roles.read`) |
+| `getRole(code)` | `GET /roles/{code}` (`users.roles.read`) |
+| `listPermissions({ service? })` | `GET /permissions?service=` (`users.roles.read`) |
+| `replaceRolePermissions(code, { permissions })` | `PUT /roles/{code}/permissions` com `{ permissions }` (`users.roles.update`) |
+| `getJobTitleRoles(jobTitleId)` | `GET /job-title-roles/{jobTitleId}` |
+| `replaceJobTitleRoles(jobTitleId, { roles })` | `PUT /job-title-roles/{jobTitleId}` com `{ roles }` (`users.jobTitleRoles.update`) |
+
+O cadastro de cargo (`/job-titles/new`) grava em duas etapas: `createJobTitle`
+e, em seguida, `replaceJobTitleRoles` com o perfil escolhido, numa lista de um
+item. A tela oferece os perfis de `listRoles` sem os protegidos, como o `admin`,
+para escolher um só, e não avança sem ele. Exige `structures.jobTitles.create`, `users.roles.read` e
+`users.jobTitleRoles.update`. Se a segunda etapa falhar, o cargo já existe e
+fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e mostra
+"Perfis não gravados" (seção 6.3 do Conteúdo e Mensagens — Vínculos), com "Ir
+para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
+cargo não oferece perfis.
+
+O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
+contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
+de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
+
+## Arquivos
+
+`src/services/files/files-service.js` consome o
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+pela API real ou pelo mock, como a autenticação. As telas são da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+Todas as chamadas são autenticadas.
+
+| Função | Operação | Uso |
+| --- | --- | --- |
+| `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
+| `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
+| `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
+| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+
+Comportamento do app:
+
+- **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
+  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
+  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
+  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
+  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
+  servidor confere de novo.
+- **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
+  enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
+  mais uma margem. Nada é mostrado como liberado antes de `released`. A
+  consulta para quando a tela sai.
+- **Período.** "De" vira o início do dia local; "Até" vira o início do dia
+  seguinte, porque o contrato trata `uploadedTo` como exclusivo.
+- **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
+  `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
+  carregada com `cachePolicy="none"`.
+- **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
+  pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
+  estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
+  `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
+  `name`, à etapa Detalhes.
+- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
+  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
+  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
+  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
+  real, essa função devolve lista vazia: o filtro oferece só "Todos os
+  responsáveis", o cartão omite a linha e "Informações" mostra "Não
+  identificado".
+
+## Sessão e refresh
+
+Validades, rotação e revogação estão definidas no
+[ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+o comportamento do app vem da
+[TASK-AUTH-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md).
+
+### Renovação
+
+`POST /api/v1/auth/refresh`, sem cabeçalho `Authorization`:
+
+```json
+{
+  "refreshToken": "..."
+}
+```
+
+A resposta tem o mesmo formato da resposta de login, sem `user`; o app mantém o
+usuário da sessão guardada. O par novo é gravado assim que a resposta chega,
+porque o servidor já invalidou o refresh token enviado.
+
+Toda renovação passa por `renewSession()` (`services/auth/session-renewal.js`).
+Enquanto uma está em andamento, as demais chamadas recebem a mesma promessa, e
+nenhuma segunda requisição sai com o mesmo refresh token.
+
+| Resposta | Comportamento |
+| --- | --- |
+| Sucesso | Grava o par novo e restabelece o acesso |
+| HTTP 401 (`AUTH_REFRESH_FAILED`) ou outra recusa | Apaga os tokens (não o identificador de dispositivo) e abre o login |
+| `NETWORK_ERROR` ou `REQUEST_TIMEOUT` depois do envio | Não repete a renovação; apaga os tokens e oferece **Ir para o login** |
+
+### HTTP 401 nas chamadas autenticadas
+
+Uma chamada com `authenticated: true` que recebe HTTP 401
+(`AUTH_ACCESS_TOKEN_FAILED`) passa pelo handler registrado pelo `AuthProvider`
+(`setAuthenticationRecoveryHandler`, em `services/http/client.js`):
+
+- se outra chamada já trocou o access token, repete a chamada direto;
+- com a sessão local ativa, renova sem desbloqueio e repete a chamada uma vez;
+- com a sessão local encerrada, entra no fluxo de retomada com desbloqueio.
+
+Se o acesso não for recuperado, a chamada falha com `code: "SESSION_ENDED"`, e a
+interface já está no login; quem chamou não deve mostrar mensagem própria.
+
+Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
+novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
+e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+
+Um logout durante a retomada descarta o resultado dela: o usuário não volta a
+ficar autenticado, e tokens gravados pela renovação depois do logout são
+apagados.
+
+A sessão local é estimada pela janela `sessionInactivityTimeout` e
+`sessionAbsoluteTimeout` (`services/auth/session-activity.js`), que a Auth API
+devolve no login e na renovação (1800 e 43200 segundos) e o mock também. Se a
+resposta não trouxer esses campos, toda sessão é tratada como encerrada, e toda
+renovação exige desbloqueio.
+
+Hoje a Auth API recusa a renovação de uma sessão já encerrada
+(`session_expired`), em vez de criar uma sessão nova como manda o ADR-005; a
+mudança é da TASK-AUTH-015. Até lá, a retomada contra a API real só funciona com
+a sessão ainda ativa, e nos demais casos o app cai no login.
+
+## Divergências em relação ao contrato
+
+| Divergência no código atual | Decisão | Task |
+| --- | --- | --- |
+| Quatro papéis reconhecidos | ADR-013: sete papéis | Sem Task de frontend no `docs-sura` |
+| Confirmação de atividade da sessão e política de senha na interface | ADR-005 e ADR-006 | [TASK-AUTH-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) |
+| Recuperação de senha por link e campo que aceita telefone | ADR-014: código de seis dígitos, somente e-mail | Sem Task de frontend no `docs-sura` |
+| Login pela web sem `deviceIdentifier`, recusado pela API real | ADR-005 | Sem Task de frontend no `docs-sura` |
+| Em Vínculos, Perfis e o perfil do cargo só para o papel `admin`, e um único perfil por cargo, em Vínculos e no cadastro de cargo (para o MVP) | FEAT-ORG-008, seção 6 da Matriz e ADR-030: dependem das permissões, e o cargo tem "ao menos um" perfil. Decisão de Eduardo Kipper de 2026-10-22, ainda não registrada no `docs-sura` | TASK-ORG-018 (registrar no `docs-sura`) |
+
+Não trate as linhas desta tabela como decisões do app: elas registram o que o
+código ainda precisa mudar.
+
+## Histórico de alterações do contrato
+
+| Data | Alteração | Compatibilidade |
+| --- | --- | --- |
+| 2026-09-04 | Registro inicial baseado no cliente existente | Estado inicial |
+| 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |
+| 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
+| 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
+| 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |
+| 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
+| 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
+| 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
+| 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
+| 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
