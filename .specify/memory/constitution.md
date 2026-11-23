@@ -1,6 +1,7 @@
 <!--
 Relatório de impacto da sincronização
-- Versão: 1.0.0 → 2.0.0 (MAJOR): a constituição deixa de ser subordinada ao AGENTS.md e passa a ser a fonte dos princípios de engenharia do SURA; os temas de processo (fonte de verdade, decisão que falta, idioma) saem dos princípios e vão para "Fluxo de desenvolvimento".
+- Versão: 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica (contratação, provisionamento de infraestrutura e manutenção do acervo ou do repositório) como exceção, além do Retoque.
+- Versão anterior: 1.0.0 → 2.0.0 (MAJOR): a constituição deixa de ser subordinada ao AGENTS.md e passa a ser a fonte dos princípios de engenharia do SURA; os temas de processo (fonte de verdade, decisão que falta, idioma) saem dos princípios e vão para "Fluxo de desenvolvimento".
 - Princípios: I. Spec primeiro; II. Contrato primeiro e compatível; III. Serviços donos dos próprios dados; IV. Segurança, autorização e LGPD (NÃO NEGOCIÁVEL); V. Auditoria, histórico e observabilidade; VI. Testes em camadas; VII. Telas e estados; VIII. Clientes sem regra de negócio; IX. Simplicidade.
 - Seções novas: Restrições técnicas; Fluxo de desenvolvimento.
 - Modelos afetados: .specify/templates/overrides/plan-template.md (contrato no PR da spec e do plano) e .specify/templates/overrides/tasks-template.md (teste por cenário de aceite).
@@ -18,7 +19,7 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 
 ### I. Spec primeiro
 
-- Toda tarefa ou funcionalidade nova MUST começar por uma spec em `specs/NNN-nome/`, com `spec.md` e `plan.md` aprovados antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../../docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). O Retoque é a única exceção.
+- Toda tarefa ou funcionalidade nova MUST começar por uma spec em `specs/NNN-nome/`, com `spec.md` e `plan.md` aprovados antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../../docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). O Retoque e a tarefa técnica, definidos nos Níveis de trabalho do `AGENTS.md`, são as exceções.
 - A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação.
 - Código que diverge da spec é bug. Se o comportamento desejado muda durante a implementação, o `spec.md` e o `plan.md` MUST ser alterados no mesmo PR do código.
 - Quando o trabalho novo mexe em algo que já existe, a spec MUST apontar para a Feature Spec, as regras e o contrato atuais e descrever só o que muda, sem copiá-los.
@@ -126,4 +127,4 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 - **Versão:** MAJOR quando um princípio é retirado ou redefinido de forma incompatível; MINOR quando um princípio ou uma seção é acrescentado ou ampliado; PATCH quando só o texto é esclarecido. Cada alteração atualiza o relatório de impacto no topo e a linha de versão.
 - **Conferência:** toda revisão de spec, plano, tarefas e código MUST verificar a conformidade com estes princípios.
 
-**Versão**: 2.0.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-11-23
+**Versão**: 2.1.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-11-23

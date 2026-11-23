@@ -118,8 +118,9 @@ Não misture esses objetivos num documento sem pedido explícito. Documentos ope
 | Nível | O que é | Critérios de aceite |
 | --- | --- | --- |
 | Retoque | Cor, texto, espaçamento ou bug visual. Só "o quê", "onde" e "pronto quando", sem documento e fora do Spec Kit, numa branch `fix/<chave>` | 1 |
+| Tarefa técnica | Trabalho sem funcionalidade para o usuário: contratação ou escolha de fornecedor, provisionamento de infraestrutura e manutenção do acervo ou do repositório. Sem spec, numa branch `chore/<chave>` | Os do arquivo da Task, quando houver, ou os da tarefa no Suricato |
 | Spec | Trabalho novo que muda comportamento, regra ou dado, conforme a seção [Spec-Driven Development](#spec-driven-development) | Os cenários de aceite das histórias de usuário do `spec.md`, sem limite de quantidade |
-| Task em andamento | Task de `docs/09-tasks/` já iniciada, executada até o fim no fluxo dela. A Task ainda não iniciada vira spec | Os do arquivo da Task |
+| Task em andamento | Task de `docs/09-tasks/` já iniciada, executada até o fim no fluxo dela. A Task ainda não iniciada vira spec, ou segue como tarefa técnica se não descrever funcionalidade | Os do arquivo da Task |
 | Épico | Proposta curta, mais ADR se houver decisão de mão única; vira várias specs | Nenhum |
 
 Se muda comportamento, regra ou dado, deixa de ser Retoque e vira spec.
@@ -149,7 +150,7 @@ O caminho completo está no [Fluxo de alteração do acervo](docs/00-governanca/
 
 ## Spec-Driven Development
 
-Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks de `docs/09-tasks/` já em andamento terminam no fluxo antigo; as ainda não iniciadas viram specs: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec. O Retoque fica fora do Spec Kit, conforme os [Níveis de trabalho](#níveis-de-trabalho-e-critérios-de-aceite).
+Toda tarefa ou funcionalidade nova segue o [ADR-039 — Spec-Driven Development com o Spec Kit](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), em qualquer módulo. O código já implementado não ganha spec retroativa: quando o trabalho novo mexe em algo que já existe, o `spec.md` aponta para a Feature Spec, as regras e o contrato atuais e descreve só o que muda. As Tasks de `docs/09-tasks/` já em andamento terminam no fluxo antigo; as ainda não iniciadas viram specs: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec. O Retoque e a tarefa técnica ficam fora do Spec Kit, conforme os [Níveis de trabalho](#níveis-de-trabalho-e-critérios-de-aceite); uma Task não iniciada que seja tarefa técnica segue no próprio arquivo.
 
 O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
@@ -165,7 +166,7 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 ### Regras
 
 1. **Uma spec, um dono.** Cada spec é uma tarefa no Suricato, com o dev dono como responsável. O `tasks.md` é o checklist interno dessa tarefa: não cria tarefas no Suricato nem arquivos em `docs/09-tasks/`.
-2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. As branches seguem a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: `docs/<chave>-<nome>` para o PR da spec e do plano, e `feat/<chave>-<nome>` para o PR de implementação.
+2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. O número é reservado antes de abrir a spec: é o próximo livre, contando as pastas de `specs/` na `dev` e as specs com PR aberto, para que duas specs abertas ao mesmo tempo não recebam o mesmo número. Ao chamar o `/speckit-specify`, informe o número e um nome curto em minúsculas, sem acento (ex.: "use o número 005 e o nome curto `propriedades`"). As branches seguem a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: `docs/<chave>-<nome>` para o PR da spec e do plano, e `feat/<chave>-<nome>` para o PR de implementação.
 3. **Spec antes do código.** `spec.md` e `plan.md` entram por PR próprio antes do PR de implementação. Ajustes descobertos durante a implementação alteram o `spec.md` ou o `plan.md` no PR do código.
 4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado no PR da spec e do plano, antes do código, para que frontend e backend trabalhem em paralelo com os mocks; a pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
