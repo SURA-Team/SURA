@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-030
 modulo: usuarios
 area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/usuarios
 ---
 
 # TASK-USER-030 — Implementar a transferência em lote
+
+Substituída pela spec specs/018-transferencia-de-colaboradores/ (ADR-039).
 
 ## Objetivo
 
