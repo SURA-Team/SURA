@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -17,7 +17,7 @@ Ele vale tanto para pessoas quanto para agentes de IA.
 
 ## 1. Acervo e elaboração
 
-`docs/` na `main` é a **única fonte de contexto**. A elaboração acontece no PR em rascunho: o documento é escrito direto no caminho final em `docs/`, numa branch própria, e passa a valer com o merge, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). PR aberto e branch são propostas e não valem como fonte. A pasta `rascunhos/` foi descontinuada.
+`docs/` e `specs/` na `dev` são a **única fonte de contexto**. Os arquivos de `specs/` seguem os modelos do Spec Kit e não usam as propriedades e tags descritas aqui, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). A elaboração acontece no PR em rascunho: o documento é escrito direto no caminho final em `docs/`, numa branch própria, e passa a valer com o merge, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). PR aberto e branch são propostas e não valem como fonte. A pasta `rascunhos/` foi descontinuada.
 
 ## 2. Propriedades obrigatórias
 
@@ -117,7 +117,7 @@ Os tipos se agrupam assim na leitura do dia a dia:
 
 | Valor | Significado | Onde vive |
 | --- | --- | --- |
-| `aprovado` | Entrou na `main` pelo merge; vale como contexto e como decisão | `docs/` |
+| `aprovado` | Entrou na `dev` pelo merge; vale como contexto e como decisão | `docs/` |
 | `obsoleto` | Substituído ou descontinuado; mantido por histórico | `docs/` |
 
 Não existem mais `rascunho` nem `em-revisao`: a fase de elaboração e revisão é o PR aberto.

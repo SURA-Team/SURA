@@ -13,13 +13,13 @@ tags:
 
 # SURA — Documentação
 
-Repositório oficial das documentações técnicas e funcionais do **SURA — Sistema Unificado Rede Andrade**.
+Acervo das documentações técnicas e funcionais do **SURA — Sistema Unificado Rede Andrade**, dentro do monorepo `SURA-Team/SURA`, conforme o [ADR-038 — Monorepo do SURA](02-arquitetura/adrs/ADR-038-monorepo-do-sura.md).
 
-Este repositório concentra as informações necessárias para planejar, desenvolver, integrar, testar, operar e evoluir o sistema. A documentação deve ser objetiva, rastreável e simples de consultar, inclusive por desenvolvedores Júnior.
+Este acervo concentra as informações necessárias para planejar, desenvolver, integrar, testar, operar e evoluir o sistema. A documentação deve ser objetiva, rastreável e simples de consultar, inclusive por desenvolvedores Júnior.
 
 ## Como utilizar este repositório
 
-Comece pelo documento correspondente ao nível de informação necessário:
+Em trabalho novo, a especificação de cada funcionalidade fica em `specs/`, na raiz do monorepo, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Para o que já existe, comece pelo documento correspondente ao nível de informação necessário:
 
 1. Consulte a **Visão do Produto** para compreender o problema, os objetivos e a estratégia do SURA, quando esse documento estiver disponível.
 2. Acesse o **Overview do módulo** para entender seu objetivo, entidades e funcionalidades.
@@ -120,7 +120,7 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 
 ## Acervo e elaboração
 
-Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria, e o PR em rascunho faz o papel de rascunho. A aprovação é o merge do PR, feito pelo autor depois de 1 aprovação de outra pessoa, conforme o [ADR-032 — Quem decide e como se aprova](02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A pasta [`rascunhos/`](../rascunhos/README.md) foi descontinuada.
+Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria, e o PR em rascunho faz o papel de rascunho. A aprovação é o merge do PR, feito pelo autor depois de 1 aprovação de outra pessoa, conforme o [ADR-032 — Quem decide e como se aprova](02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A pasta [`rascunhos/`](../rascunhos/README.md) foi descontinuada.
 
 Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade.
 
@@ -273,7 +273,7 @@ ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
 6. Inclua critérios de aceite objetivos quando o documento representar uma feature ou task.
 7. Revise links relativos, referências e pendências antes do pull request.
 
-O caminho completo — branch, PR em rascunho, revisão e merge — está no [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de Tasks, no `docs-sura` ou em repositórios externos, está no [Guia de execução de tasks](00-governanca/guia-de-execucao-de-tasks.md).
+O caminho completo — branch, PR em rascunho, revisão e merge — está no [Fluxo de alteração do acervo](00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de specs, Tasks antigas e Retoques está no [Guia de execução de tasks](00-governanca/guia-de-execucao-de-tasks.md).
 
 ## Critérios de aceite
 

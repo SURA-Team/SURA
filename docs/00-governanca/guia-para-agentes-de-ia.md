@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -72,7 +72,7 @@ Quando houver divergência, utilize a seguinte ordem de precedência:
 
 Inferências não podem substituir decisões do projeto. Quando fontes do mesmo nível entrarem em conflito, não escolha silenciosamente uma delas: apresente a inconsistência e indique os documentos envolvidos.
 
-Antes de aplicar essa precedência, verifique o campo `status` do documento consultado. Só vale o que está em `docs/` na `main` com `status: aprovado`; um documento `obsoleto` não entra na precedência. Um documento antigo que ainda tenha `status: em-revisao` pode ser citado, mas sempre com a ressalva de que não foi validado.
+Antes de aplicar essa precedência, verifique o campo `status` do documento consultado. Só vale o que está em `docs/` na `dev` com `status: aprovado` e o que está em `specs/` na `dev`; um documento `obsoleto` não entra na precedência. Um documento antigo que ainda tenha `status: em-revisao` pode ser citado, mas sempre com a ressalva de que não foi validado.
 
 ## 5. Hierarquia documental
 
@@ -90,6 +90,8 @@ Visão do Produto
 Regras de negócio, requisitos funcionais, Design System, guia de conteúdo, OpenAPI, ADRs e resultados de validação e testes de usabilidade são referências laterais. O HLD permanece como referência arquitetural do sistema ou do módulo.
 
 O desenvolvedor deve compreender aproximadamente 80% do trabalho apenas pela Task. As referências devem aprofundar o assunto sem obrigá-lo a ler toda a documentação do projeto.
+
+Essa hierarquia descreve o acervo existente. Em trabalho novo, a Feature Spec, a especificação de UX/UI da funcionalidade e a Task dão lugar ao `spec.md`, ao `plan.md` e ao `tasks.md` de `specs/`, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md) e a seção "Spec-Driven Development" do [AGENTS.md](../../AGENTS.md). Não crie Feature Spec nem Task em `docs/` para trabalho novo.
 
 ### 5.1 Responsabilidades documentais
 
@@ -115,7 +117,7 @@ Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature 
 
 A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md):
 
-- vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
+- vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto e branch são propostas e não valem como fonte;
 - documento novo ou alterado é escrito direto no caminho final em `docs/`, em branch própria, com PR em rascunho;
 - a pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O agente nunca os preenche;
 - todo PR precisa de 1 aprovação de alguém que não seja o autor, e depois dela o autor faz o merge e resolve os conflitos, em até 1 dia útil; o PR de um ADR é revisado como qualquer outro, conferindo se a decisão contradiz outro ADR, um contrato ou uma regra vigente. O agente não faz merge.
@@ -183,7 +185,7 @@ Quando o modelo e o texto desta seção divergirem, vale o modelo.
 
 ### 8.1 Task ou Especificação de Desenvolvimento
 
-Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md). Tem no máximo 5 critérios de aceite e segue as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md).
+Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md). Segue as [Definições de Pronto e de Preparado](definicoes-de-pronto-e-preparado.md). Vale para as Tasks já escritas em `docs/09-tasks/`; trabalho novo usa o `tasks.md` da spec, conforme o ADR-039.
 
 Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
 
@@ -191,7 +193,7 @@ Tasks transversais de UX/UI podem substituir requisitos técnicos por dependênc
 
 ### 8.2 Feature Spec
 
-Deve descrever uma funcionalidade específica sem incorporar todo o conteúdo do módulo.
+Deve descrever uma funcionalidade específica sem incorporar todo o conteúdo do módulo. Em trabalho novo, o `spec.md` substitui a Feature Spec, conforme o ADR-039.
 
 Concentre o documento no problema, objetivo, usuários, escopo, comportamento esperado, regras relacionadas, critérios de aceite e indicadores aplicáveis. Não o transforme em um documento técnico extenso: detalhes de arquitetura, contrato e implementação devem permanecer no HLD, ADR, OpenAPI ou Task correspondente.
 
@@ -264,6 +266,8 @@ Documentos de Produto devem registrar decisões e evidências sob a perspectiva 
 Use as categorias de `docs/05-experiencia-do-usuario/` para pesquisas de UX, sitemap, fluxos de usuário, wireframes, especificações de UX/UI, testes de usabilidade, conteúdo e mensagens, Design System e referências do Figma.
 
 Fluxos de usuário registram sequência, alternativas, decisões e bloqueios. Especificações de UX/UI registram comportamento, estados, validações, responsividade, acessibilidade e as referências necessárias para implementação. O arquivo do Figma e o Design System continuam sendo as fontes das propriedades visuais; registre links específicos e nomes de componentes em vez de copiar valores.
+
+Em trabalho novo, a UX/UI registra o comportamento das telas, os estados e os links dos frames do Figma no `spec.md` da funcionalidade, conforme o ADR-039. Esta pasta continua guardando o que é compartilhado entre funcionalidades, como o Design System e as referências do Figma. Para consultar as telas, use o MCP do Figma no Claude.
 
 ## 9. Critérios de aceite
 

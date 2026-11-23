@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -28,14 +28,14 @@ Uma Tarefa pode começar quando:
 
 - [ ] as dependências estão concluídas;
 - [ ] os critérios de aceite podem ser comprovados no ambiente que existe hoje;
-- [ ] há no máximo 5 critérios de aceite.
+- [ ] numa spec, o `spec.md` e o `plan.md` já receberam merge na `dev`, sem `[NEEDS CLARIFICATION]` em aberto.
 
 ## 3. Critérios de aceite
 
-- No máximo 5 por Tarefa, 1 por Retoque e nenhum no Épico.
+- Na spec, são os cenários de aceite das histórias de usuário, sem limite de quantidade, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na Task antiga, são os do arquivo da Task. No Retoque, 1; no Épico, nenhum.
 - Critério que depende de outra tarefa é dependência, não critério.
 - Use o formato Dado / Quando / Então quando couber.
-- Critério travado há mais de 3 dias úteis sai da Tarefa e vira tarefa de continuação, com aprovação de quem responde pelo papel de PO num comentário.
+- Critério travado há mais de 3 dias úteis sai da Task ou da spec e vira tarefa ou spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 
 ## 4. Referências
 

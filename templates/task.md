@@ -2,7 +2,7 @@
 tipo: modelo
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-23
 tags:
   - tipo/modelo
   - area/governanca
@@ -10,6 +10,8 @@ tags:
 ---
 
 # Template — Task
+
+Desde o ADR-039, trabalho novo não usa este template: ele segue o Spec Kit, em `specs/`, conforme a seção "Spec-Driven Development" do [AGENTS.md](../AGENTS.md). Este template fica para ajustar as Tasks já escritas em `docs/09-tasks/`.
 
 Use este template para registrar **uma única entrega curta, executável e verificável**. A Task deve reunir aproximadamente 80% das informações necessárias para sua execução e apontar para as fontes que aprofundam regras, contratos e decisões.
 
@@ -94,7 +96,7 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 
 ## Critérios de aceite
 
-<!-- No máximo 5. Use Dado / Quando / Então quando couber. O que vale para toda tarefa está na Definição de Pronto e não se repete aqui. -->
+<!-- Use Dado / Quando / Então quando couber. O que vale para toda tarefa está na Definição de Pronto e não se repete aqui. -->
 
 - [ ] Dado <situação>, quando <ação>, então <resultado principal observável>.
 - [ ] Dado <situação>, quando <ação>, então <resultado de um erro, exceção ou estado alternativo relevante>.
@@ -114,7 +116,7 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 - Referencie requisitos funcionais e regras de negócio por identificador; não copie seu conteúdo integral.
 - Informe o status de ADRs e de outros documentos que ainda não tenham sido aprovados.
 - Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
-- Escreva os critérios de aceite como checklist, com condições independentes, objetivas e verificáveis, **no máximo 5**, conforme as [Definições de Pronto e de Preparado](../docs/00-governanca/definicoes-de-pronto-e-preparado.md).
+- Escreva os critérios de aceite como checklist, com condições independentes, objetivas e verificáveis, conforme as [Definições de Pronto e de Preparado](../docs/00-governanca/definicoes-de-pronto-e-preparado.md).
 - Critério que depende de outra tarefa é dependência, não critério.
 - Cubra o fluxo de sucesso e os erros, exceções ou estados alternativos relevantes ao escopo.
 - A aprovação é o merge do PR, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Não há campos de aprovação.

@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-16
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -13,7 +13,7 @@ tags:
 
 ## 1. Objetivo
 
-Este documento define o caminho que todo documento percorre até chegar à branch `main` do repositório `SURA-Team/docs-sura`: branch própria, PR em rascunho, revisão e merge.
+Este documento define o caminho que todo documento percorre até chegar à branch `dev` do monorepo `SURA-Team/SURA`, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md): branch própria, PR em rascunho, revisão e merge.
 
 Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). O caminho das Tasks está no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
@@ -23,7 +23,7 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 - Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria.
 - O PR em rascunho é o rascunho. O diff mostra exatamente o que mudou em relação à versão aprovada.
-- Vale como decisão o que está em `docs/` na `main` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
+- Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
 - A pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O Git registra quem aprovou e quando.
 
 ## 3. Papéis
@@ -45,7 +45,7 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 ```mermaid
 flowchart TD
-    Inicio(["Preciso criar ou alterar um documento"]) --> Branch["Criar a branch a partir da main"]
+    Inicio(["Preciso criar ou alterar um documento"]) --> Branch["Criar a branch a partir da dev"]
     Branch --> Escreve["Escrever direto em docs/"]
     Escreve --> PR["Abrir o PR em rascunho no primeiro commit"]
     PR --> Revisao{"Revisores aprovam?"}
@@ -58,17 +58,17 @@ flowchart TD
 
 ### 5.1 Criar a branch
 
-Parta da `main` atualizada. Com tarefa, o nome é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto, conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#5-branch-e-pull-request). Sem tarefa, use `docs/<assunto>`.
+Parta da `dev` atualizada. Com tarefa, o nome é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto, conforme o [Guia de tarefas no Suricato](guia-de-tarefas-no-suricato.md#5-branch-e-pull-request). Sem tarefa, use `docs/<assunto>`.
 
 ### 5.2 Escrever
 
-- Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), sem `aprovado_por` e `aprovado_em`.
+- Preencha o bloco de propriedades conforme as [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), sem `aprovado_por` e `aprovado_em`. Os arquivos de `specs/` seguem os modelos do Spec Kit, sem bloco de propriedades, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 - Use os modelos de `templates/`.
 - Antes de criar um documento, pergunte: alguém vai consultar isso nos próximos 2 meses? Fora as decisões de mão única, documente depois do código. Exceção: a partir da instalação do Spec Kit, tarefa e funcionalidade novas têm `spec.md` e `plan.md` antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 
 ### 5.3 Abrir o PR
 
-Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
+Abra o PR em rascunho contra a `dev` no primeiro commit. A descrição informa:
 
 - o objetivo, de preferência um só;
 - os documentos criados, alterados ou retirados;
@@ -81,14 +81,14 @@ Abra o PR em rascunho contra a `main` no primeiro commit. A descrição informa:
 
 Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, o autor faz o merge e resolve os conflitos, em até 1 dia útil. O PR de um ADR é revisado como qualquer outro: quem revisa confere se a decisão contradiz outro ADR, um contrato ou uma regra vigente. A regra está na decisão 2 do [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md#decisão).
 
-Se houver conflito com a `main`, o autor o resolve na própria branch antes do merge.
+Se houver conflito com a `dev`, o autor o resolve na própria branch antes do merge.
 
 ## 6. Correções e retiradas depois do merge
 
 - **Correção:** novo PR que altera o próprio arquivo em `docs/`.
 - **Retirada:** novo PR que aplica `status: obsoleto`.
 
-Enquanto o PR não recebe merge, a versão da `main` continua valendo.
+Enquanto o PR não recebe merge, a versão da `dev` continua valendo.
 
 ## 7. Verificação antes de pedir revisão
 

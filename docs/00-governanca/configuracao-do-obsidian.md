@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-11-23
 tags:
   - tipo/governanca
   - status/aprovado
@@ -13,7 +13,7 @@ tags:
 
 Passo a passo para deixar o vault do SURA com as cores, os filtros e as visões descritos em [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md).
 
-Faça uma vez por máquina. Os nomes dos menus aparecem em português e em inglês, porque dependem do idioma configurado no aplicativo.
+Abra a **raiz do repositório `SURA`** como vault, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Faça uma vez por máquina. Os nomes dos menus aparecem em português e em inglês, porque dependem do idioma configurado no aplicativo.
 
 ## 1. Ativar as cores das tags
 
@@ -105,13 +105,15 @@ Em **Filtros** / *Filters*, a chave **Etiquetas** / *Tags* faz as próprias tags
 
 Para voltar a ver os mapas, apague o conteúdo do campo de busca dos **Filtros**.
 
-## 4. Tirar os rascunhos da frente nas buscas
+## 4. Tirar as pastas de código da frente nas buscas
+
+O vault é a raiz do monorepo, que também tem o código. As pastas `apps/`, `services/`, `packages/`, `infra/` e `node_modules/` já vêm excluídas em `.obsidian/app.json`. Para conferir:
 
 1. Abra **Configurações** → **Arquivos e links** / *Files and links*.
 2. Em **Arquivos excluídos** / *Excluded files*, clique em **Gerenciar** / *Manage*.
-3. Adicione `rascunhos`.
+3. Confira se as cinco pastas estão na lista.
 
-Os documentos em elaboração passam a aparecer no fim dos resultados e com menos destaque. Eles continuam acessíveis: a configuração reduz a prioridade, não esconde o conteúdo.
+Os arquivos dessas pastas passam a aparecer no fim dos resultados e com menos destaque. Eles continuam acessíveis: a configuração reduz a prioridade, não esconde o conteúdo.
 
 ## 5. Apontar a pasta de modelos
 
@@ -148,7 +150,7 @@ Os rótulos exatos dos menus de Bases mudam entre versões do Obsidian; se algum
 - [ ] Clicar em `area/arquitetura` lista ADRs, HLDs e requisitos não funcionais juntos.
 - [ ] O grafo separa por cor o grupo escolhido na seção 3.
 - [ ] No grafo, os nós de tag aparecem em índigo `#540d6e`, cada grupo de documentos tem a sua cor da seção 3, e Tasks concluídas e documentos obsoletos aparecem em cinza.
-- [ ] Uma busca por `tag:#status/aprovado` não traz nada de `rascunhos/`.
+- [ ] Uma busca por um termo de código, como `def main`, mostra os arquivos de `services/` só no fim dos resultados.
 - [ ] O comando de inserir modelo lista os arquivos de `templates/`.
 - [ ] O painel de propriedades mostra `tipo`, `status`, `area` e `atualizado_em` ao abrir qualquer documento.
 
