@@ -2,7 +2,7 @@
 
 **Branch da spec**: `docs/[CHAVE-DA-TAREFA]-[nome-curto]`
 
-**Tarefa no Suricato**: [CHAVE-DA-TAREFA]
+**Tarefa no Suricato**: [CHAVE-DA-TAREFA, que é `SPEC-NNN` enquanto o Suricato não der chave à tarefa criada à mão]
 
 **Criada em**: [DATA]
 

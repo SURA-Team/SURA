@@ -52,7 +52,7 @@ Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com que
 ## 5. Branch e pull request
 
 - O nome da branch é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto: `feat/TASK-ORG-053-regiao`. Um Retoque também usa a chave da tarefa dele.
-- O PR é aberto **em rascunho no primeiro commit** e mira a `dev` do monorepo `SURA-Team/SURA`, onde ficam o código e a documentação, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Numa spec, o PR da spec e do plano usa a branch `docs/<chave>-<nome>`, e o de implementação, `feat/<chave>-<nome>`.
+- O PR é aberto **em rascunho no primeiro commit** e mira a `dev` do monorepo `SURA-Team/SURA`, onde ficam o código e a documentação, conforme o [ADR-038 — Monorepo do SURA](../02-arquitetura/adrs/ADR-038-monorepo-do-sura.md). Numa spec, o PR da spec e do plano usa a branch `docs/<chave>-<nome>`, e o de implementação, `feat/<chave>-<nome>`. Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra nas branches (`docs/SPEC-005-propriedades` e `feat/SPEC-005-propriedades`).
 - O PR cita a chave da tarefa e, quando houver, o id da decisão e o link da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - A pessoa responsável cria a própria branch. O agente só cria branch quando a pessoa pedir.
 - A IA não altera `main` nem `dev` e não marca PR como pronto sem pedido explícito na conversa, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
