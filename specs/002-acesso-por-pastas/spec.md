@@ -1,0 +1,216 @@
+# Especificação da funcionalidade: Acesso por pastas em Arquivos
+
+**Branch da spec**: `docs/SPEC-002-acesso-por-pastas`
+
+**Tarefa no Suricato**: SPEC-002 — Acesso por pastas em Arquivos
+
+**Criada em**: 2026-11-23
+
+**Entrada**: descrição de quem pediu: "Acesso por pastas em Arquivos. Use como base as Tasks TASK-DOC-082 (docs/09-tasks/), a referência FEAT-ARQ-004 e 005 e as decisões já registradas no acervo. Descreva só o que ainda falta fazer, sem repetir o que já está entregue."
+
+## Referências do acervo
+
+- [TASK-DOC-082 — Definir o acesso por pastas em Arquivos](../../docs/09-tasks/documentacao/task-doc-082-definir-o-acesso-por-pastas-em-arquivos.md), que registra as decisões do Tech Lead de 2026-10-28 e as pendências. Esta spec a substitui.
+- [FEAT-ARQ-004 — Organização em pastas e etiquetas](../../docs/03-modulos/arquivos/features/feat-arq-004-organizacao-em-pastas-e-etiquetas.md) e [FEAT-ARQ-005 — Permissões de visualização de pastas e arquivos](../../docs/03-modulos/arquivos/features/feat-arq-005-permissoes-de-visualizacao.md). Esta spec cobre as pastas, as subpastas e o acesso a elas. Etiquetas e cópia de arquivos, pendências da FEAT-ARQ-004, ficam fora.
+- [Matriz de Permissões — Arquivos](../../docs/03-modulos/arquivos/matriz-de-permissoes.md), seção 3 (Acesso por pastas, com `PENDENTE`) e seção 4 (arquivos de recursos ficam fora das pastas).
+- [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml), que hoje não tem pastas nem acesso por pasta: só `files.files.read` e `files.files.create`, ambas sem escopo.
+- [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) (o Serviço de Arquivos guarda as permissões), [ADR-007](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (vocabulário de escopo, que não muda), [ADR-008](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (auditoria), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (resposta de acesso negado) e [ADR-030](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` recebe todas as permissões).
+- [Especificação de UX/UI — Arquivos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-arquivos.md), que trata pastas e permissões por pasta como recorte `posterior` e deixa pendente quem visualiza cada arquivo.
+- [TASK-DOC-083 — Definir os responsáveis de propriedade e de setor](../../docs/09-tasks/documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) e [ADR-036](../../docs/02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md), de que depende a definição de "responsável da unidade".
+
+### Já decidido e fora do que esta spec reabre
+
+Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em comportamento:
+
+- duas camadas: a permissão `files.*` do perfil diz o que a pessoa pode fazer, e o acesso à pasta diz onde; só age quem tem as duas. O vocabulário de escopo do ADR-007 não muda e as permissões `files.*` seguem sem escopo;
+- quem tem `files.files.create` cria pastas; subpastas existem e o acesso não é herdado;
+- a pasta criada em uma propriedade (hotel) é da propriedade; a criada na sede é do setor de quem a cria;
+- no hotel, os responsáveis da propriedade acessam todas as pastas dela; na sede, os responsáveis do setor acessam todas as pastas e subpastas do setor, outro setor não acessa, e o responsável da propriedade-sede não acessa as pastas dos setores;
+- os responsáveis da unidade dona concedem e retiram o acesso, por perfil e por unidade (setor ou propriedade); acesso individual só como exceção, com motivo e data de validade obrigatórios, e vence sozinho;
+- nível de acesso único: quem acessa a pasta faz o que as permissões `files.*` do perfil permitem;
+- uma permissão própria da Diretoria dá acesso às pastas de todos os setores e propriedades e não entra no acesso implícito do `admin`;
+- o `admin` não acessa o conteúdo das pastas; para manutenção, usa o acesso de emergência (motivo informado, abertura imediata, prazo fixo do sistema, aviso aos responsáveis da unidade, tudo na auditoria);
+- arquivos vinculados a um recurso (foto da propriedade ou do usuário) ficam fora das pastas e seguem a autorização do serviço dono do recurso.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Criar pastas e subpastas da unidade e enxergar só o que é permitido (Prioridade: P1)
+
+Quem tem `files.files.create` cria pastas e subpastas em Arquivos. A pasta pertence à unidade de quem a cria (a propriedade, no hotel, ou o setor, na sede). Um colaborador só vê, abre e busca arquivos das pastas a que tem acesso, e só faz o que as permissões `files.*` do seu perfil permitem.
+
+**Por que esta prioridade**: sem pasta com acesso controlado, nenhuma das demais histórias existe, e hoje quem tem `files.files.read` vê qualquer arquivo.
+
+**Teste independente**: com dois colaboradores de unidades diferentes, um cria uma pasta e envia um arquivo; o outro não a vê na lista nem na busca e não abre o arquivo.
+
+**Cenários de aceite**:
+
+1. **Dado** um colaborador com `files.files.create` na propriedade de um hotel, **quando** ele cria uma pasta, **então** a pasta fica como da propriedade e é acessível aos responsáveis dessa propriedade.
+2. **Dado** um colaborador com `files.files.create` no setor Financeiro da sede, **quando** ele cria uma pasta e uma subpasta, **então** ambas são do setor Financeiro e os responsáveis do setor acessam as duas.
+3. **Dado** uma subpasta de uma pasta a que o colaborador tem acesso, **quando** ele não recebeu acesso à subpasta, **então** não a vê nem abre os arquivos dela (o acesso não é herdado).
+4. **Dado** um colaborador com `files.files.read` e sem acesso a uma pasta, **quando** ele lista, busca ou tenta abrir um arquivo dela, **então** o arquivo não aparece na lista nem na busca, e a abertura direta é negada com a resposta de acesso negado do ADR-019.
+5. **Dado** um colaborador com acesso à pasta e sem a permissão `files.files.create`, **quando** ele tenta enviar um arquivo para a pasta, **então** a ação não é executada (só age quem tem as duas camadas).
+6. **Dado** um arquivo vinculado a um recurso (por exemplo, a foto da propriedade), **quando** as pastas são listadas ou o arquivo é consultado, **então** ele não aparece em nenhuma pasta e segue a autorização do serviço dono do recurso.
+
+---
+
+### História de usuário 2 - Responsáveis da unidade concedem e retiram o acesso à pasta (Prioridade: P1)
+
+Os responsáveis da unidade dona (propriedade ou setor) abrem o acesso da pasta e concedem ou retiram o acesso a um perfil ou a uma unidade (setor ou propriedade).
+
+**Por que esta prioridade**: é o único jeito de uma pasta ser compartilhada além da unidade dona.
+
+**Teste independente**: um responsável da propriedade concede a uma unidade o acesso a uma pasta e o colaborador dessa unidade passa a vê-la; ao retirar, ela some.
+
+**Cenários de aceite**:
+
+1. **Dado** um responsável da unidade dona, **quando** ele concede o acesso da pasta a um perfil ou a uma unidade, **então** os colaboradores desse perfil ou dessa unidade passam a ver e abrir a pasta, conforme as permissões `files.*` do perfil de cada um, e a concessão fica na auditoria e no histórico, com responsável e data.
+2. **Dado** uma concessão existente, **quando** o responsável a retira, **então** quem tinha acesso só por ela deixa de ver a pasta, e a retirada fica na auditoria.
+3. **Dado** um colaborador que não é responsável da unidade dona, **quando** ele tenta conceder ou retirar acesso, **então** a ação é negada.
+4. **Dado** um responsável de outro setor (por exemplo, o RH), **quando** ele tenta acessar ou gerir uma pasta do Financeiro, **então** é negado.
+5. **Dado** o responsável da propriedade-sede, **quando** ele tenta acessar uma pasta de setor, **então** é negado.
+6. **Dado** uma unidade que recebeu acesso à pasta, **quando** a pasta tem subpastas, **então** a unidade não acessa as subpastas sem concessão própria.
+
+---
+
+### História de usuário 3 - Acesso individual excepcional, com motivo e validade (Prioridade: P2)
+
+Um responsável da unidade dona concede acesso a uma pessoa específica, só como exceção, com motivo e data de validade obrigatórios. O acesso vence sozinho.
+
+**Por que esta prioridade**: cobre exceções reais, mas a regra é conceder por perfil e por unidade.
+
+**Teste independente**: conceder a uma pessoa um acesso válido até uma data e conferir que ele deixa de valer depois dela, sem intervenção.
+
+**Cenários de aceite**:
+
+1. **Dado** um responsável da unidade dona, **quando** ele concede acesso a um usuário informando motivo e data de validade, **então** o usuário acessa a pasta até essa data, e a concessão fica na auditoria com o motivo.
+2. **Dado** uma concessão individual sem motivo ou sem data de validade, **quando** o responsável tenta salvar, **então** a concessão não é criada e o responsável vê quais campos faltam.
+3. **Dado** uma concessão individual cuja validade passou, **quando** o usuário tenta acessar a pasta, **então** o acesso é negado e a pasta deixa de aparecer para ele, sem ação de ninguém.
+4. **Dado** uma concessão individual ativa, **quando** o responsável a retira antes do vencimento, **então** o acesso termina na hora.
+
+---
+
+### História de usuário 4 - Diretoria acessa as pastas de todas as unidades (Prioridade: P2)
+
+Quem tem a permissão própria da Diretoria acessa as pastas de todos os setores e propriedades. Essa permissão não faz parte do acesso implícito do `admin`.
+
+**Por que esta prioridade**: atende a gestão, mas depende do restante do modelo já funcionando.
+
+**Teste independente**: um usuário com a permissão da Diretoria vê pastas de setores e propriedades diferentes; um `admin` sem essa permissão não as vê.
+
+**Cenários de aceite**:
+
+1. **Dado** um usuário com a permissão da Diretoria e as permissões `files.*` necessárias, **quando** ele lista as pastas, **então** vê as pastas de todos os setores e propriedades e faz o que as permissões `files.*` dele permitem.
+2. **Dado** o perfil `admin`, **quando** ele recebe todas as permissões registradas, **então** a permissão da Diretoria e o acesso ao conteúdo das pastas não vêm incluídos automaticamente.
+
+---
+
+### História de usuário 5 - Acesso de emergência do admin para manutenção (Prioridade: P2)
+
+O `admin` não acessa o conteúdo das pastas. Para manutenção, abre um acesso de emergência: informa o motivo, o acesso abre na hora, vale por um prazo fixo do sistema, os responsáveis da unidade são avisados e tudo fica na auditoria.
+
+**Por que esta prioridade**: sem ele, o `admin` não consegue fazer manutenção depois de perder o acesso implícito ao conteúdo.
+
+**Teste independente**: o `admin` tenta abrir uma pasta e é negado; abre o acesso de emergência com motivo e passa a abrir a pasta até o prazo; os responsáveis são avisados e a auditoria registra.
+
+**Cenários de aceite**:
+
+1. **Dado** um `admin` sem acesso à pasta, **quando** ele tenta abrir o conteúdo, **então** é negado.
+2. **Dado** um `admin`, **quando** ele abre o acesso de emergência informando o motivo, **então** o acesso abre na hora, os responsáveis da unidade dona são avisados, e a abertura fica na auditoria com motivo, quem abriu e quando.
+3. **Dado** um acesso de emergência sem motivo, **quando** o `admin` tenta abri-lo, **então** ele não abre.
+4. **Dado** um acesso de emergência aberto, **quando** o prazo termina, **então** o acesso se encerra sozinho e o conteúdo volta a ser negado ao `admin`. O valor do prazo está em [NEEDS CLARIFICATION: qual é o prazo fixo do acesso de emergência do admin?].
+5. **Dado** um acesso de emergência, **quando** o `admin` acessa arquivos nele, **então** esses acessos ficam na auditoria.
+
+---
+
+### História de usuário 6 - Excluir uma pasta (Prioridade: P3)
+
+Quem tem permissão e acesso à pasta a exclui. O que acontece com os arquivos e as subpastas dela não está decidido.
+
+**Por que esta prioridade**: não bloqueia o acesso por pastas, mas sem regra a exclusão fica indefinida.
+
+**Teste independente**: depende da decisão pendente.
+
+**Cenários de aceite**:
+
+1. **Dado** uma pasta com arquivos ou subpastas, **quando** ela é excluída, **então** [NEEDS CLARIFICATION: o que acontece com os arquivos e as subpastas quando uma pasta é excluída? Pendência também da FEAT-ARQ-004].
+
+---
+
+### Casos de borda
+
+- Colaborador que sai da unidade ou perde o perfil: o acesso concedido por perfil ou por unidade deixa de valer para ele; o acesso individual segue a própria validade.
+- Responsável que deixa de ser responsável da unidade: perde a gestão do acesso e o acesso implícito às pastas da unidade; o acesso que concedeu continua valendo até ser retirado por outro responsável.
+- Pasta cuja unidade dona não tem responsável: só a Diretoria acessa, e o acesso de emergência do `admin` continua disponível, sem destinatário do aviso na unidade. A regra de unidade sem responsável depende de "Responsáveis de propriedade e de setor".
+- Acesso concedido a um perfil que o usuário tem, mas sem a permissão `files.*` da ação: a ação não é executada.
+- Arquivo em verificação (`quarantined`) dentro de uma pasta: segue a regra atual de que não se abre nem se baixa, além do controle de acesso à pasta.
+- Mesma pessoa com acesso por mais de um caminho (perfil, unidade, individual): perde o acesso só quando todos os caminhos terminam.
+- Arquivo com acesso diferente da pasta em que está: ver FR-014.
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE permitir que quem tem `files.files.create` crie pastas e subpastas.
+- **FR-002**: O sistema DEVE atribuir cada pasta a uma unidade dona: a propriedade, se criada em um hotel, ou o setor de quem a cria, se criada na sede.
+- **FR-003**: O sistema DEVE exigir, para qualquer ação sobre o conteúdo de uma pasta, a permissão `files.*` da ação e o acesso à pasta; faltando uma das duas, a ação não é executada.
+- **FR-004**: O sistema DEVE manter as permissões `files.*` sem escopo e não alterar o vocabulário de escopo do ADR-007.
+- **FR-005**: O sistema DEVE dar aos responsáveis da propriedade o acesso a todas as pastas dela, e aos responsáveis do setor (na sede) o acesso a todas as pastas e subpastas do setor; outro setor e o responsável da propriedade-sede não acessam as pastas dos setores.
+- **FR-006**: O sistema DEVE permitir que os responsáveis da unidade dona concedam e retirem o acesso às pastas dela, por perfil e por unidade (setor ou propriedade).
+- **FR-007**: O sistema DEVE permitir acesso individual somente como exceção, concedido por um responsável da unidade dona, com motivo e data de validade obrigatórios, e DEVE encerrá-lo sozinho no vencimento.
+- **FR-008**: O sistema DEVE aplicar um único nível de acesso: quem acessa a pasta faz o que as permissões `files.*` do perfil permitem.
+- **FR-009**: O sistema NÃO DEVE herdar o acesso de uma pasta para as subpastas.
+- **FR-010**: O sistema DEVE oferecer uma permissão própria da Diretoria, que dá acesso às pastas de todos os setores e propriedades e não faz parte do acesso implícito do `admin`.
+- **FR-011**: O sistema NÃO DEVE permitir que o `admin` acesse o conteúdo das pastas pelo perfil. O `admin` usa o acesso de emergência: motivo obrigatório, abertura imediata, prazo fixo do sistema (FR-015), aviso aos responsáveis da unidade dona (FR-018) e registro na auditoria.
+- **FR-012**: O sistema DEVE manter os arquivos vinculados a um recurso (como a foto da propriedade ou do usuário) fora das pastas, sob a autorização do serviço dono do recurso.
+- **FR-013**: O sistema DEVE fazer listagens, buscas e pré-visualização respeitarem o acesso à pasta: o arquivo de uma pasta sem acesso não aparece e não abre, e a negação segue o ADR-019.
+- **FR-014**: O sistema DEVE definir se um arquivo pode ter acesso diferente da pasta em que está: [NEEDS CLARIFICATION: um arquivo pode ter acesso diferente da pasta em que está, como sugere o objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo")? Se não, o acesso é só por pasta].
+- **FR-015**: O sistema DEVE encerrar o acesso de emergência no prazo fixo definido pelo sistema: [NEEDS CLARIFICATION: qual é o valor desse prazo?].
+- **FR-016**: O sistema DEVE registrar na auditoria, com responsável, data e motivo quando houver: criação e exclusão de pasta, concessão e retirada de acesso, concessão individual e seu vencimento, abertura e fim do acesso de emergência. Se esses eventos pedem categoria própria na auditoria é decisão do ADR-008, tratada no `plan.md`.
+- **FR-017**: O sistema DEVE definir o destino de arquivos e subpastas ao excluir uma pasta: [NEEDS CLARIFICATION: o que acontece com os arquivos e as subpastas ao excluir uma pasta?].
+- **FR-018**: O sistema DEVE avisar os responsáveis da unidade dona quando um acesso de emergência for aberto sobre pasta dela.
+
+### Telas e estados
+
+Este bloco é da UX/UI. As telas novas são: lista e navegação de pastas e subpastas; acesso à pasta (quem tem acesso, conceder e retirar por perfil e por unidade); acesso individual (motivo e validade); acesso de emergência do `admin`; e aviso de emergência aos responsáveis.
+
+Cada tela deve ter os estados abaixo; a redação e o frame de cada um são da UX/UI.
+
+| Tela | Estados a especificar |
+| --- | --- |
+| Pastas e subpastas | Carregando, preenchido, vazio, nenhum resultado, erro de carregamento, sem acesso à pasta |
+| Acesso à pasta | Carregando, preenchido, vazio (sem concessões além da unidade dona), erro de carregamento, sem permissão para gerir, salvando, falha ao salvar |
+| Acesso individual | Formulário com erro de validação (motivo e validade obrigatórios), salvando, concedido, vencido, falha ao salvar |
+| Acesso de emergência | Motivo obrigatório com erro de validação, abrindo, acesso aberto com o tempo restante, acesso encerrado, sem permissão, falha ao abrir |
+
+- **Frames do Figma**: [NEEDS CLARIFICATION: quais são os links dos frames do Figma das telas de pastas, de acesso à pasta, de acesso individual e de acesso de emergência? O acervo não registra esses frames: o Inventário de wireframes e a Especificação de UX/UI — Arquivos tratam pastas como recorte `posterior`].
+
+### Entidades principais
+
+- **Pasta**: agrupa arquivos e pode conter subpastas; tem uma unidade dona (propriedade ou setor).
+- **Unidade dona**: a propriedade ou o setor a que a pasta pertence; seus responsáveis gerem o acesso.
+- **Acesso à pasta**: concessão a um perfil, a uma unidade ou, como exceção, a um usuário; este último com motivo e validade.
+- **Acesso de emergência**: abertura temporária do conteúdo de uma pasta ao `admin`, com motivo, prazo e aviso aos responsáveis.
+- **Permissão da Diretoria**: dá acesso às pastas de todas as unidades.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Em 100% dos testes de acesso, um colaborador sem acesso à pasta não vê seus arquivos na lista nem na busca e é negado ao tentar abri-los.
+- **SC-002**: Em 100% dos casos, uma concessão ou retirada de acesso por responsável da unidade tem efeito na consulta seguinte do colaborador afetado.
+- **SC-003**: Em 100% dos casos, um acesso individual deixa de valer depois da data de validade, sem ação manual.
+- **SC-004**: Em 100% das aberturas de acesso de emergência, existem o motivo, o aviso aos responsáveis e o registro na auditoria.
+- **SC-005**: Em 100% dos testes, o `admin` sem acesso de emergência ativo e sem a permissão da Diretoria é negado ao abrir o conteúdo de qualquer pasta.
+- **SC-006**: Um responsável de unidade concede o acesso de uma pasta a uma unidade em até 1 minuto, com a tela de acesso à pasta aberta.
+
+## Premissas
+
+- A definição de quem é "responsável da propriedade" e "responsável do setor" vem de "Responsáveis de propriedade e de setor" (TASK-DOC-083, que também vira spec). Esta spec depende dela e só consome essa definição.
+- O Serviço de Arquivos guarda e decide o acesso às pastas (ADR-003).
+- O código da permissão da Diretoria (proposto na TASK-DOC-082 como `files.folders.readAll`), a necessidade de permissões próprias para futuras ações sobre arquivos (como excluir), a categoria de auditoria dos novos eventos e as mudanças no contrato de `docs/04-contratos/` são decisões técnicas e ficam no `plan.md`, do Tech Lead.
+- A foto de perfil e os arquivos vinculados a recursos continuam fora das pastas (Matriz de Permissões — Arquivos, seção 4).
+- Etiquetas, cópia de arquivos e a relação das pastas com as categorias fixas do Mapa do Módulo ficam fora desta spec.
+- A análise de LGPD da TASK-DOC-082 (necessidade, minimização, segurança e responsabilização) não substitui a validação do Encarregado de dados.
+- No MVP o único perfil é o `admin` (recorte de 2026-10-22); os perfis, as unidades e os responsáveis reais dependem das specs de Estrutura Organizacional.
+- O acesso concedido por perfil ou por unidade vale para quem pertence a ele no momento da consulta.
+- A decisão de 2026-10-03 da FEAT-ARQ-005 ("permissões são concedidas apenas pelo perfil; cargo não concede permissão") é alterada pelas decisões de 2026-10-28 para o acesso à pasta, que também pode ser concedido a uma unidade e, como exceção, a um usuário; a permissão `files.*` continua só pelo perfil. O `admin` deixa de ter o conteúdo das pastas no acesso implícito do ADR-030.
