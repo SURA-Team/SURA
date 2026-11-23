@@ -53,7 +53,7 @@ O ciclo, os comandos e as regras estão na seção "Spec-Driven Development" do 
 flowchart TB
     S0["Tarefa no Suricato, com o dev dono como responsável"] --> S1["PO e UX/UI escrevem o spec.md (/speckit-specify)"]
     S1 --> S2["Tech Lead escreve o plan.md (/speckit-plan)"]
-    S2 --> S3["PR da spec e do plano: 1 aprovação e merge na dev"]
+    S2 --> S3["PR da spec, do plano e do contrato: 1 aprovação e merge na dev"]
     S3 --> S4["Dev dono: tasks.md e código (/speckit-tasks e /speckit-implement)"]
     S4 --> S5["PR de implementação: revisão cruzada contra o spec.md"]
     S5 --> S6["Merge na dev e status no Suricato"]

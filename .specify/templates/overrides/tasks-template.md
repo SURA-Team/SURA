@@ -11,7 +11,7 @@ description: "Modelo da lista de tarefas para implementar uma funcionalidade"
 
 **Pré-requisitos**: plan.md (obrigatório), spec.md (obrigatório para as histórias de usuário), research.md, data-model.md, contracts/
 
-**Testes**: os exemplos abaixo incluem tarefas de teste. Inclua testes quando a spec ou o plano pedirem.
+**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado. Quando o cenário não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR (princípio VI da constituição).
 
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente.
 
@@ -85,7 +85,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 
 **Teste independente**: [Como verificar que esta história funciona sozinha]
 
-### Testes da história de usuário 1 (se a spec ou o plano pedirem) ⚠️
+### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
 
 > **OBSERVAÇÃO: escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação**
 
@@ -111,7 +111,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 
 **Teste independente**: [Como verificar que esta história funciona sozinha]
 
-### Testes da história de usuário 2 (se a spec ou o plano pedirem) ⚠️
+### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T018 [P] [US2] Teste de contrato de [rota] em services/<servico>/tests/contract/test_[nome].py
 - [ ] T019 [P] [US2] Teste de integração de [jornada] em services/<servico>/tests/integration/test_[nome].py
@@ -133,7 +133,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 
 **Teste independente**: [Como verificar que esta história funciona sozinha]
 
-### Testes da história de usuário 3 (se a spec ou o plano pedirem) ⚠️
+### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T024 [P] [US3] Teste de contrato de [rota] em services/<servico>/tests/contract/test_[nome].py
 - [ ] T025 [P] [US3] Teste de integração de [jornada] em services/<servico>/tests/integration/test_[nome].py
@@ -184,7 +184,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 
 ### Dentro de cada história de usuário
 
-- Os testes (se houver) DEVEM ser escritos e FALHAR antes da implementação
+- Os testes DEVEM ser escritos e FALHAR antes da implementação
 - Entidades antes dos casos de uso
 - Casos de uso antes das rotas
 - Implementação principal antes da integração
@@ -203,7 +203,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 ## Exemplo de paralelismo: história de usuário 1
 
 ```bash
-# Rodar juntos todos os testes da história de usuário 1 (se pedidos):
+# Rodar juntos todos os testes da história de usuário 1:
 Tarefa: "Teste de contrato de [rota] em services/<servico>/tests/contract/test_[nome].py"
 Tarefa: "Teste de integração de [jornada] em services/<servico>/tests/integration/test_[nome].py"
 

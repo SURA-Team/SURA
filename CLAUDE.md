@@ -1,8 +1,9 @@
 @AGENTS.md
+@.specify/memory/constitution.md
 
 # Instruções específicas do Claude Code
 
-O `AGENTS.md` importado acima é a instrução oficial deste repositório e vale em todas as tarefas.
+O `AGENTS.md` e a constituição do SURA, importados acima, são as instruções oficiais deste repositório e valem em todas as tarefas: o `AGENTS.md` traz as regras de processo, e a constituição, os princípios de engenharia.
 
 ## Regras em destaque
 
