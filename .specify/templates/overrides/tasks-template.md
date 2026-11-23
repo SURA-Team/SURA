@@ -7,7 +7,7 @@ description: "Modelo da lista de tarefas para implementar uma funcionalidade"
 
 **Entrada**: documentos de desenho em `specs/[###-nome-da-funcionalidade]/`
 
-**Tarefa no Suricato**: [CHAVE-DA-TAREFA]. Esta lista é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/` (ADR-039, item 5).
+**Tarefa no Suricato**: [CHAVE-DA-TAREFA, que é `SPEC-NNN` enquanto o Suricato não der chave à tarefa criada à mão]. Esta lista é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/` (ADR-039, item 5).
 
 **Pré-requisitos**: plan.md (obrigatório), spec.md (obrigatório para as histórias de usuário), research.md, data-model.md, contracts/
 

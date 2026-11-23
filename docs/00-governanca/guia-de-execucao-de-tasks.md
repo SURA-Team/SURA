@@ -62,7 +62,8 @@ flowchart TB
 ```
 
 - A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
-- Enquanto o webhook do Suricato não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
+- Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra nas branches (`docs/SPEC-005-propriedades` e `feat/SPEC-005-propriedades`).
+- O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
 ## 5. Task em andamento
 
