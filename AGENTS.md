@@ -170,7 +170,7 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado no PR da spec e do plano, antes do código, para que frontend e backend trabalhem em paralelo com os mocks; a pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
 6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
-7. **Constituição.** A [constituição do Spec Kit](.specify/memory/constitution.md) só aponta para este arquivo e para os ADRs. Regra nova entra aqui ou num ADR, e a constituição ganha só o apontamento.
+7. **Constituição.** A [constituição do SURA](.specify/memory/constitution.md) é a fonte dos princípios de engenharia, e este arquivo fica com as regras de processo. Um princípio novo ou alterado entra na constituição, por PR; se for decisão de mão única, com ADR no mesmo PR.
 8. **Tela, fluxo e layout.** A UX/UI registra no `spec.md` o comportamento das telas, os estados e os links dos frames do Figma, sem copiar propriedades visuais. Para consultar as telas, use o MCP do Figma no Claude. `docs/05-experiencia-do-usuario/` continua guardando o que é compartilhado entre funcionalidades, como o Design System e as referências do Figma.
 9. **Critérios de aceite.** São os cenários de aceite de cada história de usuário, no formato Dado / Quando / Então, sem limite de quantidade. Cada cenário tem ao menos um teste automatizado no `tasks.md`; quando não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR de implementação. Um cenário travado há mais de 3 dias úteis sai da spec e vira spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 10. **Status no Suricato.** Enquanto o webhook do Suricato não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
@@ -183,6 +183,8 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 - A extensão de Git do Spec Kit, que cria branches numeradas, fica desligada.
 
 ## Código
+
+Os princípios de engenharia — spec, contrato, dados, segurança, auditoria, testes, telas, clientes e simplicidade — estão na [constituição do SURA](.specify/memory/constitution.md), que vale para todo código, inclusive em Retoque e em Task em andamento. Esta seção traz só o que é operacional.
 
 ### Organização do monorepo
 
@@ -201,9 +203,7 @@ Regras:
 - O código segue os ADRs e os contratos aprovados. Quando o código atual divergir deles, a divergência é trabalho de uma Task, e não regra a ser preservada ou documentada como vigente.
 - A documentação técnica do código (`README.md` da raiz e das pastas de `apps/`, `services/` e `scripts/`) descreve somente como o código funciona e como trabalhar nele. Requisitos, regras de negócio, decisões, ADRs e contratos ficam em `docs/`; cite o identificador e o link em vez de copiá-los.
 - Cite os identificadores do acervo (`RF-AUTH-01`, `RN-AUTH-12`, `FEAT-AUTH-001`, `TASK-AUTH-024`, `ADR-005`) e da aba Decisões do Suricato (`DEC-…`) em código, testes, commits e pull requests. Os identificadores antigos que aparecem no código e em `docs/dev/` (`RF-A01`, `RB-AUT-001` e semelhantes) não são os do acervo; em código novo, use os do acervo.
-- Cada serviço é dono dos próprios dados e não acessa o banco de outro serviço, conforme o [ADR-001 — Persistência por microsserviço](docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md). A integração entre serviços acontece por API ou por contrato documentado em `docs/04-contratos/`.
-- `packages/` não recebe regra de negócio de um serviço, acesso a banco de serviço nem dependência circular.
-- Os serviços previstos e suas responsabilidades estão no [HLD geral do SURA](docs/02-arquitetura/hld/hld-geral-sura.md). Não crie um serviço que não esteja previsto lá ou em uma Task.
+- Os serviços previstos e suas responsabilidades estão no [HLD geral do SURA](docs/02-arquitetura/hld/hld-geral-sura.md).
 
 ### Padrão interno dos serviços Python
 
@@ -216,18 +216,15 @@ src/<pacote_do_servico>/
 `-- main.py
 ```
 
-- `tests/unit` testa domínio e aplicação; `tests/contract` verifica as respostas HTTP contra o contrato; `tests/integration` testa banco e integrações controladas.
-- Não misture reorganização estrutural com implementação de regra funcional na mesma entrega.
+As camadas de teste (`tests/unit`, `tests/contract` e `tests/integration`) estão no princípio VI da constituição.
 
-### Contratos, respostas e segurança
+### Contratos e segurança: notas operacionais
 
-- O formato das requisições e respostas segue o contrato OpenAPI do módulo em [`docs/04-contratos/openapi/`](docs/04-contratos/openapi/) e os ADRs de convenção: [ADR-010](docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) (`camelCase`), [ADR-011](docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) (validação HTTP 400), [ADR-012](docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) (`/api/v1`) e [ADR-019](docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (respostas de autorização). O código atual do `auth-api` ainda usa `PascalCase` e rotas sem prefixo; a migração é a [TASK-AUTH-023](docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
-- Mensagens de erro de login e de recuperação de senha não revelam se a conta existe.
-- Detalhes técnicos vão para logs estruturados, nunca para a resposta pública.
-- Logs em JSON estruturado, sem senha, token completo, chave ou segredo.
-- Toda requisição entre serviços propaga o identificador de correlação.
+As regras de contrato, segurança e logs estão nos princípios II, IV e V da constituição. Aqui ficam só as notas do código atual:
+
+- O contrato OpenAPI de cada módulo fica em [`docs/04-contratos/openapi/`](docs/04-contratos/openapi/). O código atual do `auth-api` ainda usa `PascalCase` e rotas sem prefixo; a migração é a [TASK-AUTH-023](docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
 - Ao alterar autenticação, revise o impacto em sessão, tokens, auditoria, logs e limite de requisições. As regras estão no [Overview de Autenticação e Acessos](docs/03-modulos/autenticacao-e-acessos/README.md) e nos ADR-005 a ADR-009.
-- Segredos nunca são versionados. O ambiente local segue o [ADR-022 — Ambiente de desenvolvimento local](docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md).
+- O ambiente local segue o [ADR-022 — Ambiente de desenvolvimento local](docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md).
 
 ### Idioma do código
 
