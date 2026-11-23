@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-027
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-027 — Implementar a edição do usuário conforme a revisão de telas
+
+Substituída pela spec specs/016-edicao-e-reativacao-de-usuario/ (ADR-039).
 
 ## Objetivo
 
