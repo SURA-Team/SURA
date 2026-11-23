@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-063
 modulo:
   - arquivos
@@ -10,7 +10,7 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/arquivos
   - modulo/estrutura-organizacional
@@ -18,6 +18,8 @@ tags:
 ---
 
 # TASK-DOC-063 — Unificar os formatos de imagem aceitos
+
+Substituída pela spec specs/001-envio-e-previa-de-arquivo/ (ADR-039).
 
 ## Objetivo
 
