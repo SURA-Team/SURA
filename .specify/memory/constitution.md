@@ -1,12 +1,12 @@
 <!--
 Relatório de impacto da sincronização
-- Versão: 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica (contratação, provisionamento de infraestrutura e manutenção do acervo ou do repositório) como exceção, além do Retoque.
-- Versão anterior: 1.0.0 → 2.0.0 (MAJOR): a constituição deixa de ser subordinada ao AGENTS.md e passa a ser a fonte dos princípios de engenharia do SURA; os temas de processo (fonte de verdade, decisão que falta, idioma) saem dos princípios e vão para "Fluxo de desenvolvimento".
+- Versão: 2.1.0 → 3.0.0 (MAJOR): os princípios I e II são redefinidos pelo item 3 revisto do ADR-039. A spec inteira (spec, plano, contrato, tarefas e código) fica numa única branch `feat/<chave>-<nome>` e num único PR. O `spec.md`, o `plan.md` e o contrato vêm antes do código dentro da branch, sem PR e merge próprios, e o dev confere o plano com o `/speckit-analyze` antes de implementar.
+- Versões anteriores: 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica como exceção, além do Retoque. 1.0.0 → 2.0.0 (MAJOR): a constituição passa a ser a fonte dos princípios de engenharia do SURA, e os temas de processo vão para "Fluxo de desenvolvimento".
 - Princípios: I. Spec primeiro; II. Contrato primeiro e compatível; III. Serviços donos dos próprios dados; IV. Segurança, autorização e LGPD (NÃO NEGOCIÁVEL); V. Auditoria, histórico e observabilidade; VI. Testes em camadas; VII. Telas e estados; VIII. Clientes sem regra de negócio; IX. Simplicidade.
-- Seções novas: Restrições técnicas; Fluxo de desenvolvimento.
-- Modelos afetados: .specify/templates/overrides/plan-template.md (contrato no PR da spec e do plano) e .specify/templates/overrides/tasks-template.md (teste por cenário de aceite).
-- Documentos afetados: AGENTS.md (a seção "Código" aponta para esta constituição), CLAUDE.md (importa esta constituição) e item 2 do ADR-039.
-- Pendências: nenhuma.
+- Seções alteradas: princípios I, II e VI; "Fluxo de desenvolvimento" (PRs, conferência do plano e fonte de verdade).
+- Modelos afetados: .specify/templates/overrides/spec-template.md e .specify/templates/overrides/plan-template.md (branch `feat/` e contrato na branch da spec).
+- Documentos afetados: ADR-039 (item 3, item 8, consequências e alternativas), AGENTS.md, Guia de execução de tasks, Guia de tarefas no Suricato e Fluxo de alteração do acervo.
+- Pendências: as branches de spec já abertas no fluxo anterior (`docs/SPEC-NNN-…`) passam a seguir este fluxo, cada uma no próprio PR.
 -->
 
 # Constituição do SURA
@@ -19,22 +19,23 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 
 ### I. Spec primeiro
 
-- Toda tarefa ou funcionalidade nova MUST começar por uma spec em `specs/NNN-nome/`, com `spec.md` e `plan.md` aprovados antes do código, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../../docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). O Retoque e a tarefa técnica, definidos nos Níveis de trabalho do `AGENTS.md`, são as exceções.
+- Toda tarefa ou funcionalidade nova MUST começar por uma spec em `specs/NNN-nome/`, com `spec.md` e `plan.md` escritos antes do código, na mesma branch e no mesmo PR da implementação, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../../docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). O Retoque e a tarefa técnica, definidos nos Níveis de trabalho do `AGENTS.md`, são as exceções.
+- Antes do `/speckit-implement`, o dev dono MUST conferir o plano com o `/speckit-analyze`; as brechas MUST ir ao Tech Lead como proposta de ajuste do `plan.md`, e o ajuste aceito entra na mesma branch.
 - A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação.
-- Código que diverge da spec é bug. Se o comportamento desejado muda durante a implementação, o `spec.md` e o `plan.md` MUST ser alterados no mesmo PR do código.
+- Código que diverge da spec é bug. Se o comportamento desejado muda durante a implementação, o `spec.md` e o `plan.md` MUST ser alterados na mesma branch, antes do merge.
 - Quando o trabalho novo mexe em algo que já existe, a spec MUST apontar para a Feature Spec, as regras e o contrato atuais e descrever só o que muda, sem copiá-los.
 
-**Justificativa:** o time é pequeno e escreve boa parte do código com agentes de IA. Uma spec revisada antes do código é o que impede o agente de inventar comportamento e o que a revisão cruzada usa para conferir a entrega.
+**Justificativa:** o time é pequeno e escreve boa parte do código com agentes de IA. Uma spec escrita pela PO, planejada pelo Tech Lead e conferida pelo dev antes do código é o que impede o agente de inventar comportamento e o que a revisão cruzada usa para conferir a entrega. Tudo numa branch só evita revisões e merges intermediários que atrasariam o início da implementação.
 
 ### II. Contrato primeiro e compatível
 
-- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST ser alterado no PR da spec e do plano, antes do PR de implementação.
+- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST ser alterado na branch da spec, junto com o `plan.md`, antes do código.
 - A pasta `contracts/` da spec MUST NOT substituir o contrato oficial.
 - O contrato MUST seguir os ADRs de convenção: [ADR-010](../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) (`camelCase`), [ADR-011](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) (validação HTTP 400), [ADR-012](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) (prefixo `/api/v1`) e [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (respostas de autorização).
 - Remover ou mudar uma rota ou um campo que outro serviço ou o app publicado nas lojas usa é decisão de mão única e MUST ter ADR. Acrescentar campo opcional não conta.
 - Enquanto o serviço de que depende não existe, o consumidor MUST usar os mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
-**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato na `dev` antes do código, frontend e backend trabalham em paralelo, e os mocks já respondem como o serviço vai responder.
+**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato alterado antes do código, frontend e backend da spec trabalham em paralelo, e os mocks já respondem como o serviço vai responder. Outra spec que dependa desse contrato espera o merge.
 
 ### III. Serviços donos dos próprios dados
 
@@ -68,7 +69,7 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 ### VI. Testes em camadas
 
 - Domínio e casos de uso MUST ter testes unitários (`tests/unit`); as respostas HTTP MUST ter testes de contrato conferidos contra o contrato oficial (`tests/contract`); banco e integrações MUST ter testes de integração controlados (`tests/integration`).
-- Cada cenário de aceite do `spec.md` MUST ter ao menos um teste automatizado no `tasks.md`. Quando o cenário não puder ser automatizado, como um detalhe visual, a tarefa MUST descrever a verificação manual, e o resultado MUST ir na descrição do PR de implementação.
+- Cada cenário de aceite do `spec.md` MUST ter ao menos um teste automatizado no `tasks.md`. Quando o cenário não puder ser automatizado, como um detalhe visual, a tarefa MUST descrever a verificação manual, e o resultado MUST ir na descrição do PR da spec.
 - Os testes são escritos junto com a implementação de cada tarefa, e uma tarefa não está concluída sem seus testes passando. O PR MUST cumprir a [Definição de Pronto](../../docs/00-governanca/definicoes-de-pronto-e-preparado.md): testes e CI verdes e contrato sincronizado com o código.
 - A validação MUST ser feita por um dev que não é o dono da spec, conferindo os testes contra os cenários de aceite.
 
@@ -114,9 +115,9 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 ## Fluxo de desenvolvimento
 
 - **Ciclo:** `/speckit-specify` → `/speckit-clarify` (quando houver dúvida) → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`. Quem faz cada etapa está na seção "Spec-Driven Development" do `AGENTS.md`.
-- **PRs:** o `spec.md`, o `plan.md` e a alteração do contrato entram num PR da branch `docs/<chave>-<nome>`; a implementação entra depois, num PR da branch `feat/<chave>-<nome>`.
+- **Branch e PR:** uma branch `feat/<chave>-<nome>` e um PR por spec, em rascunho desde o primeiro commit. O `spec.md`, o `plan.md` e a alteração do contrato entram antes do código, na mesma branch; o PR passa a pronto para revisão quando a implementação termina e tem uma revisão só.
 - **Verificação da constituição:** todo `plan.md` MUST passar pela verificação da constituição antes do `/speckit-tasks`; uma violação MUST ser corrigida ou justificada no "Acompanhamento de complexidade". Uma violação de MUST apontada pelo `/speckit-analyze` MUST ser corrigida na spec, no plano ou nas tarefas antes do `/speckit-implement`.
-- **Fonte de verdade:** vale o que está em `docs/` e em `specs/` na `dev` e as respostas decididas na aba Decisões do Suricato; branch e PR aberto são propostas. A spec e o plano citam pelo identificador o que já está decidido.
+- **Fonte de verdade:** vale o que está em `docs/` e em `specs/` na `dev` e as respostas decididas na aba Decisões do Suricato; branch e PR aberto são propostas. A exceção é a branch da própria spec, em que o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge (ADR-039, item 3). A spec e o plano citam pelo identificador o que já está decidido.
 - **Decisão que falta:** segue a seção "Decisão que falta" do `AGENTS.md`. Nada é preenchido por suposição, e o plano não segue para as tarefas com `[NEEDS CLARIFICATION]` em aberto.
 - **Idioma:** spec, plano, tarefas, código, comentários, logs, commits e PRs são escritos em português do Brasil e citam os identificadores do acervo (`FEAT-`, `RN-`, `ADR-`, `TASK-`, `DEC-`).
 
@@ -127,4 +128,4 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 - **Versão:** MAJOR quando um princípio é retirado ou redefinido de forma incompatível; MINOR quando um princípio ou uma seção é acrescentado ou ampliado; PATCH quando só o texto é esclarecido. Cada alteração atualiza o relatório de impacto no topo e a linha de versão.
 - **Conferência:** toda revisão de spec, plano, tarefas e código MUST verificar a conformidade com estes princípios.
 
-**Versão**: 2.1.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-11-23
+**Versão**: 3.0.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-11-24
