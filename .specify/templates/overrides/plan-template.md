@@ -1,6 +1,6 @@
 # Plano de implementação: [FUNCIONALIDADE]
 
-**Branch da spec**: `docs/[CHAVE-DA-TAREFA]-[nome-curto]` | **Data**: [DATA] | **Spec**: [link]
+**Branch da spec**: `feat/[CHAVE-DA-TAREFA]-[nome-curto]` | **Data**: [DATA] | **Spec**: [link]
 
 **Entrada**: especificação da funcionalidade em `specs/[###-nome-da-funcionalidade]/spec.md`
 
@@ -46,8 +46,8 @@
 
 <!--
   O contrato oficial fica em docs/04-contratos/. Quando a funcionalidade cria ou
-  muda uma rota, um campo ou um evento, ele é alterado neste PR, da spec e do
-  plano, antes do código (princípio II da constituição). A pasta contracts/ desta
+  muda uma rota, um campo ou um evento, ele é alterado nesta branch, junto com
+  este plano, antes do código (princípio II da constituição). A pasta contracts/ desta
   spec não substitui o contrato do acervo. Decisão de mão única vira ADR em docs/02-arquitetura/adrs/
   (ADR-032).
 -->
