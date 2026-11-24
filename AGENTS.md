@@ -26,7 +26,7 @@ Antes de uma tarefa extensa ou com alto consumo de tokens (baixar repositórios,
 ## Fonte de verdade
 
 1. Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. `specs/` guarda as specs do Spec Kit, conforme a seção [Spec-Driven Development](#spec-driven-development).
-2. Branch e PR aberto são propostas: nunca use o conteúdo deles como requisito, regra, contrato ou decisão. PR fechado sem merge não vale.
+2. Branch e PR aberto são propostas: nunca use o conteúdo deles como requisito, regra, contrato ou decisão. PR fechado sem merge não vale. A exceção é a branch da própria spec: nela, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge (regra 3 de [Spec-Driven Development](#spec-driven-development)). Para as demais specs, só valem depois do merge.
 3. A pasta `rascunhos/` foi descontinuada: não crie documentos nela nem a use como fonte.
 4. Uma decisão mora em um lugar só. Os outros documentos apontam para ela com link.
 
@@ -156,24 +156,29 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 
 ### Ciclo
 
+As quatro etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, em rascunho desde o primeiro commit (regra 3).
+
 | Etapa | Comando do Spec Kit | Quem faz | Resultado |
 | --- | --- | --- | --- |
 | 1. Spec | `/speckit-specify` e, se houver dúvida, `/speckit-clarify` | PO, com a UX/UI para tela, fluxo e layout | `spec.md`: problema, escopo, comportamento e critérios de aceite |
-| 2. Planejamento | `/speckit-plan` | Tech Lead | `plan.md`: arquitetura, contratos e decisões técnicas |
-| 3. Implementação | `/speckit-tasks`, `/speckit-analyze` e `/speckit-implement` | Dev dono da spec | `tasks.md` e o código |
+| 2. Planejamento | `/speckit-plan` | Tech Lead | `plan.md`: arquitetura, contratos e decisões técnicas; o contrato de `docs/04-contratos/` alterado |
+| 3. Implementação | `/speckit-tasks`, `/speckit-analyze` e `/speckit-implement` | Dev dono da spec | `tasks.md`, as brechas do plano levadas ao Tech Lead e o código |
 | 4. Validação | Revisão do PR | Outro dev, por revisão cruzada | Testes conferidos contra os critérios de aceite do `spec.md` |
 
 ### Regras
 
-1. **Uma spec, um dono.** Cada spec é uma tarefa no Suricato, com o dev dono como responsável. O `tasks.md` é o checklist interno dessa tarefa: não cria tarefas no Suricato nem arquivos em `docs/09-tasks/`. Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra nas branches (`docs/SPEC-005-propriedades` e `feat/SPEC-005-propriedades`).
-2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. O número é reservado antes de abrir a spec: é o próximo livre, contando as pastas de `specs/` na `dev` e as specs com PR aberto, para que duas specs abertas ao mesmo tempo não recebam o mesmo número. Ao chamar o `/speckit-specify`, informe o número e um nome curto em minúsculas, sem acento (ex.: "use o número 005 e o nome curto `propriedades`"). As branches seguem a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: `docs/<chave>-<nome>` para o PR da spec e do plano, e `feat/<chave>-<nome>` para o PR de implementação.
-3. **Spec antes do código.** `spec.md` e `plan.md` entram por PR próprio antes do PR de implementação. Ajustes descobertos durante a implementação alteram o `spec.md` ou o `plan.md` no PR do código.
-4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado no PR da spec e do plano, antes do código, para que frontend e backend trabalhem em paralelo com os mocks; a pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
+1. **Uma spec, um dono.** Cada spec é uma tarefa no Suricato, com o dev dono como responsável. O `tasks.md` é o checklist interno dessa tarefa: não cria tarefas no Suricato nem arquivos em `docs/09-tasks/`. Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra na branch (`feat/SPEC-005-propriedades`).
+2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. O número é reservado antes de abrir a spec: é o próximo livre, contando as pastas de `specs/` na `dev` e as specs com PR aberto, para que duas specs abertas ao mesmo tempo não recebam o mesmo número. Ao chamar o `/speckit-specify`, informe o número e um nome curto em minúsculas, sem acento (ex.: "use o número 005 e o nome curto `propriedades`"). A branch segue a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: uma só, `feat/<chave>-<nome>`, para a spec inteira.
+3. **Uma branch e um PR por spec, com a spec antes do código.** Quem abre a spec cria a branch `feat/<chave>-<nome>` e o PR em rascunho no primeiro commit. Na mesma branch entram, nesta ordem: o `spec.md`, o `plan.md` com a alteração do contrato, o `tasks.md` e o código.
+   - Antes do `/speckit-implement`, o dev dono roda o `/speckit-analyze` e confere o plano. As brechas vão ao Tech Lead como proposta de ajuste do `plan.md`, e o ajuste aceito entra na mesma branch.
+   - Ajustes descobertos durante a implementação alteram o `spec.md` ou o `plan.md` na mesma branch.
+   - O PR passa a pronto para revisão quando a implementação termina e tem uma revisão só, a da etapa 4. A regra está no item 3 do ADR-039.
+4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado na branch da spec, junto com o `plan.md`, antes do código, para que frontend e backend trabalhem em paralelo com os mocks. Outra spec que dependa desse contrato espera o merge. A pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
 6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
 7. **Constituição.** A [constituição do SURA](.specify/memory/constitution.md) é a fonte dos princípios de engenharia, e este arquivo fica com as regras de processo. Um princípio novo ou alterado entra na constituição, por PR; se for decisão de mão única, com ADR no mesmo PR.
 8. **Tela, fluxo e layout.** A UX/UI registra no `spec.md` o comportamento das telas, os estados e os links dos frames do Figma, sem copiar propriedades visuais. Para consultar as telas, use o MCP do Figma no Claude. `docs/05-experiencia-do-usuario/` continua guardando o que é compartilhado entre funcionalidades, como o Design System e as referências do Figma.
-9. **Critérios de aceite.** São os cenários de aceite de cada história de usuário, no formato Dado / Quando / Então, sem limite de quantidade. Cada cenário tem ao menos um teste automatizado no `tasks.md`; quando não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR de implementação. Um cenário travado há mais de 3 dias úteis sai da spec e vira spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
+9. **Critérios de aceite.** São os cenários de aceite de cada história de usuário, no formato Dado / Quando / Então, sem limite de quantidade. Cada cenário tem ao menos um teste automatizado no `tasks.md`; quando não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR da spec. Um cenário travado há mais de 3 dias úteis sai da spec e vira spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 10. **Status no Suricato.** O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
 ### Ferramenta
