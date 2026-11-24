@@ -1,0 +1,132 @@
+# Especificação da funcionalidade: Histórico persistente e rolagem
+
+**Branch da spec**: `feat/SPEC-026-historico-de-mensagens`
+
+**Tarefa no Suricato**: SPEC-026 — Histórico persistente e rolagem
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Histórico persistente' do quadro 'Chat - Mapa Mental' do Suricato, com 'Rolagem'. A paginação por categoria e favoritos, as categorias compartilhadas e o encaminhamento por categoria estão em laranja e ficam fora. Decisões DEC-007 e DEC-015."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
+  - **DEC-007 q1** — mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagados automaticamente depois. O prazo depende de validação do jurídico ou do DPO.
+  - **DEC-007 q2** — as conversas de um colaborador inativado continuam, com o nome marcado "(inativo)".
+  - **DEC-007 q3** — não há exclusão em massa a pedido; pedidos de titular ficam com o DPO, caso a caso.
+  - **DEC-015 q3 e q5** — a solicitação excluída não apaga a mensagem; a conversa que ficou só leitura mantém o histórico visível.
+- [Decisão de 2026-11-24 da PO](#premissas), registrada nesta spec: a busca vale para as conversas em que a pessoa participa ou participou; esta spec usa a mesma regra para o histórico, até a data de saída.
+- [ADR-008 — Retenção e integridade da auditoria](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): o prazo de 5 anos da DEC-007 q1 se alinha ao de "alterações de cadastro", mas o armazenamento das mensagens precisa permitir apagar, ao contrário da auditoria.
+- [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md) e [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md).
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seções 4.5 e 4.7: 33,3% citam falta de histórico e 75% pedem histórico permanente.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Abrir a conversa e rolar o histórico (Prioridade: P1)
+
+O colaborador abre uma conversa e vê as mensagens mais recentes. Ao rolar para cima, as mais antigas vão sendo carregadas, até o começo da conversa.
+
+**Por que esta prioridade**: o histórico é o que torna o Chat um registro oficial, motivo citado por 62,5% na pesquisa.
+
+**Teste independente**: numa conversa com 500 mensagens, abrir e rolar até a primeira, conferindo que nenhuma falta e que a ordem se mantém.
+
+**Cenários de aceite**:
+
+1. **Dado** uma conversa sem mensagens não lidas, **quando** o colaborador a abre, **então** vê as mensagens mais recentes, com a última no fim.
+2. **Dado** uma conversa com mensagens não lidas, **quando** o colaborador a abre, **então** a conversa abre na primeira mensagem não lida, com a indicação de onde começam as novas. [NEEDS CLARIFICATION: confirmar com a UX/UI. Recomendação: abrir na primeira não lida.]
+3. **Dado** a conversa aberta, **quando** o colaborador rola até o topo do que está carregado, **então** o próximo trecho de mensagens antigas é carregado sem perder a posição da leitura.
+4. **Dado** que o colaborador chegou à primeira mensagem, **quando** rola mais para cima, **então** vê a indicação de início da conversa, e nada mais é carregado.
+5. **Dado** que chega uma mensagem nova enquanto o colaborador lê mensagens antigas, **quando** ela chega, **então** a posição dele não muda, e ele vê a indicação de mensagem nova com a opção de ir ao fim.
+
+---
+
+### História de usuário 2 - Quem vê qual parte do histórico (Prioridade: P1)
+
+Quem participa vê o histórico da conversa. Quem saiu ou foi removido de um grupo ou canal continua vendo o histórico até a data da saída, sem as mensagens seguintes. O histórico das conversas com um colega inativado continua disponível (DEC-007 q2).
+
+**Por que esta prioridade**: é regra de acesso a mensagens, que toca LGPD e permissões; precisa estar certa antes de qualquer tela.
+
+**Teste independente**: remover um participante de um grupo, enviar novas mensagens e conferir que ele vê o grupo só até a remoção.
+
+**Cenários de aceite**:
+
+1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê todas as mensagens desde que entrou. [NEEDS CLARIFICATION: quem entra num grupo ou canal vê as mensagens anteriores à entrada? Recomendação: nos canais da propriedade, não, para que quem chega não leia conversas antigas da equipe; nos grupos, também não. Decisão de mão única (LGPD), do Eduardo.]
+2. **Dado** um colaborador que saiu ou foi removido de um grupo ou canal, **quando** ele abre essa conversa, **então** vê o histórico até a data de saída, sem campo de escrever e sem as mensagens posteriores.
+3. **Dado** um colaborador transferido de propriedade, **quando** ele abre o canal da propriedade antiga, **então** vê o histórico até a data da transferência.
+4. **Dado** uma conversa 1 pra 1 com um colega inativado, **quando** o colaborador a abre, **então** vê todo o histórico, com o nome do colega marcado "(inativo)".
+5. **Dado** um colaborador que nunca participou da conversa, **quando** ele tenta ler o histórico direto na API, **então** o servidor recusa.
+
+---
+
+### História de usuário 3 - Guarda por 5 anos e exclusão automática (Prioridade: P2)
+
+Mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagados automaticamente depois desse prazo (DEC-007 q1). Não há exclusão em massa a pedido do colaborador (DEC-007 q3).
+
+**Por que esta prioridade**: não muda o uso no dia a dia do MVP, mas precisa existir desde o início para não acumular dados fora do prazo.
+
+**Teste independente**: com uma mensagem com data de mais de 5 anos num ambiente de teste, rodar a rotina de exclusão e conferir que ela e o anexo dela deixaram de existir.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem com mais de 5 anos, **quando** a rotina de exclusão roda, **então** a mensagem, os anexos dela e as versões anteriores dela são apagados.
+2. **Dado** uma mensagem apagada pelo prazo, **quando** alguém abre a conversa, **então** ela não aparece mais.
+3. **Dado** um colaborador, **quando** ele procura uma opção de apagar todas as suas mensagens, **então** ela não existe; ele só exclui mensagens uma a uma, no prazo da [SPEC-031](../031-edicao-e-exclusao-de-mensagens/spec.md).
+
+---
+
+### Casos de borda
+
+- Conversa com milhares de mensagens: a abertura não carrega o histórico inteiro, só o trecho visível e o próximo.
+- Mensagem apagada pelo autor: aparece o aviso "mensagem apagada", conforme a SPEC-031.
+- Solicitação excluída por quem recebeu: some da caixa dele, mas a mensagem fica guardada pelo prazo (DEC-015 q3).
+- Sem conexão: [NEEDS CLARIFICATION: o histórico já visto fica guardado no aparelho para leitura sem conexão? Recomendação: não no MVP; sem conexão, o colaborador vê só o que já estava na tela, com o aviso de sem conexão. Guardar mensagens no aparelho é decisão de mão única (LGPD) do Tech Lead, no `plan.md`.]
+- Conversa só leitura por perfil restrito (DEC-015 q5): o histórico continua visível.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Conversa aberta | Carregamento | Indicação de carregamento ao abrir e ao rolar para mensagens antigas | UX/UI |
+| Conversa aberta | Preenchido | Mensagens em ordem, com divisão por data e marcação de onde começam as não lidas | UX/UI |
+| Conversa aberta | Vazio | Conversa sem mensagens | UX/UI |
+| Conversa aberta | Início | Indicação de início da conversa ao chegar à primeira mensagem | UX/UI |
+| Conversa aberta | Mensagem nova durante a leitura | Indicação de mensagem nova, com opção de ir ao fim | UX/UI |
+| Conversa de que saiu | Sem permissão | Histórico até a saída, sem campo de escrever, com aviso de que saiu ou foi removido | UX/UI |
+| Conversa aberta | Erro e offline | Falha ao carregar com opção de tentar de novo; sem conexão, aviso e só o que já estava na tela | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE guardar todas as mensagens das conversas e carregá-las em trechos, das mais recentes para as mais antigas, conforme o colaborador rola.
+- **FR-002**: O servidor DEVE mostrar o histórico só a quem participa ou participou da conversa, limitado ao período em que participou.
+- **FR-003**: O sistema DEVE manter disponível o histórico das conversas com colaborador inativado, com o nome marcado "(inativo)" (DEC-007 q2).
+- **FR-004**: O sistema DEVE apagar automaticamente mensagens, anexos e versões anteriores com mais de 5 anos (DEC-007 q1).
+- **FR-005**: O sistema NÃO DEVE oferecer exclusão em massa das mensagens a pedido do colaborador (DEC-007 q3).
+- **FR-006**: O armazenamento das mensagens DEVE permitir apagar, sem gravação que impeça a exclusão (DEC-007 q1).
+- **FR-007**: O carregamento de um trecho do histórico NÃO DEVE mudar a posição de leitura do colaborador.
+
+### Entidades principais
+
+- **Mensagem**: definida na SPEC-024, com data e hora usadas para o prazo de guarda.
+- **Período de participação**: datas de entrada e de saída do colaborador na conversa, definidas na SPEC-022, que limitam o histórico visível.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Uma conversa abre com as mensagens visíveis em até 2 segundos, mesmo com mais de 10.000 mensagens.
+- **SC-002**: Cada trecho de mensagens antigas aparece em até 1 segundo depois de chegar ao topo.
+- **SC-003**: Nenhuma mensagem fica guardada mais de 5 anos e 30 dias depois do envio.
+- **SC-004**: Nenhum colaborador lê mensagens de período em que não participava da conversa, verificado nos testes de contrato e de integração.
+
+## Premissas
+
+- **Decisão da PO de 2026-11-24**: a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída ([SPEC-033](../033-busca-no-historico/spec.md)). Esta spec aplica a mesma regra à leitura do histórico, para que o que a busca acha possa ser aberto. Por tocar em acesso a dados, a regra precisa ser confirmada pelo Eduardo como mão única.
+- A DEC-007 é de mão única e precisa de ADR antes do código; o prazo de 5 anos ainda depende do jurídico ou do DPO (`PENDENTE` externo).
+- O tamanho de cada trecho carregado e a forma de paginação ficam no `plan.md`.
+- Fora desta spec, por estarem em laranja no quadro: paginação por categoria ou favoritos, categorias compartilhadas e encaminhamento de mensagens por categoria.
