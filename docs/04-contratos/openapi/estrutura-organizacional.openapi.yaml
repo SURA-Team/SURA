@@ -1,11 +1,11 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-11-17
+# Data: 2026-11-24
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084 e TASK-DOC-068
-# Origem da alteração: TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/task-doc-068-setor-na-propriedade
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084, TASK-DOC-068 e SPEC-021
+# Origem da alteração: SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`. Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Branch: docs/SPEC-021-validacao-de-cnpj-cep-e-telefone
 
 openapi: 3.0.3
 
@@ -346,7 +346,7 @@ paths:
       tags: [Propriedades]
       summary: Sugerir o nome da propriedade pelo CNPJ
       operationId: lookupCompanyByDocument
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: structures.properties.create
       x-sura-pendencia: >-
         O código `COMPANY_NOT_FOUND` ainda precisa entrar no catálogo do ADR-019.
@@ -354,11 +354,16 @@ paths:
         - name: document
           in: query
           required: true
-          description: CNPJ com 14 dígitos, com ou sem máscara.
+          description: |
+            CNPJ, pela mesma regra de `document` em `PropertyInput` (DOC-062): 14
+            caracteres, só com números ou no formato com letras da Receita Federal, com ou
+            sem máscara. Fora da regra, a resposta é HTTP 400 `VALIDATION_ERROR`, com
+            `details.reason`, sem consultar a BrasilAPI. A BrasilAPI recebe o CNPJ com os 14
+            caracteres, sem máscara e com as letras em maiúsculas.
           schema:
             type: string
-            pattern: '^[0-9]{2}\.?[0-9]{3}\.?[0-9]{3}/?[0-9]{4}-?[0-9]{2}$'
-          example: 12.345.678/0001-90
+            pattern: '^[0-9A-Za-z ./()-]+$'
+          example: 12.345.678/0001-95
       description: |
         Consulta a empresa do CNPJ na BrasilAPI, pelo Serviço de Estrutura
         Organizacional, conforme o ADR-033, e devolve o nome sugerido
@@ -402,7 +407,7 @@ paths:
               example:
                 success: true
                 data:
-                  document: '12345678000190'
+                  document: '12345678000195'
                   suggestedName: Hotel Exemplo
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -3577,7 +3582,7 @@ components:
       properties:
         document:
           type: string
-          description: CNPJ consultado, só com os dígitos.
+          description: CNPJ consultado, com os 14 caracteres, sem máscara e com as letras em maiúsculas.
         suggestedName:
           type: string
           nullable: true
@@ -3619,7 +3624,9 @@ components:
           example: Sede Curitiba
         document:
           type: string
-          description: CNPJ, somente dígitos.
+          description: |
+            CNPJ com os 14 caracteres, sem máscara e com as letras em maiúsculas (DOC-062).
+            Um registro anterior à regra é devolvido como foi gravado.
           example: '46905193000120'
         status:
           $ref: '#/components/schemas/PropertyStatus'
@@ -3646,6 +3653,7 @@ components:
           example: PR
         zipCode:
           type: string
+          description: CEP só com os 8 dígitos (DOC-062). Um registro anterior à regra é devolvido como foi gravado.
           example: '80000100'
         addressLine:
           type: string
@@ -3675,6 +3683,10 @@ components:
           example: Ana Prado
         phone:
           type: string
+          description: |
+            Telefone só com os dígitos: DDD seguido de 8 (fixo) ou 9 (celular) números, sem o
+            código do país (DOC-062). Um registro anterior à regra é devolvido como foi
+            gravado.
           example: '41999990001'
         email:
           type: string
@@ -3748,11 +3760,28 @@ components:
         document:
           type: string
           minLength: 1
-          description: CNPJ, somente dígitos.
+          pattern: '^[0-9A-Za-z ./()-]+$'
+          description: |
+            CNPJ só com números ou no formato com letras da Receita Federal (DOC-062, q2),
+            com ou sem máscara e com letras maiúsculas ou minúsculas. Espaços, pontos,
+            barra, hífen e parênteses são retirados, e as letras passam a maiúsculas. Depois
+            disso, o CNPJ tem 14 caracteres: os 12 primeiros com números ou letras e os 2
+            últimos, os dígitos verificadores, só com números; fora disso, `details.reason`
+            é `invalid_format`. Os dígitos verificadores são conferidos pelo módulo 11, com
+            o valor de cada caractere igual ao código ASCII menos 48, e o CNPJ com os 14
+            caracteres iguais é recusado (DOC-062, q1); fora disso, `details.reason` é
+            `invalid_check_digit`. É gravado com os 14 caracteres, sem máscara e com as
+            letras em maiúsculas (DOC-062, q6).
         type:
           $ref: '#/components/schemas/PropertyType'
         zipCode:
           type: string
+          pattern: '^[0-9 ./()-]+$'
+          description: |
+            CEP com 8 dígitos, com ou sem máscara (DOC-062, q3, e ADR-027). Espaços,
+            pontos, barra, hífen e parênteses são retirados; fora dos 8 dígitos,
+            `details.reason` é `invalid_format`, sem consulta ao ViaCEP. A existência do CEP
+            não é verificada. É gravado só com os 8 dígitos.
         stateCode:
           type: string
           minLength: 2
@@ -3771,6 +3800,15 @@ components:
           type: string
         phone:
           type: string
+          pattern: '^ *(\+55)?[0-9 ./()-]+$'
+          description: |
+            Telefone opcional, só do Brasil (DOC-062, q4), validado quando informado. Aceita
+            o prefixo `+55`, só com o `+`, e a máscara: espaços, pontos, barra, hífen e
+            parênteses são retirados. Depois disso, tem 10 dígitos (DDD seguido de 8
+            números, fixo) ou 11 (DDD seguido de 9 números começando com 9, celular); fora
+            disso, `details.reason` é `invalid_format`. O DDD precisa estar na lista oficial
+            da Anatel, com 67 códigos; fora dela, `details.reason` é `invalid_area_code`. É
+            gravado só com os dígitos, sem o código do país.
         email:
           type: string
           format: email
@@ -3838,9 +3876,26 @@ components:
         document:
           type: string
           minLength: 1
-          description: CNPJ, somente dígitos.
+          pattern: '^[0-9A-Za-z ./()-]+$'
+          description: |
+            CNPJ só com números ou no formato com letras da Receita Federal (DOC-062, q2),
+            com ou sem máscara e com letras maiúsculas ou minúsculas. Espaços, pontos,
+            barra, hífen e parênteses são retirados, e as letras passam a maiúsculas. Depois
+            disso, o CNPJ tem 14 caracteres: os 12 primeiros com números ou letras e os 2
+            últimos, os dígitos verificadores, só com números; fora disso, `details.reason`
+            é `invalid_format`. Os dígitos verificadores são conferidos pelo módulo 11, com
+            o valor de cada caractere igual ao código ASCII menos 48, e o CNPJ com os 14
+            caracteres iguais é recusado (DOC-062, q1); fora disso, `details.reason` é
+            `invalid_check_digit`. É gravado com os 14 caracteres, sem máscara e com as
+            letras em maiúsculas (DOC-062, q6).
         zipCode:
           type: string
+          pattern: '^[0-9 ./()-]+$'
+          description: |
+            CEP com 8 dígitos, com ou sem máscara (DOC-062, q3, e ADR-027). Espaços,
+            pontos, barra, hífen e parênteses são retirados; fora dos 8 dígitos,
+            `details.reason` é `invalid_format`, sem consulta ao ViaCEP. A existência do CEP
+            não é verificada. É gravado só com os 8 dígitos.
         stateCode:
           type: string
           minLength: 2
@@ -3859,6 +3914,15 @@ components:
           type: string
         phone:
           type: string
+          pattern: '^ *(\+55)?[0-9 ./()-]+$'
+          description: |
+            Telefone opcional, só do Brasil (DOC-062, q4), validado quando informado. Aceita
+            o prefixo `+55`, só com o `+`, e a máscara: espaços, pontos, barra, hífen e
+            parênteses são retirados. Depois disso, tem 10 dígitos (DDD seguido de 8
+            números, fixo) ou 11 (DDD seguido de 9 números começando com 9, celular); fora
+            disso, `details.reason` é `invalid_format`. O DDD precisa estar na lista oficial
+            da Anatel, com 67 códigos; fora dela, `details.reason` é `invalid_area_code`. É
+            gravado só com os dígitos, sem o código do país.
         email:
           type: string
           format: email
@@ -4422,6 +4486,10 @@ components:
         `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
         parâmetro de consulta inválido ou desconhecido (ADR-011). O erro pode identificar
         o campo recusado, mas nunca devolve o valor recebido.
+
+        Nos campos de CNPJ, CEP e telefone (`document`, `zipCode` e `phone`), `details`
+        traz também `reason`, com o motivo da recusa (DOC-062, q5): `invalid_format`,
+        `invalid_check_digit` ou `invalid_area_code`.
       content:
         application/json:
           schema:
@@ -4433,6 +4501,7 @@ components:
               message: Um ou mais campos são inválidos.
               details:
                 field: document
+                reason: invalid_check_digit
 
     AccessTokenFailed:
       description: |
