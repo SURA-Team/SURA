@@ -1,0 +1,173 @@
+# Especificação da funcionalidade: Menções, reações, citações e comandos
+
+**Branch da spec**: `feat/SPEC-030-mencoes-e-reacoes`
+
+**Tarefa no Suricato**: SPEC-030 — Menções, reações, citações e comandos
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Menções e reações' do quadro 'Chat - Mapa Mental' do Suricato: emoji, figurinhas, citação (@pessoa e @todos, respostas em thread e citação de mensagens) e comandos (criação de tarefas). 'Formatações automáticas' está em laranja e fica fora. Decisão da PO de 2026-11-24: a tarefa é criada pela ação na mensagem e pelo comando /tarefa."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
+  - **DEC-008 q1** — em grupos, qualquer participante usa @todos; em canais, só quem pode publicar.
+  - **DEC-008 q3** — pacote fixo de figurinhas do SURA no MVP; envio pelos usuários fica para depois.
+  - **DEC-003 q2** — no canal geral, quem não publica lê e reage.
+  - **DEC-006 q3** — a menção direta @pessoa notifica mesmo com a conversa silenciada.
+- **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: criar tarefa a partir do Chat pela ação na mensagem e pelo comando /tarefa.
+- [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md) e [SPEC-028 — Notificações e silenciar conversa](../028-notificacoes/spec.md).
+- Módulo de Gerenciamento de Tarefas: ainda sem Overview, spec nem contrato em `docs/`. A criação de tarefa depende dele.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Reagir a uma mensagem com emoji (Prioridade: P1)
+
+O colaborador reage a uma mensagem com um emoji. Todos os participantes veem as reações, com a contagem por emoji e quem reagiu.
+
+**Por que esta prioridade**: é a forma mais rápida de confirmar um aviso, e no canal geral é a única interação de quem não publica (DEC-003 q2).
+
+**Teste independente**: reagir a um aviso do canal geral com 👍, conferir a contagem; tirar a reação e conferir que some.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem numa conversa de que o colaborador participa, **quando** ele reage com um emoji, **então** a reação aparece para todos os participantes, com a contagem.
+2. **Dado** uma reação do colaborador, **quando** ele toca de novo no mesmo emoji, **então** a reação dele é retirada.
+3. **Dado** uma mensagem com reações, **quando** um participante abre a lista de reações, **então** vê quem reagiu com cada emoji.
+4. **Dado** o canal geral e um colaborador sem permissão de publicar, **quando** ele reage a uma mensagem, **então** a reação é aceita.
+5. **Dado** uma mensagem, **quando** o colaborador reage com mais de um emoji diferente, **então** [NEEDS CLARIFICATION: uma pessoa pode reagir com vários emojis à mesma mensagem? Recomendação: sim, um de cada tipo.]
+
+---
+
+### História de usuário 2 - Mencionar @pessoa e @todos (Prioridade: P1)
+
+Ao escrever @, o colaborador escolhe um participante da conversa para mencioná-lo; a pessoa mencionada recebe notificação mesmo com a conversa silenciada (DEC-006 q3). @todos menciona todos os participantes; em grupos, qualquer participante usa @todos; em canais, só quem pode publicar (DEC-008 q1).
+
+**Por que esta prioridade**: a menção é o que garante que o recado importante chegue à pessoa certa num grupo movimentado.
+
+**Teste independente**: num grupo silenciado por um participante, mencioná-lo e conferir o push; usar @todos num canal sem permissão e conferir a recusa.
+
+**Cenários de aceite**:
+
+1. **Dado** o campo de mensagem, **quando** o colaborador digita @, **então** vê a lista dos participantes da conversa para escolher.
+2. **Dado** uma mensagem com @pessoa, **quando** ela é enviada, **então** a menção fica destacada, e a pessoa mencionada recebe notificação, mesmo com a conversa silenciada.
+3. **Dado** um grupo, **quando** qualquer participante usa @todos, **então** todos os participantes são notificados conforme a SPEC-028.
+4. **Dado** um canal, **quando** quem não pode publicar tenta usar @todos, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
+5. **Dado** uma pessoa que não participa da conversa, **quando** o colaborador tenta mencioná-la, **então** ela não aparece na lista, e o texto com @ não gera menção.
+
+---
+
+### História de usuário 3 - Responder citando uma mensagem e responder em thread (Prioridade: P2)
+
+O colaborador responde citando uma mensagem: a resposta aparece na conversa com o trecho citado, e tocar no trecho leva à mensagem original. Ou responde em thread: as respostas ficam agrupadas abaixo da mensagem original, fora da sequência principal, com a contagem de respostas visível na conversa.
+
+**Por que esta prioridade**: evita conversas fora de contexto (10,4% na pesquisa, seção 4.5), mas o Chat funciona sem isso.
+
+**Teste independente**: citar uma mensagem antiga e conferir o salto até ela; abrir uma thread com duas respostas e conferir a contagem.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem, **quando** o colaborador escolhe responder citando, **então** a resposta mostra o autor e o trecho da mensagem citada.
+2. **Dado** uma resposta com citação, **quando** um participante toca no trecho citado, **então** a conversa vai até a mensagem original.
+3. **Dado** uma mensagem citada que depois foi apagada, **quando** a resposta aparece, **então** o trecho citado mostra "mensagem apagada".
+4. **Dado** uma mensagem, **quando** o colaborador responde em thread, **então** a resposta fica na thread daquela mensagem, e a mensagem original mostra a quantidade de respostas.
+5. **Dado** uma thread, **quando** chega resposta nela, **então** [NEEDS CLARIFICATION: quem é notificado pela resposta em thread? Recomendação: o autor da mensagem original e quem já respondeu na thread, além de quem for mencionado.]
+6. **Dado** o canal geral e um colaborador sem permissão de publicar, **quando** ele tenta responder em thread, **então** [NEEDS CLARIFICATION: quem só lê o canal geral pode responder em thread? Recomendação: não, para manter o canal geral como canal de avisos (DEC-003 q2).]
+
+---
+
+### História de usuário 4 - Figurinhas (Prioridade: P3)
+
+O colaborador envia uma figurinha do pacote fixo do SURA (DEC-008 q3).
+
+**Por que esta prioridade**: aproxima as pessoas, mas não resolve dor operacional.
+
+**Teste independente**: abrir o seletor, enviar uma figurinha e conferir que os participantes a veem.
+
+**Cenários de aceite**:
+
+1. **Dado** o campo de mensagem, **quando** o colaborador abre as figurinhas, **então** vê só o pacote fixo do SURA.
+2. **Dado** uma figurinha escolhida, **quando** ele a envia, **então** ela aparece para os participantes como mensagem.
+3. **Dado** qualquer tela, **quando** o colaborador procura enviar figurinha própria, **então** a opção não existe no MVP.
+
+---
+
+### História de usuário 5 - Criar tarefa a partir do Chat (Prioridade: P3)
+
+O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de duas formas (decisão da PO de 2026-11-24): pela ação "Criar tarefa" numa mensagem, que abre a criação de tarefa já preenchida com o texto e com um link de volta para a mensagem; ou digitando /tarefa seguido do texto no campo de mensagem.
+
+**Por que esta prioridade**: liga o pedido feito no Chat ao acompanhamento da demanda (54,2% esperam o Chat para isso, pesquisa, seção 4.6), mas depende do módulo de Gerenciamento de Tarefas, que ainda não tem spec.
+
+**Teste independente**: com o Gerenciamento de Tarefas disponível, criar uma tarefa por cada forma e conferir o texto e o link para a mensagem.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem, **quando** o colaborador escolhe "Criar tarefa", **então** abre a criação de tarefa com o texto da mensagem preenchido e o link para ela.
+2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto, e nada é enviado na conversa até ele concluir ou cancelar. [NEEDS CLARIFICATION: depois de criada pelo /tarefa, aparece um aviso na conversa para os participantes? Recomendação: sim, "Fulano criou a tarefa X", com o link.]
+3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa.
+4. **Dado** um colaborador sem permissão de criar tarefa no Gerenciamento de Tarefas, **quando** ele usa a ação ou o comando, **então** a criação é recusada com aviso.
+5. **Dado** o comando digitado errado, como /tarefas, **quando** o colaborador envia, **então** [NEEDS CLARIFICATION: o texto vai como mensagem comum ou o Chat avisa que o comando não existe? Recomendação: o Chat avisa e não envia.]
+
+---
+
+### Casos de borda
+
+- Reação ou menção em mensagem apagada: a mensagem apagada não aceita reação nova, e as reações dela deixam de aparecer.
+- Pessoa mencionada que sai do grupo depois: a menção continua no texto, sem nova notificação.
+- Menção a uma pessoa de perfil restrito que participa do grupo: vale como qualquer menção ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)).
+- @todos não fura o silêncio, conforme a recomendação da [SPEC-028](../028-notificacoes/spec.md).
+- Fora desta spec, por estar em laranja no quadro: formatações automáticas por comando.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Ações da mensagem | Inicial | Reagir, responder citando, responder em thread e criar tarefa | UX/UI |
+| Seletor de emoji e de figurinhas | Preenchido | Emojis e o pacote fixo do SURA | UX/UI |
+| Lista de reações | Preenchido | Quem reagiu com cada emoji | UX/UI |
+| Sugestão de menção | Preenchido e vazio | Participantes que correspondem ao texto depois de @; @todos só para quem pode usar | UX/UI |
+| Resposta com citação | Preenchido | Autor e trecho citado; "mensagem apagada" quando for o caso | UX/UI |
+| Thread | Carregamento, vazio e preenchido | Mensagem original e respostas; contagem na conversa | UX/UI |
+| Criar tarefa | Preenchido, sucesso, erro e sem permissão | Formulário preenchido; confirmação com link; falha; aviso sem permissão | UX/UI |
+| Qualquer tela | Offline | Reagir, mencionar e criar tarefa indisponíveis até reconectar | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O participante DEVE poder reagir a uma mensagem com emoji e retirar a própria reação; todos os participantes DEVEM ver as reações e quem reagiu.
+- **FR-002**: Quem só lê o canal geral DEVE poder reagir (DEC-003 q2).
+- **FR-003**: O sistema DEVE permitir mencionar só participantes da conversa e notificar a pessoa mencionada mesmo com a conversa silenciada (DEC-006 q3).
+- **FR-004**: O servidor DEVE aceitar @todos de qualquer participante de grupo e, em canais, só de quem pode publicar (DEC-008 q1).
+- **FR-005**: O participante DEVE poder responder citando uma mensagem e responder em thread.
+- **FR-006**: O sistema DEVE oferecer só o pacote fixo de figurinhas do SURA (DEC-008 q3).
+- **FR-007**: O sistema DEVE permitir criar tarefa pela ação na mensagem e pelo comando /tarefa, levando o texto e o link da mensagem de origem (decisão da PO de 2026-11-24).
+- **FR-008**: A criação de tarefa DEVE respeitar as permissões do Gerenciamento de Tarefas.
+
+### Entidades principais
+
+- **Reação**: emoji, autor e mensagem.
+- **Menção**: pessoa (ou @todos) mencionada numa mensagem.
+- **Resposta**: mensagem que cita outra, ou que pertence à thread de outra.
+- **Figurinha**: item do pacote fixo do SURA.
+- **Vínculo com tarefa**: a referência entre uma tarefa do Gerenciamento de Tarefas e a mensagem de origem.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: A reação aparece para os participantes conectados em até 2 segundos.
+- **SC-002**: Em 100% dos testes, a pessoa mencionada numa conversa silenciada recebe a notificação.
+- **SC-003**: Nenhum @todos em canal é aceito de quem não pode publicar.
+- **SC-004**: Criar uma tarefa a partir de uma mensagem leva menos de 30 segundos.
+
+## Premissas
+
+- A criação de tarefa (história 5) depende do módulo de Gerenciamento de Tarefas ter spec e contrato com merge; até lá, a história 5 fica bloqueada, e as histórias 1 a 4 podem seguir.
+- O pacote de figurinhas (imagens e quantidade) é definido pela UX/UI.
+- A notificação de cada caso é a da SPEC-028.
+- Fora desta spec, por estar em laranja no quadro: formatações automáticas.
