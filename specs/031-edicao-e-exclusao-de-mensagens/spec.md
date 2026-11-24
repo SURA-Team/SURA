@@ -1,0 +1,135 @@
+# Especificação da funcionalidade: Edição e exclusão de mensagens
+
+**Branch da spec**: `feat/SPEC-031-edicao-e-exclusao-de-mensagens`
+
+**Tarefa no Suricato**: SPEC-031 — Edição e exclusão de mensagens
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Edição e exclusão de mensagens' do quadro 'Chat - Mapa Mental' do Suricato, com as decisões DEC-004 e DEC-007 q3."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
+  - **DEC-004 q1** — editar e excluir só até 15 minutos depois do envio.
+  - **DEC-004 q2** — a mensagem excluída deixa o aviso "mensagem apagada", com autor e hora.
+  - **DEC-004 q3** — a mensagem editada mostra "(editada)"; a versão anterior fica guardada no banco do Chat, pelo prazo das mensagens (DEC-007 q1), e não aparece para os participantes; a auditoria registra só o fato (quem editou ou excluiu, qual mensagem e quando), sem o texto.
+  - **DEC-004 q4** — em grupos e canais, o dono e quem tem permissão de moderação excluem mensagens de outros, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui.
+  - **DEC-007 q3** — não há exclusão em massa a pedido; cada pessoa exclui as próprias mensagens no prazo da DEC-004.
+- [ADR-008 — Retenção e integridade da auditoria](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): onde o fato da edição e da exclusão é registrado.
+- [ADR-023 — Verificação de conteúdo e antimalware](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md): o mesmo princípio de registrar o evento, e não o conteúdo.
+- [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md) e [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): a mensagem e o dono do grupo.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Editar a própria mensagem em até 15 minutos (Prioridade: P1)
+
+O autor corrige o texto de uma mensagem em até 15 minutos depois do envio. A mensagem passa a mostrar "(editada)", e os participantes veem só o texto novo (DEC-004 q1 e q3).
+
+**Por que esta prioridade**: corrigir um erro de digitação num recado operacional evita retrabalho, e a regra está decidida.
+
+**Teste independente**: enviar, editar dentro de 15 minutos e conferir "(editada)" para os outros; tentar editar depois de 15 minutos e conferir a recusa.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a edita, **então** os participantes veem o texto novo com "(editada)", sem atualizar a tela.
+2. **Dado** uma mensagem editada, **quando** um participante a olha, **então** não consegue ver a versão anterior.
+3. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta editar, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
+4. **Dado** uma mensagem de outra pessoa, **quando** o colaborador tenta editar, **então** a opção não aparece, e o servidor recusa.
+5. **Dado** uma edição, **quando** ela é salva, **então** a auditoria registra quem editou, qual mensagem e quando, sem o texto, e a versão anterior fica guardada pelo prazo da DEC-007 q1.
+6. **Dado** uma edição que deixa o texto vazio, **quando** o autor tenta salvar, **então** a edição é recusada; para tirar a mensagem, ele usa excluir.
+
+---
+
+### História de usuário 2 - Excluir a própria mensagem em até 15 minutos (Prioridade: P1)
+
+O autor exclui uma mensagem em até 15 minutos depois do envio. No lugar dela fica o aviso "mensagem apagada", com autor e hora (DEC-004 q1 e q2).
+
+**Por que esta prioridade**: tirar uma mensagem enviada por engano, como na conversa errada, é necessidade comum; o aviso mantém o histórico confiável.
+
+**Teste independente**: enviar e excluir dentro de 15 minutos e conferir o aviso para os outros participantes.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a exclui, depois de confirmar, **então** os participantes veem "mensagem apagada", com autor e hora, no lugar dela.
+2. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta excluir, **então** a opção não aparece, e o servidor recusa.
+3. **Dado** uma mensagem com anexo, **quando** o autor a exclui, **então** o anexo deixa de aparecer junto com ela.
+4. **Dado** uma exclusão, **quando** ela é concluída, **então** a auditoria registra quem excluiu, qual mensagem e quando, sem o texto.
+5. **Dado** o colaborador, **quando** procura apagar todas as suas mensagens de uma vez, **então** a opção não existe (DEC-007 q3).
+
+---
+
+### História de usuário 3 - Moderação em grupos e canais (Prioridade: P2)
+
+Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensagens de outras pessoas, a qualquer tempo, e no lugar fica "removida pela moderação". Na conversa 1 pra 1, só o autor exclui (DEC-004 q4).
+
+**Por que esta prioridade**: grupos e canais precisam de alguém para tirar conteúdo indevido; depende da história 2.
+
+**Teste independente**: o dono de um grupo exclui a mensagem de um participante e todos veem "removida pela moderação"; um participante comum tenta excluir a mensagem de outro e é recusado.
+
+**Cenários de aceite**:
+
+1. **Dado** o dono de um grupo, **quando** ele exclui a mensagem de outro participante, **então** todos veem "removida pela moderação" no lugar dela.
+2. **Dado** um colaborador com a permissão de moderação num canal, **quando** ele exclui a mensagem de outra pessoa, **então** todos veem "removida pela moderação".
+3. **Dado** um participante comum, **quando** tenta excluir a mensagem de outro, **então** a opção não aparece, e o servidor recusa.
+4. **Dado** uma conversa 1 pra 1, **quando** um dos dois tenta excluir a mensagem do outro, **então** a opção não existe.
+5. **Dado** uma remoção pela moderação, **quando** ela é concluída, **então** a auditoria registra quem removeu, de quem era a mensagem e quando, sem o texto.
+6. **Dado** uma mensagem antiga, **quando** o dono a remove pela moderação, **então** [NEEDS CLARIFICATION: o prazo de 15 minutos vale para a moderação? Recomendação: não, a moderação remove a qualquer tempo, porque o conteúdo indevido pode ser notado depois.]
+
+---
+
+### Casos de borda
+
+- Edição feita no minuto 14 e salva no minuto 16: vale o horário em que o servidor recebe a edição, e ela é recusada se passar dos 15 minutos.
+- Mensagem citada numa resposta e depois apagada: o trecho citado mostra "mensagem apagada" ([SPEC-030](../030-mencoes-e-reacoes/spec.md)).
+- Mensagem com thread que é apagada: as respostas continuam, com o original como "mensagem apagada".
+- Mensagem apagada não aparece na busca ([SPEC-033](../033-busca-no-historico/spec.md)) nem nas fixadas e favoritas ([SPEC-034](../034-mensagens-categorizadas/spec.md)).
+- Edição de mensagem só com figurinha ou só com anexo: só a legenda pode ser editada.
+- Edições várias vezes na mesma mensagem: todas dentro dos 15 minutos a partir do envio, e cada versão anterior fica guardada.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher; a forma como "(editada)" e os avisos aparecem é da UX/UI (DEC-004 q2 e q3).
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Ações da mensagem | Inicial | Editar e excluir só nas próprias mensagens, até 15 minutos; remover para quem modera | UX/UI |
+| Edição | Preenchido, sucesso e erro | Texto atual para editar; salvo com "(editada)"; recusa por prazo vencido | UX/UI |
+| Excluir | Confirmação | Pergunta antes de excluir ou remover | UX/UI |
+| Mensagem apagada | Preenchido | "mensagem apagada", com autor e hora | UX/UI |
+| Mensagem removida | Preenchido | "removida pela moderação" | UX/UI |
+| Ações da mensagem | Sem permissão | Sem editar e excluir em mensagem de outros ou fora do prazo | UX/UI |
+| Qualquer tela | Offline | Editar e excluir indisponíveis até reconectar | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O servidor DEVE permitir ao autor editar e excluir a própria mensagem só até 15 minutos depois do envio, contados pelo horário do servidor (DEC-004 q1).
+- **FR-002**: A mensagem editada DEVE mostrar "(editada)", e a versão anterior DEVE ficar guardada, invisível aos participantes, pelo prazo da DEC-007 q1 (DEC-004 q3).
+- **FR-003**: A mensagem excluída DEVE ser substituída pelo aviso "mensagem apagada", com autor e hora (DEC-004 q2).
+- **FR-004**: Em grupos e canais, o dono e quem tem a permissão de moderação DEVEM poder excluir mensagens de outros, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui (DEC-004 q4).
+- **FR-005**: A auditoria DEVE registrar cada edição, exclusão e remoção, com quem fez, qual mensagem e quando, sem o texto (DEC-004 q3 e ADR-008).
+- **FR-006**: O sistema NÃO DEVE oferecer exclusão em massa (DEC-007 q3).
+- **FR-007**: Edição e exclusão DEVEM chegar aos participantes conectados sem atualizar a tela.
+
+### Entidades principais
+
+- **Versão anterior**: o texto da mensagem antes de cada edição, com a data, guardado só no Serviço de Chat.
+- **Situação da mensagem**: normal, editada, apagada pelo autor ou removida pela moderação.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Nenhuma edição ou exclusão do autor é aceita depois de 15 minutos do envio, verificado nos testes de contrato.
+- **SC-002**: Nenhum registro de auditoria contém o texto da mensagem.
+- **SC-003**: Os participantes conectados veem a edição ou a exclusão em até 2 segundos.
+
+## Premissas
+
+- A permissão de moderação é registrada pelo Serviço de Chat e vinculada aos perfis; o nome fica no `plan.md`.
+- A DEC-004 está registrada como decisão de escopo; guardar a versão anterior segue o prazo da DEC-007, que é de mão única e precisa de ADR.
+- O dono do grupo é o da SPEC-022.
