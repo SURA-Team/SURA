@@ -1,0 +1,129 @@
+# Especificação da funcionalidade: Busca no histórico
+
+**Branch da spec**: `feat/SPEC-033-busca-no-historico`
+
+**Tarefa no Suricato**: SPEC-033 — Busca no histórico
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Busca no histórico' do quadro 'Chat - Mapa Mental' do Suricato, com filtros por pessoa, data, canal e categoria. Decisão da PO de 2026-11-24: a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída. Por tocar em acesso a dados, precisa da confirmação do Eduardo como mão única.
+- [SPEC-026 — Histórico persistente e rolagem](../026-historico-de-mensagens/spec.md): a mesma regra de quem vê qual parte do histórico, e o destino de cada resultado.
+- [SPEC-034 — Mensagens fixadas, favoritas e categorias](../034-mensagens-categorizadas/spec.md): as categorias usadas no filtro "Categoria".
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-004 q2** (mensagem apagada) e **DEC-015 q3** (solicitação excluída).
+- [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca global entre módulos é outro assunto; esta spec trata só da busca dentro do Chat.
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Buscar uma palavra nas minhas conversas (Prioridade: P1)
+
+O colaborador digita uma palavra ou frase e vê as mensagens que a contêm, de todas as conversas em que participa ou participou, com o trecho, o autor, a conversa e a data. Ao tocar num resultado, abre a conversa naquela mensagem.
+
+**Por que esta prioridade**: achar o recado antigo sem rolar a conversa é o ganho principal do histórico guardado.
+
+**Teste independente**: enviar "chave do depósito" num grupo, buscar "depósito" e conferir o resultado; tocar e conferir que a conversa abre naquela mensagem.
+
+**Cenários de aceite**:
+
+1. **Dado** mensagens com a palavra buscada em conversas do colaborador, **quando** ele busca, **então** vê os resultados com trecho, autor, conversa e data, das mais recentes para as mais antigas.
+2. **Dado** um resultado, **quando** o colaborador toca nele, **então** a conversa abre com a mensagem em destaque.
+3. **Dado** a busca com outra grafia de maiúsculas e minúsculas ou sem acento, **quando** o colaborador busca, **então** encontra as mesmas mensagens, como "deposito" encontrando "Depósito".
+4. **Dado** nenhuma mensagem com a palavra, **quando** o colaborador busca, **então** vê o estado vazio.
+5. **Dado** muitos resultados, **quando** o colaborador rola a lista, **então** mais resultados são carregados.
+
+---
+
+### História de usuário 2 - Só o que a pessoa pode ler (Prioridade: P1)
+
+A busca alcança só as conversas em que o colaborador participa ou participou; das conversas de que saiu, só até a data de saída. Mensagens apagadas e solicitações excluídas ou não aceitas ficam de fora.
+
+**Por que esta prioridade**: é regra de acesso a mensagens, que toca LGPD; um erro aqui expõe conversa de terceiros.
+
+**Teste independente**: com três colaboradores e um grupo de que um saiu, conferir que cada um encontra só o que podia ler.
+
+**Cenários de aceite**:
+
+1. **Dado** uma conversa de que o colaborador nunca participou, **quando** ele busca uma palavra que está nela, **então** não vê nenhum resultado dela.
+2. **Dado** um grupo de que o colaborador saiu, **quando** ele busca, **então** encontra as mensagens até a data de saída e nenhuma posterior.
+3. **Dado** uma mensagem apagada pelo autor ou removida pela moderação, **quando** alguém busca uma palavra dela, **então** ela não aparece.
+4. **Dado** uma mensagem editada, **quando** alguém busca uma palavra que só existia na versão anterior, **então** ela não aparece.
+5. **Dado** uma conversa em Solicitações ainda não aceita, ou uma solicitação excluída, **quando** quem recebeu busca, **então** [NEEDS CLARIFICATION: as solicitações aparecem na busca? Recomendação: não, até serem aceitas, para manter Solicitações separada da lista principal (DEC-015).]
+6. **Dado** uma tentativa de buscar direto na API em conversas de outros, **quando** o servidor responde, **então** devolve só o que o colaborador pode ler.
+
+---
+
+### História de usuário 3 - Filtrar por pessoa, data, conversa e categoria (Prioridade: P2)
+
+O colaborador refina a busca com filtros: quem enviou, período, em qual conversa e em qual categoria. Os filtros podem ser usados sem palavra, por exemplo para ver tudo o que uma pessoa enviou numa semana.
+
+**Por que esta prioridade**: reduz o resultado quando a palavra é comum, mas a busca simples já resolve a maioria dos casos.
+
+**Teste independente**: buscar "escala" filtrando pela gerente e pela última semana, e conferir que só aparecem as mensagens dela no período.
+
+**Cenários de aceite**:
+
+1. **Dado** o filtro por pessoa, **quando** o colaborador escolhe um colega, **então** vê só as mensagens enviadas por ele.
+2. **Dado** o filtro por data, **quando** o colaborador escolhe um período, **então** vê só as mensagens do período.
+3. **Dado** o filtro "Canal", **quando** o colaborador escolhe uma conversa, **então** vê só as mensagens dela. [NEEDS CLARIFICATION: o filtro "Canal" do quadro vale só para canais ou para qualquer conversa? Recomendação: qualquer conversa (1 pra 1, grupo ou canal), com o nome "Conversa" na tela.]
+4. **Dado** o filtro por categoria, **quando** o colaborador escolhe uma das suas categorias, fixadas ou favoritas, **então** vê só as mensagens marcadas com ela, conforme a SPEC-034.
+5. **Dado** filtros combinados, **quando** nenhum resultado atende, **então** vê o estado vazio com a opção de limpar os filtros.
+6. **Dado** o filtro por pessoa, **quando** o colaborador procura alguém, **então** a lista mostra só as pessoas das conversas dele.
+
+---
+
+### Casos de borda
+
+- Busca com uma só letra: [NEEDS CLARIFICATION: há tamanho mínimo da busca? Recomendação: pelo menos 2 caracteres.]
+- Palavra dentro de anexo: a busca não procura dentro de arquivos nem pelo nome do anexo no MVP; só a legenda é texto de mensagem.
+- Marcação de formatação ([SPEC-032](../032-formatacao-e-previa-de-links/spec.md)): a busca usa o texto sem os símbolos.
+- Mensagem com mais de 5 anos já apagada pelo prazo (DEC-007 q1): não aparece.
+- Sem conexão: a busca fica indisponível, com aviso.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Busca | Inicial | Campo de busca e filtros, sem resultados | UX/UI |
+| Busca | Carregamento | Indicação enquanto busca | UX/UI |
+| Busca | Preenchido | Resultados com trecho destacado, autor, conversa e data | UX/UI |
+| Busca | Vazio | "Nenhuma mensagem encontrada", com opção de limpar os filtros | UX/UI |
+| Filtros | Preenchido | Pessoa, data, conversa e categoria, com os filtros ativos visíveis | UX/UI |
+| Resultado aberto | Sucesso | Conversa aberta na mensagem, em destaque | UX/UI |
+| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE buscar mensagens por palavra ou frase, sem diferenciar maiúsculas, minúsculas e acentos.
+- **FR-002**: O servidor DEVE limitar a busca às conversas em que o colaborador participa ou participou, até a data de saída (decisão da PO de 2026-11-24).
+- **FR-003**: A busca NÃO DEVE encontrar mensagens apagadas, removidas pela moderação, versões anteriores de mensagens editadas, nem mensagens apagadas pelo prazo da DEC-007 q1.
+- **FR-004**: O sistema DEVE oferecer filtros por pessoa, por período, por conversa e por categoria, combináveis entre si e com a palavra.
+- **FR-005**: Cada resultado DEVE levar à mensagem dentro da conversa.
+- **FR-006**: Os resultados DEVEM vir em páginas, dos mais recentes para os mais antigos.
+
+### Entidades principais
+
+- **Resultado de busca**: mensagem encontrada, com trecho, autor, conversa e data, só entre as que o colaborador pode ler.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: A primeira página de resultados aparece em até 2 segundos, para um colaborador com até 100 mil mensagens acessíveis.
+- **SC-002**: Nenhum resultado vem de conversa ou período a que o colaborador não tinha acesso, verificado nos testes de contrato e de integração.
+- **SC-003**: Um colaborador encontra uma mensagem conhecida de 3 meses atrás em menos de 30 segundos.
+
+## Premissas
+
+- A regra "participa ou participou" (decisão da PO de 2026-11-24) toca acesso a dados e precisa ser confirmada pelo Eduardo como mão única; a SPEC-026 usa a mesma regra.
+- A tecnologia de busca fica no `plan.md`. A [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md) registra que a mensageria está fora da arquitetura inicial.
+- O filtro por categoria depende da SPEC-034.
