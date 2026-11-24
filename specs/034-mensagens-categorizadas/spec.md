@@ -1,0 +1,132 @@
+# Especificação da funcionalidade: Mensagens fixadas, favoritas e categorias
+
+**Branch da spec**: `feat/SPEC-034-mensagens-categorizadas`
+
+**Tarefa no Suricato**: SPEC-034 — Mensagens fixadas, favoritas e categorias
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Mensagens categorizadas' do quadro 'Chat - Mapa Mental' do Suricato: fixadas, favoritas e categoria personalizada. As categorias compartilhadas e o encaminhamento por categoria estão em laranja e ficam fora. Decisão DEC-008 q2."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-008 q2** — em grupos, o dono fixa mensagens; em canais, quem tem a permissão de gerenciar o canal.
+- [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): dono do grupo e permissão de gerenciar o canal.
+- [SPEC-033 — Busca no histórico](../033-busca-no-historico/spec.md): o filtro por categoria usa as marcações desta spec.
+- [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): mensagem apagada sai das fixadas, das favoritas e das categorias.
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Fixar mensagens importantes no grupo ou canal (Prioridade: P1)
+
+Quem responde pelo grupo ou canal fixa uma mensagem importante, como a escala da semana ou um procedimento. Todos os participantes a veem no topo da conversa (DEC-008 q2).
+
+**Por que esta prioridade**: o aviso importante não se perde na rolagem, que é a dor mais citada na pesquisa.
+
+**Teste independente**: o dono de um grupo fixa uma mensagem e todos os participantes a veem no topo; um participante comum tenta fixar e é recusado.
+
+**Cenários de aceite**:
+
+1. **Dado** o dono de um grupo, **quando** ele fixa uma mensagem, **então** todos os participantes a veem no topo da conversa.
+2. **Dado** um colaborador com a permissão de gerenciar um canal, **quando** ele fixa uma mensagem do canal, **então** todos os participantes a veem no topo.
+3. **Dado** um participante comum de grupo ou canal, **quando** tenta fixar, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
+4. **Dado** uma mensagem fixada, **quando** alguém toca nela no topo, **então** a conversa vai até a mensagem.
+5. **Dado** uma mensagem fixada, **quando** quem pode fixar a desafixa, **então** ela sai do topo para todos.
+6. **Dado** uma conversa 1 pra 1, **quando** um dos dois tenta fixar uma mensagem, **então** [NEEDS CLARIFICATION: dá para fixar na conversa 1 pra 1, e quem fixa? Recomendação: sim, qualquer um dos dois, porque a DEC-008 q2 só fala de grupos e canais.]
+7. **Dado** uma conversa com mensagens fixadas, **quando** alguém tenta fixar mais uma além do limite, **então** [NEEDS CLARIFICATION: quantas mensagens podem ficar fixadas por conversa? Recomendação: até 3; para fixar a quarta, é preciso desafixar uma.]
+
+---
+
+### História de usuário 2 - Favoritar mensagens para mim (Prioridade: P2)
+
+O colaborador marca mensagens como favoritas, para achar depois. A marcação é pessoal: os outros participantes não veem. Ele vê todas as favoritas numa lista, de todas as conversas.
+
+**Por que esta prioridade**: cada pessoa guarda o que lhe importa, como um telefone de fornecedor passado no grupo, sem depender de quem administra a conversa.
+
+**Teste independente**: favoritar mensagens em duas conversas e conferir a lista de favoritas; conferir que outro participante não vê a marcação.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem numa conversa do colaborador, **quando** ele a favorita, **então** ela fica marcada para ele e aparece na lista de favoritas.
+2. **Dado** uma mensagem favoritada, **quando** outro participante a olha, **então** não vê nenhuma marcação.
+3. **Dado** a lista de favoritas, **quando** o colaborador toca num item, **então** a conversa abre na mensagem.
+4. **Dado** uma mensagem favoritada, **quando** o colaborador tira a marcação, **então** ela sai da lista.
+5. **Dado** uma favorita de um grupo de que o colaborador saiu, **quando** ele abre a lista, **então** a favorita continua, porque é de período em que ele participava ([SPEC-026](../026-historico-de-mensagens/spec.md)).
+
+---
+
+### História de usuário 3 - Categorias personalizadas (Prioridade: P3)
+
+O colaborador cria as próprias categorias, como "Escalas" ou "Fornecedores", e marca mensagens com elas. As categorias e as marcações são pessoais. Ele vê as mensagens de cada categoria numa lista e pode usar a categoria como filtro na busca (SPEC-033).
+
+**Por que esta prioridade**: organiza melhor quem usa muito o Chat, mas as favoritas já cobrem o essencial.
+
+**Teste independente**: criar a categoria "Escalas", marcar duas mensagens de conversas diferentes e conferir a lista da categoria e o filtro na busca.
+
+**Cenários de aceite**:
+
+1. **Dado** o colaborador, **quando** ele cria uma categoria com um nome, **então** ela fica disponível só para ele.
+2. **Dado** uma mensagem, **quando** ele a marca com uma ou mais categorias, **então** ela aparece na lista de cada categoria.
+3. **Dado** uma categoria, **quando** ele a renomeia, **então** as mensagens continuam marcadas, com o nome novo.
+4. **Dado** uma categoria, **quando** ele a exclui, depois de confirmar, **então** a categoria some e as mensagens perdem essa marcação, sem serem apagadas.
+5. **Dado** uma categoria com nome já usado por ele, **quando** tenta criar outra igual, **então** a criação é recusada com aviso.
+6. **Dado** a quantidade de categorias, **quando** ele tenta criar além do limite, **então** [NEEDS CLARIFICATION: há limite de categorias por pessoa? Recomendação: até 20.]
+
+---
+
+### Casos de borda
+
+- Mensagem apagada pelo autor ou removida pela moderação: sai das fixadas, das favoritas e das categorias de todos.
+- Mensagem editada: continua fixada, favoritada e categorizada, com o texto novo.
+- Mensagem apagada pelo prazo de 5 anos (DEC-007 q1): sai de todas as listas.
+- Dono do grupo que sai: as fixadas continuam; o novo dono pode desafixá-las.
+- Fora desta spec, por estarem em laranja no quadro: categorias compartilhadas, encaminhamento de mensagens por categoria e paginação do histórico por categoria ou favoritos.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Ações da mensagem | Inicial e sem permissão | Fixar só para quem pode; favoritar e categorizar para todos | UX/UI |
+| Fixadas no topo da conversa | Vazio e preenchido | Mensagens fixadas; toque leva à mensagem | UX/UI |
+| Lista de favoritas | Carregamento, vazio e preenchido | Favoritas de todas as conversas, com conversa e data | UX/UI |
+| Categorias | Vazio, preenchido, confirmação e erro | Criar, renomear e excluir com confirmação; nome repetido recusado | UX/UI |
+| Lista da categoria | Vazio e preenchido | Mensagens marcadas com a categoria | UX/UI |
+| Qualquer tela | Offline | Marcar e desmarcar indisponíveis até reconectar; listas já carregadas visíveis | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O servidor DEVE permitir fixar e desafixar mensagens só ao dono do grupo e, nos canais, a quem tem a permissão de gerenciar o canal (DEC-008 q2).
+- **FR-002**: As mensagens fixadas DEVEM aparecer para todos os participantes da conversa.
+- **FR-003**: O colaborador DEVE poder favoritar mensagens, de forma pessoal e invisível aos outros, e ver todas as favoritas numa lista.
+- **FR-004**: O colaborador DEVE poder criar, renomear e excluir categorias pessoais e marcar mensagens com uma ou mais delas.
+- **FR-005**: O colaborador só DEVE poder favoritar ou categorizar mensagens que pode ler ([SPEC-026](../026-historico-de-mensagens/spec.md)).
+- **FR-006**: Mensagens apagadas, removidas ou vencidas pelo prazo DEVEM sair das fixadas, das favoritas e das categorias.
+- **FR-007**: As categorias DEVEM estar disponíveis como filtro na busca da SPEC-033.
+
+### Entidades principais
+
+- **Mensagem fixada**: mensagem, conversa e quem fixou.
+- **Favorita**: colaborador e mensagem.
+- **Categoria pessoal**: nome e dono.
+- **Marcação de categoria**: categoria e mensagem.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Um participante chega a uma mensagem fixada em um toque a partir da conversa.
+- **SC-002**: Nenhuma favorita ou categoria de um colaborador é visível a outro, verificado nos testes de contrato.
+- **SC-003**: A lista de favoritas abre em até 2 segundos com até 500 favoritas.
+
+## Premissas
+
+- A permissão de gerenciar o canal é a da SPEC-022; o nome fica no `plan.md`.
+- Categorias e favoritas são do Serviço de Chat.
+- Fora desta spec, por estarem em laranja no quadro: categorias compartilhadas, encaminhamento por categoria e paginação do histórico por categoria ou favoritos.
