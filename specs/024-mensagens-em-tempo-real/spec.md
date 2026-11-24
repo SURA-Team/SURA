@@ -1,0 +1,134 @@
+# Especificação da funcionalidade: Envio e recebimento de mensagens em tempo real
+
+**Branch da spec**: `feat/SPEC-024-mensagens-em-tempo-real`
+
+**Tarefa no Suricato**: SPEC-024 — Envio e recebimento de mensagens em tempo real
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Websocket (Mensagem em tempo real)' do quadro 'Chat - Mapa Mental' do Suricato: enviar uma mensagem de texto e vê-la chegar na hora a quem participa da conversa, sem atualizar a tela."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- [HLD geral do SURA, seção 5.5](../../docs/02-arquitetura/hld/hld-geral-sura.md#55-comunicação-em-tempo-real): o Chat usa WebSocket pelo API Gateway, e o Serviço de Chat autoriza a conexão, mantém o vínculo entre usuário e sessão e distribui as mensagens novas aos participantes. O quadro chama esta funcionalidade de "Websocket"; esta spec descreve o comportamento para o usuário, e a tecnologia fica no `plan.md`.
+- [ADR-012 — Versionamento público da API em /api/v1](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md): a API WebSocket do Chat usa o mesmo prefixo das rotas REST.
+- [Constituição do SURA](../../.specify/memory/constitution.md), princípio II: o contrato do WebSocket do Chat fica em `docs/04-contratos/websocket/`, que hoje está vazio.
+- [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): quem participa de cada conversa e quem pode escrever nela.
+- [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md): bloqueio de envio a pessoa de perfil restrito.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-003 q2** (no canal geral, só quem tem permissão publica) e **DEC-015 q1** (perfil restrito).
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.7: 85,4% pedem data, hora e autoria das mensagens.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Enviar e receber uma mensagem de texto na hora (Prioridade: P1)
+
+O colaborador escreve uma mensagem numa conversa e envia. Quem participa da conversa e está com o aplicativo aberto a vê chegar na hora, com autor, data e hora, sem atualizar a tela.
+
+**Por que esta prioridade**: é o coração do Chat; sem isso nenhuma outra funcionalidade do módulo tem uso.
+
+**Teste independente**: dois colaboradores com o aplicativo aberto na mesma conversa; um envia, o outro vê a mensagem em até 2 segundos.
+
+**Cenários de aceite**:
+
+1. **Dado** dois participantes com a conversa aberta, **quando** um envia uma mensagem de texto, **então** o outro a vê chegar sem atualizar a tela, com nome do autor, data e hora.
+2. **Dado** um participante com o aplicativo aberto em outra tela, **quando** chega mensagem numa conversa dele, **então** a lista de conversas sobe essa conversa para o topo e marca a mensagem como não lida.
+3. **Dado** que a mensagem foi enviada, **quando** o autor olha a conversa, **então** a mensagem aparece na posição definida pelo horário do servidor, e não pelo relógio do aparelho.
+4. **Dado** o mesmo colaborador conectado em dois aparelhos, **quando** ele envia uma mensagem de um, **então** ela aparece também no outro.
+5. **Dado** uma mensagem vazia ou só com espaços, **quando** o colaborador tenta enviar, **então** o envio não acontece.
+6. **Dado** uma mensagem acima do limite de tamanho, **quando** o colaborador tenta enviar, **então** o envio é recusado com aviso do limite. [NEEDS CLARIFICATION: qual o tamanho máximo de uma mensagem? Recomendação: 4.000 caracteres, que cobre recados longos sem virar documento.]
+
+---
+
+### História de usuário 2 - Só envia quem pode escrever na conversa (Prioridade: P1)
+
+O servidor só aceita a mensagem de quem participa da conversa e pode escrever nela: no canal geral, só quem tem a permissão de publicar (DEC-003 q2); para uma pessoa de perfil restrito, só quem tem a permissão (DEC-015 q1); numa conversa só leitura, ninguém do lado bloqueado.
+
+**Por que esta prioridade**: as regras de quem escreve onde estão decididas e precisam valer no servidor, e não só na tela (constituição, princípio VIII).
+
+**Teste independente**: enviar direto pela API uma mensagem a uma conversa de que o colaborador não participa e conferir a recusa.
+
+**Cenários de aceite**:
+
+1. **Dado** um colaborador que não participa da conversa, **quando** ele tenta enviar uma mensagem a ela, **então** o servidor recusa, e ninguém recebe nada.
+2. **Dado** um colaborador sem a permissão de publicar no canal geral, **quando** ele tenta enviar direto na API, **então** o servidor recusa.
+3. **Dado** um participante removido ou que saiu do grupo, **quando** ele tenta enviar, **então** o servidor recusa.
+4. **Dado** um colaborador inativado, **quando** a sessão dele tenta enviar, **então** o servidor recusa (DEC-007 q2).
+
+---
+
+### História de usuário 3 - Falha, sem conexão e reconexão (Prioridade: P2)
+
+O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão cai, o colaborador sabe que está sem conexão; o que ele tentou enviar não some; e, ao voltar, recebe o que chegou enquanto estava fora.
+
+**Por que esta prioridade**: sem isso, a mensagem perdida destrói a confiança no canal, que é o motivo de trocar o WhatsApp (pesquisa, seção 4.5: 56,3% relatam perda de informação).
+
+**Teste independente**: desligar a rede do aparelho, tentar enviar, religar e conferir o envio e o recebimento do que chegou no intervalo.
+
+**Cenários de aceite**:
+
+1. **Dado** o aparelho sem conexão, **quando** o colaborador abre o Chat, **então** vê o aviso de sem conexão.
+2. **Dado** o aparelho sem conexão, **quando** o colaborador tenta enviar uma mensagem, **então** ela fica marcada como não enviada, com a opção de tentar de novo, e não é perdida enquanto o aplicativo estiver aberto.
+3. **Dado** uma mensagem não enviada, **quando** a conexão volta e o colaborador toca em tentar de novo, **então** ela é enviada uma única vez, sem duplicar.
+4. **Dado** mensagens enviadas por outros enquanto o colaborador estava sem conexão, **quando** a conexão volta, **então** elas aparecem na conversa, na ordem certa, sem atualizar a tela.
+5. **Dado** uma falha do servidor ao receber a mensagem, **quando** o envio falha, **então** a mensagem fica marcada como não enviada, com a opção de tentar de novo.
+
+---
+
+### Casos de borda
+
+- Duas mensagens enviadas no mesmo instante por pessoas diferentes: todos os participantes as veem na mesma ordem.
+- Toque duplo no botão de enviar: a mensagem é gravada uma vez.
+- Mensagem enviada a uma conversa em que o autor acabou de ser removido: recusada, com aviso.
+- Sessão expirada durante o uso: o envio é recusado, e o aplicativo segue o fluxo de sessão do [ADR-005 — Ciclo de vida dos tokens e sessões](../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+- Mensagem só com emoji ou com quebras de linha: é aceita e mostrada como foi escrita.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Conversa aberta | Carregamento e preenchido | Mensagens com autor, data e hora; as novas chegam sem atualizar a tela | UX/UI |
+| Conversa aberta | Vazio | Conversa sem mensagens, com o campo de escrever pronto | UX/UI |
+| Campo de escrever | Inicial, preenchido e enviando | Botão de enviar só ativo com texto; mensagem em envio indicada até a confirmação | UX/UI |
+| Mensagem | Erro | Marcada como não enviada, com "tentar de novo" | UX/UI |
+| Campo de escrever | Sem permissão | Não aparece onde o colaborador não pode escrever (canal geral, pessoa restrita, conversa só leitura) | UX/UI |
+| Conversa e lista | Offline | Aviso de sem conexão; ao reconectar, o aviso some e as mensagens pendentes chegam | UX/UI |
+| Lista de conversas | Preenchido | Conversa com mensagem nova sobe para o topo, com indicação de não lida | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE entregar uma mensagem nova a todos os participantes conectados da conversa, sem que eles atualizem a tela.
+- **FR-002**: Cada mensagem DEVE registrar autor, conversa e data e hora definidas pelo servidor, e o Chat DEVE exibir autor, data e hora.
+- **FR-003**: O servidor DEVE aceitar a mensagem só de quem participa da conversa e pode escrever nela, conforme a SPEC-022, a SPEC-023, a DEC-003 q2 e a DEC-015 q1.
+- **FR-004**: O sistema DEVE gravar cada mensagem uma única vez, mesmo quando o aparelho reenvia a mesma mensagem.
+- **FR-005**: O sistema DEVE ordenar as mensagens de uma conversa da mesma forma para todos os participantes.
+- **FR-006**: O sistema DEVE recusar mensagem vazia e mensagem acima do tamanho máximo.
+- **FR-007**: Ao reconectar, o aparelho DEVE receber as mensagens que chegaram enquanto estava sem conexão.
+- **FR-008**: O sistema DEVE autenticar a conexão em tempo real com a mesma sessão do usuário (ADR-005) e encerrá-la quando a sessão termina ou o colaborador é inativado.
+- **FR-009**: O sistema DEVE entregar a mensagem em todos os aparelhos conectados do mesmo colaborador.
+
+### Entidades principais
+
+- **Mensagem**: texto enviado por um colaborador numa conversa, com autor, conversa, data e hora do servidor e identificação única para evitar duplicidade.
+- **Conexão em tempo real**: o vínculo entre um aparelho autenticado do colaborador e o Serviço de Chat, por onde chegam as mensagens novas.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: Em 95% dos envios, a mensagem chega aos participantes conectados em até 2 segundos.
+- **SC-002**: Nenhuma mensagem confirmada pelo servidor deixa de aparecer para os participantes da conversa.
+- **SC-003**: Nenhuma mensagem é gravada em duplicidade por reenvio do aparelho.
+- **SC-004**: Depois de 10 minutos sem conexão, o colaborador vê, ao reconectar, todas as mensagens do intervalo em até 5 segundos.
+
+## Premissas
+
+- O contrato do WebSocket do Chat e o contrato REST do Chat são escritos pelo Tech Lead no `plan.md` desta spec, em `docs/04-contratos/`, antes do código. As outras specs do Chat dependem desse contrato e esperam o merge desta.
+- Os anexos ficam na [SPEC-029](../029-envio-de-arquivos/spec.md), os status de entrega e leitura na [SPEC-025](../025-status-de-entrega-e-leitura/spec.md), e o carregamento do histórico na [SPEC-026](../026-historico-de-mensagens/spec.md).
+- A mensagem não enviada fica guardada só enquanto o aplicativo está aberto; guardar mensagens no aparelho depois de fechado depende da decisão de cache local da SPEC-026.
+- Com o aplicativo fechado, o aviso chega pelo push da [SPEC-028](../028-notificacoes/spec.md).
