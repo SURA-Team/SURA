@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-23
+atualizado_em: 2026-11-24
 tags:
   - tipo/governanca
   - status/aprovado
@@ -23,7 +23,7 @@ Ele vale para pessoas e agentes de IA, com ou sem tarefa. A regra vem do [ADR-03
 
 - Documento novo ou alterado é escrito direto no caminho final em `docs/`, numa branch própria.
 - O PR em rascunho é o rascunho. O diff mostra exatamente o que mudou em relação à versão aprovada.
-- Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale.
+- Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. PR aberto é proposta; PR fechado sem merge não vale. A exceção é a branch da própria spec, em que o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 - A pasta `rascunhos/` foi descontinuada, e os campos `aprovado_por` e `aprovado_em` deixam de existir. O Git registra quem aprovou e quando.
 
 ## 3. Papéis
