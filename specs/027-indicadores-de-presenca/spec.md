@@ -1,0 +1,100 @@
+# Especificação da funcionalidade: Indicadores de presença
+
+**Branch da spec**: `feat/SPEC-027-indicadores-de-presenca`
+
+**Tarefa no Suricato**: SPEC-027 — Indicadores de presença
+
+**Criada em**: 2026-11-24
+
+**Entrada**: descrição de quem pediu: "Funcionalidade 'Indicadores de presença' do quadro 'Chat - Mapa Mental' do Suricato. Decisão da PO de 2026-11-24: só online e ausente, sem 'visto por último'."
+
+**Módulo**: Chat (sigla `CHAT`, conforme a DEC-009).
+
+## Referências do acervo
+
+- **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: o Chat mostra só "online" e "ausente", sem "visto por último", para não expor a rotina de trabalho de ninguém. Não há decisão sobre presença na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+- [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): onde a presença aparece (conversa 1 pra 1, busca de colegas e participantes de grupo).
+- [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): a conexão em tempo real, que é o que define se a pessoa está online.
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.8: 70,8% pedem restrição de acesso a informações de contato; a presença é informação sobre a pessoa e segue o mesmo cuidado.
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Ver se o colega está online (Prioridade: P1)
+
+Na conversa 1 pra 1 e na busca de colegas, o colaborador vê se o colega está online (com o Chat aberto e conectado agora) ou ausente. Não aparece quando ele esteve online pela última vez.
+
+**Por que esta prioridade**: saber se o colega está disponível ajuda a escolher entre mandar mensagem e ligar, sem expor a rotina dele.
+
+**Teste independente**: o colega abre o aplicativo e aparece online para o colaborador; fecha o aplicativo e passa a ausente.
+
+**Cenários de aceite**:
+
+1. **Dado** um colega com o Chat aberto e conectado, **quando** o colaborador abre a conversa com ele, **então** vê o colega como online.
+2. **Dado** um colega com o aplicativo fechado ou sem conexão, **quando** o colaborador abre a conversa com ele, **então** vê o colega como ausente.
+3. **Dado** que o colega fecha o aplicativo, **quando** o colaborador está com a conversa aberta, **então** a presença muda para ausente sem atualizar a tela. [NEEDS CLARIFICATION: quanto tempo depois de sair o colega passa a ausente, e o aplicativo em segundo plano conta como ausente? Recomendação: em segundo plano conta como ausente, e a mudança aparece em até 1 minuto, para não piscar a cada troca rápida de aplicativo.]
+4. **Dado** qualquer tela do Chat, **quando** o colaborador procura a última vez em que o colega esteve online, **então** essa informação não existe.
+5. **Dado** um colega inativado, **quando** o colaborador abre a conversa antiga com ele, **então** não há indicador de presença, só o nome marcado "(inativo)" (DEC-007 q2).
+
+---
+
+### História de usuário 2 - Presença nos participantes de um grupo (Prioridade: P3)
+
+No detalhe de um grupo, o colaborador vê quem dos participantes está online.
+
+**Por que esta prioridade**: útil para saber quem do turno está disponível, mas a conversa 1 pra 1 já resolve o principal.
+
+**Teste independente**: num grupo com cinco pessoas, duas com o aplicativo aberto, conferir que o detalhe mostra essas duas como online.
+
+**Cenários de aceite**:
+
+1. **Dado** o detalhe de um grupo, **quando** o colaborador abre a lista de participantes, **então** vê quem está online e quem está ausente.
+2. **Dado** o detalhe de um canal, **quando** o colaborador abre a lista de participantes, **então** não há indicador de presença, porque os canais podem ter centenas de pessoas. [NEEDS CLARIFICATION: confirmar com a PO. Recomendação: sem presença nos canais, pelo mesmo motivo da DEC-006 q1 para a leitura.]
+
+---
+
+### Casos de borda
+
+- Colaborador conectado em dois aparelhos: aparece online enquanto qualquer um deles estiver conectado.
+- Pessoa com perfil restrito ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)): a presença aparece como para qualquer colaborador. [NEEDS CLARIFICATION: confirmar com a PO. Recomendação: mostrar normalmente, porque a restrição é sobre quem inicia conversa, e não sobre a visibilidade.]
+- Não há opção de ficar invisível nem de marcar "ocupado" no MVP.
+- Queda rápida de conexão: não deve fazer o colaborador piscar entre online e ausente para os colegas.
+
+### Estados das telas
+
+Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Conversa 1 pra 1 (cabeçalho) | Preenchido | Indicação de online ou ausente junto ao nome do colega | UX/UI |
+| Busca de colegas | Preenchido | Indicação de online ou ausente em cada resultado | UX/UI |
+| Detalhe do grupo | Preenchido | Indicação por participante | UX/UI |
+| Colega inativado | Sem permissão | Sem indicador; nome marcado "(inativo)" | UX/UI |
+| Qualquer tela | Offline | Sem conexão, a presença dos colegas não é mostrada, porque não está atualizada | UX/UI |
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O sistema DEVE mostrar cada colaborador ativo como online, quando tem ao menos um aparelho conectado ao Chat, ou ausente, nos demais casos.
+- **FR-002**: O sistema NÃO DEVE guardar nem mostrar a última vez em que o colaborador esteve online (decisão da PO de 2026-11-24).
+- **FR-003**: A presença DEVE aparecer na conversa 1 pra 1, na busca de colegas e no detalhe dos grupos, atualizada sem atualizar a tela.
+- **FR-004**: A presença DEVE ser mostrada só a colaboradores autenticados e ativos.
+- **FR-005**: O sistema NÃO DEVE mostrar presença de colaborador inativado.
+- **FR-006**: Quedas rápidas de conexão NÃO DEVEM gerar troca visível entre online e ausente.
+
+### Entidades principais
+
+- **Presença**: estado atual do colaborador no Chat (online ou ausente), derivado das conexões em tempo real abertas, sem histórico guardado.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: A presença mostrada corresponde à real em pelo menos 95% das conferências, com atraso de até 1 minuto.
+- **SC-002**: Nenhuma tela, rota ou registro guardado expõe a última vez em que o colaborador esteve online.
+
+## Premissas
+
+- A presença é informação sobre o colaborador; por tocar em LGPD, a regra "sem visto por último" precisa ser confirmada pelo Eduardo como mão única antes do código.
+- O intervalo de atualização e a forma de detectar a saída ficam no `plan.md`.
+- A conexão em tempo real é a da SPEC-024.
