@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto, de propósito: dígito verificador do CNPJ, formato do telefone e registros já gravados)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (os 3 que ficaram para o esclarecimento foram resolvidos em 2026-11-24; veja a seção Esclarecimentos da spec)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
@@ -31,4 +31,4 @@
 
 ## Notas
 
-- As 3 perguntas em aberto dependem do PO e seguem para o /speckit-clarify.
+- As 3 perguntas que estavam em aberto (dígito verificador do CNPJ, formato do telefone e registros já gravados) foram respondidas pela DOC-062 e pelos esclarecimentos de 2026-11-24, registrados na seção Esclarecimentos da spec.
