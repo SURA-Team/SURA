@@ -6,6 +6,7 @@ o Servico de Arquivos e a auditoria sao dubles.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -463,3 +464,24 @@ def test_autocadastro_sem_token_responde_401(api: Api) -> None:
 def test_me_nao_e_lido_como_identificador_de_getuser(api: Api) -> None:
     # Sem `users.users.read`, `getUser` responderia 403; `getMyProfile` so exige o token.
     assert api.me("ativo").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "body, value",
+    [
+        (_with(phone="(20) 99999-8888"), "(20) 99999-8888"),
+        (_with_address(postalCode="8001A-000"), "8001A-000"),
+    ],
+)
+def test_recusa_de_telefone_e_cep_nao_grava_o_valor_em_nenhum_log(
+    api: Api, caplog: pytest.LogCaptureFixture, body: dict, value: str
+) -> None:
+    """SPEC-021, SC-004 e principio IV: o valor recusado nao vai para o log."""
+
+    caplog.set_level(logging.DEBUG)
+
+    response = api.register("pendente", body)
+
+    assert response.status_code == 400
+    assert value not in caplog.text
+    assert all(value not in repr(record.__dict__) for record in caplog.records)

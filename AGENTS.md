@@ -199,7 +199,7 @@ Os princípios de engenharia — spec, contrato, dados, segurança, auditoria, t
 | `apps/web/` | Frontend web. Não contém regra de negócio do backend e consome as APIs pelos contratos HTTP |
 | `apps/mobile/` | Aplicativo React Native (Expo), com instruções próprias em [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md) |
 | `services/<nome-do-servico>/` | Um microsserviço Python por diretório, com `pyproject.toml`, testes e empacotamento próprios |
-| `packages/python/sura-common/` | Código transversal pequeno: envelopes de resposta, erros base, logs estruturados e propagação de correlação |
+| `packages/python/sura-common/` | Código transversal pequeno: envelopes de resposta, erros base, logs estruturados, propagação de correlação e validação de CNPJ, CEP e telefone (SPEC-021). Detalhes em [`packages/python/sura-common/README.md`](packages/python/sura-common/README.md) |
 | `infra/` | Docker Compose e arquivos de contêiner do ambiente local |
 | `scripts/` | Scripts auxiliares de desenvolvimento e da sincronização com o Suricato |
 | `docs/`, `templates/`, `assets/` | Acervo de documentação, modelos de documento e imagens do acervo |

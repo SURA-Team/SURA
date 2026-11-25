@@ -148,7 +148,7 @@ Os contratos e o ADR-033 já foram alterados nesta branch, no commit `3655e1e3`,
 - [x] T042 [US4] Contrato de Estrutura Organizacional com `document`, `zipCode` e `phone` de `PropertyInput` e `PropertyUpdateInput`, o `document` de `lookupCompanyByDocument` e `details.reason`, citando a DOC-062, em `docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml` (cenários 1 e 2)
 - [x] T043 [US4] Contrato de Usuários com `phone` de `RegistrationInput` e `ProfileUpdateInput`, sem o `PENDENTE`, `Address.postalCode` aceitando máscara, exemplos na forma gravada e `details.reason`, em `docs/04-contratos/openapi/usuarios.openapi.yaml` (cenário 3; SC-006)
 - [x] T044 [US4] "14 dígitos" passa a "14 caracteres" em `docs/02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md` (pesquisa, D7)
-- [ ] T045 [US4] Ao fim da implementação, conferir que os testes de contrato do T011, T012, T023, T025, T026, T034 e T036 batem com os dois contratos e que o `x-sura-status` de `createProperty`, `updateProperty`, `lookupCompanyByDocument`, `completeMyRegistration` e `updateMyProfile` passa de `AJUSTE_APROVADO` a `IMPLEMENTADO`
+- [x] T045 [US4] Ao fim da implementação, conferir que os testes de contrato do T011, T012, T023, T025, T026, T034 e T036 batem com os dois contratos e que o `x-sura-status` de `createProperty`, `updateProperty`, `lookupCompanyByDocument`, `completeMyRegistration` e `updateMyProfile` passa de `AJUSTE_APROVADO` a `IMPLEMENTADO`. Feito em 2026-11-25: `lookupCompanyByDocument`, `completeMyRegistration` e `updateMyProfile` voltam a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052: `status` fora do corpo, só `active` e `inactive`, e `If-Match` obrigatório na edição)
 
 **Ponto de verificação**: contratos sincronizados com o código (Definição de Pronto).
 
@@ -156,8 +156,8 @@ Os contratos e o ADR-033 já foram alterados nesta branch, no commit `3655e1e3`,
 
 ## Fase 7: Acabamento e assuntos transversais
 
-- [ ] T046 [P] Teste que confere que o log da recusa de validação não contém o valor de CNPJ, CEP ou telefone, no `org-api` e no `users-api`, junto dos testes do T004 e do T005 (SC-004; princípio IV)
-- [ ] T047 [P] Documentar o `sura_common.formats` em `packages/python/sura-common/README.md`, que ainda não existe, e atualizar a descrição do `sura-common` na tabela "Organização do monorepo" do `AGENTS.md` (pesquisa, D1)
+- [x] T046 [P] Teste que confere que o log da recusa de validação não contém o valor de CNPJ, CEP ou telefone, no `org-api` e no `users-api`, junto dos testes do T004 e do T005 (SC-004; princípio IV)
+- [x] T047 [P] Documentar o `sura_common.formats` em `packages/python/sura-common/README.md`, que ainda não existe, e atualizar a descrição do `sura-common` na tabela "Organização do monorepo" do `AGENTS.md` (pesquisa, D1)
 - [ ] T048 Rodar a `quickstart.md` inteira: seção 1 (testes automatizados), seção 2 (ponta a ponta no ambiente local) e seção 3 (aplicativo, em modo mock e em modo API, inclusive sem conexão) e registrar o resultado das verificações manuais na descrição do PR #156 (princípio VI)
 - [ ] T049 Passar o PR #156 de rascunho a pronto para revisão e pedir a revisão cruzada a um dev que não seja o dono da spec, conforme o campo Revisores da SPEC-021 no Suricato
 
