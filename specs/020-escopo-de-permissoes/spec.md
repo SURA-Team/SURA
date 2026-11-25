@@ -40,6 +40,16 @@ Esta spec descreve só o que falta. O que já está decidido ou entregue fica ne
 - Na tela Vínculos, a falha da consulta do aviso de administrador único é silenciosa.
 - Documentos ainda dizem que Usuários não tem matriz de permissões ou citam os perfis da versão anterior da Matriz de Estrutura Organizacional (lista da TASK-DOC-081).
 
+## Esclarecimentos
+
+### Sessão 2026-11-24
+
+- P: Quem pode consultar usuários só do próprio setor vê as pessoas desse setor em todas as propriedades ou só na propriedade onde trabalha? → R: Só o setor dela na propriedade dela, como na transferência: o setor é o par "propriedade e setor" do vínculo oficial de quem consulta. Decisão de Eduardo Kipper em 2026-11-24.
+- P: Quem tem permissão de consulta com escopo `property` ou `sector` e não tem vínculo oficial com nenhuma propriedade recebe uma recusa ou uma lista vazia? → R: Recusa, com 403 `FORBIDDEN`, como já vale no convite e na transferência (ADR-030); a tela mostra "sem permissão". Decisão de Eduardo Kipper em 2026-11-24.
+- P: Quem tem `structures.properties.manage` com escopo `property` e ainda não tem vínculo oficial pode ser escolhido como responsável de alguma propriedade? → R: Não. Sem vínculo, não é candidato em nenhuma propriedade; numa propriedade nova, o responsável precisa ter a permissão sem escopo. Decisão de Eduardo Kipper em 2026-11-24.
+- P (no planejamento): Quem tem `structures.history.read` com escopo `property` vê o histórico de um setor e o de um cargo, que não pertencem a uma só propriedade? → R: Não. Recebe 403 `FORBIDDEN`; só quem tem a permissão sem escopo vê esses dois históricos. O histórico da propriedade e o do setor na propriedade ficam limitados à propriedade de quem consulta. Decisão de Eduardo Kipper em 2026-11-24.
+- P (no planejamento): Quem consulta usuários com escopo `property` ou `sector` vê usuários inativos, que não têm mais vínculo oficial? → R: Não. O inativo fica fora do alcance de qualquer escopo e só aparece para quem tem `users.users.read` sem escopo. Decisão de Eduardo Kipper em 2026-11-24.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Quem tem permissão com escopo acessa só o que o escopo alcança (Prioridade: P1)
@@ -54,10 +64,14 @@ Um perfil recebe uma permissão limitada à propriedade ou ao setor da pessoa (p
 
 1. **Dado** um usuário com a permissão no escopo `property`, **quando** ele consulta ou altera um recurso da própria propriedade, **então** a operação é permitida.
 2. **Dado** o mesmo usuário, **quando** ele acessa um recurso de outra propriedade, **então** o sistema responde 403 `FORBIDDEN`, no formato do ADR-019.
-3. **Dado** um usuário com a permissão no escopo `sector`, **quando** ele acessa recursos, **então** só alcança o que a regra define para o próprio setor.
+3. **Dado** um usuário com a permissão no escopo `sector`, **quando** ele acessa recursos, **então** só alcança os do próprio setor na própria propriedade, e o mesmo setor em outra propriedade fica fora do alcance.
 4. **Dado** um usuário com a permissão sem escopo, **quando** ele usa a operação, **então** o acesso é o mesmo de hoje.
 5. **Dado** uma listagem de usuários, vínculos ou contagens, **quando** quem consulta tem a permissão com escopo, **então** a lista e o total (`totalItems`) trazem só o que está no alcance e são coerentes entre si.
 6. **Dado** que a permissão não pôde ser resolvida, **quando** o usuário tenta a operação, **então** ela é impedida com 503 `SERVICE_UNAVAILABLE`.
+7. **Dado** um usuário com a permissão de consulta no escopo `property` ou `sector` e sem vínculo oficial, **quando** ele consulta usuários, vínculos ou propriedades, **então** o sistema responde 403 `FORBIDDEN`, e não uma lista vazia.
+8. **Dado** um usuário com `structures.properties.manage` no escopo `property`, **quando** alguém escolhe o responsável de uma propriedade, **então** ele só é candidato na propriedade do próprio vínculo oficial; sem vínculo, não é candidato em nenhuma, e é recusado com 400 `VALIDATION_ERROR` em `managerId`, como o não candidato de hoje.
+9. **Dado** um usuário com `users.users.read` no escopo `property` ou `sector`, **quando** ele lista usuários com o filtro de inativos ou abre o detalhe de um inativo, **então** a lista vem vazia e o detalhe responde 403 `FORBIDDEN`; quem tem a permissão sem escopo continua vendo os inativos.
+10. **Dado** um usuário com `structures.history.read` no escopo `property`, **quando** ele consulta o histórico da própria propriedade, **então** vê o histórico; **quando** consulta o histórico de outra propriedade, de um setor ou de um cargo, **então** recebe 403 `FORBIDDEN`.
 
 ---
 
@@ -113,13 +127,16 @@ Quem administra perfis vê, na tela Vínculos, um aviso quando existe um só adm
 
 ### Casos de borda
 
-- Usuário com escopo `property` ou `sector` e sem vínculo oficial com nenhuma propriedade: ver [NEEDS CLARIFICATION] do FR-011.
-- Setor que existe em várias propriedades (ADR-017): o alcance do escopo `sector` nas consultas precisa ser dito; ver [NEEDS CLARIFICATION] do FR-012.
+- Usuário com escopo `property` ou `sector` e sem vínculo oficial com nenhuma propriedade: a consulta é recusada com 403 `FORBIDDEN` (FR-011).
+- Propriedade nova: ninguém tem vínculo com ela ainda, então só quem tem `structures.properties.manage` sem escopo pode ser o responsável dela (no MVP, o `admin`). Depois que alguém é vinculado à propriedade, quem tem a permissão com escopo `property` passa a ser candidato nela (FR-011).
+- Usuário inativo: a inativação encerra o vínculo oficial, então o inativo fica fora do alcance de qualquer escopo e só aparece para quem tem `users.users.read` sem escopo (FR-009).
+- Histórico do setor e do cargo: o setor existe em várias propriedades (ADR-017) e o cargo é um catálogo sem propriedade, então esses dois históricos só aparecem para quem tem `structures.history.read` sem escopo (FR-009).
+- Setor que existe em várias propriedades (ADR-017): o escopo `sector` alcança só o setor de quem consulta na propriedade dele (FR-012).
 - Escopo `self`, `team` ou `managementChain`: nenhuma permissão `structures.*` ou `users.*` os aceita hoje, então ficam fora desta spec.
 - `files-api`: nenhuma permissão de Arquivos aceita escopo; a recusa da permissão com escopo (*fail closed*) permanece.
 - A resposta 403 por recurso fora do alcance não revela dados do recurso; só informa a permissão exigida, como no ADR-019.
 - Permissão retirada com a tela aberta: o servidor decide, e a tela mostra o aviso (história 3, cenário 4).
-- Lista vazia porque o escopo não alcança nenhum registro, com a pessoa tendo a permissão: a tela mostra o estado vazio da própria tela, e não "sem permissão" (sujeito à resposta do FR-011).
+- Lista vazia porque o escopo não alcança nenhum registro, com a pessoa tendo a permissão: a tela mostra o estado vazio da própria tela, e não "sem permissão". Só quem não tem vínculo oficial recebe 403 (FR-011).
 
 ## Telas e estados *(constituição, princípio VII)*
 
@@ -148,10 +165,10 @@ Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta
 - **FR-006**: O alcance de `users.invitations.create` e de `users.users.transfer` DEVE seguir o ADR-030 e o contrato (cargo inferior, propriedade e setor do solicitante); o escopo de `transferUser` já entregue NÃO muda.
 - **FR-007**: Cada serviço DEVE registrar no catálogo de permissões os escopos aceitos decididos: `structures.properties.read`, `structures.properties.manage`, `structures.propertySectorManagers.update` e `structures.history.read` com `property`; `users.users.read`, `users.invitations.create` e `users.users.transfer` com `property` e `sector`; `users.links.read` com `property`; as demais, sem escopo.
 - **FR-008**: O sistema DEVE recusar a concessão a um perfil de um escopo que a permissão não aceita.
-- **FR-009**: `structures.properties.read` com escopo `property` DEVE limitar a consulta da propriedade e dos colaboradores vinculados à propriedade de quem a recebe; `structures.properties.manage` com escopo `property` DEVE tornar a pessoa candidata a responsável apenas da própria propriedade; `users.users.read` e `users.links.read` DEVEM limitar usuários, vínculos e contagens ao alcance do escopo.
+- **FR-009**: `structures.properties.read` com escopo `property` DEVE limitar a consulta da propriedade e dos colaboradores vinculados à propriedade de quem a recebe; `structures.properties.manage` com escopo `property` DEVE tornar a pessoa candidata a responsável apenas da própria propriedade; `users.users.read` e `users.links.read` DEVEM limitar usuários, vínculos e contagens ao alcance do escopo, e o usuário inativo, sem vínculo oficial, fica fora do alcance de qualquer escopo; `structures.history.read` com escopo `property` DEVE limitar o histórico da propriedade e o do setor na propriedade à propriedade de quem a recebe, e o histórico do setor e o do cargo DEVEM ser recusados com 403 a quem a tem só com escopo.
 - **FR-010**: O `files-api` DEVE continuar recusando a permissão com escopo (*fail closed*), porque nenhuma permissão de Arquivos aceita escopo.
-- **FR-011**: Quem tem a permissão com escopo e não tem vínculo oficial que permita determinar o alcance DEVE ter o comportamento definido: [NEEDS CLARIFICATION: quem tem `users.users.read`, `users.links.read` ou `structures.properties.read` com escopo `property` ou `sector` e não tem vínculo oficial com nenhuma propriedade recebe 403 ou uma lista vazia? E quem tem `structures.properties.manage` com escopo `property` e ainda não tem vínculo (por exemplo, para ser responsável de uma propriedade nova) pode ser escolhido como responsável?].
-- **FR-012**: O alcance do escopo `sector` nas consultas (`users.users.read`) DEVE ser definido: [NEEDS CLARIFICATION: o escopo `sector` nas consultas vale para o setor da pessoa em qualquer propriedade ou só para o setor dela na própria propriedade, já que o mesmo setor existe em várias propriedades (ADR-017)? Na transferência o alcance é propriedade e setor do solicitante].
+- **FR-011**: Quem tem `users.users.read`, `users.links.read` ou `structures.properties.read` com escopo `property` ou `sector` e não tem vínculo oficial com nenhuma propriedade DEVE receber 403 `FORBIDDEN`, e não uma lista vazia, como no convite e na transferência (ADR-030). Quem tem `structures.properties.manage` com escopo `property` e não tem vínculo oficial NÃO DEVE ser candidato a responsável em nenhuma propriedade; numa propriedade nova, o responsável precisa ter a permissão sem escopo.
+- **FR-012**: O escopo `sector` nas consultas (`users.users.read`) DEVE alcançar só os usuários do setor de quem consulta na propriedade dele, ou seja, o par "propriedade e setor" do vínculo oficial, como já vale na transferência (`transferUser`), porque o mesmo setor existe em várias propriedades (ADR-017).
 
 **Contratos e documentação**
 
@@ -192,7 +209,7 @@ Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta
 ## Premissas
 
 - O escopo vale a partir do vínculo oficial da pessoa (propriedade e setor); a Estrutura Organizacional resolve o alcance e `managementChain`, conforme o ADR-007.
-- A regra de avaliação segue o ADR-007 e a decisão DOC-075; o que o ADR não diz (vínculo ausente, setor em várias propriedades) está nas perguntas abertas, e nada foi inferido.
+- A regra de avaliação segue o ADR-007 e a decisão DOC-075; o que o ADR não dizia (vínculo ausente, setor em várias propriedades) foi decidido nos Esclarecimentos, e nada foi inferido.
 - O vocabulário fica nos cinco valores do ADR-007; acrescentar um valor exige ADR novo e está fora desta spec.
 - O padrão da ação sem permissão é "o botão some" (DOC-075 q2), com o aviso de sem permissão mantido para a perda de permissão com a tela aberta e para o 403.
 - A tela de Vínculos, com o aviso de administrador único, existe no aplicativo; o estado de erro da consulta do aviso não está nos frames e depende de desenho da UX/UI antes da implementação.

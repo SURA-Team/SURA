@@ -12,7 +12,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem [NEEDS CLARIFICATION] em aberto (2 perguntas abertas: FR-011 e FR-012)
+- [x] Sem [NEEDS CLARIFICATION] em aberto (2 perguntas abertas: FR-011 e FR-012)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Cenários de aceite definidos
