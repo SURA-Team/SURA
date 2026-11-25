@@ -124,6 +124,23 @@ describe("validatePropertyFormStep", () => {
     expect(errors).toEqual({});
   });
 
+  // SPEC-021, história 2, cenários 1 e 4.
+  it.each(["(20) 99999-8888", "(41) 89999-8888", "(01) 3333-4444"])(
+    "recusa o telefone %p",
+    (phone) => {
+      expect(validatePropertyFormStep(2, { ...VALID_VALUES, phone })).toEqual({
+        phone: "Informe um telefone válido.",
+      });
+    },
+  );
+
+  it("envia o telefone válido só com os dígitos", () => {
+    const values = { ...VALID_VALUES, phone: "(41) 99999-8888" };
+
+    expect(validatePropertyFormStep(2, values)).toEqual({});
+    expect(toPropertyInput(values).phone).toBe("41999998888");
+  });
+
   describe("responsável", () => {
     it("recusa texto digitado sem sugestão escolhida (RN-ORG-198)", () => {
       const errors = validatePropertyFormStep(2, {

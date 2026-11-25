@@ -31,12 +31,12 @@ import {
   EMAIL_PATTERN,
   MIN_ADMISSION_DATE,
   isValidCpf,
-  isValidPhone,
   isValidPostalCode,
   normalizeEmail,
   onlyDigits,
   todayIsoDate,
 } from "./user-input";
+import { normalizePhone } from "../validation/brazilian-formats";
 
 // Implementação local do Serviço de Usuários (contrato de Usuários). Guarda as
 // alterações em memória: recarregar o aplicativo volta ao estado inicial.
@@ -65,8 +65,14 @@ function forbidden(permission) {
   });
 }
 
-function validationError(field) {
-  return error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", { field });
+/** `details.reason` só nos campos da SPEC-021 (CEP e telefone). */
+function validationError(field, reason) {
+  return error(
+    400,
+    "VALIDATION_ERROR",
+    "Um ou mais campos são inválidos.",
+    reason ? { field, reason } : { field },
+  );
 }
 
 function userNotFound() {
@@ -729,9 +735,8 @@ function validateRegistration(input) {
   if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
     throw validationError("cpf");
   }
-  if (!isValidPhone(String(input.phone ?? "").replace(/^\+55/, ""))) {
-    throw validationError("phone");
-  }
+  const phone = normalizePhone(input.phone);
+  if (!phone.ok) throw validationError("phone", phone.reason);
 
   const address = input.address ?? {};
   if (!/^\d{8}$/.test(String(address.postalCode ?? ""))) {
@@ -779,7 +784,8 @@ export async function completeMyRegistration(input = {}, context = {}) {
     lastName,
     name: `${firstName} ${lastName}`,
     cpf: input.cpf,
-    phone: input.phone,
+    // Só com os dígitos, sem o +55, como o servidor grava (SPEC-021).
+    phone: normalizePhone(input.phone).value,
     address: {
       ...requiredAddress,
       ...(String(number ?? "").trim() ? { number: String(number).trim() } : {}),

@@ -1,5 +1,8 @@
 // Regras de entrada do convite e do autocadastro que o mock (como o servidor)
-// e os formulários aplicam da mesma forma. Módulo folha, sem imports.
+// e os formulários aplicam da mesma forma. Só importa o módulo folha das
+// regras de formato da SPEC-021.
+
+import { normalizePhone } from "../validation/brazilian-formats";
 
 export const MIN_ADMISSION_DATE = "2000-01-01";
 
@@ -35,11 +38,12 @@ export function isValidCpf(value) {
   return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10]);
 }
 
-/** Telefone com DDD: 10 dígitos (fixo) ou 11 (celular), sem o código do país. */
+/**
+ * Telefone com DDD da lista da Anatel: fixo com 10 dígitos ou celular com 11,
+ * o terceiro igual a 9; aceita máscara e `+55` (SPEC-021).
+ */
 export function isValidPhone(value) {
-  const digits = onlyDigits(value);
-
-  return /^[1-9]{2}\d{8,9}$/.test(digits);
+  return normalizePhone(String(value ?? "")).ok;
 }
 
 /** CEP com 8 dígitos, com ou sem hífen. */

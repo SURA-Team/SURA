@@ -247,6 +247,22 @@ describe("createProperty", () => {
     expect(created.document).toBe("12ABC34501DE35");
   });
 
+  it("grava o telefone da propriedade só com os dígitos", async () => {
+    const created = await createProperty(buildInput({ phone: "+55 (41) 99999-8888" }), HR);
+
+    expect(created.phone).toBe("41999998888");
+  });
+
+  it.each([
+    ["41899998888", "invalid_format"],
+    ["20999998888", "invalid_area_code"],
+  ])("recusa o telefone %p com o motivo %p", async (phone, reason) => {
+    await expect(createProperty(buildInput({ phone }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "phone", reason },
+    });
+  });
+
   it.each([
     ["46905193000121", "invalid_check_digit"],
     ["00000000000000", "invalid_check_digit"],

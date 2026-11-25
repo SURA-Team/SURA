@@ -9,7 +9,11 @@
 import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
-import { normalizeCnpj, toCnpjCharacters } from "@/services/validation/brazilian-formats";
+import {
+  normalizeCnpj,
+  normalizePhone,
+  toCnpjCharacters,
+} from "@/services/validation/brazilian-formats";
 
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
@@ -347,12 +351,12 @@ const STEP_VALIDATORS = [
   },
   function validateContactStep(values) {
     const errors = {};
-    const phoneDigits = digitsOf(values.phone);
     const email = values.email.trim();
 
     // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198).
     if (!values.managerId) errors.managerId = PROPERTY_FIELD_MESSAGES.invalidOption;
-    if (phoneDigits.length > 0 && phoneDigits.length < 10) {
+    // Opcional; quando preenchido, com DDD da lista e o 9 do celular (SPEC-021).
+    if (values.phone.trim() && !normalizePhone(values.phone).ok) {
       errors.phone = PROPERTY_FIELD_MESSAGES.phone;
     }
     if (email.length > 0 && !EMAIL_PATTERN.test(email)) {

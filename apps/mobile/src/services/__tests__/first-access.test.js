@@ -171,6 +171,25 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.READY);
   });
 
+  // SPEC-021: o mock grava e recusa o telefone como o servidor.
+  it("grava o telefone só com os dígitos, sem o +55", async () => {
+    const session = await signInAndChangePassword();
+    const user = await completeMyRegistration(REGISTRATION, contextOf(session));
+
+    expect(user.phone).toBe("41999998888");
+  });
+
+  it.each([
+    ["+5541899998888", "invalid_format"],
+    ["+5520999998888", "invalid_area_code"],
+  ])("recusa o telefone %p com o motivo %p", async (phone, reason) => {
+    const session = await signInAndChangePassword();
+
+    await expect(
+      completeMyRegistration({ ...REGISTRATION, phone }, contextOf(session)),
+    ).rejects.toMatchObject({ status: 400, details: { field: "phone", reason } });
+  });
+
   it.each([
     ["firstName", { firstName: " " }],
     ["cpf", { cpf: "11111111111" }],

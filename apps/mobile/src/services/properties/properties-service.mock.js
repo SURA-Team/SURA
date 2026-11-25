@@ -11,7 +11,7 @@ import {
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
-import { normalizeCnpj } from "../validation/brazilian-formats";
+import { normalizeCnpj, normalizePhone } from "../validation/brazilian-formats";
 import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
   MOCK_PROPERTY_CONFLICT_NAME,
@@ -308,6 +308,12 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
   if (!values.addressLine) throw validationError("addressLine");
   if (!MOCK_PROPERTY_MANAGERS.some((manager) => manager.id === values.managerId)) {
     throw validationError("managerId");
+  }
+  // Telefone opcional; quando informado, gravado só com os dígitos (SPEC-021).
+  if (values.phone) {
+    const phone = normalizePhone(values.phone);
+    if (!phone.ok) throw validationError("phone", phone.reason);
+    values.phone = phone.value;
   }
   if (values.email && !EMAIL_PATTERN.test(values.email)) {
     throw validationError("email");

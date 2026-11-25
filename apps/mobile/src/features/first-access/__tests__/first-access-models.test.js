@@ -58,6 +58,18 @@ describe("validação das etapas", () => {
     });
   });
 
+  // SPEC-021, história 2, cenário 1: DDD da lista da Anatel e o 9 do celular.
+  it.each(["(20) 99999-8888", "(41) 89999-8888", "(01) 3333-4444", "(41) 9999-888"])(
+    "recusa o telefone %p e bloqueia o avanço",
+    (phone) => {
+      expect(validateDataStep({ ...FILLED, phone })).toEqual({ phone: "Informe um telefone com DDD." });
+    },
+  );
+
+  it.each(["(41) 99999-8888", "(41) 3333-4444", "(55) 99999-8888"])("aceita o telefone %p", (phone) => {
+    expect(validateDataStep({ ...FILLED, phone })).toEqual({});
+  });
+
   it("exige CEP completo e cidade com UF", () => {
     expect(
       validateAddressStep({ ...FILLED, postalCode: "8001", cityState: "Curitiba" }),
