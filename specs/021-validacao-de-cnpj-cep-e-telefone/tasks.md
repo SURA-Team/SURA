@@ -27,7 +27,7 @@ description: "Lista de tarefas para implementar a validação de CNPJ, CEP e tel
 
 **Objetivo**: conhecer o estado dos testes antes de mexer no código
 
-- [ ] T001 Rodar a linha de base da `quickstart.md`, seção 1 (ruff e pytest do `sura-common`, do `org-api` e do `users-api`; `npm test` e `npm run lint` em `apps/mobile/`) e anotar na descrição do PR #156 as falhas que já existem antes desta spec, para não confundi-las com regressões
+- [x] T001 Rodar a linha de base da `quickstart.md`, seção 1 (ruff e pytest do `sura-common`, do `org-api` e do `users-api`; `npm test` e `npm run lint` em `apps/mobile/`) e anotar na descrição do PR #156 as falhas que já existem antes desta spec, para não confundi-las com regressões
 
 ---
 
