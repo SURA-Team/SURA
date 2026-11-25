@@ -42,7 +42,7 @@ description: "Lista de tarefas para implementar a validação de CNPJ, CEP e tel
 > Escreva estes testes primeiro e confirme que eles falham antes da implementação.
 
 - [x] T002 [P] Testes unitários com todas as linhas da tabela (CNPJ, CEP e telefone, com a forma gravada ou o motivo esperado) em `packages/python/sura-common/tests/unit/formats/test_formats.py`
-- [ ] T003 [P] Testes do aplicativo com todas as linhas da tabela, as mesmas do T002, em `apps/mobile/src/services/validation/__tests__/brazilian-formats.test.js`
+- [x] T003 [P] Testes do aplicativo com todas as linhas da tabela, as mesmas do T002, em `apps/mobile/src/services/validation/__tests__/brazilian-formats.test.js`
 - [x] T004 [P] Teste unitário de `validation_error_response` do `org-api`: com um erro de tipo `invalid_format`, `invalid_check_digit` ou `invalid_area_code`, `details` traz `field` e `reason`; com outro tipo, só `field`; o valor recebido nunca aparece, em `services/org-api/tests/unit/test_ValidationErrorReason.py`
 - [x] T005 [P] Teste unitário equivalente ao T004 para o `users-api`, incluindo `details.field` igual a `address.postalCode` no campo aninhado, em `services/users-api/tests/unit/test_ValidationErrorReason.py`
 
@@ -51,7 +51,7 @@ description: "Lista de tarefas para implementar a validação de CNPJ, CEP e tel
 - [x] T006 Criar o módulo `packages/python/sura-common/src/sura_common/formats/` com funções puras, sem Pydantic, banco ou rede: a normalização (pesquisa, D2), as validações de CNPJ (D3), CEP (D5) e telefone (D4), a lista de 67 DDDs e uma exceção com o motivo (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) que nunca guarda nem mostra o valor recebido. Cobre [data-model.md](data-model.md) `Propriedade.document`, `Propriedade.zipCode`, `Propriedade.phone`, `Usuário.phone` e `Usuário.address.postalCode`. O cálculo do dígito verificador pode partir de `services/org-api/src/org_api/domain/cnpj.py` da branch local `feat/TASK-ORG-055-validacoes`, que usa os mesmos pesos (depende de T002)
 - [x] T007 [P] Em `services/org-api/src/org_api/api/errors.py`, `validation_error_response` acrescenta `details.reason` quando o tipo do primeiro erro é um dos três motivos (pesquisa, D6) (depende de T004)
 - [x] T008 [P] Em `services/users-api/src/users_api/api/errors.py`, o mesmo do T007 (depende de T005)
-- [ ] T009 [P] Criar o módulo folha `apps/mobile/src/services/validation/brazilian-formats.js`, com a mesma normalização, as mesmas regras, a mesma lista de DDDs e os mesmos motivos do T006 (pesquisa, D9) (depende de T003)
+- [x] T009 [P] Criar o módulo folha `apps/mobile/src/services/validation/brazilian-formats.js`, com a mesma normalização, as mesmas regras, a mesma lista de DDDs e os mesmos motivos do T006 (pesquisa, D9) (depende de T003)
 
 **Ponto de verificação**: T002 e T003 passam com a mesma tabela (SC-005); T004 e T005 passam. As histórias já podem começar em paralelo.
 
