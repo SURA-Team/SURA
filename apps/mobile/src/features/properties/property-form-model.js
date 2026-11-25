@@ -9,6 +9,7 @@
 import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
+import { normalizeCnpj, toCnpjCharacters } from "@/services/validation/brazilian-formats";
 
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
@@ -154,15 +155,18 @@ export function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
-/** 00.000.000/0000-00 */
+/**
+ * XX.XXX.XXX/XXXX-XX, com números e letras maiúsculas: o CNPJ pode ter letras
+ * nas 12 primeiras posições (SPEC-021, pesquisa D9).
+ */
 export function maskDocument(value) {
-  const digits = digitsOf(value).slice(0, 14);
+  const characters = toCnpjCharacters(value).slice(0, 14);
 
-  return digits
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1/$2")
-    .replace(/(\d{4})(\d)/, "$1-$2");
+  return characters
+    .replace(/^([0-9A-Z]{2})([0-9A-Z])/, "$1.$2")
+    .replace(/^([0-9A-Z]{2})\.([0-9A-Z]{3})([0-9A-Z])/, "$1.$2.$3")
+    .replace(/\.([0-9A-Z]{3})([0-9A-Z])/, ".$1/$2")
+    .replace(/([0-9A-Z]{4})([0-9A-Z])/, "$1-$2");
 }
 
 /** 00000-000 */
@@ -230,7 +234,7 @@ export function splitAddressLine(addressLine) {
 
 /**
  * Valores do formulário a partir de uma `Property` do contrato. As máscaras são
- * reaplicadas porque o contrato guarda CNPJ, CEP e telefone só com dígitos.
+ * reaplicadas porque o contrato guarda CNPJ, CEP e telefone sem máscara.
  */
 export function toPropertyFormValues(property) {
   if (!property) return { ...INITIAL_PROPERTY_FORM_VALUES };
@@ -279,7 +283,7 @@ function addressLineOf(values) {
 function toEditableInput(values) {
   const input = {
     name: values.name.trim(),
-    document: digitsOf(values.document),
+    document: toCnpjCharacters(values.document),
     status: values.status,
     zipCode: digitsOf(values.zipCode),
     stateCode: values.stateCode,
@@ -314,12 +318,14 @@ export function toPropertyUpdateInput(values) {
 const STEP_VALIDATORS = [
   function validateDataStep(values) {
     const errors = {};
-    const documentDigits = digitsOf(values.document);
 
     if (!values.name.trim()) errors.name = PROPERTY_FIELD_MESSAGES.required;
     if (!values.type) errors.type = PROPERTY_FIELD_MESSAGES.invalidOption;
-    if (!documentDigits) errors.document = PROPERTY_FIELD_MESSAGES.required;
-    else if (documentDigits.length !== 14) errors.document = PROPERTY_FIELD_MESSAGES.document;
+    // Dígito verificador e CNPJ com letras, como o servidor (SPEC-021).
+    if (!values.document.trim()) errors.document = PROPERTY_FIELD_MESSAGES.required;
+    else if (!normalizeCnpj(values.document).ok) {
+      errors.document = PROPERTY_FIELD_MESSAGES.document;
+    }
     if (!values.status) errors.status = PROPERTY_FIELD_MESSAGES.invalidOption;
 
     return errors;

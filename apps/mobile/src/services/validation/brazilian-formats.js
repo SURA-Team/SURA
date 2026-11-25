@@ -57,6 +57,16 @@ export function normalizeCnpj(value) {
   return accepted(document);
 }
 
+/**
+ * Só os números e as letras de `A` a `Z`, em maiúsculas, para a máscara do
+ * campo enquanto o CNPJ é digitado. Não valida: quem valida é `normalizeCnpj`.
+ */
+export function toCnpjCharacters(value) {
+  return String(value ?? "")
+    .replace(/[^0-9A-Za-z]/g, "")
+    .replace(/[a-z]/g, (letter) => letter.toUpperCase());
+}
+
 /** CEP com 8 dígitos, sem máscara. A existência do CEP não é verificada. */
 export function normalizePostalCode(value) {
   if (typeof value !== "string") return refused(REASON_INVALID_FORMAT);

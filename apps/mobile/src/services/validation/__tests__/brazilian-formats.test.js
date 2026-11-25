@@ -9,6 +9,7 @@ import {
   normalizeCnpj,
   normalizePhone,
   normalizePostalCode,
+  toCnpjCharacters,
 } from "../brazilian-formats";
 
 const CNPJ_ACEITOS = [
@@ -94,6 +95,14 @@ describe("Telefone", () => {
 
   it.each(TELEFONE_RECUSADOS)("recusa %p com o motivo %p", (entrada, motivo) => {
     expect(normalizePhone(entrada)).toEqual({ ok: false, reason: motivo });
+  });
+});
+
+describe("toCnpjCharacters", () => {
+  it("mantém só números e letras, em maiúsculas", () => {
+    expect(toCnpjCharacters(" 12.abc.345/01de-35 ")).toBe("12ABC34501DE35");
+    expect(toCnpjCharacters("1#2ç")).toBe("12");
+    expect(toCnpjCharacters(undefined)).toBe("");
   });
 });
 
