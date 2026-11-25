@@ -141,6 +141,20 @@ describe("validatePropertyFormStep", () => {
     expect(toPropertyInput(values).phone).toBe("41999998888");
   });
 
+  // SPEC-021, história 3, cenários 1 e 5.
+  it.each(["8001-000", "8001A-000", "80010-0000"])("recusa o CEP %p", (zipCode) => {
+    expect(validatePropertyFormStep(1, { ...VALID_VALUES, zipCode })).toEqual({
+      zipCode: "Informe um CEP válido.",
+    });
+  });
+
+  it("aceita o CEP de formato válido que o ViaCEP não encontra e envia os 8 dígitos", () => {
+    const values = { ...VALID_VALUES, zipCode: "00000-000" };
+
+    expect(validatePropertyFormStep(1, values)).toEqual({});
+    expect(toPropertyInput(values).zipCode).toBe("00000000");
+  });
+
   describe("responsável", () => {
     it("recusa texto digitado sem sugestão escolhida (RN-ORG-198)", () => {
       const errors = validatePropertyFormStep(2, {

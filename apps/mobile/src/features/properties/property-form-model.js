@@ -12,6 +12,7 @@ import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import {
   normalizeCnpj,
   normalizePhone,
+  normalizePostalCode,
   toCnpjCharacters,
 } from "@/services/validation/brazilian-formats";
 
@@ -336,10 +337,12 @@ const STEP_VALIDATORS = [
   },
   function validateAddressStep(values) {
     const errors = {};
-    const zipDigits = digitsOf(values.zipCode);
 
-    if (!zipDigits) errors.zipCode = PROPERTY_FIELD_MESSAGES.required;
-    else if (zipDigits.length !== 8) errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
+    // CEP com 8 dígitos, com ou sem máscara, como o servidor (SPEC-021).
+    if (!values.zipCode.trim()) errors.zipCode = PROPERTY_FIELD_MESSAGES.required;
+    else if (!normalizePostalCode(values.zipCode).ok) {
+      errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
+    }
     if (!values.stateCode) errors.stateCode = PROPERTY_FIELD_MESSAGES.invalidOption;
     if (!values.city.trim()) errors.city = PROPERTY_FIELD_MESSAGES.required;
     // Logradouro (RN-ORG-198) e Número obrigatórios; Complemento e Bairro

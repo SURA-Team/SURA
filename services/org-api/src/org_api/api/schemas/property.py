@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from org_api.api.schemas.formats import Cnpj, Phone
+from org_api.api.schemas.formats import Cnpj, Phone, PostalCode
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import PropertyRegion, find_state
@@ -42,7 +42,8 @@ class PropertyUpdateInput(BaseModel):
     # Aceita mascara e letras minusculas; gravado sem mascara e em maiusculas (SPEC-021).
     document: Cnpj
     status: PropertyStatus | None = None
-    zipCode: str = Field(min_length=1, max_length=16)
+    # Com ou sem mascara; gravado com os 8 digitos (SPEC-021).
+    zipCode: PostalCode = Field(max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
     city: str = Field(min_length=1, max_length=255)
     addressLine: str = Field(min_length=1, max_length=500)
@@ -63,7 +64,7 @@ class PropertyUpdateInput(BaseModel):
             return None
         return value
 
-    @field_validator("name", "city", "addressLine", "zipCode")
+    @field_validator("name", "city", "addressLine")
     @classmethod
     def _recusar_somente_espacos(cls, value: str) -> str:
         stripped = value.strip()

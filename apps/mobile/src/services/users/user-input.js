@@ -2,7 +2,7 @@
 // e os formulários aplicam da mesma forma. Só importa o módulo folha das
 // regras de formato da SPEC-021.
 
-import { normalizePhone } from "../validation/brazilian-formats";
+import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
 
 export const MIN_ADMISSION_DATE = "2000-01-01";
 
@@ -46,9 +46,9 @@ export function isValidPhone(value) {
   return normalizePhone(String(value ?? "")).ok;
 }
 
-/** CEP com 8 dígitos, com ou sem hífen. */
+/** CEP com 8 dígitos, com ou sem máscara (SPEC-021). */
 export function isValidPostalCode(value) {
-  return /^\d{5}-?\d{3}$/.test(String(value ?? "").trim());
+  return normalizePostalCode(String(value ?? "")).ok;
 }
 
 /** Data local de hoje, `AAAA-MM-DD`. */

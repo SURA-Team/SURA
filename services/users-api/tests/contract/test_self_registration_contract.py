@@ -383,7 +383,6 @@ def test_cpf_de_outro_usuario_responde_409(api: Api) -> None:
         (_with(lastName="   "), "lastName"),
         ({k: v for k, v in VALID.items() if k != "phone"}, "phone"),
         ({k: v for k, v in VALID.items() if k != "address"}, "address"),
-        (_with_address(postalCode="80010-000"), "address.postalCode"),
         (_with_address(state="pr"), "address.state"),
         (_with_address(city=""), "address.city"),
         (_with(email="x@exemplo.com"), "email"),
@@ -396,6 +395,29 @@ def test_campo_ausente_invalido_ou_desconhecido_responde_400(
 
     assert response.status_code == 400
     assert _error(response)["details"] == {"field": field_name}
+
+
+@pytest.mark.parametrize("postal_code", ["8001A000", "8001000", "800100000"])
+def test_cep_fora_do_formato_responde_400_com_o_motivo(api: Api, postal_code: str) -> None:
+    """SPEC-021, historia 3, cenario 3."""
+
+    response = api.register("pendente", _with_address(postalCode=postal_code))
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {
+        "field": "address.postalCode",
+        "reason": "invalid_format",
+    }
+    assert postal_code not in response.text
+
+
+def test_cep_com_mascara_e_gravado_com_os_8_digitos(api: Api) -> None:
+    """SPEC-021, historia 3, cenario 4."""
+
+    response = api.register("pendente", _with_address(postalCode="80010-000"))
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["address"]["postalCode"] == "80010000"
 
 
 @pytest.mark.parametrize(

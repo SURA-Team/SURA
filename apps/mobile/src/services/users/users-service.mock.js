@@ -31,12 +31,11 @@ import {
   EMAIL_PATTERN,
   MIN_ADMISSION_DATE,
   isValidCpf,
-  isValidPostalCode,
   normalizeEmail,
   onlyDigits,
   todayIsoDate,
 } from "./user-input";
-import { normalizePhone } from "../validation/brazilian-formats";
+import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
 
 // Implementação local do Serviço de Usuários (contrato de Usuários). Guarda as
 // alterações em memória: recarregar o aplicativo volta ao estado inicial.
@@ -54,6 +53,8 @@ export function resetUsersMock() {
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+// `lookupAddressByPostalCode` (ADR-027): 8 dígitos, com ou sem hífen.
+const LOOKUP_POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
 
 function error(status, code, message, details) {
   return new ApiRequestError(message, { status, code, details });
@@ -689,7 +690,10 @@ export async function getMyProfile(context = {}) {
 export async function lookupAddressByPostalCode(postalCode) {
   await mockLatency();
 
-  if (!isValidPostalCode(postalCode)) throw validationError("postalCode");
+  // A consulta mantém o padrão do ADR-027, sem a máscara ampla da SPEC-021.
+  if (!LOOKUP_POSTAL_CODE_PATTERN.test(String(postalCode ?? "").trim())) {
+    throw validationError("postalCode");
+  }
 
   const digits = onlyDigits(postalCode);
   const address = MOCK_ADDRESSES[digits];
@@ -739,9 +743,8 @@ function validateRegistration(input) {
   if (!phone.ok) throw validationError("phone", phone.reason);
 
   const address = input.address ?? {};
-  if (!/^\d{8}$/.test(String(address.postalCode ?? ""))) {
-    throw validationError("address.postalCode");
-  }
+  const postalCode = normalizePostalCode(address.postalCode);
+  if (!postalCode.ok) throw validationError("address.postalCode", postalCode.reason);
   for (const field of REQUIRED_ADDRESS_FIELDS) {
     if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
   }
@@ -788,6 +791,8 @@ export async function completeMyRegistration(input = {}, context = {}) {
     phone: normalizePhone(input.phone).value,
     address: {
       ...requiredAddress,
+      // Só com os 8 dígitos, como o servidor grava (SPEC-021).
+      postalCode: normalizePostalCode(input.address.postalCode).value,
       ...(String(number ?? "").trim() ? { number: String(number).trim() } : {}),
       ...(String(complement ?? "").trim() ? { complement: String(complement).trim() } : {}),
     },

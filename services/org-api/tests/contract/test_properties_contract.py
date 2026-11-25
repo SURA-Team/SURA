@@ -562,6 +562,45 @@ def test_EdicaoComTelefoneInvalidoRetorna400EComValidoGravaOsDigitos(
     assert saved.json()["data"]["phone"] == "4133334444"
 
 
+# CEP da propriedade (SPEC-021, historia 3, cenarios 3 e 4)
+
+
+@pytest.mark.parametrize("zip_code", ["8001000", "800100000", "8001A000"])
+def test_CadastroComCepInvalidoRetorna400ComOMotivoESemOValor(
+    api: ContractContext, zip_code: str
+) -> None:
+    response = api.client.post(
+        "/api/v1/properties",
+        json=property_body(zipCode=zip_code),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {
+        "field": "zipCode",
+        "reason": "invalid_format",
+    }
+    assert zip_code not in response.text
+
+
+def test_CadastroEEdicaoGravamOCepComOs8Digitos(api: ContractContext) -> None:
+    created = api.create(zipCode="80010-000")
+    path = f"/api/v1/properties/{created['id']}"
+
+    refused = api.client.put(
+        path, json=property_update_body(zipCode="8001-000"), headers=api.headers()
+    )
+    saved = api.client.put(
+        path, json=property_update_body(zipCode="80.420-100"), headers=api.headers()
+    )
+
+    assert created["zipCode"] == "80010000"
+    assert refused.status_code == 400
+    assert refused.json()["error"]["details"] == {"field": "zipCode", "reason": "invalid_format"}
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["data"]["zipCode"] == "80420100"
+
+
 def test_CorrelacaoRecebidaERepassadaParaAAuthApi(api: ContractContext) -> None:
     api.client.get(
         "/api/v1/properties",

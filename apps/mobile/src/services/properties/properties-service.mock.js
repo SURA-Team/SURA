@@ -11,7 +11,11 @@ import {
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
-import { normalizeCnpj, normalizePhone } from "../validation/brazilian-formats";
+import {
+  normalizeCnpj,
+  normalizePhone,
+  normalizePostalCode,
+} from "../validation/brazilian-formats";
 import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
   MOCK_PROPERTY_CONFLICT_NAME,
@@ -302,7 +306,10 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
     throw validationError("type");
   }
   if (!allowedStatuses.includes(values.status)) throw validationError("status");
-  if (!/^\d{8}$/.test(values.zipCode)) throw validationError("zipCode");
+  // CEP com ou sem máscara, gravado com os 8 dígitos (SPEC-021).
+  const zipCode = normalizePostalCode(values.zipCode);
+  if (!zipCode.ok) throw validationError("zipCode", zipCode.reason);
+  values.zipCode = zipCode.value;
   if (!findRegionByState(values.stateCode)) throw validationError("stateCode");
   if (!values.city) throw validationError("city");
   if (!values.addressLine) throw validationError("addressLine");

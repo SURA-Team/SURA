@@ -41,7 +41,7 @@ from users_api.api.errors import (
     SERVICE_UNAVAILABLE_MESSAGE,
     error_response,
 )
-from users_api.api.formats import Phone
+from users_api.api.formats import Phone, PostalCode
 from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import NoQuery
 from users_api.application.errors import (
@@ -60,7 +60,6 @@ from users_api.application.self_registration_service import (
 from users_api.domain.permissions import Principal
 from users_api.domain.registration import (
     CPF_PATTERN,
-    REGISTRATION_POSTAL_CODE_PATTERN,
     STATE_PATTERN,
     UNSET,
     PersonalAddress,
@@ -94,7 +93,9 @@ class AddressInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    postalCode: Annotated[str, StringConstraints(pattern=REGISTRATION_POSTAL_CODE_PATTERN)]
+    # Com ou sem mascara; gravado com os 8 digitos (SPEC-021). A consulta de endereco
+    # por CEP continua com o padrao do ADR-027.
+    postalCode: PostalCode
     street: Text
     number: Text | None = None
     complement: Text | None = None

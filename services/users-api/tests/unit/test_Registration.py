@@ -8,7 +8,11 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from users_api.api.self_registration import ProfileUpdateInput, RegistrationInput
+from users_api.api.self_registration import (
+    AddressInput,
+    ProfileUpdateInput,
+    RegistrationInput,
+)
 from users_api.domain.registration import is_valid_cpf
 
 
@@ -87,3 +91,33 @@ def test_TelefoneInvalidoERecusadoComOMotivo(
     assert item["loc"] == ("phone",)
     assert item["type"] == reason
     assert phone.strip() == "" or phone not in item["msg"]
+
+
+# CEP do endereco do usuario (SPEC-021, historia 3, cenario 4)
+
+_ADDRESS = {
+    "street": "Rua XV de Novembro",
+    "district": "Centro",
+    "city": "Curitiba",
+    "state": "PR",
+}
+
+
+@pytest.mark.parametrize(
+    ("postal_code", "stored"),
+    [("80010000", "80010000"), ("80010-000", "80010000"), ("80.010-000", "80010000")],
+)
+def test_CepComOuSemMascaraEGravadoComOs8Digitos(postal_code: str, stored: str) -> None:
+    address = AddressInput.model_validate({**_ADDRESS, "postalCode": postal_code})
+
+    assert address.to_domain().postal_code == stored
+
+
+@pytest.mark.parametrize("postal_code", ["8001A000", "8001000", "800100000", ""])
+def test_CepForaDoFormatoERecusadoComOMotivo(postal_code: str) -> None:
+    with pytest.raises(ValidationError) as error:
+        AddressInput.model_validate({**_ADDRESS, "postalCode": postal_code})
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("postalCode",)
+    assert item["type"] == "invalid_format"

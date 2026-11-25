@@ -179,6 +179,24 @@ describe("autocadastro (FEAT-USER-013)", () => {
     expect(user.phone).toBe("41999998888");
   });
 
+  it("grava o CEP com máscara só com os 8 dígitos e recusa o de outro tamanho", async () => {
+    const session = await signInAndChangePassword();
+    const address = { ...REGISTRATION.address, postalCode: "8001-000" };
+
+    await expect(
+      completeMyRegistration({ ...REGISTRATION, address }, contextOf(session)),
+    ).rejects.toMatchObject({
+      status: 400,
+      details: { field: "address.postalCode", reason: "invalid_format" },
+    });
+
+    const user = await completeMyRegistration(
+      { ...REGISTRATION, address: { ...REGISTRATION.address, postalCode: "80010-000" } },
+      contextOf(session),
+    );
+    expect(user.address.postalCode).toBe("80010000");
+  });
+
   it.each([
     ["+5541899998888", "invalid_format"],
     ["+5520999998888", "invalid_area_code"],

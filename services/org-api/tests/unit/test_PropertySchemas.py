@@ -204,11 +204,43 @@ def test_TelefoneInvalidoERecusadoComOMotivo(
     assert phone not in item["msg"]
 
 
+# CEP da propriedade (SPEC-021, historia 3, cenarios 1, 4 e 5)
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("zip_code", "stored"),
+    [
+        ("80010000", "80010000"),
+        ("80010-000", "80010000"),
+        ("80.010-000", "80010000"),
+        (" 80010-000 ", "80010000"),
+        ("00000000", "00000000"),
+    ],
+)
+def test_CepValidoEGravadoComOs8Digitos(
+    schema: type[PropertyUpdateInput], zip_code: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, zipCode=zip_code)).to_domain()
+
+    assert data.zip_code == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize("zip_code", ["8001000", "800100000", "8001A000", "", "   "])
+def test_CepInvalidoERecusadoPorFormato(schema: type[PropertyUpdateInput], zip_code: str) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, zipCode=zip_code))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("zipCode",)
+    assert item["type"] == "invalid_format"
+
+
 @pytest.mark.parametrize(
     ("field", "limit"),
     [
         ("name", 255),
-        ("zipCode", 16),
         ("city", 255),
         ("addressLine", 500),
         ("managerId", 64),
@@ -217,8 +249,8 @@ def test_TelefoneInvalidoERecusadoComOMotivo(
     ],
 )
 def test_PropertyInputRecusaValorAcimaDoTamanhoDaColuna(field: str, limit: int) -> None:
-    # O telefone fica de fora: com o formato da SPEC-021, o valor gravado tem no maximo
-    # 11 digitos, e o limite da coluna vale sobre o valor ja normalizado.
+    # O telefone e o CEP ficam de fora: com o formato da SPEC-021, o valor gravado tem no
+    # maximo 11 e 8 digitos, e o limite da coluna vale sobre o valor ja normalizado.
     PropertyInput.model_validate(_body(**{field: "a" * limit}))
 
     with pytest.raises(ValidationError):

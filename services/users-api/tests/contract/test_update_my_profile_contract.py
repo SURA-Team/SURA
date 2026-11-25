@@ -205,7 +205,7 @@ def test_fora_de_active_retorna_409(api: Api, user_id: str) -> None:
         ({"documentFileIds": ["file-1"]}, "documentFileIds"),
         ({"phone": None}, "phone"),
         ({"address": None}, "address"),
-        ({"address": {"postalCode": "80010-000"}}, "address.postalCode"),
+        ({"address": {"postalCode": "80010000"}}, "address.street"),
         ({"birthDate": "20/05/1990"}, "birthDate"),
     ],
 )
@@ -215,6 +215,34 @@ def test_campo_desconhecido_ou_invalido_retorna_400(api: Api, body: dict, field:
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
     assert _error(response)["details"] == {"field": field}
+
+
+# CEP (SPEC-021, historia 3, cenarios 3 e 4)
+
+_ENDERECO = {
+    "street": "Praça da Sé",
+    "district": "Sé",
+    "city": "São Paulo",
+    "state": "SP",
+}
+
+
+def test_cep_fora_do_formato_retorna_400_com_o_motivo(api: Api) -> None:
+    response = api.patch("ativo", {"address": {**_ENDERECO, "postalCode": "0100A-000"}})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {
+        "field": "address.postalCode",
+        "reason": "invalid_format",
+    }
+    assert "0100A-000" not in response.text
+
+
+def test_cep_com_mascara_e_gravado_com_os_8_digitos(api: Api) -> None:
+    response = api.patch("ativo", {"address": {**_ENDERECO, "postalCode": "01001-000"}})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["address"]["postalCode"] == "01001000"
 
 
 # Telefone (SPEC-021, historia 2, cenario 5; FR-010)

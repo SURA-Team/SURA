@@ -247,6 +247,16 @@ describe("createProperty", () => {
     expect(created.document).toBe("12ABC34501DE35");
   });
 
+  it("grava o CEP com os 8 dígitos e recusa o de outro tamanho com o motivo", async () => {
+    const created = await createProperty(buildInput({ zipCode: "80.420-100" }), HR);
+
+    expect(created.zipCode).toBe("80420100");
+    await expect(createProperty(buildInput({ zipCode: "8042-100" }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "zipCode", reason: "invalid_format" },
+    });
+  });
+
   it("grava o telefone da propriedade só com os dígitos", async () => {
     const created = await createProperty(buildInput({ phone: "+55 (41) 99999-8888" }), HR);
 

@@ -12,7 +12,12 @@ from typing import Annotated
 
 from pydantic import AfterValidator
 from pydantic_core import PydanticCustomError
-from sura_common.formats import FormatValidationError, normalize_cnpj, normalize_phone
+from sura_common.formats import (
+    FormatValidationError,
+    normalize_cnpj,
+    normalize_phone,
+    normalize_postal_code,
+)
 
 
 def _validator(normalize: Callable[[str], str], message: str) -> AfterValidator:
@@ -29,3 +34,5 @@ def _validator(normalize: Callable[[str], str], message: str) -> AfterValidator:
 Cnpj = Annotated[str, _validator(normalize_cnpj, "CNPJ invalido.")]
 # Telefone com DDD, so com os 10 ou 11 digitos, sem o codigo do pais.
 Phone = Annotated[str, _validator(normalize_phone, "Telefone invalido.")]
+# CEP so com os 8 digitos; a existencia nao e verificada.
+PostalCode = Annotated[str, _validator(normalize_postal_code, "CEP invalido.")]

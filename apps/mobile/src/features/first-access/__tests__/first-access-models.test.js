@@ -5,6 +5,7 @@ const {
   STEP,
   describePhotoFile,
   getRegistrationErrorFeedback,
+  isPostalCodeComplete,
   maskCpf,
   maskPhone,
   maskPostalCode,
@@ -68,6 +69,20 @@ describe("validação das etapas", () => {
 
   it.each(["(41) 99999-8888", "(41) 3333-4444", "(55) 99999-8888"])("aceita o telefone %p", (phone) => {
     expect(validateDataStep({ ...FILLED, phone })).toEqual({});
+  });
+
+  // SPEC-021, história 3, cenários 1, 2 e 5.
+  it.each(["8001-000", "8001A-000", "80010-0000"])("recusa o CEP %p e não o consulta", (postalCode) => {
+    expect(validateAddressStep({ ...FILLED, postalCode })).toEqual({
+      postalCode: MESSAGES.POSTAL_CODE_INVALID,
+    });
+    expect(isPostalCodeComplete(postalCode)).toBe(false);
+  });
+
+  it("consulta o CEP de 8 dígitos e aceita o que o ViaCEP não encontra", () => {
+    expect(isPostalCodeComplete("80010-000")).toBe(true);
+    // CEP de formato válido, com o endereço digitado à mão.
+    expect(validateAddressStep({ ...FILLED, postalCode: "00000-000" })).toEqual({});
   });
 
   it("exige CEP completo e cidade com UF", () => {

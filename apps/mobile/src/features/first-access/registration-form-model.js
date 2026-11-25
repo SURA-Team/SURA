@@ -80,9 +80,9 @@ export function maskPostalCode(text) {
   return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
 }
 
-/** Se o CEP já tem os 8 dígitos e pode ser consultado. */
+/** Se o CEP tem o formato válido (8 dígitos) e pode ser consultado (SPEC-021). */
 export function isPostalCodeComplete(value) {
-  return onlyDigits(value).length === 8;
+  return isValidPostalCode(value);
 }
 
 /**
