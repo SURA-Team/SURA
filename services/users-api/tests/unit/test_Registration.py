@@ -1,9 +1,14 @@
-"""Validacao do CPF do autocadastro (TASK-USER-021, FEAT-USER-013)."""
+"""Validacao do autocadastro e do perfil: CPF (TASK-USER-021, FEAT-USER-013) e telefone
+(SPEC-021, historia 2, cenarios 3 e 5)."""
 
 from __future__ import annotations
 
-import pytest
+from typing import Any
 
+import pytest
+from pydantic import BaseModel, ValidationError
+
+from users_api.api.self_registration import ProfileUpdateInput, RegistrationInput
 from users_api.domain.registration import is_valid_cpf
 
 
@@ -18,3 +23,67 @@ def test_CpfComDigitosVerificadoresValidosEAceito(cpf: str) -> None:
 )
 def test_CpfInvalidoRepetidoOuForaDoTamanhoERecusado(cpf: str) -> None:
     assert not is_valid_cpf(cpf)
+
+
+def _registration(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "firstName": "Adriana",
+        "lastName": "Almeida",
+        "cpf": "11144477735",
+        "phone": "+5541999998888",
+        "address": {
+            "postalCode": "80010000",
+            "street": "Rua XV de Novembro",
+            "district": "Centro",
+            "city": "Curitiba",
+            "state": "PR",
+        },
+    }
+    body.update(overrides)
+    return body
+
+
+_SCHEMAS: list[tuple[type[BaseModel], Any]] = [
+    (RegistrationInput, lambda phone: _registration(phone=phone)),
+    (ProfileUpdateInput, lambda phone: {"phone": phone}),
+]
+
+
+@pytest.mark.parametrize(("schema", "body"), _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "stored"),
+    [
+        ("+5541999998888", "41999998888"),
+        ("+55 (41) 99999-8888", "41999998888"),
+        ("41999998888", "41999998888"),
+        ("(41) 3333-4444", "4133334444"),
+    ],
+)
+def test_TelefoneValidoEGravadoSoComOsDigitosESemOCodigoDoPais(
+    schema: type[BaseModel], body: Any, phone: str, stored: str
+) -> None:
+    assert schema.model_validate(body(phone)).phone == stored  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(("schema", "body"), _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("5541999998888", "invalid_format"),
+        ("+1 415 555 0100", "invalid_format"),
+        ("   ", "invalid_format"),
+        ("20999998888", "invalid_area_code"),
+        ("0133334444", "invalid_area_code"),
+    ],
+)
+def test_TelefoneInvalidoERecusadoComOMotivo(
+    schema: type[BaseModel], body: Any, phone: str, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(body(phone))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("phone",)
+    assert item["type"] == reason
+    assert phone.strip() == "" or phone not in item["msg"]

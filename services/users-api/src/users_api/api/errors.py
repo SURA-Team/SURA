@@ -195,11 +195,14 @@ def register_error_handlers(app: FastAPI) -> None:
     # Tambem trata InvalidCatalogError, que herda de InvalidFieldError.
     async def on_invalid_field(request: Request, exc: InvalidFieldError) -> JSONResponse:
         del request
+        details = {"field": exc.field}
+        if exc.reason is not None:
+            details["reason"] = exc.reason
         return error_response(
             status.HTTP_400_BAD_REQUEST,
             VALIDATION_ERROR_CODE,
             VALIDATION_ERROR_MESSAGE,
-            {"field": exc.field},
+            details,
         )
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:

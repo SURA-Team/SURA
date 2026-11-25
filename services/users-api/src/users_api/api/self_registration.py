@@ -23,6 +23,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
@@ -40,6 +41,7 @@ from users_api.api.errors import (
     SERVICE_UNAVAILABLE_MESSAGE,
     error_response,
 )
+from users_api.api.formats import Phone
 from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import NoQuery
 from users_api.application.errors import (
@@ -115,8 +117,8 @@ class AddressInput(BaseModel):
 class RegistrationInput(BaseModel):
     """`RegistrationInput` do contrato. Campos desconhecidos sao recusados (ADR-011).
 
-    PENDENTE na FEAT-USER-013: a validacao do telefone (DDD, celular ou fixo e quantidade
-    de digitos). Ate a decisao, so e exigido que nao seja vazio, como no contrato.
+    O telefone segue a SPEC-021 (DOC-062, q4): com DDD, aceito com mascara e com `+55`,
+    e gravado so com os digitos, sem o codigo do pais.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -124,7 +126,7 @@ class RegistrationInput(BaseModel):
     firstName: Text
     lastName: Text
     cpf: Annotated[str, StringConstraints(pattern=CPF_PATTERN)]
-    phone: Text
+    phone: Phone
     address: AddressInput
     photoFileId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
@@ -166,7 +168,8 @@ class ProfileUpdateInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    phone: Text | None = None
+    # Mesma regra do autocadastro (SPEC-021); so validado quando enviado (FR-010).
+    phone: Phone | None = None
     address: AddressInput | None = None
     photoFileId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
     birthDate: date | None = None
@@ -304,7 +307,7 @@ def _validate_profile_update(body: dict[str, Any]) -> ProfileUpdateInput:
         field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
         if not field:
             raise RequestValidationError(exc.errors()) from exc
-        raise InvalidFieldError(field) from exc
+        raise InvalidFieldError(field, _format_reason(first)) from exc
 
 
 def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
@@ -316,7 +319,14 @@ def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
     except ValidationError as exc:
         [first, *_] = exc.errors()
         field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
-        raise InvalidFieldError(field) from exc
+        raise InvalidFieldError(field, _format_reason(first)) from exc
+
+
+def _format_reason(error: Any) -> str | None:
+    """Motivo da recusa nos campos da SPEC-021, para `details.reason` (pesquisa D6)."""
+
+    reason = error.get("type")
+    return reason if reason in FORMAT_REASONS else None
 
 
 def _present_self(profile: SelfProfileView) -> dict[str, Any]:

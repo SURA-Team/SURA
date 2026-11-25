@@ -279,7 +279,8 @@ def test_autocadastro_valido_sem_foto_leva_a_ativo(api: Api) -> None:
     assert data["status"] == "active"
     assert data["name"] == "Adriana Almeida"
     assert data["cpf"] == "11144477735"
-    assert data["phone"] == "+5541999998888"
+    # Enviado com +55, gravado so com os digitos (SPEC-021, historia 2, cenario 3).
+    assert data["phone"] == "41999998888"
     assert data["address"] == VALID["address"]
     assert "photoFileId" not in data
     user = api.user("convidado")
@@ -395,6 +396,28 @@ def test_campo_ausente_invalido_ou_desconhecido_responde_400(
 
     assert response.status_code == 400
     assert _error(response)["details"] == {"field": field_name}
+
+
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("+1 415 555 0100", "invalid_format"),
+        ("(20) 99999-8888", "invalid_area_code"),
+    ],
+)
+def test_telefone_invalido_responde_400_com_o_motivo_e_sem_o_valor(
+    api: Api, phone: str, reason: str
+) -> None:
+    """SPEC-021, historia 2, cenario 2."""
+
+    response = api.register("pendente", _with(phone=phone))
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": "phone", "reason": reason}
+    assert phone not in response.text
+    assert api.user("pendente").status == "registration_pending"
 
 
 @pytest.mark.parametrize("user_id", ["ativo", "inativo"])
