@@ -69,9 +69,9 @@ def test_CadastroComCnpjExistenteRetorna409(api: ContractContext) -> None:
 def test_ListagemPaginadaTrazContagemQuandoOServicoDeUsuariosResponde(
     api: ContractContext,
 ) -> None:
-    first = api.create(name="Hotel A", document="11111111000111")
-    api.create(name="Hotel B", document="22222222000122")
-    api.create(name="Hotel C", document="33333333000133")
+    first = api.create(name="Hotel A", document="11111111000191")
+    api.create(name="Hotel B", document="22222222000191")
+    api.create(name="Hotel C", document="33333333000191")
     api.counter.counts[first["id"]] = 42
 
     response = api.client.get(
@@ -99,8 +99,8 @@ def test_ListagemSemServicoDeUsuariosRespondeSemAContagem(api: ContractContext) 
 
 
 def test_ListagemSemFiltroDeSituacaoNaoDevolveInativas(api: ContractContext) -> None:
-    api.create(name="Hotel Ativo", document="11111111000111")
-    inactive = api.create(name="Hotel Inativo", document="22222222000122")
+    api.create(name="Hotel Ativo", document="11111111000191")
+    inactive = api.create(name="Hotel Inativo", document="22222222000191")
     api.client.post(f"/api/v1/properties/{inactive['id']}/inactivate", headers=api.headers())
 
     response = api.client.get("/api/v1/properties", headers=api.headers(READER_TOKEN))
@@ -153,12 +153,12 @@ def test_EdicaoAlteraOsDadosEOProximoDetalheReflete(api: ContractContext) -> Non
 
 
 def test_EdicaoComCnpjDeOutraPropriedadeRetorna409(api: ContractContext) -> None:
-    api.create(document="11111111000111")
-    second = api.create(document="22222222000122")
+    api.create(document="11111111000191")
+    second = api.create(document="22222222000191")
 
     response = api.client.put(
         f"/api/v1/properties/{second['id']}",
-        json=property_update_body(document="11111111000111"),
+        json=property_update_body(document="11111111000191"),
         headers=api.headers(),
     )
 
@@ -273,8 +273,8 @@ def test_InativacaoSemServicoDeUsuariosRetorna503(api: ContractContext) -> None:
 def test_PropriedadeInativaSaiDasOpcoesDeSelecaoEContinuaNoDetalhe(
     api: ContractContext,
 ) -> None:
-    active = api.create(name="Hotel Ativo", document="11111111000111")
-    inactive = api.create(name="Hotel Inativo", document="22222222000122")
+    active = api.create(name="Hotel Ativo", document="11111111000191")
+    inactive = api.create(name="Hotel Inativo", document="22222222000191")
     api.client.post(f"/api/v1/properties/{inactive['id']}/inactivate", headers=api.headers())
 
     selectable = api.repository.list_selectable()
@@ -312,7 +312,7 @@ def test_OperacaoSemPermissaoRetorna403ComAPermissaoExigida(api: ContractContext
     attempts = [
         api.client.post(
             "/api/v1/properties",
-            json=property_body(document="99999999000199"),
+            json=property_body(document="99999999000191"),
             headers=reader,
         ),
         api.client.put(
@@ -424,15 +424,79 @@ def test_CadastroComCampoDesconhecidoRetorna400SemEcoarOValor(api: ContractConte
     assert "VALOR-SECRETO" not in response.text
 
 
-def test_CadastroComCnpjFormatadoRetorna400(api: ContractContext) -> None:
+# CNPJ da propriedade (SPEC-021, historia 1, cenarios 2, 3 e 5; SC-001 e SC-004)
+
+
+@pytest.mark.parametrize(
+    ("document", "reason"),
+    [
+        ("46905193000121", "invalid_check_digit"),
+        ("46.905.193/0001-21", "invalid_check_digit"),
+        ("00000000000000", "invalid_check_digit"),
+        ("4690519300012", "invalid_format"),
+    ],
+)
+def test_CadastroComCnpjInvalidoRetorna400ComOMotivoESemOCnpj(
+    api: ContractContext, document: str, reason: str
+) -> None:
     response = api.client.post(
         "/api/v1/properties",
-        json=property_body(document="46.905.193/0001-20"),
+        json=property_body(document=document),
         headers=api.headers(),
     )
 
     assert response.status_code == 400
-    assert response.json()["error"]["details"] == {"field": "document"}
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"] == {"field": "document", "reason": reason}
+    assert document not in response.text
+    assert api.audit.list_events() == []
+
+
+@pytest.mark.parametrize(
+    ("document", "stored"),
+    [
+        ("46.905.193/0001-20", "46905193000120"),
+        ("12.abc.345/01de-35", "12ABC34501DE35"),
+    ],
+)
+def test_CadastroGravaOCnpjSemMascaraEEmMaiusculas(
+    api: ContractContext, document: str, stored: str
+) -> None:
+    created = api.create(document=document)
+
+    assert created["document"] == stored
+    detail = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+    assert detail.json()["data"]["document"] == stored
+
+
+def test_EdicaoComCnpjInvalidoRetorna400ComOMotivoESemOCnpj(api: ContractContext) -> None:
+    created = api.create()
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(document="12ABC34501DE36"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {
+        "field": "document",
+        "reason": "invalid_check_digit",
+    }
+    assert "12ABC34501DE36" not in response.text
+
+
+def test_EdicaoGravaOCnpjComLetrasEmMaiusculas(api: ContractContext) -> None:
+    created = api.create()
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(document="12abc34501de35"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["document"] == "12ABC34501DE35"
 
 
 def test_CorrelacaoRecebidaERepassadaParaAAuthApi(api: ContractContext) -> None:

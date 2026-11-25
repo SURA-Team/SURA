@@ -79,8 +79,8 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("document", "46.905.193/0001-20"),
         ("document", "4690519300012"),
+        ("document", "46905193000121"),
         ("stateCode", "XX"),
         ("type", "hostel"),
         ("status", "suspended"),
@@ -93,6 +93,59 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
 def test_PropertyInputRecusaValorInvalido(field: str, value: str) -> None:
     with pytest.raises(ValidationError):
         PropertyInput.model_validate(_body(**{field: value}))
+
+
+# CNPJ da propriedade (SPEC-021, historia 1, cenarios 1, 3 e 5)
+
+_SCHEMAS = [PropertyInput, PropertyUpdateInput]
+
+
+def _schema_body(schema: type[PropertyUpdateInput], **overrides: Any) -> dict[str, Any]:
+    body = _body(**overrides)
+    if schema is PropertyUpdateInput:
+        del body["type"]
+    return body
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("document", "stored"),
+    [
+        ("46905193000120", "46905193000120"),
+        ("46.905.193/0001-20", "46905193000120"),
+        ("12ABC34501DE35", "12ABC34501DE35"),
+        ("12.abc.345/01de-35", "12ABC34501DE35"),
+    ],
+)
+def test_CnpjValidoEGravadoSemMascaraEEmMaiusculas(
+    schema: type[PropertyUpdateInput], document: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, document=document)).to_domain()
+
+    assert data.document == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("document", "reason"),
+    [
+        ("46905193000121", "invalid_check_digit"),
+        ("11111111111111", "invalid_check_digit"),
+        ("12ABC34501DE36", "invalid_check_digit"),
+        ("4690519300012", "invalid_format"),
+        ("12ABC34501DEA5", "invalid_format"),
+    ],
+)
+def test_CnpjInvalidoERecusadoComOMotivo(
+    schema: type[PropertyUpdateInput], document: str, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, document=document))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("document",)
+    assert item["type"] == reason
+    assert document not in item["msg"]
 
 
 @pytest.mark.parametrize(
