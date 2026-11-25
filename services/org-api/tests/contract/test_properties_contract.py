@@ -499,6 +499,69 @@ def test_EdicaoGravaOCnpjComLetrasEmMaiusculas(api: ContractContext) -> None:
     assert response.json()["data"]["document"] == "12ABC34501DE35"
 
 
+# Telefone da propriedade (SPEC-021, historia 2, cenarios 2, 3 e 4)
+
+
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("(20) 99999-8888", "invalid_area_code"),
+    ],
+)
+def test_CadastroComTelefoneInvalidoRetorna400ComOMotivoESemOValor(
+    api: ContractContext, phone: str, reason: str
+) -> None:
+    response = api.client.post(
+        "/api/v1/properties",
+        json=property_body(phone=phone),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "phone", "reason": reason}
+    assert phone not in response.text
+    assert "99998888" not in response.text
+
+
+def test_CadastroGravaOTelefoneSoComOsDigitos(api: ContractContext) -> None:
+    created = api.create(phone="+55 (41) 99999-8888")
+
+    assert created["phone"] == "41999998888"
+
+
+def test_CadastroSemTelefoneNaoValidaOCampo(api: ContractContext) -> None:
+    body = property_body()
+    del body["phone"]
+
+    response = api.client.post("/api/v1/properties", json=body, headers=api.headers())
+
+    assert response.status_code == 201, response.text
+    assert "phone" not in response.json()["data"]
+
+
+def test_EdicaoComTelefoneInvalidoRetorna400EComValidoGravaOsDigitos(
+    api: ContractContext,
+) -> None:
+    created = api.create()
+    path = f"/api/v1/properties/{created['id']}"
+
+    refused = api.client.put(
+        path, json=property_update_body(phone="0133334444"), headers=api.headers()
+    )
+    saved = api.client.put(
+        path, json=property_update_body(phone="(41) 3333-4444"), headers=api.headers()
+    )
+
+    assert refused.status_code == 400
+    assert refused.json()["error"]["details"] == {
+        "field": "phone",
+        "reason": "invalid_area_code",
+    }
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["data"]["phone"] == "4133334444"
+
+
 def test_CorrelacaoRecebidaERepassadaParaAAuthApi(api: ContractContext) -> None:
     api.client.get(
         "/api/v1/properties",

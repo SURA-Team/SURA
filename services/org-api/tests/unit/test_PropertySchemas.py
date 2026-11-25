@@ -148,6 +148,62 @@ def test_CnpjInvalidoERecusadoComOMotivo(
     assert document not in item["msg"]
 
 
+# Telefone da propriedade (SPEC-021, historia 2, cenarios 3 e 4)
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "stored"),
+    [
+        ("41999998888", "41999998888"),
+        ("(41) 99999-8888", "41999998888"),
+        ("+55 41 99999-8888", "41999998888"),
+        ("4133334444", "4133334444"),
+        ("(41) 3333-4444", "4133334444"),
+    ],
+)
+def test_TelefoneValidoEGravadoSoComOsDigitos(
+    schema: type[PropertyUpdateInput], phone: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, phone=phone)).to_domain()
+
+    assert data.phone == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize("phone", [None, "", "   "])
+def test_TelefoneVazioOuAusenteNaoEValidado(
+    schema: type[PropertyUpdateInput], phone: str | None
+) -> None:
+    body = _schema_body(schema)
+    if phone is not None:
+        body["phone"] = phone
+
+    assert schema.model_validate(body).to_domain().phone is None
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("5541999998888", "invalid_format"),
+        ("+1 415 555 0100", "invalid_format"),
+        ("20999998888", "invalid_area_code"),
+    ],
+)
+def test_TelefoneInvalidoERecusadoComOMotivo(
+    schema: type[PropertyUpdateInput], phone: str, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, phone=phone))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("phone",)
+    assert item["type"] == reason
+    assert phone not in item["msg"]
+
+
 @pytest.mark.parametrize(
     ("field", "limit"),
     [
@@ -156,12 +212,13 @@ def test_CnpjInvalidoERecusadoComOMotivo(
         ("city", 255),
         ("addressLine", 500),
         ("managerId", 64),
-        ("phone", 32),
         ("photoFileId", 64),
         ("photoDescription", 500),
     ],
 )
 def test_PropertyInputRecusaValorAcimaDoTamanhoDaColuna(field: str, limit: int) -> None:
+    # O telefone fica de fora: com o formato da SPEC-021, o valor gravado tem no maximo
+    # 11 digitos, e o limite da coluna vale sobre o valor ja normalizado.
     PropertyInput.model_validate(_body(**{field: "a" * limit}))
 
     with pytest.raises(ValidationError):

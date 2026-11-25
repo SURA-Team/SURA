@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from org_api.api.schemas.formats import Cnpj
+from org_api.api.schemas.formats import Cnpj, Phone
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import PropertyRegion, find_state
@@ -47,11 +47,21 @@ class PropertyUpdateInput(BaseModel):
     city: str = Field(min_length=1, max_length=255)
     addressLine: str = Field(min_length=1, max_length=500)
     managerId: str | None = Field(default=None, min_length=1, max_length=64)
-    phone: str | None = Field(default=None, max_length=32)
+    # Opcional; quando informado, com DDD e gravado so com os digitos (SPEC-021).
+    phone: Phone | None = Field(default=None, max_length=32)
     email: str | None = Field(default=None, max_length=254)
     notes: str | None = None
     photoFileId: str | None = Field(default=None, max_length=64)
     photoDescription: str | None = Field(default=None, max_length=500)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def _telefone_vazio_e_ausente(cls, value: object) -> object:
+        # Vazio ou so com espacos conta como nao informado e nao e validado (SPEC-021,
+        # historia 2, cenario 4).
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("name", "city", "addressLine", "zipCode")
     @classmethod
