@@ -51,8 +51,8 @@ Num grupo, o autor abre "informações da mensagem" e vê quem já recebeu e que
 
 1. **Dado** uma mensagem num grupo, **quando** o autor abre "informações da mensagem", **então** vê cada participante com a situação dele: entregue, lida e quando.
 2. **Dado** uma mensagem num grupo, **quando** um participante lê, **então** a informação dele é atualizada.
-3. **Dado** uma mensagem num grupo, **quando** quem não é o autor tenta abrir "informações da mensagem", **então** [NEEDS CLARIFICATION: só o autor vê quem leu, ou todos os participantes? Recomendação: só o autor, como nos aplicativos de mensagem conhecidos.]
-4. **Dado** uma mensagem num grupo, **quando** o autor olha a conversa, **então** o status resumido da mensagem é [NEEDS CLARIFICATION: o que o resumo mostra no grupo? Recomendação: "lida" só quando todos os participantes leram; antes disso, "entregue" quando chegou a todos.]
+3. **Dado** uma mensagem num grupo, **quando** quem não é o autor tenta abrir "informações da mensagem", **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API: só o autor vê quem leu (decisão da PO de 2026-11-26).
+4. **Dado** uma mensagem num grupo, **quando** o autor olha a conversa, **então** o status resumido é "lida" só quando todos os participantes leram e, antes disso, "entregue" quando chegou a todos (decisão da PO de 2026-11-26).
 5. **Dado** um participante que entrou no grupo depois da mensagem, **quando** o autor abre as informações, **então** esse participante não aparece na lista daquela mensagem.
 
 ---
@@ -90,7 +90,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 | Mensagem enviada (1 pra 1 e grupo) | Preenchido | Indicador de enviada, entregue ou lida junto à mensagem do autor | UX/UI |
 | Mensagem enviada | Erro | Não enviada, conforme a SPEC-024 | UX/UI |
 | Informações da mensagem (grupo) | Carregamento e preenchido | Lista de participantes com entregue, lida e horário | UX/UI |
-| Informações da mensagem | Sem permissão | Não disponível em canais; nos grupos, conforme a resposta do cenário 3 da história 2 | UX/UI |
+| Informações da mensagem | Sem permissão | Não disponível em canais; nos grupos, só para o autor da mensagem | UX/UI |
 | Mensagem num canal | Preenchido | Sem indicador de entrega e de leitura | UX/UI |
 | Solicitação | Preenchido | Autor vê só "entregue" até o aceite | UX/UI |
 | Qualquer tela | Offline | O status mostrado é o último conhecido e atualiza ao reconectar | UX/UI |
@@ -105,7 +105,8 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-004**: Nos canais, o sistema NÃO DEVE registrar nem mostrar leitura (DEC-006 q1).
 - **FR-005**: Enquanto a conversa está em Solicitações para quem recebe, o sistema DEVE mostrar ao autor só "entregue" (DEC-015 q6).
 - **FR-006**: A mensagem DEVE passar a lida só quando aparece na tela de quem recebe, e não ao chegar ao aparelho.
-- **FR-007**: O servidor DEVE mostrar a leitura de uma mensagem só a quem tem direito a ela, conforme o cenário 3 da história 2.
+- **FR-007**: O servidor DEVE mostrar a leitura por participante só ao autor da mensagem.
+- **FR-008**: Nos grupos, o status resumido DEVE ser "lida" só quando todos os participantes leram.
 
 ### Entidades principais
 
