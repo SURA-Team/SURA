@@ -43,7 +43,9 @@ O colaborador escolhe uma foto da galeria ou tira uma com a câmera e envia na c
 5. **Dado** uma imagem reprovada na verificação, **quando** a verificação termina, **então** a imagem não fica disponível, e o autor vê o aviso de que ela não pôde ser enviada.
 6. **Dado** uma imagem na conversa, **quando** um participante a abre, **então** ela abre em tela cheia.
 7. **Dado** alguém que não participa da conversa, **quando** tenta abrir o arquivo, **então** o acesso é recusado.
-8. **Dado** várias imagens escolhidas de uma vez, **quando** o colaborador envia, **então** [NEEDS CLARIFICATION: dá para enviar várias imagens de uma vez e quantas? Recomendação: até 10 por envio, cada uma como mensagem própria.]
+8. **Dado** até 10 imagens escolhidas de uma vez, **quando** o colaborador envia, **então** elas aparecem agrupadas num álbum, numa única mensagem, com uma legenda opcional (decisão da PO de 2026-11-26).
+9. **Dado** mais de 10 imagens escolhidas, **quando** o colaborador tenta enviar, **então** o envio é recusado, com aviso do limite de 10 por álbum.
+10. **Dado** um álbum em que uma das imagens foi reprovada na verificação, **quando** a verificação termina, **então** o álbum mostra as aprovadas, e o autor vê o aviso de qual não pôde ser enviada.
 
 ---
 
@@ -100,7 +102,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
 | Anexar | Inicial | Opções de câmera e galeria; documento e áudio só depois da liberação do antivírus | UX/UI |
-| Prévia antes do envio | Preenchido | Imagem com campo de legenda e botão de enviar | UX/UI |
+| Prévia antes do envio | Preenchido | Imagem ou álbum de até 10, com campo de legenda e botão de enviar | UX/UI |
 | Mensagem com anexo | Carregamento | Enviando, com progresso, e depois "em verificação" | UX/UI |
 | Mensagem com anexo | Preenchido | Imagem em miniatura; documento com nome, tipo e tamanho; áudio com duração e tocador | UX/UI |
 | Mensagem com anexo | Erro | Recusado por tipo, tamanho ou verificação, com o motivo; falha de envio com tentar de novo | UX/UI |
@@ -113,7 +115,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE aceitar imagens JPEG, PNG, HEIC e WebP, convertidas conforme o ADR-023, até o teto do ADR-015 (DEC-005 q1 e q2).
+- **FR-001**: O sistema DEVE aceitar imagens JPEG, PNG, HEIC e WebP, convertidas conforme o ADR-023, até o teto do ADR-015 (DEC-005 q1 e q2), uma a uma ou em álbum de até 10 imagens numa única mensagem.
 - **FR-002**: O sistema DEVE aceitar documentos PDF, DOCX, XLSX, PPTX, TXT e CSV e áudio gravado pelo aplicativo, até 25 MB, só depois do merge do ADR que torna o antivírus obrigatório (DEC-005 q1 e q2).
 - **FR-003**: O sistema DEVE limitar o áudio a 5 minutos (DEC-005 q3).
 - **FR-004**: O sistema DEVE recusar ZIP, executáveis e qualquer tipo fora da lista, conferindo o conteúdo do arquivo, e não só a extensão.
