@@ -50,7 +50,7 @@ Com o aplicativo fechado ou em segundo plano, o colaborador recebe um push no ce
 **Cenários de aceite**:
 
 1. **Dado** o aplicativo fechado e a permissão de notificação concedida no celular, **quando** chega mensagem numa conversa não silenciada, **então** o colaborador recebe um push com o nome de quem enviou, sem o texto.
-2. **Dado** um push de mensagem de grupo, **quando** ele aparece, **então** mostra [NEEDS CLARIFICATION: além do remetente, o push mostra o nome do grupo ou canal? Recomendação: "Remetente em Nome da conversa", porque o nome da conversa não é o conteúdo da mensagem; confirmar com o Eduardo, autor da DEC-006 q2, na DEC-017 q5.]
+2. **Dado** um push de mensagem de grupo, **quando** ele aparece, **então** mostra "Remetente em Nome da conversa", sem o texto da mensagem nem o nome de anexo (DEC-017 q5).
 3. **Dado** um push recebido, **quando** o colaborador toca nele, **então** o aplicativo abre na conversa da mensagem, depois do login se a sessão tiver expirado.
 4. **Dado** o aplicativo aberto na própria conversa, **quando** chega mensagem nela, **então** não há push.
 5. **Dado** que o colaborador negou a permissão de notificação no celular, **quando** chega mensagem, **então** não há push, e o Chat mostra, ao abrir, um aviso de que as notificações estão desligadas, com o caminho para ligá-las.
@@ -60,7 +60,7 @@ Com o aplicativo fechado ou em segundo plano, o colaborador recebe um push no ce
 
 ### História de usuário 3 - Silenciar uma conversa (Prioridade: P2)
 
-O colaborador silencia uma conversa por 8 horas, 1 semana ou para sempre. A conversa silenciada não gera push nem alerta, exceto quando alguém menciona a pessoa diretamente (@pessoa) (DEC-006 q3) ou usa @todos (decisão da PO de 2026-11-26).
+O colaborador silencia uma conversa por 8 horas, 1 semana ou para sempre. A conversa silenciada não gera push nem alerta, exceto quando alguém menciona a pessoa diretamente (@pessoa) (DEC-006 q3) ou usa @todos (DEC-018 q1).
 
 **Por que esta prioridade**: grupos e canais movimentados atrapalham quem está em outro turno; silenciar evita que a pessoa desligue todas as notificações.
 
@@ -71,7 +71,7 @@ O colaborador silencia uma conversa por 8 horas, 1 semana ou para sempre. A conv
 1. **Dado** uma conversa, **quando** o colaborador escolhe silenciar por 8 horas, 1 semana ou sempre, **então** a conversa fica silenciada pelo período escolhido, com a indicação de silenciada.
 2. **Dado** uma conversa silenciada, **quando** chega mensagem comum, **então** não há push.
 3. **Dado** uma conversa silenciada, **quando** alguém menciona o colaborador com @pessoa, **então** ele recebe o push.
-4. **Dado** uma conversa silenciada, **quando** alguém usa @todos, **então** o colaborador recebe o push, como numa menção direta (decisão da PO de 2026-11-26). Nos canais, só quem pode publicar usa @todos (DEC-008 q1).
+4. **Dado** uma conversa silenciada, **quando** alguém usa @todos, **então** o colaborador recebe o push, como numa menção direta (DEC-018 q1). Nos canais, só quem pode publicar usa @todos (DEC-008 q1).
 5. **Dado** uma conversa silenciada por 8 horas, **quando** o prazo acaba, **então** ela volta a notificar sem ação do colaborador.
 6. **Dado** uma conversa silenciada, **quando** o colaborador tira o silêncio, **então** ela volta a notificar na hora.
 7. **Dado** o colaborador em dois aparelhos, **quando** ele silencia a conversa em um, **então** ela fica silenciada nos dois.
@@ -121,7 +121,8 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-002**: O sistema DEVE enviar push ao celular do colaborador quando chega mensagem numa conversa não silenciada e o aplicativo não está aberto nela (DEC-006 q2).
 - **FR-003**: O push NÃO DEVE conter o texto da mensagem nem o nome de anexo (DEC-006 q2).
 - **FR-004**: O colaborador DEVE poder silenciar uma conversa por 8 horas, 1 semana ou sempre, e tirar o silêncio a qualquer momento (DEC-006 q3).
-- **FR-005**: A menção direta @pessoa (DEC-006 q3) e o @todos (decisão da PO de 2026-11-26) DEVEM gerar push mesmo com a conversa silenciada.
+- **FR-005**: A menção direta @pessoa (DEC-006 q3) e o @todos (DEC-018 q1) DEVEM gerar push mesmo com a conversa silenciada.
+- **FR-005a**: O push de grupo ou canal DEVE mostrar "Remetente em Nome da conversa" (DEC-017 q5).
 - **FR-006**: O sistema DEVE respeitar as regras de notificação de Solicitações e de Solicitações Arquivadas (DEC-015 q3 e q6).
 - **FR-007**: O sistema NÃO DEVE enviar push a colaborador inativado nem a aparelho cuja sessão terminou.
 - **FR-008**: O silêncio e os contadores DEVEM valer em todos os aparelhos do colaborador.
