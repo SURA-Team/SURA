@@ -68,6 +68,7 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         {"params": {"email": "adriana.almeida@exemplo.com"}},
     ),
     "getUserIdentity": ("GET", "/api/v1/users/user-1/identity", {}),
+    "getUserOfficialLink": ("GET", "/api/v1/users/user-1/official-link", {}),
     "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
     "registerPermissionCatalog": (
         "PUT",
@@ -162,6 +163,7 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "countSectorUserLinks": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
+        "getUserOfficialLink": {STRUCTURE},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},

@@ -20,6 +20,7 @@ from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
+from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
@@ -44,6 +45,7 @@ from users_api.application.ports.job_title_roles import (
     JobTitleDirectory,
     JobTitleRolesRepository,
 )
+from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -102,6 +104,9 @@ from users_api.infrastructure.postgres_invitation_repository import (
 from users_api.infrastructure.postgres_job_title_roles_repository import (
     PostgresJobTitleRolesRepository,
 )
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
+)
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
@@ -137,6 +142,16 @@ def get_identity_queries(
     repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> IdentityQueries:
     return IdentityQueries(repository)
+
+
+def get_official_link_repository() -> OfficialLinkRepository:
+    return PostgresOfficialLinkRepository(get_session_factory())
+
+
+def get_official_link_queries(
+    repository: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> OfficialLinkQueries:
+    return OfficialLinkQueries(repository)
 
 
 def get_user_link_repository() -> UserLinkRepository:
