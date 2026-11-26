@@ -53,8 +53,9 @@ A busca alcança só as conversas em que o colaborador participa ou participou; 
 2. **Dado** um grupo de que o colaborador saiu, **quando** ele busca, **então** encontra as mensagens até a data de saída e nenhuma posterior.
 3. **Dado** uma mensagem apagada pelo autor ou removida pela moderação, **quando** alguém busca uma palavra dela, **então** ela não aparece.
 4. **Dado** uma mensagem editada, **quando** alguém busca uma palavra que só existia na versão anterior, **então** ela não aparece.
-5. **Dado** uma conversa em Solicitações ainda não aceita, ou uma solicitação excluída, **quando** quem recebeu busca, **então** [NEEDS CLARIFICATION: as solicitações aparecem na busca? Recomendação: não, até serem aceitas, para manter Solicitações separada da lista principal (DEC-015).]
-6. **Dado** uma tentativa de buscar direto na API em conversas de outros, **quando** o servidor responde, **então** devolve só o que o colaborador pode ler.
+5. **Dado** uma conversa em Solicitações ainda não aceita, **quando** quem recebeu busca, **então** as mensagens dela aparecem nos resultados, marcadas como solicitação, e abrir o resultado leva à solicitação, sem aceitá-la (decisão da PO de 2026-11-26).
+6. **Dado** uma solicitação excluída por quem recebeu, **quando** essa pessoa busca, **então** as mensagens dela não aparecem, porque saíram da caixa de quem recebeu (DEC-015 q3).
+7. **Dado** uma tentativa de buscar direto na API em conversas de outros, **quando** o servidor responde, **então** devolve só o que o colaborador pode ler.
 
 ---
 
@@ -70,7 +71,7 @@ O colaborador refina a busca com filtros: quem enviou, período, em qual convers
 
 1. **Dado** o filtro por pessoa, **quando** o colaborador escolhe um colega, **então** vê só as mensagens enviadas por ele.
 2. **Dado** o filtro por data, **quando** o colaborador escolhe um período, **então** vê só as mensagens do período.
-3. **Dado** o filtro "Canal", **quando** o colaborador escolhe uma conversa, **então** vê só as mensagens dela. [NEEDS CLARIFICATION: o filtro "Canal" do quadro vale só para canais ou para qualquer conversa? Recomendação: qualquer conversa (1 pra 1, grupo ou canal), com o nome "Conversa" na tela.]
+3. **Dado** o filtro "Canal", **quando** o colaborador escolhe uma conversa, **então** vê só as mensagens dela. O filtro "Canal" do quadro vale para qualquer conversa (1 pra 1, grupo ou canal) e aparece na tela como "Conversa" (decisão da PO de 2026-11-26).
 4. **Dado** o filtro por categoria, **quando** o colaborador escolhe uma das suas categorias, fixadas ou favoritas, **então** vê só as mensagens marcadas com ela, conforme a SPEC-034.
 5. **Dado** filtros combinados, **quando** nenhum resultado atende, **então** vê o estado vazio com a opção de limpar os filtros.
 6. **Dado** o filtro por pessoa, **quando** o colaborador procura alguém, **então** a lista mostra só as pessoas das conversas dele.
@@ -79,7 +80,7 @@ O colaborador refina a busca com filtros: quem enviou, período, em qual convers
 
 ### Casos de borda
 
-- Busca com uma só letra: [NEEDS CLARIFICATION: há tamanho mínimo da busca? Recomendação: pelo menos 2 caracteres.]
+- Busca com uma só letra: a busca exige pelo menos 2 caracteres, salvo quando há só filtros (decisão da PO de 2026-11-26).
 - Palavra dentro de anexo: a busca não procura dentro de arquivos nem pelo nome do anexo no MVP; só a legenda é texto de mensagem.
 - Marcação de formatação ([SPEC-032](../032-formatacao-e-previa-de-links/spec.md)): a busca usa o texto sem os símbolos.
 - Mensagem com mais de 5 anos já apagada pelo prazo (DEC-007 q1): não aparece.
@@ -103,7 +104,8 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE buscar mensagens por palavra ou frase, sem diferenciar maiúsculas, minúsculas e acentos.
+- **FR-001**: O sistema DEVE buscar mensagens por palavra ou frase de pelo menos 2 caracteres, sem diferenciar maiúsculas, minúsculas e acentos.
+- **FR-001a**: A busca DEVE incluir as conversas ainda em Solicitações de quem busca, marcadas como solicitação, e NÃO DEVE incluir as solicitações excluídas por quem busca.
 - **FR-002**: O servidor DEVE limitar a busca às conversas em que o colaborador participa ou participou, até a data de saída (decisão da PO de 2026-11-24).
 - **FR-003**: A busca NÃO DEVE encontrar mensagens apagadas, removidas pela moderação, versões anteriores de mensagens editadas, nem mensagens apagadas pelo prazo da DEC-007 q1.
 - **FR-004**: O sistema DEVE oferecer filtros por pessoa, por período, por conversa e por categoria, combináveis entre si e com a palavra.
