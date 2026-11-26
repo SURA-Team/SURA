@@ -31,7 +31,7 @@ Na conversa 1 pra 1 e na busca de colegas, o colaborador vê se o colega está o
 
 1. **Dado** um colega com o Chat aberto e conectado, **quando** o colaborador abre a conversa com ele, **então** vê o colega como online.
 2. **Dado** um colega com o aplicativo fechado ou sem conexão, **quando** o colaborador abre a conversa com ele, **então** vê o colega como ausente.
-3. **Dado** que o colega fecha o aplicativo, **quando** o colaborador está com a conversa aberta, **então** a presença muda para ausente sem atualizar a tela. [NEEDS CLARIFICATION: quanto tempo depois de sair o colega passa a ausente, e o aplicativo em segundo plano conta como ausente? Recomendação: em segundo plano conta como ausente, e a mudança aparece em até 1 minuto, para não piscar a cada troca rápida de aplicativo.]
+3. **Dado** que o colega fecha o aplicativo, **quando** o colaborador está com a conversa aberta, **então** a presença muda para ausente sem atualizar a tela, em até 1 minuto. O aplicativo em segundo plano também conta como ausente (decisão da PO de 2026-11-26).
 4. **Dado** qualquer tela do Chat, **quando** o colaborador procura a última vez em que o colega esteve online, **então** essa informação não existe.
 5. **Dado** um colega inativado, **quando** o colaborador abre a conversa antiga com ele, **então** não há indicador de presença, só o nome marcado "(inativo)" (DEC-007 q2).
 
@@ -48,14 +48,14 @@ No detalhe de um grupo, o colaborador vê quem dos participantes está online.
 **Cenários de aceite**:
 
 1. **Dado** o detalhe de um grupo, **quando** o colaborador abre a lista de participantes, **então** vê quem está online e quem está ausente.
-2. **Dado** o detalhe de um canal, **quando** o colaborador abre a lista de participantes, **então** não há indicador de presença, porque os canais podem ter centenas de pessoas. [NEEDS CLARIFICATION: confirmar com a PO. Recomendação: sem presença nos canais, pelo mesmo motivo da DEC-006 q1 para a leitura.]
+2. **Dado** o detalhe de um canal, **quando** o colaborador abre a lista de participantes, **então** não há indicador de presença, porque os canais podem ter centenas de pessoas, pelo mesmo motivo da DEC-006 q1 para a leitura (decisão da PO de 2026-11-26).
 
 ---
 
 ### Casos de borda
 
 - Colaborador conectado em dois aparelhos: aparece online enquanto qualquer um deles estiver conectado.
-- Pessoa com perfil restrito ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)): a presença aparece como para qualquer colaborador. [NEEDS CLARIFICATION: confirmar com a PO. Recomendação: mostrar normalmente, porque a restrição é sobre quem inicia conversa, e não sobre a visibilidade.]
+- Pessoa com perfil restrito ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)): a presença dela só aparece para quem tem a permissão de conversar com perfis restritos; para os demais, não há indicador (decisão da PO de 2026-11-26). Por tocar em permissões, a regra precisa da confirmação do Eduardo como mão única, junto com a DEC-017 q1.
 - Não há opção de ficar invisível nem de marcar "ocupado" no MVP.
 - Queda rápida de conexão: não deve fazer o colaborador piscar entre online e ausente para os colegas.
 
@@ -80,6 +80,8 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-003**: A presença DEVE aparecer na conversa 1 pra 1, na busca de colegas e no detalhe dos grupos, atualizada sem atualizar a tela.
 - **FR-004**: A presença DEVE ser mostrada só a colaboradores autenticados e ativos.
 - **FR-005**: O sistema NÃO DEVE mostrar presença de colaborador inativado.
+- **FR-005a**: O servidor DEVE mostrar a presença de uma pessoa de perfil restrito só a quem tem a permissão de conversar com perfis restritos.
+- **FR-005b**: O sistema NÃO DEVE mostrar presença na lista de participantes dos canais.
 - **FR-006**: Quedas rápidas de conexão NÃO DEVEM gerar troca visível entre online e ausente.
 
 ### Entidades principais
