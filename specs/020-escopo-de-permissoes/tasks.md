@@ -27,8 +27,8 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 **Objetivo**: branch atualizada e pendência de UX/UI encaminhada antes do código
 
-- [ ] T001 Trazer a `dev` para a branch `docs/SPEC-020-escopo-de-permissoes` e rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test`) para registrar a linha de base antes das mudanças
-- [ ] T002 Conferir se alguma operação de histórico (SPEC-012) ou de responsáveis do setor (SPEC-009, SPEC-013) já entrou na `dev`; se entrou, acrescentar nesta lista as tarefas de aplicar o alcance a ela, conforme a pesquisa, D9
+- [X] T001 Trazer a `dev` para a branch `docs/SPEC-020-escopo-de-permissoes` e rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test`) para registrar a linha de base antes das mudanças
+- [X] T002 Conferir se alguma operação de histórico (SPEC-012) ou de responsáveis do setor (SPEC-009, SPEC-013) já entrou na `dev`; se entrou, acrescentar nesta lista as tarefas de aplicar o alcance a ela, conforme a pesquisa, D9
 - [ ] T003 [P] Pedir à UX/UI o desenho do estado de erro da consulta do aviso de administrador único, em Vínculos (VINC 08), como tarefa no Suricato ou na aba Decisões, com a resposta recomendada do plano ("Pendências que não bloqueiam o plano"). A US4 espera essa resposta; o resto segue
 
 ---
@@ -41,23 +41,23 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 ### `users-api`
 
-- [ ] T004 [P] Testes unitários da função de alcance em `users-tests/unit/test_Scope.py`: as cinco linhas da tabela "Alcance" do [modelo de dados](data-model.md) (sem escopo, sem vínculo, `property`, `sector` e soma de perfis), o setor como par propriedade e setor (FR-012) e o usuário-alvo sem vínculo (inativo) fora de qualquer escopo
-- [ ] T005 Criar `users/domain/scope.py` com o tipo `Reach` e a função que o monta a partir de `Principal.scopes_of` e do vínculo de quem chama; mover `in_scope` de `users/domain/transfer.py` para ele e ajustar a transferência para importar daqui, sem mudar o comportamento (pesquisa, D2)
-- [ ] T006 [P] Criar a porta do vínculo de quem chama em `users/application/ports/official_link.py` e a implementação em `users/infrastructure/postgres_official_link_repository.py`, lendo `user_official_links` (`data-model.md`, "Vínculo oficial"), fora do `TransferRepository`
-- [ ] T007 Acrescentar em `users/application/permission_checks.py` a função que resolve o alcance de uma permissão para quem chama: sem escopo, irrestrito; só com escopo e sem vínculo, 403 `FORBIDDEN` (FR-011); senão, o `Reach` de T005
-- [ ] T008 Montar a carga comum da [tabela de casos de teste](contracts/casos-de-teste-do-escopo.md) (`property-1`, `property-2`, `sector-reception`, `sector-kitchen`, os quatro usuários) e os tokens dos perfis SE, PR, ST, SV e AM, cada um com `user_id`, no `FakeResolver` de `users-tests/contract/conftest.py`, seguindo o modelo de `users-tests/contract/test_transfer_contract.py`
-- [ ] T009 [P] Testes de contrato de `getUserOfficialLink` em `users-tests/contract/test_official_link_contract.py`: usuário com vínculo, sem vínculo (sem `officialLink`), inexistente, sem token de serviço (ADR-031) e resposta sem dado pessoal
-- [ ] T010 Implementar `getUserOfficialLink` (`GET /users/{id}/official-link`) em `users/application/official_link_queries.py`, `users/api/schemas.py` e `users/api/routes.py`, com a resposta `UserOfficialLink` do `data-model.md` e a autenticação interna de `users/api/internal_auth.py`
+- [X] T004 [P] Testes unitários da função de alcance em `users-tests/unit/test_Scope.py`: as cinco linhas da tabela "Alcance" do [modelo de dados](data-model.md) (sem escopo, sem vínculo, `property`, `sector` e soma de perfis), o setor como par propriedade e setor (FR-012) e o usuário-alvo sem vínculo (inativo) fora de qualquer escopo
+- [X] T005 Criar `users/domain/scope.py` com o tipo `Reach` e a função que o monta a partir de `Principal.scopes_of` e do vínculo de quem chama; mover `in_scope` de `users/domain/transfer.py` para ele e ajustar a transferência para importar daqui, sem mudar o comportamento (pesquisa, D2)
+- [X] T006 [P] Criar a porta do vínculo de quem chama em `users/application/ports/official_link.py` e a implementação em `users/infrastructure/postgres_official_link_repository.py`, lendo `user_official_links` (`data-model.md`, "Vínculo oficial"), fora do `TransferRepository`
+- [X] T007 Acrescentar em `users/application/permission_checks.py` a função `resolve_reach` que resolve o alcance de uma permissão para quem chama: sem escopo, irrestrito; só com escopo e sem vínculo, 403 `FORBIDDEN` (FR-011); senão, o `Reach` de T005
+- [X] T008 Montar a carga comum da [tabela de casos de teste](contracts/casos-de-teste-do-escopo.md) (`property-1`, `property-2`, `sector-reception`, `sector-kitchen`, os quatro usuários) e os perfis SE, PR, ST, SV e AM, cada um com `user_id`, em `users-tests/contract/scope_support.py` (`seed_scope_users`, `scope_principal` e `ScopeResolver`), seguindo o modelo de `users-tests/contract/test_transfer_contract.py`
+- [X] T009 [P] Testes de contrato de `getUserOfficialLink` em `users-tests/contract/test_official_link_contract.py`: usuário com vínculo, sem vínculo (sem `officialLink`), inativo com os ids guardados, inexistente e resposta sem dado pessoal; o token de serviço do ADR-031 fica em `users-tests/contract/test_internal_service_auth_contract.py`
+- [X] T010 Implementar `getUserOfficialLink` (`GET /users/{id}/official-link`) em `users/application/official_link_queries.py`, `users/api/schemas.py` e `users/api/routes.py`, com a resposta `UserOfficialLink` do `data-model.md` e a autenticação interna de `users/api/internal_auth.py`
 
 ### `org-api`
 
-- [ ] T011 [P] Atualizar `org-tests/unit/test_Principal.py` (linhas 71 a 77 hoje afirmam a recusa da permissão com escopo) e acrescentar os testes de `scopes_of`
-- [ ] T012 Acrescentar `scopes_of` ao `Principal`, as constantes `structures.propertySectorManagers.update` e `structures.history.read` e o mapa de escopos aceitos por permissão em `org/domain/permissions.py` (`data-model.md`, "Escopos aceitos por permissão")
-- [ ] T013 [P] Testes unitários da função de alcance `property` em `org-tests/unit/test_Scope.py`: sem escopo, sem vínculo, propriedade própria, outra propriedade e os alvos de histórico (propriedade e setor na propriedade dentro do alcance; setor e cargo sempre fora para quem tem só escopo, FR-009). Este teste é o que confere o cenário 10 da US1 nesta spec (DEC-016, q7)
-- [ ] T014 Criar `org/domain/scope.py` com a função de alcance `property` e a regra dos alvos de histórico (pesquisa, D2 e D9)
-- [ ] T015 [P] Testes unitários do cliente do vínculo em `org-tests/unit/test_UsersApiOfficialLinkClient.py`: 200 com e sem vínculo, 404, falha de rede, tempo esgotado e circuito aberto viram indisponibilidade (503, FR-005), com o identificador de correlação propagado
-- [ ] T016 Criar a porta `org/application/ports/official_link.py` e o cliente `org/infrastructure/clients/users_api_official_link_client.py`, chamado com o `user_id` do `Principal` e só quando a permissão exigida veio apenas com escopo, sem cache (pesquisa, D1); ligar em `org/api/dependencies.py`
-- [ ] T017 Criar o stub do `getUserOfficialLink` em `org-tests/support/users_api_official_link_stub.py` e os tokens dos perfis SE, PR, SV e AM em `org-tests/contract/conftest.py`, com a carga comum
+- [X] T011 [P] Atualizar `org-tests/unit/test_Principal.py` (linhas 71 a 77 hoje afirmam a recusa da permissão com escopo) e acrescentar os testes de `scopes_of`
+- [X] T012 Acrescentar `scopes_of` ao `Principal`, as constantes `structures.propertySectorManagers.update` e `structures.history.read` e o mapa de escopos aceitos por permissão em `org/domain/permissions.py` (`data-model.md`, "Escopos aceitos por permissão")
+- [X] T013 [P] Testes unitários da função de alcance `property` em `org-tests/unit/test_Scope.py`: sem escopo, sem vínculo, propriedade própria, outra propriedade e os alvos de histórico (propriedade e setor na propriedade dentro do alcance; setor e cargo sempre fora para quem tem só escopo, FR-009). Este teste é o que confere o cenário 10 da US1 nesta spec (DEC-016, q7)
+- [X] T014 Criar `org/domain/scope.py` com a função de alcance `property` e a regra dos alvos de histórico (pesquisa, D2 e D9)
+- [X] T015 [P] Testes unitários do cliente do vínculo em `org-tests/unit/test_UsersApiOfficialLinkClient.py`: 200 com e sem vínculo, 404, falha de rede, tempo esgotado e circuito aberto viram indisponibilidade (503, FR-005), com o identificador de correlação propagado
+- [X] T016 Criar a porta `org/application/ports/official_link.py`, a verificação `org/application/scope_checks.py` (`resolve_property_reach`) e o cliente `org/infrastructure/clients/users_api_official_link_client.py`, chamado com o `user_id` do `Principal` e só quando a permissão exigida veio apenas com escopo, sem cache (pesquisa, D1); ligar em `org/api/dependencies.py`
+- [X] T017 Criar o stub do `getUserOfficialLink` e os perfis SE, PR, SV e AM (`OfficialLinkStub` e `scope_principal`) em `org-tests/support/users_api_official_link_stub.py`, com a carga comum
 
 **Ponto de verificação**: base pronta; `python -m pytest services/users-api services/org-api` verde, com a transferência sem mudança de comportamento
 
