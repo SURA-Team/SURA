@@ -22,7 +22,7 @@
 
 ### História de usuário 1 - Formatar o texto da mensagem (Prioridade: P1)
 
-O colaborador usa a marcação simples de markdown para negrito, itálico, tachado, código, listas e links. Os participantes veem a mensagem formatada.
+O colaborador usa a marcação simples de markdown, ou os botões de formatação do campo de escrever, para negrito, itálico, tachado, código, listas e links. Os participantes veem a mensagem formatada.
 
 **Por que esta prioridade**: recados operacionais longos, como passagem de turno, ficam legíveis com listas e destaques.
 
@@ -53,8 +53,8 @@ Quando a mensagem tem um link, a conversa mostra uma prévia com o título, a de
 1. **Dado** uma mensagem com link para uma página pública, **quando** a mensagem é enviada, **então** os participantes veem a prévia com título, descrição e imagem, quando a página os oferece.
 2. **Dado** uma página que não responde a tempo ou não oferece os dados, **quando** a prévia é buscada, **então** a mensagem aparece só com o link, sem erro.
 3. **Dado** um link para endereço interno da rede ou para o próprio SURA, **quando** a prévia seria buscada, **então** nenhuma prévia é buscada.
-4. **Dado** que o autor não quer a prévia, **quando** ele a remove antes de enviar, **então** a mensagem é enviada só com o link. [NEEDS CLARIFICATION: confirmar com a UX/UI. Recomendação: o autor pode remover a prévia antes do envio.]
-5. **Dado** qualquer prévia, **quando** ela é buscada, **então** [NEEDS CLARIFICATION: quem busca a prévia e com que proteções? Recomendação: só o servidor busca, com tempo limite, tamanho máximo, sem cookies nem dados do colaborador e com bloqueio de endereços internos, para não expor a rede nem o aparelho de quem abre. É decisão de mão única (segurança), do Tech Lead, com ADR antes do código.]
+4. **Dado** que o autor não quer a prévia, **quando** ele a remove antes de enviar, **então** a mensagem é enviada só com o link (decisão da PO de 2026-11-26).
+5. **Dado** qualquer prévia, **quando** ela é buscada, **então** [NEEDS CLARIFICATION: quem busca a prévia e com que proteções? Recomendação: só o servidor busca, com tempo limite, tamanho máximo, sem cookies nem dados do colaborador e com bloqueio de endereços internos, para não expor a rede nem o aparelho de quem abre. É decisão de mão única (segurança), do Tech Lead, com ADR antes do código, registrada como DEC-017 q6.]
 6. **Dado** uma mensagem com vários links, **quando** a prévia é buscada, **então** só o primeiro link ganha prévia.
 
 ---
@@ -74,7 +74,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
 | Mensagem | Preenchido | Texto formatado: negrito, itálico, tachado, código, listas e links | UX/UI |
-| Campo de escrever | Inicial | Ajuda curta sobre a marcação disponível. [NEEDS CLARIFICATION: há botões de formatação ou só a marcação digitada? Recomendação: só a marcação digitada no MVP.] | UX/UI |
+| Campo de escrever | Inicial e preenchido | Marcação digitada e também botões de formatação para o texto selecionado, com os seis formatos do MVP (decisão da PO de 2026-11-26) | UX/UI |
 | Prévia de link | Carregamento, preenchido e erro | Carregando; título, descrição e imagem; sem prévia quando falha | UX/UI |
 | Prévia antes do envio | Confirmação | Opção de remover a prévia | UX/UI |
 | Qualquer tela | Offline | A formatação aparece normalmente; a prévia não é buscada sem conexão | UX/UI |
@@ -84,7 +84,9 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 ### Requisitos funcionais
 
 - **FR-001**: O Chat DEVE exibir negrito, itálico, tachado, código, listas e links escritos em markdown (decisão da PO de 2026-11-24).
+- **FR-001a**: O campo de escrever DEVE oferecer botões que aplicam os mesmos seis formatos ao texto selecionado, além da marcação digitada (decisão da PO de 2026-11-26).
 - **FR-002**: Marcação fora dessa lista DEVE aparecer como texto, sem formatação especial.
+- **FR-002a**: O autor DEVE poder remover a prévia de link antes do envio.
 - **FR-003**: A exibição NÃO DEVE executar nenhum conteúdo vindo do texto da mensagem.
 - **FR-004**: A lista de conversas, o push e os trechos citados DEVEM mostrar o texto sem os símbolos de marcação.
 - **FR-005**: O sistema DEVE mostrar a prévia do primeiro link da mensagem quando a página oferecer título, descrição ou imagem.
