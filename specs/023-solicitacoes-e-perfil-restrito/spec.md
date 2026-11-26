@@ -95,7 +95,7 @@ Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um gru
 2. **Dado** o dono de um grupo com a permissão, **quando** ele adiciona a pessoa restrita, **então** ela entra no grupo.
 3. **Dado** uma conversa 1 pra 1 entre A e B, **quando** o perfil de B passa a ser restrito e A não tem a permissão, **então** A continua vendo o histórico, mas não consegue enviar mensagem.
 4. **Dado** essa conversa só leitura, **quando** B autoriza a continuação, **então** A volta a enviar mensagens nela.
-5. **Dado** essa conversa só leitura, **quando** B envia uma mensagem a A, **então** [NEEDS CLARIFICATION: escrever conta como autorizar a continuação? Recomendação: sim, porque a DEC-015 q1 diz que, quando a pessoa restrita inicia, o outro lado responde normalmente.]
+5. **Dado** essa conversa só leitura, **quando** B envia uma mensagem a A, **então** escrever já conta como autorizar a continuação, e A volta a enviar mensagens, como diz a DEC-015 q1 para a conversa iniciada pela pessoa restrita (decisão da PO de 2026-11-26).
 
 ---
 
@@ -123,7 +123,7 @@ Enquanto a conversa está em Solicitações, quem recebe tem um push só, "Nova 
 - Pessoa restrita que também tem a permissão de conversar com perfis restritos: as duas permissões valem, e ela pode iniciar e receber conversa de outros restritos.
 - Pessoa restrita que deixa de ser restrita: as conversas só leitura voltam a aceitar mensagens do outro lado.
 - Quem enviou é inativado com a solicitação pendente: a solicitação continua visível, com o nome marcado "(inativo)", sem resposta possível (DEC-007 q2).
-- Solicitações Arquivadas: [NEEDS CLARIFICATION: dá para desarquivar ou aceitar uma conversa arquivada? Recomendação: sim, em Solicitações Arquivadas a pessoa pode aceitar ou excluir, como em Solicitações.]
+- Solicitações Arquivadas: a pessoa pode aceitar ou excluir a conversa, como em Solicitações; aceitar leva a conversa à lista principal e desfaz o arquivamento daquele remetente (decisão da PO de 2026-11-26).
 
 ### Estados das telas
 
