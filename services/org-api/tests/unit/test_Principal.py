@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 from org_api.domain.permissions import (
+    HISTORY_READ,
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
     JOB_TITLES_READ,
@@ -13,6 +14,7 @@ from org_api.domain.permissions import (
     PROPERTIES_MANAGE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    PROPERTY_SECTOR_MANAGERS_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTOR_JOB_TITLES_UPDATE,
     SECTORS_CREATE,
@@ -38,6 +40,9 @@ def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
         SECTORS_UPDATE,
         SECTOR_JOB_TITLES_UPDATE,
         PROPERTIES_MANAGE,
+        # Declaradas pela SPEC-020 (D9): ADR-036 e ADR-035.
+        PROPERTY_SECTOR_MANAGERS_UPDATE,
+        HISTORY_READ,
     )
 
 

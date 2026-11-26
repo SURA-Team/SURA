@@ -47,6 +47,8 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     SECTORS_UPDATE,
     SECTOR_JOB_TITLES_UPDATE,
     PROPERTIES_MANAGE,
+    PROPERTY_SECTOR_MANAGERS_UPDATE,
+    HISTORY_READ,
 )
 
 # Descricao de cada permissao no registro do catalogo (`registerPermissionCatalog`): o nome
@@ -68,6 +70,9 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     SECTORS_UPDATE: "Editar Setor",
     SECTOR_JOB_TITLES_UPDATE: "Vincular Cargo ao Setor",
     PROPERTIES_MANAGE: "Ser escolhido como responsável de propriedade",
+    # Nomes da Matriz de permissoes (secoes 2 e 9), declaradas pela SPEC-020 (D9).
+    PROPERTY_SECTOR_MANAGERS_UPDATE: "Substituir os responsáveis do setor na propriedade",
+    HISTORY_READ: "Consultar o histórico da Estrutura Organizacional",
 }
 
 
