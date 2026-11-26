@@ -12,7 +12,9 @@
 
 ## Referências do acervo
 
-- **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: o Chat mostra só "online" e "ausente", sem "visto por último", para não expor a rotina de trabalho de ninguém. Não há decisão sobre presença na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
+  - **DEC-017 q1** — só "online" e "ausente", sem guardar nem mostrar "visto por último", para não expor a rotina de trabalho de ninguém; sem presença para colaborador inativado.
+  - **DEC-018 q2** — a presença de quem tem perfil restrito só aparece para quem tem a permissão de conversar com perfis restritos.
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): onde a presença aparece (conversa 1 pra 1, busca de colegas e participantes de grupo).
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): a conexão em tempo real, que é o que define se a pessoa está online.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.8: 70,8% pedem restrição de acesso a informações de contato; a presença é informação sobre a pessoa e segue o mesmo cuidado.
@@ -55,7 +57,7 @@ No detalhe de um grupo, o colaborador vê quem dos participantes está online.
 ### Casos de borda
 
 - Colaborador conectado em dois aparelhos: aparece online enquanto qualquer um deles estiver conectado.
-- Pessoa com perfil restrito ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)): a presença dela só aparece para quem tem a permissão de conversar com perfis restritos; para os demais, não há indicador (decisão da PO de 2026-11-26). Por tocar em permissões, a regra precisa da confirmação do Eduardo como mão única, junto com a DEC-017 q1.
+- Pessoa com perfil restrito ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)): a presença dela só aparece para quem tem a permissão de conversar com perfis restritos; para os demais, não há indicador (DEC-018 q2).
 - Não há opção de ficar invisível nem de marcar "ocupado" no MVP.
 - Queda rápida de conexão: não deve fazer o colaborador piscar entre online e ausente para os colegas.
 
@@ -76,7 +78,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 ### Requisitos funcionais
 
 - **FR-001**: O sistema DEVE mostrar cada colaborador ativo como online, quando tem ao menos um aparelho conectado ao Chat, ou ausente, nos demais casos.
-- **FR-002**: O sistema NÃO DEVE guardar nem mostrar a última vez em que o colaborador esteve online (decisão da PO de 2026-11-24).
+- **FR-002**: O sistema NÃO DEVE guardar nem mostrar a última vez em que o colaborador esteve online (DEC-017 q1).
 - **FR-003**: A presença DEVE aparecer na conversa 1 pra 1, na busca de colegas e no detalhe dos grupos, atualizada sem atualizar a tela.
 - **FR-004**: A presença DEVE ser mostrada só a colaboradores autenticados e ativos.
 - **FR-005**: O sistema NÃO DEVE mostrar presença de colaborador inativado.
@@ -97,6 +99,6 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- A presença é informação sobre o colaborador; por tocar em LGPD, a regra "sem visto por último" precisa ser confirmada pelo Eduardo como mão única antes do código.
+- A presença é informação sobre o colaborador; a DEC-017 e a DEC-018 são de mão única e precisam de ADR antes do código.
 - O intervalo de atualização e a forma de detectar a saída ficam no `plan.md`.
 - A conexão em tempo real é a da SPEC-024.
