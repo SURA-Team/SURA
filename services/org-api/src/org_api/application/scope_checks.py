@@ -15,7 +15,7 @@ from org_api.domain.scope import PropertyReach, needs_official_link, reach_of
 
 
 def resolve_property_reach(
-    principal: Principal, permission: str, links: OfficialLinkReader
+    principal: Principal, permission: str, links: OfficialLinkReader | None
 ) -> PropertyReach:
     """Alcance de quem faz a requisicao para a permissao.
 
@@ -34,6 +34,8 @@ def resolve_property_reach(
 
     if principal.user_id is None:
         raise PermissionDeniedError(permission)
+    if links is None:
+        raise DependencyUnavailableError
 
     try:
         link = links.official_link(principal.user_id)

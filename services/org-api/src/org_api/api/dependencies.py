@@ -445,6 +445,7 @@ def get_property_service(
     ],
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -459,6 +460,7 @@ def get_property_service(
         type_sectors=type_sectors,
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
+        official_links=official_links,
     )
 
 
@@ -544,8 +546,9 @@ def get_property_form_service(
     manager_directory: Annotated[
         PropertyManagerDirectory, Depends(get_property_manager_directory)
     ],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
 ) -> PropertyFormService:
-    return PropertyFormService(manager_directory=manager_directory)
+    return PropertyFormService(manager_directory=manager_directory, official_links=official_links)
 
 
 def get_job_title_service(

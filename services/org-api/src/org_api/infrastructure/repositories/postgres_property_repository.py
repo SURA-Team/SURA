@@ -130,6 +130,9 @@ def _conditions(query: PropertyQuery) -> list:
     if query.state_codes is not None:
         conditions.append(PropertyModel.state_code.in_(query.state_codes))
 
+    if query.property_ids is not None:
+        conditions.append(PropertyModel.id.in_(query.property_ids))
+
     if query.search_text is not None:
         matches = [
             PropertyModel.normalized_name.like(f"%{_escape_like(query.search_text)}%", escape="\\")

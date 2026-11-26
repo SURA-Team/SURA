@@ -130,7 +130,9 @@ def list_property_managers(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     query = _validate_query(PropertyManagersQuery, request)
-    managers = service.list_managers(principal, query=query.query, limit=query.limit)
+    managers = service.list_managers(
+        principal, query=query.query, limit=query.limit, property_id=query.propertyId
+    )
 
     return build_success_response(present_managers(managers))
 
