@@ -12,7 +12,7 @@
 
 ## Referências do acervo
 
-- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-008 q2** — em grupos, o dono fixa mensagens; em canais, quem tem a permissão de gerenciar o canal.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-008 q2** — em grupos, o dono fixa mensagens; em canais, quem tem a permissão de gerenciar o canal. **DEC-018 q3** — quem fixa escolhe 24 horas, 7 dias ou sempre, com até 3 fixadas por conversa.
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): dono do grupo e permissão de gerenciar o canal.
 - [SPEC-033 — Busca no histórico](../033-busca-no-historico/spec.md): o filtro por categoria usa as marcações desta spec.
 - [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): mensagem apagada sai das fixadas, das favoritas e das categorias.
@@ -37,7 +37,7 @@ Quem responde pelo grupo ou canal fixa uma mensagem importante, como a escala da
 5. **Dado** uma mensagem fixada, **quando** quem pode fixar a desafixa, **então** ela sai do topo para todos.
 6. **Dado** uma conversa 1 pra 1, **quando** qualquer um dos dois fixa uma mensagem, **então** ela fica fixada para os dois (decisão da PO de 2026-11-26).
 7. **Dado** uma conversa com 3 mensagens fixadas, **quando** alguém tenta fixar a quarta, **então** a ação é recusada com aviso, e é preciso desafixar uma antes (decisão da PO de 2026-11-26).
-8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (decisão da PO de 2026-11-26).
+8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (DEC-018 q3).
 
 ---
 
