@@ -118,19 +118,19 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 ### Testes da história de usuário 2 ⚠️
 
-- [ ] T041 [P] [US2] Teste do catálogo do `users-api` em `users-tests/unit/test_RegisterPermissionCatalog.py` (cenário 1): `allowedScopes` igual à tabela do `data-model.md`; refazer as linhas 132 a 138
-- [ ] T042 [P] [US2] Teste do catálogo do `org-api` em `org-tests/unit/test_RegisterPermissionCatalog.py` (cenário 1): as 15 permissões, com `property` nas quatro do `data-model.md`; refazer as linhas 38 a 42
-- [ ] T043 [P] [US2] Teste de contrato da concessão em `users-tests/contract/test_roles_contract.py` (cenário 2): `users.users.read` com `property` aceito; `structures.sectors.read` com `property`, 400 `VALIDATION_ERROR` (FR-008)
+- [X] T041 [P] [US2] Teste do catálogo do `users-api` em `users-tests/unit/test_RegisterPermissionCatalog.py` (cenário 1): `allowedScopes` igual à tabela do `data-model.md`; refazer as linhas 132 a 138
+- [X] T042 [P] [US2] Teste do catálogo do `org-api` em `org-tests/unit/test_RegisterPermissionCatalog.py` (cenário 1): as 15 permissões, com `property` nas quatro do `data-model.md`; refazer as linhas 38 a 42
+- [X] T043 [P] [US2] Teste de contrato da concessão em `users-tests/contract/test_roles_contract.py` (cenário 2): `users.users.read` com `property` aceito; `structures.sectors.read` com `property`, 400 `VALIDATION_ERROR` (FR-008)
 
 ### Implementação da história de usuário 2
 
-- [ ] T044 [P] [US2] Registrar `property` e `sector` em `users.users.read` e `property` em `users.links.read` em `users/domain/permissions.py` (D10)
-- [ ] T045 [P] [US2] Registrar `allowedScopes` a partir do mapa de T012 em `org/register_permission_catalog.py`, com as duas permissões novas (D9 e D10)
-- [ ] T046 [P] [US2] Corrigir o README dos contratos em `docs/04-contratos/openapi/README.md` para apontar as matrizes de Usuários, de Estrutura Organizacional e de Arquivos (FR-014)
-- [ ] T047 [P] [US2] Corrigir a [Matriz de Permissões — Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md): seção 5 vira referência à Matriz de Usuários; sai o PENDENTE do registro dos escopos e o parágrafo sobre `allowedScopes: []` (FR-015)
-- [ ] T048 [P] [US2] Corrigir a [Matriz de Permissões — Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md): a frase que remete à TASK-DOC-075 aponta para a seção "Avaliação do escopo nas operações" do ADR-007 (FR-015)
-- [ ] T049 [US2] Corrigir os documentos da lista da TASK-DOC-081 citados no plano ("Documentos a corrigir na implementação"): FEAT-USER-004 e TASK-USER-006 (pendência de escopo aponta para a Matriz de Usuários); ADR-013, FEAT-ORG-001, FEAT-ORG-006, TASK-DOC-064, FEAT-USER-007, Especificação de UX/UI de Estrutura Organizacional e Discovery de busca global (perfis da versão anterior trocados pelas permissões e status "em revisão" corrigido) (FR-016). Conferir as linhas antes de alterar, porque a `dev` pode ter mudado
-- [ ] T050 [US2] Verificação manual do cenário 3 e do cenário 4: conferir, permissão por permissão, os escopos aceitos na descrição geral dos dois contratos, nas matrizes e nos catálogos registrados (SC-004), e procurar em `docs/` por "Usuários não tem matriz" e pelos perfis da versão anterior; registrar o resultado na descrição do PR #157
+- [X] T044 [P] [US2] Registrar `property` e `sector` em `users.users.read` e `property` em `users.links.read` em `users/domain/permissions.py` (D10)
+- [X] T045 [P] [US2] Registrar `allowedScopes` a partir do mapa de T012 em `org/register_permission_catalog.py`, com as duas permissões novas (D9 e D10)
+- [X] T046 [P] [US2] Corrigir o README dos contratos em `docs/04-contratos/openapi/README.md` para apontar as matrizes de Usuários, de Estrutura Organizacional e de Arquivos (FR-014)
+- [X] T047 [P] [US2] Corrigir a [Matriz de Permissões — Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md): seção 5 vira referência à Matriz de Usuários; sai o PENDENTE do registro dos escopos e o parágrafo sobre `allowedScopes: []` (FR-015)
+- [X] T048 [P] [US2] Corrigir a [Matriz de Permissões — Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md): a frase que remete à TASK-DOC-075 aponta para a seção "Avaliação do escopo nas operações" do ADR-007 (FR-015)
+- [X] T049 [US2] Corrigir os documentos da lista da TASK-DOC-081 citados no plano ("Documentos a corrigir na implementação"): FEAT-USER-004 e TASK-USER-006 (pendência de escopo aponta para a Matriz de Usuários); ADR-013, FEAT-ORG-001, FEAT-ORG-006, TASK-DOC-064, FEAT-USER-007, Especificação de UX/UI de Estrutura Organizacional e Discovery de busca global (perfis da versão anterior trocados pelas permissões e status "em revisão" corrigido) (FR-016). Conferir as linhas antes de alterar, porque a `dev` pode ter mudado
+- [X] T050 [US2] Verificação manual do cenário 3 e do cenário 4: conferir, permissão por permissão, os escopos aceitos na descrição geral dos dois contratos, nas matrizes e nos catálogos registrados (SC-004), e procurar em `docs/` por "Usuários não tem matriz" e pelos perfis da versão anterior; registrar o resultado na descrição do PR #157. Feito em 2026-11-26 por script: catálogo e matrizes batem nas 28 permissões, e a descrição geral dos dois contratos lista os mesmos escopos; o resultado entra na descrição do PR com a T069
 
 **Ponto de verificação**: os catálogos registrados coincidem com o contrato e as matrizes, e a US1 passa a ter efeito para perfis cadastrados
 
