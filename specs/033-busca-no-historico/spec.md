@@ -12,7 +12,7 @@
 
 ## Referências do acervo
 
-- **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída. Por tocar em acesso a dados, precisa da confirmação do Eduardo como mão única.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-017 q2** — a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída; quem nunca participou não vê nada, e o servidor aplica a regra.
 - [SPEC-026 — Histórico persistente e rolagem](../026-historico-de-mensagens/spec.md): a mesma regra de quem vê qual parte do histórico, e o destino de cada resultado.
 - [SPEC-034 — Mensagens fixadas, favoritas e categorias](../034-mensagens-categorizadas/spec.md): as categorias usadas no filtro "Categoria".
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-004 q2** (mensagem apagada) e **DEC-015 q3** (solicitação excluída).
@@ -106,7 +106,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 - **FR-001**: O sistema DEVE buscar mensagens por palavra ou frase de pelo menos 2 caracteres, sem diferenciar maiúsculas, minúsculas e acentos.
 - **FR-001a**: A busca DEVE incluir as conversas ainda em Solicitações de quem busca, marcadas como solicitação, e NÃO DEVE incluir as solicitações excluídas por quem busca.
-- **FR-002**: O servidor DEVE limitar a busca às conversas em que o colaborador participa ou participou, até a data de saída (decisão da PO de 2026-11-24).
+- **FR-002**: O servidor DEVE limitar a busca às conversas em que o colaborador participa ou participou, até a data de saída (DEC-017 q2).
 - **FR-003**: A busca NÃO DEVE encontrar mensagens apagadas, removidas pela moderação, versões anteriores de mensagens editadas, nem mensagens apagadas pelo prazo da DEC-007 q1.
 - **FR-004**: O sistema DEVE oferecer filtros por pessoa, por período, por conversa e por categoria, combináveis entre si e com a palavra.
 - **FR-005**: Cada resultado DEVE levar à mensagem dentro da conversa.
@@ -126,6 +126,6 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- A regra "participa ou participou" (decisão da PO de 2026-11-24) toca acesso a dados e precisa ser confirmada pelo Eduardo como mão única; a SPEC-026 usa a mesma regra.
+- A regra "participa ou participou" é a DEC-017 q2, de mão única, que precisa de ADR antes do código; a SPEC-026 usa a mesma regra.
 - A tecnologia de busca fica no `plan.md`. A [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md) registra que a mensageria está fora da arquitetura inicial.
 - O filtro por categoria depende da SPEC-034.
