@@ -37,7 +37,7 @@ O colaborador escreve uma mensagem numa conversa e envia. Quem participa da conv
 3. **Dado** que a mensagem foi enviada, **quando** o autor olha a conversa, **então** a mensagem aparece na posição definida pelo horário do servidor, e não pelo relógio do aparelho.
 4. **Dado** o mesmo colaborador conectado em dois aparelhos, **quando** ele envia uma mensagem de um, **então** ela aparece também no outro.
 5. **Dado** uma mensagem vazia ou só com espaços, **quando** o colaborador tenta enviar, **então** o envio não acontece.
-6. **Dado** uma mensagem acima do limite de tamanho, **quando** o colaborador tenta enviar, **então** o envio é recusado com aviso do limite. [NEEDS CLARIFICATION: qual o tamanho máximo de uma mensagem? Recomendação: 4.000 caracteres, que cobre recados longos sem virar documento.]
+6. **Dado** uma mensagem acima do limite de tamanho, **quando** o colaborador tenta enviar, **então** o envio é recusado com aviso do limite de 4.000 caracteres (decisão da PO de 2026-11-26).
 
 ---
 
@@ -107,7 +107,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-003**: O servidor DEVE aceitar a mensagem só de quem participa da conversa e pode escrever nela, conforme a SPEC-022, a SPEC-023, a DEC-003 q2 e a DEC-015 q1.
 - **FR-004**: O sistema DEVE gravar cada mensagem uma única vez, mesmo quando o aparelho reenvia a mesma mensagem.
 - **FR-005**: O sistema DEVE ordenar as mensagens de uma conversa da mesma forma para todos os participantes.
-- **FR-006**: O sistema DEVE recusar mensagem vazia e mensagem acima do tamanho máximo.
+- **FR-006**: O sistema DEVE recusar mensagem vazia e mensagem acima de 4.000 caracteres.
 - **FR-007**: Ao reconectar, o aparelho DEVE receber as mensagens que chegaram enquanto estava sem conexão.
 - **FR-008**: O sistema DEVE autenticar a conexão em tempo real com a mesma sessão do usuário (ADR-005) e encerrá-la quando a sessão termina ou o colaborador é inativado.
 - **FR-009**: O sistema DEVE entregar a mensagem em todos os aparelhos conectados do mesmo colaborador.
