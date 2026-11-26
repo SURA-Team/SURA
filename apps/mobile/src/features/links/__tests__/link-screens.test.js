@@ -284,7 +284,7 @@ describe("menu e tipos de vínculo", () => {
   it("na falha ao carregar as permissões, mostra o erro com \"Tentar novamente\", que recarrega os tipos", async () => {
     const permissionsService = require("@/services/permissions/permissions-service");
     const getUserPermissions = jest
-      .spyOn(permissionsService, "getUserPermissions")
+      .spyOn(permissionsService, "getUserGrants")
       .mockRejectedValueOnce(new Error("Serviço temporariamente indisponível."));
 
     try {
