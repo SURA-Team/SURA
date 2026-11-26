@@ -35,7 +35,7 @@ O colaborador abre uma conversa e vê as mensagens mais recentes. Ao rolar para 
 **Cenários de aceite**:
 
 1. **Dado** uma conversa sem mensagens não lidas, **quando** o colaborador a abre, **então** vê as mensagens mais recentes, com a última no fim.
-2. **Dado** uma conversa com mensagens não lidas, **quando** o colaborador a abre, **então** a conversa abre na primeira mensagem não lida, com a indicação de onde começam as novas. [NEEDS CLARIFICATION: confirmar com a UX/UI. Recomendação: abrir na primeira não lida.]
+2. **Dado** uma conversa com mensagens não lidas, **quando** o colaborador a abre, **então** a conversa abre na primeira mensagem não lida, com a indicação de onde começam as novas (decisão da PO de 2026-11-26).
 3. **Dado** a conversa aberta, **quando** o colaborador rola até o topo do que está carregado, **então** o próximo trecho de mensagens antigas é carregado sem perder a posição da leitura.
 4. **Dado** que o colaborador chegou à primeira mensagem, **quando** rola mais para cima, **então** vê a indicação de início da conversa, e nada mais é carregado.
 5. **Dado** que chega uma mensagem nova enquanto o colaborador lê mensagens antigas, **quando** ela chega, **então** a posição dele não muda, e ele vê a indicação de mensagem nova com a opção de ir ao fim.
@@ -52,7 +52,7 @@ Quem participa vê o histórico da conversa. Quem saiu ou foi removido de um gru
 
 **Cenários de aceite**:
 
-1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê todas as mensagens desde que entrou. [NEEDS CLARIFICATION: quem entra num grupo ou canal vê as mensagens anteriores à entrada? Recomendação: nos canais da propriedade, não, para que quem chega não leia conversas antigas da equipe; nos grupos, também não. Decisão de mão única (LGPD), do Eduardo.]
+1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê todas as mensagens desde que entrou. [NEEDS CLARIFICATION: quem entra num grupo ou canal vê as mensagens anteriores à entrada? Recomendação: nos canais da propriedade, não, para que quem chega não leia conversas antigas da equipe; nos grupos, também não. Decisão de mão única (LGPD), do Eduardo, registrada como DEC-017 q3.]
 2. **Dado** um colaborador que saiu ou foi removido de um grupo ou canal, **quando** ele abre essa conversa, **então** vê o histórico até a data de saída, sem campo de escrever e sem as mensagens posteriores.
 3. **Dado** um colaborador transferido de propriedade, **quando** ele abre o canal da propriedade antiga, **então** vê o histórico até a data da transferência.
 4. **Dado** uma conversa 1 pra 1 com um colega inativado, **quando** o colaborador a abre, **então** vê todo o histórico, com o nome do colega marcado "(inativo)".
@@ -81,7 +81,7 @@ Mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagad
 - Conversa com milhares de mensagens: a abertura não carrega o histórico inteiro, só o trecho visível e o próximo.
 - Mensagem apagada pelo autor: aparece o aviso "mensagem apagada", conforme a SPEC-031.
 - Solicitação excluída por quem recebeu: some da caixa dele, mas a mensagem fica guardada pelo prazo (DEC-015 q3).
-- Sem conexão: [NEEDS CLARIFICATION: o histórico já visto fica guardado no aparelho para leitura sem conexão? Recomendação: não no MVP; sem conexão, o colaborador vê só o que já estava na tela, com o aviso de sem conexão. Guardar mensagens no aparelho é decisão de mão única (LGPD) do Tech Lead, no `plan.md`.]
+- Sem conexão: [NEEDS CLARIFICATION: o histórico já visto fica guardado no aparelho para leitura sem conexão? Recomendação: não no MVP; sem conexão, o colaborador vê só o que já estava na tela, com o aviso de sem conexão. Guardar mensagens no aparelho é decisão de mão única (LGPD) do Tech Lead, registrada como DEC-017 q4.]
 - Conversa só leitura por perfil restrito (DEC-015 q5): o histórico continua visível.
 
 ### Estados das telas
