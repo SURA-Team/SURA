@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante (1 em aberto, aguardando a resposta do Eduardo na DEC-017)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (resolvidos com a PO em 2026-11-26 e com a DEC-017 e a DEC-018)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia

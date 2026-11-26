@@ -13,7 +13,7 @@
 ## Referências do acervo
 
 - **Decisão da PO de 2026-11-24**, registrada nesta spec e no PR: formatação básica no MVP (negrito, itálico, tachado, código, listas e links), sem citação em bloco, títulos e tabelas.
-- Não há decisão sobre a prévia de links na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+- **DEC-017 q6**, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): só o servidor busca a prévia, com as proteções da história 2; só o primeiro link tem prévia; até o ADR, a prévia fica fora, e a formatação segue sem ela.
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): a mensagem de texto que recebe a formatação.
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípio IV: a prévia exige que o SURA acesse endereços externos, o que é assunto de segurança e de mão única.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.9: 64,6% pedem linguagem simples; a formatação ajuda a organizar recados longos.
@@ -54,7 +54,7 @@ Quando a mensagem tem um link, a conversa mostra uma prévia com o título, a de
 2. **Dado** uma página que não responde a tempo ou não oferece os dados, **quando** a prévia é buscada, **então** a mensagem aparece só com o link, sem erro.
 3. **Dado** um link para endereço interno da rede ou para o próprio SURA, **quando** a prévia seria buscada, **então** nenhuma prévia é buscada.
 4. **Dado** que o autor não quer a prévia, **quando** ele a remove antes de enviar, **então** a mensagem é enviada só com o link (decisão da PO de 2026-11-26).
-5. **Dado** qualquer prévia, **quando** ela é buscada, **então** [NEEDS CLARIFICATION: quem busca a prévia e com que proteções? Recomendação: só o servidor busca, com tempo limite, tamanho máximo, sem cookies nem dados do colaborador e com bloqueio de endereços internos, para não expor a rede nem o aparelho de quem abre. É decisão de mão única (segurança), do Tech Lead, com ADR antes do código, registrada como DEC-017 q6.]
+5. **Dado** qualquer prévia, **quando** ela é buscada, **então** só o servidor a busca, nunca o aparelho, com tempo limite, tamanho máximo, limite de redirecionamentos, sem cookies nem dados do colaborador e com bloqueio de endereços internos da rede e do próprio SURA (DEC-017 q6).
 6. **Dado** uma mensagem com vários links, **quando** a prévia é buscada, **então** só o primeiro link ganha prévia.
 
 ---
@@ -108,6 +108,6 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- A prévia (história 2) depende de decisão de segurança do Tech Lead, com ADR, antes do código; até lá, ela fica bloqueada, e a história 1 pode seguir.
+- A prévia (história 2) segue a DEC-017 q6, que é de mão única: até o merge do ADR, ela fica fora, e a história 1 pode seguir.
 - A forma de guardar a formatação (texto com marcação ou outro formato) fica no `plan.md`.
 - A imagem da prévia, se for guardada pelo SURA, segue o ADR-023 e o Serviço de Arquivos.
