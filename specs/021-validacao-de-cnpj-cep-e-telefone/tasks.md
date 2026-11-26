@@ -158,7 +158,7 @@ Os contratos e o ADR-033 já foram alterados nesta branch, no commit `3655e1e3`,
 
 - [x] T046 [P] Teste que confere que o log da recusa de validação não contém o valor de CNPJ, CEP ou telefone, no `org-api` e no `users-api`, junto dos testes do T004 e do T005 (SC-004; princípio IV)
 - [x] T047 [P] Documentar o `sura_common.formats` em `packages/python/sura-common/README.md`, que ainda não existe, e atualizar a descrição do `sura-common` na tabela "Organização do monorepo" do `AGENTS.md` (pesquisa, D1)
-- [ ] T048 Rodar a `quickstart.md` inteira: seção 1 (testes automatizados), seção 2 (ponta a ponta no ambiente local) e seção 3 (aplicativo, em modo mock e em modo API, inclusive sem conexão) e registrar o resultado das verificações manuais na descrição do PR #156 (princípio VI)
+- [x] T048 Rodar a `quickstart.md` inteira: seção 1 (testes automatizados), seção 2 (ponta a ponta no ambiente local) e seção 3 (aplicativo, em modo mock e em modo API, inclusive sem conexão) e registrar o resultado das verificações manuais na descrição do PR #156 (princípio VI)
 - [ ] T049 Passar o PR #156 de rascunho a pronto para revisão e pedir a revisão cruzada a um dev que não seja o dono da spec, conforme o campo Revisores da SPEC-021 no Suricato
 
 ---
