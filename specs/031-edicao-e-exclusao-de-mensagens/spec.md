@@ -76,7 +76,7 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 3. **Dado** um participante comum, **quando** tenta excluir a mensagem de outro, **então** a opção não aparece, e o servidor recusa.
 4. **Dado** uma conversa 1 pra 1, **quando** um dos dois tenta excluir a mensagem do outro, **então** a opção não existe.
 5. **Dado** uma remoção pela moderação, **quando** ela é concluída, **então** a auditoria registra quem removeu, de quem era a mensagem e quando, sem o texto.
-6. **Dado** uma mensagem antiga, **quando** o dono a remove pela moderação, **então** [NEEDS CLARIFICATION: o prazo de 15 minutos vale para a moderação? Recomendação: não, a moderação remove a qualquer tempo, porque o conteúdo indevido pode ser notado depois.]
+6. **Dado** uma mensagem antiga, **quando** o dono a remove pela moderação, **então** a remoção é aceita: o prazo de 15 minutos vale só para o autor, e a moderação remove a qualquer tempo, porque o conteúdo indevido pode ser notado depois (decisão da PO de 2026-11-26).
 
 ---
 
@@ -110,7 +110,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-001**: O servidor DEVE permitir ao autor editar e excluir a própria mensagem só até 15 minutos depois do envio, contados pelo horário do servidor (DEC-004 q1).
 - **FR-002**: A mensagem editada DEVE mostrar "(editada)", e a versão anterior DEVE ficar guardada, invisível aos participantes, pelo prazo da DEC-007 q1 (DEC-004 q3).
 - **FR-003**: A mensagem excluída DEVE ser substituída pelo aviso "mensagem apagada", com autor e hora (DEC-004 q2).
-- **FR-004**: Em grupos e canais, o dono e quem tem a permissão de moderação DEVEM poder excluir mensagens de outros, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui (DEC-004 q4).
+- **FR-004**: Em grupos e canais, o dono e quem tem a permissão de moderação DEVEM poder excluir mensagens de outros a qualquer tempo, sem o prazo de 15 minutos, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui (DEC-004 q4 e decisão da PO de 2026-11-26).
 - **FR-005**: A auditoria DEVE registrar cada edição, exclusão e remoção, com quem fez, qual mensagem e quando, sem o texto (DEC-004 q3 e ADR-008).
 - **FR-006**: O sistema NÃO DEVE oferecer exclusão em massa (DEC-007 q3).
 - **FR-007**: Edição e exclusão DEVEM chegar aos participantes conectados sem atualizar a tela.
