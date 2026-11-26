@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](../spec.md) | **Plano**: [plan.md](../plan.md)
 
-Esta tabela não substitui os contratos oficiais nem o ADR-007. A regra está na seção "Avaliação do escopo nas operações" do [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) e no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml). Aqui ficam só os casos que os testes de cada serviço e do aplicativo cobrem, com a mesma carga de dados.
+Esta tabela não substitui os contratos oficiais nem o ADR-007. A regra está na seção "Avaliação do escopo nas operações" do [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) e no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml). Aqui ficam só os casos que os testes de cada serviço e do aplicativo cobrem, com a mesma carga de dados. As linhas de `countSectorUserLinks`, `listPropertyJobTitles`, `getPropertyFormOptions` e `listPropertyManagers` sem `propertyId` e as duas de falha no aplicativo foram acrescentadas ou corrigidas pela decisão DEC-016 do Suricato (q3, q5 e q6), em 2026-11-25.
 
 ## Carga comum
 
@@ -47,6 +47,10 @@ Esta tabela não substitui os contratos oficiais nem o ADR-007. A regra está na
 | `listPropertyUserLinks` `property-1` | 200 | 200 | não se aplica | 403 |
 | `listPropertyUserLinks` `property-2` | 200 | 403 | não se aplica | 403 |
 | `countPropertyUserLinks` `property-1` e `property-2` | 200 | 403, sem contagem parcial | não se aplica | 403 |
+| `countSectorUserLinks` com pares só de `property-1` | 200 | 200 | não se aplica | 403 |
+| `countSectorUserLinks` com pares de `property-1` e `property-2` | 200 | 403, sem contagem parcial | não se aplica | 403 |
+| `listPropertyJobTitles` `property-1` | 200 | 200 | não se aplica | 403 |
+| `listPropertyJobTitles` `property-1` e `property-2` | 200 | 403, sem resultado parcial | não se aplica | 403 |
 | `listPropertyManagerCandidates`, sem `propertyId` | Só quem tem `structures.properties.manage` sem escopo e o `admin` | igual | igual | igual |
 | `listPropertyManagerCandidates`, `propertyId=property-1` | Mais quem tem a permissão só com escopo e vínculo em `property-1` | igual | igual | igual |
 
@@ -61,7 +65,8 @@ Na linha dos candidatos, o perfil é o do candidato, e não o de quem consulta: 
 | `getProperty` `property-2` | 200 | 403 | 403 |
 | `getProperty` identificador inexistente | 404 | 403 | 403 |
 | `listPropertyLinkedUsers` `property-1`, com `users.links.read` sem escopo | 200 | 200 | 403 |
-| `listPropertyManagers`, sem `propertyId` | 200 | 403 | 403 |
+| `getPropertyFormOptions` | 200 | 200 | 403 |
+| `listPropertyManagers`, sem `propertyId` | 200 | 200, só os candidatos com `structures.properties.manage` sem escopo | 403 |
 | `listPropertyManagers`, `propertyId=property-1` | 200 | 200 | 403 |
 | `createProperty` com responsável que tem `structures.properties.manage` só com escopo | 400 `VALIDATION_ERROR` em `managerId` | igual | igual |
 | `updateProperty` `property-1` com responsável que tem a permissão só com escopo e vínculo em `property-1` | 200 | igual | igual |
@@ -89,6 +94,7 @@ Nas linhas de `createProperty` e `updateProperty`, o perfil da coluna é o de qu
 | `structures.properties.update` sem escopo | Ações do detalhe de qualquer propriedade aparecem |
 | Ação de propriedade com a concessão só com escopo, propriedade fora do alcance | A ação não aparece |
 | `users.invitations.create` só com escopo, sem alvo | "Convidar colaborador" aparece; o servidor trava os campos |
-| Falha ao ler as permissões ou o próprio vínculo | Nenhuma ação protegida aparece, e a tela mostra o estado de erro |
+| Falha ao ler as permissões | Nenhuma ação protegida aparece, e a tela mostra o estado de erro (FR-022) |
+| Falha ao ler o próprio vínculo, com concessões com e sem escopo | As ações das concessões com escopo não aparecem, com ou sem alvo; as das concessões sem escopo aparecem; a tela mostra o estado de erro (DEC-016, q6) |
 | 403 do servidor depois de a ação aparecer | Aviso "Sem permissão para esta ação" |
 | Falha da consulta do aviso de administrador único | Estado de erro em Vínculos |

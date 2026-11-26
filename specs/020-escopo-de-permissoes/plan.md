@@ -19,12 +19,12 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - o inativo fica fora de qualquer escopo (D5).
 - **Vínculo de quem chama:** o `org-api` o obtém numa operação interna nova do `users-api`, `getUserOfficialLink`, só quando a permissão veio apenas com escopo. Não há cache (D1).
 - **Listagens:** o alcance vira condição da consulta, igual na página e no total (D4). As rotas internas de vínculos recusam o pedido inteiro quando alguma propriedade está fora do alcance. O `org-api` passa a devolver como 403 o 403 do `users-api`, que hoje vira 503 (D6).
-- **Candidato a responsável:** passa a depender de `propertyId`. Numa propriedade nova, só quem tem a permissão sem escopo pode ser responsável (D7).
+- **Candidato a responsável:** passa a depender de `propertyId`. Numa propriedade nova, só quem tem a permissão sem escopo pode ser responsável, e quem tem a leitura só com escopo consegue buscar esses candidatos no cadastro (D7; DEC-016, q4 e q5).
 - **Convite:** segue o ADR-030, com o alcance e a trava do cargo inferior (D8).
 - **Catálogos:** registram os escopos aceitos, e o `org-api` declara `structures.propertySectorManagers.update` e `structures.history.read` (D9 e D10).
 - **Aplicativo:** lê o `scope` e o vínculo da própria pessoa e confere a permissão com o recurso da tela (D11).
 
-Não há tabela, coluna, migração, serviço nem dependência nova. A regra fica registrada no ADR-007, revisto neste PR (D13).
+Não há tabela, coluna, migração, serviço nem dependência nova. A regra fica registrada no ADR-007, revisto neste PR (D13) e completado pela decisão DEC-016 do Suricato, de 2026-11-25, que confirmou as decisões técnicas de permissão deste plano (D3, D4, D6 e D7) e resolveu as brechas apontadas pelo `/speckit-analyze` do dev dono.
 
 ## Contexto técnico
 
@@ -55,9 +55,9 @@ Não há tabela, coluna, migração, serviço nem dependência nova. A regra fic
 | I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-24, sem `[NEEDS CLARIFICATION]`. As duas decisões tomadas no planejamento (histórico do setor e do cargo; inativos) foram levadas ao `spec.md`. Spec, plano e contratos na branch da spec, antes do código |
 | II. Contrato primeiro e compatível | Passa | Os dois contratos são alterados neste PR (veja abaixo). Só acréscimos (operação interna nova e parâmetros opcionais) e restrições de alcance para quem tem a permissão só com escopo, que no MVP não existe: nenhum cliente publicado perde acesso. `camelCase`, `/api/v1`, validação e respostas de autorização seguem o ADR-010, o ADR-011, o ADR-012 e o ADR-019 |
 | III. Serviços donos dos próprios dados | Passa | O vínculo continua no `users-api`; o `org-api` o consulta por API (D1) e não o guarda. Nada vai para o `sura-common` (D2) |
-| IV. Segurança, autorização e LGPD | Passa | Decisões de mão única registradas no ADR-007 revisto neste PR (D13). *Fail closed* em todos os casos (FR-005, FR-011 e FR-022). A operação nova não devolve dado pessoal e segue o ADR-031 |
+| IV. Segurança, autorização e LGPD | Passa | Decisões de mão única registradas no ADR-007 revisto neste PR (D13), inclusive as da DEC-016 (q1 a q6). *Fail closed* em todos os casos (FR-005, FR-011 e FR-022). A operação nova não devolve dado pessoal e segue o ADR-031 |
 | V. Auditoria e observabilidade | Passa | A recusa continua registrando o evento `ACCESS_FORBIDDEN` no `org-api` (`api/access_audit.py`). A chamada nova propaga o identificador de correlação, como as demais chamadas entre serviços |
-| VI. Testes em camadas | Passa | Unitários da função de alcance nos dois serviços; contrato para cada operação com os perfis SE, PR, ST e SV; integração das consultas com o filtro de alcance; Jest no aplicativo. Cada cenário de aceite tem caso na tabela de casos de teste |
+| VI. Testes em camadas | Passa | Unitários da função de alcance nos dois serviços; contrato para cada operação com os perfis SE, PR, ST e SV; integração das consultas com o filtro de alcance; Jest no aplicativo. Cada cenário de aceite tem caso na tabela de casos de teste. O cenário 10 da US1 (histórico) é conferido pelo teste unitário da função de alcance, e o teste de contrato das operações de histórico fica com a SPEC-012 (DEC-016, q7) |
 | VII. Telas e estados | Passa, com pedido à UX/UI | Estados e frames estão na spec. O estado de erro do aviso de administrador único não tem frame (veja Pendências) |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo só esconde a ação; o servidor decide, e o 403 continua mostrando o aviso (D11) |
 | IX. Simplicidade | Passa | Sem serviço, tabela, migração, cache ou dependência nova; sem contexto global novo no aplicativo; a reorganização se limita a extrair `in_scope` para um módulo próprio, usado pela regra nova |
@@ -76,7 +76,7 @@ Não há tabela, coluna, migração, serviço nem dependência nova. A regra fic
     - as operações cujo comportamento muda passam a `AJUSTE_APROVADO`.
   - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
     - descrição geral com os escopos aceitos e a convenção de propagar o 403 do Serviço de Usuários;
-    - escopo em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers` e `listPropertyManagers`, que ganha `propertyId`;
+    - escopo em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `getPropertyFormOptions` e `listPropertyManagers`, que ganha `propertyId` e, sem ele, devolve só os candidatos sem escopo a quem tem a leitura só com escopo (DEC-016, q5);
     - escopo nos históricos: a pendência da TASK-DOC-064 sobre o histórico do setor e do cargo foi resolvida;
     - `propertyId` na conferência do responsável de `updateProperty` e `activateProperty`;
     - retiradas as três pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, já decidida na TASK-DOC-051 (FR-016).
@@ -158,7 +158,7 @@ apps/mobile/src/
 Tudo na branch `docs/SPEC-020-escopo-de-permissoes`, no PR #157, conforme o item 3 do ADR-039:
 
 1. Neste commit: spec esclarecida, plano, contratos e a revisão do ADR-007.
-2. O dev dono roda `/speckit-tasks` e `/speckit-analyze` e leva as brechas ao Tech Lead.
+2. O dev dono roda `/speckit-tasks` e `/speckit-analyze` e leva as brechas ao Tech Lead. Feito em 2026-11-25: as brechas foram decididas na DEC-016 e levadas a este plano, à pesquisa, à tabela de casos de teste, aos contratos e ao ADR-007.
 3. Implementação, nesta ordem:
    1. `users-api`: função de alcance, porta do vínculo e `getUserOfficialLink`, consultas, rotas de vínculos, candidatos, convite e catálogo;
    2. `org-api`: `scopes_of`, cliente do vínculo, consultas de propriedade, responsável, propagação do 403 e catálogo;

@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-11-25
 
-Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `dev` com o merge do #158). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. As decisões D1, D5 (inativos), D9 (histórico) e D13 (ADR) são de Eduardo Kipper, de 2026-11-24, tomadas no planejamento. As demais são decisões técnicas deste plano, a confirmar na revisão do Tech Lead.
+Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `dev` com o merge do #158). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. As decisões D1, D5 (inativos), D9 (histórico) e D13 (ADR) são de Eduardo Kipper, de 2026-11-24, tomadas no planejamento. Em 2026-11-25, depois do `/speckit-analyze` do dev dono, ele confirmou D3, D4, D6 e D7, completou a D7 e a D11 e definiu a cobertura do cenário 10 da US1 na decisão DEC-016 do Suricato (q1 a q7); as regras de permissão foram levadas ao ADR-007. As demais (D2, D8, D10 e D12) são decisões técnicas deste plano, a confirmar na revisão do Tech Lead.
 
 ## Situação atual do código
 
@@ -36,7 +36,7 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
 
 ## D3. Consulta de um recurso
 
-- **Decisão**:
+- **Decisão** (confirmada por Eduardo Kipper em 2026-11-25, DEC-016, q1):
   - `org-api`: nas operações sob `/properties/{id}`, compara o `id` do caminho com a propriedade do vínculo antes de ler o banco; fora do alcance, 403, exista ou não a propriedade.
   - `users-api`, `getUser`: lê o usuário e responde 403 se ele não existir ou estiver fora do alcance, para quem tem a permissão só com escopo; `USER_NOT_FOUND` continua para quem tem a permissão sem escopo.
 - **Motivo**: a resposta não revela se o recurso existe para quem não o alcança (spec, casos de borda). A comparação antes da leitura evita uma consulta inútil no `org-api`.
@@ -44,7 +44,7 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
 
 ## D4. Listagens, buscas e contagens
 
-- **Decisão**: o alcance vira uma condição da consulta no repositório, aplicada igualmente à página e ao `COUNT`, para que `totalItems` fique coerente (FR-003).
+- **Decisão** (confirmada por Eduardo Kipper em 2026-11-25, DEC-016, q2): o alcance vira uma condição da consulta no repositório, aplicada igualmente à página e ao `COUNT`, para que `totalItems` fique coerente (FR-003).
   - `listUsers`: `UserSearch` ganha a restrição de alcance, combinada com os filtros do cliente (`property_id` e `sector_id` já existem em `domain/user_query.py:69-72`). Filtro fora do alcance devolve a lista vazia, e não 403.
   - `listInvitations`: o `join` com `user_official_links` já existe (`postgres_invitation_repository.py:191-203`); recebe a condição de alcance.
   - `listProperties` e `list_selectable`: `PropertyQuery` ganha a restrição de identificadores de propriedade.
@@ -59,17 +59,18 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
 
 ## D6. Rotas internas de vínculos (`users.links.read`)
 
-- **Decisão**: com `users.links.read` só com escopo `property`, todos os `propertyId` informados precisam ser a propriedade do vínculo de quem chama; basta um fora do alcance para 403, sem contagem parcial. O `org-api` passa a propagar o 403 do `users-api` como 403 `FORBIDDEN`, com o `requiredPermission` recebido, no lugar do 503 de hoje.
+- **Decisão** (confirmada por Eduardo Kipper em 2026-11-25, DEC-016, q3): com `users.links.read` só com escopo `property`, todos os `propertyId` informados precisam ser a propriedade do vínculo de quem chama; basta um fora do alcance para 403, sem contagem parcial. O `org-api` passa a propagar o 403 do `users-api` como 403 `FORBIDDEN`, com o `requiredPermission` recebido, no lugar do 503 de hoje.
 - **Motivo**: contagem parcial seria um número errado na tela. As listagens do `org-api` com escopo só pedem a própria propriedade, então o caso comum continua funcionando. O 503 de hoje esconde uma falta de permissão atrás de uma indisponibilidade.
 - **Consequência**: telas que agregam várias propriedades, como a substituição dos setores do tipo (`replacePropertyTypeSectors`), exigem `users.links.read` sem escopo. O mesmo já acontece hoje com quem não tem `users.links.read`, que hoje recebe 503 e passa a receber 403.
 - **Alternativa descartada**: omitir as propriedades fora do alcance, que daria totais parciais.
 
 ## D7. Candidato a responsável
 
-- **Decisão**: `listPropertyManagerCandidates` e `lookupUsersByIds` recebem `propertyId` opcional. O `users-api` separa as concessões de `structures.properties.manage` sem escopo (e o `admin`) das concessões só com `property`. Estas só contam quando `propertyId` é a propriedade do vínculo da pessoa. Sem `propertyId`, só contam as concessões sem escopo.
+- **Decisão** (confirmada e completada por Eduardo Kipper em 2026-11-25, DEC-016, q4 e q5): `listPropertyManagerCandidates` e `lookupUsersByIds` recebem `propertyId` opcional. O `users-api` separa as concessões de `structures.properties.manage` sem escopo (e o `admin`) das concessões só com `property`. Estas só contam quando `propertyId` é a propriedade do vínculo da pessoa. Sem `propertyId`, só contam as concessões sem escopo.
   - O `org-api` informa `propertyId` na conferência de `updateProperty` e de `activateProperty` e não o informa em `createProperty`, o que cumpre a decisão de 2026-11-24 para a propriedade nova.
   - `listPropertyManagers` recebe `propertyId` opcional e o repassa. O aplicativo o envia na edição e na reativação da propriedade.
-  - Com `structures.properties.read` só com escopo, quem consulta `listPropertyManagers` precisa informar a própria propriedade.
+  - Com `structures.properties.read` só com escopo, quem consulta `listPropertyManagers` precisa ter vínculo oficial. Com `propertyId`, ele precisa ser a propriedade do vínculo. Sem `propertyId`, como no cadastro de uma propriedade nova, a consulta é permitida e devolve só os candidatos com a permissão sem escopo (DEC-016, q5).
+  - `getPropertyFormOptions` não aponta para nenhuma propriedade: com `structures.properties.read` só com escopo, é permitida a quem tem vínculo e responde 403 a quem não tem (DEC-016, q5).
 - **Motivo**: a consulta já é por perfil; a condição nova é um `join` com `user_official_links` só para as concessões com escopo.
 - **Alternativa descartada**: devolver a lista inteira e filtrar no `org-api`, que exigiria trazer o vínculo de cada candidato.
 
@@ -84,6 +85,7 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
 - **Decisão** (Eduardo Kipper, 2026-11-24, para o histórico do setor e do cargo): `structures.history.read` com escopo `property` vale para o histórico da propriedade e para o do setor na propriedade, e é recusada com 403 no histórico do setor e no do cargo. `structures.propertySectorManagers.update` com escopo `property` vale só para a própria propriedade (ADR-036).
 - **Como entra no código**: as operações de histórico e de responsáveis do setor ainda não existem no `org-api` (contrato: `APROVADO_NAO_IMPLEMENTADO`). Esta spec declara as duas permissões no catálogo, com `property`, e entrega a função de alcance. As specs que criam as operações (SPEC-009, SPEC-012 e SPEC-013) as aplicam. Se alguma dessas operações já estiver na `dev` quando esta spec for implementada, esta spec aplica a regra a ela.
 - **Motivo**: evita implementar aqui operações que pertencem a outras specs, sem deixar a regra sem dono.
+- **Cobertura do cenário 10 da US1** (Eduardo Kipper, 2026-11-25, DEC-016, q7): na SPEC-020, o cenário é conferido pelo teste unitário da função de alcance (propriedade e setor na propriedade dentro do alcance; setor e cargo fora). O teste de contrato das operações de histórico fica com a SPEC-012.
 
 ## D10. Catálogos
 
@@ -97,8 +99,9 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
   - `useUserPermissionsState` passa a expor as concessões e uma função `can(code, alvo)`:
     - sem escopo, concede;
     - com escopo e sem alvo, concede, porque o servidor limita o resultado (por exemplo, "Convidar colaborador");
-    - com escopo e com alvo (`propertyId` e `sectorId`), concede só dentro do alcance do vínculo da própria pessoa.
-  - O vínculo da própria pessoa vem de `getMyProfile` (`GET /users/me`), já chamado em `services/auth/access-stage.js:37-47` e hoje descartado. O hook só o busca quando alguma concessão tem escopo. Se a leitura falhar, as concessões com escopo não valem para nenhum alvo, e o hook expõe o erro.
+    - com escopo e com alvo (`propertyId` e `sectorId`), concede só dentro do alcance do vínculo da própria pessoa;
+    - com escopo e sem o vínculo da própria pessoa (a leitura falhou), não concede, com ou sem alvo (DEC-016, q6).
+  - O vínculo da própria pessoa vem de `getMyProfile` (`GET /users/me`), já chamado em `services/auth/access-stage.js:37-47` e hoje descartado. O hook só o busca quando alguma concessão tem escopo. Se a leitura do vínculo falhar, as concessões com escopo não valem para nenhuma ação, com ou sem alvo, as concessões sem escopo continuam valendo, e o hook expõe o erro para a tela mostrar o estado de erro. Se a leitura das permissões falhar, nenhuma ação protegida é concedida (FR-022). Confirmado por Eduardo Kipper em 2026-11-25 (DEC-016, q6).
   - Telas que passam a conferir: "Enviar arquivo" (`files.files.create`); a edição do setor na propriedade (hoje sem checagem prévia); reenviar e cancelar convite (o 403 passa a mostrar o aviso de sem permissão); "Cadastrar cargo", que passa a exigir as mesmas permissões do formulário; e as ações dos detalhes de propriedade, setor na propriedade e usuário, que passam o alvo.
   - As telas de Usuários passam a mostrar o estado de erro, e não "sem acesso", quando as permissões não carregam (FR-022).
   - Vínculos: a falha de `hasSingleAdmin` vira estado de erro (FR-021), com o desenho da UX/UI.
