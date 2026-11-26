@@ -17,7 +17,7 @@
   - **DEC-007 q2** — as conversas de um colaborador inativado continuam, com o nome marcado "(inativo)".
   - **DEC-007 q3** — não há exclusão em massa a pedido; pedidos de titular ficam com o DPO, caso a caso.
   - **DEC-015 q3 e q5** — a solicitação excluída não apaga a mensagem; a conversa que ficou só leitura mantém o histórico visível.
-- [Decisão de 2026-11-24 da PO](#premissas), registrada nesta spec: a busca vale para as conversas em que a pessoa participa ou participou; esta spec usa a mesma regra para o histórico, até a data de saída.
+- **DEC-017 q2, q3 e q4** — histórico e busca nas conversas em que a pessoa participa ou participou, até a saída; quem entra não vê as mensagens anteriores à entrada; mensagens não ficam guardadas no aparelho no MVP.
 - [ADR-008 — Retenção e integridade da auditoria](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): o prazo de 5 anos da DEC-007 q1 se alinha ao de "alterações de cadastro", mas o armazenamento das mensagens precisa permitir apagar, ao contrário da auditoria.
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md) e [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seções 4.5 e 4.7: 33,3% citam falta de histórico e 75% pedem histórico permanente.
@@ -52,7 +52,7 @@ Quem participa vê o histórico da conversa. Quem saiu ou foi removido de um gru
 
 **Cenários de aceite**:
 
-1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê todas as mensagens desde que entrou. [NEEDS CLARIFICATION: quem entra num grupo ou canal vê as mensagens anteriores à entrada? Recomendação: nos canais da propriedade, não, para que quem chega não leia conversas antigas da equipe; nos grupos, também não. Decisão de mão única (LGPD), do Eduardo, registrada como DEC-017 q3.]
+1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê só as mensagens a partir da data em que entrou, sem as anteriores, inclusive no canal da propriedade ao ser contratado ou transferido (DEC-017 q3).
 2. **Dado** um colaborador que saiu ou foi removido de um grupo ou canal, **quando** ele abre essa conversa, **então** vê o histórico até a data de saída, sem campo de escrever e sem as mensagens posteriores.
 3. **Dado** um colaborador transferido de propriedade, **quando** ele abre o canal da propriedade antiga, **então** vê o histórico até a data da transferência.
 4. **Dado** uma conversa 1 pra 1 com um colega inativado, **quando** o colaborador a abre, **então** vê todo o histórico, com o nome do colega marcado "(inativo)".
@@ -81,7 +81,7 @@ Mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagad
 - Conversa com milhares de mensagens: a abertura não carrega o histórico inteiro, só o trecho visível e o próximo.
 - Mensagem apagada pelo autor: aparece o aviso "mensagem apagada", conforme a SPEC-031.
 - Solicitação excluída por quem recebeu: some da caixa dele, mas a mensagem fica guardada pelo prazo (DEC-015 q3).
-- Sem conexão: [NEEDS CLARIFICATION: o histórico já visto fica guardado no aparelho para leitura sem conexão? Recomendação: não no MVP; sem conexão, o colaborador vê só o que já estava na tela, com o aviso de sem conexão. Guardar mensagens no aparelho é decisão de mão única (LGPD) do Tech Lead, registrada como DEC-017 q4.]
+- Sem conexão: as mensagens não ficam guardadas no aparelho no MVP; o colaborador vê só o que já estava na tela, com o aviso de sem conexão (DEC-017 q4). Guardar no aparelho pode voltar depois, com ADR sobre criptografia local e apagamento ao sair.
 - Conversa só leitura por perfil restrito (DEC-015 q5): o histórico continua visível.
 
 ### Estados das telas
@@ -126,7 +126,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- **Decisão da PO de 2026-11-24**: a busca alcança as conversas em que a pessoa participa ou participou, até a data de saída ([SPEC-033](../033-busca-no-historico/spec.md)). Esta spec aplica a mesma regra à leitura do histórico, para que o que a busca acha possa ser aberto. Por tocar em acesso a dados, a regra precisa ser confirmada pelo Eduardo como mão única.
+- **DEC-017 q2**: a pessoa busca e lê as conversas em que participa ou participou, até a data de saída; quem nunca participou não vê nada. A regra vale para o histórico e para a busca ([SPEC-033](../033-busca-no-historico/spec.md)). A DEC-017 é de mão única e precisa de ADR antes do código.
 - A DEC-007 é de mão única e precisa de ADR antes do código; o prazo de 5 anos ainda depende do jurídico ou do DPO (`PENDENTE` externo).
 - O tamanho de cada trecho carregado e a forma de paginação ficam no `plan.md`.
 - Fora desta spec, por estarem em laranja no quadro: paginação por categoria ou favoritos, categorias compartilhadas e encaminhamento de mensagens por categoria.
