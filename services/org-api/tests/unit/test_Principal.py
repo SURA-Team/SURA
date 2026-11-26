@@ -75,3 +75,19 @@ def test_HasUnrestrictedRecusaPermissaoCondicionalAEscopo() -> None:
     )
 
     assert principal.has_unrestricted(PROPERTIES_UPDATE) is False
+
+
+def test_ScopesOfDevolveOsEscoposConcedidos() -> None:
+    # SPEC-020: `None` e a concessao sem escopo; os perfis diferentes se somam.
+    principal = Principal(
+        user_id="u-1",
+        permissions=(
+            GrantedPermission(PROPERTIES_READ, scope="property"),
+            GrantedPermission(PROPERTIES_READ),
+            GrantedPermission(PROPERTIES_UPDATE),
+        ),
+    )
+
+    assert principal.scopes_of(PROPERTIES_READ) == frozenset({"property", None})
+    assert principal.scopes_of(PROPERTIES_UPDATE) == frozenset({None})
+    assert principal.scopes_of(PROPERTIES_CREATE) == frozenset()

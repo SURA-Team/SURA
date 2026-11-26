@@ -24,6 +24,10 @@ SECTORS_CREATE = "structures.sectors.create"
 SECTORS_UPDATE = "structures.sectors.update"
 # Nome de tres partes da TASK-DOC-045: recurso aninhado em camelCase, sem quarta parte.
 SECTOR_JOB_TITLES_UPDATE = "structures.sectorJobTitles.update"
+# Declaradas pela SPEC-020 (pesquisa, D9): as operacoes que as exigem sao das SPEC-009,
+# SPEC-012 e SPEC-013 (responsaveis do setor na propriedade, ADR-036, e historico, ADR-035).
+PROPERTY_SECTOR_MANAGERS_UPDATE = "structures.propertySectorManagers.update"
+HISTORY_READ = "structures.history.read"
 
 # Permissao do Servico de Usuarios, fora do catalogo deste servico: decide se `email`
 # existe nos itens de `listPropertyLinkedUsers` (TASK-ORG-056).
@@ -67,6 +71,17 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
 }
 
 
+# Escopos aceitos por permissao (SPEC-020, modelo de dados; Matriz de permissoes de
+# Estrutura Organizacional e ADR-036). As permissoes fora do mapa nao aceitam escopo.
+SCOPE_PROPERTY = "property"
+PERMISSION_ALLOWED_SCOPES: dict[str, tuple[str, ...]] = {
+    PROPERTIES_READ: (SCOPE_PROPERTY,),
+    PROPERTIES_MANAGE: (SCOPE_PROPERTY,),
+    PROPERTY_SECTOR_MANAGERS_UPDATE: (SCOPE_PROPERTY,),
+    HISTORY_READ: (SCOPE_PROPERTY,),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class GrantedPermission:
     """Permissao efetiva do usuario, irrestrita ou condicional a um escopo."""
@@ -85,12 +100,19 @@ class Principal:
     def has_unrestricted(self, code: str) -> bool:
         """Indica se o usuario possui a permissao sem restricao de escopo.
 
-        A avaliacao de escopo (`self`, `team`, `sector`, `property` e
-        `managementChain`, do ADR-007) ainda nao foi implementada neste servico. Ate
-        la, uma permissao condicional nao autoriza a operacao, em modo fail closed.
+        As operacoes cuja permissao aceita escopo avaliam o alcance com `scopes_of` e
+        `domain.scope` (ADR-007, SPEC-020); nas demais, a permissao com escopo nao
+        autoriza, em modo fail closed.
         """
 
         return any(
             permission.code == code and permission.scope is None
             for permission in self.permissions
+        )
+
+    def scopes_of(self, code: str) -> frozenset[str | None]:
+        """Escopos com que a permissao foi concedida; `None` e a concessao sem escopo."""
+
+        return frozenset(
+            permission.scope for permission in self.permissions if permission.code == code
         )

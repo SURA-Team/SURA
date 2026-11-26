@@ -21,6 +21,7 @@ from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.job_title_repository import JobTitleRepository
+from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -64,6 +65,7 @@ from org_api.infrastructure.clients import (
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
+    UsersApiOfficialLinkClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
@@ -458,6 +460,32 @@ def get_property_service(
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
     )
+
+
+def get_official_link_client() -> UsersApiOfficialLinkClient:
+    settings = get_org_settings()
+
+    return UsersApiOfficialLinkClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_official_link_reader(
+    client: Annotated[UsersApiOfficialLinkClient, Depends(get_official_link_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> OfficialLinkReader:
+    """Vinculo oficial de quem faz a requisicao, para o alcance do escopo (SPEC-020, D1).
+
+    So e consultado quando a permissao exigida veio apenas com escopo.
+    """
+
+    return client.for_request(correlation_id)
 
 
 def get_property_manager_directory(
