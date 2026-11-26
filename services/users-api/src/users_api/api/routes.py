@@ -551,7 +551,7 @@ def list_property_manager_candidates(
     """Candidatos a responsavel de propriedade. Somente leitura e idempotente (TASK-USER-011)."""
 
     query = _validate_query(PropertyManagerCandidatesQuery, request)
-    candidates = queries.search(query.query, query.limit, correlation_id)
+    candidates = queries.search(query.query, query.limit, correlation_id, query.propertyId)
 
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 

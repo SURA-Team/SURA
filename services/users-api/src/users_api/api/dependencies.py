@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, cast
 
 import httpx
 from fastapi import Depends, Header, Request
@@ -50,6 +50,7 @@ from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
@@ -81,6 +82,9 @@ from users_api.infrastructure.clients.auth_api_temporary_password_revoker import
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
+)
+from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
+    OrgApiJobTitleHierarchy,
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
@@ -160,8 +164,9 @@ def get_user_link_repository() -> UserLinkRepository:
 
 def get_user_link_queries(
     repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserLinkQueries:
-    return UserLinkQueries(repository)
+    return UserLinkQueries(repository, links)
 
 
 def get_authorization_repository() -> PostgresAuthorizationRepository:
@@ -352,14 +357,28 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
     )
 
 
+@lru_cache
+def get_job_title_hierarchy() -> JobTitleHierarchy:
+    """Arvore de cargos de Estrutura, da transferencia e do convite (ADR-030).
+
+    Mesmo cliente e circuit breaker da validacao do vinculo.
+    """
+
+    return OrgApiJobTitleHierarchy(cast(OrgApiStructureDirectory, get_structure_directory()))
+
+
 def get_invitation_service(
     repository: Annotated[InvitationRepository, Depends(get_invitation_repository)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
     revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+    hierarchy: Annotated[JobTitleHierarchy, Depends(get_job_title_hierarchy)],
 ) -> InvitationService:
-    return InvitationService(repository, structure, issuer, revoker, audit_trail)
+    return InvitationService(
+        repository, structure, issuer, revoker, audit_trail, links, hierarchy
+    )
 
 
 def get_user_directory() -> UserDirectory:
@@ -371,8 +390,9 @@ def get_user_queries(
     invitations: Annotated[InvitationRepository, Depends(get_invitation_repository)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserQueries:
-    return UserQueries(users, invitations, structure, audit_trail)
+    return UserQueries(users, invitations, structure, audit_trail, links)
 
 
 @lru_cache

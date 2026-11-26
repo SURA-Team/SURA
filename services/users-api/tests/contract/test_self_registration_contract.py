@@ -17,6 +17,7 @@ from sqlalchemy.pool import StaticPool
 
 from users_api.api.dependencies import (
     get_audit_trail,
+    get_official_link_repository,
     get_permission_resolver,
     get_structure_directory,
     get_user_directory,
@@ -38,6 +39,9 @@ from users_api.infrastructure.database import (
     UserOfficialLinkModel,
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_self_profile_repository import (
     PostgresSelfProfileRepository,
@@ -171,6 +175,9 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_self_profile_repository] = lambda: PostgresSelfProfileRepository(factory)
     app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        factory
+    )
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_files_api_links_client] = lambda: links
     app.dependency_overrides[get_audit_trail] = lambda: audit

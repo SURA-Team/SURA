@@ -12,6 +12,7 @@ from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from users_api.api.dependencies import (
+    get_official_link_repository,
     get_permission_resolver,
     get_user_link_repository,
     get_users_settings,
@@ -28,6 +29,9 @@ from users_api.infrastructure.database import (
     Base,
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
@@ -114,6 +118,9 @@ def resolver(client: TestClient) -> RecordingResolver:
     links = PostgresUserLinkRepository(create_session_factory(engine))
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_user_link_repository] = lambda: links
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        create_session_factory(engine)
+    )
 
     return resolver
 
