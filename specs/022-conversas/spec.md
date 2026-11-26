@@ -80,7 +80,8 @@ Qualquer colaborador cria um grupo e escolhe os participantes. Quem cria é o do
 3. **Dado** o dono do grupo, **quando** ele remove um participante, **então** a pessoa deixa de receber mensagens novas e não consegue mais escrever no grupo.
 4. **Dado** um participante que não é o dono, **quando** ele tenta adicionar ou remover alguém, **então** a ação não está disponível, e o servidor recusa a tentativa feita direto na API.
 5. **Dado** qualquer participante, **quando** ele sai do grupo, **então** deixa de receber mensagens novas, e os demais veem o aviso de que ele saiu.
-6. **Dado** o dono do grupo, **quando** ele sai do grupo, **então** [NEEDS CLARIFICATION: quem passa a ser o dono? Recomendação: o participante mais antigo do grupo vira o dono, e o grupo nunca fica sem dono enquanto tiver participantes.]
+6. **Dado** o dono do grupo, **quando** ele sai do grupo, **então** ele precisa escolher um participante para ser o novo dono antes de sair, e o grupo nunca fica sem dono enquanto tiver participantes (decisão da PO de 2026-11-26).
+7. **Dado** o dono de um grupo inativado, **quando** a inativação é concluída, **então** o participante mais antigo do grupo vira o dono.
 
 ---
 
@@ -96,18 +97,19 @@ Quem tem a permissão de criar canais cria um canal e escolhe os participantes (
 
 1. **Dado** um colaborador com a permissão de criar canais, **quando** ele cria um canal com nome e participantes, **então** o canal aparece para os participantes escolhidos.
 2. **Dado** um colaborador sem a permissão, **quando** ele abre a criação de conversa, **então** a opção de criar canal não aparece, e o servidor recusa a tentativa feita direto na API.
-3. **Dado** um canal manual, **quando** um participante tenta escrever, **então** [NEEDS CLARIFICATION: quem publica num canal manual? Recomendação: a mesma regra do canal geral, com a permissão de publicar definida por canal por quem o gerencia.]
-4. **Dado** um participante de canal, **quando** ele tenta sair, **então** [NEEDS CLARIFICATION: dá para sair de um canal? Recomendação: dos canais automáticos não se sai, porque eles acompanham a lotação; dos canais manuais, sim.]
+3. **Dado** um canal manual, **quando** um participante tenta escrever, **então** só escreve se quem gerencia o canal o tiver liberado para publicar; os demais leem e reagem, como no canal geral (decisão da PO de 2026-11-26).
+4. **Dado** um participante de canal manual, **quando** ele sai, **então** deixa de receber as mensagens do canal.
+5. **Dado** o canal geral ou o canal da propriedade, **quando** o colaborador procura sair, **então** a opção não existe, porque esses canais acompanham a lotação; ele pode silenciá-los (decisão da PO de 2026-11-26).
 
 ---
 
 ### Casos de borda
 
 - Colaborador sem lotação em propriedade: participa só do canal geral.
-- Propriedade inativada: o canal dela fica só leitura, com o histórico preservado. [NEEDS CLARIFICATION: confirmar com o PO. Recomendação: canal só leitura, sem participantes novos.]
+- Propriedade inativada: o canal dela fica só leitura, com o histórico preservado e sem participantes nem mensagens novas (decisão da PO de 2026-11-26).
 - Grupo em que todos saíram: deixa de aparecer para todos, e o histórico segue o prazo da DEC-007 q1.
 - Tentativa de abrir conversa 1 pra 1 consigo mesmo: não está disponível.
-- Colaborador inativado que é dono de grupo: o grupo segue a mesma regra do dono que sai (cenário 6 da história 3).
+- Colaborador inativado que é dono de grupo: o participante mais antigo vira o dono (cenário 7 da história 3).
 - Nome de grupo ou canal repetido: é permitido, porque a conversa é identificada pelos participantes, e não pelo nome.
 
 ### Estados das telas
@@ -140,7 +142,9 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-007**: O sistema DEVE permitir publicar no canal geral só a quem tem a permissão própria para isso; os demais leem e reagem (DEC-003 q2).
 - **FR-008**: O sistema DEVE permitir que qualquer colaborador ativo crie grupo, ficando como dono, e que só o dono adicione e remova participantes (DEC-003 q4).
 - **FR-009**: O sistema DEVE permitir que qualquer participante saia de um grupo.
-- **FR-010**: O sistema DEVE permitir criar canal manual só a quem tem a permissão própria (DEC-003 q4).
+- **FR-010**: O sistema DEVE permitir criar canal manual só a quem tem a permissão própria (DEC-003 q4); no canal manual, só publica quem foi liberado por quem gerencia o canal, e qualquer participante pode sair.
+- **FR-010a**: O sistema NÃO DEVE permitir sair do canal geral nem do canal da propriedade.
+- **FR-010b**: O dono DEVE escolher o novo dono antes de sair do grupo; na inativação do dono, o participante mais antigo vira o dono.
 - **FR-011**: O sistema DEVE retirar o colaborador inativado de todos os grupos e canais, manter as conversas 1 pra 1 com o nome marcado "(inativo)" e impedir conversa nova com ele (DEC-007 q2).
 - **FR-012**: O servidor DEVE aplicar todas as regras de participação e de permissão desta spec, inclusive em chamadas feitas direto na API (constituição, princípios IV e VIII).
 - **FR-013**: O sistema DEVE registrar no histórico funcional a criação de grupos e canais e as entradas, saídas e remoções de participantes, conforme o [ADR-029 — Histórico funcional separado da auditoria](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md).
