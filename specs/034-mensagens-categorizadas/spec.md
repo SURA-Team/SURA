@@ -35,8 +35,9 @@ Quem responde pelo grupo ou canal fixa uma mensagem importante, como a escala da
 3. **Dado** um participante comum de grupo ou canal, **quando** tenta fixar, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
 4. **Dado** uma mensagem fixada, **quando** alguém toca nela no topo, **então** a conversa vai até a mensagem.
 5. **Dado** uma mensagem fixada, **quando** quem pode fixar a desafixa, **então** ela sai do topo para todos.
-6. **Dado** uma conversa 1 pra 1, **quando** um dos dois tenta fixar uma mensagem, **então** [NEEDS CLARIFICATION: dá para fixar na conversa 1 pra 1, e quem fixa? Recomendação: sim, qualquer um dos dois, porque a DEC-008 q2 só fala de grupos e canais.]
-7. **Dado** uma conversa com mensagens fixadas, **quando** alguém tenta fixar mais uma além do limite, **então** [NEEDS CLARIFICATION: quantas mensagens podem ficar fixadas por conversa? Recomendação: até 3; para fixar a quarta, é preciso desafixar uma.]
+6. **Dado** uma conversa 1 pra 1, **quando** qualquer um dos dois fixa uma mensagem, **então** ela fica fixada para os dois (decisão da PO de 2026-11-26).
+7. **Dado** uma conversa com 3 mensagens fixadas, **quando** alguém tenta fixar a quarta, **então** a ação é recusada com aviso, e é preciso desafixar uma antes (decisão da PO de 2026-11-26).
+8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (decisão da PO de 2026-11-26).
 
 ---
 
@@ -73,7 +74,7 @@ O colaborador cria as próprias categorias, como "Escalas" ou "Fornecedores", e 
 3. **Dado** uma categoria, **quando** ele a renomeia, **então** as mensagens continuam marcadas, com o nome novo.
 4. **Dado** uma categoria, **quando** ele a exclui, depois de confirmar, **então** a categoria some e as mensagens perdem essa marcação, sem serem apagadas.
 5. **Dado** uma categoria com nome já usado por ele, **quando** tenta criar outra igual, **então** a criação é recusada com aviso.
-6. **Dado** a quantidade de categorias, **quando** ele tenta criar além do limite, **então** [NEEDS CLARIFICATION: há limite de categorias por pessoa? Recomendação: até 20.]
+6. **Dado** um colaborador com 20 categorias, **quando** ele tenta criar a 21ª, **então** a criação é recusada com aviso do limite (decisão da PO de 2026-11-26).
 
 ---
 
@@ -102,17 +103,17 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ### Requisitos funcionais
 
-- **FR-001**: O servidor DEVE permitir fixar e desafixar mensagens só ao dono do grupo e, nos canais, a quem tem a permissão de gerenciar o canal (DEC-008 q2).
-- **FR-002**: As mensagens fixadas DEVEM aparecer para todos os participantes da conversa.
+- **FR-001**: O servidor DEVE permitir fixar e desafixar mensagens só ao dono do grupo, nos canais a quem tem a permissão de gerenciar o canal (DEC-008 q2), e na conversa 1 pra 1 a qualquer um dos dois.
+- **FR-002**: As mensagens fixadas DEVEM aparecer para todos os participantes da conversa, com no máximo 3 por conversa, cada uma fixada por 24 horas, 7 dias ou sempre, saindo do topo sozinha ao fim do tempo.
 - **FR-003**: O colaborador DEVE poder favoritar mensagens, de forma pessoal e invisível aos outros, e ver todas as favoritas numa lista.
-- **FR-004**: O colaborador DEVE poder criar, renomear e excluir categorias pessoais e marcar mensagens com uma ou mais delas.
+- **FR-004**: O colaborador DEVE poder criar até 20 categorias pessoais, renomeá-las e excluí-las, e marcar mensagens com uma ou mais delas.
 - **FR-005**: O colaborador só DEVE poder favoritar ou categorizar mensagens que pode ler ([SPEC-026](../026-historico-de-mensagens/spec.md)).
 - **FR-006**: Mensagens apagadas, removidas ou vencidas pelo prazo DEVEM sair das fixadas, das favoritas e das categorias.
 - **FR-007**: As categorias DEVEM estar disponíveis como filtro na busca da SPEC-033.
 
 ### Entidades principais
 
-- **Mensagem fixada**: mensagem, conversa e quem fixou.
+- **Mensagem fixada**: mensagem, conversa, quem fixou e até quando (24 horas, 7 dias ou sempre).
 - **Favorita**: colaborador e mensagem.
 - **Categoria pessoal**: nome e dono.
 - **Marcação de categoria**: categoria e mensagem.
