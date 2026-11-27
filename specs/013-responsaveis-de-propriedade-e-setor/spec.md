@@ -29,6 +29,16 @@ Decisão do Tech Lead de 2026-10-28 (registrada na [TASK-DOC-083](../../docs/09-
 
 As regras (`RN-ORG-33` a `RN-ORG-39`) já preveem vários responsáveis por propriedade, com um principal, mas o contrato, as telas e o comportamento ainda tratam um único responsável. Falta levar os vários responsáveis da propriedade ao contrato, às telas e às integrações que leem "o responsável".
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Existe um número máximo de responsáveis por propriedade e, se existe, qual é? → A: Até 5 responsáveis por propriedade, igual ao limite do setor (`RN-ORG-42`).
+- Q: Quando o usuário é transferido da propriedade X para a propriedade Y, o que acontece automaticamente com a responsabilidade dele pela propriedade X? → A: Vai junto com ele: deixa de ser responsável por X e passa a ser responsável por Y. O desligamento continua sendo a inativação do usuário (`RN-ORG-111`). O caso de quem responde por várias propriedades está na pergunta seguinte.
+- Q: Quando o usuário transferido responde por mais de uma propriedade, quais responsabilidades acabam e quais continuam? → A: Só a responsabilidade pela propriedade de origem passa para a de destino; as demais continuam. Exemplo: o gerente regional, que responde como adicional por vários hotéis sem trabalhar em nenhum (`RN-ORG-51`), mantém os hotéis quando é transferido.
+- Q: Quando o usuário inativado ou transferido é o responsável principal da propriedade e ela ainda tem outros responsáveis, quem escolhe o novo principal, e em que momento? → A: Quem inativa ou transfere escolhe o novo principal no mesmo fluxo, entre os responsáveis que ficam.
+- Q: Quando o responsável é transferido para a propriedade Y e Y já tem 5 responsáveis, o que acontece? → A: A transferência é concluída: a responsabilidade pela propriedade de origem é encerrada, o usuário não vira responsável por Y, e a resposta avisa quem transferiu.
+
 ## Telas e estados
 
 Frames do Figma (arquivo WIREFRAME): [PROP 02.3 · Cadastrar — Contato](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15951), [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477), [PROP 04.3 · Editar — Contato](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15889) e, como modelo de lista com principal já proposto para o setor, [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8049) e a edição PROP 05.1. Os frames de propriedade mostram **um único** responsável, e o pop-up de reativação ainda não foi desenhado: a tela com vários responsáveis e principal precisa ser desenhada pela UX/UI (seção 11 da especificação de UX/UI). Componentes do Design System: `Dropdown` (escolha do responsável), `Avatar`, `Badge & Chip` (indicação de "Principal"), `Text Button` ("Adicionar responsável", "Remover") e `Button`.
@@ -40,6 +50,7 @@ Frames do Figma (arquivo WIREFRAME): [PROP 02.3 · Cadastrar — Contato](https:
 | Edição de propriedade (etapa Contato) | Adicionar e remover responsáveis e trocar o principal | preenchido, erro de validação, enviando, alteração salva, conflito de edição, confirmação, sem permissão |
 | Reativação de propriedade (pop-up) | Escolher um ou mais responsáveis | inicial, erro de validação, enviando, sucesso, indisponível |
 | Lista de propriedades | Mostra o responsável principal no card | carregando, vazio, preenchido, erro |
+| Inativação e transferência de usuário (Usuários) | Quando o usuário é o principal de uma propriedade com outros responsáveis, pede o novo principal de cada propriedade afetada; o passo ainda não foi desenhado e depende de pedido à UX/UI | inicial, erro de validação, enviando, sucesso, indisponível, sem permissão |
 
 O estado "offline" segue o que a especificação de UX/UI de Estrutura Organizacional já define para as telas do módulo; a escolha de responsáveis exige conexão.
 
@@ -79,6 +90,7 @@ O colaborador com permissão de edição adiciona ou remove responsáveis e troc
 4. **Dado** a remoção do último responsável de uma propriedade ativa, **quando** salva, **então** é recusado (`RN-ORG-31` e `RN-ORG-39`).
 5. **Dado** a edição aberta com versão desatualizada, **quando** salva, **então** a tela mostra o conflito de edição e nada é gravado.
 6. **Dado** um colaborador sem a permissão de edição, **quando** tenta alterar os responsáveis, **então** a ação não é oferecida e, se enviada, é recusada com `FORBIDDEN`.
+7. **Dado** uma propriedade com 5 responsáveis, **quando** o colaborador tenta adicionar o sexto, **então** a tela não oferece a adição e, se enviada, é recusada com `VALIDATION_ERROR`, e nada é gravado (FR-011).
 
 ---
 
@@ -100,7 +112,7 @@ Ao reativar uma propriedade inativa, o colaborador escolhe ao menos um responsá
 
 ### História de usuário 4 - Quem lê "o responsável" continua funcionando (Prioridade: P2)
 
-As telas e operações que hoje mostram o responsável único (lista, detalhe, `reference.manager` do setor na propriedade, bloqueio `USER_IS_LAST_PROPERTY_MANAGER`) passam a considerar vários responsáveis, e o responsável do setor continua valendo como já entregue (ADR-036).
+As telas e operações que hoje mostram o responsável único (lista, detalhe, `reference.manager` do setor na propriedade, bloqueio `USER_IS_LAST_PROPERTY_MANAGER`) passam a considerar vários responsáveis, e o responsável do setor continua valendo como já entregue (ADR-036). A inativação e a transferência de usuário passam a tratar o responsável que é um entre vários, inclusive o principal (FR-012 a FR-014).
 
 **Por que esta prioridade**: evita quebrar quem já consome o contrato e mantém o que a TASK-DOC-068 entregou.
 
@@ -111,6 +123,12 @@ As telas e operações que hoje mostram o responsável único (lista, detalhe, `
 1. **Dado** uma propriedade com vários responsáveis e um setor sem responsável próprio, **quando** o setor na propriedade é consultado, **então** a referência organizacional é o responsável principal da propriedade (`RN-ORG-46`).
 2. **Dado** uma propriedade com dois responsáveis, **quando** um deles é inativado, **então** a inativação segue e a responsabilidade dele é encerrada (`RN-ORG-111`); se era o último, é bloqueada com `USER_IS_LAST_PROPERTY_MANAGER` (`RN-USER-85`).
 3. **Dado** um responsável de setor em uma propriedade, **quando** é consultada a responsabilidade dele, **então** não se confunde com ser responsável da propriedade (`RN-ORG-52` e `RN-ORG-53`).
+4. **Dado** um responsável adicional da propriedade X, **quando** é transferido para a propriedade Y, **então** deixa de ser responsável por X, com o histórico preservado, e passa a ser responsável adicional por Y (FR-012).
+5. **Dado** o único responsável da propriedade X, **quando** a transferência dele para Y é pedida, **então** é bloqueada até outro responsável ser definido para X, e nada é gravado (FR-012).
+6. **Dado** um usuário com vínculo oficial na sede que responde como adicional pelos hotéis A e B, **quando** é transferido, **então** continua responsável por A e B (FR-014).
+7. **Dado** o principal da propriedade X, com outro responsável restante, **quando** é inativado ou transferido e quem faz a operação escolhe o novo principal entre os que ficam, **então** a operação é concluída e X passa a ter o novo principal (FR-013).
+8. **Dado** o mesmo caso, **quando** a operação é enviada sem o novo principal, **então** é recusada com `VALIDATION_ERROR` e nada é gravado (FR-013 e `RN-ORG-38`).
+9. **Dado** um responsável adicional da propriedade X e a propriedade Y com 5 responsáveis, **quando** ele é transferido para Y, **então** a transferência é concluída, ele deixa de ser responsável por X, não vira responsável por Y, e a resposta avisa quem transferiu (FR-012).
 
 ### Casos de borda
 
@@ -119,6 +137,8 @@ As telas e operações que hoje mostram o responsável único (lista, detalhe, `
 - Usuário escolhido duas vezes na mesma lista: recusado como repetido.
 - Propriedades já gravadas com um único responsável: o responsável atual passa a ser o principal, sem perda de histórico.
 - A troca de responsáveis fica no histórico da propriedade, separado da auditoria.
+- Transferência para uma propriedade que já tem 5 responsáveis: a transferência segue, sem criar a responsabilidade no destino, com aviso a quem transferiu (FR-012).
+- Gerente regional, com vínculo oficial fora dos hotéis pelos quais responde: a transferência dele não altera esses hotéis (FR-014).
 
 ## Requisitos *(obrigatório)*
 
@@ -134,9 +154,10 @@ As telas e operações que hoje mostram o responsável único (lista, detalhe, `
 - **FR-008**: O sistema DEVE preservar o que já está entregue para o responsável do setor na propriedade (consulta, troca, permissão `structures.propertySectorManagers.update`, limite de 5, principal e encerramento). Na sede, o responsável da propriedade não acessa as pastas dos setores em Arquivos, e no hotel quem responde pelas pastas é o responsável da propriedade (decisão de 2026-10-28; o acesso em si é da TASK-DOC-082).
 - **FR-009**: O sistema DEVE registrar no histórico da propriedade a troca de responsáveis, com quem fez e quando, e na auditoria os eventos que a regra do módulo manda auditar.
 - **FR-010**: O sistema DEVE aplicar `RN-ORG-111` e `RN-USER-85` à inativação de usuário que é um entre vários responsáveis: encerra a responsabilidade dele e só bloqueia se for o último.
-- **FR-011**: O sistema DEVE limitar o número de responsáveis por propriedade a [NEEDS CLARIFICATION: há limite de responsáveis por propriedade? Qual? O setor tem 5 (RN-ORG-42); a TASK-DOC-083 deixou esta pergunta em aberto para quem executa a Task, pelo ADR-032.]
-- **FR-012**: O sistema DEVE tratar a responsabilidade pela propriedade, quando o responsável é transferido ou desligado, conforme [NEEDS CLARIFICATION: o que acontece com a responsabilidade pela propriedade quando o responsável é transferido (para outra propriedade ou setor) ou desligado? A inativação já a encerra (RN-ORG-111); falta decidir a transferência, que para o responsável de setor encerra a responsabilidade (ADR-036).]
-- **FR-013**: O sistema DEVE definir o novo principal quando o usuário inativado ou transferido é o principal e sobram outros responsáveis [NEEDS CLARIFICATION: a inativação e a transferência não têm entrada para escolher o novo principal, e `RN-ORG-38` proíbe a promoção automática; quem escolhe o novo principal e quando (bloquear até escolher, escolher no mesmo fluxo ou ficar sem principal até alguém escolher)?]
+- **FR-011**: O sistema DEVE limitar a 5 o número de responsáveis ativos por propriedade, igual ao limite do setor (`RN-ORG-42`), e recusar com `VALIDATION_ERROR` no campo dos responsáveis o cadastro, a edição ou a reativação com mais de 5.
+- **FR-012**: Quando um responsável da propriedade de origem (X) é transferido para outra propriedade (Y), o sistema DEVE, na mesma operação, encerrar a responsabilidade dele por X, com preservação do histórico, e torná-lo responsável adicional por Y (`RN-ORG-36`). Se Y já tem 5 responsáveis (FR-011), a transferência é concluída sem torná-lo responsável por Y, e a resposta avisa quem transferiu. Se ele era o único responsável de X, a transferência DEVE ser bloqueada até outro responsável ser definido para X (`RN-ORG-39`, no mesmo sentido de `RN-USER-85`). O desligamento é a inativação do usuário e encerra a responsabilidade (`RN-ORG-111`).
+- **FR-014**: Na transferência, o sistema DEVE alterar só a responsabilidade pela propriedade de origem (a do vínculo oficial anterior); as responsabilidades por outras propriedades continuam sem mudança (`RN-ORG-50` e `RN-ORG-51`). Se o usuário não respondia pela propriedade de origem, a transferência não altera nenhum responsável de propriedade.
+- **FR-013**: Quando o usuário inativado ou transferido é o principal de uma propriedade e sobram outros responsáveis, o sistema DEVE exigir que quem inativa ou transfere escolha, no mesmo fluxo, o novo principal entre os responsáveis que ficam, para cada propriedade afetada. Sem essa escolha, ou com um principal que não está entre os que ficam, a operação é recusada com `VALIDATION_ERROR` e nada é gravado; o servidor não promove ninguém por conta própria (`RN-ORG-34` e `RN-ORG-38`). A permissão exigida para essa escolha é decisão do plano.
 
 ### Entidades principais
 
