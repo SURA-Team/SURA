@@ -25,9 +25,17 @@ Esta spec descreve só o que ainda falta fazer na revisão de telas de Vínculos
 
 ## Escopo desta spec
 
-**Dentro**: levar ao aplicativo a revisão de telas dos tipos Propriedades (setores do tipo), Setores (cargos do setor) e Cargos (cargo superior) do menu Vínculos, com os estados e avisos dos frames revisados; ajustar os cadastros de setor e de cargo aos frames de Vínculos, conforme a decisão que falta; e registrar no acervo as decisões de UX e de Produto sobre as divergências entre os frames revisados e as fontes aprovadas (antiga TASK-DOC-071).
+**Dentro**: levar ao aplicativo a revisão de telas dos tipos Propriedades (setores do tipo), Setores (cargos do setor) e Cargos (cargo superior) do menu Vínculos, com os estados e avisos dos frames revisados; ajustar os cadastros de setor e de cargo aos frames de Vínculos, conforme as decisões já tomadas (FR-018 a FR-020); e registrar no acervo as decisões de UX e de Produto sobre as divergências entre os frames revisados e as fontes aprovadas (antiga TASK-DOC-071).
 
-**Fora**: o menu e a escolha dos tipos de vínculo, e o tipo Perfis com os perfis do cargo e as permissões do perfil (tratados à parte, na TASK-ORG-045 e na decisão sobre Perfis); alteração dos frames, que é da UX/UI; mudança de contrato ou de backend, que já cobrem estas telas; mecanismo de notificações no aplicativo.
+**Fora**: o menu e a escolha dos tipos de vínculo, e o tipo Perfis com os perfis do cargo e as permissões do perfil (tratados à parte, na TASK-ORG-045 e na decisão sobre Perfis); a tela de lista completa das seleções (VINC 15, 16 e 16.1); alteração dos frames, que é da UX/UI; mudança de contrato ou de backend, que já cobrem estas telas; mecanismo de notificações no aplicativo.
+
+## Clarificações
+
+### Sessão 2026-11-27
+
+- Q: Qual tela vale para editar os setores de um tipo de propriedade: Vínculos → Propriedades (VINC 03.2 e VINC 14) ou a da seção Propriedades (PROP 06.x)? → A: Vínculos → Propriedades (VINC 03.2 e VINC 14), sem edição de setores na tela de propriedade; a tela PROP 06.x não vale.
+- Q: Nas seleções de Vínculos, o "+ Adicionar setor" e o "+ Adicionar cargo" abrem o cadastro ou a tela de lista completa (VINC 15, 16 e 16.1)? E, ao concluir o cadastro, a pessoa volta com o item novo já marcado? → A: Abrem o cadastro, e a pessoa volta à seleção com o item novo já marcado; a lista completa (VINC 15, 16 e 16.1) não vale.
+- Q: Os cadastros abertos pelos botões de Vínculos são os mesmos das specs de Setores e de Cargos, mesmo que o frame VINC 07.3 não peça os perfis do cargo? → A: Sim. O cadastro de cargo pede ao menos um perfil, como na SPEC-007, e o frame VINC 07.3 é ajustado pela UX/UI.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -35,7 +43,7 @@ Esta spec descreve só o que ainda falta fazer na revisão de telas de Vínculos
 
 Quem tem permissão escolhe Sede ou Hotéis, vê os setores ativos do tipo com a contagem "X de Y selecionados", marca e desmarca setores, vê na barra fixa a quantidade de mudanças em "Salvar alterações (N)", confirma o aviso de que a troca vale para todo o tipo e salva.
 
-**Por que esta prioridade**: é a única forma de mudar os setores das propriedades, e hoje há duas telas desenhadas para a mesma função (VINC 03.x e PROP 06.x).
+**Por que esta prioridade**: é a única forma de mudar os setores das propriedades, e a fonte única da tela é a família VINC 03.x (FR-019).
 
 **Teste independente**: com um tipo que tenha setores, marcar um setor novo, salvar e ver a lista atualizada; entrega a edição completa dos setores do tipo.
 
@@ -49,7 +57,7 @@ Quem tem permissão escolhe Sede ou Hotéis, vê os setores ativos do tipo com a
 6. **Dado** que outra pessoa alterou a lista durante a edição, **quando** a pessoa salva, **então** nada é gravado, aparece "Esta lista foi alterada" com "Recarregar e revisar" (VINC 11.1), e a alteração da outra pessoa não é sobrescrita.
 7. **Dado** um setor retirado que tem usuários ativos nas propriedades do tipo, **quando** a pessoa salva, **então** nada muda e aparece o bloqueio (VINC 12.1) com as propriedades que impediram a retirada; os convites pendentes não impedem a retirada e são cancelados, como na TASK-DOC-066.
 8. **Dado** nenhum setor marcado, **quando** a pessoa salva, **então** a gravação não é enviada e aparece o erro de nenhum setor selecionado.
-9. **Dado** a seleção, **quando** a pessoa usa **Limpar seleção**, **então** todas as marcas são removidas e o contador volta a "0 de Y" (PROP 06.3).
+9. **Dado** a seleção, **quando** a pessoa usa **Limpar seleção**, **então** todas as marcas são removidas e o contador volta a "0 de Y" (comportamento descrito no frame PROP 06.3, que não vale; a UX/UI confirma o desenho em VINC 03.2).
 
 ---
 
@@ -96,15 +104,16 @@ Quem tem permissão filtra a lista de cargos, abre um cargo, vê a árvore de ca
 
 Os botões de adicionar de Vínculos abrem os mesmos cadastros de setor e de cargo das telas de Estrutura Organizacional, em duas etapas (Dados e Revisão), sem vínculos.
 
-**Por que esta prioridade**: depende da decisão sobre qual conjunto de frames vale (FR-020), mas não bloqueia a edição dos vínculos.
+**Por que esta prioridade**: segue o conjunto de frames decidido no FR-020 e não bloqueia a edição dos vínculos.
 
 **Teste independente**: tocar em **Adicionar setor** ou **Adicionar cargo** e concluir o cadastro.
 
 **Cenários de aceite**:
 
 1. **Dado** o cadastro de setor, **quando** é aberto, **então** mostra "Etapa X de 2" (Dados e Revisão), nome e tipo do setor, "Rascunho salvo" e barra de ação fixa, sem a etapa de cargos (VINC 07.1 e 07.2).
-2. **Dado** o cadastro de cargo, **quando** é aberto, **então** mostra as mesmas etapas, com nome e descrição, sem setor (VINC 07.3 e 07.4).
+2. **Dado** o cadastro de cargo, **quando** é aberto, **então** mostra as mesmas etapas, com nome, ao menos um perfil e descrição, sem setor (VINC 07.3 e 07.4; o campo de perfis o frame ainda não traz).
 3. **Dado** um botão de adicionar de Vínculos, **quando** é tocado, **então** abre o mesmo cadastro aberto pelas telas de setores e de cargos.
+4. **Dado** o cadastro aberto por um botão de adicionar de uma seleção, **quando** a pessoa o conclui, **então** volta à seleção com o item recém-cadastrado já marcado, e a gravação só acontece em **Salvar alterações**.
 
 ---
 
@@ -140,9 +149,9 @@ Estados que se aplicam: inicial, carregamento, vazio, preenchido, sucesso, erro,
 | Tela | Estados | Frames |
 | --- | --- | --- |
 | Propriedades — tipo de propriedade | preenchido, carregando, erro de carregamento, sem permissão | [VINC 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23035), [03.1.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24365), [03.1.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24417), [03.1.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24452) |
-| Propriedades — setores do tipo | preenchido, carregando, vazio, erro, sem permissão, confirmação (alcance, descartar), sucesso, conflito, retirada bloqueada | [VINC 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23113), [03.2.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24487), [03.2.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24539), [03.2.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24573), [03.2.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24608), [09.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25140), [10.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25154), [11.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24955), [12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172), [14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25188), [15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25197); tela duplicada em análise: [PROP 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9705), [06.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9713), [06.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10041), [06.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10111), [06.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11037), [06.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11117) |
+| Propriedades — setores do tipo | preenchido, carregando, vazio, erro, sem permissão, confirmação (alcance, descartar), sucesso, conflito, retirada bloqueada | [VINC 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23113), [03.2.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24487), [03.2.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24539), [03.2.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24573), [03.2.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24608), [09.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25140), [10.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25154), [11.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-24955), [12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172), [14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25188), [15 · lista completa, que não vale (FR-018)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25197); tela duplicada, que não vale (FR-019): [PROP 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9705), [06.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9713), [06.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10041), [06.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10111), [06.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11037), [06.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11117) |
 | Setores — lista | preenchido, carregando, vazio, sem resultados, erro, sem permissão | VINC 04.1 e 04.1.1 a 04.1.5, nos links da [TASK-ORG-047](../../docs/09-tasks/frontend/task-org-047-atualizar-os-cargos-do-setor-em-vinculos.md) |
-| Setores — cargos do setor | preenchido, carregando, vazio, erro, sem permissão, confirmação, sucesso, conflito, retirada bloqueada | VINC 04.2, 04.2.1 a 04.2.5, 09.2, 10.2, 11.2, 12.2, 16 e 16.1, nos links da TASK-ORG-047 |
+| Setores — cargos do setor | preenchido, carregando, vazio, erro, sem permissão, confirmação, sucesso, conflito, retirada bloqueada | VINC 04.2, 04.2.1 a 04.2.5, 09.2, 10.2, 11.2, 12.2, nos links da TASK-ORG-047; os frames 16 e 16.1 (lista completa) não valem (FR-018) |
 | Cargos — lista | preenchido, carregando, vazio, sem resultados, erro, sem permissão | VINC 05.1 e 05.1.1 a 05.1.5, nos links da [TASK-ORG-048](../../docs/09-tasks/frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md) |
 | Cargos — cargo superior | preenchido, carregando, vazio, erro, sem permissão, erro de escolha (ciclo, cargo inativo) | VINC 05.2, 05.2.1 a 05.2.5, 13.1 e 13.2, nos links da TASK-ORG-048 |
 | Cadastros de setor e de cargo | preenchido em duas etapas, com rascunho salvo | VINC 07.1 a 07.4, nos links da [TASK-ORG-049](../../docs/09-tasks/frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md) |
@@ -169,10 +178,10 @@ Os textos seguem o Conteúdo e Mensagens — Vínculos e a seção 4.5 de Estrut
 - **FR-014**: As telas DEVEM consumir só as operações do contrato oficial e tratar o cargo como `jobTitle`, sem regra de negócio no cliente além da validação de resposta rápida.
 - **FR-015**: A TASK-ORG-033 e a TASK-ORG-046 deixam de existir como Tasks separadas, substituídas por esta spec; a edição dos setores do tipo tem uma única tela de origem, definida no FR-019.
 - **FR-016**: As decisões sobre as divergências dos frames DEVEM ser registradas na especificação de UX/UI — Vínculos, na FEAT-ORG-008 e no Conteúdo e Mensagens — Vínculos, com quem decidiu e a data; documentos aprovados recebem nova versão em `rascunhos/`.
-- **FR-017**: Enquanto a fonte da quantidade de propriedades do tipo (VINC 03.1 e VINC 14) e o texto do aviso de alcance (VINC 14 contra PROP 06.1 e seção 4.5) não forem decididos, o card não mostra a quantidade e vale o texto da seção 4.5, como na TASK-ORG-018.
-- **FR-018**: O fluxo de "Adicionar" nas seleções (setores do tipo e cargos do setor) DEVE seguir [NEEDS CLARIFICATION: nas seleções, o "+ Adicionar setor" e o "+ Adicionar cargo" abrem o cadastro, como diz a FEAT-ORG-008, ou a tela de lista completa dos frames VINC 15, 16 e 16.1, com "· já vinculado" e "Adicionar (n)"? E, ao concluir o cadastro, a pessoa volta à seleção com o item recém-cadastrado já marcado?]
-- **FR-019**: A edição dos setores do tipo DEVE ter como fonte única [NEEDS CLARIFICATION: vale a tela de Vínculos → Propriedades (VINC 03.2 e VINC 14, sem a edição na tela de propriedade, como a TASK-ORG-018 entregou) ou a tela PROP 06.x da seção Propriedades? Os textos dos dois conjuntos divergem.]
-- **FR-020**: Os cadastros de setor e de cargo DEVEM ser [NEEDS CLARIFICATION: valem os frames VINC 07.1 a 07.4, em duas etapas e sem cargos no setor nem setor no cargo (RN-ORG-200 e RN-ORG-201), ou os frames das seções SETORES e CARGOS, que pedem cargos no cadastro do setor e setor no cadastro do cargo? E o perfil do cargo sai do cadastro do cargo, já que o VINC 07.3 não o pede e o recorte do MVP da TASK-ORG-018 o grava?]
+- **FR-017**: Enquanto a fonte da quantidade de propriedades do tipo (VINC 03.1 e VINC 14) e o texto do aviso de alcance (VINC 14 contra a seção 4.5) não forem decididos, o card não mostra a quantidade e vale o texto da seção 4.5, como na TASK-ORG-018.
+- **FR-018**: O "+ Adicionar setor" e o "+ Adicionar cargo" nas seleções (setores do tipo e cargos do setor) DEVEM abrir o cadastro, como diz a FEAT-ORG-008, e NÃO DEVEM abrir a tela de lista completa dos frames VINC 15, 16 e 16.1. Ao concluir o cadastro, a pessoa DEVE voltar à seleção com o item recém-cadastrado já marcado, e a gravação continua exigindo **Salvar alterações** (sessão de clarificação de 2026-11-27).
+- **FR-019**: A edição dos setores do tipo DEVE ter como fonte única a tela de Vínculos → Propriedades (VINC 03.2 e VINC 14), sem edição de setores na tela de propriedade, como a TASK-ORG-018 entregou. A tela PROP 06.x NÃO DEVE ser implementada (sessão de clarificação de 2026-11-27).
+- **FR-020**: Os cadastros de setor e de cargo abertos por Vínculos DEVEM ser os mesmos das telas de Setores e de Cargos (SPEC-006 e SPEC-007): o de setor pede nome e tipo, sem cargos; o de cargo pede nome, ao menos um perfil (sem o `admin`) e descrição opcional, sem setor (`RN-ORG-107`, `RN-ORG-201`, ADR-030). Os frames VINC 07.1 a 07.4 valem, e o ajuste do VINC 07.3, que não traz o campo de perfis, é da UX/UI (sessão de clarificação de 2026-11-27).
 
 ### Entidades principais
 
@@ -190,7 +199,7 @@ Os textos seguem o Conteúdo e Mensagens — Vínculos e a seção 4.5 de Estrut
 - **SC-003**: Em 100% das tentativas de gravar sobre versão desatualizada, a alteração da outra pessoa é preservada.
 - **SC-004**: Em 100% das retiradas bloqueadas, a lista não muda e a pessoa vê o que impediu a retirada.
 - **SC-005**: Nenhuma escolha de cargo superior que forma ciclo ou cargo inativo é gravada.
-- **SC-006**: Os 3 marcadores [NEEDS CLARIFICATION] têm decisão registrada, com quem decidiu e a data, antes do plano.
+- **SC-006**: Os 3 marcadores de clarificação desta spec têm decisão registrada, com a data, na seção Clarificações.
 
 ## Premissas
 
@@ -198,5 +207,7 @@ Os textos seguem o Conteúdo e Mensagens — Vínculos e a seção 4.5 de Estrut
 - O contrato oficial de Estrutura Organizacional e a árvore de cargos no backend (TASK-ORG-057) já existem; não há mudança de contrato nem de backend prevista. Se o plano concluir que há, o contrato muda no PR do plano (constituição, princípio II).
 - Os bloqueios de retirada dependem da contagem de ocupantes e do cancelamento de convites no Serviço de Usuários, ainda sem Task de backend (TASK-ORG-060); até lá, o aplicativo usa o mock do contrato (ADR-021).
 - O tipo Perfis, os perfis do cargo e o menu de tipos ficam fora desta spec; o que já existe de perfis em Vínculos não é removido por ela.
+- **Limpar seleção** (FR-005) só tem frame em PROP 06.3, que não vale (FR-019); até a UX/UI desenhá-la na família VINC 03.x, vale o comportamento descrito, sem decidir o desenho.
+- O frame VINC 07.3 (cadastro de cargo) não traz o campo de perfis, que o cadastro exige (FR-020); o ajuste do frame é da UX/UI.
 - Pendências do acervo que esta spec não decide e que continuam registradas nas fontes: os filtros das listas de setores e de cargos; o conteúdo do card de cargo (contagem de perfis ou "Com cargo superior") e o rótulo "Sem cargo superior", propostos nas Mensagens; o que Vínculos → Cargos mostra a quem só tem uma das leituras; o mecanismo e o texto da notificação de cancelamento de convites.
 - Os frames foram identificados pelos links das Tasks; as propriedades visuais valem as do frame, e a conferência no Figma é feita na etapa do plano.
