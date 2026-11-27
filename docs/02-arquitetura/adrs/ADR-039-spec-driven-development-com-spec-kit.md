@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-039
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-24
+atualizado_em: 2026-11-27
 tags:
   - tipo/adr
   - status/aprovado
@@ -33,19 +33,22 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 1. **Abrangência.** O SDD com o Spec Kit vale para toda tarefa e funcionalidade nova iniciada depois da instalação do item 2, em qualquer módulo, inclusive nos que já existem. O código já implementado não ganha spec retroativa: as Feature Specs, Tasks e contratos existentes ficam como estão, e só o trabalho novo sobre eles passa a ter spec. As Tasks de `docs/09-tasks/` já em andamento terminam no fluxo antigo; as ainda não iniciadas viram specs: o PO abre uma spec por funcionalidade com `/speckit-specify` a partir delas, e no PR da spec as Tasks substituídas recebem `status: obsoleto`, com link para a spec. O Retoque e a tarefa técnica (contratação ou escolha de fornecedor, provisionamento de infraestrutura e manutenção do acervo ou do repositório), definidos no `AGENTS.md`, ficam fora do Spec Kit e seguem em branches `fix/<chave>` e `chore/<chave>`; uma Task não iniciada que seja tarefa técnica segue no próprio arquivo.
 2. **Instalação.** O `specify` é instalado com versão fixa na raiz do repositório `SURA`, que é o monorepo do [ADR-038 — Monorepo do SURA](ADR-038-monorepo-do-sura.md), com a integração do Claude Code. Os modelos do Spec Kit são traduzidos para português do Brasil, mantendo as seções originais, e a constituição do Spec Kit é a fonte dos princípios de engenharia do SURA, enquanto o `AGENTS.md` fica com as regras de processo e aponta para ela.
 3. **Uma branch e um PR por spec, com a spec antes do código.** A spec inteira — `spec.md`, `plan.md`, a alteração do contrato em `docs/04-contratos/`, quando houver, `tasks.md` e código — fica numa única branch `feat/<chave>-<nome>`, com um único PR, em rascunho desde o primeiro commit. Dentro da branch, o `spec.md` e o `plan.md`, com o contrato, vêm antes do código, o que substitui a regra "documente depois do código" do `AGENTS.md` para o trabalho novo.
-   - **Conferência do plano pelo dev:** antes do `/speckit-implement`, o dev dono roda o `/speckit-analyze` e confere o plano. As brechas vão ao Tech Lead como proposta de ajuste do `plan.md`, e o ajuste aceito entra na mesma branch. Ajustes descobertos durante a implementação também alteram o `spec.md` ou o `plan.md` na mesma branch.
-   - **Uma revisão:** o PR passa a pronto para revisão quando a implementação termina e tem uma revisão só, a validação do item 4.
+   - **Revisão rápida da spec:** antes do planejamento, o Tech Lead ou o QA leem o `spec.md` na branch e apontam ao PO as pontas soltas da regra de negócio, sem PR nem merge próprios.
+   - **Planejamento completo pelo Tech Lead:** o Tech Lead escreve o `plan.md`, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas apontadas no próprio `plan.md` antes de passar a spec ao dev.
+   - **Passagem de bastão:** antes do `/speckit-implement`, o Tech Lead explica ao dev dono, em cerca de 15 minutos, o `plan.md` e o `tasks.md` já conferidos. Uma dúvida do dev durante a implementação vai ao Tech Lead como proposta de ajuste do `plan.md`, e ajustes descobertos na implementação alteram o `spec.md` ou o `plan.md` na mesma branch.
+   - **Revisão no fim:** o PR passa a pronto para revisão quando a implementação termina. A revisão de código é do Tech Lead e vem antes da homologação do QA, conforme a validação do item 4.
    - **Fonte de verdade:** na branch da própria spec, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge. Para as demais specs, só valem depois do merge na `dev`, e uma spec que dependa do contrato ou da regra de outra espera o merge dela.
 
-   Revisto em 2026-11-24, por decisão de Eduardo Kipper: antes, o `spec.md` e o `plan.md` entravam por PR próprio, com revisão e merge, antes do PR de implementação (veja "Alternativas consideradas").
+   Revisto em 2026-11-24, por decisão de Eduardo Kipper: antes, o `spec.md` e o `plan.md` entravam por PR próprio, com revisão e merge, antes do PR de implementação. Revisto de novo em 2026-11-27, por decisão de Eduardo Kipper: antes, o dev dono gerava o `tasks.md`, rodava o `/speckit-analyze` e levava as brechas ao Tech Lead, e a validação era a revisão cruzada de outro dev (veja "Alternativas consideradas").
 4. **Quem escreve cada arquivo:**
 
-   | Arquivo | Quem escreve | Conteúdo |
+   | Arquivo ou etapa | Quem faz | Conteúdo |
    |---|---|---|
-   | `spec.md` | PO, com UX/UI para tela, fluxo e layout | Problema, escopo, comportamento e critérios de aceite |
-   | `plan.md` | Tech Lead | Arquitetura, contratos e decisões técnicas |
-   | `tasks.md` e código | Dev dono da spec | Passos executáveis e implementação |
-   | Validação | Outro dev, por revisão cruzada | Testes conferidos contra os critérios de aceite do `spec.md` |
+   | `spec.md` | PO, com UX/UI para tela, fluxo e layout, e revisão rápida do Tech Lead ou do QA | Problema, escopo, comportamento e critérios de aceite |
+   | `plan.md`, `tasks.md` e `/speckit-analyze` | Tech Lead, sozinho ou em par com um dev | Arquitetura, contratos, decisões técnicas e passos executáveis já conferidos |
+   | Passagem de bastão | Tech Lead e dev dono da spec, em cerca de 15 minutos | Explicação do `plan.md` e do `tasks.md` |
+   | Código | Dev dono da spec, com o agente de IA | Implementação das tarefas do `tasks.md`, com os testes, seguindo a constituição |
+   | Validação | Tech Lead, na revisão de código, e depois o QA | Revisão de código do PR; homologação e automação dos testes contra os critérios de aceite do `spec.md` |
 
    As decisões técnicas registradas no `plan.md` são do Tech Lead, e não de quem executa, como previa a decisão 2 do [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md). Uma dúvida do dev durante a implementação indica que o `plan.md` precisa de ajuste.
 5. **Uma spec, um dono.** Cada spec tem um único dev responsável, que vira uma tarefa no Suricato. O `tasks.md` é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/`.
@@ -63,7 +66,9 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 - O `AGENTS.md`, o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md) e as [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) precisam registrar a regra do item 3, o ciclo de quatro etapas e as propriedades dos arquivos do Spec Kit.
 - As Tasks de `docs/09-tasks/` já em andamento continuam sincronizadas com o Suricato até serem concluídas, e as não iniciadas viram specs, conforme o item 1; trabalho novo não cria arquivos nessa pasta.
 - Os primeiros módulos a nascer no novo formato são Chat e Gerenciamento de Tarefas, que ainda não têm documentos em `docs/`. O inventário de funcionalidades de cada módulo, que define o recorte do MVP, passa a ser a entrada dos primeiros `spec.md`.
-- O Tech Lead passa a ser etapa obrigatória de toda funcionalidade nova, pelo `plan.md`. Se isso atrasar as entregas, deve aparecer no lead time.
+- O Tech Lead passa a ser etapa obrigatória de toda funcionalidade nova em três momentos: no planejamento (`plan.md`, `tasks.md` e `/speckit-analyze`), na passagem de bastão e na revisão de código. Se isso atrasar as entregas, deve aparecer no lead time.
+- O QA passa a homologar toda spec antes do merge e a revisar rapidamente o `spec.md` quando o Tech Lead não o fizer.
+- O dev dono deixa de planejar e passa a executar um `tasks.md` já conferido; o aprendizado do plano acontece na passagem de bastão e no par do planejamento.
 - O contrato alterado por uma spec só chega à `dev` no merge do PR dela. Outra spec que dependa dele espera esse merge; dentro da própria spec, frontend e backend trabalham em paralelo com os mocks do contrato da branch (ADR-021).
 - A branch de uma spec vive mais tempo, e duas specs podem alterar o mesmo contrato. O dev dono traz a `dev` para a branch com frequência, e quem fizer o merge depois resolve os conflitos.
 
@@ -75,7 +80,8 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 - **Modelo único de `.spec.md` com produto, contrato e testes no mesmo arquivo:** descartada, porque mistura tipos de documento e duplica os contratos de `docs/04-contratos/`.
 - **Sincronizar cada item do `tasks.md` com o Suricato:** descartada, porque exige mudar o workflow do Suricato e gera muitas tarefas pequenas.
 - **`plan.md` escrito pelo dev dono da spec:** descartada em favor do Tech Lead, como no fluxo definido na reunião.
-- **Dois PRs por spec, o da spec e do plano antes do de implementação:** adotada na primeira versão deste ADR e substituída em 2026-11-24. A revisão e o merge intermediários atrasavam o início da implementação: em 2026-11-24 havia 19 PRs de spec abertos esperando revisão. Eles também acrescentavam etapas para um time que ainda se adapta ao Spec Kit. O que se perde é a revisão da spec e do plano por outra pessoa antes do código, compensada pela conferência do dev com o `/speckit-analyze` (item 3), e o contrato na `dev` antes do código, que só faz falta quando outra spec depende dele.
+- **`tasks.md` e `/speckit-analyze` com o dev dono, e validação por revisão cruzada de outro dev:** adotada em 2026-11-24 e substituída em 2026-11-27. Com um time de desenvolvedores júniores e estagiários, as brechas do `/speckit-analyze` chegavam ao Tech Lead aos poucos, como interrupções, e o dev podia travar a spec sem conseguir resolvê-las. Código gerado com IA pode funcionar e ainda assim ser sujo ou inseguro, o que pede a revisão atenta do Tech Lead, e não de outro dev do mesmo nível. O que se perde é a autonomia do dev no planejamento e a capacidade do Tech Lead, que passa a estar no caminho de toda spec.
+- **Dois PRs por spec, o da spec e do plano antes do de implementação:** adotada na primeira versão deste ADR e substituída em 2026-11-24. A revisão e o merge intermediários atrasavam o início da implementação: em 2026-11-24 havia 19 PRs de spec abertos esperando revisão. Eles também acrescentavam etapas para um time que ainda se adapta ao Spec Kit. O que se perde é a revisão da spec e do plano por outra pessoa antes do código, compensada pela revisão rápida da spec e pela conferência do plano com o `/speckit-analyze` (item 3), e o contrato na `dev` antes do código, que só faz falta quando outra spec depende dele.
 
 ## Referências
 
