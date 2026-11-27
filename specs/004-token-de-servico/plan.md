@@ -20,11 +20,13 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 
 **Armazenamento**: nenhum novo. Cadastro e hashes na configuração da Auth API, chaves no AWS Secrets Manager ou em arquivo não versionado (ADR-022), auditoria no destino atual do `auth-api` (ADR-008). Sem migração.
 
-**Testes**: pytest em `services/auth-api/tests/unit`, `tests/contract` e `tests/integration`.
+**Testes**: pytest em `services/auth-api/tests/unit` e `tests/contract`. Não há teste de integração: a funcionalidade não usa banco nem integração externa nova, e a verificação ponta a ponta (token emitido aceito pelo `ServiceTokenVerifier` com o JWK Set servido por `getJwks`) roda no teste de contrato, pelo cliente HTTP de teste.
 
 **Plataforma alvo**: serviço `auth-api` no ECS com Fargate (ADR-002).
 
-**Partes afetadas**: `services/auth-api`; `docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`; ADR-031 e ADR-019. O `sura-common` não muda.
+**Partes afetadas**: `services/auth-api`; `.env.example` da raiz; `docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`; ADR-031 e ADR-019. O `sura-common` não muda.
+
+**Impacto no ambiente de quem desenvolve**: com `SURA_ENV=development`, o padrão do `.env.example` para rodar o `auth-api` fora do Docker, a chave do token de serviço passa a ser obrigatória, como já é a do access token (pesquisa, R2). Quem usa esse modo precisa gerar um segundo PEM e apontar `SERVICE_TOKEN_PRIVATE_KEY_FILE`. No Compose, com `SURA_ENV=local`, nada muda.
 
 **Metas de desempenho**: a emissão é só leitura de configuração em memória, um SHA-256 e uma assinatura RSA, sem I/O. Meta: p95 abaixo de 50 ms na emissão, e nenhum custo perceptível nas rotas internas além da verificação da assinatura.
 
@@ -43,7 +45,7 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 | III. Dados por serviço | Atende | Sem banco novo e sem acesso a banco de outro serviço. O `sura-common` não recebe regra de negócio |
 | IV. Segurança e LGPD | Atende | Decisões de autenticação registradas na revisão do ADR-031 e do ADR-019 nesta branch. Segredo só como hash, chaves no Secrets Manager em `production`, nada sensível em log ou resposta, recusa sem revelar se o serviço existe |
 | V. Auditoria e logs | Atende | Evento `serviceTokenDenied` (ADR-008); logs JSON com correlação, sem segredo |
-| VI. Testes em camadas | Atende | Unitários (emissão, cadastro, chaves), contrato (emissão, rotas internas, `x-sura-consumidor`, `ServiceIdentifier`, `getJwks`) e integração (verificador do `sura-common` contra o JWK Set real) |
+| VI. Testes em camadas | Atende | Unitários (emissão, cadastro, chaves, auditoria) e de contrato (emissão, rotas internas, `x-sura-consumidor`, `ServiceIdentifier`, `getJwks` e o verificador do `sura-common` contra o JWK Set servido). Sem banco nem integração externa nova, não há teste de integração a escrever |
 | VII. Telas e estados | Não se aplica | Sem tela |
 | VIII. Clientes sem regra | Não se aplica | Sem cliente |
 | IX. Simplicidade | Atende | Nenhum serviço, dependência ou infraestrutura nova; sem Redis na emissão (pesquisa, R6). A unificação da proteção interna dos três serviços no `sura-common` fica fora, por ser reorganização estrutural |
@@ -94,9 +96,8 @@ services/auth-api/
 │   │       └── keys.py                   # getJwks com a união das chaves
 │   └── main.py                           # tratadores das exceções da dependência: 401 AUTH_ACCESS_TOKEN_FAILED e 403 FORBIDDEN
 └── tests/
-    ├── unit/                             # cadastro, emissão, chaves, auditoria
-    ├── contract/                         # emissão, rotas internas, x-sura-consumidor, ServiceIdentifier, getJwks
-    └── integration/                      # token emitido aceito pelo ServiceTokenVerifier com o JWK Set real
+    ├── unit/                             # cadastro, emissão, chaves, auditoria, configuração
+    └── contract/                         # emissão, rotas internas, x-sura-consumidor, ServiceIdentifier, getJwks e verificador
 ```
 
 **Decisão de estrutura**: tudo dentro de `services/auth-api`, nas camadas do padrão dos serviços Python. Regras puras do cadastro (formato e lista) no domínio; conferência e emissão na aplicação; HTTP na API. O `sura-common` não muda.
