@@ -116,7 +116,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 - [ ] T031 [US2] Edição com a lista em `org/application/property_service.py` (`update`): conferir só os responsáveis novos, recusar sem principal ou com a lista vazia em propriedade ativa, recusar `managers` com itens em propriedade inativa e incrementar `properties.version` quando a lista muda (`data-model.md` › Propriedade (`properties.version`))
 - [ ] T032 [US2] Evento de auditoria `PROPERTY_MANAGERS_CHANGED` em `org/domain/audit.py` e `org/application/property_service.py`, com origem, lista anterior e lista nova (ADR-008, research D8)
-- [ ] T033 [US2] Entrada `managersChanged` no histórico da propriedade (ADR-029, research D8). **Depende do merge da SPEC-012 (#148)**, que cria o histórico da propriedade: se ela ainda não tiver merge quando esta história terminar, a tarefa fica aberta e a pendência vai na descrição do PR, sem bloquear o resto
+- [ ] T033 [US2] Entrada `managersChanged` no histórico da propriedade (ADR-029, research D8). **Depende do merge da SPEC-012 (#148)**, que cria o histórico da propriedade. O resto da história não espera por ela, mas o PR da SPEC-013 só recebe merge com esta tarefa feita (plan.md, "Ordem de entrega", item 5)
 - [ ] T034 [US2] Edição dos responsáveis no formulário de edição em `mobile/features/properties/components/PropertyEditForm/` e `mobile/app/properties/[id]/edit.jsx`, reaproveitando a etapa Contato (T025) e o conflito de edição (412) que a tela já trata
 
 **Ponto de verificação**: as histórias de usuário 1 e 2 funcionam de forma independente
@@ -169,9 +169,9 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - [ ] T051 [US4] Expor o principal da propriedade como referência organizacional em `org/domain/property_managers.py`, para o `getPropertySector` da SPEC-009 usar em `reference.manager` (`RN-ORG-46`)
 - [ ] T052 [US4] Casos de uso `check` e `apply` em `org/application/user_manager_change_service.py`, com a idempotência pela chave, a gravação numa transação, a versão, o evento `PROPERTY_MANAGERS_CHANGED` com origem e `operationId`, e a entrada `managersChanged` quando o histórico existir (T033)
 - [ ] T053 [US4] Repositório das operações aplicadas em `org/infrastructure/repositories/postgres_property_manager_change_repository.py` e na versão em memória, com a porta em `org/application/ports/property_manager_change_repository.py` (`data-model.md` › Operação aplicada)
-- [ ] T054 [US4] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031)
+- [ ] T054 [US4] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031). Enquanto nenhum serviço emite o token, vale a exceção do plan.md ("Acompanhamento de complexidade"); o teste de contrato T043 cobre o 401 com um token inválido ou de outro serviço, usando o `ServiceTokenIssuer` de teste
 - [ ] T055 [US4] Rotas internas `POST /property-managers/user-changes/check` e `PUT /property-managers/user-changes/{operationId}` em `org/api/routes/property_manager_changes.py`, registradas em `org/api/routes/__init__.py`, com os schemas e os erros do contrato
-- [ ] T056 [US4] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde
+- [ ] T056 [US4] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde. Sem token de serviço, como as demais chamadas internas, até a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"); deixar o ponto de injeção do cabeçalho `Authorization` pronto para ela
 - [ ] T057 [US4] Transferência em `users/application/user_transfer_service.py` e `users/api/transfer.py`: `check` depois do alcance e das travas, 409 com os nomes dos responsáveis que ficam (research D9), `apply` entre a invalidação da Auth API e o commit, log com a chave da transferência se o commit falhar depois do `apply` (research D5) e `warnings` na resposta
 - [ ] T058 [US4] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
 - [ ] T059 [US4] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
@@ -207,7 +207,8 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Dependências externas
 
-- **SPEC-012 (#148)**: histórico da propriedade, para T033 e a parte de histórico de T052
+- **SPEC-012 (#148)**: histórico da propriedade, para T033 e a parte de histórico de T052. O merge da SPEC-013 espera o dela (plan.md, "Ordem de entrega", item 5)
+- **TASK-USER-034**: emissão do token de serviço; até ela, as chamadas internas novas seguem a exceção do plan.md
 - **SPEC-009 (#145)**: rota `getPropertySector`, para o teste de contrato do cenário 4.1 (T041)
 - **SPEC-020 (#157)**: se receber merge antes, a conferência de candidato com escopo (`propertyId`) vale para cada item de `managers` em T021 e T031
 - **UX/UI**: frames da lista de responsáveis, do pop-up de reativação e da escolha do novo principal (T025, T039 e T061 seguem o modelo de PROP 05.1 até lá)

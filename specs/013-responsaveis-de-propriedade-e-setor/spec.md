@@ -50,7 +50,7 @@ Frames do Figma (arquivo WIREFRAME): [PROP 02.3 · Cadastrar — Contato](https:
 | Edição de propriedade (etapa Contato) | Adicionar e remover responsáveis e trocar o principal | preenchido, erro de validação, enviando, alteração salva, conflito de edição, confirmação, sem permissão |
 | Reativação de propriedade (pop-up) | Escolher um ou mais responsáveis | inicial, erro de validação, enviando, sucesso, indisponível |
 | Lista de propriedades | Mostra o responsável principal no card | carregando, vazio, preenchido, erro |
-| Inativação e transferência de usuário (Usuários) | Quando o usuário é o principal de uma propriedade com outros responsáveis, pede o novo principal de cada propriedade afetada; o passo ainda não foi desenhado e depende de pedido à UX/UI | inicial, erro de validação, enviando, sucesso, indisponível, sem permissão |
+| Inativação e transferência de usuário (Usuários): [USR 06 · Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2105-854), [USR 06.3 · Inativar — Bloqueio pelo último responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2326-6377) e [PROP 09.1 · Transferir — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4698) | Quando o usuário é o principal de uma propriedade com outros responsáveis, pede o novo principal de cada propriedade afetada. Os frames existentes mostram a inativação, o bloqueio pelo último responsável e a confirmação da transferência; o passo da escolha do novo principal ainda não foi desenhado e depende de pedido à UX/UI | inicial, erro de validação, enviando, sucesso, indisponível, sem permissão |
 
 O estado "offline" segue o que a especificação de UX/UI de Estrutura Organizacional já define para as telas do módulo; a escolha de responsáveis exige conexão.
 
@@ -174,7 +174,7 @@ As telas e operações que hoje mostram o responsável único (lista, detalhe, `
 - **SC-002**: Em 100% das tentativas de deixar uma propriedade ativa sem responsável, ou sem principal, a operação é recusada e nada é gravado.
 - **SC-003**: Depois da mudança, nenhuma resposta do contrato de Estrutura Organizacional traz o responsável só como campo único, e o aplicativo publicado continua funcionando durante a transição.
 - **SC-004**: O colaborador troca o principal e mantém o antigo como adicional em uma única edição, sem passos extras.
-- **SC-005**: O comportamento e as permissões do responsável do setor na propriedade não mudam: os testes de `replacePropertySectorManagers` seguem passando.
+- **SC-005**: O contrato do responsável do setor na propriedade (`getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`) e a permissão `structures.propertySectorManagers.update` não mudam, exceto pela referência organizacional, que passa a ser o principal da propriedade (`RN-ORG-46`); e as duas responsabilidades não se confundem (cenário 3 da história 4).
 
 ## Premissas
 

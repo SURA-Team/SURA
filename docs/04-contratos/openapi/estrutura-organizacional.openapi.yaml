@@ -1595,6 +1595,11 @@ paths:
       security: []
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-consumidor: usuarios
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Nenhum serviço do SURA obtém
+        o token de serviço hoje, e o Serviço de Usuários a chama sem ele, como as demais
+        chamadas internas; até a TASK-USER-034, a rota só pode ser alcançada pela rede
+        interna (SPEC-013, plano, "Acompanhamento de complexidade").
       x-sura-regras: [RN-ORG-31, RN-ORG-34, RN-ORG-36, RN-ORG-38, RN-ORG-39, RN-ORG-50, RN-ORG-51, RN-ORG-111, RN-USER-85]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Usuários,
@@ -1706,6 +1711,11 @@ paths:
       security: []
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-consumidor: usuarios
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Nenhum serviço do SURA obtém
+        o token de serviço hoje, e o Serviço de Usuários a chama sem ele, como as demais
+        chamadas internas; até a TASK-USER-034, a rota só pode ser alcançada pela rede
+        interna (SPEC-013, plano, "Acompanhamento de complexidade").
       x-sura-regras: [RN-ORG-23, RN-ORG-38, RN-ORG-39, RN-ORG-54, RN-ORG-111]
       x-sura-permissao: >-
         Mesma regra de `checkUserPropertyManagerChange`: token de serviço do ADR-031, aceito

@@ -57,7 +57,7 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 | I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-25, sem `[NEEDS CLARIFICATION]`. O ajuste do planejamento (código 409 próprio para o principal sem substituto, FR-013 e cenários 4.8 e 4.10) foi levado ao `spec.md`. Spec, plano e contratos estão na branch da spec, antes do código |
 | II. Contrato primeiro e compatível | Passa | Os dois contratos são alterados neste PR. A leitura só ganha campos (`managers`, `warnings`), e `managerId` e `managerName` continuam. A escrita troca `managerId` por `managers`: o único cliente é o aplicativo, que não está publicado e muda no mesmo PR (D1). O próximo passo, a retirada da leitura, fica para um ADR futuro. `camelCase`, `/api/v1`, validação e respostas de autorização seguem o ADR-010, o ADR-011, o ADR-012 e o ADR-019 |
 | III. Serviços donos dos próprios dados | Passa | Os responsáveis ficam no banco do `org-api`, só com o identificador do usuário. Os nomes vêm de `lookupUsersByIds`. O `users-api` só muda as responsabilidades pelas operações internas (D5) |
-| IV. Segurança, autorização e LGPD | Passa | As decisões de mão única estão no ADR-040: migração, efeito da transferência sobre o acesso a Arquivos e permissão da escolha do principal. As rotas internas seguem o ADR-031. A escolha do novo principal fica limitada a quem já é responsável (D7) |
+| IV. Segurança, autorização e LGPD | Passa, com exceção registrada | As decisões de mão única estão no ADR-040: migração, efeito da transferência sobre o acesso a Arquivos e permissão da escolha do principal. A escolha do novo principal fica limitada a quem já é responsável (D7). As rotas internas novas verificam o token de serviço do ADR-031, mas o `users-api` ainda não consegue obtê-lo: a exceção está no "Acompanhamento de complexidade" |
 | V. Auditoria e observabilidade | Passa | Evento `PROPERTY_MANAGERS_CHANGED` com origem e chave da operação. Histórico `managersChanged` separado da auditoria (ADR-029). As chamadas internas propagam o identificador de correlação, e o risco residual fica em log com a chave (D5 e D8) |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem caso na tabela de casos de teste: unitários do domínio da lista e do efeito, contrato das operações alteradas e novas, e integração da migração, da idempotência e das consultas |
 | VII. Telas e estados | Passa, com pedido à UX/UI | Estados e frames estão na spec. Faltam os frames da lista de responsáveis, do pop-up de reativação e do passo de escolha do novo principal (veja Pendências) |
@@ -163,7 +163,7 @@ apps/mobile/src/
 Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, conforme o item 3 do ADR-039:
 
 1. Neste commit: spec ajustada, plano, contratos e o ADR-040.
-2. O dev dono roda `/speckit-tasks` e `/speckit-analyze` e leva as brechas ao Tech Lead.
+2. O Tech Lead gera o `tasks.md`, roda o `/speckit-analyze` e resolve as brechas no `plan.md`, no `spec.md` ou no `tasks.md`; depois faz a passagem de bastão ao dev dono (ADR-039, item 3). Feito em 2026-11-27.
 3. Implementação, nesta ordem (detalhada no [tasks.md](tasks.md)):
    1. `users-api`: `lookupUsersByIds`, que está no contrato mas não no código (research, situação encontrada), em paralelo com o item seguinte;
    2. `org-api`: domínio da lista, migração, cadastro, edição, reativação, inativação e leitura com `managers`;
@@ -171,6 +171,7 @@ Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, 
    4. `users-api`: cliente das operações internas, inativação, transferência e gestor derivado;
    5. aplicativo: telas de propriedade e tratamento dos 409 e do aviso.
 4. A migração e a leitura nova do `users-api` saem no mesmo deploy, porque o `users-api` passa a ler `managers` (D4). A ordem dentro do deploy é: `org-api` primeiro e `users-api` depois. Como `managerId` continua na leitura, a ordem inversa também funciona.
+5. O PR da SPEC-013 só recebe merge depois do merge da SPEC-012 (#148), que cria o histórico da propriedade, para o FR-009 entrar inteiro (T033). Se a SPEC-012 atrasar, a decisão de separar o histórico volta ao Tech Lead, com o PO.
 
 Documentos a atualizar na implementação, porque citam o responsável único:
 
@@ -186,4 +187,6 @@ Documentos a atualizar na implementação, porque citam o responsável único:
 
 ## Acompanhamento de complexidade
 
-Sem violações a justificar.
+| Violação | Por que é necessária | Alternativa mais simples descartada porque |
+|----------|----------------------|--------------------------------------------|
+| As chamadas do `users-api` às rotas internas novas do `org-api` (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`) saem sem o token de serviço que o princípio IV exige (ADR-031). | Nenhum serviço do SURA obtém o token de serviço hoje: o `ServiceTokenIssuer` do `sura-common` só existe para testes, e as chamadas internas atuais, como a do `org-api` a `listPropertyManagerCandidates`, já saem sem ele. A obtenção do token é da TASK-USER-034. Até lá, as rotas internas novas seguem o padrão das existentes: verificam o token com `sura_common.service_auth`, como o `users-api` faz, não o exigem em `local` e `test`, nunca são expostas no API Gateway e só são alcançadas pela rede interna. O contrato registra a pendência nas duas operações. | Esperar a TASK-USER-034 travaria a transferência e a inativação desta spec por uma lacuna que já vale para todas as rotas internas. Exigir o token também em `local` e `test` quebraria o ambiente local, porque nenhum serviço o emite. |
