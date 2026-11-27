@@ -10,6 +10,8 @@ Decisões técnicas da SPEC-013. As decisões D1, D5 e D7 foram tomadas por Edua
 - O `users-api` lê `managerId` e `managerName` da propriedade para derivar o gestor do usuário (`RN-ORG-118`), em `infrastructure/clients/org_api_structure_directory.py` (`_manager`). Ele é consumidor do campo.
 - O `inactivateUser` está marcado `IMPLEMENTADO`, mas o `users-api` não encerra responsabilidades (`RN-ORG-111`) nem aplica o bloqueio `USER_IS_LAST_PROPERTY_MANAGER` (`RN-USER-85`): `application/user_inactivation_service.py` só persiste, revoga as sessões e confirma. É uma divergência entre o contrato e o código, e esta spec a resolve.
 - O responsável do setor na propriedade (`getPropertySector`, `replacePropertySectorManagers`) está no contrato, mas segue `APROVADO_NAO_IMPLEMENTADO`.
+- O `lookupUsersByIds` está no contrato de Usuários (TASK-DOC-084), mas segue `APROVADO_NAO_IMPLEMENTADO`: o `users-api` não tem a rota, e o `org-api` ainda confere o responsável e busca o nome nos resultados de `listPropertyManagerCandidates`. A SPEC-020 deixou a implementação "para quem a implementar". Esta spec a implementa, porque a conferência e os nomes da lista dependem dela (D3 e D4; encontrado no `/speckit-tasks`, em 2026-11-27).
+- O `org-api` não tem autenticação de serviço chamador. O `users-api` e o `files-api` já a têm, em `api/internal_auth.py`, com `sura_common.service_auth`. As rotas internas novas do `org-api` (D5) seguem o mesmo padrão.
 - O aplicativo usa `managerId` e `managerName` em 20 arquivos de `apps/mobile/src` (formulário, detalhe, lista, reativação, serviços, mocks e testes). O aplicativo ainda não foi publicado nas lojas.
 
 ## D1. Transição do contrato: lista na leitura, campos antigos como espelho

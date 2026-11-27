@@ -128,11 +128,14 @@ services/org-api/
 │   ├── infrastructure/repositories/               # leitura em lote por propriedade e por usuário
 │   ├── api/schemas/property.py                    # managers na entrada e na saída; managerId deprecated
 │   ├── api/routes/properties.py e presenters.py   # managers e nomes em lote
+│   ├── api/internal_auth.py                       # novo: token de serviço (ADR-031), no padrão do users-api
+│   ├── infrastructure/clients/users_api_user_lookup.py   # novo: lookupUsersByIds, em lotes de 100
 │   └── api/routes/property_manager_changes.py     # novo: rotas internas com o token de serviço
 └── tests/unit, tests/contract e tests/integration
 
 services/users-api/
 ├── src/users_api/
+│   ├── application/user_lookup_queries.py         # novo: lookupUsersByIds, que estava no contrato sem implementação
 │   ├── application/user_transfer_service.py       # check depois das travas; apply entre a Auth API e o commit
 │   ├── application/user_inactivation_service.py   # check antes de iniciar; apply antes da revogação
 │   ├── application/ports/                         # porta dos responsáveis de propriedade
@@ -161,11 +164,12 @@ Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, 
 
 1. Neste commit: spec ajustada, plano, contratos e o ADR-040.
 2. O dev dono roda `/speckit-tasks` e `/speckit-analyze` e leva as brechas ao Tech Lead.
-3. Implementação, nesta ordem:
-   1. `org-api`: domínio da lista, migração, cadastro, edição, reativação, inativação e leitura com `managers`;
-   2. `org-api`: operações internas `check` e `apply`, com a idempotência;
-   3. `users-api`: cliente das operações internas, inativação, transferência e gestor derivado;
-   4. aplicativo: telas de propriedade e tratamento dos 409 e do aviso.
+3. Implementação, nesta ordem (detalhada no [tasks.md](tasks.md)):
+   1. `users-api`: `lookupUsersByIds`, que está no contrato mas não no código (research, situação encontrada), em paralelo com o item seguinte;
+   2. `org-api`: domínio da lista, migração, cadastro, edição, reativação, inativação e leitura com `managers`;
+   3. `org-api`: autenticação do serviço chamador e operações internas `check` e `apply`, com a idempotência;
+   4. `users-api`: cliente das operações internas, inativação, transferência e gestor derivado;
+   5. aplicativo: telas de propriedade e tratamento dos 409 e do aviso.
 4. A migração e a leitura nova do `users-api` saem no mesmo deploy, porque o `users-api` passa a ler `managers` (D4). A ordem dentro do deploy é: `org-api` primeiro e `users-api` depois. Como `managerId` continua na leitura, a ordem inversa também funciona.
 
 Documentos a atualizar na implementação, porque citam o responsável único:
