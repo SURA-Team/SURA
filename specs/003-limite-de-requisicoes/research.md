@@ -19,8 +19,10 @@ Cada item traz a decisão, o motivo e as alternativas avaliadas. O ponto de part
 
 **Decisão**: **reservar a tentativa antes de conferir a senha.** No começo do login, um script atômico faz o seguinte:
 1. se a chave de bloqueio existe, recusa com o tempo que falta;
-2. senão, soma 1 à contagem e renova a expiração de 15 minutos;
-3. se a contagem passou de 5, recusa sem conferir a senha e sem gravar bloqueio.
+2. senão, se a contagem já é 5 ou mais, recusa sem conferir a senha, sem gravar bloqueio e sem mexer na contagem nem na expiração dela;
+3. senão, soma 1 à contagem, renova a expiração de 15 minutos e permite a tentativa.
+
+A conferência acontece antes da soma: assim a contagem nunca passa de 5, e uma sequência de tentativas recusadas não prende a conta além do prazo da contagem. Se a pessoa estiver com as 5 vagas tomadas por tentativas em andamento, a contagem cai por um destes caminhos: o sucesso apaga a contagem, a quinta falha a troca pelo bloqueio, a devolução tira 1, e sem novas tentativas ela expira em 15 minutos.
 
 Depois da conferência:
 - **falha de credencial com contagem igual a 5:** grava o bloqueio por 300 segundos e apaga a contagem, também por script atômico;
@@ -42,7 +44,7 @@ Depois da conferência:
 
 ## R4. Resposta do login bloqueado e `Retry-After`
 
-**Decisão**: HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` e a mensagem atual, sem campo novo. O `Retry-After` traz os segundos que faltam para o bloqueio acabar, lidos da expiração da chave (no mínimo 1). Quando a recusa vem da reserva excedida (R2), sem bloqueio gravado, o `Retry-After` é 300. A checagem do bloqueio vem depois do limite atual por rota (`login`, 5 em 60 s por origem e identidade) e antes da conferência da credencial (FR-003).
+**Decisão**: HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` e a mensagem atual, sem campo novo. O `Retry-After` traz os segundos que faltam para o bloqueio acabar, lidos da expiração da chave (no mínimo 1). Quando a recusa vem da reserva excedida (R2), sem bloqueio gravado, o `Retry-After` é 300. Toda tentativa recusada com 429 pelo bloqueio ou pela reserva excedida grava `loginFailed` com `reason: blocked`, sem conferir a credencial, para cumprir a RN-AUTH-16. A recusa pelo limite por rota, que já existia, continua sem evento: é uma lacuna anterior a esta spec, registrada no PR. A checagem do bloqueio vem depois do limite atual por rota (`login`, 5 em 60 s por origem e identidade) e antes da conferência da credencial (FR-003).
 
 **Motivo**: a premissa da spec manda usar a mesma resposta dos demais limites, e o contrato já tem o `RateLimitExceeded` com `Retry-After`. Assim nada muda para os clientes, e a alteração do contrato fica só na descrição (FR-012).
 
@@ -58,7 +60,7 @@ Depois da conferência:
 - `loginBlocked`: `userId` quando a identidade existe, `reason: invalidAttempts`, `blockedUntil` e o IP de origem do contexto;
 - `loginUnblocked`, com `reason` igual a `passwordReset` ou `expired`.
 
-Como o ElastiCache Serverless não avisa quando uma chave expira, o desbloqueio por expiração é gravado de forma preguiçosa. Junto com o bloqueio, grava-se uma marca de auditoria pendente que dura 24 horas. A próxima tentativa de login da identidade que encontrar a marca sem o bloqueio grava o `loginUnblocked` com `reason: expired` e o instante real do fim (`blockedUntil`) e apaga a marca. Se ninguém tentar em 24 horas, o fim do bloqueio fica registrado só pelo `blockedUntil` do `loginBlocked`. Nenhum evento leva e-mail em claro.
+Como o ElastiCache Serverless não avisa quando uma chave expira, o desbloqueio por expiração é gravado de forma preguiçosa. Junto com o bloqueio, grava-se uma marca de auditoria pendente que dura 24 horas. O script de reserva (R2) confere a marca na mesma ida ao Redis: a próxima tentativa de login da identidade que encontrar a marca sem o bloqueio devolve a marca, apagada no mesmo script, e o caso de uso grava o `loginUnblocked` com `reason: expired` e o instante real do fim (`blockedUntil`). Se ninguém tentar em 24 horas, o fim do bloqueio fica registrado só pelo `blockedUntil` do `loginBlocked`. Nenhum evento leva e-mail em claro.
 
 **Motivo**: RN-AUTH-17 e RN-AUTH-18 pedem eventos distintos de bloqueio e desbloqueio. Os nomes seguem o padrão em inglês do código (`loginFailed`, `tokenRefreshDeniedBlockedUser`). A [seção 10 do HLD do módulo de Autenticação e Acessos](../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md#10-auditoria-e-observabilidade) lista os nomes legados `usuarioBloqueado` e `usuarioDesbloqueado`, "a ser formalizada", com o idioma pendente. Esse conflito vai apontado no PR, e o HLD é atualizado na implementação (ver o plano).
 
@@ -67,8 +69,8 @@ Como o ElastiCache Serverless não avisa quando uma chave expira, o desbloqueio 
 ## R7. E-mail de aviso de bloqueio sem diferença de tempo entre conta existente e inexistente
 
 **Decisão**: uma porta nova, `LoginLockoutEmailSender`, com remetente SMTP, modelo próprio sobre o `email_layout` atual e uma versão sem envio (*noop*). A escolha segue a mesma configuração dos demais e-mails (`PASSWORD_RESET_EMAIL_SENDER_BACKEND`, com *noop* proibido em produção). O envio:
-- só acontece quando a identidade existe;
-- respeita a trava de 1 por hora, feita com `SET NX EX 3600` numa chave da impressão digital (FR-016);
+- respeita a trava de 1 por hora, feita com `SET NX EX 3600` numa chave da impressão digital (FR-016), tomada em todo bloqueio, de conta existente ou não, para que a quinta falha faça o mesmo trabalho no Redis em qualquer caso;
+- só acontece quando a trava foi tomada e a identidade pertence a usuário em situação que permite iniciar sessão (RN-AUTH-01: ativo, convidado ou cadastro pendente);
 - roda depois que a resposta sai, em `BackgroundTasks` do FastAPI;
 - quando falha, vai para o log técnico só com o tipo do erro, sem mudar a resposta nem desfazer o bloqueio.
 
@@ -90,14 +92,14 @@ O texto do e-mail vem da UX/UI, conforme a seção "Telas e estados" da spec. At
 
 ## R9. Limite por origem no API Gateway
 
-**Decisão** (proposta do Tech Lead, a confirmar na revisão deste PR): uma regra *rate-based* do AWS WAF associada ao API Gateway REST de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
+**Decisão** (Tech Lead, 2026-11-27; o valor é revisto pela medição em modo de contagem da tarefa T032): uma regra *rate-based* do AWS WAF associada ao API Gateway REST de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
 - **Limite proposto:** 1.000 requisições por IP em 5 minutos. O valor fica em variável Terraform por ambiente (ADR-024), para mudar o limite de um ambiente sem afetar os outros (cenário 3 da história 3).
 - **Resposta:** a resposta personalizada do WAF devolve HTTP 429 com `Retry-After: 300` e o mesmo corpo de `RateLimitExceeded` (`AUTH_RATE_LIMIT_EXCEEDED`), para que o cliente trate igual ao 429 da Auth API.
 - **Implantação:** a regra entra em modo de contagem (*count*) em homologação, para medir o volume real por IP antes de passar a bloquear (*block*), e só passa a bloquear em produção depois dessa medição.
 
 **Motivo**: o API Gateway REST não limita por IP sozinho (o *usage plan* limita por chave de API), e o WAF já está previsto ao lado dele (HLD geral, seção 5.2). Os 1.000 em 5 minutos cobrem a troca de turno de um hotel grande na mesma rede compartilhada: centenas de logins e renovações, cerca de 1 renovação por pessoa a cada 15 minutos. Ao mesmo tempo, recusam volume bruto de uma origem só, e a Auth API continua limitando por identidade (FR-011). As rotas autenticadas por JWT ficam fora da regra até haver dado de uso: um limite geral por IP nelas atingiria primeiro os hotéis atrás de uma rede só.
 
-**Divergência a registrar**: FR-009 e ADR-009 falam em limite por "endereço e cliente". O contrato não tem cabeçalho que identifique o cliente, então a regra agrega só pelo IP, o que é mais restritivo. Agregar também pelo cliente exige um cabeçalho novo no contrato e fica para quando houver mais de um cliente.
+**Divergência a registrar no PR**: o ADR-009 fala em limite por "endereço IP e cliente". O contrato não tem cabeçalho que identifique o cliente, então a regra agrega só pelo IP, o que é mais restritivo, e o FR-009 registra isso. Agregar também pelo cliente exige um cabeçalho novo no contrato e fica para quando houver mais de um cliente.
 
 **Alternativas**: *usage plan com chave de API embutida no app*: rejeitado, porque a chave dentro do app publicado não é segredo e não identifica a origem. *Limite no nginx local (`limit_req`)*: não adotado. O ambiente local não tem WAF (ADR-022), e a história 3 só é verificável nos ambientes AWS, conforme a premissa da spec.
 

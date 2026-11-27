@@ -10,10 +10,10 @@ Esta funcionalidade não cria tabela nem migração. O estado novo vive só no R
 
 | Entidade da spec | Chave | Valor | Expiração | Quem grava e quem apaga |
 | --- | --- | --- | --- | --- |
-| Contador de limite (tentativas inválidas) | `auth-api:login-failures:{fp}` | inteiro, de 1 a 5 (passa de 5 só durante a recusa da reserva excedida) | 900 s, renovada a cada tentativa reservada | Soma na reserva (R2); tira 1 na devolução; apagada no login bem-sucedido, no bloqueio e na redefinição concluída |
+| Contador de limite (tentativas inválidas) | `auth-api:login-failures:{fp}` | inteiro, de 1 a 5; a reserva com a contagem já em 5 é recusada sem somar | 900 s, renovada a cada tentativa reservada | Soma na reserva (R2); tira 1 na devolução; apagada no login bem-sucedido, no bloqueio e na redefinição concluída |
 | Bloqueio por identidade | `auth-api:login-lock:{fp}` | instante do fim do bloqueio (epoch em ms) | 300 s | Gravada na quinta falha consecutiva; apagada pela redefinição concluída (FR-015) ou pela expiração |
-| Marca de desbloqueio a auditar | `auth-api:login-lock-audit:{fp}` | `userId` (vazio para identidade inexistente) e instante do fim | 86.400 s | Gravada com o bloqueio; apagada quando o `loginUnblocked` é gravado (R6) |
-| Trava do e-mail de aviso | `auth-api:login-lock-notice:{fp}` | `1` | 3.600 s | `SET NX EX` no bloqueio de identidade existente; o e-mail só sai se a gravação acontecer (FR-016) |
+| Marca de desbloqueio a auditar | `auth-api:login-lock-audit:{fp}` | `userId` (vazio para identidade inexistente) e instante do fim | 86.400 s | Gravada com o bloqueio; apagada pelo script de reserva que a devolve depois do fim do bloqueio, ou pela redefinição concluída (R6) |
+| Trava do e-mail de aviso | `auth-api:login-lock-notice:{fp}` | `1` | 3.600 s | `SET NX EX` em todo bloqueio, de conta existente ou não (R7); o e-mail só sai se a gravação acontecer e o usuário estiver em situação que permite iniciar sessão (FR-016) |
 | Contador de limite por rota (já existe) | `auth-api:rate-limit:login:{origem}:{fp}` | conjunto ordenado da janela deslizante | janela da rota | Hoje a chave é `login:{origem}:{e-mail}`; passa a usar `fp` (FR-007) |
 
 ## Estados da identidade no login
@@ -31,7 +31,7 @@ Esta funcionalidade não cria tabela nem migração. O estado novo vive só no R
 ```
 
 Regras de transição:
-- **Reserva:** cada tentativa de login reserva uma vaga antes da credencial (R2). Com a contagem acima de 5, a resposta é 429 sem conferir a senha e sem mudar o estado.
+- **Reserva:** cada tentativa de login reserva uma vaga antes da credencial (R2). Com a contagem já em 5, a resposta é 429 sem conferir a senha e sem mudar o estado, nem a expiração da contagem.
 - **Bloqueada:** toda tentativa recebe 429 com `Retry-After` igual ao tempo que falta, mesmo com a senha correta (FR-003), e nenhuma vaga é reservada.
 - **Redis indisponível:** em qualquer estado, o login é recusado com 503 `AUTH_RATE_LIMIT_UNAVAILABLE` (FR-006). Isso vale até para o fim do bloqueio: se ele vencer com o Redis fora, o login segue impedido até o Redis voltar.
 
@@ -44,7 +44,7 @@ Acrescentados a `AuditEventType`, com o mesmo envelope, a mesma retenção e o m
 | `loginBlocked` | Quinta falha consecutiva | `userId` (só se a identidade existe), `reason: invalidAttempts`, `blockedUntil` | RF-AUTH-11, RN-AUTH-17 |
 | `loginUnblocked` | Redefinição concluída com bloqueio ativo, ou primeira tentativa depois do fim do bloqueio | `userId` (só se existe), `reason: passwordReset` ou `expired`, `blockedUntil` | RF-AUTH-12, RN-AUTH-18 |
 
-O `loginFailed` atual continua a ser gravado em cada tentativa recusada (RN-AUTH-16), inclusive na que bloqueia. Nenhum evento leva o e-mail.
+O `loginFailed` atual continua a ser gravado em cada tentativa recusada (RN-AUTH-16), inclusive na que bloqueia. A tentativa recusada com 429 pelo bloqueio ou pela reserva excedida também grava `loginFailed`, com `reason: blocked` (R4). Nenhum evento leva o e-mail.
 
 ## Configuração nova
 

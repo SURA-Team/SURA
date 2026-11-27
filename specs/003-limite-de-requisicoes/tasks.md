@@ -40,7 +40,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 **⚠️ CRÍTICO**: nenhuma história de usuário começa antes de esta fase terminar.
 
 - [ ] T004 [P] Mover a impressão digital do e-mail (`_safe_email_fingerprint` de `services/auth-api/src/auth_api/api/routes/auth.py`) para `services/auth-api/src/auth_api/domain/email_fingerprint.py`, como `email_fingerprint(email)`, que normaliza com `strip().lower()` e devolve o SHA-256 em hexadecimal. As rotas atuais passam a importá-la, sem mudar as chaves de hoje. Teste de unidade em `services/auth-api/tests/unit/test_EmailFingerprint.py` (o `fp` do [data-model.md](data-model.md)).
-- [ ] T005 [P] Acrescentar `LOGIN_BLOCKED = "loginBlocked"` e `LOGIN_UNBLOCKED = "loginUnblocked"` a `AuditEventType` em `services/auth-api/src/auth_api/domain/audit.py`, com os campos da seção [Eventos de auditoria novos do data-model.md](data-model.md#eventos-de-auditoria-novos) (`loginBlocked.reason`, `loginBlocked.blockedUntil`, `loginUnblocked.reason` com `passwordReset` ou `expired`). Cobrir em `services/auth-api/tests/unit/test_AuditDomain.py`, conferindo que nenhum dos dois aceita e-mail entre os campos.
+- [ ] T005 [P] Acrescentar `LOGIN_BLOCKED = "loginBlocked"` e `LOGIN_UNBLOCKED = "loginUnblocked"` a `AuditEventType` em `services/auth-api/src/auth_api/domain/audit.py`, com os campos da seção [Eventos de auditoria novos do data-model.md](data-model.md#eventos-de-auditoria-novos): `loginBlocked.userId` (opcional, só quando a identidade existe), `loginBlocked.reason`, `loginBlocked.blockedUntil`, `loginUnblocked.userId` (opcional, só quando a identidade existe), `loginUnblocked.reason` (com `passwordReset` ou `expired`) e `loginUnblocked.blockedUntil`. Acrescentar `blocked` aos motivos aceitos do `loginFailed` (R4). Cobrir em `services/auth-api/tests/unit/test_AuditDomain.py`, conferindo que nenhum dos dois aceita e-mail entre os campos.
 
 **Ponto de verificação**: base pronta; as histórias 1, 2 e 4 já podem começar em paralelo. A história 3 depende também da TASK-INFRA-009.
 
@@ -62,14 +62,15 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - fim após 300 s com contagem zerada (US1-C4);
   - zeramento pelo sucesso (US1-C6);
   - zeramento após 900 s sem falha (US1-C7);
-  - reserva excedida sem gravar bloqueio (R2);
+  - reserva com a contagem já em 5 recusada sem gravar bloqueio, sem somar e sem renovar a expiração da contagem; recusas seguidas não estendem o prazo (R2);
   - `release`;
   - `clear` informando se havia bloqueio;
-  - `pop_expired_unblock` só depois do fim;
+  - `reserve` devolve a marca de desbloqueio só depois do fim do bloqueio, uma única vez;
   - `claim_notice` uma vez por 3.600 s (US1-C11).
 - [ ] T007 [P] [US1] Testes de integração dos scripts Lua contra Redis real, em `services/auth-api/tests/integration/test_RedisLoginLockout.py`:
   - duas instâncias de `RedisLoginLockout` com clientes distintos alternando falhas: o bloqueio começa na quinta (US1-C3, SC-002);
-  - 20 reservas simultâneas em threads: no máximo 5 recebem permissão;
+  - 20 reservas simultâneas em threads: no máximo 5 recebem permissão, e a contagem gravada nunca passa de 5;
+  - com a contagem em 5, novas reservas não renovam a expiração de 900 s, e a contagem some ao fim dela;
   - as expirações das chaves seguem o [data-model.md](data-model.md#chaves-no-redis) (`Contador de limite` com 900 s renovados, `Bloqueio por identidade` com 300 s, `Marca de desbloqueio` com 86.400 s, `Trava do e-mail` com 3.600 s);
   - nenhuma chave contém o e-mail.
 - [ ] T008 [P] [US1] Testes de unidade do caso de uso em `services/auth-api/tests/unit/test_AuthServiceLoginLockout.py`:
@@ -77,7 +78,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - `AUTH_TEMPORARY_PASSWORD_EXPIRED` e as exceções `UserDirectoryUnavailableError` e `AuthorizationUnavailableError` devolvem a reserva;
   - a quinta falha grava `loginBlocked` com `userId` só quando a identidade existe e com `blockedUntil`;
   - a primeira tentativa depois do fim grava `loginUnblocked` com `reason: expired` (R6);
-  - o `loginFailed` continua em toda recusa;
+  - o `loginFailed` continua em toda recusa, e a tentativa recusada com 429 pelo bloqueio ou pela reserva excedida grava `loginFailed` com `reason: blocked` (RN-AUTH-16);
   - nenhum evento leva o e-mail.
 - [ ] T009 [P] [US1] Testes de contrato do login em `services/auth-api/tests/contract/test_auth_login_lockout_contract.py`, conferidos contra o [contrato de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml):
   - 4 recusas seguem 401 `AUTH_LOGIN_FAILED` (US1-C1);
@@ -89,7 +90,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [ ] T010 [P] [US1] Testes de contrato do e-mail de aviso em `services/auth-api/tests/contract/test_auth_login_lockout_notice_contract.py`, com um remetente falso:
   - o primeiro bloqueio de identidade existente agenda 1 envio, executado depois da resposta (US1-C10);
   - um novo bloqueio em menos de 1 hora não envia, e depois de 1 hora envia (US1-C11);
-  - e-mail inexistente não envia (US1-C12);
+  - e-mail inexistente e usuário com convite expirado ou cancelado não recebem envio (US1-C12), mas a trava do aviso é tomada igual, para conta existente ou não (R7);
   - uma falha do remetente não muda a resposta 401 da quinta tentativa nem desfaz o bloqueio.
 - [ ] T011 [P] [US1] Testes de contrato da redefinição em `services/auth-api/tests/contract/test_auth_password_reset_unlock_contract.py`:
   - com a conta bloqueada, concluir `resetPassword` faz o login seguinte com a nova senha voltar 200, zera a contagem e grava `loginUnblocked` com `reason: passwordReset` (US1-C8, FR-015);
@@ -106,7 +107,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [ ] T014 [US1] Criar a porta `LoginLockout` e a exceção `LoginLockoutUnavailableError` em `services/auth-api/src/auth_api/application/ports/login_lockout.py`, com as operações da seção "Desenho" do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4). Depende de T013.
 - [ ] T015 [P] [US1] Implementar `InMemoryLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/in_memory_login_lockout.py`, com relógio injetável e `RLock`, seguindo as regras de transição de [Estados da identidade no login](data-model.md#estados-da-identidade-no-login). Depende de T014.
 - [ ] T016 [P] [US1] Implementar `RedisLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/redis_login_lockout.py`:
-  - scripts Lua atômicos para `reserve`, `register_failure` e `pop_expired_unblock` (R2);
+  - scripts Lua atômicos para `reserve`, que também devolve e apaga a marca de desbloqueio vencida (R2, R6), e para `register_failure`;
   - `DEL` em `register_success` e `clear`;
   - `SET NX EX` em `claim_notice`;
   - chaves e expirações do [data-model.md](data-model.md#chaves-no-redis) (`Contador de limite`, `Bloqueio por identidade`, `Marca de desbloqueio a auditar`, `Trava do e-mail de aviso`);
@@ -122,18 +123,17 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [ ] T018 [US1] Montar o `LoginLockout`, pelo `RATE_LIMIT_BACKEND` (`memory` ou `redis`, compartilhando o cliente de `REDIS_URL`), e o `LoginLockoutEmailSender`, pelo `PASSWORD_RESET_EMAIL_SENDER_BACKEND` (com *noop* proibido em produção), em `services/auth-api/src/auth_api/api/dependencies.py`, e injetar os dois no `AuthService`. Depende de T015, T016 e T017.
 - [ ] T019 [US1] Integrar o bloqueio ao `AuthService.login` em `services/auth-api/src/auth_api/application/auth_service.py`, na ordem do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4):
   1. impressão digital (T004);
-  2. `pop_expired_unblock`, gravando `loginUnblocked`;
-  3. `reserve`;
-  4. fluxo atual;
-  5. `register_failure` em `_deny_login`, `register_success` no sucesso e `release` nas saídas do R3.
+  2. `reserve`, gravando `loginUnblocked` se ele devolver a marca, e `loginFailed` com `reason: blocked` se recusar;
+  3. fluxo atual;
+  4. `register_failure` em `_deny_login`, `register_success` no sucesso e `release` nas saídas do R3.
 
-  Na quinta falha, gravar `loginBlocked` e, se a identidade existe e `claim_notice` gravar a trava, devolver no resultado um pedido de aviso, sem enviar. Depende de T005 e T018.
+  Na quinta falha, gravar `loginBlocked` e chamar `claim_notice` sempre (R7); se a trava foi tomada e o usuário está em situação que permite iniciar sessão (RN-AUTH-01), devolver no resultado um pedido de aviso, sem enviar. Depende de T005 e T018.
 - [ ] T020 [US1] Na rota `login` de `services/auth-api/src/auth_api/api/routes/auth.py`, depois do limite por rota atual:
   - converter `LoginLockoutUnavailableError` em 503 `AUTH_RATE_LIMIT_UNAVAILABLE`, por `_rate_limit_unavailable_response`;
   - converter o resultado de bloqueio em 429 com `Retry-After` (R4);
   - agendar o pedido de aviso em `BackgroundTasks`, com a falha registrada só pelo tipo do erro (R7).
 
-  Em `AuthService.confirm_password_reset`, depois de `passwordResetSucceeded`, chamar `clear` e gravar `loginUnblocked` com `reason: passwordReset` quando havia bloqueio; uma falha vira log, e o sucesso se mantém (R5). Depende de T019.
+  Em `AuthService.confirm_password_reset`, de `services/auth-api/src/auth_api/application/auth_service.py`, depois de `passwordResetSucceeded`, chamar `clear` e gravar `loginUnblocked` com `reason: passwordReset` quando havia bloqueio; uma falha vira log, e o sucesso se mantém (R5). Depende de T019.
 - [ ] T021 [US1] Trocar o texto provisório de `services/auth-api/src/auth_api/infrastructure/email_senders/login_lockout_email_templates.py` pelo texto aprovado pela UX/UI e ajustar `services/auth-api/tests/unit/test_SmtpLoginLockoutEmailSender.py`. **Bloqueia a passagem do PR para pronto para revisão.** Antes, quem executa pede o texto à UX/UI, por tarefa no Suricato ou pela aba Decisões, conforme a seção "Telas e estados" da spec.
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha (bloco 1 do quickstart, passos 1 a 8).
@@ -168,6 +168,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [ ] T028 [US2] Em `infra/compose/docker-compose.yml`:
   - dar sub-rede fixa à rede padrão e IP fixo ao serviço `gateway`;
   - definir `TRUSTED_PROXY_CIDRS` da `auth-api` com esse `/32` (R8);
+  - repassar `LOGIN_LOCKOUT_MAX_FAILURES`, `LOGIN_LOCKOUT_DURATION_SECONDS`, `LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS` e `LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS` do `.env` ao `environment` da `auth-api`, com os padrões do código;
   - conferir que a chamada direta à porta 8000 chega por outro endereço.
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente.

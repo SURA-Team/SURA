@@ -83,24 +83,22 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 ### Bloqueio por identidade (histórias 1 e 4)
 
 - **Porta nova** `application/ports/login_lockout.py` (`LoginLockout`), com as operações:
-  - `reserve(fp)`: devolve permitido, bloqueado com segundos restantes, ou excedido;
+  - `reserve(fp)`: devolve permitido, bloqueado com segundos restantes, ou excedido, e também a marca de desbloqueio a auditar, se o bloqueio já acabou (a marca é apagada no mesmo script, R6);
   - `register_failure(fp, user_id)`: devolve se bloqueou e o `blockedUntil`;
   - `register_success(fp)`;
   - `release(fp)`;
   - `clear(fp)`: devolve se havia bloqueio;
-  - `pop_expired_unblock(fp)`: devolve a marca de desbloqueio a auditar, se o bloqueio já acabou;
   - `claim_notice(fp)`: trava do e-mail.
 
   Toda falha do backend vira `LoginLockoutUnavailableError`. A porta tem implementação em Redis (`infrastructure/repositories/redis_login_lockout.py`, scripts Lua de R2) e em memória, para os testes e o backend `memory`, escolhidas pela mesma configuração `RATE_LIMIT_BACKEND`.
 - **No `AuthService.login`:**
   1. calcula o `fp` do e-mail normalizado;
-  2. chama `pop_expired_unblock`, que grava `loginUnblocked(expired)` se houver marca;
-  3. chama `reserve`:
-     - bloqueado ou excedido: devolve um resultado de bloqueio com os segundos restantes;
+  2. chama `reserve`; se ele devolver a marca de desbloqueio, grava `loginUnblocked(expired)`:
+     - bloqueado ou excedido: grava `loginFailed` com `reason: blocked` (R4) e devolve um resultado de bloqueio com os segundos restantes;
      - permitido: segue o fluxo atual.
-  4. Depois do fluxo, cada saída tem seu passo final:
+  3. Depois do fluxo, cada saída tem seu passo final:
      - `_deny_login` chama `register_failure`;
-     - a quinta falha grava `loginBlocked` e pede o aviso (veja "E-mail de aviso" abaixo);
+     - a quinta falha grava `loginBlocked`, toma a trava do aviso e pede o aviso (veja "E-mail de aviso" abaixo);
      - o sucesso chama `register_success`;
      - `AUTH_TEMPORARY_PASSWORD_EXPIRED` e as exceções de dependência indisponível chamam `release` antes de seguir.
 - **Na rota `login`:** depois do limite por rota atual, que continua igual, `LoginLockoutUnavailableError` vira 503 `AUTH_RATE_LIMIT_UNAVAILABLE`, e o resultado de bloqueio vira 429 com `Retry-After` (R4). Os helpers `_rate_limit_unavailable_response` e o 429 de `_enforce_rate_limit` são reaproveitados.
@@ -116,7 +114,7 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
   - versão *noop*.
 
   A escolha segue `PASSWORD_RESET_EMAIL_SENDER_BACKEND`, com *noop* proibido em produção, igual a `_build_password_reset_email_sender`.
-- O caso de uso só pede o aviso quando a identidade existe e `claim_notice` grava a trava. Ele devolve à rota um pedido de envio, e a rota o agenda em `BackgroundTasks`, depois da resposta (R7). Uma falha no envio vira log só com o tipo do erro.
+- Em todo bloqueio, o caso de uso chama `claim_notice`, para conta existente ou não (R7). Ele só pede o aviso quando a trava foi tomada e o usuário está em situação que permite iniciar sessão (RN-AUTH-01: ativo, convidado ou cadastro pendente). Ele devolve à rota um pedido de envio, e a rota o agenda em `BackgroundTasks`, depois da resposta (R7). Uma falha no envio vira log só com o tipo do erro.
 - O texto do modelo depende do pedido à UX/UI. Até lá, o modelo tem um texto provisório, marcado no código, e a tarefa do `tasks.md` que o substitui bloqueia a passagem do PR para revisão.
 
 ### Origem real e chaves (história 2)
@@ -134,7 +132,7 @@ A regra *rate-based* do WAF da R9 entra no Terraform do API Gateway e do WAF da 
 
 Ela usa a resposta personalizada 429, com o corpo de `RateLimitExceeded` e `Retry-After: 300`, e vale para `/api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`. Ela começa em `count` em homologação e passa a `block` depois da medição. **Dependência:** enquanto a TASK-INFRA-009 não entregar o gateway, as tarefas da história 3 ficam bloqueadas, e as histórias 1, 2 e 4 seguem sem ela, conforme as premissas da spec.
 
-**Para o Tech Lead confirmar na revisão deste PR:** o valor de 1.000 requisições por IP em 5 minutos e a restrição às rotas públicas da Auth API.
+O valor de 1.000 requisições por IP em 5 minutos e a restrição às rotas públicas da Auth API são decisão do Tech Lead de 2026-11-27, revista pela medição da tarefa T032.
 
 ## Estrutura do projeto
 
