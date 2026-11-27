@@ -26,6 +26,7 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | 1.4 | NC na lista; `id` repetido: 400 em `managers[<posição>].id`, sem o valor | U, C | `org-api` |
 | 1.5 | `lookupUsersByIds` sem resposta: 503, nada gravado | U, C | `org-api` |
 | FR-011 | 6 itens: 400 em `managers` | U, C | `org-api` |
+| FR-007 | `listPropertyManagers` com a mesma resposta de hoje; `property_managers` só com o `user_id`, sem dado de usuário | C, I | `org-api` |
 | D1 | `managerId` no corpo: 400 em `managerId` | C | `org-api` |
 | Borda | `lookupUsersByIds` sem resposta na leitura: `managers` sem `name`, 200 | C | `org-api` |
 | Tela | Cadastro com dois responsáveis e principal; detalhe com todos e destaque do principal; card com o principal | J | `apps/mobile` |
@@ -52,20 +53,26 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | 3.3 | Propriedade ativa: 409 `PROPERTY_NOT_INACTIVE` | C | `org-api` |
 | Tela | Pop-up de reativação com um ou mais responsáveis | J | `apps/mobile` |
 
-## História 4: quem lê "o responsável", transferência e inativação
+## História 4: quem lê "o responsável"
 
 | Cenário | Caso | Camada | Serviço |
 | --- | --- | --- | --- |
 | 4.1 | `getPropertySector` de P2 sem responsável do setor: `reference.source` igual a `property` e `reference.manager` igual a A | C | `org-api` |
-| 4.2 | Inativar B de P2: segue, B sai de P2. Inativar A de P1: 409 `USER_IS_LAST_PROPERTY_MANAGER` com `details.propertyIds`, sem alterar a situação nem revogar sessões | U, C, I | `users-api`, `org-api` |
-| 4.3 | Responsável do setor não aparece em `managers` da propriedade, e vice-versa | U | `org-api` |
-| 4.4 | Transferir B de P2 para P1: B sai de P2 e entra em P1 como adicional | U, C, I | `users-api`, `org-api` |
-| 4.5 | Transferir A de P1 para P2: 409 `USER_IS_LAST_PROPERTY_MANAGER`, nada muda | U, C | `users-api`, `org-api` |
-| 4.6 | Transferir R: os dois hotéis continuam com R; `effects` vazio | U, C | `org-api` |
-| 4.7 | Inativar ou transferir A de P2 com `primaryManagers` igual a B: concluída, B principal | U, C, I | `users-api`, `org-api` |
-| 4.8 | Mesmo caso sem `primaryManagers`: 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `propertyName` e `remainingManagers` (`id` e `name`), nada muda | U, C | `users-api`, `org-api` |
-| 4.9 | Transferir B de P2 para P5: concluída, B sai de P2 e não entra em P5; `warnings` com `PROPERTY_MANAGERS_LIMIT_REACHED` | U, C | `users-api`, `org-api` |
-| 4.10 | `primaryManagers` com usuário que não fica, ou com propriedade em que ele não é o principal: 400 | U, C | `users-api`, `org-api` |
+| 4.2 | Responsável do setor não aparece em `managers` da propriedade, e vice-versa | U | `org-api` |
+| 4.3 | Gestor derivado (`RN-ORG-118`) é o principal de `managers` | U | `users-api` |
+
+## História 5: transferência e inativação
+
+| Cenário | Caso | Camada | Serviço |
+| --- | --- | --- | --- |
+| 5.1 | Inativar B de P2: segue, B sai de P2. Inativar A de P1: 409 `USER_IS_LAST_PROPERTY_MANAGER` com `details.propertyIds`, sem alterar a situação nem revogar sessões | U, C, I | `users-api`, `org-api` |
+| 5.2 | Transferir B de P2 para P1: B sai de P2 e entra em P1 como adicional | U, C, I | `users-api`, `org-api` |
+| 5.3 | Transferir A de P1 para P2: 409 `USER_IS_LAST_PROPERTY_MANAGER`, nada muda | U, C | `users-api`, `org-api` |
+| 5.4 | Transferir R: os dois hotéis continuam com R; `effects` vazio | U, C | `org-api` |
+| 5.5 | Inativar ou transferir A de P2 com `primaryManagers` igual a B: concluída, B principal | U, C, I | `users-api`, `org-api` |
+| 5.6 | Mesmo caso sem `primaryManagers`: 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `propertyName` e `remainingManagers` (`id` e `name`), nada muda | U, C | `users-api`, `org-api` |
+| 5.7 | Transferir B de P2 para P5: concluída, B sai de P2 e não entra em P5; `warnings` com `PROPERTY_MANAGERS_LIMIT_REACHED` | U, C | `users-api`, `org-api` |
+| 5.8 | `primaryManagers` com usuário que não fica, ou com propriedade em que ele não é o principal: 400 | U, C | `users-api`, `org-api` |
 
 ## Operações internas e falhas
 
@@ -79,7 +86,6 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | Ordem da transferência: invalidação da Auth API, `apply` e commit; falha na Auth API não chama `apply` | U | `users-api` |
 | Token de serviço ausente ou de outro serviço: 401 nas duas operações internas (ADR-031) | C | `org-api` |
 | Migração: propriedade ativa com `manager_id` vira uma linha principal; propriedade inativa fica sem linhas; `downgrade` recria a coluna com o principal | I | `org-api` |
-| Gestor derivado (`RN-ORG-118`) usa o principal de `managers` | U | `users-api` |
 
 ## Verificação manual
 

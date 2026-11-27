@@ -83,7 +83,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 ### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T018 [P] [US1] Testes unitários de `PropertyService.create`, `get` e `list` em `org-tests/unit/test_PropertyServiceManagers.py`: cenários 1.1 a 1.5, FR-011 e a borda "sem nome na leitura" da tabela de casos
-- [ ] T019 [P] [US1] Testes de contrato de `createProperty`, `getProperty` e `listProperties` em `org-tests/contract/test_property_managers_contract.py`: cenários 1.1 a 1.5, FR-011, `managerId` recusado (research D1) e `managers` sem `name` com o Serviço de Usuários indisponível
+- [ ] T019 [P] [US1] Testes de contrato de `createProperty`, `getProperty` e `listProperties` em `org-tests/contract/test_property_managers_contract.py`: cenários 1.1 a 1.5, FR-011, `managerId` recusado (research D1) e `managers` sem `name` com o Serviço de Usuários indisponível. Regressão do FR-007: `listPropertyManagers` continua repassando `listPropertyManagerCandidates` com a mesma resposta de hoje (`org-tests/contract/test_property_form_contract.py` segue passando), e o banco do `org-api` guarda só o `user_id` dos responsáveis, sem nome, e-mail ou outro dado de usuário (`data-model.md` › Responsável da propriedade)
 - [ ] T020 [P] [US1] Testes Jest do cadastro (etapa Contato), do detalhe e do card em `mobile/features/properties/__tests__/property-managers.test.js`: adicionar e remover responsáveis, marcar o principal, mostrar todos com o principal em destaque e o principal no card
 
 ### Implementação da história de usuário 1
@@ -146,43 +146,59 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ## Fase 6: História de usuário 4 - Quem lê "o responsável" continua funcionando (Prioridade: P2)
 
-**Objetivo**: a transferência e a inativação de usuário tratam as responsabilidades pela propriedade, e quem lê o responsável único passa a ler o principal
+**Objetivo**: a referência organizacional do setor e o gestor derivado passam a ler o principal da propriedade
 
-**Teste independente**: consultar o setor na propriedade e a lista de propriedades de uma propriedade com dois responsáveis, e inativar um usuário que seja um de dois responsáveis
+**Teste independente**: consultar a referência organizacional e o gestor derivado numa propriedade com dois responsáveis
 
 ### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T040 [P] [US4] Testes unitários do efeito em `org-tests/unit/test_UserManagerChangeDomain.py`: cenários 4.2 e 4.4 a 4.10 da tabela de casos (propriedades afetadas por tipo de operação, bloqueio do único responsável antes do principal, aviso de limite, já responsável pelo destino e transferência na mesma propriedade), research D6
-- [ ] T041 [P] [US4] Teste unitário da referência do setor (cenário 4.1) e da separação das responsabilidades (4.3) em `org-tests/unit/test_PropertyManagersDomain.py`: a referência é o principal da propriedade, e os responsáveis do setor não entram em `managers`. O teste de contrato de `getPropertySector` vem com a SPEC-009 (#145), que implementa a rota
-- [ ] T042 [P] [US4] Testes unitários da idempotência em `org-tests/unit/test_UserManagerChangeService.py`: mesma chave e mesmo corpo devolvem o resultado gravado; mesma chave e outro corpo dão `OPERATION_ID_CONFLICT` (`data-model.md` › Operação aplicada (`property_manager_changes.request_hash` e `.result`))
-- [ ] T043 [P] [US4] Testes de contrato das operações internas em `org-tests/contract/test_property_manager_changes_contract.py`: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, com os 409, o 400 de `primaryManagers`, o aviso e o 401 sem token de serviço (ADR-031)
-- [ ] T044 [P] [US4] Teste de integração da aplicação em `org-tests/integration/test_PostgresUserManagerChange.py`: `apply` numa transação, versão incrementada, linha em `property_manager_changes` e repetição sem aplicar de novo
-- [ ] T045 [P] [US4] Testes unitários da transferência em `users-tests/unit/test_UserTransferPropertyManagers.py`: `check` depois do alcance e das travas, ordem invalidação da Auth API → `apply` → commit, falha na Auth API sem chamar `apply`, falha no `apply` com 503 e nada gravado, transferência na mesma propriedade sem `apply`, e `warnings` na resposta
-- [ ] T046 [P] [US4] Testes unitários da inativação em `users-tests/unit/test_UserInactivationPropertyManagers.py`: `check` antes de iniciar (409 sem alterar a situação nem revogar sessões), `apply` com o `inactivationId` antes da revogação e retomada com a mesma chave depois de falha
-- [ ] T047 [P] [US4] Testes de contrato em `users-tests/contract/test_transfer_contract.py` e `users-tests/contract/test_inactivation_contract.py`: cenários 4.2, 4.4, 4.5 e 4.7 a 4.10, com `primaryManagers`, `USER_IS_LAST_PROPERTY_MANAGER`, `USER_IS_PRIMARY_PROPERTY_MANAGER` com `remainingManagers` (`id` e `name`) e `TransferEnvelope.warnings`
-- [ ] T048 [P] [US4] Teste unitário do gestor derivado (`RN-ORG-118`) pelo principal de `managers` em `users-tests/unit/test_OrgApiStructureDirectory.py`
-- [ ] T049 [P] [US4] Testes Jest da inativação e da transferência em `mobile/features/users/__tests__/user-transfer-screen.test.js` e `mobile/features/users/__tests__/user-inactivation.test.js`: mensagem dos dois 409 e do aviso de limite
+- [ ] T040 [P] [US4] Teste unitário da referência do setor (cenário 4.1) e da separação das responsabilidades (4.2) em `org-tests/unit/test_PropertyManagersDomain.py`: a referência é o principal da propriedade, e os responsáveis do setor não entram em `managers`. O teste de contrato de `getPropertySector` vem com a SPEC-009 (#145), que implementa a rota
+- [ ] T041 [P] [US4] Teste unitário do gestor derivado (cenário 4.3, `RN-ORG-118`) pelo principal de `managers` em `users-tests/unit/test_OrgApiStructureDirectory.py`
 
 ### Implementação da história de usuário 4
 
-- [ ] T050 [US4] Calcular o efeito em `org/domain/user_manager_change.py`: propriedades afetadas, bloqueios, validação de `primaryManagers` e aviso (research D6)
-- [ ] T051 [US4] Expor o principal da propriedade como referência organizacional em `org/domain/property_managers.py`, para o `getPropertySector` da SPEC-009 usar em `reference.manager` (`RN-ORG-46`)
-- [ ] T052 [US4] Casos de uso `check` e `apply` em `org/application/user_manager_change_service.py`, com a idempotência pela chave, a gravação numa transação, a versão, o evento `PROPERTY_MANAGERS_CHANGED` com origem e `operationId`, e a entrada `managersChanged` quando o histórico existir (T033)
-- [ ] T053 [US4] Repositório das operações aplicadas em `org/infrastructure/repositories/postgres_property_manager_change_repository.py` e na versão em memória, com a porta em `org/application/ports/property_manager_change_repository.py` (`data-model.md` › Operação aplicada)
-- [ ] T054 [US4] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031). Enquanto nenhum serviço emite o token, vale a exceção do plan.md ("Acompanhamento de complexidade"); o teste de contrato T043 cobre o 401 com um token inválido ou de outro serviço, usando o `ServiceTokenIssuer` de teste
-- [ ] T055 [US4] Rotas internas `POST /property-managers/user-changes/check` e `PUT /property-managers/user-changes/{operationId}` em `org/api/routes/property_manager_changes.py`, registradas em `org/api/routes/__init__.py`, com os schemas e os erros do contrato
-- [ ] T056 [US4] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde. Sem token de serviço, como as demais chamadas internas, até a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"); deixar o ponto de injeção do cabeçalho `Authorization` pronto para ela
-- [ ] T057 [US4] Transferência em `users/application/user_transfer_service.py` e `users/api/transfer.py`: `check` depois do alcance e das travas, 409 com os nomes dos responsáveis que ficam (research D9), `apply` entre a invalidação da Auth API e o commit, log com a chave da transferência se o commit falhar depois do `apply` (research D5) e `warnings` na resposta
-- [ ] T058 [US4] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
-- [ ] T059 [US4] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
-- [ ] T060 [US4] Gestor derivado pelo principal de `managers`, com `managerId` e `managerName` como fallback, em `users/infrastructure/clients/org_api_structure_directory.py` (`_manager`)
-- [ ] T061 [US4] Mensagens dos dois 409 e do aviso de limite em `mobile/features/users/user-inactivation.js`, `mobile/features/users/user-transfer.js`, `mobile/app/users/[id]/inactivate.jsx`, `mobile/app/users/[id]/transfer.jsx` e `mobile/services/users/users-service.api.js`. O passo de escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até lá, a tela mostra a mensagem do servidor e a verificação manual vai na descrição do PR
+- [ ] T042 [US4] Expor o principal da propriedade como referência organizacional em `org/domain/property_managers.py`, para o `getPropertySector` da SPEC-009 usar em `reference.manager` (`RN-ORG-46`)
+- [ ] T043 [US4] Gestor derivado pelo principal de `managers`, com `managerId` e `managerName` como fallback, em `users/infrastructure/clients/org_api_structure_directory.py` (`_manager`)
+
+**Ponto de verificação**: as histórias 1 a 4 funcionam de forma independente
+
+---
+
+## Fase 7: História de usuário 5 - Transferir e inativar quem é responsável da propriedade (Prioridade: P2)
+
+**Objetivo**: a transferência e a inativação de usuário tratam as responsabilidades pela propriedade
+
+**Teste independente**: inativar um usuário que seja um de dois responsáveis e transferir o principal de uma propriedade escolhendo o novo principal
+
+### Testes da história de usuário 5 (ao menos um por cenário de aceite) ⚠️
+
+- [ ] T044 [P] [US5] Testes unitários do efeito em `org-tests/unit/test_UserManagerChangeDomain.py`: cenários 5.1 a 5.8 da tabela de casos (propriedades afetadas por tipo de operação, bloqueio do único responsável antes do principal, aviso de limite, já responsável pelo destino e transferência na mesma propriedade), research D6
+- [ ] T045 [P] [US5] Testes unitários da idempotência em `org-tests/unit/test_UserManagerChangeService.py`: mesma chave e mesmo corpo devolvem o resultado gravado; mesma chave e outro corpo dão `OPERATION_ID_CONFLICT` (`data-model.md` › Operação aplicada (`property_manager_changes.request_hash` e `.result`))
+- [ ] T046 [P] [US5] Testes de contrato das operações internas em `org-tests/contract/test_property_manager_changes_contract.py`: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, com os 409, o 400 de `primaryManagers`, o aviso e o 401 sem token de serviço (ADR-031)
+- [ ] T047 [P] [US5] Teste de integração da aplicação em `org-tests/integration/test_PostgresUserManagerChange.py`: `apply` numa transação, versão incrementada, linha em `property_manager_changes` e repetição sem aplicar de novo
+- [ ] T048 [P] [US5] Testes unitários da transferência em `users-tests/unit/test_UserTransferPropertyManagers.py`: `check` depois do alcance e das travas, ordem invalidação da Auth API → `apply` → commit, falha na Auth API sem chamar `apply`, falha no `apply` com 503 e nada gravado, transferência na mesma propriedade sem `apply`, e `warnings` na resposta
+- [ ] T049 [P] [US5] Testes unitários da inativação em `users-tests/unit/test_UserInactivationPropertyManagers.py`: `check` antes de iniciar (409 sem alterar a situação nem revogar sessões), `apply` com o `inactivationId` antes da revogação e retomada com a mesma chave depois de falha
+- [ ] T050 [P] [US5] Testes de contrato em `users-tests/contract/test_transfer_contract.py` e `users-tests/contract/test_inactivation_contract.py`: cenários 5.1 a 5.3 e 5.5 a 5.8, com `primaryManagers`, `USER_IS_LAST_PROPERTY_MANAGER`, `USER_IS_PRIMARY_PROPERTY_MANAGER` com `remainingManagers` (`id` e `name`) e `TransferEnvelope.warnings`
+- [ ] T051 [P] [US5] Testes Jest da inativação e da transferência em `mobile/features/users/__tests__/user-transfer-screen.test.js` e `mobile/features/users/__tests__/user-inactivation.test.js`: mensagem dos dois 409 e do aviso de limite
+
+### Implementação da história de usuário 5
+
+- [ ] T052 [US5] Calcular o efeito em `org/domain/user_manager_change.py`: propriedades afetadas, bloqueios, validação de `primaryManagers` e aviso (research D6)
+- [ ] T053 [US5] Casos de uso `check` e `apply` em `org/application/user_manager_change_service.py`, com a idempotência pela chave, a gravação numa transação, a versão, o evento `PROPERTY_MANAGERS_CHANGED` com origem e `operationId`, e a entrada `managersChanged` quando o histórico existir (T033)
+- [ ] T054 [US5] Repositório das operações aplicadas em `org/infrastructure/repositories/postgres_property_manager_change_repository.py` e na versão em memória, com a porta em `org/application/ports/property_manager_change_repository.py` (`data-model.md` › Operação aplicada)
+- [ ] T055 [US5] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031). Enquanto nenhum serviço emite o token, vale a exceção do plan.md ("Acompanhamento de complexidade"); o teste de contrato T046 cobre o 401 com um token inválido ou de outro serviço, usando o `ServiceTokenIssuer` de teste
+- [ ] T056 [US5] Rotas internas `POST /property-managers/user-changes/check` e `PUT /property-managers/user-changes/{operationId}` em `org/api/routes/property_manager_changes.py`, registradas em `org/api/routes/__init__.py`, com os schemas e os erros do contrato
+- [ ] T057 [US5] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde. Sem token de serviço, como as demais chamadas internas, até a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"); deixar o ponto de injeção do cabeçalho `Authorization` pronto para ela
+- [ ] T058 [US5] Transferência em `users/application/user_transfer_service.py` e `users/api/transfer.py`: `check` depois do alcance e das travas, 409 com os nomes dos responsáveis que ficam (research D9), `apply` entre a invalidação da Auth API e o commit, log com a chave da transferência se o commit falhar depois do `apply` (research D5) e `warnings` na resposta
+- [ ] T059 [US5] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
+- [ ] T060 [US5] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
+- [ ] T061 [US5] Mensagens dos dois 409 e do aviso de limite em `mobile/features/users/user-inactivation.js`, `mobile/features/users/user-transfer.js`, `mobile/app/users/[id]/inactivate.jsx`, `mobile/app/users/[id]/transfer.jsx` e `mobile/services/users/users-service.api.js`. O passo de escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até lá, a tela mostra a mensagem do servidor e a verificação manual vai na descrição do PR
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 
 ---
 
-## Fase 7: Acabamento e assuntos transversais
+## Fase 8: Acabamento e assuntos transversais
 
 **Objetivo**: documentação, contrato sincronizado e validação de ponta a ponta
 
@@ -202,14 +218,15 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - **Base (Fase 2)**: depende da Preparação; BLOQUEIA todas as histórias
 - **US1 e US2 (P1)**: dependem da Base; a US2 reaproveita a etapa Contato da US1 no aplicativo (T034 depende de T025)
 - **US3 (P2)**: depende da Base; reaproveita a conferência do cadastro (T038 depende de T021)
-- **US4 (P2)**: depende da Base; não depende das outras histórias no backend
-- **Acabamento (Fase 7)**: depende das histórias entregues
+- **US4 (P2)**: depende da Base; não depende das outras histórias
+- **US5 (P2)**: depende da Base; não depende das outras histórias no backend
+- **Acabamento (Fase 8)**: depende das histórias entregues
 
 ### Dependências externas
 
 - **SPEC-012 (#148)**: histórico da propriedade, para T033 e a parte de histórico de T052. O merge da SPEC-013 espera o dela (plan.md, "Ordem de entrega", item 5)
 - **TASK-USER-034**: emissão do token de serviço; até ela, as chamadas internas novas seguem a exceção do plan.md
-- **SPEC-009 (#145)**: rota `getPropertySector`, para o teste de contrato do cenário 4.1 (T041)
+- **SPEC-009 (#145)**: rota `getPropertySector`, para o teste de contrato do cenário 4.1 (T040)
 - **SPEC-020 (#157)**: se receber merge antes, a conferência de candidato com escopo (`propertyId`) vale para cada item de `managers` em T021 e T031
 - **UX/UI**: frames da lista de responsáveis, do pop-up de reativação e da escolha do novo principal (T025, T039 e T061 seguem o modelo de PROP 05.1 até lá)
 
@@ -221,12 +238,12 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 ### Oportunidades de paralelismo
 
 - Fase 2: o bloco do `users-api` (T003 a T006) corre em paralelo com o domínio e o banco do `org-api` (T007 a T014); T015 e T017 também são independentes
-- Depois da Base, a US4 no backend corre em paralelo com a US1 e a US2
-- Dentro da US4, os testes T040 a T049 são todos [P]; o `org-api` (T050 a T055) e o `users-api` (T056 a T060) só se encontram no contrato, que já está definido
+- Depois da Base, a US4 e a US5 no backend correm em paralelo com a US1 e a US2
+- Dentro da US5, os testes T044 a T051 são todos [P]; o `org-api` (T052 a T056) e o `users-api` (T057 a T060) só se encontram no contrato, que já está definido
 
 ---
 
-## Exemplo de paralelismo: história de usuário 4
+## Exemplo de paralelismo: história de usuário 5
 
 ```bash
 # Testes juntos:
@@ -253,11 +270,12 @@ Tarefa: "Cliente das operações internas em users/infrastructure/clients/org_ap
 
 1. Base → US1 → US2: a propriedade passa a ter e manter vários responsáveis
 2. US3: reativação e inativação coerentes com a lista
-3. US4: transferência e inativação de usuário. A migração e a leitura nova do `users-api` saem no mesmo deploy (plan.md, "Ordem de entrega")
+3. US4: quem lê o responsável passa a ler o principal
+4. US5: transferência e inativação de usuário. A migração e a leitura nova do `users-api` saem no mesmo deploy (plan.md, "Ordem de entrega")
 
 ## Observações
 
 - [P] = arquivos diferentes, sem dependências
 - Faça commit a cada tarefa ou grupo lógico de tarefas
-- Os testes de cada cenário citam o identificador do cenário (por exemplo, "cenário 4.8") no nome ou na docstring
+- Os testes de cada cenário citam o identificador do cenário (por exemplo, "cenário 5.6") no nome ou na docstring
 - Código, comentários, logs e testes em português do Brasil, citando `RN-ORG-…`, `ADR-040` e `SPEC-013`
