@@ -15,7 +15,7 @@ Esta spec descreve só o que falta levar ao aplicativo e ao serviço para o cat�
 - [FEAT-ORG-005 — Catálogo de cargos e colaboradores do cargo](../../docs/03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md): fluxo, exceções e critérios de aceite do catálogo.
 - [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md): `RN-ORG-78`, `RN-ORG-81` a `RN-ORG-90`, `RN-ORG-96` a `RN-ORG-100`, `RN-ORG-106` a `RN-ORG-110`, `RN-ORG-165`, `RN-ORG-167` a `RN-ORG-170` e `RN-ORG-201` a `RN-ORG-203`.
 - [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md): seções 4 (padrões comuns) e 7 (Cargos), com os estados de cada tela.
-- [Conteúdo e Mensagens — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md): textos de cadastro (3.3), inativação (6.2), colaboradores indisponíveis (6.3) e reativação (6.4).
+- [Conteúdo e Mensagens — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md): textos de cadastro (3.3), inativação (6.2) e colaboradores indisponíveis (6.3).
 - [ADR-020 — Catálogo de cargos em rota própria](../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
 - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): `listJobTitles`, `createJobTitle`, `getJobTitle`, `inactivateJobTitle`, `activateJobTitle` e `listJobTitleHistory`; e o [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), `replaceJobTitleRoles`.
 - Tasks substituídas por esta spec (ADR-039): [TASK-ORG-041](../../docs/09-tasks/frontend/task-org-041-atualizar-a-lista-de-cargos.md), [TASK-ORG-042](../../docs/09-tasks/frontend/task-org-042-atualizar-o-cadastro-de-cargo.md), [TASK-ORG-043](../../docs/09-tasks/frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md) e [TASK-DOC-070](../../docs/09-tasks/documentacao/task-doc-070-resolver-as-divergencias-das-telas-de-cargos.md).
@@ -36,13 +36,21 @@ A TASK-DOC-070 pedia a classificação das divergências entre os frames revisad
 
 Os frames CARG 01, 02.1, 02.2, 02.8 e 03 ainda mostram setor e código e não mostram os perfis; os ajustes de frame são da UX/UI (TASK-UX-015) e não são feitos por esta spec. Onde o frame diverge da regra acima, vale a regra.
 
+## Clarificações
+
+### Sessão 2026-11-27
+
+- Q: Os dados de colaboradores (indicadores da lista, quantidade por card e seção "Colaboradores vinculados" do detalhe) entram nesta spec? → A: Não. Ficam para a SPEC-011 (Contadores e dados agregados das telas): a lista sai sem indicadores e sem quantidade por card, e o detalhe sai sem a seção de colaboradores.
+- Q: O painel "Filtrar cargos" mantém um filtro de setor, e qual? → A: Não. O filtro "Setor" sai do painel, que fica só com a situação; o filtro por tipo de setor (`sectorType`), que o contrato já tem, pode entrar depois em outra spec, se a UX/UI o desenhar.
+- Q: A reativação de cargo inativo entra nesta spec? → A: Não. Fica para uma spec própria, depois dos frames da UX/UI; até lá o cargo inativo não tem caminho de volta no aplicativo.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 Frames de referência na página REVIEW TELAS do Figma, [seção CARGOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13767). O cargo é sempre tratado como `jobTitle`, nunca como `role` (ADR-020).
 
 ### História de usuário 1 - Consultar o catálogo de cargos (Prioridade: P1)
 
-O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálogo ordenado por nome, com indicadores e um card por cargo (nome, situação e quantidade de colaboradores vinculados). Pode buscar por trecho do nome, filtrar pela situação e carregar mais itens.
+O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálogo ordenado por nome, com um card por cargo (nome e situação). Pode buscar por trecho do nome, filtrar pela situação e carregar mais itens.
 
 **Frames:** [CARG 01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13999), [CARG 01.1 · Filtros abertos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14542), [CARG 01.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14323), [CARG 01.3 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14367), [CARG 01.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14406), [CARG 01.5 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14451), [CARG 01.6 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14512), [CARG 01.7 · Filtro de situação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816), [CARG 01.8 · Filtrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15427) e [CARG 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15556). Componentes do Design System conforme a seção 10 da especificação de UX/UI (por exemplo, Pagination, Button, badge de situação).
 
@@ -54,14 +62,14 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 
 | Estado | Comportamento |
 | --- | --- |
-| Inicial / preenchido | Indicadores, "Cargos cadastrados" com "Mostrando X de Y cargos", cards e botão fixo **Adicionar cargo** (só para quem pode cadastrar). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
-| Carregamento | Esqueleto da lista e dos indicadores (CARG 01.5); o início do carregamento é anunciado a tecnologias assistivas |
+| Inicial / preenchido | "Cargos cadastrados" com "Mostrando X de Y cargos", cards e botão fixo **Adicionar cargo** (só para quem pode cadastrar). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
+| Carregamento | Esqueleto da lista (CARG 01.5); o início do carregamento é anunciado a tecnologias assistivas |
 | Vazio | Nenhum cargo cadastrado, com **Adicionar cargo** (CARG 01.3) |
 | Sem resultados | Busca ou filtros sem retorno, com **Limpar busca** (CARG 01.2) |
 | Filtrada | Filtros aplicados visíveis, com **Limpar filtros**, que volta à lista completa (CARG 01.8) |
 | Erro | Falha de carregamento, com **Tentar novamente** (CARG 01.4); falha só de "Mostrar mais" não perde o que já foi carregado |
 | Sem permissão | Aviso com **Voltar ao início** (CARG 01.6) |
-| Indisponível | Com o Serviço de Usuários fora do ar, a lista aparece sem as quantidades de colaboradores e sem o indicador de colaboradores, com o texto da seção 6.3 das Mensagens |
+| Indisponível | Não se aplica: a lista não depende do Serviço de Usuários |
 | Offline | Mensagem de falta de conexão com **Tentar novamente**; nada do que foi digitado na busca é perdido |
 | Confirmação e sucesso | Não se aplicam a esta tela |
 
@@ -73,7 +81,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 4. **Dado** uma busca sem correspondência, **quando** a lista carrega, **então** aparece o estado "sem resultados" com **Limpar busca**.
 5. **Dado** que a lista falha ao carregar, **quando** o colaborador toca em **Tentar novamente**, **então** a lista é pedida de novo.
 6. **Dado** um colaborador sem `structures.jobTitles.read`, **quando** abre "Cargos", **então** vê o aviso "sem permissão" com **Voltar ao início**.
-7. **Dado** o Serviço de Usuários indisponível, **quando** a lista carrega, **então** os cargos aparecem sem as quantidades de colaboradores e a tela continua funcionando.
+7. **Dado** a lista de cargos, **quando** carrega, **então** nenhum card mostra a quantidade de colaboradores e a tela não mostra indicadores (esses dados ficam para a SPEC-011).
 
 ---
 
@@ -118,23 +126,23 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 ### História de usuário 3 - Ver o detalhe do cargo (Prioridade: P2)
 
-O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"), data da última atualização e o histórico recente; vê também quantos colaboradores ocupam o cargo e quais são (nome e propriedade), com **Ver todos**, conforme a FEAT-ORG-005. Ações de **Editar cargo**, **Inativar cargo** e, no cargo inativo, **Reativar cargo**, só para quem tem permissão.
+O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"), data da última atualização e o histórico recente. Ações de **Editar cargo**, **Inativar cargo**, só para quem tem permissão. A reativação de cargo inativo não entra nesta spec (FR-023).
 
-**Frames:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13884) e [CARG 07 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame mostra setor, código e "Propriedades", que não valem (tabela de divergências); a ação "Reativar cargo" não tem frame.
+**Frames:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13884) e [CARG 07 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame mostra setor, código e "Propriedades", que não valem (tabela de divergências).
 
 **Por que esta prioridade**: a consulta do detalhe é pré-requisito da inativação e da leitura do histórico, mas o catálogo e o cadastro já entregam valor sem ela.
 
-**Teste independente**: abrir o detalhe de um cargo ativo e de um inativo, com e sem ocupantes.
+**Teste independente**: abrir o detalhe de um cargo ativo e de um inativo, com e sem descrição.
 
 **Estados da tela:**
 
 | Estado | Comportamento |
 | --- | --- |
 | Carregamento | Esqueleto do detalhe |
-| Preenchido | Nome, situação, "Sobre o cargo", data da última atualização (`RN-ORG-165`), "Histórico recente" (seção 4.6), colaboradores vinculados, bloco "Inativar cargo" com a explicação do efeito |
-| Vazio | Cargo sem descrição: a seção "Sobre o cargo" não mostra texto vazio. Cargo sem ocupantes: mensagem de nenhum colaborador vinculado |
+| Preenchido | Nome, situação, "Sobre o cargo", data da última atualização (`RN-ORG-165`), "Histórico recente" (seção 4.6), bloco "Inativar cargo" com a explicação do efeito |
+| Vazio | Cargo sem descrição: a seção "Sobre o cargo" não mostra texto vazio. |
 | Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e volta à lista; falha de carregamento: **Tentar novamente** |
-| Indisponível | Serviço de Usuários fora do ar: o restante do detalhe aparece, com o texto da seção 6.3 das Mensagens no lugar dos colaboradores |
+| Indisponível | Não se aplica: o detalhe não depende do Serviço de Usuários |
 | Sem permissão | Sem `structures.jobTitles.read`, o aviso de sem permissão; sem permissão de editar ou inativar, as ações não são oferecidas e, se acionadas, o pop-up "Sem permissão para esta ação" (CARG 07) |
 | Offline | Mensagem de falta de conexão com **Tentar novamente** |
 | Inicial, sucesso e confirmação | Não se aplicam (a confirmação está na história 4) |
@@ -142,10 +150,9 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 **Cenários de aceite**:
 
 1. **Dado** um cargo ativo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, descrição, data da última atualização e o histórico recente, sem setor e sem código.
-2. **Dado** um cargo com ocupantes ativos, **quando** o Serviço de Usuários responde, **então** o detalhe mostra a quantidade e os colaboradores vinculados.
-3. **Dado** o Serviço de Usuários indisponível, **quando** o detalhe carrega, **então** o restante aparece normalmente, com o aviso no lugar dos colaboradores.
-4. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa e o bloco "Inativar cargo" não é oferecido.
-5. **Dado** um colaborador sem permissão de edição, **quando** abre o detalhe, **então** **Editar cargo** não é oferecido.
+2. **Dado** o detalhe de um cargo, **quando** abre, **então** não mostra a seção de colaboradores vinculados (ela fica para a SPEC-011).
+3. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa e o bloco "Inativar cargo" não é oferecido.
+4. **Dado** um colaborador sem permissão de edição, **quando** abre o detalhe, **então** **Editar cargo** não é oferecido.
 
 ---
 
@@ -200,11 +207,11 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 **Lista**
 
 - **FR-001**: O aplicativo DEVE listar os cargos do catálogo ordenados por nome, de A a Z, paginados por "Mostrar mais", com "Mostrando X de Y cargos" e o botão fixo **Adicionar cargo** para quem pode cadastrar (ADR-020, seção 4.4 da especificação de UX/UI).
-- **FR-002**: Cada card DEVE mostrar nome, situação e a quantidade de colaboradores vinculados, e NÃO DEVE mostrar setor nem código do cargo (`RN-ORG-88`, `RN-ORG-201`).
+- **FR-002**: Cada card DEVE mostrar nome e situação, e NÃO DEVE mostrar setor, código do cargo (`RN-ORG-88`, `RN-ORG-201`) nem quantidade de colaboradores (FR-004).
 - **FR-003**: A lista DEVE oferecer busca por trecho do nome, sem diferenciar maiúsculas de minúsculas, e o filtro de situação "Todas" (padrão), "Ativas" e "Inativas" (`RN-ORG-167` a `RN-ORG-170`), com **Limpar** e **Limpar filtros**.
-- **FR-004**: A lista DEVE mostrar os indicadores "Cargos ativos", "Total de cargos", "Cargos inativos" e "Colaboradores". [NEEDS CLARIFICATION: os dados de colaboradores entram nesta entrega? Isto cobre os indicadores da lista, a quantidade de colaboradores por card e a seção "Colaboradores vinculados" do detalhe (FR-014). O contrato de Estrutura Organizacional não tem dado agregado de cargos (TASK-DOC-065 e TASK-ORG-059 tratam disso e ainda não o definiram para Cargos), e o Serviço de Usuários não tem operação para contar ou listar os ocupantes de um cargo (pendência da FEAT-ORG-005; a TASK-USER-003 consulta vínculos por propriedade; a TASK-UX-011 marcou os ocupantes como `posterior`). Opções: (a) entra tudo nesta spec, com o contrato e a operação do Serviço de Usuários definidos no plano; (b) ficam para uma spec posterior, e a lista sai sem indicadores e sem quantidade por card, e o detalhe sem a seção de colaboradores; (c) entra só o que o contrato atual já permite calcular.]
+- **FR-004**: A lista NÃO DEVE mostrar indicadores nem a quantidade de colaboradores por card, e o detalhe NÃO DEVE mostrar a seção "Colaboradores vinculados". Esses dados ficam para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais contadores entram no MVP (sessão de clarificação de 2026-11-27).
 - **FR-005**: A lista DEVE ter os estados carregando, vazio, sem resultados, erro de carregamento, sem permissão, filtrada e offline, com as ações descritas na história 1.
-- **FR-006**: O filtro "Setor" do painel "Filtrar cargos". [NEEDS CLARIFICATION: o frame CARG 01.1 pede o filtro "Setor", mas o cargo não tem setor e o contrato filtra por `sectorType`, `status` e `search`. Opções: (a) remover o filtro "Setor" do painel; (b) filtrar pelo tipo de setor (`sectorType`), que o contrato já tem; (c) filtrar por um setor específico, com novo parâmetro `sectorId` no contrato, mostrando os cargos da lista daquele setor.]
+- **FR-006**: O painel "Filtrar cargos" DEVE ter só o filtro de situação (Todas, Ativas e Inativas) e NÃO DEVE ter filtro de setor, porque o cargo não tem setor (`RN-ORG-201`). O ajuste do frame CARG 01.1 é da UX/UI (TASK-UX-015) (sessão de clarificação de 2026-11-27).
 
 **Cadastro**
 
@@ -218,7 +225,7 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 **Detalhe**
 
 - **FR-013**: O detalhe DEVE mostrar nome, situação, descrição, data da última atualização e o "Histórico recente" (`listJobTitleHistory`, seção 4.6), e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo.
-- **FR-014**: O detalhe DEVE mostrar os colaboradores que ocupam o cargo (quantidade, primeiros colaboradores com nome e propriedade e **Ver todos**) e, com o Serviço de Usuários indisponível, DEVE mostrar o restante com o texto da seção 6.3 das Mensagens. A decisão de escopo desta seção é a do FR-004.
+- **FR-014**: O detalhe DEVE funcionar sem depender do Serviço de Usuários: a lista dos colaboradores que ocupam o cargo fica para a SPEC-011 (FR-004).
 
 **Inativação**
 
@@ -233,7 +240,7 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 - **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read`), cadastro (`structures.jobTitles.create`, e `users.jobTitleRoles.update` para os perfis), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
 - **FR-021**: A edição do cargo NÃO DEVE ter estado de conflito de edição, porque o cargo não tem controle otimista.
 - **FR-022**: A situação do cargo NÃO DEVE ser comunicada só por cor (o badge sempre tem texto), as mensagens de validação DEVEM estar associadas ao campo e os pop-ups DEVEM receber e devolver o foco (seção 9 da especificação de UX/UI). O layout DEVE ser responsivo (decisão de 2026-10-08).
-- **FR-023**: A reativação de cargo inativo (seção 7.6 da especificação de UX/UI e `RN-ORG-83`). [NEEDS CLARIFICATION: a reativação entra nesta entrega? A FEAT-ORG-005 e a seção 7.6 a descrevem, mas ela não tem frames (a TASK-DOC-070 pedia essa necessidade à UX), o código `JOB_TITLE_ALREADY_ACTIVE` e a permissão de `activateJobTitle` ainda são desenho provisório no contrato, e a Matriz de permissões a atribui só ao Administrador. Opções: (a) entra nesta spec, desenhada pela UX em paralelo; (b) fica para uma spec própria, depois dos frames.]
+- **FR-023**: O aplicativo NÃO DEVE oferecer a reativação de cargo inativo nesta entrega. Ela fica para uma spec própria, depois que a UX/UI desenhar os frames (seção 7.6 da especificação de UX/UI e `RN-ORG-83`); o código `JOB_TITLE_ALREADY_ACTIVE` e a permissão de `activateJobTitle` seguem provisórios no contrato até lá (sessão de clarificação de 2026-11-27).
 
 ### Entidades principais
 
@@ -252,7 +259,7 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 - **SC-003**: Nenhuma tela de cargos (lista, cadastro, detalhe, inativação) exibe o código interno do cargo nem um setor do cargo, em nenhum estado.
 - **SC-004**: Em 100% das tentativas de inativar cargo com ocupantes ativos, a inativação é bloqueada e a quantidade informada coincide com a dos ocupantes ativos.
 - **SC-005**: Cada estado listado nas histórias (carregando, vazio, sem resultados, erro, sem permissão, indisponível e offline, quando se aplicam) é alcançável e tem verificação, e cada frame citado corresponde a um estado desta spec.
-- **SC-006**: Com o Serviço de Usuários indisponível, a lista e o detalhe continuam abrindo, e só as informações de colaboradores deixam de aparecer.
+- **SC-006**: A lista e o detalhe abrem sem depender do Serviço de Usuários, que só é usado para gravar os perfis no cadastro e para a quantidade de ocupantes no bloqueio da inativação.
 - **SC-007**: Um colaborador sem permissão não consegue disparar nenhuma ação de cadastro ou de inativação.
 
 ## Premissas
@@ -262,6 +269,7 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 - O mecanismo de rascunho (TASK-ORG-064), o cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, das quais esta spec depende ou que ela só referencia.
 - O texto do pop-up "Cargo cadastrado", o de "Cargo inativado." e o do aviso de perfis não gravados estão propostos nas Mensagens ou ainda sem frame; a UX/UI os valida. Onde o frame diverge da regra, vale a regra, e o ajuste do frame é da UX/UI.
 - "Ver colaboradores" abre a tela de usuários existente com o filtro por cargo; a spec não cria essa tela.
+- Os frames CARG 01 e CARG 03 ainda mostram indicadores, quantidade por card e colaboradores vinculados, que esta spec não entrega (FR-004); o ajuste dos frames é da UX/UI (TASK-UX-015). O frame CARG 01.1 também mostra o filtro "Setor", que não vale (FR-006).
 - O mecanismo e o texto da notificação ao solicitante do convite cancelado estão fora desta spec (pendência da FEAT-ORG-005).
 - A avaliação do Jurídico sobre guardar rascunhos no aparelho (LGPD) é pendência da TASK-ORG-064 e não bloqueia a definição desta spec, mas a implementação do rascunho no cadastro depende dela.
 - As `RN-ORG-100` e `RN-ORG-101` (em revisão) ainda tratam convites pendentes como impedimento, em conflito com a decisão de 2026-10-31; esta spec segue a decisão, e a conciliação das regras é da TASK-DOC-052.
