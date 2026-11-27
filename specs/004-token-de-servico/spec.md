@@ -117,7 +117,7 @@ Quem opera a Auth API precisa girar ou revogar o par de chaves de serviço sem a
 - **FR-012**: Segredos, chaves privadas e o token completo NÃO DEVEM aparecer em logs nem em respostas; os logs estruturados DEVEM registrar o serviço chamador e o motivo da recusa, com o identificador de correlação.
 - **FR-013**: As quatro rotas internas NÃO DEVEM ler `X-Forwarded-Authorization`, porque a conferência de permissão do usuário é feita antes pelo Serviço de Usuários.
 - **FR-014**: `getJwks` DEVE continuar sem token de serviço e fora do API Gateway; nenhuma rota interna é exposta no API Gateway.
-- **FR-015**: O contrato OpenAPI de Autenticação e Acessos DEVE descrever a operação de emissão do token e o cadastro dos serviços, como a lista dos identificadores de serviço aceitos na emissão, e DEVE ser alterado no PR da spec e do plano, antes do PR de implementação (constituição, princípio II).
+- **FR-015**: O contrato OpenAPI de Autenticação e Acessos DEVE descrever a operação de emissão do token e o cadastro dos serviços, como a lista dos identificadores de serviço aceitos na emissão, e DEVE ser alterado na branch da spec, junto com o `plan.md`, antes do código (constituição, princípio II; ADR-039, item 3).
 - **FR-016**: Cada recusa da emissão com `AUTH_SERVICE_TOKEN_FAILED` DEVE gerar um evento de auditoria, conforme o ADR-008, com o identificador de serviço informado, a origem e o identificador de correlação, sem o segredo. As emissões aceitas NÃO DEVEM gerar evento de auditoria e ficam só no log estruturado (FR-012).
 
 ### Entidades principais
@@ -143,5 +143,5 @@ Quem opera a Auth API precisa girar ou revogar o par de chaves de serviço sem a
 - O envio do token pelos serviços chamadores (inclusive quando o chamador é o `auth-api`) e a proteção do `users-api` e do `files-api` ficam na TASK-USER-034.
 - O desenvolvimento em `local` e `test` não depende da conta AWS; a implantação fora deles depende da TASK-INFRA-005 para os segredos no AWS Secrets Manager.
 - A regra de negócio de `invalidateAuthorizationCache` fica na TASK-AUTH-018; aqui entra só a proteção da rota.
-- A decisão é de mão única por tocar autenticação: o PR de implementação só recebe merge depois do merge do PR do contrato.
+- A decisão é de mão única por tocar autenticação: a revisão do ADR-031 e do ADR-019 e a alteração do contrato entram nesta branch, junto com o `plan.md` e antes do código, e recebem merge no mesmo PR da spec (ADR-039, item 3).
 - A auditoria da emissão está decidida no FR-016. O limite de requisições na emissão do token não foi decidido no acervo e fica para o plano, se necessário.
