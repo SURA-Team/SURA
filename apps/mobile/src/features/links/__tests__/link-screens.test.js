@@ -313,6 +313,71 @@ describe("menu e tipos de vínculo", () => {
   });
 });
 
+// SPEC-020, US4 (FR-021): a falha da consulta do aviso de administrador único
+// deixa de ser silenciosa. Desenho recomendado na DEC-019.
+describe("aviso de administrador único", () => {
+  it("na falha da consulta, mostra o estado de erro, e \"Tentar novamente\" refaz só a consulta", async () => {
+    const usersService = require("@/services/users/users-service");
+    const listUsers = jest
+      .spyOn(usersService, "listUsers")
+      .mockRejectedValue(new Error("Serviço temporariamente indisponível."));
+
+    try {
+      await render(LinksScreen);
+
+      expect(texts()).toContain("Não foi possível verificar os administradores.");
+      expect(texts()).not.toContain("Só existe um administrador");
+      expect(hasButton("Tentar novamente")).toBe(true);
+      // O resto da tela continua utilizável.
+      expect(renderer.root.findAllByType(LinkCard).map((card) => card.props.title)).toEqual([
+        "Propriedades",
+        "Setores",
+        "Cargos",
+        "Perfis",
+      ]);
+
+      const callsBefore = listUsers.mock.calls.length;
+      listUsers.mockRestore();
+      const retried = jest.spyOn(usersService, "listUsers");
+      await pressButton("Tentar novamente");
+
+      expect(callsBefore).toBeGreaterThan(0);
+      expect(retried).toHaveBeenCalledTimes(1);
+      expect(retried.mock.calls[0][0]).toEqual(
+        expect.objectContaining({ filters: { role: "admin", status: "active" } }),
+      );
+      expect(texts()).not.toContain("Não foi possível verificar os administradores.");
+      // O mock tem um só administrador ativo (ADR-030).
+      expect(texts()).toContain("Só existe um administrador");
+      retried.mockRestore();
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("com um só administrador ativo, o aviso aparece como hoje, sem o estado de erro", async () => {
+    await render(LinksScreen);
+
+    expect(texts()).toContain("Só existe um administrador");
+    expect(texts()).not.toContain("Não foi possível verificar os administradores.");
+    expect(hasButton("Tentar novamente")).toBe(false);
+  });
+
+  it("não consulta os administradores para quem não é admin", async () => {
+    const usersService = require("@/services/users/users-service");
+    const listUsers = jest.spyOn(usersService, "listUsers");
+
+    try {
+      await render(LinksScreen, { roles: ["manager"] });
+
+      expect(listUsers).not.toHaveBeenCalled();
+      expect(texts()).not.toContain("Não foi possível verificar os administradores.");
+    } finally {
+      listUsers.mockRestore();
+    }
+  });
+});
+
 describe("Propriedades → setores do tipo", () => {
   const hotel = { params: { type: "hotel" } };
 

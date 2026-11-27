@@ -29,7 +29,7 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 - [X] T001 Trazer a `dev` para a branch `docs/SPEC-020-escopo-de-permissoes` e rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test`) para registrar a linha de base antes das mudanças
 - [X] T002 Conferir se alguma operação de histórico (SPEC-012) ou de responsáveis do setor (SPEC-009, SPEC-013) já entrou na `dev`; se entrou, acrescentar nesta lista as tarefas de aplicar o alcance a ela, conforme a pesquisa, D9
-- [ ] T003 [P] Pedir à UX/UI o desenho do estado de erro da consulta do aviso de administrador único, em Vínculos (VINC 08), como tarefa no Suricato ou na aba Decisões, com a resposta recomendada do plano ("Pendências que não bloqueiam o plano"). A US4 espera essa resposta; o resto segue
+- [X] T003 [P] Pedir à UX/UI o desenho do estado de erro da consulta do aviso de administrador único, em Vínculos (VINC 08), como tarefa no Suricato ou na aba Decisões, com a resposta recomendada do plano ("Pendências que não bloqueiam o plano"). A US4 espera essa resposta; o resto segue
 
 ---
 
@@ -172,8 +172,8 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 **Dependência**: o desenho da UX/UI pedido em T003
 
-- [ ] T063 [P] [US4] Testes em `mobile/features/links/__tests__/link-screens.test.js`: falha da consulta mostra o estado de erro (cenário 1); com um só administrador, o aviso aparece como hoje (cenário 2)
-- [ ] T064 [US4] Tratar a falha de `hasSingleAdmin` em `mobile/app/links/index.jsx` (linhas 75 a 85 e 127) com o estado de erro desenhado pela UX/UI (FR-021)
+- [X] T063 [P] [US4] Testes em `mobile/features/links/__tests__/link-screens.test.js`: falha da consulta mostra o estado de erro (cenário 1); com um só administrador, o aviso aparece como hoje (cenário 2)
+- [X] T064 [US4] Tratar a falha de `hasSingleAdmin` em `mobile/app/links/index.jsx` (linhas 75 a 85 e 127) com o estado de erro desenhado pela UX/UI (FR-021)
 
 **Ponto de verificação**: as quatro histórias funcionam de forma independente
 

@@ -367,7 +367,10 @@ lista completa:
   permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
   da seleção, e nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
-  `status=active` (`pagination.totalItems` igual a 1).
+  `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
+  topo da tela mostra "Não foi possível verificar os administradores.", com
+  "Tentar novamente", que repete só essa consulta (SPEC-020, FR-021; desenho
+  recomendado na DEC-019).
 
 ## Usuários
 
