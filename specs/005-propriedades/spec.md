@@ -27,6 +27,14 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 - Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado.
 - Validação de formato do CEP no servidor (TASK-ORG-055).
 
+## Clarificações
+
+### Sessão 2026-11-27
+
+- Q: Quais são as regiões das propriedades e como a região de cada propriedade é obtida? → A: As cinco regiões do IBGE (Norte, Nordeste, Centro-Oeste, Sudeste e Sul), derivadas do estado pelo servidor; a região não é campo do cadastro. A forma técnica de expor os valores fica no `plan.md`.
+- Q: Em "Ver alterações" (conflito de edição), a tela deve mostrar quem alterou a propriedade e quando, ou só os campos que mudaram? → A: Só os campos que mudaram, com valor anterior e novo, sem "quem alterou e quando"; isso não exige permissão de histórico nem mudança de contrato, e pode ser acrescentado depois. A mesma resposta vale para a SPEC-012.
+- Q: Como a seção Endereço da edição preenche os campos separados de uma propriedade cadastrada antes, cujo endereço está guardado como um só texto? → A: Não separa o texto antigo. CEP, estado e cidade vêm preenchidos, os demais campos ficam vazios, o endereço atual aparece como referência e só é substituído ao salvar a seção Endereço; sem migração de dados.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Propriedade com só duas situações: Ativa e Inativa (Prioridade: P1)
@@ -65,7 +73,7 @@ O colaborador informa o CEP e o endereço é preenchido nos campos separados Est
 5. **Dado** a edição de uma propriedade existente, **quando** o colaborador abre a seção Endereço, **então** a consulta não é disparada nem os valores atuais são substituídos; ela só acontece quando ele altera o CEP.
 6. **Dado** um colaborador com permissão de cadastrar ou de editar propriedade, **quando** consulta um CEP, **então** a consulta é permitida; sem nenhuma das duas permissões, é recusada como sem permissão.
 7. **Dado** os campos preenchidos, **quando** o colaborador salva, **então** Logradouro, Número, Complemento e Bairro são guardados juntos como um único endereço no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela (por exemplo, "Avenida Central, 120 — Centro"), sem migração dos dados atuais.
-8. **Dado** uma propriedade cadastrada antes desta decisão, **quando** o colaborador abre a seção Endereço na edição, **então** os campos separados são preenchidos conforme a resposta à [NEEDS CLARIFICATION] do FR-012.
+8. **Dado** uma propriedade cadastrada antes desta decisão, **quando** o colaborador abre a seção Endereço na edição, **então** CEP, estado e cidade vêm preenchidos, Logradouro, Número, Complemento e Bairro ficam vazios, o endereço atual aparece como referência e o texto antigo só é substituído ao salvar a seção Endereço (FR-012).
 
 ---
 
@@ -108,7 +116,7 @@ O colaborador edita a propriedade em quatro seções (Dados gerais, Endereço, C
 6. **Dado** alterações não salvas, **quando** o colaborador toca em "Cancelar", **então** o aplicativo pergunta "Descartar alterações?" (frame PROP 04.8); sem alterações, sai direto.
 7. **Dado** a seção Foto com foto, **quando** o colaborador pede para removê-la, **então** o aplicativo pede a confirmação "Remover foto?" (frame PROP 04.7); sem foto, a seção mostra "Esta propriedade ainda não tem foto." com "Adicionar foto" e "Salvar alterações" esmaecido (frame PROP 04.9).
 8. **Dado** um colaborador sem permissão de editar, **quando** tenta abrir a edição, **então** vê o aviso do frame PROP 07.2.
-9. **Dado** que o conflito de edição abriu "Ver alterações", **quando** o colaborador o toca, **então** vê os campos alterados pela outra pessoa com o valor anterior e o novo e escolhe descartar as próprias mudanças ou revisá-las sobre a versão atual (decisão DOC-064, UX/UI 4.3); quem alterou e quando seguem a resposta à [NEEDS CLARIFICATION] do FR-021.
+9. **Dado** que o conflito de edição abriu "Ver alterações", **quando** o colaborador o toca, **então** vê os campos alterados pela outra pessoa com o valor anterior e o novo e escolhe descartar as próprias mudanças ou revisá-las sobre a versão atual (decisão DOC-064, UX/UI 4.3); a tela não mostra quem alterou nem quando (FR-021).
 
 ---
 
@@ -116,15 +124,15 @@ O colaborador edita a propriedade em quatro seções (Dados gerais, Endereço, C
 
 A região da propriedade tem valores e rótulos definidos em um só lugar, e o aplicativo não guarda mais lista própria: o filtro de Região da lista de propriedades mostra as opções que o servidor informa.
 
-**Por que esta prioridade**: o filtro já funciona com valores provisórios; falta a decisão do PO, e a parte técnica da limpeza do aplicativo (mocks e listas fixas) vai para o `plan.md`.
+**Por que esta prioridade**: o filtro já funciona com valores provisórios; o vocabulário já está decidido (FR-024), e a parte técnica da limpeza do aplicativo (mocks e listas fixas) vai para o `plan.md`.
 
-**Teste independente**: abrir o filtro de Região no modo API e conferir que as opções e rótulos são os decididos e vêm do servidor.
+**Teste independente**: abrir o filtro de Região no modo API e conferir que as opções e rótulos são os do FR-024 e vêm do servidor.
 
 **Cenários de aceite**:
 
-1. **Dado** a lista de propriedades, **quando** o colaborador abre "Filtrar propriedades", **então** o campo "Região" oferece "Todas as regiões" e as regiões decididas, com os rótulos decididos.
-2. **Dado** o cadastro de uma propriedade com estado, **quando** ela é gravada, **então** a região segue a regra decidida (derivada do estado ou informada), conforme a resposta à [NEEDS CLARIFICATION] do FR-024.
-3. **Dado** a mudança de uma região decidida, **quando** o servidor passa a informar o novo valor, **então** o filtro reflete a mudança sem nova versão do aplicativo.
+1. **Dado** a lista de propriedades, **quando** o colaborador abre "Filtrar propriedades", **então** o campo "Região" oferece "Todas as regiões" e as regiões Norte, Nordeste, Centro-Oeste, Sudeste e Sul.
+2. **Dado** o cadastro de uma propriedade com estado, **quando** ela é gravada, **então** o servidor deriva a região do estado, sem que o colaborador a informe, e a mesma região aparece no filtro.
+3. **Dado** a mudança de uma região, **quando** o servidor passa a informar o novo valor, **então** o filtro reflete a mudança sem nova versão do aplicativo.
 
 ---
 
@@ -137,7 +145,7 @@ A região da propriedade tem valores e rótulos definidos em um só lugar, e o a
 - Edição com o aplicativo sem conexão: a alteração não é enviada e o colaborador é avisado, sem perder o que digitou.
 - Inativação com usuários vinculados e convites pendentes ao mesmo tempo: o bloqueio informa as duas quantidades separadas.
 - Propriedade inativa aberta pela edição: a situação continua só para leitura e a edição não a reativa; a reativação segue o fluxo próprio, já entregue.
-- Endereço antigo cujo texto não segue o formato novo: ver FR-012.
+- Endereço antigo cujo texto não segue o formato novo: o texto não é separado e o colaborador preenche os campos à mão (FR-012).
 
 ## Requisitos *(obrigatório)*
 
@@ -176,7 +184,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **FR-009**: A consulta DEVE devolver CEP, logradouro, bairro, cidade e estado; um CEP de formato inválido DEVE ser recusado sem consulta externa; um CEP não encontrado, ou o serviço externo indisponível ou sem resposta, DEVE ser tratado como "endereço não encontrado".
 - **FR-010**: A consulta DEVE ser permitida a quem tem a permissão de cadastrar ou a de editar propriedade, e recusada como sem permissão a quem não tem nenhuma das duas.
 - **FR-011**: O endereço DEVE ser dividido nos campos CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro, preenchidos pelo CEP ou à mão; são obrigatórios CEP, Estado, Cidade e Logradouro, e Número, Complemento e Bairro são opcionais (`RN-ORG-198`).
-- **FR-012**: O sistema DEVE preencher os campos separados da seção Endereço da edição para uma propriedade já cadastrada, inclusive as gravadas antes desta decisão: [NEEDS CLARIFICATION: como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, cujo endereço está guardado como um só texto e pode não seguir o formato "<logradouro>, <número>, <complemento> — <bairro>"? Separar o texto por "," e "—" é frágil (logradouro com vírgula, "s/n", complemento). Decide a UX/UI, com a recomendação do executor da TASK-DOC-058]
+- **FR-012**: O sistema DEVE preencher os campos separados da seção Endereço da edição para uma propriedade já cadastrada. Para uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema NÃO DEVE separar esse texto: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço (sessão de clarificação de 2026-11-27).
 - **FR-013**: A edição NÃO DEVE disparar a consulta nem substituir os valores atuais ao abrir a seção Endereço; a consulta só ocorre quando o CEP é alterado.
 - **FR-014**: A consulta é só uma ajuda: o endereço gravado DEVE ser o que o colaborador confirmar no formulário.
 - **FR-015**: A mensagem de CEP inválido DEVE seguir o texto adotado para a propriedade ("Informe um CEP válido."); a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
@@ -191,13 +199,13 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 
 **Edição (história 4)**
 
-- **FR-021**: A edição DEVE seguir os frames PROP 04.1 a 04.9 e 07.2, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual: [NEEDS CLARIFICATION: de onde o aplicativo lê quem alterou e quando, se o histórico exige a permissão de ler histórico (hoje só do Administrador) e a edição está aberta também a Recursos Humanos, e se o registro não traz campo de última alteração? Os textos de "Ver alterações" e das duas escolhas também não constam das Mensagens nem de frame]
+- **FR-021**: A edição DEVE seguir os frames PROP 04.1 a 04.9 e 07.2, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas não constam das Mensagens nem de frame e são da UX/UI (sessão de clarificação de 2026-11-27).
 - **FR-022**: A edição NÃO DEVE alterar o tipo, os colaboradores nem os setores da propriedade.
 - **FR-023**: Toda alteração salva DEVE ficar registrada no histórico da propriedade.
 
 **Região (história 5)**
 
-- **FR-024**: A propriedade DEVE ter região com valores e rótulos definidos em um só lugar, e a regra de como a região é obtida DEVE estar registrada: [NEEDS CLARIFICATION: quais são os valores e os rótulos da região (PO), se a região é derivada do estado pelo servidor ou informada no cadastro (PO), e se os valores ficam como lista fixa no contrato ou são expostos pelas opções do formulário (Tech Lead)? Hoje o contrato tem a região como PENDENTE, o aplicativo fixa norte, nordeste, centro-oeste, sudeste e sul no código, e o servidor tem valores próprios sem fonte documental. Não adotar os valores do código sem decisão (TASK-DOC-060)]
+- **FR-024**: A propriedade DEVE ter região com as cinco regiões do IBGE (Norte, Nordeste, Centro-Oeste, Sudeste e Sul), definidas em um só lugar, e o servidor DEVE derivá-la do estado da propriedade: a região não é um campo do cadastro nem da edição. Se os valores ficam como lista fixa no contrato ou são expostos pelas opções do formulário é decisão técnica do `plan.md` (sessão de clarificação de 2026-11-27).
 - **FR-025**: O filtro de Região DEVE mostrar as opções informadas pelo servidor, e não uma lista fixa no aplicativo.
 
 ### Entidades principais
@@ -205,7 +213,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **Propriedade**: unidade da Rede Andrade (hotel ou sede), com tipo (imutável), nome, CNPJ, endereço dividido em partes, responsável, contato, foto, situação (Ativa ou Inativa), região e contagens de colaboradores, cargos e setores.
 - **Endereço da propriedade**: CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro, guardado como CEP, estado, cidade e um texto de endereço composto.
 - **Resultado da consulta de CEP**: CEP, logradouro, bairro, cidade e estado devolvidos para preencher o formulário; não é gravado por si.
-- **Região**: agrupamento geográfico da propriedade, usado no filtro da lista (vocabulário pendente, FR-024).
+- **Região**: agrupamento geográfico da propriedade, usado no filtro da lista (valores e regra de obtenção no FR-024).
 
 ## Critérios de sucesso *(obrigatório)*
 
@@ -217,7 +225,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **SC-004**: 100% das inativações bloqueadas informam as quantidades de usuários e de convites pendentes em separado, e "Ver colaboradores" abre a lista filtrada em um toque.
 - **SC-005**: Nenhuma edição em conflito sobrescreve a alteração de outra pessoa: 100% dos conflitos são avisados antes de qualquer nova tentativa.
 - **SC-006**: Cada estado listado em "Telas e estados" está coberto por um teste automatizado ou por verificação manual descrita no PR de implementação.
-- **SC-007**: Depois da decisão da região, as opções do filtro de Região mudam sem publicar nova versão do aplicativo.
+- **SC-007**: As opções do filtro de Região mudam sem publicar nova versão do aplicativo.
 
 ## Premissas
 
@@ -229,4 +237,5 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - A convivência do bloqueio com a `RN-ORG-16` (que ainda trata convites pendentes como impedimento) segue a decisão da TASK-DOC-066 (convites não impedem); a conciliação das regras é da TASK-DOC-052.
 - O destino de "Ver colaboradores" é a tela de usuários filtrada pela propriedade (FEAT-ORG-001, decisão de 2026-11-03); o rótulo "Ver vínculos" da seção 5.5 da UX/UI está desatualizado e deve ser corrigido no acervo.
 - A limpeza técnica do aplicativo (retirar importações de mock e vocabulários fixos do código de produção, `toQueryString` duplicado e funções sem uso, antes na TASK-ORG-065) é decisão técnica e fica no `plan.md`; esta spec só exige o resultado visível do filtro de Região (FR-025).
+- Se os valores da região ficam como lista fixa no contrato ou são expostos pelas opções do formulário, e como o servidor mapeia o estado para a região, é decisão técnica do Tech Lead e fica no `plan.md`.
 - Os frames de endereço com campos separados, os estados do CEP, as opções de Região e a tela de "Ver alterações" serão desenhados pela UX/UI antes da implementação.
