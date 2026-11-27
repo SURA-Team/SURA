@@ -185,8 +185,9 @@ As quatro etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, 
 
 - O Spec Kit está fixado na versão registrada em `.specify/init-options.json`, com a integração do Claude Code (skills em `.claude/skills/speckit-*`) e os scripts em Python (`.specify/scripts/python/`).
 - As skills chamam `python3`: cada máquina precisa de Python 3.11 ou mais recente com esse comando disponível.
-- Para atualizar a versão, rode `uvx --from git+https://github.com/github/spec-kit.git@<versão> specify init --here --force --non-interactive --integration claude --script py --ignore-agent-tools` num PR próprio e confira no diff que `.specify/templates/overrides/` e `.specify/memory/constitution.md` foram preservados.
-- A extensão de Git do Spec Kit, que cria branches numeradas, fica desligada.
+- Para atualizar a versão, rode `uvx --from git+https://github.com/github/spec-kit.git@<versão> specify init --here --force --non-interactive --integration claude --script py --ignore-agent-tools` num PR próprio e confira no diff que `.specify/templates/overrides/`, `.specify/memory/constitution.md`, `.specify/extensions.yml` e `.claude/skills/sura-commit/` foram preservados.
+- A extensão de Git do Spec Kit fica desligada: ela cria branches numeradas, faz `git add .` e não protege `main` nem `dev`.
+- Cada etapa termina com um commit na branch da spec, feito pelo gancho `sura.commit` de `.specify/extensions.yml`. Ele roda depois de `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-checklist`, `/speckit-converge` e `/speckit-implement`, pela skill `sura-commit` e pelo script `scripts/speckit_commit.py`. O commit leva só a pasta da spec, `docs/` e, na implementação e na convergência, `services/`, `apps/`, `packages/` e `infra/`; recusa `main`, `dev` e HEAD destacado; e não faz push.
 
 ## Código
 
