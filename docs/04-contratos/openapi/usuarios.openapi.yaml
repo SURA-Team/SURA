@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-11-25
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009 e SPEC-020
-# Origem da alteração: SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento muda passam a `AJUSTE_APROVADO`. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Origem da alteração: SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -178,13 +178,13 @@ paths:
       tags: [Usuários]
       summary: Listar e buscar usuários
       operationId: listUsers
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168]
       x-sura-pendencia: >-
         Definir se o CPF vale como filtro e se a busca também encontra convidados, que
         ainda não têm nome. Os convites pendentes têm lista própria em
-        `listInvitations`. O `users-api` ainda não avalia o escopo (SPEC-020).
+        `listInvitations`.
       description: |
         Listagem paginada de usuários, com texto de busca e filtros, conforme a
         FEAT-USER-004 e a FEAT-USER-008.
@@ -374,7 +374,7 @@ paths:
       tags: [Convites]
       summary: Convidar funcionário
       operationId: inviteUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
@@ -382,8 +382,7 @@ paths:
         FEAT-USER-015 (a reativação entra no MVP pela decisão DOC-072, ADR-034). Definir
         o valor definitivo do
         link de download do aplicativo, mantido na configuração da Auth API
-        (TASK-INFRA-012). O `users-api` ainda recusa a permissão com escopo e não confere
-        o cargo inferior (SPEC-020).
+        (TASK-INFRA-012).
       description: |
         Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
         Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
@@ -517,13 +516,11 @@ paths:
       tags: [Convites]
       summary: Listar os convites pendentes enviados pelo solicitante
       operationId: listInvitations
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       x-sura-pendencia: >-
         Definir se outros colaboradores com `users.invitations.create` no mesmo escopo
-        também veem, reenviam e cancelam os convites (FEAT-USER-012). O `users-api` ainda
-        recusa a permissão com escopo nesta operação, em `resendInvitation` e em
-        `cancelInvitation` (SPEC-020).
+        também veem, reenviam e cancelam os convites (FEAT-USER-012).
       description: |
         Lista os convites enviados pelo solicitante que ainda estão nas situações
         `invited` ou `invitation_expired`, do mais recente para o mais antigo, conforme a
@@ -586,7 +583,7 @@ paths:
       tags: [Convites]
       summary: Reenviar o convite
       operationId: resendInvitation
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       description: |
         Reenvia o convite de um usuário nas situações `invited` ou `invitation_expired`,
@@ -625,7 +622,7 @@ paths:
       tags: [Convites]
       summary: Cancelar o convite
       operationId: cancelInvitation
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       description: |
         Cancela o convite de um usuário nas situações `invited` ou `invitation_expired`,
@@ -883,7 +880,7 @@ paths:
       tags: [Interno]
       summary: Listar os vínculos de colaboradores de uma propriedade
       operationId: listPropertyUserLinks
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -1088,7 +1085,7 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e os convites pendentes por setor e propriedade
       operationId: countSectorUserLinks
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
@@ -1216,7 +1213,7 @@ paths:
       tags: [Interno]
       summary: Listar os cargos distintos de quem tem vínculo oficial em cada propriedade
       operationId: listPropertyJobTitles
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
@@ -1311,7 +1308,7 @@ paths:
       summary: Buscar os candidatos a responsável de propriedade
       operationId: listPropertyManagerCandidates
       security: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é Estrutura
@@ -1323,8 +1320,7 @@ paths:
         Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
-        usuários a quem não tem permissão. O `users-api` ainda não recebe `propertyId` e
-        trata a concessão com escopo como sem escopo (SPEC-020).
+        usuários a quem não tem permissão.
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
@@ -1687,7 +1683,7 @@ paths:
       summary: Consultar os identificadores do vínculo oficial de um usuário
       operationId: getUserOfficialLink
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é Estrutura Organizacional, que a usa
@@ -1755,7 +1751,7 @@ paths:
       tags: [Usuários]
       summary: Consultar usuário
       operationId: getUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-113]
       x-sura-pendencia: >-
@@ -1764,8 +1760,7 @@ paths:
         setor e cargo do vínculo oficial. Pela decisão DOC-072 (ADR-034), o CPF de outro
         usuário passa a aparecer mascarado para quem não tem `users.personalData.read`;
         falta definir o formato, o campo da resposta e a avaliação de LGPD. Até lá, o
-        CPF continua omitido para quem não tem a permissão, como descrito abaixo. O
-        `users-api` ainda não avalia o escopo (SPEC-020).
+        CPF continua omitido para quem não tem a permissão, como descrito abaixo.
       description: |
         Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
         identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura

@@ -34,6 +34,8 @@ A carga local (`seed_local.py` do `users-api`) só concede permissões sem escop
 1. Com o `admin`, crie dois perfis por `createRole` e conceda a eles, por `replaceRolePermissions`:
    - **Gerente de propriedade**: `users.users.read`, `users.links.read` e `structures.properties.read`, com `property`;
    - **Líder de setor**: `users.users.read`, com `sector`.
+
+   Acrescente aos dois perfis `structures.sectors.read` e `structures.jobTitles.read`, sem escopo: a lista e o detalhe de usuários buscam os nomes do vínculo em Estrutura Organizacional com o token de quem consulta, e sem essas leituras respondem 403 com `structures.sectors.read` (comportamento anterior à spec, visto na validação de 2026-11-26).
 2. Dê esses perfis, por `replaceUserRoles`, a dois usuários ativos com vínculo em `property-1` / `sector-reception`.
 3. Dê o perfil **Gerente de propriedade** a um terceiro usuário, sem vínculo oficial.
 4. Tente conceder `structures.sectors.read` com `property`. Esperado: 400 (FR-008).

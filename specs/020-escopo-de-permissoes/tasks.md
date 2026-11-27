@@ -158,7 +158,7 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 - [X] T059 [P] [US3] Passar o alvo (`propertyId` e `sectorId`) às ações dos detalhes em `mobile/app/properties/[id]/index.jsx` e `mobile/app/properties/[id]/sectors/[sectorId]/index.jsx`, conferir `structures.propertySectorManagers.update` (ADR-036) antes da edição do setor na propriedade, também no mock (`mobile/services/property-sectors/property-sectors-service.mock.js`) e enviar `propertyId` aos responsáveis em `mobile/app/properties/[id]/edit.jsx` e na reativação (D7 e D11)
 - [X] T060 [P] [US3] Exigir em "Cadastrar cargo" as mesmas permissões do formulário, em `mobile/app/job-titles/index.jsx`
 - [X] T061 [P] [US3] Em `mobile/app/users/index.jsx`, `mobile/app/users/invitations.jsx` e `mobile/app/users/[id]/index.jsx`: ações com `can`, estado de erro quando as permissões não carregam e aviso de sem permissão no 403 de reenviar e cancelar convite
-- [ ] T062 [US3] Verificação manual do cenário 4 (permissão retirada com a tela aberta) e do cenário 3 com perfis reais, conforme o passo 5 do quickstart; registrar o resultado na descrição do PR #157
+- [X] T062 [US3] Verificação manual do cenário 4 (permissão retirada com a tela aberta) e do cenário 3 com perfis reais, conforme o passo 5 do quickstart; registrar o resultado na descrição do PR #157. Feita em 2026-11-26 no app web contra o Compose local, com um interceptador do `fetch` só no navegador, porque o app web não envia `deviceIdentifier` no login
 
 **Ponto de verificação**: `npm --prefix apps/mobile test` verde e as verificações de `apps/mobile/AGENTS.md` aprovadas
 
@@ -181,11 +181,11 @@ description: "Lista de tarefas da SPEC-020 — Escopo das permissões no backend
 
 ## Fase 7: Acabamento e assuntos transversais
 
-- [ ] T065 [P] Atualizar `apps/mobile/docs/api-contract.md` (linhas 251 a 258) e `apps/mobile/docs/product-status.md` (linha 60), que registram o escopo ignorado
-- [ ] T066 Passar a `IMPLEMENTADO` o `x-sura-status` das operações entregues nos contratos de Usuários e de Estrutura Organizacional (`docs/04-contratos/openapi/`), conferindo cada uma contra o código
-- [ ] T067 Rodar `python -m ruff check` e `python -m pytest` em `services/users-api` e `services/org-api`, `python -m pytest services/files-api` (FR-010, sem mudança) e as verificações de `apps/mobile/AGENTS.md`
-- [ ] T068 Validar o [quickstart.md](quickstart.md) de ponta a ponta (passos 2 a 5) e registrar o resultado na descrição do PR #157
-- [ ] T069 Atualizar a descrição do PR #157 com a evidência de cada cenário de aceite, os documentos alterados que citam o ADR-007 e os conflitos com os PRs abertos listados no plano
+- [X] T065 [P] Atualizar `apps/mobile/docs/api-contract.md` (linhas 251 a 258) e `apps/mobile/docs/product-status.md` (linha 60), que registram o escopo ignorado
+- [X] T066 Passar a `IMPLEMENTADO` o `x-sura-status` das operações entregues nos contratos de Usuários e de Estrutura Organizacional (`docs/04-contratos/openapi/`), conferindo cada uma contra o código
+- [X] T067 Rodar `python -m ruff check` e `python -m pytest` em `services/users-api` e `services/org-api`, `python -m pytest services/files-api` (FR-010, sem mudança) e as verificações de `apps/mobile/AGENTS.md`
+- [X] T068 Validar o [quickstart.md](quickstart.md) de ponta a ponta (passos 2 a 5) e registrar o resultado na descrição do PR #157
+- [X] T069 Atualizar a descrição do PR #157 com a evidência de cada cenário de aceite, os documentos alterados que citam o ADR-007 e os conflitos com os PRs abertos listados no plano
 
 ---
 

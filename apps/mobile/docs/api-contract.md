@@ -247,15 +247,25 @@ propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
 
 `services/permissions/permissions-service.js` escolhe entre
 `permissions-service.api.js` e o mock por `selectServiceImplementation`
-(TASK-AUTH-040). Com os mocks desligados, `getUserPermissions()` chama
+(TASK-AUTH-040). Com os mocks desligados, `getUserGrants()` chama
 `getCurrentUserPermissions` (`GET /auth/me/permissions`, autenticado, do
-[contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
-e devolve os `code` de `data.permissions`, sem repetir; os papéis da sessão não
-são enviados nem usados. Uma permissão com `scope` entra pelo código, como a
-irrestrita: o app ainda não avalia o escopo (pendência da TASK-AUTH-040). O HTTP
-401 segue o tratamento de sessão do cliente HTTP; 403, 503, falha de rede ou
-resposta sem a lista rejeitam a consulta, e a tela mostra o estado de falha de
-carregamento, sem conceder nenhuma permissão. Com os mocks, as permissões saem da
+[contrato de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
+e devolve `{ code, scope? }` de `data.permissions`, sem repetir o par;
+`getUserPermissions()` devolve só os códigos. Os papéis da sessão não são
+enviados nem usados. O HTTP 401 segue o tratamento de sessão do cliente HTTP;
+403, 503, falha de rede ou resposta sem a lista rejeitam a consulta, e a tela
+mostra o estado de falha de carregamento, sem conceder nenhuma permissão.
+
+O escopo é avaliado em `useUserPermissionsState()` (`hooks/useUserPermissions.js`),
+conforme a [SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md) e a seção "Avaliação do escopo nas operações" do
+[ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Quando alguma concessão tem escopo, o hook lê o vínculo oficial da própria
+pessoa em `getMyProfile` (`GET /users/me`) e expõe `can(code, alvo)`, com o alvo
+`{ propertyId, sectorId }`. A interface usa o escopo só para não oferecer a
+ação; o servidor continua decidindo, e o 403 mostra o aviso de sem permissão.
+Se o vínculo não puder ser lido, as concessões com escopo não valem e `hasError`
+fica verdadeiro. `listPropertyManagers` envia `propertyId` na edição e na
+reativação da propriedade, e não no cadastro. Com os mocks, as permissões saem da
 tabela por papel de [mocks.md](mocks.md#getuserpermissions-roles-), sem rede.
 
 As permissões são strings no
