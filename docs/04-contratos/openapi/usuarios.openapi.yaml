@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-11-17
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084 e TASK-USER-009
-# Origem da alteração: TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# atualizado_em: 2026-11-27
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009 e SPEC-013
+# Origem da alteração: SPEC-013 (ADR-040): `transferUser` e `inactivateUser` passam a tratar os vários responsáveis da propriedade, em Estrutura Organizacional (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`): campo opcional `primaryManagers` em `TransferInput` e `InactivationInput`, para escolher o novo principal no mesmo fluxo, com a permissão da própria operação; código novo `USER_IS_PRIMARY_PROPERTY_MANAGER`; `USER_IS_LAST_PROPERTY_MANAGER` também na transferência; a transferência para outra propriedade encerra a responsabilidade pela origem e acrescenta o usuário como adicional no destino, e a resposta ganha o campo opcional `warnings` (`PROPERTY_MANAGERS_LIMIT_REACHED`, schema `TransferEnvelope`). As duas operações passam a `AJUSTE_APROVADO`: o `users-api` da `dev` ainda não encerra responsabilidades nem aplica `USER_IS_LAST_PROPERTY_MANAGER` (conferido em 2026-11-27). Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27. Só acréscimos. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -1651,9 +1651,9 @@ paths:
       tags: [Usuários]
       summary: Transferir usuário de propriedade ou de setor
       operationId: transferUser
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: users.users.transfer
-      x-sura-regras: [RN-ORG-118]
+      x-sura-regras: [RN-ORG-118, RN-ORG-36, RN-ORG-38, RN-ORG-39, RN-ORG-50, RN-ORG-51]
       x-sura-pendencia: >-
         A troca de cargo no mesmo setor e na mesma propriedade não é transferência de
         propriedade nem de setor e não é coberta pelo ADR-016. Definir se usa esta
@@ -1719,6 +1719,29 @@ paths:
         `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token
         mudam na renovação seguinte (ADR-013).
 
+        **Responsáveis da propriedade.** Na transferência para outra propriedade, a
+        responsabilidade pela propriedade de origem acompanha o usuário: é encerrada na
+        origem, e ele passa a responsável adicional do destino (SPEC-013, ADR-040). Só a
+        origem muda: as outras propriedades pelas quais ele responde continuam
+        (`RN-ORG-50` e `RN-ORG-51`). A transferência na mesma propriedade não muda os
+        responsáveis. Depois do alcance e das travas, o Serviço de Usuários consulta
+        `checkUserPropertyManagerChange`, do contrato de Estrutura Organizacional:
+
+        - se o usuário é o único responsável da origem, a transferência é recusada com
+          `USER_IS_LAST_PROPERTY_MANAGER` (`RN-ORG-39`), e nada muda;
+        - se ele é o principal da origem e há outros responsáveis, quem transfere informa o
+          novo principal em `primaryManagers`, entre os que ficam (`RN-ORG-38`). Sem ele, a
+          resposta é `USER_IS_PRIMARY_PROPERTY_MANAGER`, com os responsáveis que ficam, para
+          o aplicativo pedir a escolha e reenviar. Basta `users.users.transfer` para a
+          escolha (ADR-040, decisão 5);
+        - se o destino já tem 5 responsáveis, a transferência segue sem acrescentá-lo ao
+          destino, e `warnings` traz `PROPERTY_MANAGERS_LIMIT_REACHED`.
+
+        Na gravação, a ordem é: invalidação do cache de autorização na Auth API,
+        `applyUserPropertyManagerChange` com o identificador da transferência como chave e
+        confirmação. Falha em Estrutura Organizacional responde `SERVICE_UNAVAILABLE`, e
+        nada muda.
+
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
       requestBody:
         required: true
@@ -1733,11 +1756,13 @@ paths:
               roles: [recepcao]
       responses:
         '200':
-          description: Transferência efetivada; o usuário é devolvido com o novo vínculo oficial.
+          description: |
+            Transferência efetivada; o usuário é devolvido com o novo vínculo oficial e, se
+            houver, os avisos sobre os responsáveis da propriedade (`warnings`).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserEnvelope'
+                $ref: '#/components/schemas/TransferEnvelope'
               example:
                 success: true
                 data:
@@ -1765,8 +1790,10 @@ paths:
             `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
             ou cargo inexistente, setor não ativo na propriedade, cargo que não pertence
             ao setor, `roles` ausente na troca de cargo, `roles` informado sem troca de
-            cargo, perfil inexistente ou `admin` em `roles`. `details.field` identifica o
-            campo recusado.
+            cargo, perfil inexistente, `admin` em `roles` ou `primaryManagers` com
+            propriedade em que o usuário não é o principal encerrado, com propriedade
+            repetida ou com usuário que não está entre os responsáveis que ficam.
+            `details.field` identifica o campo recusado.
           content:
             application/json:
               schema:
@@ -1792,6 +1819,8 @@ paths:
             | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
             | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
             | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
+            | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade de origem (`RN-ORG-39`); inclui `details.propertyIds` |
+            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal da origem, há outros responsáveis e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id` e `name`) |
           content:
             application/json:
               schema:
@@ -1811,7 +1840,7 @@ paths:
       tags: [Usuários]
       summary: Inativar usuário
       operationId: inactivateUser
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: users.users.inactivate
       x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
       x-sura-pendencia: >-
@@ -1843,9 +1872,25 @@ paths:
         indisponibilidade da Auth API retorna HTTP 503 com `SERVICE_UNAVAILABLE`, a
         inativação não é dada como concluída e a operação pode ser repetida com segurança.
 
-        **Último responsável.** A inativação que deixaria uma propriedade sem responsável
-        ativo é bloqueada até que outro responsável seja definido (`RN-USER-85` e
-        FEAT-USER-006), sem alterar a situação e sem solicitar revogação à Auth API.
+        **Responsáveis da propriedade.** A inativação encerra a responsabilidade do usuário
+        em todas as propriedades pelas quais ele responde (`RN-ORG-111`; SPEC-013,
+        ADR-040). Antes de iniciar, o Serviço de Usuários consulta
+        `checkUserPropertyManagerChange`, do contrato de Estrutura Organizacional:
+
+        - **último responsável:** a inativação que deixaria uma propriedade sem responsável
+          ativo é bloqueada até que outro responsável seja definido (`RN-USER-85` e
+          FEAT-USER-006), com `USER_IS_LAST_PROPERTY_MANAGER`, sem alterar a situação e sem
+          solicitar revogação à Auth API;
+        - **principal:** se o usuário é o principal de uma propriedade com outros
+          responsáveis, quem inativa informa o novo principal em `primaryManagers`, entre os
+          que ficam (`RN-ORG-38`). Sem ele, a resposta é `USER_IS_PRIMARY_PROPERTY_MANAGER`,
+          com os responsáveis que ficam, também sem alterar a situação. Basta
+          `users.users.inactivate` para a escolha (ADR-040, decisão 5).
+
+        Depois de persistir a situação inativa e antes de solicitar a revogação, o Serviço
+        de Usuários chama `applyUserPropertyManagerChange` com o `inactivationId` como
+        chave. Falha em Estrutura Organizacional responde `SERVICE_UNAVAILABLE`, como a
+        falha da Auth API, e a nova chamada retoma a inativação com a mesma chave.
 
         **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
 
@@ -1893,7 +1938,10 @@ paths:
                   createdAt: '2026-10-06T13:00:00Z'
                   inactivationReason: Pedido de desligamento do colaborador.
         '400':
-          description: '`VALIDATION_ERROR` — `reason` ausente ou vazio, ou campo desconhecido no corpo.'
+          description: |
+            `VALIDATION_ERROR` — `reason` ausente ou vazio, campo desconhecido no corpo ou
+            `primaryManagers` com propriedade em que o usuário não é o principal, com
+            propriedade repetida ou com usuário que não está entre os responsáveis que ficam.
           content:
             application/json:
               schema:
@@ -1917,6 +1965,7 @@ paths:
             |---|---|
             | `USER_ALREADY_INACTIVE` | O usuário já está inativo |
             | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` |
+            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal de uma propriedade com outros responsáveis, e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id` e `name`) |
             | `USER_ADMIN_MINIMUM` | A inativação deixaria menos de dois usuários ativos com o perfil `admin` (ADR-030) |
           content:
             application/json:
@@ -3055,6 +3104,62 @@ components:
           items:
             $ref: '#/components/schemas/RoleCode'
           example: [recepcao]
+        primaryManagers:
+          $ref: '#/components/schemas/PrimaryManagerReplacements'
+
+    PrimaryManagerReplacements:
+      type: array
+      description: |
+        Novo principal de cada propriedade em que o usuário é o principal e há outros
+        responsáveis, um item por propriedade, escolhido entre os que ficam (`RN-ORG-38`;
+        SPEC-013, ADR-040). Só é preciso quando a operação respondeu
+        `USER_IS_PRIMARY_PROPERTY_MANAGER`.
+      items:
+        type: object
+        required: [propertyId, userId]
+        additionalProperties: false
+        properties:
+          propertyId:
+            type: string
+            minLength: 1
+            example: property-1
+          userId:
+            type: string
+            minLength: 1
+            example: user-14
+
+    TransferEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Resposta de `transferUser`: o usuário, como em `UserEnvelope`, e os avisos sobre os
+        responsáveis da propriedade (SPEC-013).
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/User'
+        warnings:
+          type: array
+          description: |
+            Avisos que não impediram a transferência. Omitido quando não há aviso.
+          items:
+            type: object
+            required: [code, propertyId]
+            additionalProperties: false
+            properties:
+              code:
+                type: string
+                enum: [PROPERTY_MANAGERS_LIMIT_REACHED]
+                description: |
+                  O destino já tem 5 responsáveis, e o usuário não passou a responsável por
+                  ele (FR-012).
+              propertyId:
+                type: string
+              propertyName:
+                type: string
 
     InvitationInput:
       type: object
@@ -3338,6 +3443,8 @@ components:
           description: |
             Motivo da inativação, em texto livre e obrigatório, sem catálogo de motivos,
             conforme decisão de Eduardo Kipper em 2026-10-06.
+        primaryManagers:
+          $ref: '#/components/schemas/PrimaryManagerReplacements'
 
     OfficialLinkDetail:
       type: object
