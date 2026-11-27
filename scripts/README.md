@@ -25,6 +25,26 @@ Comportamento:
 - Se ela ja existir, nao duplica o registro e informa isso claramente na saida.
 - O script nao depende de rota HTTP, token, sessao ou permissao previa.
 
+## Commit por etapa do Spec Kit
+
+`speckit_commit.py` commita o resultado de uma etapa do Spec Kit na branch da spec. Quem o chama é a skill `sura-commit`, pelo gancho `sura.commit` de `.specify/extensions.yml`. As regras estão na seção "Ferramenta" do [`AGENTS.md`](../AGENTS.md).
+
+```bash
+python3 scripts/speckit_commit.py after_plan --simular
+python3 scripts/speckit_commit.py after_plan --corpo-arquivo corpo.txt --co-autor "Nome <email>"
+```
+
+- O primeiro argumento é o evento do gancho: `after_specify`, `after_clarify`, `after_plan`, `after_tasks`, `after_analyze`, `after_checklist`, `after_converge` ou `after_implement`.
+- `--simular` mostra os arquivos e a mensagem sem commitar.
+- A pasta da spec vem de `.specify/feature.json`, e a chave `SPEC-NNN`, da branch ou do número da pasta.
+- Sai com código 2, sem commitar, em `main`, em `dev`, com HEAD destacado ou sem `.specify/feature.json`.
+
+Os testes ficam em `scripts/tests/` e criam repositórios Git temporários:
+
+```bash
+python -m pytest scripts/tests
+```
+
 ## Scripts do acervo de documentação
 
 Vieram do antigo repositório `docs-sura` com o monorepo (ADR-038).
