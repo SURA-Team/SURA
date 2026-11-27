@@ -1320,7 +1320,16 @@ components:
             devolvido, registrado em log nem ecoado em erro.
           example: 3q2-7wEXAMPLE-segredo-de-exemplo-com-43-caracteres
         audience:
-          $ref: '#/components/schemas/ServiceIdentifier'
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z][a-z0-9-]*$'
+          description: |
+            Serviço de destino, que vira o `aud` do token. Precisa ser um valor de
+            `ServiceIdentifier`. Um valor no formato válido, mas fora do cadastro, recebe
+            HTTP 400 `VALIDATION_ERROR` com `details.field: audience`, conferido só depois das
+            credenciais: com credenciais e destino errados ao mesmo tempo, a resposta é 401.
+          example: autenticacao-e-acessos
 
     ServiceTokenIssued:
       type: object
@@ -1737,8 +1746,9 @@ components:
       description: |
         `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
         `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
-        porque a operação não exige permissão de usuário, como nas operações internas dos
-        contratos de Usuários e de Arquivos.
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019, como nas operações internas dos contratos de Usuários e
+        de Arquivos.
       content:
         application/json:
           schema:

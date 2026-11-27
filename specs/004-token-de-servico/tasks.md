@@ -32,7 +32,7 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 **Objetivo**: as variáveis novas existem, com as mesmas regras por ambiente da chave do access token (pesquisa, R2 e R3).
 
-- [ ] T001 Acrescentar a `AuthSettings` e a `load_auth_settings` as configurações `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE`, `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`, `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` e `SERVICE_CLIENT_SECRET_HASHES_FILE`, com as validações por ambiente de data-model.md (Par de chaves de serviço; Serviço cadastrado.secretHashes): em `production`, só o Secrets Manager; arquivo aceito em `local`, `test` e `development`. Campos de segredo com `repr=False`, em services/auth-api/src/auth_api/settings.py
+- [ ] T001 Acrescentar a `AuthSettings` e a `load_auth_settings` as configurações `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE`, `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`, `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` e `SERVICE_CLIENT_SECRET_HASHES_FILE`, com as validações por ambiente de data-model.md (`Par de chaves de serviço.Chave privada vigente`; `Par de chaves de serviço.Chaves públicas da rotação`; `Serviço cadastrado.secretHashes`): em `production`, só o Secrets Manager; arquivo aceito em `local`, `test` e `development`. Campos de segredo com `repr=False`, em services/auth-api/src/auth_api/settings.py
 - [ ] T002 [P] Testes da configuração nova (padrões, leitura das variáveis e recusa de arquivo ou ausência do Secrets Manager em `production`) em services/auth-api/tests/unit/test_AuthSettings.py
 - [ ] T003 [P] Documentar as variáveis novas no bloco do `auth-api`, junto de `JWT_PRIVATE_KEY_FILE`, com o aviso de que `SURA_ENV=development` exige o PEM do token de serviço e de que o arquivo de hashes fica fora do Git (ADR-022), em .env.example
 
@@ -44,12 +44,12 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 **⚠️ CRÍTICO**: nenhuma história de usuário começa antes de esta fase terminar
 
-- [ ] T004 Criar `REGISTERED_SERVICES` (os quatro valores de `ServiceIdentifier`) e as funções puras de formato do identificador e do hash, conforme data-model.md (Serviço cadastrado.serviceId; Serviço cadastrado.secretHashes), em services/auth-api/src/auth_api/domain/service_client.py
+- [ ] T004 Criar `REGISTERED_SERVICES` (os quatro valores de `ServiceIdentifier`) e as funções puras de formato do identificador e do hash, conforme data-model.md (`Serviço cadastrado.serviceId`; `Serviço cadastrado.secretHashes`), em services/auth-api/src/auth_api/domain/service_client.py
 - [ ] T005 [P] Testes do domínio do cadastro: formato do identificador, formato do hash, `sura` fora de `REGISTERED_SERVICES`, e `REGISTERED_SERVICES` igual ao enum `ServiceIdentifier` do contrato (valores escritos no teste, como no `users-api`) em services/auth-api/tests/unit/test_ServiceClientDomain.py
-- [ ] T006 Parametrizar a carga de chaves para montar também o conjunto do token de serviço: criar `load_service_signing_key_set` a partir de `load_signing_key_set`, com as configurações de T001, chave temporária só em `local` e `test`, versão `AWSPREVIOUS` do segredo, mensagens de erro que citam o token de serviço, e recusa na inicialização quando o `kid` vigente de serviço coincide com um `kid` do access token, conforme data-model.md (Par de chaves de serviço) e pesquisa R2, em services/auth-api/src/auth_api/application/signing_keys.py
+- [ ] T006 Parametrizar a carga de chaves para montar também o conjunto do token de serviço: criar `load_service_signing_key_set` a partir de `load_signing_key_set`, com as configurações de T001, chave temporária só em `local` e `test`, versão `AWSPREVIOUS` do segredo, mensagens de erro que citam o token de serviço, e recusa na inicialização quando o `kid` vigente de serviço coincide com um `kid` do access token, conforme data-model.md (`Par de chaves de serviço.Chave privada vigente`; `Par de chaves de serviço.Chaves públicas da rotação`) e pesquisa R2, em services/auth-api/src/auth_api/application/signing_keys.py
 - [ ] T007 [P] Testes da carga das chaves de serviço (origem por ambiente, chave temporária só em `local` e `test`, `AWSPREVIOUS`, chave igual à do access token recusada, nenhum material de chave em mensagem de erro) em services/auth-api/tests/unit/test_SigningKeys.py
 - [ ] T008 Montar e guardar em cache o conjunto de chaves de serviço em `get_service_signing_key_set`, no mesmo padrão de `_get_or_create_signing_key_set` (cache refeito quando a configuração muda), em services/auth-api/src/auth_api/api/dependencies.py
-- [ ] T009 Acrescentar `AuditEventType.SERVICE_TOKEN_DENIED` (`serviceTokenDenied`), `AuditResourceType.SERVICE` (`service`), o mapeamento evento → recurso e as chaves `servicesecret`, `service_secret` e `client_secret` em `SENSITIVE_AUDIT_METADATA_KEYS`, conforme data-model.md (Evento de auditoria `serviceTokenDenied`), em services/auth-api/src/auth_api/domain/audit.py
+- [ ] T009 Acrescentar `AuditEventType.SERVICE_TOKEN_DENIED` (`serviceTokenDenied`), `AuditResourceType.SERVICE` (`service`), o mapeamento evento → recurso e as chaves `servicesecret`, `service_secret` e `client_secret` em `SENSITIVE_AUDIT_METADATA_KEYS`, conforme data-model.md (`Evento de auditoria serviceTokenDenied.event_type`, `.resource_type`, `.resource_id`, `.reason`, `.success`, `.user_id`, `.ip_address` e `.correlation_id`), em services/auth-api/src/auth_api/domain/audit.py
 - [ ] T010 [P] Testes do evento novo no catálogo (categoria `security`, recurso `service`) e da remoção das chaves sensíveis novas em services/auth-api/tests/unit/test_AuditDomain.py e services/auth-api/tests/unit/test_AuditEventCatalogSample.py
 
 **Ponto de verificação**: base pronta; as histórias de usuário já podem começar
@@ -67,7 +67,7 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 > **Escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação**
 
 - [ ] T011 [P] [US1] Testes de contrato de `issueServiceToken` em services/auth-api/tests/contract/test_auth_service_token_contract.py:
-  - (cenário 1.1) 200 com `serviceToken`, `tokenType: Bearer` e `expiresIn: 900`; claims `iss` igual a `jwt_issuer`, `sub`, `aud`, `tokenUse: service`, `iat` e `exp = iat + 900`, conforme data-model.md (Token de serviço);
+  - (cenário 1.1) 200 com `serviceToken`, `tokenType: Bearer` e `expiresIn: 900`; claims `iss` igual a `jwt_issuer`, `sub`, `aud`, `tokenUse: service`, `iat` e `exp = iat + 900`, conforme data-model.md (`Token de serviço.iss`, `.sub`, `.aud`, `.tokenUse`, `.iat` e `.exp`);
   - (cenário 1.2) o `kid` do cabeçalho está em `GET /api/v1/.well-known/jwks.json`, é diferente do `kid` do access token, e um `ServiceTokenVerifier` com `fetch_jwks` apontando para essa rota, pelo cliente de teste, aceita o token e devolve o `sub`;
   - (cenário 1.3) segredo errado e serviço não cadastrado recebem respostas idênticas, HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`, e cada uma grava um `serviceTokenDenied` no repositório de auditoria em memória, com `reason` e `resource_id`, sem o segredo;
   - (cenário 1.4) credenciais certas e `audience` fora do cadastro recebem 400 `VALIDATION_ERROR` com `details.field: audience`; credenciais e `audience` errados ao mesmo tempo recebem 401 (pesquisa, R1);
@@ -79,8 +79,8 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 ### Implementação da história de usuário 1
 
-- [ ] T015 [US1] Implementar o cadastro dos serviços em services/auth-api/src/auth_api/application/service_client_registry.py: carga do JSON de hashes (arquivo de `SERVICE_CLIENT_SECRET_HASHES_FILE` ou `SecretReader` com `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID`), validação conforme data-model.md (Serviço cadastrado.serviceId; Serviço cadastrado.secretHashes), `authenticate(service_id, secret)` com SHA-256 e `hmac.compare_digest` contra todos os hashes, e o hash fixo para serviço não cadastrado (pesquisa, R3). Depende de T004
-- [ ] T016 [US1] Implementar o caso de uso `ServiceTokenService.issue` em services/auth-api/src/auth_api/application/service_token_service.py: autentica (T015), confere `audience` em `REGISTERED_SERVICES` só depois, assina com o conjunto de T006 as claims de data-model.md (Token de serviço), grava `serviceTokenDenied` na recusa (T009) e registra os logs da pesquisa R5. Depende de T006, T009 e T015
+- [ ] T015 [US1] Implementar o cadastro dos serviços em services/auth-api/src/auth_api/application/service_client_registry.py: carga do JSON de hashes (arquivo de `SERVICE_CLIENT_SECRET_HASHES_FILE` ou `SecretReader` com `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID`), validação conforme data-model.md (`Serviço cadastrado.serviceId`; `Serviço cadastrado.secretHashes`), `authenticate(service_id, secret)` com SHA-256 e `hmac.compare_digest` contra todos os hashes, e o hash fixo para serviço não cadastrado (pesquisa, R3). Depende de T004
+- [ ] T016 [US1] Implementar o caso de uso `ServiceTokenService.issue` em services/auth-api/src/auth_api/application/service_token_service.py: autentica (T015), confere `audience` em `REGISTERED_SERVICES` só depois, assina com o conjunto de T006 as claims de data-model.md (`Token de serviço.iss`, `.sub`, `.aud`, `.tokenUse`, `.iat` e `.exp`), grava `serviceTokenDenied` na recusa (T009) e registra os logs da pesquisa R5. Depende de T006, T009 e T015
 - [ ] T017 [P] [US1] Criar o schema `ServiceTokenRequest` (`serviceId`, `serviceSecret` e `audience`, validados só pelo formato do contrato, sem o enum; campos a mais recusados) em services/auth-api/src/auth_api/api/schemas/auth.py e exportá-lo em services/auth-api/src/auth_api/api/schemas/__init__.py
 - [ ] T018 [US1] Montar `get_service_client_registry` e `get_service_token_service` em services/auth-api/src/auth_api/api/dependencies.py, com o `AwsSecretsManagerReader` como nas chaves. Depende de T008, T015 e T016
 - [ ] T019 [US1] Criar a rota `POST /auth/service-tokens` (`issueServiceToken`) em services/auth-api/src/auth_api/api/routes/auth.py: 200 no envelope com `serviceToken`, `tokenType` e `expiresIn`; 401 `AUTH_SERVICE_TOKEN_FAILED` com a mensagem do contrato; 400 `VALIDATION_ERROR` com `details.field: audience` para destino não cadastrado. Depende de T017 e T018
@@ -104,13 +104,14 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
   - (cenário 2.3) token válido de `arquivos` recebe 403 `FORBIDDEN`, sem `details`;
   - (cenário 2.4) com `SURA_ENV` `local` e `test`, a chamada sem token responde como hoje;
   - (cenário 2.5) `INTERNAL_OPERATION_CONSUMERS` é igual a `x-sura-consumidor` das quatro operações do contrato (valores escritos no teste) e cobre exatamente as operações com tag `Interno` que exigem `serviceToken`;
+  - (FR-013) só `X-Forwarded-Authorization` com access token válido, sem token de serviço em `Authorization`, recebe 401 `AUTH_ACCESS_TOKEN_FAILED`, e um token de serviço válido com `X-Forwarded-Authorization` inválido é aceito, porque o cabeçalho não é lido;
   - ao menos um caso usa um token emitido de verdade por `POST /api/v1/auth/service-tokens`, de ponta a ponta;
   - o log da recusa traz operação e motivo, sem o token (FR-012).
 - [ ] T022 [P] [US2] Trocar as asserções de 404 fora de `local` e `test` por 401 `AUTH_ACCESS_TOKEN_FAILED` sem token em services/auth-api/tests/contract/test_auth_temporary_password_contract.py e services/auth-api/tests/contract/test_auth_revocation_contract.py, e conferir os testes de `invalidateAuthorizationCache` em services/auth-api/tests/contract/test_auth_permissions_contract.py
 
 ### Implementação da história de usuário 2
 
-- [ ] T023 [US2] Criar services/auth-api/src/auth_api/api/internal_auth.py no desenho de services/files-api/src/files_api/api/internal_auth.py: `SERVICE_IDENTIFIER = "autenticacao-e-acessos"`, `INTERNAL_OPERATION_CONSUMERS` conforme data-model.md (Consumidores das rotas internas), `SERVICE_TOKEN_EXEMPT_ENVIRONMENTS`, `get_service_token_verifier` com `fetch_jwks` sobre o conjunto de chaves de serviço em memória (sem chamada HTTP, pesquisa R4) e `require_internal_consumer(operation_id)`, que não lê `X-Forwarded-Authorization` (FR-013) e registra o log da recusa. Depende de T008
+- [ ] T023 [US2] Criar services/auth-api/src/auth_api/api/internal_auth.py no desenho de services/files-api/src/files_api/api/internal_auth.py: `SERVICE_IDENTIFIER = "autenticacao-e-acessos"`, `INTERNAL_OPERATION_CONSUMERS` conforme data-model.md (`Consumidores das rotas internas.invalidateAuthorizationCache`, `.revokeUserSessions`, `.issueTemporaryPassword` e `.revokeTemporaryPassword`), `SERVICE_TOKEN_EXEMPT_ENVIRONMENTS`, `get_service_token_verifier` com `fetch_jwks` sobre o conjunto de chaves de serviço em memória (sem chamada HTTP, pesquisa R4) e `require_internal_consumer(operation_id)`, que não lê `X-Forwarded-Authorization` (FR-013) e registra o log da recusa. Depende de T008
 - [ ] T024 [US2] Registrar os tratadores das exceções de T023 (401 `AUTH_ACCESS_TOKEN_FAILED` e 403 `FORBIDDEN` sem `details`, no envelope padrão) em services/auth-api/src/auth_api/main.py. Depende de T023
 - [ ] T025 [US2] Trocar `_require_internal_operation_environment` por `require_internal_consumer` nas quatro rotas internas e retirar `_require_internal_operation_environment` e `INTERNAL_OPERATION_ENVIRONMENTS` em services/auth-api/src/auth_api/api/routes/auth.py. Depende de T023 e T024
 
@@ -120,7 +121,7 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 ## Fase 5: História de usuário 3 - Rotação da chave de serviço e troca de segredo (Prioridade: P2)
 
-**Objetivo**: girar a chave de serviço e trocar o segredo de um serviço sem afetar o login nem interromper as chamadas internas. O código vem da Base e da US1; esta fase prova o comportamento e documenta o procedimento.
+**Objetivo**: girar a chave de serviço e trocar o segredo de um serviço sem afetar o login nem interromper as chamadas internas. O código vem da Base (T006) e da US1 (T015); esta fase prova o comportamento e documenta o procedimento. Se T026 falhar, a correção é feita em T006 ou T015.
 
 **Teste independente**: publicar um par novo e conferir as duas chaves no JWK Set e o access token válido; trocar o segredo com dois hashes e depois retirar o antigo.
 
@@ -133,8 +134,7 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 ### Implementação da história de usuário 3
 
-- [ ] T027 [US3] Se T026 falhar, ajustar a carga (T006) ou o cadastro (T015) até passar, sem mudar o access token; registrar no PR o que precisou de ajuste, em services/auth-api/src/auth_api/application/signing_keys.py ou services/auth-api/src/auth_api/application/service_client_registry.py
-- [ ] T028 [US3] Documentar os passos da rotação da chave de serviço e da troca do segredo (pesquisa, R3; data-model.md, Par de chaves de serviço) na seção do `auth-api` do README.md da raiz
+- [ ] T027 [US3] Documentar os passos da rotação da chave de serviço e da troca do segredo (pesquisa, R3; data-model.md, `Par de chaves de serviço.Chaves públicas da rotação` e `Serviço cadastrado.secretHashes`) na seção do `auth-api` do README.md da raiz
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 
@@ -144,11 +144,11 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 **Objetivo**: contrato sincronizado com o código, verificações verdes e PR pronto para o QA.
 
-- [ ] T029 Atualizar `x-sura-status` no contrato depois da implementação: `issueServiceToken`, `getJwks` e as quatro rotas internas para `IMPLEMENTADO`, conferindo se `invalidateAuthorizationCache` continua dependendo da TASK-AUTH-018 para a regra de negócio, em docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
-- [ ] T030 [P] Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `python -m pytest packages/python/sura-common` e corrigir o que falhar
-- [ ] T031 [P] Conferir por busca no código e nos testes que nenhum log, evento de auditoria ou mensagem de erro inclui `serviceSecret`, hash, chave privada ou token completo (SC-006), em services/auth-api/src/auth_api/
-- [ ] T032 Executar o [quickstart.md](quickstart.md) com `SURA_ENV=development` e registrar o resultado na descrição do PR
-- [ ] T033 Listar na descrição do PR os documentos que citam o ADR-031 e o ADR-019 (AGENTS.md, Documentos, regra 6), e apontar que a TASK-USER-034 segue responsável pelo envio do token pelos chamadores, inclusive o `auth-api` (pesquisa, R7)
+- [ ] T028 Atualizar `x-sura-status` no contrato depois da implementação: `issueServiceToken`, `getJwks` e as quatro rotas internas para `IMPLEMENTADO`, conferindo se `invalidateAuthorizationCache` continua dependendo da TASK-AUTH-018 para a regra de negócio, em docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
+- [ ] T029 [P] Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `python -m pytest packages/python/sura-common` e corrigir o que falhar
+- [ ] T030 [P] Conferir por busca no código e nos testes que nenhum log, evento de auditoria ou mensagem de erro inclui `serviceSecret`, hash, chave privada ou token completo (SC-006), em services/auth-api/src/auth_api/
+- [ ] T031 Executar o [quickstart.md](quickstart.md) com `SURA_ENV=development` e registrar o resultado na descrição do PR
+- [ ] T032 Listar na descrição do PR os documentos que citam o ADR-031 e o ADR-019 (AGENTS.md, Documentos, regra 6), confirmar que o gateway local (infra/compose/gateway/nginx.conf) não expõe `/auth/service-tokens` nem as rotas internas (FR-014), e apontar que a TASK-USER-034 segue responsável pelo envio do token pelos chamadores, inclusive o `auth-api` (pesquisa, R7)
 
 ---
 

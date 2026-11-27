@@ -9,7 +9,7 @@ As decisões de produto já estão na spec (seção Esclarecimentos) e no [ADR-0
 - **Decisão:** `POST /api/v1/auth/service-tokens`, `operationId` `issueServiceToken`, tag `Interno`, sem token de serviço (`security: []`). Corpo JSON em `camelCase` com `serviceId`, `serviceSecret` e `audience`. Resposta no envelope padrão, com `serviceToken`, `tokenType: Bearer` e `expiresIn: 900`.
 - **Motivo:** segue o envelope e o `camelCase` dos contratos ([ADR-010](../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)), a validação 400 estrita ([ADR-011](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)) e o prefixo `/auth` das demais rotas do `auth-api`. Nenhum serviço do SURA usa biblioteca OAuth, então o formato da RFC 6749 não traz ganho.
 - **Alternativas:** formulário da RFC 6749 (`grant_type=client_credentials`, `client_id`, `client_secret`), recusado por fugir do envelope e do `camelCase`. Credencial em `Authorization: Basic`, recusada porque o cabeçalho `Authorization` já carrega o token de serviço nas rotas internas, e misturar os dois confunde o log e os testes.
-- **Ordem das conferências:** validação do corpo (400) → credenciais (401) → `audience` cadastrado (400). Conferir o destino depois da autenticação impede que alguém sem credencial use a rota para sondar o cadastro. Por isso, no schema de entrada do código, `serviceId` e `audience` são validados só pelo formato (`^[a-z][a-z0-9-]*$`, até 64 caracteres), e não pelo enum `ServiceIdentifier`: o cadastro é conferido no caso de uso, depois das credenciais. Com credenciais e destino errados ao mesmo tempo, a resposta é 401.
+- **Ordem das conferências:** validação do corpo (400) → credenciais (401) → `audience` cadastrado (400). Conferir o destino depois da autenticação impede que alguém sem credencial use a rota para sondar o cadastro. Por isso, no contrato e no schema de entrada do código, `serviceId` e `audience` são validados só pelo formato (`^[a-z][a-z0-9-]*$`, até 64 caracteres), e não pelo enum `ServiceIdentifier`: o cadastro é conferido no caso de uso, depois das credenciais. Com credenciais e destino errados ao mesmo tempo, a resposta é 401.
 
 ## R2. Par de chaves do token de serviço
 
@@ -20,6 +20,8 @@ As decisões de produto já estão na spec (seção Esclarecimentos) e no [ADR-0
 - **Alternativas:** uma classe nova para as chaves de serviço, recusada por duplicar a carga, a rotação e a validação de tamanho que já existem; a mesma chave do access token, recusada pelo ADR-031.
 
 ## R3. Cadastro dos serviços e hash do segredo
+
+Decisão de mão única (segurança): o hash do segredo está registrado na seção "Emissão do token e cadastro dos serviços" do ADR-031.
 
 - **Decisão:**
   - os identificadores cadastrados ficam numa constante do código (`REGISTERED_SERVICES`), igual ao enum `ServiceIdentifier` do contrato, e um teste de contrato confere os dois;
@@ -35,7 +37,7 @@ As decisões de produto já estão na spec (seção Esclarecimentos) e no [ADR-0
 
 - **Decisão:** módulo `auth_api/api/internal_auth.py` no mesmo desenho do `files-api` e do `users-api` (TASK-USER-034): `SERVICE_IDENTIFIER = "autenticacao-e-acessos"`, `INTERNAL_OPERATION_CONSUMERS` com a cópia de `x-sura-consumidor` das quatro operações, `SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = {"local", "test"}` e a dependência `require_internal_consumer(operation_id)`. A conferência é do `ServiceTokenVerifier` do `sura-common`.
 - **Chaves do verificador:** o `fetch_jwks` do verificador devolve o JWK Set do conjunto de chaves de serviço em memória, sem chamada HTTP à própria Auth API.
-- **Respostas:** HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` e HTTP 403 `FORBIDDEN` sem `details.requiredPermission`, como no `files-api` e no `users-api`. O ADR-019 exige `requiredPermission` no 403 de permissão de usuário, e aqui não há permissão de usuário: o contrato registra a diferença na resposta `ServiceNotAllowed`.
+- **Respostas:** HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` e HTTP 403 `FORBIDDEN` sem `details.requiredPermission`, como no `files-api` e no `users-api`. A exceção está registrada na seção "Detalhe do 403" do ADR-019, revista nesta branch, e o contrato a cita na resposta `ServiceNotAllowed`.
 - **Retirada:** `_require_internal_operation_environment` e `INTERNAL_OPERATION_ENVIRONMENTS` saem de `api/routes/auth.py`. As rotas internas não leem `X-Forwarded-Authorization` (FR-013).
 - **Teste de contrato:** a cópia de `x-sura-consumidor` é conferida por teste com os valores do contrato escritos no teste, como no `users-api` e no `files-api`, sem acrescentar dependência para ler o YAML.
 - **Alternativas:** pôr a dependência no `sura-common`, recusado nesta spec porque o `files-api` e o `users-api` já têm a sua e unificar as três é reorganização estrutural, que a constituição (princípio IX) separa da regra funcional.
@@ -47,6 +49,8 @@ As decisões de produto já estão na spec (seção Esclarecimentos) e no [ADR-0
 - **Logs:** emissão aceita em `info`, com chamador, destino, `kid` e correlação; recusa em `warning`, com o motivo; recusa nas rotas internas em `warning`, com operação, chamador (quando conhecido) e motivo. Nunca o segredo, o hash, a chave privada ou o token.
 
 ## R6. Limite de requisições na emissão
+
+Decisão de mão única (segurança): registrada na seção "Emissão do token e cadastro dos serviços" do ADR-031.
 
 - **Decisão:** sem limite de requisições na emissão nesta spec.
 - **Motivo:** a rota é interna, fora do API Gateway e acessível só pela rede interna (ADR-031); o segredo tem 256 bits, o que torna a tentativa por força bruta inviável; e toda recusa é auditada. Um limite exigiria o Redis no caminho de toda chamada interna, uma dependência nova para algo que o ADR-031 já protege.

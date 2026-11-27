@@ -12,7 +12,7 @@
 
 ## Completude dos requisitos
 
-- [x] Sem marcadores [NEEDS CLARIFICATION] (restam 3: FR-007, FR-010 e FR-011)
+- [x] Sem marcadores [NEEDS CLARIFICATION] (os 3 de FR-007, FR-010 e FR-011 foram resolvidos no `/speckit-clarify`)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Cenários de aceite definidos
@@ -27,4 +27,4 @@
 
 ## Observações
 
-- Resolver os 3 marcadores antes do `/speckit-plan`.
+- Os 3 marcadores foram resolvidos na sessão de esclarecimentos de 2026-11-27.

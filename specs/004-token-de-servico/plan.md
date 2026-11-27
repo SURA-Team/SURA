@@ -28,7 +28,7 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 
 **Impacto no ambiente de quem desenvolve**: com `SURA_ENV=development`, o padrão do `.env.example` para rodar o `auth-api` fora do Docker, a chave do token de serviço passa a ser obrigatória, como já é a do access token (pesquisa, R2). Quem usa esse modo precisa gerar um segundo PEM e apontar `SERVICE_TOKEN_PRIVATE_KEY_FILE`. No Compose, com `SURA_ENV=local`, nada muda.
 
-**Metas de desempenho**: a emissão é só leitura de configuração em memória, um SHA-256 e uma assinatura RSA, sem I/O. Meta: p95 abaixo de 50 ms na emissão, e nenhum custo perceptível nas rotas internas além da verificação da assinatura.
+**Metas de desempenho**: a spec não define meta. A emissão é só leitura de configuração em memória, um SHA-256 e uma assinatura RSA, sem I/O, e as rotas internas ganham só a verificação da assinatura.
 
 **Restrições**: segredo, hash, chave privada e token completo nunca em log, auditoria ou resposta (FR-012, princípio IV); resposta da recusa igual para segredo errado e serviço não cadastrado, inclusive no tempo de resposta (FR-010).
 
@@ -43,7 +43,7 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 | I. Spec primeiro | Atende | `spec.md` esclarecido; este plano, o contrato e as revisões de ADR entram na mesma branch antes do código |
 | II. Contrato primeiro | Atende | Contrato de Autenticação e Acessos alterado nesta branch: `issueServiceToken`, `serviceToken`, `ServiceIdentifier` e respostas 401 e 403 das rotas internas. Segue ADR-010, ADR-011, ADR-012 e ADR-019. Nenhuma rota ou campo usado por outro serviço é removido: as rotas internas só passam a exigir o token previsto no ADR-031 |
 | III. Dados por serviço | Atende | Sem banco novo e sem acesso a banco de outro serviço. O `sura-common` não recebe regra de negócio |
-| IV. Segurança e LGPD | Atende | Decisões de autenticação registradas na revisão do ADR-031 e do ADR-019 nesta branch. Segredo só como hash, chaves no Secrets Manager em `production`, nada sensível em log ou resposta, recusa sem revelar se o serviço existe |
+| IV. Segurança e LGPD | Atende | Decisões de autenticação registradas na revisão do ADR-031 e do ADR-019 nesta branch, inclusive o hash SHA-256 do segredo, a emissão sem limite de requisições e o 403 de serviço sem `requiredPermission`. Segredo só como hash, chaves no Secrets Manager em `production`, nada sensível em log ou resposta, recusa sem revelar se o serviço existe |
 | V. Auditoria e logs | Atende | Evento `serviceTokenDenied` (ADR-008); logs JSON com correlação, sem segredo |
 | VI. Testes em camadas | Atende | Unitários (emissão, cadastro, chaves, auditoria) e de contrato (emissão, rotas internas, `x-sura-consumidor`, `ServiceIdentifier`, `getJwks` e o verificador do `sura-common` contra o JWK Set servido). Sem banco nem integração externa nova, não há teste de integração a escrever |
 | VII. Telas e estados | Não se aplica | Sem tela |
