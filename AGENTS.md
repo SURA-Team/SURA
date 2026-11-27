@@ -164,7 +164,7 @@ As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, e
 | 2. Planejamento | `/speckit-plan`, `/speckit-tasks` e `/speckit-analyze` | Tech Lead, sozinho ou em par com um dev | `plan.md` com arquitetura, contratos e decisões técnicas; o contrato de `docs/04-contratos/` alterado; `tasks.md`; as brechas do `/speckit-analyze` já resolvidas |
 | 3. Passagem de bastão | — | Tech Lead e dev dono da spec, em cerca de 15 minutos | O dev entende o `plan.md` e o `tasks.md` antes de implementar |
 | 4. Implementação | `/speckit-implement` | Dev dono da spec, com o agente de IA | Código e testes de cada tarefa do `tasks.md`, seguindo a constituição |
-| 5. Validação | Revisão do PR e homologação | Tech Lead, na revisão de código, e depois o QA | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
+| 5. Validação | Revisão do PR e homologação | QA, na revisão de código e na homologação | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
 
 ### Regras
 
@@ -174,7 +174,7 @@ As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, e
    - Antes do planejamento, o Tech Lead ou o QA fazem uma revisão rápida do `spec.md` na branch, sem merge.
    - O Tech Lead roda o `/speckit-analyze` e resolve as brechas no `plan.md` antes da passagem de bastão. O dev dono só começa o `/speckit-implement` depois dela.
    - Dúvidas e ajustes descobertos durante a implementação vão ao Tech Lead como proposta de ajuste do `plan.md` e alteram o `spec.md` ou o `plan.md` na mesma branch.
-   - O PR passa a pronto para revisão quando a implementação termina. O Tech Lead revisa o código antes de o QA homologar, e o merge vem depois da aprovação do Tech Lead e da homologação do QA. A regra está no item 3 do ADR-039.
+   - O PR passa a pronto para revisão quando a implementação termina. O QA revisa o código e homologa a entrega, e o merge vem depois da aprovação do QA. A regra está no item 3 do ADR-039.
 4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado na branch da spec, junto com o `plan.md`, antes do código, para que frontend e backend trabalhem em paralelo com os mocks. Outra spec que dependa desse contrato espera o merge. A pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
 6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
