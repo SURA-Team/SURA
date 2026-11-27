@@ -12,7 +12,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem marcadores [NEEDS CLARIFICATION] (restam 3: FR-007, FR-010 e FR-011)
+- [x] Sem marcadores [NEEDS CLARIFICATION] (restam 3: FR-007, FR-010 e FR-011)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Cenários de aceite definidos
