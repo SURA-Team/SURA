@@ -14,16 +14,28 @@ Esta spec descreve só o que ainda falta. O comportamento já entregue está nos
 
 - [ADR-009 — Redis para limite de requisições e cache](../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md): divisão do limite entre gateway (volume por origem) e Auth API (por identidade e por operação sensível) e modo *fail closed* (HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE`).
 - [FEAT-AUTH-007 — Limite de requisições nas rotas de autenticação](../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md): o que a Auth API já faz hoje (limite por rota, contadores compartilhados, HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` e `Retry-After`, *fail closed*, limites configuráveis por ambiente). Os "Ajustes necessários" 1 e 2 e as duas pendências dessa Feature Spec são o ponto de partida desta spec.
-- [FEAT-AUTH-001 — Login por e-mail e senha](../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md), [RF-AUTH-06](../../docs/03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), [RN-AUTH-14 e RN-AUTH-15](../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md): bloqueio por tentativas inválidas, ainda não implementado e com valores pendentes.
+- [FEAT-AUTH-001 — Login por e-mail e senha](../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md), [RF-AUTH-06](../../docs/03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), [RN-AUTH-14 e RN-AUTH-15](../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md): bloqueio por tentativas inválidas, ainda não implementado; os valores pendentes nessas regras são definidos por esta spec (FR-001).
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto ao limite da renovação.
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): o esgotamento das tentativas do código (HTTP 400, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`) é distinto do excesso de requisições (HTTP 429).
 - [Requisitos não funcionais de Autenticação e Acessos](../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md): `RNF-SEG-08`, `RNF-SEG-10` e `RNF-LGPD-01`.
 - [Contrato OpenAPI de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): respostas `RateLimitExceeded` e `RateLimiterUnavailable` já registradas.
 - [TASK-AUTH-022](../../docs/09-tasks/backend/task-auth-022-dividir-limite-de-requisicoes.md), substituída por esta spec, e as Tasks de infraestrutura que esta spec consome: [TASK-INFRA-002](../../docs/09-tasks/infraestrutura/task-infra-002-provisionar-elasticache-serverless.md), [TASK-INFRA-003](../../docs/09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) e [TASK-INFRA-009](../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md).
 
+## Esclarecimentos
+
+### Sessão 2026-11-27
+
+- P: Depois de quantas tentativas inválidas consecutivas a identidade é bloqueada, e por quanto tempo? → R: 5 tentativas inválidas consecutivas bloqueiam a identidade por 5 minutos (proposta legada de RN-AUTH-14 e RN-AUTH-15, validada).
+- P: As tentativas inválidas deixam de contar depois de um tempo sem novos erros, ou só são zeradas pelo login bem-sucedido e pelo fim do bloqueio? → R: A contagem é zerada depois de 15 minutos sem nova tentativa inválida, além do login bem-sucedido e do fim do bloqueio.
+- P: Além de esperar os 5 minutos, a pessoa bloqueada pode sair do bloqueio de alguma outra forma, e como o SURA reage a quem bloqueia a conta de outra pessoa de propósito? → R: Espera ou redefinição de senha: concluir a redefinição de senha (ADR-014) encerra o bloqueio na hora, e o desbloqueio é auditado (RN-AUTH-18). O bloqueio continua valendo para a identidade, qualquer que seja a origem.
+- P: Nesta spec, alguém é avisado quando uma conta é bloqueada? Se for, quem é avisado e por qual canal? → R: A pessoa bloqueada recebe um e-mail, no máximo um por hora, com orientação para redefinir a senha. O aviso ao suporte (RF-AUTH-13) fica para uma spec futura, com um canal de administradores no Chat do SURA que recebe mensagem automática quando há atividade suspeita.
+- P: Quais limites e janelas valem para cada rota da Auth API e para o limite por origem do gateway, e onde ficam definidos? → R: Os padrões atuais da Auth API passam a ser os valores aprovados. O limite por origem do gateway é definido pelo Tech Lead no `plan.md` e registrado no ADR, considerando que vários colaboradores de um hotel saem pela mesma origem.
+
 ## Telas e estados
 
 Esta funcionalidade não cria nem altera tela: não há frame do Figma a apontar. Ela muda o que a Auth API e o gateway respondem quando o volume é excessivo, e as telas de login, renovação e recuperação de senha já tratam as respostas de limite excedido e de serviço indisponível, conforme o contrato. Qualquer mudança de mensagem ou de estado nessas telas é decisão da UX/UI e fica fora desta spec.
+
+O e-mail de aviso de bloqueio (FR-016) é conteúdo novo: o texto é pedido à UX/UI, e esta spec define só o que ele precisa conter (o aviso do bloqueio e a orientação para redefinir a senha) e o que não pode conter.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -38,11 +50,17 @@ Quem administra a segurança do SURA precisa que uma conta não possa ser alvo d
 **Cenários de aceite**:
 
 1. **Dado** uma identidade com tentativas inválidas consecutivas abaixo do limite, **quando** ela tenta novamente com credenciais inválidas, **então** a tentativa é contada e a resposta segue sendo a de credenciais inválidas.
-2. **Dado** uma identidade que atingiu o limite de tentativas inválidas, **quando** ela tenta fazer login, mesmo com a senha correta, **então** a resposta é HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED`, sem verificar a credencial.
+2. **Dado** uma identidade que fez 5 tentativas inválidas consecutivas, **quando** ela tenta fazer login nos 5 minutos seguintes, mesmo com a senha correta, **então** a resposta é HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED`, sem verificar a credencial.
 3. **Dado** duas instâncias da Auth API em execução, **quando** as tentativas inválidas da mesma identidade se alternam entre as instâncias, **então** o bloqueio começa no mesmo número de tentativas que começaria com uma instância só.
-4. **Dado** uma identidade bloqueada, **quando** a duração do bloqueio termina, **então** ela volta a conseguir fazer login e a contagem recomeça.
+4. **Dado** uma identidade bloqueada, **quando** os 5 minutos do bloqueio terminam, **então** ela volta a conseguir fazer login e a contagem recomeça do zero.
 5. **Dado** uma identidade que não existe, **quando** o limite de tentativas é atingido para o e-mail informado, **então** a resposta é idêntica à de uma identidade existente, sem revelar se a conta existe.
 6. **Dado** uma identidade com tentativas inválidas abaixo do limite, **quando** ela faz login com sucesso, **então** a contagem de tentativas inválidas é zerada.
+7. **Dado** uma identidade com 4 tentativas inválidas consecutivas, **quando** passam 15 minutos sem nova tentativa inválida e ela erra a senha de novo, **então** essa tentativa conta como a primeira, e a identidade não é bloqueada.
+8. **Dado** uma identidade bloqueada, **quando** a pessoa conclui a redefinição de senha, **então** o bloqueio termina na hora, a contagem é zerada, o desbloqueio é auditado e o login com a nova senha é aceito.
+9. **Dado** uma identidade bloqueada, **quando** a pessoa só solicita a redefinição de senha, ou erra o código, sem concluí-la, **então** o bloqueio continua até o fim dos 5 minutos.
+10. **Dado** uma identidade existente que acaba de ser bloqueada, **quando** o bloqueio começa, **então** a pessoa recebe um e-mail avisando do bloqueio, com orientação para redefinir a senha.
+11. **Dado** uma identidade que já recebeu o e-mail de bloqueio, **quando** ela é bloqueada de novo menos de uma hora depois, **então** nenhum novo e-mail é enviado; passada uma hora do último e-mail, um novo bloqueio volta a gerar e-mail.
+12. **Dado** um e-mail que não pertence a nenhuma identidade, **quando** o limite de tentativas é atingido para ele, **então** nenhum e-mail é enviado.
 
 ---
 
@@ -96,18 +114,19 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o Redis e a Auth
 
 ### Casos de borda
 
-- Uma pessoa legítima é bloqueada porque terceiros erraram a senha da conta dela de propósito (bloqueio usado para negar acesso): o tratamento depende da decisão pendente em FR-014.
+- Uma pessoa legítima é bloqueada porque terceiros erraram a senha da conta dela de propósito (bloqueio usado para negar acesso): ela espera os 5 minutos ou conclui a redefinição de senha, que encerra o bloqueio na hora (FR-015). Se os terceiros continuarem errando, a conta volta a ser bloqueada, e a redefinição segue disponível.
 - O limite é atingido no mesmo instante por requisições simultâneas em instâncias diferentes: a contagem não pode permitir mais tentativas do que o limite.
 - A identidade é informada com variações de maiúsculas, minúsculas ou espaços nas pontas: todas contam como a mesma identidade.
 - O bloqueio termina enquanto o Redis está indisponível: a operação segue impedida (HTTP 503) até o Redis voltar.
 - Requisição que chega à Auth API sem informação de origem confiável: usa a origem da conexão e nunca deixa de ser limitada.
+- Vários colaboradores de um hotel acessam o SURA pela mesma origem, por exemplo na troca de turno: o limite por origem do gateway não pode recusar esse uso normal (FR-011), e o limite de login da Auth API conta por origem e identidade juntas, então um colaborador não consome o limite do outro.
 - Rotas sem limite hoje (identidade do usuário autenticado, logout e verificação de disponibilidade) continuam sem limite, salvo decisão em contrário.
 
 ## Requisitos *(obrigatório)*
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE bloquear novas tentativas de login de uma identidade depois de tentativas inválidas consecutivas, conforme RF-AUTH-06, RN-AUTH-14 e RN-AUTH-15, por uma duração limitada [NEEDS CLARIFICATION: qual é o número de tentativas inválidas consecutivas que bloqueia a identidade, como a contagem é feita (janela, zeramento), qual é a duração do bloqueio e como a identidade se recupera? A proposta legada, ainda não validada, é 5 tentativas e 5 minutos (RN-AUTH-14 e RN-AUTH-15)]
+- **FR-001**: O sistema DEVE bloquear novas tentativas de login de uma identidade por 5 minutos depois de 5 tentativas inválidas consecutivas, conforme RF-AUTH-06, RN-AUTH-14 e RN-AUTH-15. Ao fim dos 5 minutos, a identidade volta a poder fazer login e a contagem recomeça do zero. A contagem também é zerada quando passam 15 minutos sem nova tentativa inválida da identidade.
 - **FR-002**: O bloqueio e a contagem de tentativas DEVEM ser compartilhados entre todas as instâncias da Auth API; nenhuma instância mantém contagem própria.
 - **FR-003**: Com o bloqueio ativo, o sistema DEVE recusar o login com HTTP 429 e `AUTH_RATE_LIMIT_EXCEEDED` sem verificar a credencial e sem alterar sessão, token ou senha.
 - **FR-004**: A resposta de um login bloqueado ou com credenciais inválidas NÃO DEVE revelar se a conta existe.
@@ -117,10 +136,19 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o Redis e a Auth
 - **FR-008**: A Auth API DEVE identificar a origem da requisição pelo endereço do cliente informado pelo gateway quando a requisição passar por ele, e NÃO DEVE aceitar origem declarada por um cliente que não passou pelo gateway.
 - **FR-009**: O API Gateway de cada ambiente DEVE aplicar o limite de volume por origem (endereço e cliente), sem depender de identidade, e DEVE recusar o excesso antes de alcançar a Auth API.
 - **FR-010**: Os limites e as janelas de cada rota protegida da Auth API (login, renovação, solicitação, verificação e conclusão da redefinição de senha) e do limite por origem do gateway DEVEM ser aprovados e registrados no acervo, e DEVEM continuar configuráveis por ambiente sem alteração de código.
-- **FR-011**: Os valores aprovados em FR-010 DEVEM ser [NEEDS CLARIFICATION: quais são os limites e as janelas aprovados para cada rota da Auth API e para o limite por origem do gateway? Os valores atuais (por exemplo, login: 5 em 60 segundos; renovação: 30 por origem e 10 por token em 60 segundos; redefinição de senha: 5 em 300 segundos) são padrões da implementação e não constam de requisito, regra ou ADR aprovado]
+- **FR-011**: Os valores aprovados em FR-010 para a Auth API são os padrões atuais da implementação, que passam a valer como aprovados:
+  - login: 5 requisições em 60 segundos por origem e identidade, sem prejuízo do bloqueio por identidade de FR-001;
+  - renovação: 30 requisições em 60 segundos por origem e 10 em 60 segundos por token;
+  - solicitação da redefinição de senha: 5 requisições em 900 segundos por origem e 5 em 900 segundos por identidade;
+  - verificação do código de recuperação: 10 requisições em 900 segundos por origem e 10 em 900 segundos por identidade;
+  - conclusão da redefinição de senha: 5 requisições em 300 segundos por origem.
+
+  O limite por origem do gateway é definido pelo Tech Lead no `plan.md` e registrado no ADR desta spec. Esse limite NÃO DEVE recusar o uso normal de vários colaboradores que acessam o SURA pela mesma origem, como a rede compartilhada de um hotel.
 - **FR-012**: O contrato de Autenticação e Acessos DEVE refletir qualquer resposta nova ou valor de `Retry-After` que o bloqueio por identidade acrescentar, no PR da spec e do plano, antes da implementação.
 - **FR-013**: O esgotamento das tentativas do código de recuperação DEVE continuar sendo HTTP 400 com `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, distinto do HTTP 429 da rota (ADR-014).
-- **FR-014**: O bloqueio de uma identidade DEVE gerar o registro de auditoria definido para o módulo, sem gravar senha nem e-mail em claro, e DEVE tratar o risco de terceiros bloquearem a conta de propósito [NEEDS CLARIFICATION: além do bloqueio temporário, a pessoa bloqueada deve ser avisada (por exemplo, por e-mail), um administrador pode desbloquear manualmente, e o bloqueio deve levar em conta a origem para que tentativas de terceiros não bloqueiem a pessoa legítima?]
+- **FR-014**: O bloqueio de uma identidade DEVE gerar o registro de auditoria de bloqueio (RF-AUTH-11 e RN-AUTH-17), e o fim do bloqueio, o registro de desbloqueio, distinto do de bloqueio (RF-AUTH-12 e RN-AUTH-18), ambos sem gravar senha nem e-mail em claro.
+- **FR-015**: Concluir a redefinição de senha (ADR-014) DEVE encerrar na hora o bloqueio da identidade e zerar a contagem de tentativas inválidas, para que a pessoa legítima bloqueada de propósito por terceiros recupere o acesso sem esperar nem depender do suporte. Só a redefinição concluída encerra o bloqueio; solicitar a redefinição ou errar o código não o encerra.
+- **FR-016**: Quando uma identidade existente é bloqueada, o sistema DEVE enviar à pessoa um e-mail avisando do bloqueio, com orientação para redefinir a senha, no máximo um e-mail por identidade a cada hora. O e-mail NÃO DEVE conter senha, token nem código de recuperação. Identidade inexistente não gera e-mail, e a resposta do login continua idêntica à de uma identidade existente (FR-004).
 
 ### Entidades principais
 
@@ -138,6 +166,8 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o Redis e a Auth
 - **SC-004**: Em inspeção dos contadores gravados, 0 chaves contêm e-mail, token ou senha em claro.
 - **SC-005**: Atrás do gateway, o limite de uma origem não reduz a capacidade de outra: requisições de origens diferentes dentro do limite de cada uma são todas aceitas.
 - **SC-006**: Em cada ambiente com gateway, o volume acima do limite por origem é recusado antes de alcançar a Auth API (0 requisições excedentes registradas na Auth API).
+- **SC-007**: 100% das redefinições de senha concluídas por uma identidade bloqueada encerram o bloqueio na hora, e o login seguinte com a nova senha é aceito.
+- **SC-008**: Cada identidade existente recebe no máximo 1 e-mail de aviso de bloqueio por hora, qualquer que seja o número de bloqueios no período, e 0 e-mails são enviados para identidades inexistentes.
 
 ## Premissas
 
@@ -146,4 +176,6 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o Redis e a Auth
 - O bloqueio por identidade usa a mesma resposta HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` dos demais limites; se for preciso um código distinto, isso é decisão do plano e do contrato.
 - O que o FEAT-AUTH-007 já entrega (limite por rota, `Retry-After`, limite avaliado antes da credencial, limites configuráveis por ambiente) não é refeito: esta spec só o preserva e o verifica com o bloqueio por identidade e com o gateway.
 - As regras de limite de reenvio da recuperação de senha, já fixadas pelo ADR-014, e o cache de autorização (TASK-AUTH-018) ficam fora desta spec.
+- O aviso de bloqueio ao suporte (RF-AUTH-13 e RN-AUTH-19) e o aviso de excesso de acessos negados (RF-AUTH-22) ficam fora desta spec. Eles serão tratados numa spec futura, com um canal de administradores no Chat do SURA que recebe mensagem automática quando há atividade suspeita.
 - Nenhuma tela é criada ou alterada por esta funcionalidade.
+- O bloqueio por identidade, com seus valores, e o desbloqueio pela redefinição de senha tocam em autenticação e são decisão de mão única: o ADR correspondente entra em `docs/02-arquitetura/adrs/` junto com o `plan.md`, e RN-AUTH-14 e RN-AUTH-15 têm as pendências resolvidas no mesmo PR.
