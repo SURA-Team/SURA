@@ -41,11 +41,21 @@ Frames da página REVIEW TELAS, seção SETORES → Mobile, do arquivo WIREFRAME
 
 **Frames que deixam de ser usados**, por decisão de Eduardo Kipper de 2026-11-09 (DOC-067): [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11539), [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11195) e os frames do relatório em tela [SET 05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13166), [SET 05.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13228) e [SET 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13294). O relatório não tem tela: o estado "gerando" e a falha são mostrados na própria lista, durante e depois de **Exportar relatório** (FR-016).
 
-Componentes do Design System, citados pelo nome (seção 10 da Especificação de UX/UI): Stepper (etapas do cadastro), Input e Select (nome e tipo), Button (ações e barra fixa), Card (setor, resumo e responsáveis por hotel), Badge & Chip (situação e filtros), Search (busca), Pop-Up (confirmações, bloqueio e sem permissão), Alert (erros), Loader (carregando), Toast/aviso (alterações salvas e rascunho).
+Componentes do Design System, citados pelo nome (seção 10 da Especificação de UX/UI): Stepper (etapas do cadastro), Input e Select (nome e tipo), Button (ações e barra fixa), Card (setor e resumo), Badge & Chip (situação e filtros), Search (busca), Pop-Up (confirmações, bloqueio e sem permissão), Alert (erros), Loader (carregando), Toast/aviso (alterações salvas e rascunho).
 
 Estados sem frame, listados na seção 11 da Especificação de UX/UI e a desenhar pela UX/UI: botões de editar e inativar no detalhe; opções dos filtros de tipo de setor; filtro "Tipo de propriedade" no lugar de "Propriedade" (SET 01.9); indicação dos campos obrigatórios e opcionais; o mesmo tempo estimado em todas as etapas do cadastro e o aviso "Continuar de onde parou?"; "Mostrar mais 10" e "Mostrando 10 de <total>" com os estados de carregando e de erro; tela "Ver alterações" do conflito de edição.
 
-> **Divergência a resolver com a UX/UI:** o frame SET 02.8 traz as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, e a seção 6.2 da Especificação de UX/UI traz **Ver setor** e **Voltar à lista**. Ver FR-006.
+> **Divergência resolvida:** o frame SET 02.8 traz **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, e a seção 6.2 da Especificação de UX/UI traz **Ver setor** e **Voltar à lista**. Vale o frame (FR-006); o ajuste da seção 6.2 é da UX/UI.
+
+## Clarificações
+
+### Sessão 2026-11-27
+
+- Q: O bloco "Responsáveis por hotel" (gerente e equipe de cada hotel) entra no detalhe do setor nesta spec? → A: Não. Fica para a SPEC-011 (Contadores e dados agregados das telas); o detalhe sai sem o bloco.
+- Q: Quem pode exportar o relatório de setores: qualquer pessoa que lê setores, ou só quem tiver permissão própria de exportação? → A: Quem tem a permissão de leitura de setores, como no ADR-018; a auditoria de cada exportação (FR-017) cobre o risco, e uma permissão própria pode ser acrescentada depois.
+- Q: Ao inativar um setor, a confirmação deve informar quantos cargos vão sair da lista dele? → A: Sim. A confirmação informa a quantidade, a partir da lista de cargos do setor que o detalhe já mostra, sem operação nova no contrato; o texto é validado pela UX/UI.
+- Q: Qual alteração na edição do setor abre o pop-up "Antes de confirmar"? → A: Só a troca de nome. A troca de tipo não abre o pop-up, e o seletor "Seção da edição" deixa de existir, porque a edição fica só com os dados gerais.
+- Q: Quais ações a confirmação de "Setor cadastrado" oferece? → A: **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, como no frame SET 02.8; o destino de **Vincular a propriedades** é Vínculos (SPEC-008), e o texto e o desenho finais são validados pela UX/UI.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -94,7 +104,7 @@ O colaborador com permissão informa o nome e o tipo do setor, revisa e cadastra
 
 ### História de usuário 3 - Consultar o detalhe e inativar o setor (Prioridade: P2)
 
-O colaborador abre o setor, vê o resumo, os responsáveis por hotel e os cargos, e o Administrador inativa o setor, com confirmação e, quando houver, o bloqueio.
+O colaborador abre o setor, vê o resumo e os cargos, e o Administrador inativa o setor, com confirmação e, quando houver, o bloqueio.
 
 **Por que esta prioridade**: completa o ciclo do setor; a inativação envolve regras de bloqueio já decididas e dados ainda pendentes.
 
@@ -105,7 +115,7 @@ O colaborador abre o setor, vê o resumo, os responsáveis por hotel e os cargos
 1. **Dado** um setor, **quando** o colaborador abre o detalhe, **então** vê o resumo (nome, situação, quantidade de propriedades e de colaboradores) e as propriedades em que o setor está ativo, como em SET 03 (`RN-ORG-166`).
 2. **Dado** um setor com cargos, **quando** o colaborador abre o detalhe, **então** vê "Cargos do setor", com sigla, nome, quantidade de colaboradores e **Ver** em cada cargo (SET 03.3); **e** um setor sem cargos aparece como no frame "Setor sem cargos".
 3. **Dado** um colaborador com permissão de edição, **quando** abre o detalhe, **então** vê as ações **Editar setor** e **Inativar setor** (bloco no fim da tela, com a explicação do efeito).
-4. **Dado** um Administrador, **quando** toca em **Inativar setor** num setor sem vínculo com tipo de propriedade, **então** vê a confirmação "Inativar setor?" (SET 03.1) e, confirmada, o setor é inativado, mesmo com cargos ativos na lista dele; **e** os cargos saem da lista desse setor e continuam ativos nos demais.
+4. **Dado** um Administrador, **quando** toca em **Inativar setor** num setor sem vínculo com tipo de propriedade, **então** vê a confirmação "Inativar setor?" (SET 03.1), com a quantidade de cargos que saem da lista do setor, e, confirmada, o setor é inativado, mesmo com cargos ativos na lista dele; **e** os cargos saem da lista desse setor e continuam ativos nos demais.
 5. **Dado** um setor vinculado a algum tipo de propriedade, **quando** o Administrador tenta inativá-lo, **então** vê o bloqueio (SET 03.2) com os tipos de propriedade em que o setor está, e **Ver colaboradores** abre a tela de usuários filtrada pelo setor.
 6. **Dado** um setor com convites pendentes, **quando** é inativado, **então** os convites são cancelados e quem enviou cada um é notificado no aplicativo, com o motivo.
 7. **Dado** que o Serviço de Usuários está indisponível, **quando** o Administrador inativa um setor, **então** a inativação é recusada, nada é alterado e o setor continua ativo.
@@ -178,7 +188,7 @@ Lista
 
 Cadastro
 
-- **FR-006**: O cadastro DEVE ter duas etapas (Dados e Revisão), com nome e tipo obrigatórios, indicador de etapas com tempo estimado, "Rascunho salvo" e barra de ação fixa. NÃO DEVE pedir cargos nem enviar `jobTitleIds`. Ao concluir, DEVE mostrar a confirmação de SET 02.8 com as ações [NEEDS CLARIFICATION: quais ações a confirmação de cadastro concluído oferece: **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** (frame SET 02.8), ou **Ver setor** e **Voltar à lista** (seção 6.2 da Especificação de UX/UI)?]
+- **FR-006**: O cadastro DEVE ter duas etapas (Dados e Revisão), com nome e tipo obrigatórios, indicador de etapas com tempo estimado, "Rascunho salvo" e barra de ação fixa. NÃO DEVE pedir cargos nem enviar `jobTitleIds`. Ao concluir, DEVE mostrar a confirmação de SET 02.8 com as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** (sessão de clarificação de 2026-11-27); o destino de **Vincular a propriedades** é Vínculos (SPEC-008)
 - **FR-007**: O cadastro DEVE recusar nome ou tipo ausente, indicando o campo, e DEVE recusar nome já usado, sem diferenciar maiúsculas e acentos, voltando à etapa Dados com a mensagem de duplicidade.
 - **FR-008**: O cadastro DEVE mostrar os estados enviando, erro de validação e sem permissão, e DEVE manter o rascunho ao sair e voltar.
 - **FR-009**: O setor DEVE nascer ativo, sem cargos, com presença vazia e contagens em zero, e o código interno NÃO DEVE aparecer em nenhuma tela (`RN-ORG-66`).
@@ -186,20 +196,20 @@ Cadastro
 Detalhe e inativação
 
 - **FR-010**: O detalhe DEVE mostrar nome, situação, quantidade de propriedades e de colaboradores, as propriedades em que o setor está ativo, os "Cargos do setor" (só leitura) e o setor sem cargos, e DEVE ter as ações **Editar setor** e **Inativar setor** (ou **Reativar**) conforme a permissão.
-- **FR-011**: O detalhe DEVE mostrar "Responsáveis por hotel", com busca, filtros, um card por hotel com o gerente responsável e o tamanho da equipe e paginação [NEEDS CLARIFICATION: o bloco "Responsáveis por hotel" (gerente e equipe por hotel) entra no MVP, e de qual operação do contrato vêm esses dados sem uma chamada por hotel? Pendente na TASK-DOC-065, decisão do PO e do Tech Lead].
+- **FR-011**: O detalhe NÃO DEVE mostrar o bloco "Responsáveis por hotel" (gerente e equipe por hotel) nesta entrega. Ele fica para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais dados agregados entram no MVP (sessão de clarificação de 2026-11-27).
 - **FR-012**: A inativação DEVE pedir confirmação; DEVE ser bloqueada apenas pelo vínculo com algum tipo de propriedade, mostrando os tipos em que o setor está, com **Ver colaboradores** abrindo a tela de usuários filtrada pelo setor; e DEVE ser recusada, sem alterar nada, com o Serviço de Usuários indisponível. Cargos ativos na lista do setor NÃO DEVEM impedir; ao inativar, saem da lista do setor e continuam ativos nos demais.
-- **FR-013**: Ao inativar, os convites pendentes associados ao setor DEVEM ser cancelados, e quem enviou cada convite DEVE ser notificado no aplicativo, com o motivo. [NEEDS CLARIFICATION: o bloqueio ou a confirmação da inativação informam quantos cargos seriam retirados da lista do setor? Pendente de Eduardo Kipper na FEAT-ORG-003; o mecanismo e o texto da notificação no aplicativo também não estão documentados.]
+- **FR-013**: Ao inativar, os convites pendentes associados ao setor DEVEM ser cancelados, e quem enviou cada convite DEVE ser notificado no aplicativo, com o motivo; o mecanismo e o texto da notificação ainda não estão documentados (ver Premissas). A confirmação da inativação DEVE informar a quantidade de cargos que saem da lista do setor, a partir da lista de cargos do setor que o detalhe já mostra (sessão de clarificação de 2026-11-27).
 
 Edição
 
-- **FR-014**: A edição DEVE alterar só os dados gerais (nome e tipo), sem seção de cargos, com `If-Match`, e DEVE mostrar "Antes de confirmar" na troca de nome, alterações salvas, conflito de edição (HTTP 412, com **Ver alterações** e **Recarregar versão atual**), descartar alterações e sem permissão. A troca de nome DEVE ficar no histórico com o nome anterior e o novo. [NEEDS CLARIFICATION: qual ação abre o pop-up "Antes de confirmar" (SET 04): toda alteração salva, só a troca de nome ou só a troca de tipo? E, sem a seção Cargos, o seletor "Seção da edição" continua existindo? Pendente na seção 6.4 da Especificação de UX/UI.]
+- **FR-014**: A edição DEVE alterar só os dados gerais (nome e tipo), sem seção de cargos, com `If-Match`, e DEVE mostrar "Antes de confirmar" só na troca de nome (a troca de tipo não abre o pop-up), alterações salvas, conflito de edição (HTTP 412, com **Ver alterações** e **Recarregar versão atual**), descartar alterações e sem permissão. A troca de nome DEVE ficar no histórico com o nome anterior e o novo. Sem seção de cargos, a edição tem só os dados gerais e NÃO DEVE ter o seletor "Seção da edição" (sessão de clarificação de 2026-11-27).
 
 Relatório
 
 - **FR-015**: O relatório DEVE ser um CSV gerado na hora e baixado direto (ADR-018), sem tela própria, sem "data da última atualização" e sem geração em segundo plano, com os mesmos busca e filtros da lista (inclusive `presence`, `type` e `status`) e sem paginação.
 - **FR-016**: Enquanto o arquivo é gerado, a ação **Exportar relatório** DEVE ficar bloqueada; em falha, DEVE informar o erro e permitir tentar de novo. O arquivo DEVE ser baixado com o cabeçalho `Authorization`, sem token em URL.
 - **FR-017**: O `org-api` DEVE aceitar em `exportSectorsReport` os mesmos parâmetros de `listSectors` e DEVE registrar na auditoria, a cada exportação, usuário, instante, filtros e quantidade de linhas.
-- **FR-018**: A exportação DEVE exigir a permissão de leitura de setores (`RN-ORG-182`) [NEEDS CLARIFICATION: a exportação ganha permissão própria, separada da leitura de setores, como pede a Matriz de permissões (em revisão)? Pendente na FEAT-ORG-003; o ADR-018 usa a permissão de leitura].
+- **FR-018**: A exportação DEVE exigir a permissão de leitura de setores (`structures.sectors.read`, `RN-ORG-182` e ADR-018), sem permissão própria de exportação. Uma permissão separada só entra se a Matriz de permissões, hoje em revisão, a criar (sessão de clarificação de 2026-11-27).
 
 Transversais
 
@@ -212,7 +222,6 @@ Transversais
 - **Presença do setor**: lista de tipos de propriedade (Hotel, Sede) em que o setor está; base do filtro "Tipo de propriedade" e do painel de presença.
 - **Cargo do setor**: cargo do catálogo que consta da lista de cargos do setor; mostrado só para leitura nesta spec.
 - **Relatório de setores**: arquivo CSV com Setor, Tipo, Presença, Propriedades, Colaboradores e Status, gerado na hora para os filtros da lista.
-- **Responsável por hotel**: gerente responsável e equipe do setor numa propriedade, exibido no detalhe, sujeito à decisão da FR-011.
 
 ## Critérios de sucesso *(obrigatório)*
 
@@ -236,4 +245,6 @@ Transversais
 - O texto e o mecanismo da notificação de cancelamento de convites não estão documentados e dependem do serviço que a envia; esta spec só exige o efeito (FR-013).
 - O repositório do aplicativo é `apps/mobile/` deste monorrepo, e o back-end é o `services/org-api`; as Tasks antigas citam `SURA-Team/sura-app`, hoje incorporado ao monorrepo.
 - O bloco "Histórico recente" do detalhe e a tela de histórico completo (seção 4.6) ficam fora; a UX/UI ainda desenha os frames.
+- O frame SET 03 ainda mostra o bloco "Responsáveis por hotel", que esta spec não entrega (FR-011); o ajuste do frame é da UX/UI.
+- O frame SET 04.1 ainda pode mostrar o seletor "Seção da edição", que esta spec não entrega (FR-014); o ajuste do frame é da UX/UI.
 - Depende da TASK-ORG-059 (dados agregados no backend) e da TASK-ORG-060 (bloqueios de inativação no backend) para os números e bloqueios com a API real; até lá o aplicativo usa o mock do contrato (ADR-021).

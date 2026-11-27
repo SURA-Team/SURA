@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem marcadores [NEEDS CLARIFICATION] pendentes (restam 5: FR-006, FR-011, FR-013, FR-014 e FR-018)
+- [x] Sem marcadores [NEEDS CLARIFICATION] pendentes
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
