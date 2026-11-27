@@ -69,6 +69,13 @@ conduzem o ciclo de Spec-Driven Development do ADR-039. Elas não estão no
 "Spec-Driven Development" do [`AGENTS.md`](../AGENTS.md), e não por
 `npx skills update`.
 
+A skill `sura-commit` é do próprio SURA e também fica fora do
+`skills-lock.json`. O gancho `sura.commit` de
+[`.specify/extensions.yml`](../.specify/extensions.yml) a aciona ao fim de cada
+etapa do Spec Kit, e ela commita o resultado na branch da spec com
+[`scripts/speckit_commit.py`](../scripts/speckit_commit.py). As regras do commit
+estão na seção "Ferramenta" do [`AGENTS.md`](../AGENTS.md).
+
 ## Como usar
 
 ### O agente escolhe sozinho
