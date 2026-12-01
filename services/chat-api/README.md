@@ -60,4 +60,4 @@ python -m pytest services/chat-api
 | `CHAT_TEST_POSTGRES_URL` | PostgreSQL vazio e descartável, de preferência com o usuário da aplicação, dono do banco e sem ser superusuário (ex.: `postgresql+psycopg://sura_chat:SENHA@127.0.0.1:5432/chat_test`). O esquema `public` é recriado a cada sessão. |
 | `CHAT_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
 
-O CI roda o lint e os testes com um PostgreSQL de serviço e o usuário `sura_chat`.
+O CI roda o lint e todos os testes, inclusive os de integração: sobe um PostgreSQL de serviço, com o usuário `sura_chat`, e os mocks Prism com o Toxiproxy, no mesmo layout de portas do Compose.
