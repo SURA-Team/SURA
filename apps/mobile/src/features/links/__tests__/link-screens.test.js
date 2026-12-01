@@ -314,7 +314,7 @@ describe("menu e tipos de vínculo", () => {
 });
 
 // SPEC-020, US4 (FR-021): a falha da consulta do aviso de administrador único
-// deixa de ser silenciosa. Desenho recomendado na DEC-019.
+// deixa de ser silenciosa. Desenho decidido pela UX/UI na DEC-019.
 describe("aviso de administrador único", () => {
   it("na falha da consulta, mostra o estado de erro, e \"Tentar novamente\" refaz só a consulta", async () => {
     const usersService = require("@/services/users/users-service");

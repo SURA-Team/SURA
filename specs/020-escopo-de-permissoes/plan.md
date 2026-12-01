@@ -58,7 +58,7 @@ Não há tabela, coluna, migração, serviço nem dependência nova. A regra fic
 | IV. Segurança, autorização e LGPD | Passa | Decisões de mão única registradas no ADR-007 revisto neste PR (D13), inclusive as da DEC-016 (q1 a q6). *Fail closed* em todos os casos (FR-005, FR-011 e FR-022). A operação nova não devolve dado pessoal e segue o ADR-031 |
 | V. Auditoria e observabilidade | Passa | A recusa continua registrando o evento `ACCESS_FORBIDDEN` no `org-api` (`api/access_audit.py`). A chamada nova propaga o identificador de correlação, como as demais chamadas entre serviços |
 | VI. Testes em camadas | Passa | Unitários da função de alcance nos dois serviços; contrato para cada operação com os perfis SE, PR, ST e SV; integração das consultas com o filtro de alcance; Jest no aplicativo. Cada cenário de aceite tem caso na tabela de casos de teste. O cenário 10 da US1 (histórico) é conferido pelo teste unitário da função de alcance, e o teste de contrato das operações de histórico fica com a SPEC-012 (DEC-016, q7) |
-| VII. Telas e estados | Passa, com pedido à UX/UI | Estados e frames estão na spec. O estado de erro do aviso de administrador único não tem frame (veja Pendências) |
+| VII. Telas e estados | Passa | Estados e frames estão na spec. O estado de erro do aviso de administrador único não tem frame e foi decidido pela UX/UI na [DEC-019](https://suricatotask.lovable.app/decisoes), em 2026-11-27 (veja Pendências) |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo só esconde a ação; o servidor decide, e o 403 continua mostrando o aviso (D11) |
 | IX. Simplicidade | Passa | Sem serviço, tabela, migração, cache ou dependência nova; sem contexto global novo no aplicativo; a reorganização se limita a extrair `in_scope` para um módulo próprio, usado pela regra nova |
 
@@ -180,7 +180,7 @@ Documentos a corrigir na implementação (FR-014 ao FR-016, lista da TASK-DOC-08
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI:** o estado de erro da consulta do aviso de administrador único, em Vínculos, não tem frame (spec, Premissas). Peça à UX/UI como tarefa no Suricato, ou registre na aba Decisões, com a resposta recomendada: o mesmo `InlineAlert` do aviso, no tom de erro, com o texto "Não foi possível verificar os administradores." e a ação "Tentar novamente". O resto da entrega segue sem esperar.
+- **UX/UI (resolvida):** o estado de erro da consulta do aviso de administrador único, em Vínculos, não tem frame (spec, Premissas). A Bee decidiu na [DEC-019](https://suricatotask.lovable.app/decisoes), em 2026-11-27, a resposta recomendada: o mesmo `InlineAlert` do aviso, no tom de erro, com o texto "Não foi possível verificar os administradores." e a ação "Tentar novamente", que repete só essa consulta.
 - **Fora do escopo, com impacto:**
   - o detalhe do setor na propriedade tem o botão "Exportar dados do setor" (`app/properties/[id]/sectors/[sectorId]/index.jsx:211-214`), sem checagem de permissão. A exportação não existe pela decisão DOC-068, q15. Resolução recomendada: a SPEC-009 retira o botão;
   - a pendência de `listInvitations` sobre outros colaboradores no mesmo escopo verem os convites continua aberta (FEAT-USER-012).

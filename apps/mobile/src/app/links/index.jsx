@@ -216,8 +216,8 @@ export default function LinksScreen() {
 
         {/*
           Falha da consulta do aviso (SPEC-020, US4, FR-021): o mesmo aviso, no
-          tom de erro, com "Tentar novamente". Desenho recomendado na DEC-019,
-          que aguarda a resposta da UX/UI.
+          tom de erro, com "Tentar novamente". Desenho decidido pela UX/UI na
+          DEC-019, em 2026-11-27.
         */}
         {singleAdmin === SINGLE_ADMIN.ERROR ? (
           <View style={styles.singleAdminError}>

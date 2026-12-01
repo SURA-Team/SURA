@@ -370,7 +370,7 @@ lista completa:
   `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
   topo da tela mostra "Não foi possível verificar os administradores.", com
   "Tentar novamente", que repete só essa consulta (SPEC-020, FR-021; desenho
-  recomendado na DEC-019).
+  decidido na DEC-019).
 
 ## Usuários
 
