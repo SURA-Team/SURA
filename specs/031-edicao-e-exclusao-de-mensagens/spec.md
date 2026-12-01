@@ -91,17 +91,17 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher; a forma como "(editada)" e os avisos aparecem é da UX/UI (DEC-004 q2 e q3).
+Frames no Figma (arquivo WIREFRAME, página **SPEC 031 — EDIÇÃO E EXCLUSÃO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4619)), atualizados em 2026-12-01, um por estado, com o código `CHAT 31.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular). A forma como "(editada)" e os avisos de mensagem apagada e removida aparecem está em 31.06 e 31.10 (DEC-004 q2 e q3).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Ações da mensagem | Inicial | Editar e excluir só nas próprias mensagens, até 15 minutos; remover para quem modera | UX/UI |
-| Edição | Preenchido, sucesso e erro | Texto atual para editar; salvo com "(editada)"; recusa por prazo vencido | UX/UI |
-| Excluir | Confirmação | Pergunta antes de excluir ou remover | UX/UI |
-| Mensagem apagada | Preenchido | "mensagem apagada", com autor e hora | UX/UI |
-| Mensagem removida | Preenchido | "removida pela moderação" | UX/UI |
-| Ações da mensagem | Sem permissão | Sem editar e excluir em mensagem de outros ou fora do prazo | UX/UI |
-| Qualquer tela | Offline | Editar e excluir indisponíveis até reconectar | UX/UI |
+| Ações da mensagem | Inicial | Editar e excluir só nas próprias mensagens, até 15 minutos; remover para quem modera | [31.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4651), [31.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4928) |
+| Edição | Preenchido, sucesso e erro | Texto atual para editar; salvo com "(editada)"; recusa por prazo vencido | [31.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5188), [31.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5283), [31.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5388) |
+| Excluir | Confirmação | Pergunta antes de excluir ou remover | [31.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5443), [31.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5462) |
+| Mensagem apagada | Preenchido | "mensagem apagada", com autor e hora | [31.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) |
+| Mensagem removida | Preenchido | "removida pela moderação" | [31.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) |
+| Ações da mensagem | Sem permissão | Sem editar e excluir em mensagem de outros ou fora do prazo | [31.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4803), [31.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5054) |
+| Qualquer tela | Offline | Editar e excluir indisponíveis até reconectar | [31.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656) |
 
 ## Requisitos *(obrigatório)*
 
