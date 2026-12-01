@@ -1,0 +1,263 @@
+// Lista de conversas sobre o mock de cliente do Chat (SPEC-022, T046): o canal
+// geral e o canal da propriedade identificáveis pelo tipo (cenário 2.1), a
+// ordem da API, a paginação por cursor e os estados de carregamento, erro e
+// sem conexão.
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => ({}),
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
+const { Text } = require("react-native");
+const Button = require("@/components/ui/Button").default;
+const SkeletonList = require("@/components/ui/SkeletonList").default;
+const ConversationRow = require("@/features/chat/components/ConversationRow").default;
+const {
+  CONVERSATION_KIND,
+  conversationAccessibilityLabel,
+  describeConversation,
+  formatLastActivity,
+  loadFailureOf,
+  LOAD_FAILURE,
+  mergeConversationPages,
+} = require("@/features/chat/conversation-presentation");
+const chatService = require("@/services/chat/chat-service");
+const { resetChatMock } = require("@/services/chat/chat-service.mock");
+const { ApiRequestError } = require("@/services/http/errors");
+const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
+const {
+  MOCK_CHAT_CONVERSATION_IDS: IDS,
+  chatPropertyOf,
+} = require("@/services/mocks/fixtures/chat-fixtures");
+const ConversationListScreen = require("../../../app/chat/index").default;
+
+const { CHANNEL_KIND } = chatService;
+
+const ADMIN_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
+const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
+// Carlos Menezes, das fixtures de Usuários, lotado no Hotel Manaus.
+const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
+
+let renderer;
+
+async function render(user = CARLOS) {
+  mockSession.user = user;
+  await act(async () => {
+    renderer = create(React.createElement(ConversationListScreen));
+  });
+}
+
+const rows = () => renderer.root.findAllByType(ConversationRow);
+const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
+const buttonWithLabel = (label) =>
+  renderer.root.findAllByType(Button).find((node) => node.props.label === label);
+
+beforeEach(() => {
+  resetChatMock();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  router.push.mockClear();
+  act(() => renderer?.unmount());
+  renderer = null;
+});
+
+describe("tipos de conversa", () => {
+  it("(cenário 2.1) mostra o canal geral e o canal da propriedade, identificáveis pelo tipo", async () => {
+    await render(CARLOS);
+
+    const conversations = rows().map((row) => row.props.conversation);
+    const general = conversations.find((item) => item.channelKind === CHANNEL_KIND.GENERAL);
+    const property = conversations.find((item) => item.channelKind === CHANNEL_KIND.PROPERTY);
+
+    expect(describeConversation(general)).toMatchObject({
+      kind: CONVERSATION_KIND.GENERAL_CHANNEL,
+      title: "Canal geral",
+      typeLabel: "Canal geral",
+    });
+    const propertyName = chatPropertyOf(property.property.id).name;
+    expect(describeConversation(property)).toMatchObject({
+      kind: CONVERSATION_KIND.PROPERTY_CHANNEL,
+      title: propertyName,
+      typeLabel: "Canal da propriedade",
+    });
+
+    // O tipo aparece na tela e no leitor de tela, não só no ícone.
+    expect(texts()).toEqual(expect.arrayContaining(["Canal geral", "Canal da propriedade"]));
+    expect(conversationAccessibilityLabel(property)).toBe(`${propertyName}, Canal da propriedade`);
+  });
+
+  it("distingue 1 pra 1, grupo e canal manual, e o colega inativo leva (inativo)", async () => {
+    await render(ADMIN);
+
+    const byId = Object.fromEntries(
+      rows().map((row) => [row.props.conversation.id, describeConversation(row.props.conversation)]),
+    );
+
+    expect(byId[IDS.direct]).toMatchObject({
+      kind: CONVERSATION_KIND.DIRECT,
+      typeLabel: "Conversa 1 pra 1",
+    });
+    expect(byId[IDS.direct].avatar).not.toBeNull();
+    expect(byId[IDS.directInactive].title).toMatch(/\(inativo\)$/);
+    expect(byId[IDS.group]).toMatchObject({ kind: CONVERSATION_KIND.GROUP, title: "Turno da noite", typeLabel: "Grupo" });
+    expect(byId[IDS.manualChannel]).toMatchObject({
+      kind: CONVERSATION_KIND.MANUAL_CHANNEL,
+      title: "Gerentes regionais",
+      typeLabel: "Canal",
+    });
+  });
+
+  it("a propriedade sem nome (Estrutura fora) ainda aparece como canal da propriedade", () => {
+    expect(
+      describeConversation({ type: "channel", channelKind: CHANNEL_KIND.PROPERTY, property: { id: "p" } }),
+    ).toMatchObject({ title: "Canal da propriedade", typeLabel: "Canal da propriedade" });
+  });
+
+  it("nunca mostra telefone nem e-mail do colega (DEC-003 q3)", () => {
+    const presentation = describeConversation({
+      type: "direct",
+      counterpart: {
+        id: "user-9",
+        name: "Ana",
+        status: "active",
+        jobTitle: { id: "j", name: "Recepcionista" },
+        property: { id: "p", name: "Hotel Centro" },
+        email: "ana@sura.test",
+        phone: "11999999999",
+      },
+    });
+
+    expect(presentation.detail).toBe("Recepcionista • Hotel Centro");
+    expect(JSON.stringify(presentation)).not.toMatch(/ana@sura\.test|11999999999/);
+  });
+});
+
+describe("ordem e paginação", () => {
+  it("mantém a ordem da API e abre a conversa tocada", async () => {
+    const { items } = await chatService.listConversations({}, { roles: ADMIN.roles, userId: ADMIN.id });
+
+    await render(ADMIN);
+
+    expect(rows().map((row) => row.props.conversation.id)).toEqual(items.map((item) => item.id));
+
+    await act(async () => {
+      rows()[0].props.onPress(rows()[0].props.conversation);
+    });
+    expect(router.push).toHaveBeenCalledWith(`/chat/${encodeURIComponent(items[0].id)}`);
+  });
+
+  it("carrega a página seguinte pelo cursor e junta as conversas", async () => {
+    const summary = (id) => ({
+      id,
+      type: "group",
+      name: `Grupo ${id}`,
+      readOnly: false,
+      lastActivityAt: "2026-12-01T12:00:00Z",
+      viewer: { role: "member", canPublish: true, canManageParticipants: false, canLeave: true },
+    });
+    const spy = jest
+      .spyOn(chatService, "listConversations")
+      .mockResolvedValueOnce({ items: [summary("a"), summary("b")], nextCursor: "cursor-1" })
+      .mockResolvedValueOnce({ items: [summary("b"), summary("c")], nextCursor: null });
+
+    await render(CARLOS);
+    expect(rows()).toHaveLength(2);
+
+    await act(async () => {
+      await buttonWithLabel("Carregar mais conversas").props.onPress();
+    });
+
+    expect(spy).toHaveBeenLastCalledWith({ cursor: "cursor-1" }, { roles: CARLOS.roles, userId: CARLOS.id });
+    expect(rows().map((row) => row.props.conversation.id)).toEqual(["a", "b", "c"]);
+    expect(buttonWithLabel("Carregar mais conversas")).toBeUndefined();
+  });
+
+  it("junta páginas sem repetir conversa", () => {
+    expect(mergeConversationPages([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }])).toEqual([
+      { id: "a" },
+      { id: "b" },
+      { id: "c" },
+    ]);
+  });
+});
+
+describe("estados", () => {
+  it("carregamento mostra a lista em esqueleto", async () => {
+    jest.spyOn(chatService, "listConversations").mockReturnValue(new Promise(() => {}));
+
+    await render(CARLOS);
+
+    expect(renderer.root.findByType(SkeletonList).props.label).toBe("Carregando conversas…");
+    expect(rows()).toHaveLength(0);
+  });
+
+  it("erro mostra a falha com Tentar novamente", async () => {
+    const spy = jest
+      .spyOn(chatService, "listConversations")
+      .mockRejectedValueOnce(
+        new ApiRequestError("Indisponível", { status: 503, code: "SERVICE_UNAVAILABLE" }),
+      );
+
+    await render(CARLOS);
+
+    expect(texts()).toContain("Não foi possível carregar as conversas");
+    expect(rows()).toHaveLength(0);
+
+    await act(async () => {
+      buttonWithLabel("Tentar novamente").props.onPress();
+    });
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(rows().length).toBeGreaterThan(0);
+  });
+
+  it("sem conexão mostra o aviso de sem conexão", async () => {
+    jest
+      .spyOn(chatService, "listConversations")
+      .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
+
+    await render(CARLOS);
+
+    expect(texts()).toContain("Sem conexão");
+    expect(buttonWithLabel("Tentar novamente")).toBeDefined();
+    expect(rows()).toHaveLength(0);
+  });
+
+  it("classifica as falhas", () => {
+    expect(loadFailureOf(null)).toBeNull();
+    expect(loadFailureOf({ status: 0, code: "REQUEST_TIMEOUT" })).toBe(LOAD_FAILURE.OFFLINE);
+    expect(loadFailureOf({ status: 404, code: "CONVERSATION_NOT_FOUND" })).toBe(LOAD_FAILURE.NOT_FOUND);
+    expect(loadFailureOf({ status: 503, code: "SERVICE_UNAVAILABLE" })).toBe(LOAD_FAILURE.ERROR);
+  });
+
+  it("formata a última atividade", () => {
+    const now = new Date(2026, 11, 1, 18, 0);
+
+    expect(formatLastActivity(new Date(2026, 11, 1, 9, 5).toISOString(), now)).toBe("09:05");
+    expect(formatLastActivity(new Date(2026, 10, 30, 9, 5).toISOString(), now)).toBe("Ontem");
+    expect(formatLastActivity(new Date(2026, 10, 8, 9, 5).toISOString(), now)).toBe("08/11");
+    expect(formatLastActivity("inválida", now)).toBe("");
+  });
+});

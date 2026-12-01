@@ -6,7 +6,13 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-A base do serviço está pronta (Fases 1 e 2 do [`tasks.md`](../../specs/022-conversas/tasks.md)): banco, domínio, autenticação, clientes dos outros serviços e o registro do catálogo de permissões. As rotas de conversas, participantes, diretório e `syncChatMember` e a rotina de reconciliação entram com as histórias de usuário da spec.
+Entregues as Fases 1 a 3 do [`tasks.md`](../../specs/022-conversas/tasks.md): a base do serviço e a história 2, com os canais automáticos. Rotas: `listConversations` (`GET /api/v1/chat/conversations`), `getConversation` (`GET /api/v1/chat/conversations/{conversationId}`) e a interna `syncChatMember` (`PUT /api/v1/chat/members/{userId}`). A conversa 1 pra 1, os grupos e os canais manuais entram nas histórias 1, 3 e 4.
+
+A participação nos canais automáticos acompanha a lotação por três caminhos: o aviso `syncChatMember` do `users-api`, a correção no acesso (antes de `listConversations`) e a rotina `chat-member-reconciliation`:
+
+```bash
+python -m chat_api.jobs.reconcile_members
+```
 
 ## Camadas
 

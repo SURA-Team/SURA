@@ -67,6 +67,14 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
   `features/files/components/FileUploadFlow`.
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
+- `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022), na ordem da
+  API, com o tipo de cada conversa e "Carregar mais conversas" pelo cursor.
+- `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens (as
+  mensagens são da SPEC-024) e, no rodapé, o campo de escrever, só com
+  `viewer.canPublish`, ou o aviso de só leitura, com `readOnly`. O campo fica
+  desabilitado até o envio da SPEC-024. Os modelos de apresentação ficam em
+  `features/chat/conversation-presentation.js`, e a paginação, em
+  `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
 
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
@@ -80,8 +88,9 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
-"Arquivos" são itens de primeiro nível; um item de primeiro nível com
+abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+"Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
+lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
 `users.users.read`, e "Arquivos", `files.files.read`), e um item com
 `anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
@@ -97,7 +106,7 @@ telas não podem recarregar e perder uma edição em andamento. As telas de
 Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
@@ -109,7 +118,7 @@ só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários e arquivos). Depois da
+tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários, arquivos e Chat). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com

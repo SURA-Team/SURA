@@ -10,12 +10,15 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from chat_api.application.conversation_queries import ConversationQueries
+from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
@@ -34,6 +37,7 @@ from chat_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -54,6 +58,18 @@ def get_session_factory() -> sessionmaker[Session]:
         raise RuntimeError("DATABASE_URL deve ser informado para o chat-api.")
 
     return create_session_factory(create_database_engine(settings.database_url))
+
+
+def get_unit_of_work(
+    session_factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+) -> UnitOfWork:
+    return PostgresUnitOfWork(session_factory)
+
+
+def get_member_sync_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> MemberSyncService:
+    return MemberSyncService(unit_of_work)
 
 
 @lru_cache
@@ -180,3 +196,11 @@ def extract_bearer_token(authorization: str | None) -> str | None:
         return None
 
     return token
+
+
+def get_conversation_queries(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    member_sync: Annotated[MemberSyncService, Depends(get_member_sync_service)],
+) -> ConversationQueries:
+    return ConversationQueries(unit_of_work, profiles, member_sync)

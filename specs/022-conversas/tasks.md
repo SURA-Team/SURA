@@ -152,14 +152,14 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 > **Escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação**
 
-- [ ] T032 [P] [US2] Testes de contrato de `syncChatMember` em services/chat-api/tests/contract/test_member_sync_contract.py:
+- [X] T032 [P] [US2] Testes de contrato de `syncChatMember` em services/chat-api/tests/contract/test_member_sync_contract.py:
   - 204 em `active` com propriedade, sem propriedade e em `inactive`;
   - 400 com `inactive` e `propertyId` preenchido;
   - 400 com campo desconhecido;
   - repetição idempotente;
   - aviso com `effectiveAt` mais antigo ignorado;
   - consumidor diferente de `usuarios` recusado fora de `local` e `test`.
-- [ ] T033 [P] [US2] Testes de integração da sincronização em services/chat-api/tests/integration/test_member_sync.py:
+- [X] T033 [P] [US2] Testes de integração da sincronização em services/chat-api/tests/integration/test_member_sync.py:
   - (cenário 2.1) ativo lotado participa do geral e do canal da propriedade;
   - (cenário 2.2) o primeiro lotado de uma propriedade cria o canal dela, e avisos simultâneos para a mesma propriedade criam um canal só;
   - (cenário 2.3) a troca de `propertyId` encerra o período antigo com `transferred` e abre o novo, com `participantDeparted` e `participantJoined` (`transfer`) no histórico;
@@ -167,7 +167,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - (cenário 2.5) a reativação volta só ao geral e ao canal da propriedade;
   - (caso de borda) sem lotação, só o canal geral;
   - (FR-006) depois de qualquer sincronização, não existe conversa `channel` além do canal geral, dos canais das propriedades e dos canais manuais criados no teste, ou seja, nenhum canal por setor.
-- [ ] T034 [P] [US2] Testes de contrato de `listConversations` e `getConversation` para os canais automáticos em services/chat-api/tests/contract/test_conversation_list_contract.py:
+- [X] T034 [P] [US2] Testes de contrato de `listConversations` e `getConversation` para os canais automáticos em services/chat-api/tests/contract/test_conversation_list_contract.py:
   - (cenário 2.1) geral e canal da propriedade na lista;
   - (cenário 2.6) `viewer.canPublish` falso no geral sem `chat.generalChannel.publish`;
   - (cenário 2.7) `viewer.canPublish` verdadeiro com a permissão;
@@ -176,29 +176,29 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - (caso de borda) canal de propriedade inativa com `readOnly` verdadeiro e `property.status: inactive`;
   - ordem por `lastActivityAt`, cursor e `nextCursor` nulo na última página;
   - colaborador que não está ativo recebe lista vazia.
-- [ ] T035 [P] [US2] Teste de integração da correção no acesso (SC-002) em services/chat-api/tests/integration/test_access_self_heal.py. Com `chat_members` desatualizado e o mock de `lookupUserDirectory` devolvendo a propriedade nova, `listConversations` já mostra o canal novo. Com Usuários fora, a resposta é 503.
-- [ ] T036 [P] [US2] Testes da reconciliação em services/chat-api/tests/integration/test_member_reconciliation.py:
+- [X] T035 [P] [US2] Teste de integração da correção no acesso (SC-002) em services/chat-api/tests/integration/test_access_self_heal.py. Com `chat_members` desatualizado e o mock de `lookupUserDirectory` devolvendo a propriedade nova, `listConversations` já mostra o canal novo. Com Usuários fora, a resposta é 503.
+- [X] T036 [P] [US2] Testes da reconciliação em services/chat-api/tests/integration/test_member_reconciliation.py:
   - percorre todas as páginas de `listUserDirectory`;
   - corrige a propriedade e a situação;
   - inativa quem saiu da lista depois de conferir em `lookupUserDirectory`;
   - faz a carga inicial com o banco vazio;
   - não muda nada numa segunda passagem.
-- [ ] T037 [P] [US2] Testes do aviso no `users-api` em services/users-api/tests/unit/test_chat_member_sync.py:
+- [X] T037 [P] [US2] Testes do aviso no `users-api` em services/users-api/tests/unit/test_chat_member_sync.py:
   - o aviso é feito depois do commit de `completeMyRegistration`, `transferUser` (só com troca de propriedade) e `inactivateUser` (depois de confirmada a revogação), com o estado atual e o `effectiveAt`;
   - com o Chat fora, a operação conclui e o log traz `chat_member_sync_failed`, com a correlação e sem dado pessoal;
   - até 3 tentativas.
-- [ ] T038 [P] [US2] (cenário 2.6) Teste do aplicativo: a conversa do canal geral sem `viewer.canPublish` não mostra o campo de escrever e mostra as mensagens; (cenário 2.8) no canal da propriedade, o campo de escrever aparece, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
+- [X] T038 [P] [US2] (cenário 2.6) Teste do aplicativo: a conversa do canal geral sem `viewer.canPublish` não mostra o campo de escrever e mostra as mensagens; (cenário 2.8) no canal da propriedade, o campo de escrever aparece, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
 
 ### Implementação da história de usuário 2
 
-- [ ] T039 [US2] Implementar o `MemberSyncService`, que aplica o estado conforme a decisão de T013. Ele cria o canal da propriedade na primeira vez, por inserção com conflito no índice único, e encerra e abre os períodos. Na inativação, faz a sucessão do dono de T012. Grava o histórico com os motivos de data-model.md (`conversation_history.reason`). Tudo numa transação por colaborador. Em services/chat-api/src/chat_api/application/member_sync_service.py
-- [ ] T040 [US2] Implementar a rota `syncChatMember` (`PUT /api/v1/chat/members/{userId}`), com `require_internal_consumer`, em services/chat-api/src/chat_api/api/routes/internal.py
-- [ ] T041 [US2] Implementar `ConversationQueries` com a lista paginada por cursor e o detalhe. O cursor é opaco e codifica `(last_activity_at, id)`, conforme data-model.md (`conversations.last_activity_at`). Só entram os períodos vigentes. O canal da propriedade recebe o nome e a situação de `lookupPropertiesByIds`, e o `viewer` vem de T011. Antes da lista roda a correção no acesso, com `lookupUserDirectory` do próprio colaborador e `MemberSyncService`. Em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T042 [US2] Implementar as rotas `listConversations` e `getConversation`, com 404 para quem não participa hoje, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/schemas/
-- [ ] T043 [US2] Implementar a rotina de reconciliação, com `listUserDirectory` página a página, `lookupUserDirectory` para quem sumiu da lista, `MemberSyncService` e o log do resumo da passagem, em services/chat-api/src/chat_api/application/member_reconciliation.py e services/chat-api/src/chat_api/jobs/reconcile_members.py
-- [ ] T044 [US2] Implementar no `users-api` o cliente `syncChatMember` (timeout de 2 s, até 3 tentativas, circuit breaker) e a porta. As chamadas acontecem depois do commit em `SelfRegistrationService`, `UserTransferService` (só com troca de propriedade) e `UserInactivationService` (depois de confirmar a revogação). Em services/users-api/src/users_api/infrastructure/clients/chat_api_member_sync.py, services/users-api/src/users_api/application/ports/chat_member_sync.py, services/users-api/src/users_api/application/self_registration_service.py, user_transfer_service.py e user_inactivation_service.py, com `USERS_CHAT_API_BASE_URL` em services/users-api/src/users_api/settings.py
-- [ ] T045 [US2] (tela) Criar a lista de conversas e a tela da conversa, com os estados de carregamento, preenchido, erro e sem conexão da tabela de estados da spec. O campo de escrever segue `viewer.canPublish`, e a conversa só leitura mostra o aviso. Em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
-- [ ] T046 [P] [US2] Testes do aplicativo da lista em apps/mobile/src/features/chat/__tests__/conversation-list.test.js:
+- [X] T039 [US2] Implementar o `MemberSyncService`, que aplica o estado conforme a decisão de T013. Ele cria o canal da propriedade na primeira vez, por inserção com conflito no índice único, e encerra e abre os períodos. Na inativação, faz a sucessão do dono de T012. Grava o histórico com os motivos de data-model.md (`conversation_history.reason`). Tudo numa transação por colaborador. Em services/chat-api/src/chat_api/application/member_sync_service.py
+- [X] T040 [US2] Implementar a rota `syncChatMember` (`PUT /api/v1/chat/members/{userId}`), com `require_internal_consumer`, em services/chat-api/src/chat_api/api/routes/internal.py
+- [X] T041 [US2] Implementar `ConversationQueries` com a lista paginada por cursor e o detalhe. O cursor é opaco e codifica `(last_activity_at, id)`, conforme data-model.md (`conversations.last_activity_at`). Só entram os períodos vigentes. O canal da propriedade recebe o nome e a situação de `lookupPropertiesByIds`, e o `viewer` vem de T011. Antes da lista roda a correção no acesso, com `lookupUserDirectory` do próprio colaborador e `MemberSyncService`. Em services/chat-api/src/chat_api/application/conversation_queries.py
+- [X] T042 [US2] Implementar as rotas `listConversations` e `getConversation`, com 404 para quem não participa hoje, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/schemas/
+- [X] T043 [US2] Implementar a rotina de reconciliação, com `listUserDirectory` página a página, `lookupUserDirectory` para quem sumiu da lista, `MemberSyncService` e o log do resumo da passagem, em services/chat-api/src/chat_api/application/member_reconciliation.py e services/chat-api/src/chat_api/jobs/reconcile_members.py
+- [X] T044 [US2] Implementar no `users-api` o cliente `syncChatMember` (timeout de 2 s, até 3 tentativas, circuit breaker) e a porta. As chamadas acontecem depois do commit em `SelfRegistrationService`, `UserTransferService` (só com troca de propriedade) e `UserInactivationService` (depois de confirmar a revogação). Em services/users-api/src/users_api/infrastructure/clients/chat_api_member_sync.py, services/users-api/src/users_api/application/ports/chat_member_sync.py, services/users-api/src/users_api/application/self_registration_service.py, user_transfer_service.py e user_inactivation_service.py, com `USERS_CHAT_API_BASE_URL` em services/users-api/src/users_api/settings.py
+- [X] T045 [US2] (tela) Criar a lista de conversas e a tela da conversa, com os estados de carregamento, preenchido, erro e sem conexão da tabela de estados da spec. O campo de escrever segue `viewer.canPublish`, e a conversa só leitura mostra o aviso. Em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
+- [X] T046 [P] [US2] Testes do aplicativo da lista em apps/mobile/src/features/chat/__tests__/conversation-list.test.js:
   - (cenário 2.1) geral e canal da propriedade identificáveis por tipo;
   - estados de carregamento, erro e sem conexão.
 

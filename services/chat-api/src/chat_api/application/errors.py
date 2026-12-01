@@ -49,6 +49,10 @@ class ConversationOwnerSuccessorRequiredError(Exception):
     """O dono saiu sem indicar um participante vigente como novo dono (HTTP 409)."""
 
 
+class InvalidCursorError(Exception):
+    """Cursor malformado ou de outro `limit` (HTTP 400 `VALIDATION_ERROR` em `cursor`)."""
+
+
 class DependencyUnavailableError(Exception):
     """Um servico de que a operacao depende nao respondeu (HTTP 503, fail closed)."""
 

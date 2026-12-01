@@ -24,6 +24,7 @@ from chat_api.application.errors import (
     ConversationOwnerSuccessorRequiredError,
     ConversationUserUnavailableError,
     DependencyUnavailableError,
+    InvalidCursorError,
     PermissionDeniedError,
 )
 from chat_api.application.ports.permission_resolver import (
@@ -176,6 +177,10 @@ def register_error_handlers(app: FastAPI) -> None:
             CONVERSATION_OWNER_SUCCESSOR_REQUIRED_MESSAGE,
         )
 
+    async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("query", "cursor")}])
+
     async def on_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -203,6 +208,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ConversationActionNotAllowedError, on_action_not_allowed)
     app.add_exception_handler(ConversationUserUnavailableError, on_user_unavailable)
     app.add_exception_handler(ConversationOwnerSuccessorRequiredError, on_successor_required)
+    app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
     app.add_exception_handler(StarletteHTTPException, on_http_exception)

@@ -659,6 +659,37 @@ const icons = {
       </>
     ),
   },
+  // Ícones do Chat (SPEC-022), no traço dos `ic/…` (Phosphor Regular) dos
+  // frames CHAT 22.xx: balão de conversa (menu e conversa 1 pra 1), megafone
+  // (canal geral), cerquilha (canal manual) e avião de papel (enviar).
+  chat: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M7.6 19.3L4.5 20.5L5.6 17.3C4.6 15.9 4 14.2 4 12.5C4 8.1 7.6 4.5 12 4.5C16.4 4.5 20 8.1 20 12.5C20 16.9 16.4 20.5 12 20.5C10.4 20.5 8.9 20.1 7.6 19.3Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
+  megaphone: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M18.5 5V17L12 13.5H6C4.9 13.5 4 12.6 4 11.5V10.5C4 9.4 4.9 8.5 6 8.5H12L18.5 5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M7.5 13.5L9 19H11.5L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M20.5 9.5V12.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  hash: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9.5 4L7.5 20M16.5 4L14.5 20M4.5 9H20M4 15H19.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    ),
+  },
+  send: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M20 4L10.5 13.5M20 4L14 20L10.5 13.5M20 4L4 10L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
   // Moldura de imagem com montanha e sol: foto ausente ou em pré-visualização.
   image: {
     viewBox: "0 0 24 24",

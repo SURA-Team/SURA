@@ -18,6 +18,7 @@ from users_api.api.dependencies import (
     get_access_token,
     get_audit_trail,
     get_authorization_cache_invalidator,
+    get_chat_member_sync,
     get_correlation_id,
     get_principal,
     get_session_factory,
@@ -35,6 +36,7 @@ from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -111,8 +113,11 @@ def get_user_transfer_service(
         AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
     ],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> UserTransferService:
-    return UserTransferService(repository, users, structure, hierarchy, invalidator, audit_trail)
+    return UserTransferService(
+        repository, users, structure, hierarchy, invalidator, audit_trail, chat_members
+    )
 
 
 @transfer_router.post("/{id}/transfer", operation_id="transferUser")

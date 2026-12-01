@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select, text, update
+from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -144,6 +144,100 @@ class PostgresConversationRepository:
             )
             for conversation, participant in rows
         ]
+
+    def list_visible_page(
+        self,
+        user_id: str,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[CurrentParticipation]:
+        """Pagina da lista de conversas: so os periodos vigentes, da atividade mais recente.
+
+        A conversa 1 pra 1 aparece para quem nao a criou so depois da primeira mensagem,
+        com `last_message_at` preenchido (pesquisa R6). `after` e a posicao do ultimo item
+        da pagina anterior: `(last_activity_at, id)`.
+        """
+
+        statement = (
+            select(ConversationModel, ConversationParticipantModel)
+            .join(
+                ConversationParticipantModel,
+                ConversationParticipantModel.conversation_id == ConversationModel.id,
+            )
+            .where(
+                ConversationParticipantModel.user_id == user_id,
+                ConversationParticipantModel.left_at.is_(None),
+                or_(
+                    ConversationModel.type != ConversationType.DIRECT.value,
+                    ConversationModel.created_by == user_id,
+                    ConversationModel.last_message_at.is_not(None),
+                ),
+            )
+        )
+        if after is not None:
+            after_at, after_id = after
+            after_uuid = _parse_uuid(after_id)
+            if after_uuid is None:
+                return []
+            statement = statement.where(
+                or_(
+                    ConversationModel.last_activity_at < after_at,
+                    and_(
+                        ConversationModel.last_activity_at == after_at,
+                        ConversationModel.id < after_uuid,
+                    ),
+                )
+            )
+        rows = self._session.execute(
+            statement.order_by(
+                ConversationModel.last_activity_at.desc(), ConversationModel.id.desc()
+            ).limit(limit)
+        ).all()
+        return [
+            CurrentParticipation(
+                conversation=_to_conversation(conversation),
+                participation=_to_participation(participant),
+            )
+            for conversation, participant in rows
+        ]
+
+    def current_participations_for(
+        self, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]:
+        """Periodos vigentes de varias conversas de uma vez, por conversa."""
+
+        parsed = [value for value in (_parse_uuid(i) for i in conversation_ids) if value]
+        result: dict[str, list[Participation]] = {str(value): [] for value in parsed}
+        if not parsed:
+            return result
+        rows = self._session.execute(
+            select(ConversationParticipantModel)
+            .where(
+                ConversationParticipantModel.conversation_id.in_(parsed),
+                ConversationParticipantModel.left_at.is_(None),
+            )
+            .order_by(
+                ConversationParticipantModel.joined_at, ConversationParticipantModel.user_id
+            )
+        ).scalars()
+        for model in rows:
+            result[str(model.conversation_id)].append(_to_participation(model))
+        return result
+
+    def count_current(self, conversation_id: str) -> int:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return 0
+        return int(
+            self._session.execute(
+                select(func.count())
+                .select_from(ConversationParticipantModel)
+                .where(
+                    ConversationParticipantModel.conversation_id == parsed,
+                    ConversationParticipantModel.left_at.is_(None),
+                )
+            ).scalar_one()
+        )
 
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
         result = self._session.execute(

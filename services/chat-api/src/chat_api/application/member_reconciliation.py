@@ -1,0 +1,125 @@
+"""Reconciliacao da participacao com o Servico de Usuarios (pesquisa da SPEC-022, R3).
+
+Uma passagem:
+
+1. percorre todas as paginas de `listUserDirectory` (todos os ativos) e aplica a lotacao
+   de cada um, so quando o Chat estiver diferente;
+2. para quem esta ativo no Chat e sumiu da lista, confere em `lookupUserDirectory`: quem
+   ficou `inactive`, ou nao existe mais, sai dos grupos e canais; as demais situacoes
+   (convite, bloqueado) nao mudam a participacao (modelo de dados, `chat_members`).
+
+Com o banco vazio, a passagem faz a carga inicial. Uma segunda passagem sem mudancas em
+Usuarios nao grava nada. Uma falha num colaborador nao interrompe a passagem.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.ports.directory import LOOKUP_MAX_IDS, UserDirectory
+from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.domain.member import MemberStatus
+
+PAGE_SIZE = 100
+ACTIVE = "active"
+INACTIVE = "inactive"
+
+
+@dataclass
+class ReconciliationReport:
+    """Resumo da passagem, para o log; nunca leva nome, e-mail ou telefone."""
+
+    checked: int = 0
+    changed: int = 0
+    inactivated: int = 0
+    unchanged_other_status: int = 0
+    failures: list[tuple[str, str]] = field(default_factory=list)
+
+
+class MemberReconciliation:
+    def __init__(
+        self,
+        users: UserDirectory,
+        unit_of_work: UnitOfWork,
+        member_sync: MemberSyncService,
+    ) -> None:
+        self._users = users
+        self._unit_of_work = unit_of_work
+        self._member_sync = member_sync
+
+    def run_pass(self, correlation_id: str | None) -> ReconciliationReport:
+        """Uma passagem. `DependencyUnavailableError` de Usuarios interrompe a passagem."""
+
+        report = ReconciliationReport()
+        seen: set[str] = set()
+
+        page = 1
+        while True:
+            result = self._users.list_active(
+                search=None, page=page, page_size=PAGE_SIZE, correlation_id=correlation_id
+            )
+            for entry in result.items:
+                if entry.id in seen or entry.status != ACTIVE:
+                    continue
+                seen.add(entry.id)
+                self._apply(
+                    report,
+                    entry.id,
+                    MemberStatus.ACTIVE,
+                    entry.property_id,
+                    correlation_id,
+                )
+            # Pagina alem da ultima devolve a ultima: para aqui.
+            if result.total_pages <= page or not result.items:
+                break
+            page += 1
+
+        with self._unit_of_work() as repos:
+            missing = [
+                user_id
+                for user_id in repos.members.list_active_user_ids()
+                if user_id not in seen
+            ]
+
+        for start in range(0, len(missing), LOOKUP_MAX_IDS):
+            chunk = missing[start : start + LOOKUP_MAX_IDS]
+            found = {entry.id: entry for entry in self._users.lookup(chunk, correlation_id)}
+            for user_id in chunk:
+                entry = found.get(user_id)
+                if entry is None or entry.status == INACTIVE:
+                    self._apply(report, user_id, MemberStatus.INACTIVE, None, correlation_id)
+                    report.inactivated += 1
+                elif entry.status == ACTIVE:
+                    # Ficou ativo entre a lista e a consulta.
+                    self._apply(
+                        report, user_id, MemberStatus.ACTIVE, entry.property_id, correlation_id
+                    )
+                else:
+                    report.unchanged_other_status += 1
+
+        return report
+
+    def _apply(
+        self,
+        report: ReconciliationReport,
+        user_id: str,
+        status: MemberStatus,
+        property_id: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        report.checked += 1
+        try:
+            result = self._member_sync.apply_if_changed(
+                user_id, status, property_id, correlation_id
+            )
+        # Uma falha nao interrompe a passagem: o colaborador volta na proxima.
+        except Exception as exc:  # noqa: BLE001
+            report.failures.append((user_id, type(exc).__name__))
+            return
+        if result.changed:
+            report.changed += 1
+
+
+ReconciliationFactory = Callable[[], MemberReconciliation]

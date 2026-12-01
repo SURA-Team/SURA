@@ -63,16 +63,25 @@ def truncate_except_general_channel(engine: Engine) -> None:
     """
 
     with engine.begin() as connection:
+        # A exclusao das conversas confere a chave estrangeira do historico com
+        # `FOR KEY SHARE`, que exige UPDATE no historico. A aplicacao nunca apaga
+        # conversas; so a limpeza dos testes precisa do privilegio, devolvido no fim.
         connection.execute(text("ALTER TABLE conversation_history DISABLE TRIGGER USER"))
+        connection.execute(
+            text("GRANT UPDATE, DELETE ON conversation_history TO CURRENT_USER")
+        )
         try:
-            connection.execute(text("GRANT DELETE ON conversation_history TO CURRENT_USER"))
             connection.execute(text("DELETE FROM conversation_history"))
-            connection.execute(text("REVOKE DELETE ON conversation_history FROM CURRENT_USER"))
+            connection.execute(text("DELETE FROM conversation_participants"))
+            connection.execute(
+                text("DELETE FROM conversations WHERE channel_kind IS DISTINCT FROM 'general'")
+            )
+            connection.execute(text("DELETE FROM chat_members"))
         finally:
+            connection.execute(
+                text("REVOKE UPDATE, DELETE ON conversation_history FROM CURRENT_USER")
+            )
             connection.execute(text("ALTER TABLE conversation_history ENABLE TRIGGER USER"))
-        connection.execute(text("DELETE FROM conversation_participants"))
-        connection.execute(text("DELETE FROM conversations WHERE channel_kind IS DISTINCT FROM 'general'"))
-        connection.execute(text("DELETE FROM chat_members"))
 
 
 def new_engine() -> Engine:

@@ -186,6 +186,17 @@ inativo e o ciclo são recusados.
 textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
 400 e 403 e os pop-ups de alcance e de bloqueio.
 
+`src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
+lista de conversas sobre o mock: o canal geral e o canal da propriedade
+identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
+manual, o colega inativo com "(inativo)", a ordem da API, "Carregar mais
+conversas" pelo cursor e os estados de carregamento, erro e sem conexão.
+`conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
+permissão de publicar, a área das mensagens aparece e o campo de escrever não
+(cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
+2.8), o campo aparece, desabilitado até a SPEC-024; a conversa só leitura mostra
+o aviso, sem o campo; e os estados de sem conexão e de conversa não encontrada.
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de

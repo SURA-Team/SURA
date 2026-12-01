@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 
 import pytest
+from chat_app import ChatTestApp, build_chat_app
 from chat_database import (
     POSTGRES_URL_ENV,
     migrate_from_scratch,
@@ -39,3 +40,10 @@ def clean_engine(chat_engine: Engine) -> Engine:
 def session(clean_engine: Engine) -> Iterator[Session]:
     with Session(clean_engine, expire_on_commit=False) as db_session:
         yield db_session
+
+
+@pytest.fixture
+def chat_app(clean_engine: Engine) -> ChatTestApp:
+    """App real com o banco de teste limpo e dubles das outras dependencias."""
+
+    return build_chat_app(clean_engine)

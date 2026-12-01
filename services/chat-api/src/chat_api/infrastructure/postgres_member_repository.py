@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -42,6 +42,18 @@ class PostgresMemberRepository:
             status=MemberStatus(model.status),
             property_id=model.property_id,
             effective_at=model.effective_at,
+        )
+
+    def lock(self, user_id: str) -> None:
+        """Serializa, ate o fim da transacao, as mudancas de participacao do colaborador.
+
+        Vale tambem para o colaborador ainda sem linha: avisos simultaneos do mesmo
+        colaborador sao aplicados um depois do outro.
+        """
+
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"chat_member:{user_id}"},
         )
 
     def save(self, user_id: str, state: MemberState, updated_at: datetime) -> None:

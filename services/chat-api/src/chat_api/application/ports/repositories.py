@@ -8,6 +8,7 @@ fecha a transacao: a mudanca de participacao e o item do historico sao gravados 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -34,6 +35,10 @@ class MemberRepository(Protocol):
     """Situacao e lotacao copiadas do Servico de Usuarios (`chat_members`)."""
 
     def get(self, user_id: str) -> MemberState | None: ...
+
+    def lock(self, user_id: str) -> None:
+        """Serializa as mudancas do colaborador ate o fim da transacao."""
+        ...
 
     def save(self, user_id: str, state: MemberState, updated_at: datetime) -> None: ...
 
@@ -68,6 +73,16 @@ class ConversationRepository(Protocol):
 
     def list_current_for_user(self, user_id: str) -> list[CurrentParticipation]: ...
 
+    def list_visible_page(
+        self, user_id: str, after: tuple[datetime, str] | None, limit: int
+    ) -> list[CurrentParticipation]: ...
+
+    def current_participations_for(
+        self, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]: ...
+
+    def count_current(self, conversation_id: str) -> int: ...
+
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
         """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente."""
         ...
@@ -99,3 +114,18 @@ class HistoryRepository(Protocol):
     def append(self, conversation_id: str, entry: HistoryEntry) -> str: ...
 
     def list_for_conversation(self, conversation_id: str) -> Sequence[HistoryEntry]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Repositories:
+    """Os repositorios de uma transacao."""
+
+    members: MemberRepository
+    conversations: ConversationRepository
+    history: HistoryRepository
+
+
+class UnitOfWork(Protocol):
+    """Abre uma transacao: tudo o que for gravado nela entra junto ou nada entra."""
+
+    def __call__(self) -> AbstractContextManager[Repositories]: ...

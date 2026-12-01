@@ -32,6 +32,7 @@ from users_api.application.ports.authorization_repository import (
     RoleRepository,
 )
 from users_api.application.ports.chat_directory import ChatDirectory
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
@@ -78,6 +79,7 @@ from users_api.infrastructure.clients.auth_api_temporary_password_issuer import 
 from users_api.infrastructure.clients.auth_api_temporary_password_revoker import (
     AuthApiTemporaryPasswordRevoker,
 )
+from users_api.infrastructure.clients.chat_api_member_sync import ChatApiMemberSync
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
@@ -252,12 +254,33 @@ def get_session_revoker() -> SessionRevoker:
     )
 
 
+@lru_cache
+def get_chat_member_sync() -> ChatMemberSync:
+    """Aviso de situacao e lotacao ao Chat (`syncChatMember`, SPEC-022)."""
+
+    settings = get_users_settings()
+
+    return ChatApiMemberSync(
+        client=httpx.Client(
+            base_url=settings.chat_api_base_url,
+            timeout=settings.chat_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.chat_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.chat_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.chat_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
 def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> UserInactivationService:
-    return UserInactivationService(repository, revoker, audit_trail)
+    return UserInactivationService(repository, revoker, audit_trail, chat_members)
 
 
 def get_job_title_roles_repository() -> JobTitleRolesRepository:

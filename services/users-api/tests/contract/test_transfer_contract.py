@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 from users_api.api.dependencies import (
     get_audit_trail,
     get_authorization_cache_invalidator,
+    get_chat_member_sync,
     get_permission_resolver,
     get_structure_directory,
     get_user_directory,
@@ -228,6 +229,16 @@ class Api:
         return [e for e in self.audit.events if e.action == AuditAction.USER_TRANSFERRED]
 
 
+class FakeChatMembers:
+    """Chat de mentira: guarda o estado avisado por `syncChatMember` (SPEC-022)."""
+
+    def __init__(self) -> None:
+        self.states: list = []
+
+    def sync(self, state, correlation_id: str | None) -> None:
+        self.states.append(state)
+
+
 @pytest.fixture
 def api() -> Iterator[Api]:
     engine = create_database_engine(
@@ -266,6 +277,7 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_job_title_hierarchy] = lambda: hierarchy
     app.dependency_overrides[get_authorization_cache_invalidator] = lambda: invalidator
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
     try:
         yield Api(TestClient(app), factory, structure, hierarchy, invalidator, audit)

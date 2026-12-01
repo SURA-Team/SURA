@@ -28,6 +28,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 from users_api.api.dependencies import (
     get_access_token,
     get_audit_trail,
+    get_chat_member_sync,
     get_correlation_id,
     get_principal,
     get_session_factory,
@@ -48,6 +49,7 @@ from users_api.application.errors import (
     ProfilePhotoUnavailableError,
 )
 from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.self_registration import SelfProfileRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -222,8 +224,9 @@ def get_self_registration_service(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> SelfRegistrationService:
-    return SelfRegistrationService(repository, users, structure, audit_trail)
+    return SelfRegistrationService(repository, users, structure, audit_trail, chat_members)
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
