@@ -8,7 +8,7 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-26
 tags:
   - tipo/produto
   - status/aprovado
@@ -47,7 +47,7 @@ A oportunidade é uma hipótese: nenhuma fonte confirma a frequência nem o impa
 | H1 | Colaboradores procuram informações sem saber em qual módulo elas estão | Entrevista ou observação de uso depois do MVP |
 | H2 | A busca por módulo do MVP não basta para esses casos | Uso das buscas por módulo e pedidos de suporte depois do MVP |
 | H3 | Um resultado agrupado por tipo, com os primeiros itens de cada um, atende à maior parte dos casos | Teste de usabilidade com protótipo |
-| H4 | Os perfis que mais precisariam da busca global são RH e Administrador | Entrevista com os perfis da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão) |
+| H4 | Os perfis que mais precisariam da busca global são RH e Administrador | Entrevista com quem atua como RH e como Administrador; a [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) descreve permissões, e não perfis (TASK-DOC-051) |
 | H5 | Além de nome, a busca global precisa encontrar por CPF, e-mail ou CNPJ | Entrevista com RH |
 
 ## 5. Restrições já decididas

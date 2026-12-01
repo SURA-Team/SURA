@@ -1,5 +1,8 @@
 import { mockLatency } from "../mocks/mock-latency";
-import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
+import {
+  findGrantsByRoles,
+  findPermissionsByRoles,
+} from "../mocks/fixtures/permissions-fixtures";
 
 /**
  * Permissoes do usuario da sessao atual.
@@ -12,4 +15,11 @@ export async function getUserPermissions({ roles } = {}) {
   await mockLatency();
 
   return findPermissionsByRoles(roles);
+}
+
+/** Concessões do usuário da sessão, `{ code, scope? }`; no mock, sem escopo. */
+export async function getUserGrants({ roles } = {}) {
+  await mockLatency();
+
+  return findGrantsByRoles(roles);
 }

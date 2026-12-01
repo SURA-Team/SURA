@@ -34,7 +34,8 @@ REGISTRATION = Registration(
     first_name="Adriana",
     last_name="Almeida",
     cpf="11144477735",
-    phone="+5541999998888",
+    # Forma gravada da SPEC-021: so os digitos, sem o +55.
+    phone="41999998888",
     address=PersonalAddress("80010000", "Rua XV de Novembro", "Centro", "Curitiba", "PR"),
 )
 

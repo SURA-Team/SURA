@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-26
 tags:
   - tipo/feature
   - status/aprovado
@@ -157,4 +157,4 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 
 > **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
 
-> **PENDENTE:** conciliar quem pode inativar. Os Casos de uso atribuem a ação só ao Administrador; a Matriz de permissões a atribui também a Recursos Humanos.
+Inativa e reativa a propriedade quem tem `structures.properties.update`, a mesma permissão da edição, por decisão de Eduardo Kipper de 2026-10-28, registrada na TASK-DOC-051 e na [Matriz de Permissões — Estrutura Organizacional](../matriz-de-permissoes.md).
