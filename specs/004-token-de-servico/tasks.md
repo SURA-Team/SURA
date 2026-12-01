@@ -32,9 +32,9 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 **Objetivo**: as variáveis novas existem, com as mesmas regras por ambiente da chave do access token (pesquisa, R2 e R3).
 
-- [ ] T001 Acrescentar a `AuthSettings` e a `load_auth_settings` as configurações `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE`, `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`, `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` e `SERVICE_CLIENT_SECRET_HASHES_FILE`, com as validações por ambiente de data-model.md (`Par de chaves de serviço.Chave privada vigente`; `Par de chaves de serviço.Chaves públicas da rotação`; `Serviço cadastrado.secretHashes`): em `production`, só o Secrets Manager; arquivo aceito em `local`, `test` e `development`. Campos de segredo com `repr=False`, em services/auth-api/src/auth_api/settings.py
-- [ ] T002 [P] Testes da configuração nova (padrões, leitura das variáveis e recusa de arquivo ou ausência do Secrets Manager em `production`) em services/auth-api/tests/unit/test_AuthSettings.py
-- [ ] T003 [P] Documentar as variáveis novas no bloco do `auth-api`, junto de `JWT_PRIVATE_KEY_FILE`, com o aviso de que `SURA_ENV=development` exige o PEM do token de serviço e de que o arquivo de hashes fica fora do Git (ADR-022), em .env.example
+- [X] T001 Acrescentar a `AuthSettings` e a `load_auth_settings` as configurações `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE`, `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`, `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` e `SERVICE_CLIENT_SECRET_HASHES_FILE`, com as validações por ambiente de data-model.md (`Par de chaves de serviço.Chave privada vigente`; `Par de chaves de serviço.Chaves públicas da rotação`; `Serviço cadastrado.secretHashes`): em `production`, só o Secrets Manager; arquivo aceito em `local`, `test` e `development`. Campos de segredo com `repr=False`, em services/auth-api/src/auth_api/settings.py
+- [X] T002 [P] Testes da configuração nova (padrões, leitura das variáveis e recusa de arquivo ou ausência do Secrets Manager em `production`) em services/auth-api/tests/unit/test_AuthSettings.py
+- [X] T003 [P] Documentar as variáveis novas no bloco do `auth-api`, junto de `JWT_PRIVATE_KEY_FILE`, com o aviso de que `SURA_ENV=development` exige o PEM do token de serviço e de que o arquivo de hashes fica fora do Git (ADR-022), em .env.example
 
 ---
 
