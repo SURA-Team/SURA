@@ -156,15 +156,14 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 
 ### Ciclo
 
-As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, em rascunho desde o primeiro commit (regra 3).
+As quatro etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, em rascunho desde o primeiro commit (regra 3).
 
 | Etapa | Comando do Spec Kit | Quem faz | Resultado |
 | --- | --- | --- | --- |
 | 1. Spec | `/speckit-specify` e, se houver dúvida, `/speckit-clarify` | PO, com a UX/UI para tela, fluxo e layout, e revisão rápida do Tech Lead ou do QA | `spec.md`: problema, escopo, comportamento e critérios de aceite, sem pontas soltas na regra de negócio |
 | 2. Planejamento | `/speckit-plan`, `/speckit-tasks` e `/speckit-analyze` | Tech Lead, sozinho ou em par com um dev | `plan.md` com arquitetura, contratos e decisões técnicas; o contrato de `docs/04-contratos/` alterado; `tasks.md`; as brechas do `/speckit-analyze` já resolvidas |
-| 3. Passagem de bastão | — | Tech Lead e dev dono da spec, em cerca de 15 minutos | O dev entende o `plan.md` e o `tasks.md` antes de implementar |
-| 4. Implementação | `/speckit-implement` | Dev dono da spec, com o agente de IA | Código e testes de cada tarefa do `tasks.md`, seguindo a constituição |
-| 5. Validação | Revisão do PR e homologação | QA, na revisão de código e na homologação | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
+| 3. Implementação | `/speckit-implement` | Dev dono da spec, com o agente de IA | Código e testes de cada tarefa do `tasks.md`, seguindo a constituição |
+| 4. Validação | Revisão do PR e homologação | QA, na revisão de código e na homologação | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
 
 ### Regras
 
@@ -172,7 +171,7 @@ As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, e
 2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. O número é reservado antes de abrir a spec: é o próximo livre, contando as pastas de `specs/` na `dev` e as specs com PR aberto, para que duas specs abertas ao mesmo tempo não recebam o mesmo número. Ao chamar o `/speckit-specify`, informe o número e um nome curto em minúsculas, sem acento (ex.: "use o número 005 e o nome curto `propriedades`"). A branch segue a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: uma só, `feat/<chave>-<nome>`, para a spec inteira.
 3. **Uma branch e um PR por spec, com a spec antes do código.** Quem abre a spec cria a branch `feat/<chave>-<nome>` e o PR em rascunho no primeiro commit. Na mesma branch entram, nesta ordem: o `spec.md`, o `plan.md` com a alteração do contrato, o `tasks.md` e o código.
    - Antes do planejamento, o Tech Lead ou o QA fazem uma revisão rápida do `spec.md` na branch, sem merge.
-   - O Tech Lead roda o `/speckit-analyze` e resolve as brechas no `plan.md` antes da passagem de bastão. O dev dono só começa o `/speckit-implement` depois dela.
+   - O Tech Lead roda o `/speckit-analyze` e resolve as brechas no `plan.md`. O dev dono só começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento.
    - Dúvidas e ajustes descobertos durante a implementação vão ao Tech Lead como proposta de ajuste do `plan.md` e alteram o `spec.md` ou o `plan.md` na mesma branch.
    - O PR passa a pronto para revisão quando a implementação termina. O QA revisa o código e homologa a entrega, e o merge vem depois da aprovação do QA. A regra está no item 3 do ADR-039.
 4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado na branch da spec, junto com o `plan.md`, antes do código, para que frontend e backend trabalhem em paralelo com os mocks. Outra spec que dependa desse contrato espera o merge. A pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
