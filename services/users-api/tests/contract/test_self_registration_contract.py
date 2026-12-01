@@ -6,6 +6,7 @@ o Servico de Arquivos e a auditoria sao dubles.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -286,7 +287,8 @@ def test_autocadastro_valido_sem_foto_leva_a_ativo(api: Api) -> None:
     assert data["status"] == "active"
     assert data["name"] == "Adriana Almeida"
     assert data["cpf"] == "11144477735"
-    assert data["phone"] == "+5541999998888"
+    # Enviado com +55, gravado so com os digitos (SPEC-021, historia 2, cenario 3).
+    assert data["phone"] == "41999998888"
     assert data["address"] == VALID["address"]
     assert "photoFileId" not in data
     user = api.user("convidado")
@@ -389,7 +391,6 @@ def test_cpf_de_outro_usuario_responde_409(api: Api) -> None:
         (_with(lastName="   "), "lastName"),
         ({k: v for k, v in VALID.items() if k != "phone"}, "phone"),
         ({k: v for k, v in VALID.items() if k != "address"}, "address"),
-        (_with_address(postalCode="80010-000"), "address.postalCode"),
         (_with_address(state="pr"), "address.state"),
         (_with_address(city=""), "address.city"),
         (_with(email="x@exemplo.com"), "email"),
@@ -402,6 +403,51 @@ def test_campo_ausente_invalido_ou_desconhecido_responde_400(
 
     assert response.status_code == 400
     assert _error(response)["details"] == {"field": field_name}
+
+
+@pytest.mark.parametrize("postal_code", ["8001A000", "8001000", "800100000"])
+def test_cep_fora_do_formato_responde_400_com_o_motivo(api: Api, postal_code: str) -> None:
+    """SPEC-021, historia 3, cenario 3."""
+
+    response = api.register("pendente", _with_address(postalCode=postal_code))
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {
+        "field": "address.postalCode",
+        "reason": "invalid_format",
+    }
+    assert postal_code not in response.text
+
+
+def test_cep_com_mascara_e_gravado_com_os_8_digitos(api: Api) -> None:
+    """SPEC-021, historia 3, cenario 4."""
+
+    response = api.register("pendente", _with_address(postalCode="80010-000"))
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["address"]["postalCode"] == "80010000"
+
+
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("+1 415 555 0100", "invalid_format"),
+        ("(20) 99999-8888", "invalid_area_code"),
+    ],
+)
+def test_telefone_invalido_responde_400_com_o_motivo_e_sem_o_valor(
+    api: Api, phone: str, reason: str
+) -> None:
+    """SPEC-021, historia 2, cenario 2."""
+
+    response = api.register("pendente", _with(phone=phone))
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": "phone", "reason": reason}
+    assert phone not in response.text
+    assert api.user("pendente").status == "registration_pending"
 
 
 @pytest.mark.parametrize("user_id", ["ativo", "inativo"])
@@ -425,3 +471,24 @@ def test_autocadastro_sem_token_responde_401(api: Api) -> None:
 def test_me_nao_e_lido_como_identificador_de_getuser(api: Api) -> None:
     # Sem `users.users.read`, `getUser` responderia 403; `getMyProfile` so exige o token.
     assert api.me("ativo").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "body, value",
+    [
+        (_with(phone="(20) 99999-8888"), "(20) 99999-8888"),
+        (_with_address(postalCode="8001A-000"), "8001A-000"),
+    ],
+)
+def test_recusa_de_telefone_e_cep_nao_grava_o_valor_em_nenhum_log(
+    api: Api, caplog: pytest.LogCaptureFixture, body: dict, value: str
+) -> None:
+    """SPEC-021, SC-004 e principio IV: o valor recusado nao vai para o log."""
+
+    caplog.set_level(logging.DEBUG)
+
+    response = api.register("pendente", body)
+
+    assert response.status_code == 400
+    assert value not in caplog.text
+    assert all(value not in repr(record.__dict__) for record in caplog.records)

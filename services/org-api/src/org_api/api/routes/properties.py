@@ -37,7 +37,6 @@ from org_api.api.schemas.property import (
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService, PropertyView
-from org_api.domain.company import normalize_company_document
 from org_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
@@ -107,16 +106,13 @@ def lookup_company_by_document(
     """Nome sugerido pelo CNPJ, pela BrasilAPI (ADR-033, TASK-ORG-054).
 
     O token e conferido antes da validacao, entao a consulta sem token responde 401 mesmo
-    com o CNPJ invalido. CNPJ fora do formato responde 400 sem consultar a BrasilAPI.
+    com o CNPJ invalido. CNPJ invalido responde 400 sem consultar a BrasilAPI.
     Declarada antes de `/{property_id}`.
     """
 
     query = _validate_query(CompanyLookupQuery, request)
-    company = service.lookup(
-        principal,
-        normalize_company_document(query.document),
-        correlation_id=correlation_id,
-    )
+    # O schema ja devolve o CNPJ sem mascara e em maiusculas (SPEC-021, pesquisa D7).
+    company = service.lookup(principal, query.document, correlation_id=correlation_id)
 
     return build_success_response(
         {"document": company.document, "suggestedName": company.suggested_name}
