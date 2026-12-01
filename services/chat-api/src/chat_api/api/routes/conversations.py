@@ -16,6 +16,7 @@ from chat_api.api.dependencies import (
     get_principal,
 )
 from chat_api.api.schemas.conversations import (
+    ChannelInput,
     ConversationListQuery,
     DirectConversationInput,
     GroupInput,
@@ -118,6 +119,28 @@ def create_group(
     validate_query(NoQuery, request)
     conversation_id = service.create_group(
         principal, body.name, body.participantIds, correlation_id
+    )
+    view = queries.get_conversation(
+        principal, conversation_id, access_token=access_token, correlation_id=correlation_id
+    )
+    return build_success_response(present_conversation(view))
+
+
+@router.post("/channels", operation_id="createChannel", status_code=status.HTTP_201_CREATED)
+def create_channel(
+    request: Request,
+    body: Annotated[ChannelInput, Body()],
+    principal: PrincipalDep,
+    service: Annotated[GroupAndChannelService, Depends(get_group_and_channel_service)],
+    queries: QueriesDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cria o canal manual; exige `chat.channels.create` (DEC-003 q4)."""
+
+    validate_query(NoQuery, request)
+    conversation_id = service.create_channel(
+        principal, body.name, body.participantIds, body.publisherIds, correlation_id
     )
     view = queries.get_conversation(
         principal, conversation_id, access_token=access_token, correlation_id=correlation_id

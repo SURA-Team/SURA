@@ -67,6 +67,23 @@ class GroupInput(StrictModel):
     _unique_participants = field_validator("participantIds")(_unique)
 
 
+class ChannelInput(StrictModel):
+    """`ChannelInput`: como o grupo, com `publisherIds` dentro de `participantIds`."""
+
+    name: NameStr
+    participantIds: ParticipantIdList
+    publisherIds: Annotated[list[IdentifierStr], Field(max_length=100)] = Field(
+        default_factory=list
+    )
+
+    _unique_participants = field_validator("participantIds")(_unique)
+    _unique_publishers = field_validator("publisherIds")(_unique)
+
+
+class ParticipantUpdateInput(StrictModel):
+    canPublish: bool
+
+
 class AddParticipantsInput(StrictModel):
     userIds: ParticipantIdList
     canPublish: bool | None = None

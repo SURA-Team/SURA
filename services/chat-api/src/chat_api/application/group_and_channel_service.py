@@ -50,7 +50,7 @@ from chat_api.domain.participation import (
     open_period,
     successor_on_leave,
 )
-from chat_api.domain.permissions import CHANNELS_MANAGE, Principal
+from chat_api.domain.permissions import CHANNELS_CREATE, CHANNELS_MANAGE, Principal
 
 ACTIVE = "active"
 CONVERSATION_RESOURCE = "conversation"
@@ -111,6 +111,113 @@ class GroupAndChannelService:
         self._record(AuditAction.CONVERSATION_CREATED, conversation.id, user_id, correlation_id,
                      participantsCount=len(colleagues) + 1)
         return conversation.id
+
+    def create_channel(
+        self,
+        principal: Principal,
+        name: str,
+        participant_ids: Sequence[str],
+        publisher_ids: Sequence[str],
+        correlation_id: str | None,
+    ) -> str:
+        """Cria o canal manual (historia 4, DEC-003 q4); quem cria e o dono e publica.
+
+        Exige `chat.channels.create` (403). `publisherIds` precisam estar em
+        `participantIds` (400). As demais regras sao as do grupo.
+        """
+
+        user_id = _user_id(principal)
+        if not principal.has_unrestricted(CHANNELS_CREATE):
+            raise PermissionDeniedError(CHANNELS_CREATE)
+        normalized = normalize_name(name)
+        if not set(publisher_ids) <= set(participant_ids):
+            raise InvalidFieldError("publisherIds")
+        colleagues = [uid for uid in dict.fromkeys(participant_ids) if uid != user_id]
+        if not colleagues:
+            raise InvalidFieldError("participantIds")
+        publishers = set(publisher_ids)
+        self._require_active(user_id, colleagues, correlation_id)
+
+        at = self._clock()
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.create(
+                ConversationShape(
+                    ConversationType.CHANNEL, ChannelKind.MANUAL, name=normalized
+                ),
+                created_by=user_id,
+                at=at,
+            )
+            repos.conversations.open_participation(
+                conversation.id,
+                open_period(user_id, at, role=ParticipantRole.OWNER, can_publish=True),
+            )
+            for colleague in colleagues:
+                repos.conversations.open_participation(
+                    conversation.id,
+                    open_period(colleague, at, can_publish=colleague in publishers),
+                )
+            repos.history.append(
+                conversation.id,
+                HistoryEntry(
+                    HistoryAction.CONVERSATION_CREATED,
+                    at,
+                    actor_user_id=user_id,
+                    correlation_id=correlation_id,
+                ),
+            )
+        self._record(AuditAction.CONVERSATION_CREATED, conversation.id, user_id, correlation_id,
+                     participantsCount=len(colleagues) + 1, channelKind="manual")
+        return conversation.id
+
+    def update_publisher(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        target_id: str,
+        can_publish: bool,
+        correlation_id: str | None,
+    ) -> None:
+        """Libera ou retira a publicacao no canal manual; ja na situacao, sem mudanca."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            conversation, participation = _visible(repos, conversation_id, user_id)
+        if conversation.shape.channel_kind is not ChannelKind.MANUAL:
+            raise ConversationActionNotAllowedError
+        _check_manager(principal, conversation, participation)
+
+        at = self._clock()
+        with self._unit_of_work() as repos:
+            repos.conversations.lock_conversation(conversation.id)
+            self._require_manager_still(repos, principal, conversation)
+            target = repos.conversations.get_current_participation(conversation.id, target_id)
+            if target is None:
+                raise ConversationUserUnavailableError([target_id])
+            if target.role is ParticipantRole.OWNER:
+                # O dono sempre publica.
+                raise ConversationActionNotAllowedError
+            if target.can_publish == can_publish:
+                return
+            repos.conversations.update_current_participation(
+                conversation.id, target_id, can_publish=can_publish
+            )
+            repos.history.append(
+                conversation.id,
+                HistoryEntry(
+                    HistoryAction.PUBLISHER_GRANTED if can_publish else HistoryAction.PUBLISHER_REVOKED,
+                    at,
+                    actor_user_id=user_id,
+                    subject_user_id=target_id,
+                    correlation_id=correlation_id,
+                ),
+            )
+        self._record(
+            AuditAction.PUBLISHER_GRANTED if can_publish else AuditAction.PUBLISHER_REVOKED,
+            conversation.id,
+            user_id,
+            correlation_id,
+            subjectUserId=target_id,
+        )
 
     # Participantes
 

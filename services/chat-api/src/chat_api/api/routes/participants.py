@@ -19,6 +19,7 @@ from chat_api.api.schemas.conversations import (
     ConversationListQuery,
     LeaveInput,
     PageQuery,
+    ParticipantUpdateInput,
     present_history_item,
     present_participant,
 )
@@ -88,6 +89,27 @@ def add_participants(
     service.add_participants(
         principal, conversation_id, body.userIds, body.canPublish, correlation_id
     )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch(
+    "/participants/{userId}",
+    operation_id="updateConversationParticipant",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def update_participant(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    user_id: UserIdPath,
+    body: Annotated[ParticipantUpdateInput, Body()],
+    principal: PrincipalDep,
+    service: ServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Libera ou retira a publicacao de um participante do canal manual."""
+
+    validate_query(NoQuery, request)
+    service.update_publisher(principal, conversation_id, user_id, body.canPublish, correlation_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

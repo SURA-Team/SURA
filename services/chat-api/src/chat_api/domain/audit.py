@@ -39,6 +39,8 @@ class AuditAction(str, Enum):
     PARTICIPANT_REMOVED = "ConversationParticipantRemoved"
     PARTICIPANT_LEFT = "ConversationParticipantLeft"
     OWNER_CHANGED = "ConversationOwnerChanged"
+    PUBLISHER_GRANTED = "ConversationPublisherGranted"
+    PUBLISHER_REVOKED = "ConversationPublisherRevoked"
 
 
 @dataclass(frozen=True, slots=True)

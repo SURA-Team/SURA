@@ -115,3 +115,64 @@ def test_saida_entra_na_auditoria(chat_app: ChatTestApp) -> None:
     _leave(chat_app, group_id, "dono", {"newOwnerId": "u-2"})
     actions = [e.action.value for e in chat_app.audit.list_events()]
     assert "ConversationParticipantLeft" in actions and "ConversationOwnerChanged" in actions
+
+
+# Saida nos canais (T070, historia 4)
+
+
+def _manual_channel(chat_app: ChatTestApp) -> str:
+    for user_id in ("dono", "u-2", "u-3"):
+        chat_app.users.put(user_id, "active")
+    response = chat_app.client.post(
+        "/api/v1/chat/channels",
+        json={"name": "Gerentes", "participantIds": ["u-2", "u-3"]},
+        headers=token("dono", "chat.channels.create"),
+    )
+    return response.json()["data"]["id"]
+
+
+def test_cenario_4_4_participante_sai_do_canal_manual(chat_app: ChatTestApp) -> None:
+    channel_id = _manual_channel(chat_app)
+    assert _leave(chat_app, channel_id, "u-3").status_code == 204
+    assert chat_app.client.get(f"{BASE}/{channel_id}", headers=token("u-3")).status_code == 404
+
+
+def test_cenario_4_5_nao_ha_saida_dos_canais_automaticos(chat_app: ChatTestApp) -> None:
+    chat_app.users.put("u-1", "active", "p-1")
+    items = chat_app.client.get(BASE, headers=token("u-1")).json()["data"]["items"]
+    automatic = [i for i in items if i.get("channelKind") in ("general", "property")]
+    assert len(automatic) == 2
+
+    for item in automatic:
+        assert item["viewer"]["canLeave"] is False
+        response = _leave(chat_app, item["id"], "u-1")
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "CONVERSATION_ACTION_NOT_ALLOWED"
+
+
+def test_cenario_4_6_dono_do_canal_manual_precisa_de_sucessor(chat_app: ChatTestApp) -> None:
+    channel_id = _manual_channel(chat_app)
+
+    refused = _leave(chat_app, channel_id, "dono")
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "CONVERSATION_OWNER_SUCCESSOR_REQUIRED"
+
+    assert _leave(chat_app, channel_id, "dono", {"newOwnerId": "u-3"}).status_code == 204
+    viewer = chat_app.client.get(f"{BASE}/{channel_id}", headers=token("u-3")).json()["data"]["viewer"]
+    assert viewer["role"] == "owner" and viewer["canPublish"] is True
+
+
+def test_cenario_4_6_inativacao_do_dono_do_canal_manual(chat_app: ChatTestApp) -> None:
+    channel_id = _manual_channel(chat_app)
+
+    response = chat_app.client.put(
+        "/api/v1/chat/members/dono",
+        json={"status": "inactive", "propertyId": None, "effectiveAt": "2099-01-01T00:00:00Z"},
+    )
+
+    assert response.status_code == 204
+    detail = chat_app.client.get(f"{BASE}/{channel_id}", headers=token("u-2")).json()["data"]
+    assert detail["owner"]["id"] in ("u-2", "u-3")
+    new_owner = detail["owner"]["id"]
+    viewer = chat_app.client.get(f"{BASE}/{channel_id}", headers=token(new_owner)).json()["data"]["viewer"]
+    assert viewer["canPublish"] is True and viewer["canManageParticipants"] is True
