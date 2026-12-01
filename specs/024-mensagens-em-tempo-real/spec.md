@@ -86,17 +86,17 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 024 — MENSAGENS EM TEMPO REAL**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4598)), atualizados em 2026-12-01, um por estado, com o código `CHAT 24.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Conversa aberta | Carregamento e preenchido | Mensagens com autor, data e hora; as novas chegam sem atualizar a tela | UX/UI |
-| Conversa aberta | Vazio | Conversa sem mensagens, com o campo de escrever pronto | UX/UI |
-| Campo de escrever | Inicial, preenchido e enviando | Botão de enviar só ativo com texto; mensagem em envio indicada até a confirmação | UX/UI |
-| Mensagem | Erro | Marcada como não enviada, com "tentar de novo" | UX/UI |
-| Campo de escrever | Sem permissão | Não aparece onde o colaborador não pode escrever (canal geral, pessoa restrita, conversa só leitura) | UX/UI |
-| Conversa e lista | Offline | Aviso de sem conexão; ao reconectar, o aviso some e as mensagens pendentes chegam | UX/UI |
-| Lista de conversas | Preenchido | Conversa com mensagem nova sobe para o topo, com indicação de não lida | UX/UI |
+| Conversa aberta | Carregamento e preenchido | Mensagens com autor, data e hora; as novas chegam sem atualizar a tela | [24.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4751), [24.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4658), [24.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4935) |
+| Conversa aberta | Vazio | Conversa sem mensagens, com o campo de escrever pronto | [24.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4823) |
+| Campo de escrever | Inicial, preenchido e enviando | Botão de enviar só ativo com texto; mensagem em envio indicada até a confirmação | [24.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5027), [24.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5128) |
+| Mensagem | Erro | Marcada como não enviada, com "tentar de novo" | [24.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5233) |
+| Campo de escrever | Sem permissão | Não aparece onde o colaborador não pode escrever (canal geral, pessoa restrita, conversa só leitura) | [24.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5266) |
+| Conversa e lista | Offline | Aviso de sem conexão; ao reconectar, o aviso some e as mensagens pendentes chegam | [24.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5416), [24.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5533) |
+| Lista de conversas | Preenchido | Conversa com mensagem nova sobe para o topo, com indicação de não lida | [24.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5571) |
 
 ## Requisitos *(obrigatório)*
 
