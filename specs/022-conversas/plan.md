@@ -77,7 +77,7 @@ São cinco telas do aplicativo (tabela de estados da spec), 13 operações no co
 | VI. Testes em camadas | Atende | Unitários (regras de participação, sucessão do dono, permissões), de contrato (cada operação contra o contrato) e de integração (banco, índices únicos, concorrência na conversa 1 pra 1 e clientes HTTP contra os mocks). Cada cenário de aceite ganha teste no `tasks.md` |
 | VII. Telas e estados | Atende com dependência | A spec registra os estados de cada tela. Os frames do Figma ainda não existem: as telas esperam a UX/UI, e o cliente, os modelos e o mock seguem antes |
 | VIII. Clientes sem regra | Atende | O aplicativo decide só o que mostrar, por `viewer` e `readOnly`; as regras ficam no `chat-api` |
-| IX. Simplicidade | Atende | Um serviço previsto no HLD, sem dependência nova, sem Redis e sem mensageria. A rotina de reconciliação repete o modelo do `files-quarantine`. A unificação dos clientes HTTP dos serviços no `sura-common` fica fora, por ser reorganização estrutural |
+| IX. Simplicidade | Atende, com justificativa | Um serviço previsto no HLD, sem dependência nova, sem Redis e sem mensageria. A rotina de reconciliação é infraestrutura nova e está justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade); ela repete o modelo do `files-quarantine`. A unificação dos clientes HTTP dos serviços no `sura-common` fica fora, por ser reorganização estrutural |
 
 ## Contratos e decisões do acervo
 
@@ -191,4 +191,6 @@ apps/mobile/src/
 
 ## Acompanhamento de complexidade
 
-Sem violação a justificar.
+| Violação | Por que é necessária | Alternativa mais simples descartada porque |
+|----------|----------------------|--------------------------------------------|
+| Rotina nova `chat-member-reconciliation`: um processo a mais no ECS, além do `chat-api` | O aviso `syncChatMember` é melhor esforço depois do commit no `users-api` (pesquisa, R3). Sem a rotina, um aviso perdido deixa o colaborador no canal da propriedade antiga até ele mesmo acessar o Chat, e os demais participantes o veem lá. A rotina também faz a carga inicial dos colaboradores já cadastrados quando o Chat entra no ar | Só a correção no acesso: não corrige o que os outros participantes veem. Tabela de saída (*outbox*) no `users-api`: exige um processo novo no `users-api` para o mesmo resultado. Fila (SQS ou EventBridge): mensageria exige ADR próprio (HLD, seção 5.4) |

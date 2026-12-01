@@ -169,7 +169,8 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - (cenário 2.3) a troca de `propertyId` encerra o período antigo com `transferred` e abre o novo, com `participantDeparted` e `participantJoined` (`transfer`) no histórico;
   - (cenário 2.4) a inativação encerra todos os períodos de grupos e canais com `inactivated` e mantém a conversa 1 pra 1;
   - (cenário 2.5) a reativação volta só ao geral e ao canal da propriedade;
-  - (caso de borda) sem lotação, só o canal geral.
+  - (caso de borda) sem lotação, só o canal geral;
+  - (FR-006) depois de qualquer sincronização, não existe conversa `channel` além do canal geral, dos canais das propriedades e dos canais manuais criados no teste, ou seja, nenhum canal por setor.
 - [ ] T034 [P] [US2] Testes de contrato de `listConversations` e `getConversation` para os canais automáticos em services/chat-api/tests/contract/test_conversation_list_contract.py:
   - (cenário 2.1) geral e canal da propriedade na lista;
   - (cenário 2.6) `viewer.canPublish` falso no geral sem `chat.generalChannel.publish`;
@@ -285,14 +286,15 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [ ] T063 [P] [US3] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/group.test.js:
   - (cenário 3.4) sem as ações de adicionar e remover para quem não é dono;
   - confirmação antes de remover e antes de sair;
-  - (cenário 3.6) a escolha do novo dono antes de sair.
+  - (cenário 3.6) a escolha do novo dono antes de sair;
+  - sem conexão, a criação do grupo fica bloqueada, com o aviso de sem conexão.
 
 ### Implementação da história de usuário 3
 
 - [ ] T064 [US3] Implementar no `GroupAndChannelService` a criação do grupo, a adição, a remoção e a saída. Cada uma valida os colegas em `lookupUserDirectory`, aplica as regras de T011 e T012 e grava o histórico (`conversationCreated`, `participantAdded`, `participantRemoved`, `participantLeft` e `ownerChanged`), conforme data-model.md (`conversation_history.action`, `.actor_user_id`, `.subject_user_id`). Cada uma também emite o evento de "Alterações de cadastro" (ADR-008) no log estruturado. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
 - [ ] T065 [US3] Implementar as rotas `createGroup`, `listConversationParticipants`, `addConversationParticipants`, `removeConversationParticipant`, `leaveConversation` e `listConversationHistory` em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
 - [ ] T066 [US3] Implementar as consultas de participantes e do histórico, com o recorte pelos períodos de quem consulta, conforme data-model.md (`conversation_participants.joined_at`, `.left_at`; `conversation_history.occurred_at`), em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo) e "Detalhe do grupo ou canal" (participantes, dono, confirmações e escolha do novo dono), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
+- [ ] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo, e criação bloqueada sem conexão) e "Detalhe do grupo ou canal" (participantes, dono, confirmações e escolha do novo dono), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
 
 **Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente.
 
@@ -353,7 +355,8 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - entrega da mensagem do cenário 2.7 na SPEC-024;
   - silenciar no cenário 4.5, na SPEC-028;
   - reativação de usuário chamando `syncChatMember`;
-  - T086.
+  - T086;
+  - o limite da atualização da participação quando o aviso do `users-api` falha: próximo acesso do colaborador e até um intervalo da reconciliação para os demais (pesquisa, R3).
 - [ ] T085 [P] Teste de integração do histórico e da auditoria em services/chat-api/tests/integration/test_history_and_audit.py: cada criação, adição, remoção, saída e liberação gera um item em `conversation_history` e um evento de "Alterações de cadastro" no log; as entradas e saídas automáticas geram só o item do histórico (pesquisa, R11)
 - [ ] T086 Quando a SPEC-004 estiver na `dev`:
   - acrescentar `chat` ao `ServiceIdentifier` do contrato de Autenticação e Acessos e ao cadastro da Auth API;
@@ -361,6 +364,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - declarar `security: serviceToken` nas operações internas novas.
 
   Se a SPEC-004 não tiver entrado até o fim da implementação, a tarefa sai desta spec e vira continuação, conforme a regra 9 de Spec-Driven Development do AGENTS.md.
+- [ ] T087 (SC-001) Verificação manual no aplicativo, com o `chat-api` no Compose: cronometrar, em 5 tentativas, o tempo entre a lista de conversas e a conversa 1 pra 1 aberta com um colega encontrado pela busca. Todas precisam ficar abaixo de 30 segundos, e o resultado vai na descrição do PR. A tarefa depende das telas T045 e T056 e roda sobre o [quickstart.md](quickstart.md)
 
 ---
 
