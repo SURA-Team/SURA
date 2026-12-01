@@ -122,18 +122,18 @@ O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de d
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 030 — MENÇÕES, REAÇÕES, CITAÇÕES E COMANDOS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4616)), atualizados em 2026-12-01, um por estado, com o código `CHAT 30.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Ações da mensagem | Inicial | Reagir, responder citando, responder em thread e criar tarefa | UX/UI |
-| Seletor de emoji e de figurinhas | Preenchido | Emojis e o pacote fixo do SURA | UX/UI |
-| Lista de reações | Preenchido | Quem reagiu com cada emoji | UX/UI |
-| Sugestão de menção | Preenchido e vazio | Participantes que correspondem ao texto depois de @; @todos só para quem pode usar | UX/UI |
-| Resposta com citação | Preenchido | Autor e trecho citado; "mensagem apagada" quando for o caso | UX/UI |
-| Thread | Carregamento, vazio e preenchido | Mensagem original e respostas; contagem na conversa | UX/UI |
-| Criar tarefa | Preenchido, sucesso, erro e sem permissão | Formulário preenchido; confirmação com link; falha; aviso sem permissão | UX/UI |
-| Qualquer tela | Offline | Reagir, mencionar e criar tarefa indisponíveis até reconectar | UX/UI |
+| Ações da mensagem | Inicial | Reagir, responder citando, responder em thread e criar tarefa | [30.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4651) |
+| Seletor de emoji e de figurinhas | Preenchido | Emojis e o pacote fixo do SURA | [30.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4807), [30.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4975) |
+| Lista de reações | Preenchido | Quem reagiu com cada emoji | [30.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5129), [30.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5271) |
+| Sugestão de menção | Preenchido e vazio | Participantes que correspondem ao texto depois de @; @todos só para quem pode usar | [30.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5381), [30.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5481), [30.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5584), [30.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5696) |
+| Resposta com citação | Preenchido | Autor e trecho citado; "mensagem apagada" quando for o caso | [30.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5798), [30.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5911) |
+| Thread | Carregamento, vazio e preenchido | Mensagem original e respostas; contagem na conversa | [30.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5425), [30.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5342), [30.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5264), [30.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5523) |
+| Criar tarefa | Preenchido, sucesso, erro e sem permissão | Formulário preenchido; confirmação com link; falha; aviso sem permissão | [30.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5556), [30.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5711), [30.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5750), [30.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5860), [30.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5922) |
+| Qualquer tela | Offline | Reagir, mencionar e criar tarefa indisponíveis até reconectar | [30.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-6017) |
 
 ## Requisitos *(obrigatório)*
 
