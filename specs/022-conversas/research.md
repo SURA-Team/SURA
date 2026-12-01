@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-01
 
-As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-003, DEC-007 q2, DEC-015, DEC-017 q2 e q3. As de mão única ficam no [ADR-042 — Canais automáticos e participação nas conversas do Chat](../../docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md), escrito nesta branch. Aqui ficam só as decisões técnicas do plano. Não restou nenhum `NEEDS CLARIFICATION`. Os pontos que a spec não cobre e que pedem confirmação estão em [R15](#r15-pontos-a-confirmar-antes-da-passagem-de-bastão).
+As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-003, DEC-007 q2, DEC-015, DEC-017 q2 e q3. As de mão única ficam no [ADR-042 — Canais automáticos e participação nas conversas do Chat](../../docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md), escrito nesta branch. Aqui ficam só as decisões técnicas do plano. Não restou nenhum `NEEDS CLARIFICATION`. Os pontos que a spec não cobria, já decididos, estão em [R15](#r15-pontos-que-a-spec-não-cobria-decididos-em-2026-12-01).
 
 ## R1. Serviço novo `chat-api`
 
