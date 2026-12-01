@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import build_error_response
 
 from users_api.api.access_audit import record_access_denied
@@ -95,15 +96,17 @@ def error_response(
 
 
 def validation_error_response(errors: list[Any]) -> JSONResponse:
-    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor."""
+    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor.
 
-    field = _first_field(errors)
+    Nos campos da SPEC-021 (CEP e telefone), `details.reason` traz o motivo da recusa
+    (pesquisa D6 da spec; ADR-011).
+    """
 
     return error_response(
         status.HTTP_400_BAD_REQUEST,
         VALIDATION_ERROR_CODE,
         VALIDATION_ERROR_MESSAGE,
-        {"field": field} if field else None,
+        _first_field_details(errors) or None,
     )
 
 
@@ -192,11 +195,14 @@ def register_error_handlers(app: FastAPI) -> None:
     # Tambem trata InvalidCatalogError, que herda de InvalidFieldError.
     async def on_invalid_field(request: Request, exc: InvalidFieldError) -> JSONResponse:
         del request
+        details = {"field": exc.field}
+        if exc.reason is not None:
+            details["reason"] = exc.reason
         return error_response(
             status.HTTP_400_BAD_REQUEST,
             VALIDATION_ERROR_CODE,
             VALIDATION_ERROR_MESSAGE,
-            {"field": exc.field},
+            details,
         )
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
@@ -315,11 +321,16 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
 
 
-def _first_field(errors: list[Any]) -> str | None:
+def _first_field_details(errors: list[Any]) -> dict[str, str]:
     for error in errors:
         location = [part for part in error.get("loc", ()) if isinstance(part, str)]
         names = [part for part in location if part not in {"body", "query", "path", "header"}]
-        if names:
-            return names[-1]
+        if not names:
+            continue
+        if error.get("type") in FORMAT_REASONS:
+            # Nos campos da SPEC-021, o campo aninhado vem com o caminho completo, como
+            # `address.postalCode`; os demais campos continuam so com o ultimo nome.
+            return {"field": ".".join(names), "reason": error["type"]}
+        return {"field": names[-1]}
 
-    return None
+    return {}

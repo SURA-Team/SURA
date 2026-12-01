@@ -85,8 +85,8 @@ def test_CA5_DetalheTrazOsCargosDistintosAtivosDeQuemTemVinculoOficial(
 def test_CA5_ListagemTrazOJobTitlesCountDeCadaPropriedadeEmUmaConsulta(
     api: ContractContext, users: UsersApiStub
 ) -> None:
-    first = api.create(name="Hotel A", document="11111111000111")
-    second = api.create(name="Hotel B", document="22222222000122")
+    first = api.create(name="Hotel A", document="11111111000191")
+    second = api.create(name="Hotel B", document="22222222000191")
     users.job_titles[first["id"]] = ["job-title-2"]
     users.requests.clear()
 

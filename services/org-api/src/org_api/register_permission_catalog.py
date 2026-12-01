@@ -5,8 +5,10 @@ TASK-ORG-020, D6): envia o `PERMISSION_CATALOG` completo a `registerPermissionCa
 (`PUT /permission-catalogs/structures`), em `USERS_API_BASE_URL`. Repetir nao muda nada.
 Termina com codigo de saida 1 quando o registro falha.
 
-Todas as permissoes vao com `allowedScopes: []`, porque o `org-api` ainda nao avalia escopo
-e recusa permissao condicional em modo fail closed (TASK-ORG-008, D7).
+Cada permissao vai com os escopos aceitos de `PERMISSION_ALLOWED_SCOPES`: `property` em
+`structures.properties.read`, `structures.properties.manage`,
+`structures.propertySectorManagers.update` e `structures.history.read`; as demais, sem
+escopo (SPEC-020, D10). O registro dos escopos sai no mesmo deploy da avaliacao deles.
 """
 
 from __future__ import annotations
@@ -20,7 +22,11 @@ import httpx
 from sura_common.logging import build_log_record
 from sura_common.tracing import CORRELATION_ID_HEADER, generate_correlation_id
 
-from org_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
+from org_api.domain.permissions import (
+    PERMISSION_ALLOWED_SCOPES,
+    PERMISSION_CATALOG,
+    PERMISSION_DESCRIPTIONS,
+)
 from org_api.infrastructure.json_logging import json_stdout_logger
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -48,14 +54,14 @@ class CatalogRegistration:
 
 
 def catalog_payload() -> dict[str, Any]:
-    """Corpo `PermissionCatalogInput`: o catalogo completo, com descricao e sem escopo."""
+    """Corpo `PermissionCatalogInput`: o catalogo completo, com descricao e escopos aceitos."""
 
     return {
         "permissions": [
             {
                 "code": code,
                 "description": PERMISSION_DESCRIPTIONS[code],
-                "allowedScopes": [],
+                "allowedScopes": list(PERMISSION_ALLOWED_SCOPES.get(code, ())),
             }
             for code in PERMISSION_CATALOG
         ]
