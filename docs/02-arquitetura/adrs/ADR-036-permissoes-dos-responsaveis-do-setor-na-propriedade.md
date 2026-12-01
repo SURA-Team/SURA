@@ -5,7 +5,7 @@ identificador: ADR-036
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-01
 tags:
   - tipo/adr
   - status/aprovado
@@ -42,7 +42,7 @@ A decisão DOC-068 do Suricato definiu quem pode trocar essa lista e quem pode e
 - **Catálogo de permissões.** O `org-api` registra `structures.propertySectorManagers.update` com `allowedScopes: [property]`. Enquanto o `org-api` não avaliar escopo, a permissão só pode ser concedida sem escopo, como as demais `structures.*` (pendência sobre `allowedScopes` da [Matriz de Permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)).
 - **MVP.** O único perfil é o `admin`, que recebe todas as permissões sem escopo, inclusive esta ([ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)).
 - **Concessão separada.** Um perfil pode trocar os responsáveis dos setores sem poder editar a propriedade, e vice-versa.
-- **Dependências do Serviço de Usuários.** A conferência dos candidatos usa `listPropertyUserLinks` com filtro por setor, e o encerramento pela saída do setor depende de o Serviço de Usuários avisar Estrutura Organizacional da transferência. As duas coisas ainda não estão no Contrato OpenAPI de Usuários e são dependências da TASK-ORG-063.
+- **Conferência no Serviço de Usuários.** O Serviço de Usuários não avisa Estrutura Organizacional da transferência nem da inativação. Estrutura Organizacional confere os responsáveis em `lookupUsersByIds`, com o setor e a propriedade, a cada leitura e troca da lista, e retira quem saiu, conforme a decisão D3 do [plano da SPEC-009](../../../specs/009-setor-na-propriedade/plan.md) (Tech Lead, 2026-12-01). A escolha na interface usa `listPropertyUserLinks` com o filtro por setor.
 
 ## Alternativas consideradas
 

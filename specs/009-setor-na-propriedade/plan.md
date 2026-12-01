@@ -1,0 +1,156 @@
+# Plano de implementação: Setor dentro da propriedade
+
+**Branch da spec**: `docs/SPEC-009-setor-na-propriedade` | **Data**: 2026-12-01 | **Spec**: [spec.md](spec.md)
+
+**Entrada**: especificação da funcionalidade em `specs/009-setor-na-propriedade/spec.md`
+
+**Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste.
+
+## Resumo
+
+O colaborador abre um setor dentro de uma propriedade e vê, com dados reais, a situação, os responsáveis específicos, os colaboradores e os cargos. Quem tem a permissão troca os responsáveis, de 0 a 5, entre os colaboradores do setor naquela propriedade. O contrato de Estrutura Organizacional já descreve as operações (DOC-068 e ADR-036); falta implementá-las no `org-api`, completar o contrato de Usuários de que elas dependem e ligar as telas do aplicativo à API.
+
+A abordagem técnica, detalhada na [pesquisa](research.md):
+
+- **Armazenamento:** duas tabelas novas no `org-api`, a lista de responsáveis por par propriedade e setor e a versão dessa lista, no padrão de `property_type_sectors` (D1). O `ETag` é a versão (D2).
+- **Saída do responsável:** o `users-api` não avisa o `org-api`. O `org-api` confere os responsáveis gravados por `lookupUsersByIds` a cada leitura e escrita e retira, com auditoria, quem deixou de ser colaborador do setor na propriedade (D3, decisão do Tech Lead de 2026-12-01).
+- **Contrato de Usuários:** `lookupUsersByIds` é implementado e ganha `sectorId`, `sectorCollaborator` e `status`; `listPropertyUserLinks` ganha `sectorId` e `search`. A contagem de convites pendentes por setor e propriedade já existe em `countSectorUserLinks` (D4 e D5).
+- **Detalhe da propriedade:** `Property.sectors` ganha a situação opcional de cada setor, para ocultar os setores sem colaboradores (D6).
+- **Efeitos em outras operações:** a inativação da propriedade e a retirada do setor do tipo encerram os responsáveis do setor (D7).
+- **Aplicativo:** `property-sectors-service.api.js` com `selectServiceImplementation`, edição com principal, busca, limite de 5 e `If-Match`, e "Ver todos" com 10 por página (D9).
+- **Fora deste plano:** o histórico do setor na propriedade (história 3) e a foto na lista de colaboradores dependem de decisões de PO e de UX/UI (veja [Pendências](#pendências)).
+
+Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas novas do `org-api` e um índice no `users-api`.
+
+## Contexto técnico
+
+**Linguagem e versão**: Python 3.12 (`org-api` e `users-api`); JavaScript no aplicativo React Native com Expo (`apps/mobile`).
+
+**Dependências principais**: FastAPI, Pydantic v2, SQLAlchemy e Alembic, já usados nos serviços; Jest 30 com `jest-expo` e `react-test-renderer` no aplicativo; `expo-file-system` e `expo-sharing` já instalados. Nenhuma dependência nova.
+
+**Armazenamento**: PostgreSQL de cada serviço (ADR-001). O `org-api` ganha `property_sector_manager_versions` e `property_sector_managers`; o `users-api` ganha o índice `(property_id, sector_id)` em `user_official_links` ([modelo de dados](data-model.md)).
+
+**Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` dos dois serviços; Jest no aplicativo. Os casos estão em [contracts/casos-de-teste.md](contracts/casos-de-teste.md).
+
+**Plataforma alvo**: serviços no ECS com Fargate (ADR-002); aplicativo Android e iOS.
+
+**Partes afetadas**: `services/org-api`, `services/users-api` e `apps/mobile`. Também mudam o Contrato OpenAPI de Estrutura Organizacional, o de Usuários e a seção de consequências do ADR-036.
+
+**Metas de desempenho**: o detalhe do setor faz no máximo 3 chamadas ao `users-api` (`countSectorUserLinks`, `lookupUsersByIds` com até 5 identificadores e a primeira página de `listPropertyUserLinks`), as duas primeiras em paralelo. `getProperty` ganha 1 chamada a `countSectorUserLinks` para todos os setores do tipo. A troca de responsáveis faz 1 chamada a `lookupUsersByIds`. A lista por setor usa o índice novo.
+
+**Restrições**: segurança e LGPD (constituição, IV): a auditoria grava só identificadores; a busca por nome não procura no e-mail, que depende de `users.personalData.read`. Escrita em modo *fail closed*: sem resposta do `users-api`, nada é gravado (HTTP 503). Leitura degrada como o contrato manda: nomes omitidos, `collaboratorsCount` e `link.status` nulos.
+
+**Escala e escopo**: 4 operações novas no `org-api` (`getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers` e o filtro `sectorId` com `search` em `listPropertyLinkedUsers`), mais efeitos em `getProperty`, `inactivateProperty` e `replacePropertyTypeSectors`; 2 operações do `users-api` (`lookupUsersByIds`, nova no código, e `listPropertyUserLinks`); 2 telas do aplicativo (PROP 05 e PROP 05.1), a lista "Ver todos" e o detalhe da propriedade. Até 5 responsáveis por par; setores por tipo abaixo de 100.
+
+## Verificação da constituição
+
+*BLOQUEIO: precisa passar antes da pesquisa da Fase 0. Confira de novo depois do desenho da Fase 1.*
+
+| Princípio | Situação | Como é atendido |
+| --- | --- | --- |
+| I. Spec primeiro | Passa, com pendência | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`. A história 3 e a foto dependem de decisão de PO (veja [Pendências](#pendências)) e ficam fora deste plano até a resposta; o resto não depende delas |
+| II. Contrato primeiro e compatível | Passa | Os dois contratos são alterados neste PR, antes do código. Só acréscimos: parâmetros opcionais (`sectorId`, `search`), campos opcionais (`sectorCollaborator`, `status`, `jobTitle`, `linkStatus`) e a descrição do comportamento já aprovado. Nenhuma rota ou campo sai. `camelCase`, `/api/v1`, validação e respostas de autorização seguem os ADR-010, ADR-011, ADR-012 e ADR-019 |
+| III. Serviços donos dos próprios dados | Passa | Os responsáveis ficam no `org-api`, com o `userId` sem chave estrangeira para outro banco. Situação e vínculo do usuário continuam no `users-api` e são consultados por API a cada uso, sem réplica (D3). Nada vai para o `sura-common` |
+| IV. Segurança, autorização e LGPD | Passa | A permissão e o escopo já estão decididos no ADR-036 e no ADR-007; o alcance usa a regra da SPEC-020 (`resolve_property_reach`) e a DEC-016, q1, para o 404 e o 403. Nenhuma decisão nova de segurança: as rotas internas seguem o padrão já vigente (veja D8) |
+| V. Auditoria e observabilidade | Passa | Eventos novos `PropertySectorManagersReplaced` e `PropertySectorManagersEnded`, só com identificadores (ADR-008). A correlação é propagada nas chamadas ao `users-api`, como nos clientes atuais. O histórico funcional (ADR-029) fica com a SPEC-012 se a PO confirmar a mudança de escopo |
+| VI. Testes em camadas | Passa | Unitários das regras de lista e de conferência; contrato de cada operação nova e alterada nos dois serviços; integração das tabelas novas, com concorrência, e do filtro por setor no PostgreSQL; Jest no serviço e nas telas. Cada cenário de aceite das histórias 1 e 2 tem caso na [tabela de casos de teste](contracts/casos-de-teste.md) |
+| VII. Telas e estados | Passa, com pendência | Estados e frames estão na spec. Os estados sem frame e a lista "Ver todos" são desenhados pela UX/UI antes da implementação das telas, como a spec já registra |
+| VIII. Clientes sem regra de negócio | Passa | O aplicativo valida o limite de 5 e o principal só para resposta rápida; o servidor decide e o aplicativo trata os erros do contrato (D9) |
+| IX. Simplicidade | Passa | Sem serviço, fila, rota interna nova no `org-api`, cache ou dependência nova. A conferência sob demanda evita o aviso entre serviços e o token de serviço de saída (D3). Duas tabelas e um índice |
+
+**Depois do desenho da Fase 1**: a verificação continua igual. O desenho acrescentou só os campos opcionais dos contratos e os efeitos em `inactivateProperty` e `replacePropertyTypeSectors`, cobertos nos princípios II e V.
+
+## Contratos e decisões do acervo
+
+- **Contratos** (alterados neste PR):
+  - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml):
+    - `listPropertyUserLinks`: `sectorId` e `search` opcionais; passa a `AJUSTE_APROVADO`;
+    - `lookupUsersByIds`: `sectorId` opcional, que exige `propertyId`; `UserLookupItem` ganha `status` e, com `sectorId`, `sectorCollaborator`; continua `APROVADO_NAO_IMPLEMENTADO` até a implementação desta spec.
+  - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
+    - `listPropertyLinkedUsers`: `search` opcional e `LinkedUser.jobTitle` opcional; sai a pendência do filtro por setor;
+    - `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`: conferência sob demanda descrita e pendências resolvidas, menos a de `reference.manager` (TASK-DOC-083);
+    - `getProperty`: `Property.sectors` passa a `PropertySectorRef`, com `linkStatus` opcional;
+    - `inactivateProperty` e `replacePropertyTypeSectors`: o encerramento dos responsáveis do setor descrito.
+  - O que muda em cada operação está em [contracts/alteracoes-dos-contratos.md](contracts/alteracoes-dos-contratos.md).
+- **ADRs** seguidos: ADR-001, ADR-007 (com a DEC-016), ADR-008, ADR-011, ADR-017, ADR-019, ADR-029, ADR-031 e ADR-036. O ADR-036 tem a seção "Consequências" atualizada neste PR: o item "Dependências do Serviço de Usuários" passa a apontar a conferência sob demanda deste plano (D3). A decisão do ADR-036 não muda.
+- **Decisões do Suricato**: DOC-068 (q1 a q19), DEC-016 (q1 e q7).
+
+## Estrutura do projeto
+
+### Documentação (desta funcionalidade)
+
+```text
+specs/009-setor-na-propriedade/
+├── spec.md
+├── plan.md              # Este arquivo
+├── research.md          # Decisões técnicas D1 a D10
+├── data-model.md        # Tabelas, índice e regras da lista
+├── quickstart.md        # Como validar de ponta a ponta
+├── contracts/
+│   ├── alteracoes-dos-contratos.md   # Resumo do que muda nos contratos oficiais
+│   └── casos-de-teste.md             # Cenário de aceite → teste
+├── checklists/
+│   └── requirements.md
+└── tasks.md             # Saída do /speckit-tasks (não criado por este comando)
+```
+
+### Código-fonte (raiz do repositório)
+
+```text
+services/org-api/
+├── alembic/versions/20261201_spec009a_property_sector_managers.py   # novo
+├── src/org_api/
+│   ├── api/
+│   │   ├── routes/properties.py              # 3 rotas novas; sectorId e search em linked-users
+│   │   ├── schemas/property.py               # PropertyLinkedUsersQuery, PropertySectorManagersInput
+│   │   └── presenters.py                     # PropertySectorDetail, PropertySectorRef, LinkedUser.jobTitle
+│   ├── application/
+│   │   ├── property_sector_service.py        # novo: detalhe, consulta, troca e conferência
+│   │   ├── property_service.py               # Property.sectors com linkStatus; inativação encerra
+│   │   ├── property_type_sector_service.py   # retirada do setor encerra
+│   │   └── ports/                            # PropertySectorManagerRepository, UserLookup
+│   ├── domain/
+│   │   ├── property_sector_managers.py       # novo: regras da lista (0 a 5, principal, RN-ORG-44/47)
+│   │   └── audit.py                          # 2 ações novas
+│   └── infrastructure/
+│       ├── database/models/property_sector_managers.py           # novo
+│       ├── repositories/postgres_property_sector_manager_repository.py  # novo
+│       └── clients/users_api_user_lookup_client.py               # novo: lookupUsersByIds
+└── tests/{unit,contract,integration}/
+
+services/users-api/
+├── alembic/versions/20261201_spec009a_official_link_sector_index.py  # novo
+├── src/users_api/
+│   ├── api/routes.py, api/schemas.py, api/internal_auth.py   # lookupUsersByIds; sectorId e search
+│   ├── application/user_link_queries.py, user_lookup_queries.py (novo)
+│   └── infrastructure/postgres_user_link_repository.py
+└── tests/{unit,contract,integration}/
+
+apps/mobile/src/
+├── app/properties/[id]/index.jsx                       # abre o setor também no modo API
+├── app/properties/[id]/sectors/[sectorId]/index.jsx    # PROP 05
+├── app/properties/[id]/sectors/[sectorId]/edit.jsx     # PROP 05.1
+├── app/properties/[id]/sectors/[sectorId]/collaborators.jsx   # novo: "Ver todos"
+├── features/properties/use-property-sector.js
+├── features/properties/components/{PropertyDetails,PropertySectorStates}/
+├── features/properties/property-sector-managers-model.js     # novo: rascunho da lista
+└── services/property-sectors/
+    ├── property-sectors-service.js       # selectServiceImplementation
+    ├── property-sectors-service.api.js   # novo
+    └── property-sectors-service.mock.js  # alinhado ao contrato
+```
+
+**Decisão de estrutura**: segue as camadas da constituição em cada serviço e o padrão de serviço duplo (`.api` e `.mock`) do aplicativo. O caso de uso novo fica em `property_sector_service.py`, e não em `property_service.py`, que já passa de 800 linhas.
+
+## Pendências
+
+Decisões de escopo e de tela, que não são do Tech Lead (ADR-032). O plano segue com o que não depende delas.
+
+1. **História 3 para a SPEC-012** (PO). A SPEC-012 já inclui `listPropertySectorHistory`, `exportPropertySectorHistory`, a tela PROP 05.2 e a gravação do item `managersChanged`, e a DEC-016, q7, registra que as operações de histórico são dela. O `org-api` não tem armazenamento de histórico. Recomendação do Tech Lead: a história 3, o FR-006 e a parte de histórico do FR-005 e dos cenários 1 e 9 da história 2 saem da SPEC-009 e ficam com a SPEC-012, que passa a gravar `managersChanged` em `replacePropertySectorManagers` e no encerramento automático. Até a decisão, a SPEC-009 esconde "Ver histórico" no PROP 05 no modo API e não altera a tela PROP 05.2. Decisão a registrar na aba Decisões do Suricato.
+2. **Foto na lista de colaboradores** (PO e UX/UI). Nenhuma lista do contrato de Usuários devolve foto, e o `Avatar` do aplicativo mostra as iniciais sem ela. Recomendação: esta spec entrega nome, cargo e as iniciais; a foto nas listas de pessoas vira decisão à parte, porque vale para todas elas. Decisão a registrar na aba Decisões do Suricato.
+3. **Ajustes de texto no `spec.md`** (PO), depois das decisões acima: o FR-011 fala em "aviso de transferência e inativação", que a D3 troca pela conferência sob demanda, sem mudar o comportamento; o cenário 1 da história 1 fala em foto.
+4. **Estados sem frame e lista "Ver todos"** (UX/UI): já registrados na spec, desenhados antes da implementação das telas.
+
+## Acompanhamento de complexidade
+
+Sem violações a justificar.

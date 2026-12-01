@@ -1,0 +1,34 @@
+# Alterações dos contratos oficiais
+
+Resumo do que esta spec muda nos contratos de `docs/04-contratos/`, alterados neste PR. O contrato oficial é a fonte; este arquivo só aponta onde olhar. Decisões em [research.md](../research.md).
+
+Todas as mudanças são acréscimos opcionais ou descrição de comportamento já aprovado. Nenhuma rota ou campo é removido.
+
+## [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml)
+
+| Operação ou schema | Mudança | Status |
+| --- | --- | --- |
+| `listPropertyUserLinks` | Parâmetros opcionais `sectorId` e `search` (só no nome) (D5) | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
+| `lookupUsersByIds` | Parâmetro opcional `sectorId`, que exige `propertyId` (D4) | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `UserLookupItem` | `status` sempre; `sectorCollaborator` com `sectorId` (D4) | — |
+
+## [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+
+| Operação ou schema | Mudança | Status |
+| --- | --- | --- |
+| `listPropertyLinkedUsers` | Parâmetro opcional `search`; sai a pendência do filtro por setor (D5) | Continua `AJUSTE_APROVADO` |
+| `LinkedUser` | `jobTitle` opcional, `{id, name}` (D5) | — |
+| `getPropertySector` | Saem as pendências da contagem de convites (já em `countSectorUserLinks`), da contagem de colaboradores e de `Property.sectors`; a conferência sob demanda é descrita (D3) | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `getPropertySectorManagers` | A conferência sob demanda é descrita (D3) | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `replacePropertySectorManagers` | Saem as duas pendências; a conferência passa a `lookupUsersByIds` com `sectorId`, para quem entra e quem fica (D3 e D4) | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `getProperty` e `Property.sectors` | Itens passam a `PropertySectorRef`, com `linkStatus` opcional (D6) | Continua `AJUSTE_APROVADO` |
+| `inactivateProperty` | Descrição do encerramento dos responsáveis dos setores (D7) | Continua `AJUSTE_APROVADO` |
+| `replacePropertyTypeSectors` | Descrição do encerramento dos responsáveis do setor retirado (D7) | Continua `AJUSTE_APROVADO` |
+
+Com a implementação, na mesma branch, as operações entregues passam a `IMPLEMENTADO`, conferidas contra o código antes de o PR sair do rascunho.
+
+## Documentos que citam os arquivos alterados
+
+- [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../../docs/02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md): seção "Consequências" atualizada neste PR.
+- [FEAT-ORG-002 — Vínculo de setores ao tipo de propriedade](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), seção "Pendências": cita as operações, sem descrever as dependências; não muda.
+- Specs que esperam este contrato: SPEC-010 (contagens e convites) e SPEC-018 (colaboradores vinculados e transferência).

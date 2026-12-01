@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-11-25
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021 e SPEC-020
-# Origem da alteração: SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# atualizado_em: 2026-12-01
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020 e SPEC-009
+# Origem da alteração: SPEC-009 (setor dentro da propriedade, `specs/009-setor-na-propriedade/`), decisões técnicas do plano da spec, do Tech Lead, de 2026-12-01: `listPropertyUserLinks` ganha os parâmetros opcionais `sectorId` e `search` (só no nome) e passa a `AJUSTE_APROVADO`; `lookupUsersByIds` ganha o parâmetro opcional `sectorId`, que exige `propertyId`, e `UserLookupItem` ganha `status` e, com `sectorId`, `sectorCollaborator`, para Estrutura Organizacional conferir os responsáveis do setor na propriedade sem aviso de transferência ou inativação (ADR-036). Só acréscimos opcionais. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -884,7 +884,7 @@ paths:
       tags: [Interno]
       summary: Listar os vínculos de colaboradores de uma propriedade
       operationId: listPropertyUserLinks
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -921,6 +921,20 @@ paths:
         página vazia, e não erro: o Serviço de Usuários não valida a existência da
         propriedade, que pertence a Estrutura Organizacional.
 
+        **Filtro por setor.** O parâmetro opcional `sectorId` restringe a lista aos
+        colaboradores cujo vínculo oficial vigente está nesse setor e na propriedade, para
+        o setor dentro da propriedade (`getPropertySector` e `listPropertyLinkedUsers` com
+        `sectorId`, do contrato de Estrutura Organizacional). Com ele e sem `search`, o total
+        de itens da paginação é igual ao `linkedUsersCount` de `countSectorUserLinks` para o
+        mesmo setor e a mesma propriedade. Um setor desconhecido devolve página vazia, como a
+        propriedade. Sem o parâmetro, a operação se comporta como antes (SPEC-009).
+
+        **Busca.** O parâmetro opcional `search` procura o texto no nome do colaborador, sem
+        diferenciar maiúsculas, minúsculas e acentos, como `listPropertyManagerCandidates`.
+        Não procura no e-mail, que Estrutura Organizacional só mostra a quem tem
+        `users.personalData.read`. Os colaboradores sem nome não aparecem na busca. Com
+        `search`, o total é o dos itens encontrados (SPEC-009).
+
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
         não possuir `users.personalData.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
@@ -930,6 +944,26 @@ paths:
         do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - $ref: '#/components/parameters/PropertyIdQuery'
+        - name: sectorId
+          in: query
+          required: false
+          description: |
+            Identificador do setor. Restringe a lista aos colaboradores com vínculo oficial
+            vigente nesse setor e na propriedade.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: sector-reception
+        - name: search
+          in: query
+          required: false
+          description: Texto procurado no nome do colaborador, sem diferenciar maiúsculas e acentos.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+          example: adriana
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1473,6 +1507,17 @@ paths:
         `createProperty`. O cálculo das permissões é o mesmo de
         `getUserAuthorization`: permissões descontinuadas não contam. Nas demais situações,
         e sem a permissão, o usuário volta na lista com `managerCandidate: false`.
+        **Situação e setor.** Cada item traz `status`, a situação do usuário. Com o
+        parâmetro opcional `sectorId`, que exige `propertyId`, cada item traz também
+        `sectorCollaborator`: verdadeiro quando o vínculo oficial vigente do usuário está
+        nesse setor e nessa propriedade e a situação dele é de colaborador (`active`,
+        `registration_pending` ou `blocked`), o mesmo critério de `listPropertyUserLinks`.
+        Estrutura Organizacional usa os dois campos para conferir os responsáveis do setor
+        na propriedade (`getPropertySector`, `getPropertySectorManagers` e
+        `replacePropertySectorManagers`): quem deixa de ser colaborador do setor ali, por
+        transferência ou inativação, perde a responsabilidade (ADR-036), e só quem está
+        `active` entra na lista. `sectorId` sem `propertyId` retorna HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `propertyId`. Acréscimo da SPEC-009.
 
         **Identificadores.** Aceita até 100 parâmetros `id` por chamada, contados como
         enviados, inclusive os repetidos; cada identificador tem até 64 caracteres. Mais de
@@ -1511,12 +1556,23 @@ paths:
             Propriedade usada no cálculo de `managerCandidate` para quem tem
             `structures.properties.manage` só com o escopo `property`, como em
             `listPropertyManagerCandidates`. Sem ela, essas pessoas voltam com
-            `managerCandidate: false`.
+            `managerCandidate: false`. Obrigatória quando `sectorId` é informado.
           schema:
             type: string
             minLength: 1
             maxLength: 64
           example: property-1
+        - name: sectorId
+          in: query
+          required: false
+          description: |
+            Setor usado no cálculo de `sectorCollaborator`, junto com `propertyId`. Sem ele,
+            os itens não trazem `sectorCollaborator`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: sector-reception
       responses:
         '200':
           description: Usuários encontrados, na ordem dos identificadores informados.
@@ -1550,9 +1606,27 @@ paths:
                         - id: user-10
                           name: Ana Prado
                           managerCandidate: true
+                          status: active
                         - id: user-2
                           name: Bruno Carvalho
                           managerCandidate: false
+                          status: blocked
+                comSetor:
+                  summary: Conferência dos responsáveis de um setor, com `sectorId`; `user-34` foi transferido para outro setor
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: user-21
+                          name: Marina Souza
+                          managerCandidate: false
+                          status: active
+                          sectorCollaborator: true
+                        - id: user-34
+                          name: Paulo Lima
+                          managerCandidate: false
+                          status: active
+                          sectorCollaborator: false
                 nenhum:
                   summary: Nenhum identificador corresponde a um usuário
                   value:
@@ -3669,8 +3743,9 @@ components:
       description: |
         Usuário devolvido por `lookupUsersByIds`, em qualquer situação. Estrutura
         Organizacional usa `name` como `managerName` de `Property` e `managerCandidate` na
-        conferência do responsável.
-      required: [id, managerCandidate]
+        conferência do responsável; `status` e `sectorCollaborator`, na conferência dos
+        responsáveis do setor na propriedade (SPEC-009).
+      required: [id, managerCandidate, status]
       additionalProperties: false
       properties:
         id:
@@ -3689,6 +3764,15 @@ components:
             Verdadeiro quando o usuário é candidato a responsável de propriedade, pelo
             critério de `listPropertyManagerCandidates`: situação `active` e perfis que
             concedem `structures.properties.manage`.
+          example: true
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        sectorCollaborator:
+          type: boolean
+          description: |
+            Presente só quando `sectorId` é informado. Verdadeiro quando o vínculo oficial
+            vigente do usuário está no setor e na propriedade informados e a situação dele é
+            `active`, `registration_pending` ou `blocked`, como em `listPropertyUserLinks`.
           example: true
 
     PropertyUserLinkCount:
