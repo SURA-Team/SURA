@@ -347,7 +347,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [X] T081 Rodar `npx @redocly/cli lint`, `python -m ruff check` e `python -m pytest` no `chat-api`, no `users-api`, no `org-api` e no `sura-common`, além de `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile, e corrigir o que falhar
 - [X] T082 Validar o [quickstart.md](quickstart.md) de ponta a ponta, inclusive a falha do Chat, a reconciliação e o gateway, e registrar o resultado na descrição do PR
 - [ ] T083 Verificação manual das telas contra os frames do Figma (estados da tabela da spec), com o resultado na descrição do PR (princípio VI)
-- [ ] T084 Na descrição do PR, listar as dependências abertas:
+- [X] T084 Na descrição do PR, listar as dependências abertas:
   - o que os cenários atribuem a outras specs: perfil restrito (SPEC-023), envio e entrega de mensagens (SPEC-024), silenciar (SPEC-028) e reações (SPEC-030);
   - reativação de usuário chamando `syncChatMember`;
   - T086;
