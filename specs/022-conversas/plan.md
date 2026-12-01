@@ -75,7 +75,7 @@ São cinco telas do aplicativo (tabela de estados da spec), 13 operações no co
 | IV. Segurança e LGPD | Atende | Decisões de permissão e de acesso a dados no ADR-042 (DEC-003, DEC-007 q2, DEC-017 q2 e q3). Autenticação por JWT (ADR-005), permissões pela Auth API em *fail closed* (ADR-007), token de serviço nas rotas internas (ADR-031), rotas internas fora do gateway. O perfil exibido nunca traz contato. O não participante recebe 404, sem revelar a conversa |
 | V. Auditoria e logs | Atende | Histórico funcional em `conversation_history`, na mesma transação (ADR-029); evento de "Alterações de cadastro" para grupos, canais e participação manual (ADR-008); logs JSON com correlação, inclusive `chat_member_sync_failed` no `users-api` |
 | VI. Testes em camadas | Atende | Unitários (regras de participação, sucessão do dono, permissões), de contrato (cada operação contra o contrato) e de integração (banco, índices únicos, concorrência na conversa 1 pra 1 e clientes HTTP contra os mocks). Cada cenário de aceite ganha teste no `tasks.md` |
-| VII. Telas e estados | Atende com dependência | A spec registra os estados de cada tela. Os frames do Figma ainda não existem: as telas esperam a UX/UI, e o cliente, os modelos e o mock seguem antes |
+| VII. Telas e estados | Atende | A spec registra os estados de cada tela e liga cada um ao seu frame do Figma (CHAT 22.01 a 22.29) |
 | VIII. Clientes sem regra | Atende | O aplicativo decide só o que mostrar, por `viewer` e `readOnly`; as regras ficam no `chat-api` |
 | IX. Simplicidade | Atende, com justificativa | Um serviço previsto no HLD, sem dependência nova, sem Redis e sem mensageria. A rotina de reconciliação é infraestrutura nova e está justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade); ela repete o modelo do `files-quarantine`. A unificação dos clientes HTTP dos serviços no `sura-common` fica fora, por ser reorganização estrutural |
 
@@ -187,7 +187,7 @@ apps/mobile/src/
 3. Operações internas no `users-api` e no `org-api`, e o aviso do `users-api` ao Chat.
 4. Lista, detalhe, diretório e conversa 1 pra 1 (história 1).
 5. Grupos (história 3) e canais manuais (história 4), com o histórico.
-6. Aplicativo: cliente e mock primeiro; telas quando os frames existirem.
+6. Aplicativo: cliente e mock primeiro; depois as telas, pelos frames da tabela de estados da spec.
 
 ## Acompanhamento de complexidade
 

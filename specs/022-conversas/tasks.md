@@ -33,7 +33,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ## Dependências externas a esta lista
 
-- **Frames do Chat no Figma** (UX/UI): as tarefas de tela do aplicativo (marcadas "tela") esperam os frames e os nomes dos componentes do Design System. O cliente HTTP, os modelos e o mock não esperam.
+- **Frames do Chat no Figma** (UX/UI): ligados na tabela de estados da spec (CHAT 22.01 a 22.29). As tarefas de tela do aplicativo (marcadas "tela") seguem esses frames.
 - **SPEC-004** (token de serviço): até o merge dela, as rotas internas e os clientes entre serviços seguem a regra atual, sem token em `local` e `test`. A tarefa T086 fecha esse ponto quando a SPEC-004 estiver na `dev`.
 
 ---
@@ -291,7 +291,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [ ] T064 [US3] Implementar no `GroupAndChannelService` a criação do grupo, a adição, a remoção e a saída. Cada uma valida os colegas em `lookupUserDirectory`, aplica as regras de T011 e T012 e grava o histórico (`conversationCreated`, `participantAdded`, `participantRemoved`, `participantLeft` e `ownerChanged`), conforme data-model.md (`conversation_history.action`, `.actor_user_id`, `.subject_user_id`). Cada uma também emite o evento de "Alterações de cadastro" (ADR-008) no log estruturado. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
 - [ ] T065 [US3] Implementar as rotas `createGroup`, `listConversationParticipants`, `addConversationParticipants`, `removeConversationParticipant`, `leaveConversation` e `listConversationHistory` em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
 - [ ] T066 [US3] Implementar as consultas de participantes e do histórico, com o recorte pelos períodos de quem consulta, conforme data-model.md (`conversation_participants.joined_at`, `.left_at`; `conversation_history.occurred_at`), em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo, e criação bloqueada sem conexão) e "Detalhe do grupo ou canal" (participantes, dono, confirmações e escolha do novo dono), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
+- [ ] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo, e criação bloqueada sem conexão) e "Detalhe do grupo ou canal" (participantes, dono, adição de participantes, confirmações e escolha do novo dono), e o aviso de quem saiu do grupo na conversa (cenário 3.5), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
 
 **Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente.
 
@@ -328,7 +328,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 - [ ] T072 [US4] Acrescentar ao `GroupAndChannelService` a criação do canal manual (com `publisherIds`), a gestão por dono ou `chat.channels.manage` e a liberação e retirada da publicação, com o histórico. Incluir a recusa de saída nos canais automáticos. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
 - [ ] T073 [US4] Implementar as rotas `createChannel` e `updateConversationParticipant` e a checagem de `chat.channels.manage` em `addConversationParticipants` e `removeConversationParticipant`, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
-- [ ] T074 [US4] (tela) Acrescentar às telas da história 3 a criação de canal (escondida sem a permissão), a escolha de quem publica e a liberação no detalhe do canal, em apps/mobile/src/features/chat/
+- [ ] T074 [US4] (tela) Acrescentar às telas da história 3 a criação de canal (escondida sem a permissão), a escolha de quem publica, a liberação e sua confirmação no detalhe do canal, o canal manual sem liberação para publicar e a saída do canal manual com a escolha do novo dono (cenários 4.3, 4.4 e 4.6), em apps/mobile/src/features/chat/
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente.
 
@@ -374,7 +374,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - **História 3 (Fase 5)**: depende da Base e de T041 e T042. A sucessão na inativação (T061) usa T039.
 - **História 4 (Fase 6)**: depende da história 3, porque estende o `GroupAndChannelService` e as rotas de participantes.
 - **Acabamento (Fase 7)**: depende das histórias entregues.
-- **Telas** (T045, T056, T067 e T074): dependem dos frames do Figma.
+- **Telas** (T045, T056, T067 e T074): seguem os frames da tabela de estados da spec.
 
 ### Dentro de cada história
 

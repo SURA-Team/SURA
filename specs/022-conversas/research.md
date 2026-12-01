@@ -110,7 +110,7 @@ As permissões do perfil restrito (DEC-015 q2) ficam com a SPEC-023.
 ## R13. Aplicativo
 
 - **Estrutura:** rotas em `apps/mobile/src/app/chat/`, telas e modelos em `apps/mobile/src/features/chat/`, cliente HTTP e mock de cliente em `apps/mobile/src/services/chat/` (ADR-021, mock de cliente), no padrão de `features/users` e `services/users`.
-- **Dependência:** ainda não há frames do Chat no Figma (checklist da spec). O cliente HTTP, os modelos e o mock podem ser feitos antes. As telas esperam os frames e os componentes do Design System da UX/UI (constituição, princípio VII).
+- **Frames:** os frames do Chat no Figma (CHAT 22.01 a 22.29) estão ligados na tabela de estados da spec, com os componentes do Design System e do Chat citados pelo nome (constituição, princípio VII). O cliente HTTP, os modelos e o mock vêm antes das telas.
 - **Regras no servidor:** o aplicativo esconde o campo de escrever, a criação de canal e as ações de dono por `viewer.canPublish`, `viewer.canManageParticipants` e `viewer.canLeave`, mas a regra vale no servidor (princípio VIII).
 - **Sem guardar no aparelho:** nada do Chat é guardado no aparelho (DEC-017 q4).
 
