@@ -163,7 +163,7 @@ apps/mobile/src/
 Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, conforme o item 3 do ADR-039:
 
 1. Neste commit: spec ajustada, plano, contratos e o ADR-040.
-2. O Tech Lead gera o `tasks.md`, roda o `/speckit-analyze` e resolve as brechas no `plan.md`, no `spec.md` ou no `tasks.md`; depois faz a passagem de bastão ao dev dono (ADR-039, item 3). Feito em 2026-11-27.
+2. O Tech Lead gera o `tasks.md`, roda o `/speckit-analyze` e resolve as brechas no `plan.md`, no `spec.md` ou no `tasks.md` (ADR-039, item 3). Feito em 2026-11-27.
 3. Implementação, nesta ordem (detalhada no [tasks.md](tasks.md)):
    1. `users-api`: `lookupUsersByIds`, que está no contrato mas não no código (research, situação encontrada), em paralelo com o item seguinte;
    2. `org-api`: domínio da lista, migração, cadastro, edição, reativação, inativação e leitura com `managers`;
