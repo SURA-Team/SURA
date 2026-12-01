@@ -114,7 +114,7 @@ Quem tem a permissão de criar canais cria um canal e escolhe os participantes (
 
 ### Estados das telas
 
-Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4590). Os componentes do Chat estão na seção "COMPONENTES — CHAT" da mesma página: `Chat / Navbar Top` e os ícones `ic/…`. Os frames marcados "a confirmar pela UX/UI" não têm frame próprio com esse nome no Figma em 2026-12-01: a UX/UI indica o frame que os cobre ou desenha o estado.
+Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4590), na [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4592), atualizados em 2026-12-01, um por estado, com o código `CHAT 22.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe, na seção "COMPONENTES — CHAT" da mesma página: `Chat / Navbar Top`, `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular). Os frames marcados "a confirmar pela UX/UI" não têm frame próprio com esse nome no Figma em 2026-12-01: a UX/UI indica o frame que os cobre ou desenha o estado.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
@@ -133,8 +133,8 @@ Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](htt
 | Conversa | Participante sai do grupo | Os demais veem o aviso de que ele saiu (cenário 3.5) | A confirmar pela UX/UI (talvez na área de mensagens do CHAT 22.10) |
 | Canal geral | Sem permissão | Sem o campo de escrever; leitura disponível. As reações são da SPEC-030 | [CHAT 22.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5811) |
 | Canal manual | Sem liberação para publicar | Sem o campo de escrever, como no canal geral (cenário 4.3) | A confirmar pela UX/UI (talvez como CHAT 22.18) |
-| Canal da propriedade | Propriedade inativada | Só leitura, com o histórico preservado | [CHAT 22.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5898) |
-| Conversa 1 pra 1 | Colega inativo | Nome com "(inativo)" e sem o campo de escrever (cenário 1.4) | [CHAT 22.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5978) |
+| Canal da propriedade | Propriedade inativada | Só leitura, com o histórico preservado, sem participantes nem mensagens novas | [CHAT 22.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5898) |
+| Conversa 1 pra 1 | Colega inativo | Nome com "(inativo)" e sem o campo de escrever; não é possível iniciar conversa nova com ele (cenário 1.4) | [CHAT 22.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5978) |
 | Qualquer tela | Offline e indisponível | Aviso de sem conexão; criação de conversa e de grupo bloqueadas até reconectar | [CHAT 22.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6011); na criação de grupo, a confirmar pela UX/UI |
 | Qualquer tela | Erro | Mensagem de falha com opção de tentar de novo | [CHAT 22.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6144) |
 
