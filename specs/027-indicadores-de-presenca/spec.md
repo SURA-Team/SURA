@@ -63,15 +63,16 @@ No detalhe de um grupo, o colaborador vê quem dos participantes está online.
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 027 — INDICADORES DE PRESENÇA**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4607)), atualizados em 2026-12-01, um por estado, com o código `CHAT 27.NN` no nome. Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Conversa 1 pra 1 (cabeçalho) | Preenchido | Indicação de online ou ausente junto ao nome do colega | UX/UI |
-| Busca de colegas | Preenchido | Indicação de online ou ausente em cada resultado | UX/UI |
-| Detalhe do grupo | Preenchido | Indicação por participante | UX/UI |
-| Colega inativado | Sem permissão | Sem indicador; nome marcado "(inativo)" | UX/UI |
-| Qualquer tela | Offline | Sem conexão, a presença dos colegas não é mostrada, porque não está atualizada | UX/UI |
+| Conversa 1 pra 1 (cabeçalho) | Preenchido | Indicação de online ou ausente junto ao nome do colega | [27.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4645), [27.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4741) |
+| Busca de colegas | Preenchido | Indicação de online ou ausente em cada resultado | [27.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4774) |
+| Detalhe do grupo | Preenchido | Indicação por participante | [27.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4878) |
+| Detalhe do canal | Preenchido | Lista de participantes sem indicador de presença | [27.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4989) |
+| Colega inativado | Sem permissão | Sem indicador; nome marcado "(inativo)" | [27.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5128) |
+| Qualquer tela | Offline | Sem conexão, a presença dos colegas não é mostrada, porque não está atualizada | [27.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5224) |
 
 ## Requisitos *(obrigatório)*
 
