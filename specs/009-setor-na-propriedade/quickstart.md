@@ -33,7 +33,7 @@ Os testes de integração com PostgreSQL rodam com `ORG_TEST_POSTGRES_URL` defin
 | 3 | Tocar em "Ver todos" | Lista de 10 em 10, com o total igual ao do detalhe |
 | 4 | Abrir "Editar responsável", buscar 2 pessoas, marcar uma como principal e salvar | O detalhe mostra os 2, com o principal; o log do `org-api` traz `PropertySectorManagersReplaced` só com identificadores |
 | 5 | Em outro aparelho, repetir a edição com a tela aberta antes do passo 4 | Aviso de conflito (412) e recarga da lista |
-| 6 | Transferir o principal para outro setor pelo fluxo de Usuários e reabrir o detalhe | O outro responsável vira o principal; o log traz `PropertySectorManagersEnded` com `notSectorCollaborator` |
+| 6 | Depois do merge da SPEC-013: transferir o principal para outro setor pelo fluxo de Usuários e reabrir o detalhe | O outro responsável vira o principal; o log traz `PropertySectorManagersEnded` com `userTransferred` e o `operationId` da transferência |
 | 7 | Parar o `users-api` e reabrir o detalhe | O detalhe abre sem nomes e sem contagem; salvar a edição mostra serviço indisponível |
 | 8 | Entrar com um perfil sem `structures.propertySectorManagers.update` | O detalhe abre sem "Editar responsável" |
 | 9 | Inativar a propriedade e reabrir o setor | Sem responsáveis; a troca é recusada com a mensagem de propriedade inativa |

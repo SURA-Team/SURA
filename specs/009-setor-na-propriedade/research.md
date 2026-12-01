@@ -6,6 +6,7 @@ Decisões técnicas do [plano](plan.md). Cada uma traz a decisão, o motivo e as
 
 - **`org-api`**: nenhuma das operações do setor na propriedade existe. `listPropertyLinkedUsers` existe, mas recusa `sectorId` com 400 (`PropertyLinkedUsersQuery`, `extra="forbid"`). As permissões `structures.propertySectorManagers.update` e `structures.history.read` estão no catálogo (`domain/permissions.py`), mas nenhum serviço as verifica. Não há tabela de responsáveis de setor, de histórico nem de auditoria: a auditoria é log JSON (`StructuredLogAuditTrail`). `Property.sectors` traz só `{id, name}` dos setores do tipo.
 - **`users-api`**: `countSectorUserLinks` já devolve `linkedUsersCount` e `pendingInvitationsCount` por par setor e propriedade. `listPropertyUserLinks` não filtra por setor nem busca. `lookupUsersByIds` está no contrato, mas não no código. A transferência e a inativação não avisam o `org-api`.
+- **SPEC-013** (PR #150, `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, ainda sem código): leva a propriedade a ter de 1 a 5 responsáveis numa tabela `property_managers`, retira a coluna `manager_id` (ADR-040) e cria no `org-api` as operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, chamadas pelo `users-api` na transferência e na inativação. O plano dela já prevê que a spec do responsável do setor acrescente o efeito a essas operações. A referência do setor sem responsável próprio passa a ser o principal da propriedade (`RN-ORG-46`).
 - **Aplicativo**: PROP 05, 05.1 e 05.2 existem, mas `property-sectors-service.js` usa o mock nos dois modos, e o modo API esconde a navegação até elas. O PROP 05 ainda oferece "Inativar" e "Exportar dados", que não existem (DOC-068, q11 e q15).
 
 ## D1. Armazenamento dos responsáveis
@@ -32,36 +33,39 @@ O `user_id` não tem chave estrangeira (ADR-001). A linha de versão é criada n
 
 **Alternativas descartadas.** *Hash da lista*: o projeto usa versão inteira em todos os recursos, e um hash mudaria o formato do `ETag` só aqui.
 
-## D3. Saída do responsável: conferência sob demanda
+## D3. Saída do responsável: o efeito aplicado pela SPEC-013
 
-Decisão do Tech Lead de 2026-12-01, na sessão de planejamento.
+Decisão do Tech Lead de 2026-12-01, na sessão de planejamento, revista no mesmo dia depois de conferir o plano da SPEC-013 (PR #150).
 
-**Decisão.** O `users-api` não avisa o `org-api` da transferência nem da inativação. O `org-api` confere os responsáveis gravados sempre que usa a lista:
+**Decisão.** A saída do responsável do setor usa o mecanismo da SPEC-013 (pesquisa da SPEC-013, D5 e D6). Lá, o `users-api` chama `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, do `org-api`, na transferência e na inativação, e o corpo dessas operações foi feito genérico para receber o efeito do responsável do setor. A SPEC-009 acrescenta esse efeito:
 
-1. Em `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`, chama `lookupUsersByIds` com os identificadores gravados, o `propertyId` e o `sectorId` (D4).
-2. Quem volta com `sectorCollaborator: false`, ou não volta, deixou de ser colaborador do setor ali: foi transferido para fora do setor ou da propriedade, ou inativado (ADR-036, item 4, e `RN-ORG-111`).
-3. O `org-api` retira essas pessoas numa transação própria, com a versão conferida, aplica as regras do principal (`RN-ORG-44` e `RN-ORG-47`, no [modelo de dados](data-model.md)), incrementa a versão e grava o evento `PropertySectorManagersEnded` (D10). A resposta já sai com a lista conferida e o `ETag` novo.
-4. Se outra transação mudou a lista no meio, a conferência é refeita uma vez, com a lista relida; na segunda falha, a resposta sai com a lista relida, sem retirar ninguém.
-5. Sem resposta do `users-api`, a leitura devolve a lista gravada, sem nomes, como o contrato já prevê, e não retira ninguém. A escrita responde 503 e não grava nada.
+1. **Contrato** (depois do merge da SPEC-013): `UserPropertyManagerChangeInput` ganha `destinationSectorId`, opcional e aceito só em `transfer`; `UserPropertyManagerChangeResult` ganha `sectorEffects`, opcional, com `{propertyId, sectorId, change: ended, newPrimaryUserId?}`.
+2. **Efeito**:
+   - na `inactivation`, o usuário sai de todas as listas de responsáveis de setor (`RN-ORG-111`);
+   - na `transfer`, ele sai de todas, menos a do par de destino (`destinationPropertyId` e `destinationSectorId`), se já estiver nela (ADR-036, item 4). Sem `destinationSectorId`, sai de todas.
+   - As regras do principal são as da tabela "Encerramento automático" do [modelo de dados](data-model.md) (`RN-ORG-44` e `RN-ORG-47`). Cada lista alterada tem a versão incrementada e gera o evento `PropertySectorManagersEnded` (D10).
+3. **Sem bloqueio**: o efeito no setor nunca impede a transferência nem a inativação. `checkUserPropertyManagerChange` só o calcula, em `sectorEffects`.
+4. **Mesma transação e idempotência**: o efeito no setor é aplicado na transação de `applyUserPropertyManagerChange` e gravado no resultado da chave da operação, como o da propriedade.
+5. **`users-api`**: na transferência, envia `destinationSectorId` nas duas chamadas. A inativação não muda.
+
+A busca das listas em que o usuário está usa o índice por `user_id` do [modelo de dados](data-model.md).
 
 **Motivo.**
 
-- Não cria rota interna no `org-api`, nem chamada do `users-api` para o `org-api`, que hoje só lê dele. Evita a dependência circular entre os dois serviços.
-- Não depende do token de serviço de saída do `users-api` (TASK-USER-034), que ainda não existe.
-- O HLD descarta mensageria na arquitetura inicial, e os ADR-016, ADR-025 e ADR-030 preferem chamada síncrona.
-- A leitura já precisa do `users-api` para os nomes, então a conferência não acrescenta chamada.
+- O SURA fica com um só mecanismo para os efeitos da transferência e da inativação na Estrutura Organizacional, como a SPEC-013 previu.
+- O encerramento é registrado no instante da transferência ou da inativação, na mesma transação que encerra a responsabilidade pela propriedade, com o autor da operação.
+- A leitura não grava nada e não precisa conferir os responsáveis.
 
-**Consequências aceitas.**
+**Consequências.**
 
-- O encerramento é registrado quando é detectado, e não no instante da transferência ou da inativação. O evento traz o instante da detecção e o motivo `notSectorCollaborator`.
-- Se a pessoa sai do setor e volta para ele antes de alguém abrir o detalhe, ela continua responsável. É o mesmo resultado de alguém trocar a lista de novo para incluí-la; o caso é raro e não fere a q8 da DOC-068, porque, no momento da leitura, ela é colaboradora do setor.
-- O `GET` pode gravar. A gravação é idempotente e só remove quem já não podia estar na lista.
+- **Dependência**: o FR-004 e o cenário 9 da história 2 esperam o merge da SPEC-013, que cria as duas operações (AGENTS.md, Spec-Driven Development, regra 4). O detalhe, a troca e o resto da spec não dependem dela.
+- **Risco residual**: é o mesmo da SPEC-013: o commit do `users-api` falha depois do `apply`. A chave da operação fica no evento de auditoria, para a correção manual.
+- **Token de serviço**: vale a exceção da SPEC-013 até a TASK-USER-034.
 
 **Alternativas descartadas.**
 
-- *Aviso síncrono do `users-api`*, com rota interna nova no `org-api` chamada antes do commit da transferência e da inativação: registra no instante certo, mas cria a dependência circular, exige o token de serviço de saída e faz a transferência falhar quando o `org-api` está fora.
-- *Fila ou outbox*: exige novo ADR (HLD, seção 5.4) e infraestrutura que o time teria de operar.
-- *Filtrar só na leitura, sem gravar*: a pessoa que voltasse ao setor reapareceria como responsável a qualquer momento, e a lista gravada nunca refletiria o encerramento.
+- *Conferência sob demanda no `org-api`* (primeira versão desta D3): a cada leitura e troca, conferir os responsáveis gravados em `lookupUsersByIds` e retirar quem saiu. Criaria um segundo mecanismo para os mesmos eventos, registraria o encerramento só quando detectado e manteria responsável quem saísse e voltasse ao setor antes de uma leitura.
+- *Operação interna própria do setor*: duplicaria a chamada, a idempotência e a exceção do token de serviço da SPEC-013.
 
 ## D4. `lookupUsersByIds` com o setor
 
@@ -70,18 +74,16 @@ Decisão do Tech Lead de 2026-12-01, na sessão de planejamento.
 - `status` (`UserStatus`) em cada item, sempre;
 - o parâmetro opcional `sectorId`, que exige `propertyId` (sem ele, 400). Com `sectorId`, cada item traz `sectorCollaborator`: verdadeiro quando o vínculo oficial vigente do usuário está nesse setor e nessa propriedade e a situação dele é de colaborador (`active`, `registration_pending` ou `blocked`), o mesmo critério de `listPropertyUserLinks`.
 
-O `org-api` usa os dois campos assim:
+O `org-api` usa a operação em dois pontos:
 
-- **para manter** um responsável, basta `sectorCollaborator` (D3). Um bloqueio temporário não encerra a responsabilidade; a inativação, sim;
-- **para incluir** um responsável novo, exige `sectorCollaborator` e `status` igual a `active` (ADR-036, item 3).
+- **na troca**, para quem entra na lista: exige `sectorCollaborator` verdadeiro e `status` igual a `active` (ADR-036, item 3). Quem já era responsável e continua não é consultado, como em `updateProperty`; a saída dele é tratada pela D3;
+- **nos nomes** dos responsáveis, em `getPropertySector`, `getPropertySectorManagers` e na resposta da troca, sem `sectorId`.
 
-Na troca, uma única chamada confere os gravados e os enviados, até 10 identificadores. O nome dos responsáveis também vem dela.
-
-**Motivo.** O ADR-036 diz "usuário `active` com vínculo oficial no setor e na propriedade" para quem entra, e a `RN-ORG-111` encerra pela inativação, não pelo bloqueio. O campo calculado segue o padrão de `managerCandidate` na mesma operação e não expõe o vínculo completo do usuário. A operação já é a fonte do nome do responsável da propriedade (TASK-DOC-084).
+**Motivo.** O ADR-036 diz "usuário `active` com vínculo oficial no setor e na propriedade" para quem entra. O campo calculado segue o padrão de `managerCandidate` na mesma operação e não expõe o vínculo completo do usuário. A operação já é a fonte do nome do responsável da propriedade (TASK-DOC-084). `sectorCollaborator` usa o critério de colaborador, e não só `active`, para servir também a outros consumidores com o mesmo significado de `listPropertyUserLinks`; a exigência de `active` fica com quem consome.
 
 **Alternativas descartadas.**
 
-- *Conferir pela lista de `listPropertyUserLinks?sectorId`*: paginada até 100 por página, exigiria percorrer o setor inteiro para achar 5 pessoas, e não traz a situação.
+- *Conferir pela lista de `listPropertyUserLinks?sectorId`*: paginada até 100 por página, exigiria percorrer o setor inteiro para achar até 5 pessoas, e não traz a situação.
 - *Devolver o vínculo oficial completo em `UserLookupItem`*: expõe cargo e setor de qualquer usuário a partir do identificador, numa rota que ainda não exige credencial.
 - *Aceitar `blocked` e `registration_pending` como responsáveis novos*: contraria o item 3 do ADR-036.
 
@@ -119,6 +121,7 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 - **`inactivateProperty`**: apaga os responsáveis de todos os setores da propriedade na mesma transação, incrementa as versões e grava `PropertySectorManagersEnded` com o motivo `propertyInactivated` (`RN-ORG-21`). A reativação não devolve os responsáveis.
 - **`replacePropertyTypeSectors`**: ao retirar um setor do tipo, apaga os responsáveis desse setor em todas as propriedades do tipo, na mesma transação, com o motivo `sectorRemovedFromType`. Se o setor voltar ao tipo, começa sem responsável.
 - A inativação do setor não precisa de efeito: o setor vinculado a um tipo não pode ser inativado, e a retirada do tipo já encerra.
+- **Referência da propriedade** (`reference.manager`): o caso de uso lê o responsável da propriedade por uma porta própria. Antes do merge da SPEC-013, ela lê `properties.manager_id`; depois, o principal de `property_managers`. Quem implementar por último ajusta a porta, sem mudar o contrato.
 
 **Motivo.** O contrato já diz que a inativação encerra as responsabilidades dos setores na propriedade (`RN-ORG-21`), e o setor fora do tipo deixa de existir na propriedade (ADR-017).
 
@@ -153,7 +156,7 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 **Decisão.** Duas ações novas em `AuditAction`, categoria "alterações de cadastro" (ADR-008), no `StructuredLogAuditTrail` atual:
 
 - `PropertySectorManagersReplaced`: quem alterou, propriedade, setor, identificadores incluídos e retirados, principal anterior e novo, versão nova e correlação;
-- `PropertySectorManagersEnded`: mesmos campos, com `actor` do sistema quando a retirada vem da conferência (D3) e o motivo `notSectorCollaborator`, `propertyInactivated` ou `sectorRemovedFromType`.
+- `PropertySectorManagersEnded`: mesmos campos e o motivo `userTransferred` ou `userInactivated` (D3), com o `requestedBy` como autor e o `operationId` da SPEC-013, ou `propertyInactivated` ou `sectorRemovedFromType` (D7), com quem fez a operação de origem.
 
 Nunca grava nome, e-mail, telefone ou CPF. A troca que não muda nada (mesma lista e mesmo principal) não gera evento nem nova versão.
 

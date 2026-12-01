@@ -26,6 +26,10 @@ Migração `20261201_spec009a_property_sector_managers`, depois de `20261023_use
 | `assigned_at` | `DateTime(timezone=True)`, não nulo | Início da responsabilidade (`RN-ORG-54`) |
 | `assigned_by` | `String(64)`, não nulo | Quem incluiu (`RN-ORG-54`) |
 
+Índice `ix_property_sector_managers_user_id` em `user_id`: o efeito da transferência e da inativação (D3) busca todas as listas em que o usuário está.
+
+Se a SPEC-013 entrar antes na `dev`, a migração dela também mexe na tabela `properties`; a desta spec só acrescenta tabelas e não depende da coluna `manager_id`.
+
 A responsabilidade encerrada não fica nestas tabelas: o encerramento vai para o evento de auditoria (D10). Quem é mantido numa troca conserva `assigned_at` e `assigned_by`.
 
 ### Regras da lista (domínio, `domain/property_sector_managers.py`)
@@ -43,11 +47,19 @@ Função pura, sem banco nem HTTP, testada em `tests/unit`.
 | `userId` repetido | 400, `details.field` = `managers[<posição>].userId` |
 | Mais de 5 itens | 400, `details.field` = `managers` |
 
-**Conferência** (D3 e D4), com o resultado de `lookupUsersByIds`:
+**Conferência de quem entra** (D4), com o resultado de `lookupUsersByIds`:
 
-- quem já estava na lista fica se `sectorCollaborator` for verdadeiro;
 - quem entra precisa de `sectorCollaborator` verdadeiro e `status` igual a `active`; senão, 400 com `details.field` = `managers[<posição>].userId`;
-- o identificador que não volta na resposta é tratado como `sectorCollaborator` falso.
+- o identificador que não volta na resposta é recusado do mesmo jeito;
+- quem já era responsável e continua na lista não é consultado.
+
+**Efeito da transferência e da inativação** (D3), aplicado em `applyUserPropertyManagerChange`:
+
+| Operação | Listas de que o usuário sai |
+| --- | --- |
+| `inactivation` | Todas |
+| `transfer` com `destinationSectorId` | Todas, menos a do par `destinationPropertyId` e `destinationSectorId` |
+| `transfer` sem `destinationSectorId` | Todas |
 
 **Encerramento automático** (D3 e D7), depois de retirar quem saiu:
 
@@ -58,7 +70,7 @@ Função pura, sem banco nem HTTP, testada em `tests/unit`.
 | Adicional saiu | qualquer | O principal continua |
 | Todos saíram | 0 | Lista vazia (`RN-ORG-48`) |
 
-**Referência** (`reference` de `getPropertySector` e `getPropertySectorManagers`): `sector` com o principal quando houver; `property` com o responsável da propriedade quando a lista está vazia ou sem principal; `reference.manager` omitido na propriedade inativa (`RN-ORG-21`).
+**Referência** (`reference` de `getPropertySector` e `getPropertySectorManagers`): `sector` com o principal quando houver; `property` com o responsável da propriedade (o principal dela, depois da SPEC-013) quando a lista está vazia ou sem principal; `reference.manager` omitido na propriedade inativa (`RN-ORG-21`).
 
 **Situação** (`link.status` e `PropertySectorRef.linkStatus`): `withCollaborators` quando `linkedUsersCount + pendingInvitationsCount > 0` em `countSectorUserLinks`; `withoutCollaborators` quando os dois são 0; nulo ou omitido sem resposta do `users-api`.
 

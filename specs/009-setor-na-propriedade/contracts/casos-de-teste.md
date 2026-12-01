@@ -30,8 +30,9 @@ Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTr
 | US2-6 | `If-Match` antigo dá 412; sem `If-Match`, 428; duas trocas simultâneas: uma passa e a outra recebe 412; a tela relê e avisa | C, I, A |
 | US2-7 | Sem `structures.propertySectorManagers.update` (com `structures.properties.read`), a ação não aparece e o `PUT` dá 403 | C, A |
 | US2-8 | Propriedade inativa dá 409 `PROPERTY_ALREADY_INACTIVE`, e a tela informa | C, A |
-| US2-9 | Responsável que volta com `sectorCollaborator` falso é retirado na leitura, com `PropertySectorManagersEnded`; as regras do principal da tabela de encerramento automático se aplicam | U, C, I |
-| US2-9 | Responsável `blocked` no setor continua responsável | U |
+| US2-9 | `applyUserPropertyManagerChange` com `transfer` para outro setor ou outra propriedade retira o usuário da lista de origem e mantém a do par de destino; com `inactivation`, retira de todas; as regras do principal da tabela de encerramento automático se aplicam; `sectorEffects` e `PropertySectorManagersEnded` com o `operationId`. Depende do merge da SPEC-013 | U, C, I |
+| US2-9 | `checkUserPropertyManagerChange` devolve `sectorEffects` sem gravar e sem bloquear; repetir o `apply` com a mesma chave não aplica de novo | C, I |
+| US2-9 | O `users-api` envia `destinationSectorId` na transferência | C (`users-api`) |
 
 ## Casos de borda
 
@@ -40,8 +41,8 @@ Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTr
 | Setor sem colaboradores | `link.status` `withoutCollaborators`; setor oculto no detalhe da propriedade | C, A |
 | Propriedade inativa | `inactivateProperty` apaga os responsáveis dos setores e grava `PropertySectorManagersEnded` com `propertyInactivated`; `reference.manager` omitido | C, I |
 | Setor retirado do tipo | `replacePropertyTypeSectors` apaga os responsáveis do setor em todas as propriedades do tipo; depois, o detalhe responde 404 e a tela volta ao detalhe da propriedade | C, I, A |
-| `users-api` indisponível | Leitura: 200 sem nomes, `collaboratorsCount` e `link.status` nulos, nada retirado. Troca: 503 e nada gravado. A tela mostra o erro de serviço indisponível | C, A |
-| Conferência concorrente | Duas leituras retirando a mesma pessoa gravam uma vez só; a segunda devolve a lista relida | I |
+| `users-api` indisponível | Leitura: 200 sem nomes, `collaboratorsCount` e `link.status` nulos. Troca: 503 e nada gravado. A tela mostra o erro de serviço indisponível | C, A |
+| Troca sem quem entra | Manter só quem já é responsável não consulta o `users-api` | C |
 | Sem conexão | A tela mostra o estado offline e não permite salvar | A |
 | Troca sem mudança | Mesma lista e mesmo principal: 200 com a versão atual, sem evento | U, C |
 
