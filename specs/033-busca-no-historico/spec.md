@@ -88,17 +88,17 @@ O colaborador refina a busca com filtros: quem enviou, período, em qual convers
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 033 — BUSCA NO HISTÓRICO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4625)), atualizados em 2026-12-01, um por estado, com o código `CHAT 33.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Busca | Inicial | Campo de busca e filtros, sem resultados | UX/UI |
-| Busca | Carregamento | Indicação enquanto busca | UX/UI |
-| Busca | Preenchido | Resultados com trecho destacado, autor, conversa e data | UX/UI |
-| Busca | Vazio | "Nenhuma mensagem encontrada", com opção de limpar os filtros | UX/UI |
-| Filtros | Preenchido | Pessoa, data, conversa e categoria, com os filtros ativos visíveis | UX/UI |
-| Resultado aberto | Sucesso | Conversa aberta na mensagem, em destaque | UX/UI |
-| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | UX/UI |
+| Busca | Inicial | Campo de busca e filtros, sem resultados | [33.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4590) |
+| Busca | Carregamento | Indicação enquanto busca | [33.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4686) |
+| Busca | Preenchido | Resultados com trecho destacado, autor, conversa e data | [33.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4794) |
+| Busca | Vazio | "Nenhuma mensagem encontrada", com opção de limpar os filtros | [33.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4915) |
+| Filtros | Preenchido | Pessoa, data, conversa e categoria, com os filtros ativos visíveis | [33.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5011), [33.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5181) |
+| Resultado aberto | Sucesso | Conversa aberta na mensagem, em destaque | [33.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5376) |
+| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | [33.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5410), [33.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5504) |
 
 ## Requisitos *(obrigatório)*
 
