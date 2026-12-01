@@ -16,7 +16,8 @@ import { colors } from "@/theme";
 /**
  * Lista de conversas (SPEC-022, história 2; CHAT 22.01 a 22.03): conversas 1
  * pra 1, grupos e canais na ordem da API, com o tipo de cada uma. Para o
- * colaborador ativo, nunca fica vazia, porque há o canal geral.
+ * colaborador ativo, nunca fica vazia, porque há o canal geral. "Nova
+ * conversa" abre a busca de colegas (história 1).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
@@ -28,6 +29,14 @@ export default function ConversationListScreen() {
   function openConversation(conversation) {
     router.push(`/chat/${encodeURIComponent(conversation.id)}`);
   }
+
+  function startConversation() {
+    router.push("/chat/new");
+  }
+
+  // Sem conexão, a criação de conversa fica bloqueada até a lista voltar a
+  // carregar (CHAT 22.21).
+  const isOffline = !isLoading && loadFailureOf(error) === LOAD_FAILURE.OFFLINE;
 
   function renderContent() {
     if (isLoading) return <SkeletonList count={4} label="Carregando conversas…" />;
@@ -101,6 +110,15 @@ export default function ConversationListScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader subtitle="Canais, grupos e conversas 1 pra 1." title="Conversas" />
+        <Button
+          accessibilityHint="Busca um colega para conversar"
+          disabled={isOffline}
+          iconLeft="plus"
+          label="Nova conversa"
+          onPress={startConversation}
+          size={BUTTON_SIZES.MEDIUM}
+          style={styles.newConversation}
+        />
         {renderContent()}
       </ScrollView>
     </View>
@@ -122,5 +140,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
+  newConversation: { alignSelf: "flex-start", borderRadius: 10 },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

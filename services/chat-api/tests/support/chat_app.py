@@ -8,6 +8,7 @@ as permissoes que a Auth API devolveria.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -60,12 +61,19 @@ class FakeUsers:
     page_size_seen: list[int] = field(default_factory=list)
 
     def put(
-        self, user_id: str, status: str = "active", property_id: str | None = None
+        self,
+        user_id: str,
+        status: str = "active",
+        property_id: str | None = None,
+        *,
+        name: str | None = None,
+        photo_file_id: str | None = None,
     ) -> None:
         self.entries[user_id] = DirectoryEntry(
             id=user_id,
             status=status,
-            name=f"Nome {user_id}",
+            name=name or f"Nome {user_id}",
+            photo_file_id=photo_file_id,
             property_id=property_id,
             job_title_id="job-1" if property_id else None,
         )
@@ -77,7 +85,12 @@ class FakeUsers:
             raise DependencyUnavailableError("users-api")
         self.page_size_seen.append(page_size)
         active = sorted(
-            (e for e in self.entries.values() if e.status == "active"), key=lambda e: e.id
+            (
+                e
+                for e in self.entries.values()
+                if e.status == "active" and (search is None or _fold(search) in _fold(e.name))
+            ),
+            key=lambda e: (_fold(e.name), e.id),
         )
         total_pages = max(1, -(-len(active) // page_size)) if active else 0
         page = min(page, total_pages) if total_pages else 1
@@ -124,7 +137,14 @@ class FakeFiles:
     def issue_read_url(
         self, file_id: str, access_token: str | None, correlation_id: str | None
     ) -> str | None:
-        return None
+        return f"https://arquivos.local/{file_id}?assinatura=x"
+
+
+def _fold(value: str | None) -> str:
+    """Sem acento e sem diferenca de maiusculas, como a busca do Servico de Usuarios."""
+
+    normalized = unicodedata.normalize("NFKD", value or "")
+    return "".join(c for c in normalized if not unicodedata.combining(c)).casefold()
 
 
 @dataclass

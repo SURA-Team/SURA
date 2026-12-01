@@ -214,7 +214,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Testes da história de usuário 1 ⚠️
 
-- [ ] T047 [P] [US1] Testes de contrato de `searchChatDirectory` em services/chat-api/tests/contract/test_directory_contract.py:
+- [X] T047 [P] [US1] Testes de contrato de `searchChatDirectory` em services/chat-api/tests/contract/test_directory_contract.py:
   - (cenário 1.1) nome, foto, cargo e propriedade;
   - nenhuma chave `email`, `phone`, `cpf` ou `address` em nenhum nível da resposta (SC-003);
   - o próprio colaborador fora;
@@ -222,30 +222,30 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - `search` com 1 caractere recusado;
   - Estrutura fora, itens sem cargo e propriedade;
   - Usuários fora, 503.
-- [ ] T048 [P] [US1] Testes de contrato de `openDirectConversation` em services/chat-api/tests/contract/test_direct_conversation_contract.py:
+- [X] T048 [P] [US1] Testes de contrato de `openDirectConversation` em services/chat-api/tests/contract/test_direct_conversation_contract.py:
   - (cenário 1.2) 201 na primeira vez;
   - (cenário 1.3) 200 com o mesmo `id` na segunda, também quando o colega abre com o primeiro;
   - (cenário 1.4) colega inativo sem conversa existente, 409 `CONVERSATION_USER_UNAVAILABLE`; com conversa existente, 200 com `readOnly` verdadeiro;
   - (caso de borda) consigo mesmo, 400;
   - colaborador autenticado não ativo, 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
-- [ ] T049 [P] [US1] Teste de integração da concorrência: dois pedidos simultâneos do mesmo par criam uma conversa só (FR-002), conforme data-model.md (`conversations.direct_key`), em services/chat-api/tests/integration/test_direct_conversation_concurrency.py
-- [ ] T050 [P] [US1] Testes de contrato da lista para a conversa 1 pra 1 em services/chat-api/tests/contract/test_conversation_list_contract.py:
+- [X] T049 [P] [US1] Teste de integração da concorrência: dois pedidos simultâneos do mesmo par criam uma conversa só (FR-002), conforme data-model.md (`conversations.direct_key`), em services/chat-api/tests/integration/test_direct_conversation_concurrency.py
+- [X] T050 [P] [US1] Testes de contrato da lista para a conversa 1 pra 1 em services/chat-api/tests/contract/test_conversation_list_contract.py:
   - `counterpart` com o `ChatProfile`;
   - a conversa aparece para quem abriu e não aparece para o colega enquanto `last_message_at` é nula, conforme data-model.md (`conversations.last_message_at`);
   - (cenário 1.4) com o colega inativado, `counterpart.status: inactive` e `readOnly` verdadeiro.
-- [ ] T051 [P] [US1] (cenário 1.1) Testes do aplicativo em apps/mobile/src/features/chat/__tests__/new-conversation.test.js:
+- [X] T051 [P] [US1] (cenário 1.1) Testes do aplicativo em apps/mobile/src/features/chat/__tests__/new-conversation.test.js:
   - a busca mostra nome, foto, cargo e propriedade;
   - "nenhum colega encontrado";
   - o colega inativo aparece com "(inativo)" na lista.
 
 ### Implementação da história de usuário 1
 
-- [ ] T052 [US1] Implementar a busca de colegas sobre `listUserDirectory`, com o `ProfileResolver` e sem o próprio colaborador, e a rota `searchChatDirectory`, em services/chat-api/src/chat_api/application/directory_queries.py e services/chat-api/src/chat_api/api/routes/directory.py
-- [ ] T053 [US1] Implementar o `DirectConversationService`. Ele confere o colaborador autenticado e o colega em `lookupUserDirectory`. A conversa é criada por inserção com conflito em `direct_key`, conforme data-model.md (`conversations.direct_key`, `conversations.created_by`), com os dois períodos de participação. A conversa existente é devolvida. Em services/chat-api/src/chat_api/application/direct_conversation_service.py
-- [ ] T054 [US1] Implementar a rota `openDirectConversation` (`POST /api/v1/chat/direct-conversations`), com 200 ou 201, em services/chat-api/src/chat_api/api/routes/conversations.py
-- [ ] T055 [US1] Ajustar `ConversationQueries` para a conversa 1 pra 1: `counterpart`, `readOnly` com o colega inativo e visibilidade para quem não criou só com `last_message_at`, em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T056 [US1] (tela) Criar a tela "Nova conversa", com a busca de colegas e os estados preenchido, vazio, erro e sem conexão (criação bloqueada sem conexão), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
-- [ ] T057 [P] [US1] (cenário 1.4) Teste do aplicativo: na conversa 1 pra 1 com `counterpart.status: inactive` e `readOnly`, o nome aparece com "(inativo)" e o campo de escrever não aparece, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
+- [X] T052 [US1] Implementar a busca de colegas sobre `listUserDirectory`, com o `ProfileResolver` e sem o próprio colaborador, e a rota `searchChatDirectory`, em services/chat-api/src/chat_api/application/directory_queries.py e services/chat-api/src/chat_api/api/routes/directory.py
+- [X] T053 [US1] Implementar o `DirectConversationService`. Ele confere o colaborador autenticado e o colega em `lookupUserDirectory`. A conversa é criada por inserção com conflito em `direct_key`, conforme data-model.md (`conversations.direct_key`, `conversations.created_by`), com os dois períodos de participação. A conversa existente é devolvida. Em services/chat-api/src/chat_api/application/direct_conversation_service.py
+- [X] T054 [US1] Implementar a rota `openDirectConversation` (`POST /api/v1/chat/direct-conversations`), com 200 ou 201, em services/chat-api/src/chat_api/api/routes/conversations.py
+- [X] T055 [US1] Ajustar `ConversationQueries` para a conversa 1 pra 1: `counterpart`, `readOnly` com o colega inativo e visibilidade para quem não criou só com `last_message_at`, em services/chat-api/src/chat_api/application/conversation_queries.py
+- [X] T056 [US1] (tela) Criar a tela "Nova conversa", com a busca de colegas e os estados preenchido, vazio, erro e sem conexão (criação bloqueada sem conexão), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
+- [X] T057 [P] [US1] (cenário 1.4) Teste do aplicativo: na conversa 1 pra 1 com `counterpart.status: inactive` e `readOnly`, o nome aparece com "(inativo)" e o campo de escrever não aparece, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente.
 

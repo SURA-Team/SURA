@@ -58,6 +58,14 @@ class ConversationRepository(Protocol):
         """Cria o canal da propriedade na primeira vez, sem duplicar sob concorrencia."""
         ...
 
+    def get_direct(self, key: str) -> Conversation | None: ...
+
+    def create_direct(
+        self, key: str, created_by: str, at: datetime
+    ) -> tuple[Conversation, bool]:
+        """Cria a conversa do par sem duplicar; devolve a conversa e se foi criada agora."""
+        ...
+
     def create(self, shape: ConversationShape, created_by: str | None, at: datetime) -> Conversation:
         ...
 

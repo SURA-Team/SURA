@@ -69,6 +69,12 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
 - `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022), na ordem da
   API, com o tipo de cada conversa e "Carregar mais conversas" pelo cursor.
+- `src/app/chat/new.jsx`: nova conversa 1 pra 1 (SPEC-022, história 1). Busca
+  colegas com `searchChatDirectory` só a partir de 2 caracteres, pelo
+  `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
+  `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
+  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
+  conexão, os colegas ficam bloqueados até a busca voltar a responder.
 - `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens (as
   mensagens são da SPEC-024) e, no rodapé, o campo de escrever, só com
   `viewer.canPublish`, ou o aviso de só leitura, com `readOnly`. O campo fica

@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from chat_api.application.conversation_queries import ConversationQueries
+from chat_api.application.direct_conversation_service import DirectConversationService
+from chat_api.application.directory_queries import DirectoryQueries
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
@@ -204,3 +206,18 @@ def get_conversation_queries(
     member_sync: Annotated[MemberSyncService, Depends(get_member_sync_service)],
 ) -> ConversationQueries:
     return ConversationQueries(unit_of_work, profiles, member_sync)
+
+
+def get_direct_conversation_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    queries: Annotated[ConversationQueries, Depends(get_conversation_queries)],
+) -> DirectConversationService:
+    return DirectConversationService(unit_of_work, users, queries)
+
+
+def get_directory_queries(
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+) -> DirectoryQueries:
+    return DirectoryQueries(users, profiles)

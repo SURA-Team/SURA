@@ -34,6 +34,18 @@ class ConversationListQuery(StrictModel):
     limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
 
 
+class DirectConversationInput(StrictModel):
+    """`DirectConversationInput`: o colega, que nao pode ser o proprio colaborador."""
+
+    userId: IdentifierStr
+
+
+class DirectoryQuery(StrictModel):
+    search: Annotated[str, StringConstraints(min_length=2, max_length=100)] | None = None
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=100)
+
+
 class MemberSyncInput(StrictModel):
     """`MemberSyncInput`: os tres campos sao obrigatorios; `propertyId` pode ser nulo."""
 

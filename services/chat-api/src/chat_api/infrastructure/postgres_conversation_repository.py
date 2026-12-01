@@ -83,6 +83,44 @@ class PostgresConversationRepository:
             raise RuntimeError("Canal da propriedade nao encontrado depois da criacao.")
         return channel
 
+    def get_direct(self, key: str) -> Conversation | None:
+        model = self._session.execute(
+            select(ConversationModel).where(
+                ConversationModel.type == ConversationType.DIRECT.value,
+                ConversationModel.direct_key == key,
+            )
+        ).scalar_one_or_none()
+        return _to_conversation(model) if model is not None else None
+
+    def create_direct(
+        self, key: str, created_by: str, at: datetime
+    ) -> tuple[Conversation, bool]:
+        """Cria a conversa do par; sob concorrencia, devolve a que venceu (FR-002).
+
+        Devolve a conversa e se ela foi criada agora.
+        """
+
+        created_id = self._session.execute(
+            insert(ConversationModel)
+            .values(
+                id=uuid.uuid4(),
+                type=ConversationType.DIRECT.value,
+                direct_key=key,
+                created_by=created_by,
+                created_at=at,
+                last_activity_at=at,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[ConversationModel.direct_key],
+                index_where=text("type = 'direct'"),
+            )
+            .returning(ConversationModel.id)
+        ).scalar_one_or_none()
+        conversation = self.get_direct(key)
+        if conversation is None:  # pragma: no cover - o indice unico garante a linha
+            raise RuntimeError("Conversa 1 pra 1 nao encontrada depois da criacao.")
+        return conversation, created_id is not None
+
     def create(
         self, shape: ConversationShape, created_by: str | None, at: datetime
     ) -> Conversation:

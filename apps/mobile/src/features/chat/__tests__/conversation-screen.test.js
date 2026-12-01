@@ -1,7 +1,8 @@
 // Tela da conversa sobre o mock de cliente do Chat (SPEC-022, T038): o campo de
 // escrever segue `viewer.canPublish` (cenários 2.6 e 2.8), a área das mensagens
 // aparece para todo participante, e a conversa só leitura (`readOnly`) mostra o
-// aviso, sem o campo.
+// aviso, sem o campo. Na conversa 1 pra 1 com o colega inativo (T057, cenário
+// 1.4), o nome leva "(inativo)" e o campo não aparece.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -121,13 +122,36 @@ describe("campo de escrever", () => {
 });
 
 describe("conversa só leitura", () => {
-  it("1 pra 1 com o colega inativo mostra o aviso, o nome com (inativo) e não mostra o campo", async () => {
+  it("(cenário 1.4) 1 pra 1 com o colega inativo mostra o aviso, o nome com (inativo) e não mostra o campo", async () => {
     await render(ADMIN, IDS.directInactive);
 
+    expect(renderer.root.findByType(ConversationHeader).props.conversation).toMatchObject({
+      type: "direct",
+      counterpart: { status: "inactive" },
+      readOnly: true,
+    });
     expect(composers()).toHaveLength(0);
     expect(messageAreas()).toHaveLength(1);
     expect(alerts()).toHaveLength(1);
     expect(alerts()[0].props.title).toBe("Conversa só leitura");
+    expect(texts()).toContain("João Pereira (inativo)");
+  });
+
+  it("(cenário 1.4) 1 pra 1 só leitura esconde o campo mesmo com `canPublish` verdadeiro", async () => {
+    const conversation = await chatService.getConversation(IDS.directInactive, {
+      roles: ADMIN.roles,
+      userId: ADMIN.id,
+    });
+    jest.spyOn(chatService, "getConversation").mockResolvedValue({
+      ...conversation,
+      readOnly: true,
+      viewer: { ...conversation.viewer, canPublish: true },
+    });
+
+    await render(ADMIN, IDS.directInactive);
+
+    expect(composers()).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: "Escreva uma mensagem" })).toHaveLength(0);
     expect(texts()).toContain("João Pereira (inativo)");
   });
 

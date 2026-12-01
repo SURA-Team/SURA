@@ -3,12 +3,15 @@ import EmptyState from "@/components/ui/EmptyState";
 import { LOAD_FAILURE } from "@/features/chat/conversation-presentation";
 
 /** Sem conexão (CHAT 22.21): o pedido não chegou ao servidor. */
-export function ChatOfflineState({ onRetry }) {
+export function ChatOfflineState({
+  onRetry,
+  description = "Verifique sua internet. As conversas aparecem assim que a conexão voltar.",
+}) {
   return (
     <EmptyState
       action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Tentar novamente", onPress: onRetry }}
       alert
-      description="Verifique sua internet. As conversas aparecem assim que a conexão voltar."
+      description={description}
       iconName="offline"
       title="Sem conexão"
     />
@@ -45,8 +48,10 @@ export function ConversationNotFoundState({ onBack }) {
 }
 
 /** O estado de falha certo para `loadFailureOf(error)`. */
-export function ChatLoadFailure({ failure, errorTitle, onRetry, onBack }) {
-  if (failure === LOAD_FAILURE.OFFLINE) return <ChatOfflineState onRetry={onRetry} />;
+export function ChatLoadFailure({ failure, errorTitle, offlineDescription, onRetry, onBack }) {
+  if (failure === LOAD_FAILURE.OFFLINE) {
+    return <ChatOfflineState description={offlineDescription} onRetry={onRetry} />;
+  }
   if (failure === LOAD_FAILURE.NOT_FOUND) return <ConversationNotFoundState onBack={onBack} />;
 
   return <ChatErrorState onRetry={onRetry} title={errorTitle} />;

@@ -66,6 +66,27 @@ function counterpartDetailOf(counterpart) {
 }
 
 /**
+ * O que a busca de colegas mostra de um `ChatProfile` (cenário 1.1): o nome,
+ * com "(inativo)" quando for o caso, o cargo e a propriedade e a foto. Lê só
+ * esses campos: telefone e e-mail nunca aparecem, mesmo que viessem na
+ * resposta (DEC-003 q3).
+ */
+export function describeColleague(profile) {
+  return {
+    name: counterpartNameOf(profile),
+    detail: counterpartDetailOf(profile),
+    avatar: { name: profile?.name ?? "", uri: profile?.photoUrl },
+  };
+}
+
+/** Texto do leitor de tela da linha do colega: nome, cargo e propriedade. */
+export function colleagueAccessibilityLabel(profile) {
+  const { name, detail } = describeColleague(profile);
+
+  return [name, detail].filter(Boolean).join(", ");
+}
+
+/**
  * O que a linha da lista e o cabeçalho da conversa mostram:
  * `{ kind, title, typeLabel, icon, detail, avatar }`.
  *

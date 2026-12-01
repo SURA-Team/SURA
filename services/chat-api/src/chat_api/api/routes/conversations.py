@@ -1,24 +1,27 @@
-"""Rotas das conversas: `listConversations` e `getConversation` (contrato de Chat)."""
+"""Rotas das conversas: `listConversations`, `getConversation` e `openDirectConversation`."""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Request
+from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from chat_api.api.dependencies import (
     get_access_token,
     get_conversation_queries,
     get_correlation_id,
+    get_direct_conversation_service,
     get_principal,
 )
 from chat_api.api.schemas.conversations import (
     ConversationListQuery,
+    DirectConversationInput,
     present_conversation,
 )
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.conversation_queries import ConversationQueries
+from chat_api.application.direct_conversation_service import DirectConversationService
 from chat_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Conversas"])
@@ -75,3 +78,23 @@ def get_conversation(
         correlation_id=correlation_id,
     )
     return build_success_response(present_conversation(view))
+
+
+@router.post("/direct-conversations", operation_id="openDirectConversation")
+def open_direct_conversation(
+    request: Request,
+    response: Response,
+    body: Annotated[DirectConversationInput, Body()],
+    principal: PrincipalDep,
+    service: Annotated[DirectConversationService, Depends(get_direct_conversation_service)],
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Devolve a conversa 1 pra 1 com o colega (200) ou a cria (201); uma por par (FR-002)."""
+
+    validate_query(NoQuery, request)
+    result = service.open(
+        principal, body.userId, access_token=access_token, correlation_id=correlation_id
+    )
+    response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
+    return build_success_response(present_conversation(result.conversation))

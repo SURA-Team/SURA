@@ -6,8 +6,8 @@ import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
-// Chat (SPEC-022): lista de conversas e a conversa. As telas de nova conversa,
-// de criar grupo ou canal e de detalhe entram aqui com as histórias 1, 3 e 4.
+// Chat (SPEC-022): lista de conversas, nova conversa 1 pra 1 e a conversa. As
+// telas de criar grupo ou canal e de detalhe entram aqui com as histórias 3 e 4.
 export default function ChatLayout() {
   const { signOut, user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -33,6 +33,7 @@ export default function ChatLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ animation: "none" }} />
+          <Stack.Screen name="new" />
           <Stack.Screen name="[id]/index" />
         </Stack>
       </View>

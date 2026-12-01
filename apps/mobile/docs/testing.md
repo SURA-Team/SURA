@@ -195,7 +195,16 @@ conversas" pelo cursor e os estados de carregamento, erro e sem conexão.
 permissão de publicar, a área das mensagens aparece e o campo de escrever não
 (cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
 2.8), o campo aparece, desabilitado até a SPEC-024; a conversa só leitura mostra
-o aviso, sem o campo; e os estados de sem conexão e de conversa não encontrada.
+o aviso, sem o campo, e, na conversa 1 pra 1 com o colega inativo (T057,
+cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
+estados de sem conexão e de conversa não encontrada.
+`new-conversation.test.js` (T051 e T056) abre a nova conversa: a busca mostra
+nome, foto, cargo e propriedade, sem telefone nem e-mail (cenário 1.1);
+"Nenhum colega encontrado"; a busca só vai com 2 caracteres ou mais; "Carregar
+mais colegas"; o toque abre a conversa existente (cenário 1.3) ou a criada; o
+colega indisponível recebe o aviso, sem conversa nova (cenário 1.4); os estados
+de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativo)"
+na lista; e "Nova conversa" na lista, bloqueada sem conexão.
 
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a

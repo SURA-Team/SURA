@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from chat_app import ChatTestApp, token
 from chat_database import requires_postgres
+from sqlalchemy import text
 
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.domain.conversation import ConversationShape, ConversationType
@@ -235,3 +236,54 @@ def test_nenhuma_chave_de_contato_na_resposta(chat_app: ChatTestApp) -> None:
     text_body = chat_app.client.get(LIST, headers=token("u-1")).text
     for key in ('"email"', '"phone"', '"cpf"', '"address"'):
         assert key not in text_body
+
+
+# Conversa 1 pra 1 na lista (T050, historia 1)
+
+
+def _direct(chat_app: ChatTestApp) -> str:
+    for user_id in ("u-1", "u-2"):
+        _sync(chat_app, user_id, None)
+    response = chat_app.client.post(
+        "/api/v1/chat/direct-conversations", json={"userId": "u-2"}, headers=token("u-1")
+    )
+    assert response.status_code == 201
+    return response.json()["data"]["id"]
+
+
+def test_1_pra_1_traz_o_perfil_do_colega(chat_app: ChatTestApp) -> None:
+    conversation_id = _direct(chat_app)
+    [direct] = [i for i in _list(chat_app, "u-1")["items"] if i["id"] == conversation_id]
+
+    assert direct["type"] == "direct"
+    assert direct["counterpart"]["id"] == "u-2"
+    assert set(direct["counterpart"]) <= {"id", "name", "status", "photoUrl", "jobTitle", "property"}
+    assert direct["readOnly"] is False
+    assert direct["viewer"]["canPublish"] is True and direct["viewer"]["canLeave"] is False
+
+
+def test_1_pra_1_aparece_para_o_colega_so_depois_da_primeira_mensagem(
+    chat_app: ChatTestApp,
+) -> None:
+    conversation_id = _direct(chat_app)
+    assert conversation_id not in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+
+    # A SPEC-024 preenche `last_message_at` na primeira mensagem.
+    with chat_app.session_factory.begin() as session:
+        session.execute(
+            text("UPDATE conversations SET last_message_at = now() WHERE id = :id"),
+            {"id": conversation_id},
+        )
+
+    assert conversation_id in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+
+
+def test_cenario_1_4_colega_inativado_fica_inativo_e_so_leitura(chat_app: ChatTestApp) -> None:
+    conversation_id = _direct(chat_app)
+    chat_app.users.put("u-2", "inactive")
+
+    [direct] = [i for i in _list(chat_app, "u-1")["items"] if i["id"] == conversation_id]
+
+    assert direct["counterpart"]["status"] == "inactive"
+    assert direct["readOnly"] is True
+    assert direct["viewer"]["canPublish"] is False

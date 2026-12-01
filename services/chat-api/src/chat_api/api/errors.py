@@ -33,6 +33,7 @@ from chat_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from chat_api.domain.audit import AuditAction
+from chat_api.domain.conversation import SameParticipantDirectConversationError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -177,6 +178,13 @@ def register_error_handlers(app: FastAPI) -> None:
             CONVERSATION_OWNER_SUCCESSOR_REQUIRED_MESSAGE,
         )
 
+    async def on_same_participant(
+        request: Request, exc: SameParticipantDirectConversationError
+    ) -> JSONResponse:
+        # Conversa 1 pra 1 consigo mesmo (pesquisa R6).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "userId")}])
+
     async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("query", "cursor")}])
@@ -208,6 +216,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ConversationActionNotAllowedError, on_action_not_allowed)
     app.add_exception_handler(ConversationUserUnavailableError, on_user_unavailable)
     app.add_exception_handler(ConversationOwnerSuccessorRequiredError, on_successor_required)
+    app.add_exception_handler(SameParticipantDirectConversationError, on_same_participant)
     app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
