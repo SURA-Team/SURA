@@ -69,15 +69,16 @@ Quando a mensagem tem um link, a conversa mostra uma prévia com o título, a de
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 032 — FORMATAÇÃO E PRÉVIA DE LINKS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4622)), atualizados em 2026-12-01, um por estado, com o código `CHAT 32.NN` no nome. Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Mensagem | Preenchido | Texto formatado: negrito, itálico, tachado, código, listas e links | UX/UI |
-| Campo de escrever | Inicial e preenchido | Marcação digitada e também botões de formatação para o texto selecionado, com os seis formatos do MVP (decisão da PO de 2026-11-26) | UX/UI |
-| Prévia de link | Carregamento, preenchido e erro | Carregando; título, descrição e imagem; sem prévia quando falha | UX/UI |
-| Prévia antes do envio | Confirmação | Opção de remover a prévia | UX/UI |
-| Qualquer tela | Offline | A formatação aparece normalmente; a prévia não é buscada sem conexão | UX/UI |
+| Mensagem | Preenchido | Texto formatado: negrito, itálico, tachado, código, listas e links | [32.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4667) |
+| Lista de conversas | Preenchido | Prévia da mensagem formatada sem os símbolos de marcação | [32.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4930) |
+| Campo de escrever | Inicial e preenchido | Marcação digitada e também botões de formatação para o texto selecionado, com os seis formatos do MVP (decisão da PO de 2026-11-26) | [32.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4803), [32.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4897) |
+| Prévia de link | Carregamento, preenchido e erro | Carregando; título, descrição e imagem; sem prévia quando falha | [32.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5060), [32.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5260), [32.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5354) |
+| Prévia antes do envio | Confirmação | Opção de remover a prévia | [32.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5157) |
+| Qualquer tela | Offline | A formatação aparece normalmente; a prévia não é buscada sem conexão | [32.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5456) |
 
 ## Requisitos *(obrigatório)*
 
