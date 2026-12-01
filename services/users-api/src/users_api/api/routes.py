@@ -33,6 +33,7 @@ from users_api.api.dependencies import (
     get_identity_queries,
     get_invitation_service,
     get_job_title_roles_service,
+    get_official_link_queries,
     get_permission_catalog_service,
     get_principal,
     get_property_manager_candidate_queries,
@@ -77,6 +78,7 @@ from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
+from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
@@ -121,6 +123,7 @@ AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorizat
 CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
+OfficialLinkQueriesDep = Annotated[OfficialLinkQueries, Depends(get_official_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 InternalPrincipalDep = Annotated[Principal, Depends(get_internal_principal)]
 InactivationServiceDep = Annotated[
@@ -554,7 +557,7 @@ def list_property_manager_candidates(
     """Candidatos a responsavel de propriedade. Somente leitura e idempotente (TASK-USER-011)."""
 
     query = _validate_query(PropertyManagerCandidatesQuery, request)
-    candidates = queries.search(query.query, query.limit, correlation_id)
+    candidates = queries.search(query.query, query.limit, correlation_id, query.propertyId)
 
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 
@@ -612,6 +615,34 @@ def get_user_identity(
     _validate_query(NoQuery, request)
 
     return build_success_response(_present(queries.get_by_id(user_id)))
+
+
+@router.get(
+    "/{id}/official-link",
+    operation_id="getUserOfficialLink",
+    dependencies=[Depends(require_internal_consumer("getUserOfficialLink"))],
+)
+def get_user_official_link(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    queries: OfficialLinkQueriesDep,
+) -> SuccessResponse:
+    """Identificadores do vinculo oficial, para Estrutura Organizacional avaliar o escopo.
+
+    Somente leitura e idempotente. Sem nomes e sem dados pessoais (SPEC-020, ADR-007).
+    """
+
+    _validate_query(NoQuery, request)
+    found = queries.get(user_id)
+    data: dict[str, Any] = {"id": found.user_id}
+    if found.link is not None:
+        data["officialLink"] = {
+            "propertyId": found.link.property_id,
+            "sectorId": found.link.sector_id,
+            "jobTitleId": found.link.job_title_id,
+        }
+
+    return build_success_response(data)
 
 
 @router.get(

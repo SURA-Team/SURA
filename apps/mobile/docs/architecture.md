@@ -312,9 +312,12 @@ o que não foi concedido — o botão "Adicionar Propriedade" e a rota
 `structures.properties.update`. Isso não é controle de acesso: quem recusa a
 operação é o servidor.
 
-`useUserPermissionsState()` devolve também `isLoaded`, `hasError` e `reload`. A
-lista de propriedades trata a consulta que falhou como erro, com "Tentar
-novamente", e não como falta de permissão.
+`useUserPermissionsState()` devolve também `grants` (`{ code, scope? }`),
+`can(code, alvo)`, `isLoaded`, `hasError` e `reload`. `permissions` traz só os
+códigos que valem sem alvo; as ações sobre uma propriedade ou um setor usam
+`can`, com `{ propertyId, sectorId }`, conforme o escopo da
+[SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md). A lista de propriedades e a de usuários tratam a consulta que
+falhou como erro, com "Tentar novamente", e não como falta de permissão.
 
 Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
 (`install-marker.js`) e, com refresh token guardado, inicia a retomada com

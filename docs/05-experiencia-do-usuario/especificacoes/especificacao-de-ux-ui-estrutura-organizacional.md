@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-26
 tags:
   - tipo/ux
   - status/aprovado
@@ -48,7 +48,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | aprovado | Foto, vínculo de setores, controle otimista, relatório, códigos de erro e catálogo de cargos |
 | [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | vigente, completado pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) , pela [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) e, na reativação de setor e de propriedade, pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) | Campos, valores, operações, permissões e códigos de erro |
 | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) | em revisão, ainda não validado | Regras citadas por identificador |
-| [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) | em revisão, ainda não validado | Quem executa cada ação |
+| [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) | aprovado | Permissão de cada ação |
 | [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) e [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 | em revisão, ainda não validado | Navegação e estados previstos |
 | [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md) | aprovado | Frames e componentes |
 | [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) | aprovado | Textos das mensagens que os frames não trazem |
@@ -165,7 +165,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Direção:** por sugestão de Bianca Volpato na revisão de 2026-11-15 do SURA-Team/docs-sura#242, os campos alterados pela outra pessoa, com o valor anterior e o novo, saem da comparação entre a versão que o colaborador abriu e a versão atual, recarregada depois do HTTP 412. Assim, "Ver alterações" não depende das operações de histórico (4.6) para mostrar os campos.
 
-> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição está aberta também a Recursos Humanos (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição pode ser concedida a outros perfis, com `structures.properties.update` (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 > **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
 
@@ -664,7 +664,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **Decisão:** por Eduardo Kipper em 2026-11-09, registrada na decisão DOC-067 do Suricato, o relatório é um arquivo CSV gerado na hora e baixado direto, conforme o ADR-018, e não tem tela própria. Os frames SET 05, SET 05.1 e SET 05.2 deixam de ser usados, e não há "data da última atualização" nem geração em segundo plano.
 
-> A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões (em revisão) pede controle de exportação separado da visualização.
+> A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões pede controle de exportação separado da visualização.
 
 ### 6.7 Reativação de setor
 
@@ -791,7 +791,9 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 
 ## 8. Permissões por ação
 
-| Ação | Permissão no contrato ou ADR | Perfis na Matriz (em revisão) |
+A última coluna registra os perfis da versão anterior da Matriz de permissões. A Matriz atual descreve só as permissões de cada ação; no MVP, só o `admin` as recebe, e os demais perfis são cadastrados com as permissões e os escopos que a Matriz aceita (TASK-DOC-051; SPEC-020).
+
+| Ação | Permissão no contrato ou ADR | Perfis na versão anterior da Matriz |
 | --- | --- | --- |
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |

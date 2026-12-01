@@ -115,7 +115,7 @@ export async function replacePropertySectorManagers(
 
   const state = stateOf(propertyId, sectorId);
 
-  assertPermission(context, PERMISSIONS.SECTORS_UPDATE);
+  assertPermission(context, PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE);
 
   const ids = [...new Set(managerIds)];
   if (ids.some((id) => !state.team.some((person) => person.id === id))) {

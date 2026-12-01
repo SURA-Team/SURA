@@ -30,6 +30,7 @@ from users_api.domain.invitation import (
     StartedCancellation,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE
+from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
     InvitationCancellationModel,
@@ -40,6 +41,7 @@ from users_api.infrastructure.database import (
     UserOfficialLinkModel,
     UserRoleModel,
 )
+from users_api.infrastructure.scope_conditions import reach_condition
 
 # Validade da senha temporaria, fixa e definida pela Auth API (RN-AUTH-39).
 TEMPORARY_PASSWORD_VALIDITY = timedelta(hours=24)
@@ -180,14 +182,22 @@ class PostgresInvitationRepository:
             return inviter_of(session.get(UserModel, user_id))
 
     def list_pending(
-        self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
+        self,
+        inviter_id: str,
+        status: UserStatus | None,
+        offset: int,
+        limit: int,
+        reach: Reach | None = None,
     ) -> InvitationPage:
         statuses = [status.value] if status else sorted(s.value for s in PENDING_INVITATION_STATUSES)
-        filters = (
+        filters = [
             UserModel.invited_by == inviter_id,
             UserModel.status.in_(statuses),
             UserModel.invitation_sent_at.is_not(None),
-        )
+        ]
+        if reach is not None and not reach.unrestricted:
+            # O vinculo indicado no convite precisa estar no alcance (SPEC-020, D8).
+            filters.append(reach_condition(reach))
         with_link = UserOfficialLinkModel.user_id == UserModel.id
         with self._session_factory() as session:
             # Mesmo filtro e mesma juncao na contagem e na pagina, para o total bater.

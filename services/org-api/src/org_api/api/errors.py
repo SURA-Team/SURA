@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import build_error_response
 
 from org_api.api.access_audit import record_access_denied
@@ -133,15 +134,17 @@ def error_response(
 
 
 def validation_error_response(errors: list[Any]) -> JSONResponse:
-    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor."""
+    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor.
 
-    field = _first_field(errors)
+    Nos campos da SPEC-021 (CNPJ, CEP e telefone), `details.reason` traz o motivo da
+    recusa (pesquisa D6 da spec; ADR-011).
+    """
 
     return error_response(
         status.HTTP_400_BAD_REQUEST,
         VALIDATION_ERROR_CODE,
         VALIDATION_ERROR_MESSAGE,
-        {"field": field} if field else None,
+        _first_field_details(errors) or None,
     )
 
 
@@ -507,7 +510,7 @@ def register_error_handlers(app: FastAPI) -> None:
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
 
 
-def _first_field(errors: list[Any]) -> str | None:
+def _first_field_details(errors: list[Any]) -> dict[str, str]:
     for error in errors:
         location = list(error.get("loc", ()))
         # So o primeiro elemento indica onde o campo veio; um campo pode se chamar `query`,
@@ -516,6 +519,9 @@ def _first_field(errors: list[Any]) -> str | None:
             location = location[1:]
         names = [part for part in location if isinstance(part, str)]
         if names:
-            return names[-1]
+            details = {"field": names[-1]}
+            if error.get("type") in FORMAT_REASONS:
+                details["reason"] = error["type"]
+            return details
 
-    return None
+    return {}

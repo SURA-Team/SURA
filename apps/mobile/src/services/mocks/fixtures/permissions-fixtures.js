@@ -16,6 +16,9 @@ import { ROLES } from "../../permissions/roles";
 // os perfis do cargo (ADR-030). Os perfis reais são definidos na homologação;
 // a escolha aqui é só do mock.
 //
+// Os responsáveis do setor na propriedade (`structures.propertySectorManagers.update`,
+// ADR-036) ficam com quem altera os setores do tipo.
+//
 // Em Vínculos (TASK-ORG-018), só o administrador altera as permissões dos
 // perfis; o RH as consulta. O gerente e o colaborador veem Propriedades e
 // Setores só para consulta, porque têm `structures.sectors.read`.
@@ -42,6 +45,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.update",
     "structures.sectorJobTitles.update",
     "structures.propertyTypeSectors.update",
+    "structures.propertySectorManagers.update",
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
@@ -68,6 +72,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.update",
     "structures.sectorJobTitles.update",
     "structures.propertyTypeSectors.update",
+    "structures.propertySectorManagers.update",
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
@@ -110,4 +115,13 @@ export function findPermissionsByRoles(roles) {
   const granted = roles.flatMap((role) => PERMISSIONS_BY_ROLE[role] ?? []);
 
   return [...new Set(granted)];
+}
+
+/**
+ * Concessões do mock: as mesmas permissões, sem escopo. O mock não tem tabela
+ * de escopos por papel; os testes da SPEC-020 exercitam o escopo trocando o
+ * serviço.
+ */
+export function findGrantsByRoles(roles) {
+  return findPermissionsByRoles(roles).map((code) => ({ code }));
 }

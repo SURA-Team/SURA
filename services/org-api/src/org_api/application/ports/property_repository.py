@@ -28,6 +28,9 @@ class PropertyQuery:
     descending: bool
     offset: int
     limit: int
+    # Alcance do escopo `property` de quem consulta (ADR-007, SPEC-020); nulo e irrestrito.
+    # E uma condicao da consulta, igual na pagina e no total (D4).
+    property_ids: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

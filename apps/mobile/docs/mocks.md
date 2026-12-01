@@ -222,10 +222,12 @@ chegam por parâmetro porque o mock não tem sessão para consultar. Sem papéis
 cai no perfil comum. Com os mocks desligados, elas vêm de
 `GET /auth/me/permissions`, que deriva o usuário do token
 ([api-contract.md](api-contract.md#permissões-efetivas), TASK-AUTH-040).
+`getUserGrants({ roles })` devolve as mesmas permissões como concessões sem
+escopo; os testes exercitam o escopo trocando o serviço.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
+| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.propertySectorManagers.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
 | `hr` | as mesmas do `admin`, menos `users.roles.update`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
 | `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create`, `files.files.read` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
@@ -714,6 +716,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `inactivateProperty(id, { etag, roles })`
 - `uploadImage({ uri, name, contentType, sizeBytes })`
 - `getUserPermissions({ roles })`
+- `getUserGrants({ roles })`
 - `listSectors({ page, pageSize, search, filters, sortOrder })`
 - `getSectorPresenceRanking({ metric, limit })`
 - `exportSectorsReport({ search, filters })`

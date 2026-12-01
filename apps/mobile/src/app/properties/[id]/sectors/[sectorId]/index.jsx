@@ -16,7 +16,7 @@ import usePropertySector, {
 } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import useUserPermissions from "@/hooks/useUserPermissions";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   exportPropertySectorData,
@@ -41,9 +41,13 @@ function Tile({ value, label }) {
  */
 export default function PropertySectorScreen() {
   const { user } = useAuth();
-  const permissions = useUserPermissions();
-  const canUpdate = permissions.includes(PERMISSIONS.SECTORS_UPDATE);
+  const { can } = useUserPermissionsState();
   const { propertyId, sectorId, data, setData, loadState, reload } = usePropertySector();
+  const canInactivate = can(PERMISSIONS.SECTORS_UPDATE);
+  // "Editar setor" troca os responsáveis do setor nesta propriedade
+  // (`replacePropertySectorManagers`), com a permissão própria do ADR-036, que
+  // aceita o escopo `property` (SPEC-020, pesquisa D11).
+  const canEditManagers = can(PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, { propertyId });
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -123,9 +127,9 @@ export default function PropertySectorScreen() {
                 <Tile label="colaboradores" value={data.collaboratorsCount} />
                 <Tile label="cargos ativos" value={data.jobTitlesCount} />
               </View>
-              {canUpdate ? (
+              {canInactivate || canEditManagers ? (
                 <View style={styles.actions}>
-                  {data.sector.status === "active" ? (
+                  {canInactivate && data.sector.status === "active" ? (
                     <Button
                       buttonStyle={BUTTON_STYLES.OUTLINE}
                       iconColor={colors.palette.red[700]}
@@ -152,13 +156,15 @@ export default function PropertySectorScreen() {
                       textStyle={[styles.actionText, styles.inactivateText]}
                     />
                   ) : null}
-                  <Button
-                    label="Editar setor"
-                    onPress={() => router.push(`/properties/${propertyId}/sectors/${sectorId}/edit`)}
-                    size={BUTTON_SIZES.MEDIUM}
-                    style={styles.actionButton}
-                    textStyle={styles.actionText}
-                  />
+                  {canEditManagers ? (
+                    <Button
+                      label="Editar setor"
+                      onPress={() => router.push(`/properties/${propertyId}/sectors/${sectorId}/edit`)}
+                      size={BUTTON_SIZES.MEDIUM}
+                      style={styles.actionButton}
+                      textStyle={styles.actionText}
+                    />
+                  ) : null}
                 </View>
               ) : null}
             </Card>

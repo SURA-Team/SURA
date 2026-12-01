@@ -23,6 +23,17 @@ export async function getUserPermissions(context = {}) {
   return implementation().getUserPermissions(context);
 }
 
+/**
+ * Concessões do usuário da sessão, `{ code, scope? }` (SPEC-020, pesquisa D11).
+ * Uma falha é rejeitada, sem conceder nenhuma permissão.
+ *
+ * @param {{ roles?: string[] }} [context]
+ * @returns {Promise<{ code: string, scope?: string }[]>}
+ */
+export async function getUserGrants(context = {}) {
+  return implementation().getUserGrants(context);
+}
+
 export { ROLES, hasRole, isAdmin } from "./roles";
 
 // Vocabulario de permissoes que o app conhece. Quem decide quais delas o usuario
@@ -40,6 +51,8 @@ export const PERMISSIONS = Object.freeze({
   // Vínculos (TASK-ORG-018).
   PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypeSectors.update",
   SECTOR_JOB_TITLES_UPDATE: "structures.sectorJobTitles.update",
+  // Responsáveis do setor na propriedade (ADR-036); aceita o escopo `property`.
+  PROPERTY_SECTOR_MANAGERS_UPDATE: "structures.propertySectorManagers.update",
   JOB_TITLES_READ: "structures.jobTitles.read",
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
@@ -76,4 +89,13 @@ export const PERMISSIONS = Object.freeze({
 export const LINK_MENU_PERMISSIONS = Object.freeze([
   PERMISSIONS.SECTORS_READ,
   PERMISSIONS.JOB_TITLES_READ,
+]);
+
+// Cadastrar cargo pede também ler e gravar os perfis (seção 8 da especificação
+// de UX/UI de Estrutura Organizacional; ADR-030). Fonte única do botão
+// "Cadastrar cargo" e do formulário (SPEC-020, pesquisa D11).
+export const JOB_TITLE_FORM_PERMISSIONS = Object.freeze([
+  PERMISSIONS.JOB_TITLES_CREATE,
+  PERMISSIONS.ROLES_READ,
+  PERMISSIONS.JOB_TITLE_ROLES_UPDATE,
 ]);

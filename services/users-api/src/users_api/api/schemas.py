@@ -126,6 +126,8 @@ class PropertyManagerCandidatesQuery(BaseModel):
 
     query: Annotated[str, StringConstraints(max_length=MAX_CANDIDATES_QUERY_LENGTH)] = ""
     limit: Annotated[int, Field(ge=1, le=MAX_CANDIDATES_LIMIT)] = DEFAULT_CANDIDATES_LIMIT
+    # Propriedade da edicao e da reativacao; omitida no cadastro (SPEC-020, D7).
+    propertyId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
 
 class UserDirectoryQuery(BaseModel):

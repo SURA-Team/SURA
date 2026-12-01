@@ -52,6 +52,7 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    "getUserOfficialLink": _STRUCTURE,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
     "getUserAuthorization": _AUTH,

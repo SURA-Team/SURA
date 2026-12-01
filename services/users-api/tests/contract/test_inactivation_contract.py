@@ -17,6 +17,7 @@ from users_api.api.dependencies import (
     get_chat_member_sync,
     get_inactivation_repository,
     get_invitation_repository,
+    get_official_link_repository,
     get_permission_resolver,
     get_session_revoker,
     get_structure_directory,
@@ -49,6 +50,9 @@ from users_api.infrastructure.postgres_inactivation_repository import (
 )
 from users_api.infrastructure.postgres_invitation_repository import (
     PostgresInvitationRepository,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.main import app
@@ -172,6 +176,9 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_session_revoker] = lambda: revoker
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        factory
+    )
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: NoStructure()
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
