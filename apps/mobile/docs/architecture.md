@@ -81,6 +81,23 @@ Fachada dos serviços (escolhe a implementação)
   desabilitado até o envio da SPEC-024. Os modelos de apresentação ficam em
   `features/chat/conversation-presentation.js`, e a paginação, em
   `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
+  No grupo e no canal, o cabeçalho abre o detalhe, e a área das mensagens mostra
+  quem saiu, lido de `listConversationHistory` (`historyNoticesOf`).
+- `src/app/chat/create.jsx`: criar grupo (SPEC-022, história 3), com nome sem os
+  espaços das pontas e participantes escolhidos pela busca de colegas
+  (`features/chat/useColleaguePicker.js` e o componente `ColleaguePicker`). O
+  grupo criado abre no lugar da tela; colegas recusados pelo 409 saem da
+  seleção; sem conexão, a criação fica bloqueada. A tela já separa os textos e a
+  operação por tipo (`CREATE_KIND`), para receber o canal manual na história 4.
+- `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
+  participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
+  "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com
+  `viewer.canLeave` e as confirmações em `AppModal`. O dono com outros
+  participantes vai a `src/app/chat/[id]/new-owner.jsx`, que exige a escolha do
+  novo dono antes da confirmação de saída. `src/app/chat/[id]/add-participants.jsx`
+  adiciona colegas pela mesma busca. As regras de apresentação e a tradução das
+  recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
+  numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.

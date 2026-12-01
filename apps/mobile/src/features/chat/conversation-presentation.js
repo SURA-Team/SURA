@@ -39,7 +39,7 @@ export function conversationKindOf(conversation) {
   return CONVERSATION_KIND.MANUAL_CHANNEL;
 }
 
-/** Nome do colega, com "(inativo)" quando ele foi inativado. */
+/** Nome do colega, com "(inativo)" quando o cadastro foi inativado. */
 export function counterpartNameOf(counterpart) {
   const name = counterpart?.name?.trim() || "Colega";
 

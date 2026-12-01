@@ -7,23 +7,51 @@ import {
 } from "@/features/chat/conversation-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
+/** Papel da linha quando ela seleciona: vários colegas ou um só. */
+export const COLLEAGUE_SELECTION = Object.freeze({
+  MULTIPLE: "checkbox",
+  SINGLE: "radio",
+});
+
 /**
- * Colega no resultado da busca da nova conversa (CHAT 22.04): foto ou
- * iniciais (Avatar do Design System), nome e, abaixo, o cargo e a
- * propriedade. Nunca telefone nem e-mail (DEC-003 q3).
+ * Colega no resultado da busca (CHAT 22.04, 22.07 e 22.23) ou na escolha do
+ * novo dono (CHAT 22.17): foto ou iniciais (Avatar do Design System), nome e,
+ * abaixo, o cargo e a propriedade. Nunca telefone nem e-mail (DEC-003 q3).
  *
- * `disabled` bloqueia o toque enquanto outra conversa abre ou sem conexão;
+ * Sem `selected`, a linha abre a conversa com o colega (nova conversa). Com
+ * `selected`, ela marca e desmarca o colega: `selection` diz se a escolha é de
+ * vários (`MULTIPLE`, participantes) ou de um só (`SINGLE`, novo dono).
+ *
+ * `disabled` bloqueia o toque enquanto outra ação corre ou sem conexão;
  * `busy` marca a linha do colega cuja conversa está abrindo.
  */
-export default function ColleagueRow({ profile, onPress, disabled = false, busy = false }) {
+export default function ColleagueRow({
+  profile,
+  onPress,
+  disabled = false,
+  busy = false,
+  selected,
+  selection = COLLEAGUE_SELECTION.MULTIPLE,
+  accessibilityHint,
+}) {
   const { name, detail, avatar } = describeColleague(profile);
+  const isSelectable = typeof selected === "boolean";
+  const hint =
+    accessibilityHint ??
+    (isSelectable
+      ? selected
+        ? "Retira este colega da seleção"
+        : "Escolhe este colega"
+      : "Abre a conversa com este colega");
 
   return (
     <Pressable
-      accessibilityHint="Abre a conversa com este colega"
+      accessibilityHint={hint}
       accessibilityLabel={colleagueAccessibilityLabel(profile)}
-      accessibilityRole="button"
-      accessibilityState={{ disabled, busy }}
+      accessibilityRole={isSelectable ? selection : "button"}
+      accessibilityState={
+        isSelectable ? { disabled, checked: selected } : { disabled, busy }
+      }
       disabled={disabled}
       onPress={() => onPress?.(profile)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && !busy && styles.disabled]}
@@ -39,7 +67,15 @@ export default function ColleagueRow({ profile, onPress, disabled = false, busy 
           </Text>
         ) : null}
       </View>
-      <Icon color={colors.icon.muted} name="chevron-right" size={18} />
+      {isSelectable ? (
+        <Icon
+          color={selected ? colors.brand.primary : colors.icon.muted}
+          name={selected ? "check-circle-fill" : "check-circle"}
+          size={22}
+        />
+      ) : (
+        <Icon color={colors.icon.muted} name="chevron-right" size={18} />
+      )}
     </Pressable>
   );
 }

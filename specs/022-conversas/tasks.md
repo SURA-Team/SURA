@@ -259,28 +259,28 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Testes da história de usuário 3 ⚠️
 
-- [ ] T058 [P] [US3] Testes de contrato de `createGroup` em services/chat-api/tests/contract/test_group_contract.py:
+- [X] T058 [P] [US3] Testes de contrato de `createGroup` em services/chat-api/tests/contract/test_group_contract.py:
   - (cenário 3.1) 201, o grupo na lista dos participantes e quem criou como `owner`;
   - nome vazio, só espaços ou com mais de 80 caracteres e `participantIds` vazio, repetido ou com mais de 100, 400, conforme data-model.md (`conversations.name`);
   - colega inativo, 409 com `details.unavailableUserIds` e nada criado;
   - (caso de borda) nome repetido aceito.
-- [ ] T059 [P] [US3] Testes de contrato de `addConversationParticipants` e `removeConversationParticipant` no grupo em services/chat-api/tests/contract/test_participants_contract.py:
+- [X] T059 [P] [US3] Testes de contrato de `addConversationParticipants` e `removeConversationParticipant` no grupo em services/chat-api/tests/contract/test_participants_contract.py:
   - (cenário 3.2) o dono adiciona, e quem já participa é ignorado;
   - (cenário 3.3) o dono remove; o removido recebe 404 ao consultar o grupo e some da lista; remover quem não participa responde 204;
   - (cenário 3.4) não dono, 409 `CONVERSATION_ACTION_NOT_ALLOWED`;
   - `canPublish` no grupo, 400;
   - remover o dono ou a si mesmo, 409.
-- [ ] T060 [P] [US3] Testes de contrato de `leaveConversation` no grupo em services/chat-api/tests/contract/test_leave_contract.py:
+- [X] T060 [P] [US3] Testes de contrato de `leaveConversation` no grupo em services/chat-api/tests/contract/test_leave_contract.py:
   - (cenário 3.5) o participante sai, e os demais veem `participantLeft` no histórico;
   - (cenário 3.6) o dono sem `newOwnerId`, ou com `newOwnerId` de quem não participa, recebe 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`; com sucessor válido, 204, e o sucessor vira `owner` com `ownerChanged` (`ownerLeft`);
   - (caso de borda) o último participante sai sem sucessor, e o grupo some da lista de todos.
-- [ ] T061 [P] [US3] (cenário 3.7) Teste de integração: inativar o dono por `syncChatMember` faz dono o participante com o `joined_at` mais antigo, com `ownerChanged` (`ownerInactivated`) na mesma transação, em services/chat-api/tests/integration/test_owner_succession.py
-- [ ] T062 [P] [US3] Testes de contrato de `listConversationParticipants` e `listConversationHistory` em services/chat-api/tests/contract/test_participants_contract.py:
+- [X] T061 [P] [US3] (cenário 3.7) Teste de integração: inativar o dono por `syncChatMember` faz dono o participante com o `joined_at` mais antigo, com `ownerChanged` (`ownerInactivated`) na mesma transação, em services/chat-api/tests/integration/test_owner_succession.py
+- [X] T062 [P] [US3] Testes de contrato de `listConversationParticipants` e `listConversationHistory` em services/chat-api/tests/contract/test_participants_contract.py:
   - o dono primeiro e os demais por entrada;
   - paginação;
   - o histórico só com itens dentro dos períodos de quem consulta: quem entrou depois não vê a criação (DEC-017 q3);
   - cursor.
-- [ ] T063 [P] [US3] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/group.test.js:
+- [X] T063 [P] [US3] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/group.test.js:
   - (cenário 3.4) sem as ações de adicionar e remover para quem não é dono;
   - confirmação antes de remover e antes de sair;
   - (cenário 3.6) a escolha do novo dono antes de sair;
@@ -288,10 +288,10 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Implementação da história de usuário 3
 
-- [ ] T064 [US3] Implementar no `GroupAndChannelService` a criação do grupo, a adição, a remoção e a saída. Cada uma valida os colegas em `lookupUserDirectory`, aplica as regras de T011 e T012 e grava o histórico (`conversationCreated`, `participantAdded`, `participantRemoved`, `participantLeft` e `ownerChanged`), conforme data-model.md (`conversation_history.action`, `.actor_user_id`, `.subject_user_id`). Cada uma também emite o evento de "Alterações de cadastro" (ADR-008) no log estruturado. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
-- [ ] T065 [US3] Implementar as rotas `createGroup`, `listConversationParticipants`, `addConversationParticipants`, `removeConversationParticipant`, `leaveConversation` e `listConversationHistory` em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
-- [ ] T066 [US3] Implementar as consultas de participantes e do histórico, com o recorte pelos períodos de quem consulta, conforme data-model.md (`conversation_participants.joined_at`, `.left_at`; `conversation_history.occurred_at`), em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo, e criação bloqueada sem conexão) e "Detalhe do grupo ou canal" (participantes, dono, adição de participantes, confirmações e escolha do novo dono), e o aviso de quem saiu do grupo na conversa (cenário 3.5), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
+- [X] T064 [US3] Implementar no `GroupAndChannelService` a criação do grupo, a adição, a remoção e a saída. Cada uma valida os colegas em `lookupUserDirectory`, aplica as regras de T011 e T012 e grava o histórico (`conversationCreated`, `participantAdded`, `participantRemoved`, `participantLeft` e `ownerChanged`), conforme data-model.md (`conversation_history.action`, `.actor_user_id`, `.subject_user_id`). Cada uma também emite o evento de "Alterações de cadastro" (ADR-008) no log estruturado. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
+- [X] T065 [US3] Implementar as rotas `createGroup`, `listConversationParticipants`, `addConversationParticipants`, `removeConversationParticipant`, `leaveConversation` e `listConversationHistory` em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
+- [X] T066 [US3] Implementar as consultas de participantes e do histórico, com o recorte pelos períodos de quem consulta, conforme data-model.md (`conversation_participants.joined_at`, `.left_at`; `conversation_history.occurred_at`), em services/chat-api/src/chat_api/application/conversation_queries.py
+- [X] T067 [US3] (tela) Criar as telas "Criar grupo ou canal" (nome, participantes, erros, sucesso abrindo o grupo, e criação bloqueada sem conexão) e "Detalhe do grupo ou canal" (participantes, dono, adição de participantes, confirmações e escolha do novo dono), e o aviso de quem saiu do grupo na conversa (cenário 3.5), em apps/mobile/src/app/chat/ e apps/mobile/src/features/chat/
 
 **Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente.
 
@@ -305,17 +305,17 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Testes da história de usuário 4 ⚠️
 
-- [ ] T068 [P] [US4] Testes de contrato de `createChannel` em services/chat-api/tests/contract/test_channel_contract.py:
+- [X] T068 [P] [US4] Testes de contrato de `createChannel` em services/chat-api/tests/contract/test_channel_contract.py:
   - (cenário 4.1) 201 com a permissão, o canal na lista dos participantes escolhidos e `channelKind: manual`;
   - (cenário 4.2) sem a permissão, 403 `FORBIDDEN` com `requiredPermission: chat.channels.create`;
   - `publisherIds` fora de `participantIds`, 400.
-- [ ] T069 [P] [US4] Testes de contrato da publicação no canal manual em services/chat-api/tests/contract/test_channel_contract.py:
+- [X] T069 [P] [US4] Testes de contrato da publicação no canal manual em services/chat-api/tests/contract/test_channel_contract.py:
   - (cenário 4.3) `viewer.canPublish` verdadeiro para o dono e para quem está em `publisherIds`, falso para os demais, conforme data-model.md (`conversation_participants.can_publish`);
   - `updateConversationParticipant` libera e retira, com `publisherGranted` e `publisherRevoked` no histórico;
   - não dono sem `chat.channels.manage`, 403 com `requiredPermission: chat.channels.manage`;
   - com `chat.channels.manage`, 204;
   - no dono ou fora do canal manual, 409.
-- [ ] T070 [P] [US4] Testes de contrato da saída nos canais em services/chat-api/tests/contract/test_leave_contract.py:
+- [X] T070 [P] [US4] Testes de contrato da saída nos canais em services/chat-api/tests/contract/test_leave_contract.py:
   - (cenário 4.4) o participante sai do canal manual;
   - (cenário 4.5) sair do canal geral ou do canal da propriedade, 409 `CONVERSATION_ACTION_NOT_ALLOWED`, com `viewer.canLeave` falso;
   - (cenário 4.6) o dono do canal manual sem `newOwnerId` recebe 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`; com sucessor válido, o sucessor vira dono e passa a publicar; na inativação do dono, vira dono o participante mais antigo (FR-010b).
@@ -326,8 +326,8 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Implementação da história de usuário 4
 
-- [ ] T072 [US4] Acrescentar ao `GroupAndChannelService` a criação do canal manual (com `publisherIds`), a gestão por dono ou `chat.channels.manage` e a liberação e retirada da publicação, com o histórico. Incluir a recusa de saída nos canais automáticos. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
-- [ ] T073 [US4] Implementar as rotas `createChannel` e `updateConversationParticipant` e a checagem de `chat.channels.manage` em `addConversationParticipants` e `removeConversationParticipant`, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
+- [X] T072 [US4] Acrescentar ao `GroupAndChannelService` a criação do canal manual (com `publisherIds`), a gestão por dono ou `chat.channels.manage` e a liberação e retirada da publicação, com o histórico. Incluir a recusa de saída nos canais automáticos. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
+- [X] T073 [US4] Implementar as rotas `createChannel` e `updateConversationParticipant` e a checagem de `chat.channels.manage` em `addConversationParticipants` e `removeConversationParticipant`, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
 - [ ] T074 [US4] (tela) Acrescentar às telas da história 3 a criação de canal (escondida sem a permissão), a escolha de quem publica, a liberação e sua confirmação no detalhe do canal, o canal manual sem liberação para publicar e a saída do canal manual com a escolha do novo dono (cenários 4.3, 4.4 e 4.6), em apps/mobile/src/features/chat/
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente.

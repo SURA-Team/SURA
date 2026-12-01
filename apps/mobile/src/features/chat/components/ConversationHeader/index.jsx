@@ -11,8 +11,11 @@ import { colors, fontVariants, typography } from "@/theme";
  * `Chat / Cabeçalho da conversa`: voltar, ícone ou avatar, nome e, abaixo, o
  * tipo com o cargo e a propriedade do colega (1 pra 1) ou a quantidade de
  * participantes (grupos e canais).
+ *
+ * Com `onOpenDetails`, o nome abre o detalhe do grupo ou canal (participantes,
+ * dono e ações, CHAT 22.11 a 22.14).
  */
-export default function ConversationHeader({ conversation, onBack }) {
+export default function ConversationHeader({ conversation, onBack, onOpenDetails }) {
   const presentation = describeConversation(conversation);
   const subtitle = [
     presentation.typeLabel,
@@ -32,15 +35,38 @@ export default function ConversationHeader({ conversation, onBack }) {
       >
         <Icon color={colors.brand.primary} name="arrow-left" size={22} />
       </Pressable>
-      <ConversationIcon presentation={presentation} size={40} />
-      <View style={styles.texts}>
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-          {presentation.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.subtitle}>
-          {subtitle}
-        </Text>
-      </View>
+      {onOpenDetails ? (
+        <Pressable
+          accessibilityHint="Abre os participantes e as opções da conversa"
+          accessibilityLabel={`${presentation.title}, ${subtitle}`}
+          accessibilityRole="button"
+          onPress={onOpenDetails}
+          style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
+        >
+          <ConversationIcon presentation={presentation} size={40} />
+          <View style={styles.texts}>
+            <Text numberOfLines={1} style={styles.title}>
+              {presentation.title}
+            </Text>
+            <Text numberOfLines={1} style={styles.subtitle}>
+              {subtitle}
+            </Text>
+          </View>
+          <Icon color={colors.icon.muted} name="chevron-right" size={18} />
+        </Pressable>
+      ) : (
+        <View style={styles.identity}>
+          <ConversationIcon presentation={presentation} size={40} />
+          <View style={styles.texts}>
+            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+              {presentation.title}
+            </Text>
+            <Text numberOfLines={1} style={styles.subtitle}>
+              {subtitle}
+            </Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -81,6 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { opacity: 0.72 },
+  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   title: {
     ...typography.h6,

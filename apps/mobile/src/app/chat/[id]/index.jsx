@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
@@ -9,11 +9,17 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import MessageArea from "@/features/chat/components/MessageArea";
-import { composerStateOf, loadFailureOf } from "@/features/chat/conversation-presentation";
+import {
+  composerStateOf,
+  CONVERSATION_KIND,
+  conversationKindOf,
+  loadFailureOf,
+} from "@/features/chat/conversation-presentation";
+import { hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
-import { getConversation } from "@/services/chat/chat-service";
+import { getConversation, listConversationHistory } from "@/services/chat/chat-service";
 import { colors } from "@/theme";
 
 /**
@@ -23,6 +29,11 @@ import { colors } from "@/theme";
  * O campo de escrever aparece só com `viewer.canPublish`, e o aviso, com
  * `readOnly`. As duas decisões são do Serviço de Chat; a tela só as mostra
  * (princípio VIII). As mensagens e o envio são da SPEC-024.
+ *
+ * No grupo e no canal manual, o cabeçalho abre o detalhe (participantes, dono e
+ * ações), e a área das mensagens mostra quem saiu, pelo histórico da conversa
+ * (`listConversationHistory`, cenário 3.5, CHAT 22.28). Uma falha no histórico
+ * não impede a leitura da conversa: os avisos só não aparecem.
  */
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams();
@@ -35,6 +46,11 @@ export default function ConversationScreen() {
   const { data: conversation, error, isLoading, reload } = useServiceLoad(
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
+  );
+  const showsHistory = Boolean(conversation) && hasParticipantHistory(conversation);
+  const { data: history } = useServiceLoad(
+    useCallback(() => listConversationHistory(conversationId, {}, context), [context, conversationId]),
+    { enabled: showsHistory, onFocus: true },
   );
 
   if (isLoading || error || !conversation) {
@@ -58,11 +74,17 @@ export default function ConversationScreen() {
   }
 
   const { canWrite, readOnlyNotice } = composerStateOf(conversation);
+  const notices = showsHistory ? historyNoticesOf(history?.items, conversation) : [];
+  // O detalhe existe para grupos e canais; a conversa 1 pra 1 não tem.
+  const openDetails =
+    conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT
+      ? undefined
+      : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
 
   return (
     <View style={styles.screen}>
-      <ConversationHeader conversation={conversation} onBack={leave} />
-      <MessageArea />
+      <ConversationHeader conversation={conversation} onBack={leave} onOpenDetails={openDetails} />
+      <MessageArea notices={notices} />
       {readOnlyNotice ? (
         <View style={styles.notice}>
           <InlineAlert

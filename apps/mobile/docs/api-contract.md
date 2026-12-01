@@ -558,7 +558,11 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
 `CHAT_ERROR_CODES` de `chat-types.js`). As telas decidem o que mostrar por
-`viewer` e `readOnly`; as regras ficam no servidor.
+`viewer` e `readOnly`; as regras ficam no servidor. Nas telas de grupo, o nome
+vai a `createGroup` sem os espaços das pontas, `details.unavailableUserIds` do
+409 `CONVERSATION_USER_UNAVAILABLE` retira os colegas recusados da seleção, e o
+409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` leva à escolha do novo dono, enviado
+em `newOwnerId`.
 
 ## Sessão e refresh
 

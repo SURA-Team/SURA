@@ -17,7 +17,8 @@ import { colors } from "@/theme";
  * Lista de conversas (SPEC-022, história 2; CHAT 22.01 a 22.03): conversas 1
  * pra 1, grupos e canais na ordem da API, com o tipo de cada uma. Para o
  * colaborador ativo, nunca fica vazia, porque há o canal geral. "Nova
- * conversa" abre a busca de colegas (história 1).
+ * conversa" abre a busca de colegas (história 1), e "Criar grupo", a criação
+ * do grupo (história 3).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
@@ -34,8 +35,12 @@ export default function ConversationListScreen() {
     router.push("/chat/new");
   }
 
-  // Sem conexão, a criação de conversa fica bloqueada até a lista voltar a
-  // carregar (CHAT 22.21).
+  function createGroup() {
+    router.push("/chat/create");
+  }
+
+  // Sem conexão, a criação de conversa e de grupo fica bloqueada até a lista
+  // voltar a carregar (CHAT 22.21).
   const isOffline = !isLoading && loadFailureOf(error) === LOAD_FAILURE.OFFLINE;
 
   function renderContent() {
@@ -110,15 +115,27 @@ export default function ConversationListScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader subtitle="Canais, grupos e conversas 1 pra 1." title="Conversas" />
-        <Button
-          accessibilityHint="Busca um colega para conversar"
-          disabled={isOffline}
-          iconLeft="plus"
-          label="Nova conversa"
-          onPress={startConversation}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.newConversation}
-        />
+        <View style={styles.actions}>
+          <Button
+            accessibilityHint="Busca um colega para conversar"
+            disabled={isOffline}
+            iconLeft="plus"
+            label="Nova conversa"
+            onPress={startConversation}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.newConversation}
+          />
+          <Button
+            accessibilityHint="Cria um grupo com colegas escolhidos"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            disabled={isOffline}
+            iconLeft="users"
+            label="Criar grupo"
+            onPress={createGroup}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.newConversation}
+          />
+        </View>
         {renderContent()}
       </ScrollView>
     </View>
@@ -140,6 +157,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   newConversation: { alignSelf: "flex-start", borderRadius: 10 },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

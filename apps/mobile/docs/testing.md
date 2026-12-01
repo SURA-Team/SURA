@@ -205,6 +205,17 @@ mais colegas"; o toque abre a conversa existente (cenário 1.3) ou a criada; o
 colega indisponível recebe o aviso, sem conversa nova (cenário 1.4); os estados
 de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativo)"
 na lista; e "Nova conversa" na lista, bloqueada sem conexão.
+`group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
+quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
+primeiro, com as ações de dono só para ele; a confirmação antes de remover e
+antes de sair; o dono com outros participantes levado à escolha do novo dono,
+que exige a escolha antes da confirmação e passa o grupo à pessoa escolhida
+(cenário 3.6), inclusive quando a saída volta com o 409 de sucessor; o aviso de
+quem saiu na conversa (cenário 3.5); a criação, com o nome sem os espaços das
+pontas, o grupo aberto e quem criou como dono (cenário 3.1), os erros de nome e
+de participante e o colega recusado pelo 409 retirado da seleção; a criação
+bloqueada sem conexão, com o aviso (CHAT 22.29); e a adição de participantes
+pelo dono (cenário 3.2).
 
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a

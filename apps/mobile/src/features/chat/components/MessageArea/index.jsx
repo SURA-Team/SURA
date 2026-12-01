@@ -8,8 +8,11 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * As mensagens e o `Chat / Balão de mensagem` são da SPEC-024. Até lá, a área
  * mostra o estado vazio, e `children` fica reservado para a lista dela.
+ *
+ * `notices` são os avisos do histórico, como "<nome> saiu do grupo" (cenário
+ * 3.5, CHAT 22.28): `{ id, text, time }`, do mais antigo ao mais recente.
  */
-export default function MessageArea({ children }) {
+export default function MessageArea({ children, notices = [] }) {
   return (
     <ScrollView
       accessibilityLabel="Mensagens da conversa"
@@ -17,6 +20,21 @@ export default function MessageArea({ children }) {
       showsVerticalScrollIndicator={false}
       style={styles.area}
     >
+      {notices.length > 0 ? (
+        <View accessibilityLabel="Avisos da conversa" style={styles.notices}>
+          {notices.map((notice) => (
+            <View
+              accessibilityLabel={[notice.text, notice.time].filter(Boolean).join(", ")}
+              accessible
+              key={notice.id}
+              style={styles.notice}
+            >
+              <Text style={styles.noticeText}>{notice.text}</Text>
+              {notice.time ? <Text style={styles.noticeTime}>{notice.time}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
       {children ?? (
         <View style={styles.empty}>
           <View style={styles.icon}>
@@ -39,6 +57,28 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     padding: 16,
     justifyContent: "center",
+  },
+  notices: { alignItems: "center", gap: 8, paddingVertical: 8 },
+  notice: {
+    maxWidth: "90%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: colors.surface.tint,
+  },
+  noticeText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.text.secondary,
+    textAlign: "center",
+  },
+  noticeTime: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
   },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
   icon: {
