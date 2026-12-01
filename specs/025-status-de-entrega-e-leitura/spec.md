@@ -83,17 +83,17 @@ Nos canais, como o geral, com centenas de pessoas, não há indicador de leitura
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 025 — STATUS DE ENTREGA E LEITURA**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4601)), atualizados em 2026-12-01, um por estado, com o código `CHAT 25.NN` no nome. Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Mensagem enviada (1 pra 1 e grupo) | Preenchido | Indicador de enviada, entregue ou lida junto à mensagem do autor | UX/UI |
-| Mensagem enviada | Erro | Não enviada, conforme a SPEC-024 | UX/UI |
-| Informações da mensagem (grupo) | Carregamento e preenchido | Lista de participantes com entregue, lida e horário | UX/UI |
-| Informações da mensagem | Sem permissão | Não disponível em canais; nos grupos, só para o autor da mensagem | UX/UI |
-| Mensagem num canal | Preenchido | Sem indicador de entrega e de leitura | UX/UI |
-| Solicitação | Preenchido | Autor vê só "entregue" até o aceite | UX/UI |
-| Qualquer tela | Offline | O status mostrado é o último conhecido e atualiza ao reconectar | UX/UI |
+| Mensagem enviada (1 pra 1 e grupo) | Preenchido | Indicador de enviada, entregue ou lida junto à mensagem do autor | [25.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4727), [25.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5025) |
+| Mensagem enviada | Erro | Não enviada, conforme a SPEC-024 | [25.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4818) |
+| Informações da mensagem (grupo) | Carregamento e preenchido | Lista de participantes com entregue, lida e horário | [25.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5141), [25.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5058) |
+| Informações da mensagem | Sem permissão | Não disponível em canais; nos grupos, só para o autor da mensagem | [25.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5260) |
+| Mensagem num canal | Preenchido | Sem indicador de entrega e de leitura | [25.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5389) |
+| Solicitação | Preenchido | Autor vê só "entregue" até o aceite | [25.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5484) |
+| Qualquer tela | Offline | O status mostrado é o último conhecido e atualiza ao reconectar | [25.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4925) |
 
 ## Requisitos *(obrigatório)*
 
