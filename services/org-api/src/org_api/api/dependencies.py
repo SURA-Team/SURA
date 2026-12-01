@@ -55,6 +55,7 @@ from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
+from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
@@ -537,6 +538,15 @@ def get_job_title_service(
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
         sector_job_titles=sector_job_titles,
     )
+
+
+def get_structure_lookup_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+) -> StructureLookupQueries:
+    """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
+
+    return StructureLookupQueries(properties=properties, job_titles=job_titles)
 
 
 def get_sector_collaborator_counter(

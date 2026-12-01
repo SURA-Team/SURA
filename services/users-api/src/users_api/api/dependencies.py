@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
@@ -30,6 +31,7 @@ from users_api.application.ports.authorization_repository import (
     PermissionCatalogRepository,
     RoleRepository,
 )
+from users_api.application.ports.chat_directory import ChatDirectory
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
@@ -93,6 +95,7 @@ from users_api.infrastructure.database import (
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
 )
+from users_api.infrastructure.postgres_chat_directory import PostgresChatDirectory
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
 )
@@ -349,6 +352,16 @@ def get_invitation_service(
 
 def get_user_directory() -> UserDirectory:
     return PostgresUserDirectory(get_session_factory())
+
+
+def get_chat_directory() -> ChatDirectory:
+    return PostgresChatDirectory(get_session_factory())
+
+
+def get_chat_directory_queries(
+    directory: Annotated[ChatDirectory, Depends(get_chat_directory)],
+) -> ChatDirectoryQueries:
+    return ChatDirectoryQueries(directory)
 
 
 def get_user_queries(

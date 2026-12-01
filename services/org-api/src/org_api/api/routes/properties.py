@@ -15,8 +15,10 @@ from org_api.api.dependencies import (
     get_principal,
     get_property_form_service,
     get_property_service,
+    get_structure_lookup_queries,
 )
 from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.internal_auth import require_internal_consumer
 from org_api.api.presenters import (
     present_linked_user_list,
     present_property,
@@ -34,11 +36,14 @@ from org_api.api.schemas.property import (
     PropertyManagersQuery,
     PropertyUpdateInput,
 )
+from org_api.api.schemas.structure_lookup import parse_lookup_ids
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService, PropertyView
+from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.domain.company import normalize_company_document
 from org_api.domain.permissions import Principal
+from org_api.domain.property import Property
 
 router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 
@@ -47,6 +52,7 @@ FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_servic
 CompanyLookupDep = Annotated[CompanyLookupService, Depends(get_company_lookup_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
+LookupQueriesDep = Annotated[StructureLookupQueries, Depends(get_structure_lookup_queries)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
 
 
@@ -95,6 +101,24 @@ def get_property_form_options(
     _validate_query(PropertyFormOptionsQuery, request)
 
     return build_success_response(present_form_options(service.form_options(principal)))
+
+
+@router.get(
+    "/lookup",
+    operation_id="lookupPropertiesByIds",
+    tags=["Interno"],
+    dependencies=[Depends(require_internal_consumer("lookupPropertiesByIds"))],
+)
+def lookup_properties_by_ids(request: Request, queries: LookupQueriesDep) -> SuccessResponse:
+    """Propriedades por identificador, em qualquer situacao, para o Servico de Chat.
+
+    Sem permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031),
+    conferido antes da validacao dos `id`. Declarada antes de `/{property_id}` (SPEC-022).
+    """
+
+    properties = queries.lookup_properties(parse_lookup_ids(request))
+
+    return build_success_response({"items": [_present_lookup_item(p) for p in properties]})
 
 
 @router.get("/company-lookup", operation_id="lookupCompanyByDocument")
@@ -243,3 +267,14 @@ def _with_etag(response: Response, view: PropertyView) -> SuccessResponse:
     response.headers["ETag"] = format_etag(view.property.version)
 
     return build_success_response(present_property(view))
+
+
+def _present_lookup_item(prop: Property) -> dict[str, str]:
+    """`PropertyLookupItem`: so `id`, `name`, `type` e `status` (SPEC-022)."""
+
+    return {
+        "id": prop.property_id,
+        "name": prop.data.name,
+        "type": prop.data.type.value,
+        "status": prop.status.value,
+    }

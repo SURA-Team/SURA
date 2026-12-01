@@ -520,6 +520,33 @@ Comportamento do app:
   responsáveis", o cartão omite a linha e "Informações" mostra "Não
   identificado".
 
+## Chat
+
+`src/services/chat/chat-service.js` consome as 12 operações públicas do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
+(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listConversations` | `GET /chat/conversations`, com `cursor` e `limit` (padrão 30) |
+| `getConversation` | `GET /chat/conversations/{conversationId}` |
+| `openDirectConversation` | `POST /chat/direct-conversations` |
+| `createGroup` | `POST /chat/groups` |
+| `createChannel` | `POST /chat/channels` |
+| `listConversationParticipants` | `GET /chat/conversations/{conversationId}/participants`, com `page` e `pageSize` (padrão 20) |
+| `addConversationParticipants` | `POST /chat/conversations/{conversationId}/participants` |
+| `updateConversationParticipant` | `PATCH /chat/conversations/{conversationId}/participants/{userId}` |
+| `removeConversationParticipant` | `DELETE /chat/conversations/{conversationId}/participants/{userId}` |
+| `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
+| `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
+| `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+
+As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
+como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
+`CHAT_ERROR_CODES` de `chat-types.js`). As telas decidem o que mostrar por
+`viewer` e `readOnly`; as regras ficam no servidor.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no

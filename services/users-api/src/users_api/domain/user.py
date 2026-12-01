@@ -72,3 +72,21 @@ class SectorLinkCount:
     property_id: str
     linked_users_count: int
     pending_invitations_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class UserDirectoryEntry:
+    """Colaborador do diretorio do Chat (`UserDirectoryEntry`, SPEC-022, DEC-003 q3).
+
+    So o que o Chat mostra e usa para a participacao: nunca e-mail, telefone, CPF ou
+    endereco. Propriedade e cargo sao os do vinculo oficial vigente; o inativo nao tem
+    vinculo (RN-USER-82) e sai sem eles.
+    """
+
+    user_id: str
+    # Ausente enquanto o autocadastro nao e concluido.
+    name: str | None
+    status: UserStatus
+    photo_file_id: str | None
+    property_id: str | None
+    job_title_id: str | None

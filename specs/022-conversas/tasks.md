@@ -42,14 +42,14 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 **Objetivo**: o `chat-api` existe, sobe no Compose com banco próprio e responde ao health check pelo gateway.
 
-- [ ] T001 Criar o serviço `chat-api` com o `pyproject.toml` (as dependências do `org-api`: FastAPI, SQLAlchemy 2, Alembic, psycopg 3, httpx, uvicorn e `sura-common`; extras `dev` com pytest e ruff), `alembic.ini`, `alembic/env.py`, `README.md` (como rodar e testar, sem regras de negócio) e a árvore de pacotes do plano em services/chat-api/
-- [ ] T002 Criar `ChatSettings`, com a URL do banco, as URLs-base de Auth API, Usuários, Estrutura Organizacional e Arquivos (já com `/api/v1`), os timeouts, `CHAT_RECONCILIATION_INTERVAL_SECONDS` (padrão 900) e `SURA_ENV`, em services/chat-api/src/chat_api/settings.py
-- [ ] T003 Criar o `main.py` com o FastAPI, o `/health`, o log JSON e a propagação do identificador de correlação do `sura-common`, e os tratadores de erro no envelope `{ success, error }`, em services/chat-api/src/chat_api/main.py e services/chat-api/src/chat_api/api/errors.py
-- [ ] T004 [P] Criar o Dockerfile do `chat-api`, no modelo do `org-api`, em infra/docker/chat-api.Dockerfile
-- [ ] T005 [P] Acrescentar o banco e o usuário `sura_chat`, com a senha `CHAT_DB_PASSWORD`, em infra/compose/postgres/init/01-bancos-por-servico.sh
-- [ ] T006 Acrescentar ao Compose os serviços `chat-api-init` (migrações), `chat-api` (porta interna 8040, sem porta publicada), `chat-api-catalogo` (registro do catálogo de permissões), `chat-member-reconciliation` (laço com `python -m chat_api.jobs.reconcile_members`, como o `files-quarantine`) e `mock-chat` (Prism sobre o contrato do Chat), e o proxy do mock do Chat na porta 8670 do Toxiproxy, em infra/compose/docker-compose.yml e infra/compose/mocks/toxiproxy.json
-- [ ] T007 Rotear `/api/v1/chat/` para o `chat-api`, exceto `/api/v1/chat/members/`, e bloquear `/api/v1/users/directory`, `/api/v1/properties/lookup` e `/api/v1/job-titles/lookup`, que hoje cairiam nos padrões do `users-api` e do `org-api` (ADR-031; pesquisa, R12), em infra/compose/gateway/nginx.conf
-- [ ] T008 [P] Documentar `CHAT_DB_PASSWORD`, as variáveis do `chat-api` e `USERS_CHAT_API_BASE_URL` em .env.example e infra/compose/.env.example; incluir o `chat-api`, a rotina de reconciliação e o mock do Chat nas tabelas de portas e de dependências do README.md da raiz
+- [X] T001 Criar o serviço `chat-api` com o `pyproject.toml` (as dependências do `org-api`: FastAPI, SQLAlchemy 2, Alembic, psycopg 3, httpx, uvicorn e `sura-common`; extras `dev` com pytest e ruff), `alembic.ini`, `alembic/env.py`, `README.md` (como rodar e testar, sem regras de negócio) e a árvore de pacotes do plano em services/chat-api/
+- [X] T002 Criar `ChatSettings`, com a URL do banco, as URLs-base de Auth API, Usuários, Estrutura Organizacional e Arquivos (já com `/api/v1`), os timeouts, `CHAT_RECONCILIATION_INTERVAL_SECONDS` (padrão 900) e `SURA_ENV`, em services/chat-api/src/chat_api/settings.py
+- [X] T003 Criar o `main.py` com o FastAPI, o `/health`, o log JSON e a propagação do identificador de correlação do `sura-common`, e os tratadores de erro no envelope `{ success, error }`, em services/chat-api/src/chat_api/main.py e services/chat-api/src/chat_api/api/errors.py
+- [X] T004 [P] Criar o Dockerfile do `chat-api`, no modelo do `org-api`, em infra/docker/chat-api.Dockerfile
+- [X] T005 [P] Acrescentar o banco e o usuário `sura_chat`, com a senha `CHAT_DB_PASSWORD`, em infra/compose/postgres/init/01-bancos-por-servico.sh
+- [X] T006 Acrescentar ao Compose os serviços `chat-api-init` (migrações), `chat-api` (porta interna 8040, sem porta publicada), `chat-api-catalogo` (registro do catálogo de permissões), `chat-member-reconciliation` (laço com `python -m chat_api.jobs.reconcile_members`, como o `files-quarantine`) e `mock-chat` (Prism sobre o contrato do Chat), e o proxy do mock do Chat na porta 8670 do Toxiproxy, em infra/compose/docker-compose.yml e infra/compose/mocks/toxiproxy.json
+- [X] T007 Rotear `/api/v1/chat/` para o `chat-api`, exceto `/api/v1/chat/members/`, e bloquear `/api/v1/users/directory`, `/api/v1/properties/lookup` e `/api/v1/job-titles/lookup`, que hoje cairiam nos padrões do `users-api` e do `org-api` (ADR-031; pesquisa, R12), em infra/compose/gateway/nginx.conf
+- [X] T008 [P] Documentar `CHAT_DB_PASSWORD`, as variáveis do `chat-api` e `USERS_CHAT_API_BASE_URL` em .env.example e infra/compose/.env.example; incluir o `chat-api`, a rotina de reconciliação e o mock do Chat nas tabelas de portas e de dependências do README.md da raiz
 
 ---
 
@@ -61,33 +61,33 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Banco e domínio
 
-- [ ] T009 Criar a migração inicial com as quatro tabelas, os `CHECK`, os índices únicos parciais e os índices de leitura de data-model.md: `chat_members` (`user_id`, `status`, `property_id`, `effective_at`, `updated_at`); `conversations` (`type`, `channel_kind`, `property_id`, `name`, `direct_key`, `created_by`, `created_at`, `last_activity_at`, `last_message_at`); `conversation_participants` (`role`, `can_publish`, `joined_at`, `left_at`, `left_reason`, `removed_by`); `conversation_history` (`action`, `actor_user_id`, `subject_user_id`, `reason`, `occurred_at`, `correlation_id`). A migração cria a linha do canal geral e dá ao usuário da aplicação só `INSERT` e `SELECT` em `conversation_history` (ADR-029). Em services/chat-api/alembic/versions/0001_conversas.py
-- [ ] T010 Criar os modelos SQLAlchemy e a sessão das quatro tabelas, conforme data-model.md (`chat_members`, `conversations`, `conversation_participants` e `conversation_history`), em services/chat-api/src/chat_api/infrastructure/database/
-- [ ] T011 [P] Criar os tipos e as regras puras da conversa em services/chat-api/src/chat_api/domain/conversation.py, conforme data-model.md (`conversations.type`, `conversations.channel_kind`, `conversations.name`, `conversations.direct_key`). Inclui:
+- [X] T009 Criar a migração inicial com as quatro tabelas, os `CHECK`, os índices únicos parciais e os índices de leitura de data-model.md: `chat_members` (`user_id`, `status`, `property_id`, `effective_at`, `updated_at`); `conversations` (`type`, `channel_kind`, `property_id`, `name`, `direct_key`, `created_by`, `created_at`, `last_activity_at`, `last_message_at`); `conversation_participants` (`role`, `can_publish`, `joined_at`, `left_at`, `left_reason`, `removed_by`); `conversation_history` (`action`, `actor_user_id`, `subject_user_id`, `reason`, `occurred_at`, `correlation_id`). A migração cria a linha do canal geral e dá ao usuário da aplicação só `INSERT` e `SELECT` em `conversation_history` (ADR-029). Em services/chat-api/alembic/versions/0001_conversas.py
+- [X] T010 Criar os modelos SQLAlchemy e a sessão das quatro tabelas, conforme data-model.md (`chat_members`, `conversations`, `conversation_participants` e `conversation_history`), em services/chat-api/src/chat_api/infrastructure/database/
+- [X] T011 [P] Criar os tipos e as regras puras da conversa em services/chat-api/src/chat_api/domain/conversation.py, conforme data-model.md (`conversations.type`, `conversations.channel_kind`, `conversations.name`, `conversations.direct_key`). Inclui:
   - a coerência entre tipo e campos e a normalização do nome (corte dos espaços das pontas);
   - a chave do par;
   - as regras de `viewer`:
     - `canPublish`: no geral, só com `chat.generalChannel.publish`; no da propriedade, todos (FR-007a); no manual, o dono ou `can_publish`; falso com `readOnly`;
     - `canManageParticipants` e `canLeave`;
   - `readOnly`: 1 pra 1 com o colega inativo ou canal de propriedade inativa.
-- [ ] T012 [P] Criar as regras puras de participação em services/chat-api/src/chat_api/domain/participation.py, conforme data-model.md (`conversation_participants.role`, `.can_publish`, `.joined_at`, `.left_at`, `.left_reason`, `.removed_by`) e a tabela de transições:
+- [X] T012 [P] Criar as regras puras de participação em services/chat-api/src/chat_api/domain/participation.py, conforme data-model.md (`conversation_participants.role`, `.can_publish`, `.joined_at`, `.left_at`, `.left_reason`, `.removed_by`) e a tabela de transições:
   - abrir e encerrar período;
   - sucessão na saída do dono, com sucessor obrigatório quando restam outros participantes;
   - sucessão na inativação do dono, pelo `joined_at` mais antigo do período vigente.
-- [ ] T013 [P] Criar a decisão dos canais automáticos a partir do estado do colaborador em services/chat-api/src/chat_api/domain/member.py, conforme data-model.md (`chat_members.status`, `.property_id`, `.effective_at`):
+- [X] T013 [P] Criar a decisão dos canais automáticos a partir do estado do colaborador em services/chat-api/src/chat_api/domain/member.py, conforme data-model.md (`chat_members.status`, `.property_id`, `.effective_at`):
   - o aviso mais antigo é ignorado;
   - `active` com ou sem propriedade;
   - troca de propriedade;
   - `inactive`;
   - reativação só com os canais automáticos.
-- [ ] T014 [P] Criar as ações e os motivos do histórico, conforme data-model.md (`conversation_history.action` e `.reason`), e as três permissões, conforme data-model.md (Permissões registradas), em services/chat-api/src/chat_api/domain/history.py e services/chat-api/src/chat_api/domain/permissions.py
-- [ ] T015 [P] Testes unitários de T011 a T014 em services/chat-api/tests/unit/:
+- [X] T014 [P] Criar as ações e os motivos do histórico, conforme data-model.md (`conversation_history.action` e `.reason`), e as três permissões, conforme data-model.md (Permissões registradas), em services/chat-api/src/chat_api/domain/history.py e services/chat-api/src/chat_api/domain/permissions.py
+- [X] T015 [P] Testes unitários de T011 a T014 em services/chat-api/tests/unit/:
   - `test_conversation.py`: viewer e readOnly;
   - `test_participation.py`: sucessão;
   - `test_member.py`: ordem pelo `effectiveAt`, troca de propriedade, inativação e reativação;
   - `test_history.py`.
-- [ ] T016 Criar os repositórios Postgres de membros, conversas, participações e histórico. A gravação da mudança e do item do histórico acontece na mesma transação (ADR-029), e o histórico nunca é atualizado nem excluído. Em services/chat-api/src/chat_api/infrastructure/postgres_member_repository.py, postgres_conversation_repository.py e postgres_history_repository.py, com as portas em services/chat-api/src/chat_api/application/ports/
-- [ ] T017 [P] Testes de integração do banco em services/chat-api/tests/integration/test_database_constraints.py:
+- [X] T016 Criar os repositórios Postgres de membros, conversas, participações e histórico. A gravação da mudança e do item do histórico acontece na mesma transação (ADR-029), e o histórico nunca é atualizado nem excluído. Em services/chat-api/src/chat_api/infrastructure/postgres_member_repository.py, postgres_conversation_repository.py e postgres_history_repository.py, com as portas em services/chat-api/src/chat_api/application/ports/
+- [X] T017 [P] Testes de integração do banco em services/chat-api/tests/integration/test_database_constraints.py:
   - um canal geral só;
   - um canal por propriedade;
   - uma conversa por par;
@@ -97,28 +97,28 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Autenticação, permissões e erros
 
-- [ ] T018 Copiar do `org-api` a verificação do access token pelo JWK Set (ADR-005), a resolução de permissões por `getCurrentUserPermissions` com timeout, retentativa, circuit breaker e *fail closed* em 503 (ADR-007) e o tratamento de `AUTH_PASSWORD_CHANGE_REQUIRED` (ADR-026), em services/chat-api/src/chat_api/infrastructure/clients/auth_api_permission_resolver.py, services/chat-api/src/chat_api/infrastructure/clients/circuit_breaker.py e services/chat-api/src/chat_api/api/dependencies.py
-- [ ] T019 Criar os erros de aplicação e o mapeamento para o contrato. A ordem das conferências é: autenticação, conversa visível (404), permissão (403), regra da conversa (409). Os códigos são `CONVERSATION_NOT_FOUND`, `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE` (com `details.unavailableUserIds`), `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`, `FORBIDDEN` com `requiredPermission` e `SERVICE_UNAVAILABLE`. Em services/chat-api/src/chat_api/application/errors.py e services/chat-api/src/chat_api/api/errors.py
-- [ ] T020 Criar `require_internal_consumer`, no desenho do `files-api`, com `syncChatMember` aceito só do `usuarios` e a dispensa do token em `local` e `test`, em services/chat-api/src/chat_api/api/internal_auth.py
-- [ ] T021 [P] Testes de contrato das respostas transversais em services/chat-api/tests/contract/test_auth_responses_contract.py:
+- [X] T018 Copiar do `org-api` a verificação do access token pelo JWK Set (ADR-005), a resolução de permissões por `getCurrentUserPermissions` com timeout, retentativa, circuit breaker e *fail closed* em 503 (ADR-007) e o tratamento de `AUTH_PASSWORD_CHANGE_REQUIRED` (ADR-026), em services/chat-api/src/chat_api/infrastructure/clients/auth_api_permission_resolver.py, services/chat-api/src/chat_api/infrastructure/clients/circuit_breaker.py e services/chat-api/src/chat_api/api/dependencies.py
+- [X] T019 Criar os erros de aplicação e o mapeamento para o contrato. A ordem das conferências é: autenticação, conversa visível (404), permissão (403), regra da conversa (409). Os códigos são `CONVERSATION_NOT_FOUND`, `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE` (com `details.unavailableUserIds`), `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`, `FORBIDDEN` com `requiredPermission` e `SERVICE_UNAVAILABLE`. Em services/chat-api/src/chat_api/application/errors.py e services/chat-api/src/chat_api/api/errors.py
+- [X] T020 Criar `require_internal_consumer`, no desenho do `files-api`, com `syncChatMember` aceito só do `usuarios` e a dispensa do token em `local` e `test`, em services/chat-api/src/chat_api/api/internal_auth.py
+- [X] T021 [P] Testes de contrato das respostas transversais em services/chat-api/tests/contract/test_auth_responses_contract.py:
   - 401 sem token;
   - 403 `AUTH_PASSWORD_CHANGE_REQUIRED`;
   - 503 com a Auth API fora;
   - 400 com campo desconhecido e com parâmetro desconhecido, sem ecoar o valor (ADR-011).
-- [ ] T022 Criar o registro do catálogo `chat` (três permissões, sem escopo, conforme data-model.md, Permissões registradas) em `registerPermissionCatalog` do Serviço de Usuários, em services/chat-api/src/chat_api/jobs/register_permission_catalog.py, com teste em services/chat-api/tests/unit/test_register_permission_catalog.py
+- [X] T022 Criar o registro do catálogo `chat` (três permissões, sem escopo, conforme data-model.md, Permissões registradas) em `registerPermissionCatalog` do Serviço de Usuários, em services/chat-api/src/chat_api/jobs/register_permission_catalog.py, com teste em services/chat-api/tests/unit/test_register_permission_catalog.py
 
 ### Operações internas novas em Usuários e Estrutura Organizacional
 
-- [ ] T023 [P] Implementar `listUserDirectory` e `lookupUserDirectory` conforme o contrato de Usuários. A busca é só pelo nome, sem acento e sem diferença de maiúsculas; só `active` em `listUserDirectory`; nunca e-mail, telefone ou CPF. As duas operações têm o consumidor `chat` em `INTERNAL_OPERATION_CONSUMERS`. Em services/users-api/src/users_api/application/chat_directory_queries.py, services/users-api/src/users_api/infrastructure/postgres_chat_directory.py, services/users-api/src/users_api/api/routes.py e services/users-api/src/users_api/api/internal_auth.py
-- [ ] T024 [P] Testes de contrato de T023 em services/users-api/tests/contract/test_chat_directory_contract.py:
+- [X] T023 [P] Implementar `listUserDirectory` e `lookupUserDirectory` conforme o contrato de Usuários. A busca é só pelo nome, sem acento e sem diferença de maiúsculas; só `active` em `listUserDirectory`; nunca e-mail, telefone ou CPF. As duas operações têm o consumidor `chat` em `INTERNAL_OPERATION_CONSUMERS`. Em services/users-api/src/users_api/application/chat_directory_queries.py, services/users-api/src/users_api/infrastructure/postgres_chat_directory.py, services/users-api/src/users_api/api/routes.py e services/users-api/src/users_api/api/internal_auth.py
+- [X] T024 [P] Testes de contrato de T023 em services/users-api/tests/contract/test_chat_directory_contract.py:
   - campos de `UserDirectoryEntry`, sem chaves de contato;
   - ordem pelo nome;
   - limite de 100 identificadores;
   - identificador inexistente fora da lista;
   - repetido uma vez só;
   - consumidor diferente de `chat` recusado com token exigido.
-- [ ] T025 [P] Criar `require_internal_consumer` no `org-api`, no desenho do `files-api` (ADR-031), e implementar `lookupPropertiesByIds` e `lookupJobTitlesByIds`, com o consumidor `chat`, em services/org-api/src/org_api/api/internal_auth.py, services/org-api/src/org_api/application/structure_lookup_queries.py, services/org-api/src/org_api/api/routes/properties.py e services/org-api/src/org_api/api/routes/job_titles.py. As rotas `/properties/lookup` e `/job-titles/lookup` ficam declaradas antes das rotas com `{id}`.
-- [ ] T026 [P] Testes de contrato de T025 em services/org-api/tests/contract/test_structure_lookup_contract.py:
+- [X] T025 [P] Criar `require_internal_consumer` no `org-api`, no desenho do `files-api` (ADR-031), e implementar `lookupPropertiesByIds` e `lookupJobTitlesByIds`, com o consumidor `chat`, em services/org-api/src/org_api/api/internal_auth.py, services/org-api/src/org_api/application/structure_lookup_queries.py, services/org-api/src/org_api/api/routes/properties.py e services/org-api/src/org_api/api/routes/job_titles.py. As rotas `/properties/lookup` e `/job-titles/lookup` ficam declaradas antes das rotas com `{id}`.
+- [X] T026 [P] Testes de contrato de T025 em services/org-api/tests/contract/test_structure_lookup_contract.py:
   - campos de `PropertyLookupItem` e `JobTitleLookupItem`;
   - qualquer situação;
   - ordem e repetição;
@@ -127,16 +127,16 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 ### Clientes e perfil exibido
 
-- [ ] T027 Criar os clientes HTTP de `listUserDirectory` e `lookupUserDirectory`, `lookupPropertiesByIds` e `lookupJobTitlesByIds` e `issueFileReadUrl`, com timeout, retentativa só de leitura, circuit breaker e correlação (HLD, seção 5.4), em services/chat-api/src/chat_api/infrastructure/clients/users_api_directory.py, org_api_structure_lookup.py e files_api_read_url.py
-- [ ] T028 Criar o `ProfileResolver`, que monta o `ChatProfile` em lote (até 100 identificadores por chamada), conforme data-model.md (Perfil exibido). Cache em memória: 60 s para perfis e nomes, 10 min para a URL da foto. Sem Estrutura ou Arquivos, o perfil volta sem cargo, propriedade ou foto; sem Usuários, erro de indisponibilidade. Qualquer situação diferente de `active` vira `inactive`. Em services/chat-api/src/chat_api/application/profile_resolver.py
-- [ ] T029 [P] Testes de T027 e T028:
+- [X] T027 Criar os clientes HTTP de `listUserDirectory` e `lookupUserDirectory`, `lookupPropertiesByIds` e `lookupJobTitlesByIds` e `issueFileReadUrl`, com timeout, retentativa só de leitura, circuit breaker e correlação (HLD, seção 5.4), em services/chat-api/src/chat_api/infrastructure/clients/users_api_directory.py, org_api_structure_lookup.py e files_api_read_url.py
+- [X] T028 Criar o `ProfileResolver`, que monta o `ChatProfile` em lote (até 100 identificadores por chamada), conforme data-model.md (Perfil exibido). Cache em memória: 60 s para perfis e nomes, 10 min para a URL da foto. Sem Estrutura ou Arquivos, o perfil volta sem cargo, propriedade ou foto; sem Usuários, erro de indisponibilidade. Qualquer situação diferente de `active` vira `inactive`. Em services/chat-api/src/chat_api/application/profile_resolver.py
+- [X] T029 [P] Testes de T027 e T028:
   - unitários do cache e da degradação em services/chat-api/tests/unit/test_profile_resolver.py;
   - de integração dos clientes contra os mocks Prism, com latência e queda pelo Toxiproxy, em services/chat-api/tests/integration/test_clients_against_mocks.py.
 
 ### Aplicativo
 
-- [ ] T030 [P] Criar o cliente HTTP das 12 operações públicas do contrato do Chat e o mock de cliente, com o canal geral, o canal de uma propriedade, uma conversa 1 pra 1, um grupo e um canal manual, em apps/mobile/src/services/chat/ e apps/mobile/src/services/mocks/, no padrão de apps/mobile/src/services/users/
-- [ ] T031 [P] Testes do cliente e do mock (envelopes, cursor, erros `CONVERSATION_*`) em apps/mobile/src/services/__tests__/chat.test.js
+- [X] T030 [P] Criar o cliente HTTP das 12 operações públicas do contrato do Chat e o mock de cliente, com o canal geral, o canal de uma propriedade, uma conversa 1 pra 1, um grupo e um canal manual, em apps/mobile/src/services/chat/ e apps/mobile/src/services/mocks/, no padrão de apps/mobile/src/services/users/
+- [X] T031 [P] Testes do cliente e do mock (envelopes, cursor, erros `CONVERSATION_*`) em apps/mobile/src/services/__tests__/chat.test.js
 
 **Ponto de verificação**: base pronta; as histórias de usuário já podem começar
 
