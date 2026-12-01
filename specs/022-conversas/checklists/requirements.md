@@ -26,7 +26,7 @@
 
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
-- [ ] Estados das telas e frames do Figma registrados (constituição, princípio VII): os estados estão descritos, mas ainda não há frames do Chat no Figma; a UX/UI preenche a coluna Frame
+- [ ] Estados das telas e frames do Figma registrados (constituição, princípio VII): os frames CHAT 22.01 a 22.22 estão ligados na tabela de estados desde 2026-12-01; faltam os seis estados marcados "a confirmar pela UX/UI"
 - [x] Sem detalhe de implementação na spec
 
 ## Notas

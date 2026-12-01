@@ -114,20 +114,29 @@ Quem tem a permissão de criar canais cria um canal e escolhe os participantes (
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher, e os componentes do Design System serão citados pelo nome quando os frames existirem.
+Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4590). Os componentes do Chat estão na seção "COMPONENTES — CHAT" da mesma página: `Chat / Navbar Top` e os ícones `ic/…`. Os frames marcados "a confirmar pela UX/UI" não têm frame próprio com esse nome no Figma em 2026-12-01: a UX/UI indica o frame que os cobre ou desenha o estado.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Lista de conversas | Inicial e carregamento | Lista carregando, com canal geral e canal da propriedade assim que chegam | UX/UI |
-| Lista de conversas | Vazio | Nunca fica vazia para colaborador ativo, porque há o canal geral | UX/UI |
-| Lista de conversas | Preenchido | Conversas 1 pra 1, grupos e canais, ordenados pela mensagem mais recente, com o tipo de cada um identificável | UX/UI |
-| Nova conversa (busca de colega) | Preenchido e vazio | Resultado com nome, foto, cargo e propriedade; "nenhum colega encontrado" quando não há resultado | UX/UI |
-| Criar grupo ou canal | Preenchido, erro e sucesso | Nome e participantes; erro quando falta nome ou participante; o grupo abre ao concluir | UX/UI |
-| Criar canal | Sem permissão | A opção não aparece | UX/UI |
-| Detalhe do grupo ou canal | Preenchido e confirmação | Participantes e dono; confirmação antes de remover alguém e antes de sair | UX/UI |
-| Canal geral | Sem permissão | Sem o campo de escrever; leitura disponível. As reações são da SPEC-030 | UX/UI |
-| Qualquer tela | Offline e indisponível | Aviso de sem conexão; criação de conversa e de grupo bloqueadas até reconectar | UX/UI |
-| Qualquer tela | Erro | Mensagem de falha com opção de tentar de novo | UX/UI |
+| Lista de conversas | Inicial e carregamento | Lista carregando, com canal geral e canal da propriedade assim que chegam | [CHAT 22.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-4942) |
+| Lista de conversas | Vazio | Nunca fica vazia para colaborador ativo, porque há o canal geral; no primeiro acesso, só os canais automáticos | [CHAT 22.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5194) |
+| Lista de conversas | Preenchido | Conversas 1 pra 1, grupos e canais, ordenados pela mensagem mais recente, com o tipo de cada um identificável | [CHAT 22.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-4788) |
+| Nova conversa (busca de colega) | Preenchido e vazio | Resultado com nome, foto, cargo e propriedade; "nenhum colega encontrado" quando não há resultado | [CHAT 22.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5294) e [CHAT 22.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5401) |
+| Criar grupo ou canal | Preenchido, erro e sucesso | Nome e participantes; erro quando falta nome ou participante; o grupo abre ao concluir | [CHAT 22.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5578), [CHAT 22.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5695), [CHAT 22.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5799) e [CHAT 22.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5982) |
+| Criar canal | Sem permissão | A opção não aparece | [CHAT 22.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5487) |
+| Detalhe do grupo ou canal | Preenchido | Participantes e dono; ações de dono só para o dono; no canal manual, quem publica; no canal geral, sem a opção de sair | [CHAT 22.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5153), [CHAT 22.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5292), [CHAT 22.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5407) e [CHAT 22.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5530) |
+| Detalhe do grupo ou canal | Confirmação | Confirmação antes de remover alguém e antes de sair | [CHAT 22.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5633) e [CHAT 22.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5654) |
+| Sair do grupo | Escolher novo dono | O dono escolhe o novo dono antes de sair (cenário 3.6) | [CHAT 22.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5655) |
+| Detalhe do grupo ou canal | Adicionar participantes | Busca de colegas ativos para adicionar ao grupo ou ao canal manual (cenário 3.2) | A confirmar pela UX/UI |
+| Detalhe do canal manual | Liberar publicação | Quem gerencia libera ou retira a publicação de um participante (cenário 4.3) | A confirmar pela UX/UI (talvez no CHAT 22.13) |
+| Sair do canal manual | Confirmação e novo dono | Confirmação de saída e escolha do novo dono pelo dono do canal (cenários 4.4 e 4.6) | A confirmar pela UX/UI (talvez como CHAT 22.16 e 22.17) |
+| Conversa | Participante sai do grupo | Os demais veem o aviso de que ele saiu (cenário 3.5) | A confirmar pela UX/UI (talvez na área de mensagens do CHAT 22.10) |
+| Canal geral | Sem permissão | Sem o campo de escrever; leitura disponível. As reações são da SPEC-030 | [CHAT 22.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5811) |
+| Canal manual | Sem liberação para publicar | Sem o campo de escrever, como no canal geral (cenário 4.3) | A confirmar pela UX/UI (talvez como CHAT 22.18) |
+| Canal da propriedade | Propriedade inativada | Só leitura, com o histórico preservado | [CHAT 22.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5898) |
+| Conversa 1 pra 1 | Colega inativo | Nome com "(inativo)" e sem o campo de escrever (cenário 1.4) | [CHAT 22.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5978) |
+| Qualquer tela | Offline e indisponível | Aviso de sem conexão; criação de conversa e de grupo bloqueadas até reconectar | [CHAT 22.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6011); na criação de grupo, a confirmar pela UX/UI |
+| Qualquer tela | Erro | Mensagem de falha com opção de tentar de novo | [CHAT 22.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6144) |
 
 ## Requisitos *(obrigatório)*
 
