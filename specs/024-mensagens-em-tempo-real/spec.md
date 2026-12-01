@@ -128,7 +128,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- O contrato do WebSocket do Chat e o contrato REST do Chat são escritos pelo Tech Lead no `plan.md` desta spec, em `docs/04-contratos/`, antes do código. As outras specs do Chat dependem desse contrato e esperam o merge desta.
+- O contrato REST do Chat nasce na SPEC-022, com as conversas e os participantes (`docs/04-contratos/openapi/chat.openapi.yaml`), e esta spec espera o merge dela. O contrato do WebSocket do Chat é escrito pelo Tech Lead no `plan.md` desta spec, em `docs/04-contratos/websocket/`, antes do código, junto com as operações REST de mensagens que forem acrescentadas ao contrato da SPEC-022. As outras specs do Chat que dependem do WebSocket ou das mensagens esperam o merge desta.
 - Os anexos ficam na [SPEC-029](../029-envio-de-arquivos/spec.md), os status de entrega e leitura na [SPEC-025](../025-status-de-entrega-e-leitura/spec.md), e o carregamento do histórico na [SPEC-026](../026-historico-de-mensagens/spec.md).
 - A mensagem não enviada fica guardada só enquanto o aplicativo está aberto; mensagens não ficam guardadas no aparelho no MVP (DEC-017 q4).
 - Com o aplicativo fechado, o aviso chega pelo push da [SPEC-028](../028-notificacoes/spec.md).
