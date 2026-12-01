@@ -152,13 +152,16 @@ services/chat-api/                          # novo
 
 services/users-api/src/users_api/
 ├── api/routes.py                           # listUserDirectory e lookupUserDirectory (Interno, consumidor chat)
-├── application/user_directory_queries.py   # novo
+├── api/internal_auth.py                    # consumidor chat nas duas operações
+├── application/chat_directory_queries.py   # novo; não confundir com a porta UserDirectory, que já existe
+├── infrastructure/postgres_chat_directory.py  # novo
 ├── application/ports/chat_member_sync.py   # novo
 ├── infrastructure/clients/chat_api_member_sync.py   # novo: aviso com retentativa e circuit breaker
 └── application/{self_registration,user_transfer,user_inactivation}_service.py   # chamam o aviso depois do commit
 
 services/org-api/src/org_api/
 ├── api/routes/                             # lookupPropertiesByIds e lookupJobTitlesByIds (Interno, consumidor chat)
+├── api/internal_auth.py                    # novo: require_internal_consumer, como no files-api (ADR-031)
 └── application/structure_lookup_queries.py # novo
 
 infra/compose/
