@@ -88,16 +88,17 @@ O colaborador cria as próprias categorias, como "Escalas" ou "Fornecedores", e 
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 034 — FIXADAS, FAVORITAS E CATEGORIAS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4628)), atualizados em 2026-12-01, um por estado, com o código `CHAT 34.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Ações da mensagem | Inicial e sem permissão | Fixar só para quem pode; favoritar e categorizar para todos | UX/UI |
-| Fixadas no topo da conversa | Vazio e preenchido | Mensagens fixadas; toque leva à mensagem | UX/UI |
-| Lista de favoritas | Carregamento, vazio e preenchido | Favoritas de todas as conversas, com conversa e data | UX/UI |
-| Categorias | Vazio, preenchido, confirmação e erro | Criar, renomear e excluir com confirmação; nome repetido recusado | UX/UI |
-| Lista da categoria | Vazio e preenchido | Mensagens marcadas com a categoria | UX/UI |
-| Qualquer tela | Offline | Marcar e desmarcar indisponíveis até reconectar; listas já carregadas visíveis | UX/UI |
+| Ações da mensagem | Inicial e sem permissão | Fixar só para quem pode; favoritar e categorizar para todos | [34.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4831), [34.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4968) |
+| Fixar | Inicial e erro | Escolha do tempo: 24 horas, 7 dias ou sempre; recusa com aviso quando já há 3 fixadas | [34.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5098), [34.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5207) |
+| Fixadas no topo da conversa | Vazio e preenchido | Mensagens fixadas; toque leva à mensagem | [34.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5396), [34.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5288), [34.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5322) |
+| Lista de favoritas | Carregamento, vazio e preenchido | Favoritas de todas as conversas, com conversa e data | [34.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4999), [34.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5062), [34.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4914) |
+| Categorias | Vazio, preenchido, confirmação e erro | Criar, renomear e excluir com confirmação; nome repetido recusado | [34.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5235), [34.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5113), [34.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5420), [34.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5295), [34.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5473) |
+| Lista da categoria | Vazio e preenchido | Mensagens marcadas com a categoria | [34.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5627), [34.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5560) |
+| Qualquer tela | Offline | Marcar e desmarcar indisponíveis até reconectar; listas já carregadas visíveis | [34.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5674) |
 
 ## Requisitos *(obrigatório)*
 
