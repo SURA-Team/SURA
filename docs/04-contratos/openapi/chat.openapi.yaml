@@ -997,8 +997,9 @@ components:
           type: boolean
           description: |
             Se escreve na conversa. No canal geral, só com `chat.generalChannel.publish`
-            (DEC-003 q2); no canal manual, o dono e quem ele liberou; falso na conversa
-            só leitura (`readOnly`). O envio é da SPEC-024.
+            (DEC-003 q2); no canal manual, o dono e quem ele liberou; no canal da
+            propriedade, no grupo e na conversa 1 pra 1, todos os participantes. Sempre
+            falso na conversa só leitura (`readOnly`). O envio é da SPEC-024.
         canManageParticipants:
           type: boolean
           description: Dono do grupo ou do canal manual, ou `chat.channels.manage` no canal manual.

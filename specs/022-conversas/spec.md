@@ -96,7 +96,7 @@ Quem tem a permissão de criar canais cria um canal e escolhe os participantes (
 
 1. **Dado** um colaborador com a permissão de criar canais, **quando** ele cria um canal com nome e participantes, **então** o canal aparece para os participantes escolhidos.
 2. **Dado** um colaborador sem a permissão, **quando** ele abre a criação de conversa, **então** a opção de criar canal não aparece, e o servidor recusa a tentativa feita direto na API.
-3. **Dado** um canal manual, **quando** um participante tenta escrever, **então** só escreve se quem gerencia o canal o tiver liberado para publicar; os demais leem e reagem, como no canal geral (decisão da PO de 2026-11-26).
+3. **Dado** um canal manual, **quando** um participante tenta escrever, **então** só escreve se quem gerencia o canal o tiver liberado para publicar; os demais leem, como no canal geral (decisão da PO de 2026-11-26). As reações são da SPEC-030.
 4. **Dado** um participante de canal manual, **quando** ele sai, **então** deixa de receber as mensagens do canal.
 5. **Dado** o canal geral ou o canal da propriedade, **quando** o colaborador procura sair, **então** a opção não existe, porque esses canais acompanham a lotação (decisão da PO de 2026-11-26). Silenciar é da SPEC-028.
 6. **Dado** o dono de um canal manual, **quando** ele sai, **então** precisa escolher o novo dono antes de sair (decisão de 2026-12-01, no PR #159).
@@ -125,7 +125,7 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 | Criar grupo ou canal | Preenchido, erro e sucesso | Nome e participantes; erro quando falta nome ou participante; o grupo abre ao concluir | UX/UI |
 | Criar canal | Sem permissão | A opção não aparece | UX/UI |
 | Detalhe do grupo ou canal | Preenchido e confirmação | Participantes e dono; confirmação antes de remover alguém e antes de sair | UX/UI |
-| Canal geral | Sem permissão | Sem o campo de escrever; leitura e reação disponíveis | UX/UI |
+| Canal geral | Sem permissão | Sem o campo de escrever; leitura disponível. As reações são da SPEC-030 | UX/UI |
 | Qualquer tela | Offline e indisponível | Aviso de sem conexão; criação de conversa e de grupo bloqueadas até reconectar | UX/UI |
 | Qualquer tela | Erro | Mensagem de falha com opção de tentar de novo | UX/UI |
 
