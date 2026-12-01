@@ -10,10 +10,10 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from org_api.api.schemas.formats import Cnpj, Phone, PostalCode
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import PropertyRegion, find_state
-from org_api.domain.company import COMPANY_DOCUMENT_PATTERN
 from org_api.domain.property import (
     PropertyData,
     PropertyStatus,
@@ -22,7 +22,6 @@ from org_api.domain.property import (
 )
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_CNPJ_PATTERN = r"^\d{14}$"
 
 
 class PropertyUpdateInput(BaseModel):
@@ -40,20 +39,32 @@ class PropertyUpdateInput(BaseModel):
     # Os limites de tamanho acompanham as colunas da tabela properties, para que um
     # valor longo demais seja recusado com HTTP 400, e nao no banco.
     name: str = Field(min_length=1, max_length=255)
-    document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
+    # Aceita mascara e letras minusculas; gravado sem mascara e em maiusculas (SPEC-021).
+    document: Cnpj
     status: PropertyStatus | None = None
-    zipCode: str = Field(min_length=1, max_length=16)
+    # Com ou sem mascara; gravado com os 8 digitos (SPEC-021).
+    zipCode: PostalCode = Field(max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
     city: str = Field(min_length=1, max_length=255)
     addressLine: str = Field(min_length=1, max_length=500)
     managerId: str | None = Field(default=None, min_length=1, max_length=64)
-    phone: str | None = Field(default=None, max_length=32)
+    # Opcional; quando informado, com DDD e gravado so com os digitos (SPEC-021).
+    phone: Phone | None = Field(default=None, max_length=32)
     email: str | None = Field(default=None, max_length=254)
     notes: str | None = None
     photoFileId: str | None = Field(default=None, max_length=64)
     photoDescription: str | None = Field(default=None, max_length=500)
 
-    @field_validator("name", "city", "addressLine", "zipCode")
+    @field_validator("phone", mode="before")
+    @classmethod
+    def _telefone_vazio_e_ausente(cls, value: object) -> object:
+        # Vazio ou so com espacos conta como nao informado e nao e validado (SPEC-021,
+        # historia 2, cenario 4).
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("name", "city", "addressLine")
     @classmethod
     def _recusar_somente_espacos(cls, value: str) -> str:
         stripped = value.strip()
@@ -167,13 +178,14 @@ class PropertyLinkedUsersQuery(BaseModel):
 class CompanyLookupQuery(BaseModel):
     """Parametro de `lookupCompanyByDocument`: o CNPJ, com ou sem mascara (ADR-033).
 
-    Fora do formato, ou com outro parametro, responde 400 sem consultar a BrasilAPI (ADR-011).
-    O digito verificador e da TASK-ORG-055.
+    Com as mesmas regras do cadastro, inclusive o digito verificador e as letras
+    (SPEC-021, FR-003). Invalido, ou com outro parametro, responde 400 sem consultar a
+    BrasilAPI (ADR-011). Valido, chega a rota sem mascara e em maiusculas.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    document: str = Field(pattern=COMPANY_DOCUMENT_PATTERN)
+    document: Cnpj
 
 
 class PropertyFormOptionsQuery(BaseModel):

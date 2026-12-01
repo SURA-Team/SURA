@@ -138,16 +138,17 @@ def _error(response) -> dict:
 
 
 def test_altera_so_o_campo_enviado_e_devolve_o_envelope(api: Api) -> None:
-    response = api.patch("ativo", {"phone": "+5541888887777"})
+    response = api.patch("ativo", {"phone": "+5541988887777"})
 
     data = response.json()["data"]
     assert response.status_code == 200
-    assert data["phone"] == "+5541888887777"
+    # Gravado so com os digitos, sem o +55 (SPEC-021, historia 2, cenario 5).
+    assert data["phone"] == "41988887777"
     # O endereco nao enviado permanece.
     assert data["address"]["street"] == "Rua Antiga"
     assert data["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
     assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
-    assert api.user("ativo").phone == "+5541888887777"
+    assert api.user("ativo").phone == "41988887777"
 
 
 def test_altera_o_endereco(api: Api) -> None:
@@ -183,7 +184,7 @@ def test_remove_a_foto_com_null(api: Api) -> None:
 
 
 def test_registration_pending_retorna_409(api: Api) -> None:
-    response = api.patch("pendente", {"phone": "+5541888887777"})
+    response = api.patch("pendente", {"phone": "+5541988887777"})
 
     assert response.status_code == 409
     assert _error(response)["code"] == "USER_INVALID_STATE"
@@ -191,7 +192,7 @@ def test_registration_pending_retorna_409(api: Api) -> None:
 
 @pytest.mark.parametrize("user_id", ["convidado", "inativo"])
 def test_fora_de_active_retorna_409(api: Api, user_id: str) -> None:
-    assert api.patch(user_id, {"phone": "+5541888887777"}).status_code == 409
+    assert api.patch(user_id, {"phone": "+5541988887777"}).status_code == 409
 
 
 @pytest.mark.parametrize(
@@ -204,8 +205,7 @@ def test_fora_de_active_retorna_409(api: Api, user_id: str) -> None:
         ({"documentFileIds": ["file-1"]}, "documentFileIds"),
         ({"phone": None}, "phone"),
         ({"address": None}, "address"),
-        ({"phone": "  "}, "phone"),
-        ({"address": {"postalCode": "80010-000"}}, "address.postalCode"),
+        ({"address": {"postalCode": "80010000"}}, "address.street"),
         ({"birthDate": "20/05/1990"}, "birthDate"),
     ],
 )
@@ -215,6 +215,65 @@ def test_campo_desconhecido_ou_invalido_retorna_400(api: Api, body: dict, field:
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
     assert _error(response)["details"] == {"field": field}
+
+
+# CEP (SPEC-021, historia 3, cenarios 3 e 4)
+
+_ENDERECO = {
+    "street": "Praça da Sé",
+    "district": "Sé",
+    "city": "São Paulo",
+    "state": "SP",
+}
+
+
+def test_cep_fora_do_formato_retorna_400_com_o_motivo(api: Api) -> None:
+    response = api.patch("ativo", {"address": {**_ENDERECO, "postalCode": "0100A-000"}})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {
+        "field": "address.postalCode",
+        "reason": "invalid_format",
+    }
+    assert "0100A-000" not in response.text
+
+
+def test_cep_com_mascara_e_gravado_com_os_8_digitos(api: Api) -> None:
+    response = api.patch("ativo", {"address": {**_ENDERECO, "postalCode": "01001-000"}})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["address"]["postalCode"] == "01001000"
+
+
+# Telefone (SPEC-021, historia 2, cenario 5; FR-010)
+
+
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("  ", "invalid_format"),
+        ("+5541888887777", "invalid_format"),
+        ("5541999998888", "invalid_format"),
+        ("(20) 99999-8888", "invalid_area_code"),
+    ],
+)
+def test_telefone_invalido_retorna_400_com_o_motivo_e_sem_o_valor(
+    api: Api, phone: str, reason: str
+) -> None:
+    response = api.patch("ativo", {"phone": phone})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "phone", "reason": reason}
+    assert phone.strip() == "" or phone not in response.text
+    assert api.user("ativo").phone == "+5541999990000"
+
+
+def test_telefone_antigo_fora_da_regra_nao_e_validado_quando_nao_e_enviado(api: Api) -> None:
+    response = api.patch("ativo", {"birthDate": "1990-05-20"})
+
+    assert response.status_code == 200
+    # Gravado antes da regra, com +55: devolvido como esta (FR-010).
+    assert response.json()["data"]["phone"] == "+5541999990000"
 
 
 def test_corpo_vazio_retorna_400(api: Api) -> None:
@@ -228,7 +287,7 @@ def test_auditoria_com_valor_anterior_e_novo_sem_dados_sensiveis(api: Api) -> No
     api.patch(
         "ativo",
         {
-            "phone": "+5541888887777",
+            "phone": "+5541988887777",
             "address": {
                 "postalCode": "01001000",
                 "street": "Praça da Sé",
@@ -246,7 +305,7 @@ def test_auditoria_com_valor_anterior_e_novo_sem_dados_sensiveis(api: Api) -> No
     assert set(event.metadata["fields"]) == {"phone", "address"}
     assert event.metadata["changes"]["phone"] == {
         "from": "+5541999990000",
-        "to": "+5541888887777",
+        "to": "41988887777",
     }
     # O endereco nao vai em texto claro: so o nome do campo, sem valores.
     assert "address" not in event.metadata["changes"]
@@ -255,19 +314,19 @@ def test_auditoria_com_valor_anterior_e_novo_sem_dados_sensiveis(api: Api) -> No
 
 
 def test_sem_token_retorna_401(api: Api) -> None:
-    response = api.client.patch("/api/v1/users/me", json={"phone": "+5541888887777"})
+    response = api.client.patch("/api/v1/users/me", json={"phone": "+5541988887777"})
 
     assert response.status_code == 401
 
 
 def test_token_sem_usuario_retorna_401(api: Api) -> None:
-    assert api.patch("sem-sub", {"phone": "+5541888887777"}).status_code == 401
+    assert api.patch("sem-sub", {"phone": "+5541988887777"}).status_code == 401
 
 
 def test_parametro_de_consulta_retorna_400(api: Api) -> None:
     response = api.client.patch(
         "/api/v1/users/me?x=1",
-        json={"phone": "+5541888887777"},
+        json={"phone": "+5541988887777"},
         headers={"Authorization": "Bearer ativo"},
     )
 
