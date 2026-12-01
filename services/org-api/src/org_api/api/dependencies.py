@@ -464,6 +464,7 @@ def get_property_service(
     )
 
 
+@lru_cache
 def get_official_link_client() -> UsersApiOfficialLinkClient:
     settings = get_org_settings()
 
