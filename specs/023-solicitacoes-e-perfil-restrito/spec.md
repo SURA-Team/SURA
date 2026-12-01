@@ -127,19 +127,20 @@ Enquanto a conversa está em Solicitações, quem recebe tem um push só, "Nova 
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 023 — SOLICITAÇÕES E PERFIL RESTRITO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4595)), atualizados em 2026-12-01, um por estado, com o código `CHAT 23.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Solicitações | Carregamento, vazio e preenchido | Lista de solicitações com nome, foto, cargo, propriedade e trecho da primeira mensagem; vazio: "Nenhuma solicitação" | UX/UI |
-| Solicitações | Busca e filtro | Barra de busca e filtro Sede ou Hotel; vazio com opção de limpar | UX/UI |
-| Solicitação aberta | Preenchido e confirmação | Mensagens e as ações aceitar, excluir e arquivar; confirmação antes de excluir e de arquivar | UX/UI |
-| Solicitações Arquivadas | Vazio e preenchido | Lista das arquivadas, sem contador de notificação | UX/UI |
-| Lista principal | Preenchido | Indicação de quantas solicitações há, sem misturá-las às conversas | UX/UI |
-| Conversa com pessoa restrita | Sem permissão | Campo de escrever indisponível, com aviso de que a pessoa recebe mensagens pela liderança | UX/UI |
-| Conversa só leitura (DEC-015 q5) | Sem permissão e sucesso | Histórico visível, sem campo de escrever; para a pessoa restrita, a ação de autorizar a continuação | UX/UI |
-| Adicionar participante ao grupo | Sem permissão | A pessoa restrita não aparece como opção para quem não tem a permissão | UX/UI |
-| Qualquer tela | Offline e erro | Aviso de sem conexão; ações bloqueadas até reconectar; falha com opção de tentar de novo | UX/UI |
+| Solicitações | Carregamento, vazio e preenchido | Lista de solicitações com nome, foto, cargo, propriedade e trecho da primeira mensagem; vazio: "Nenhuma solicitação" | [23.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4837), [23.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4943), [23.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4715) |
+| Solicitações | Busca e filtro | Barra de busca e filtro Sede ou Hotel; vazio com opção de limpar | [23.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4997), [23.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5121) |
+| Solicitação aberta | Preenchido e confirmação | Mensagens e as ações aceitar, excluir e arquivar; confirmação antes de excluir e de arquivar | [23.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5279), [23.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5332), [23.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5353), [23.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5409) |
+| Solicitação de remetente inativo | Sem permissão | Continua visível, com o nome marcado "(inativo)", sem resposta possível | [23.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5230) |
+| Solicitações Arquivadas | Vazio e preenchido | Lista das arquivadas, sem contador de notificação | [23.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5135), [23.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5019) |
+| Lista principal | Preenchido | Indicação de quantas solicitações há, sem misturá-las às conversas | [23.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4590) |
+| Conversa com pessoa restrita | Sem permissão | Campo de escrever indisponível, com aviso de que a pessoa recebe mensagens pela liderança | [23.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5272), [23.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5372) |
+| Conversa só leitura (DEC-015 q5) | Sem permissão e sucesso | Histórico visível, sem campo de escrever; para a pessoa restrita, a ação de autorizar a continuação | [23.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5455), [23.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5560), [23.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5647) |
+| Adicionar participante ao grupo | Sem permissão | A pessoa restrita não aparece como opção para quem não tem a permissão | [23.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5685) |
+| Qualquer tela | Offline e erro | Aviso de sem conexão; ações bloqueadas até reconectar; falha com opção de tentar de novo | [23.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5753), [23.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5872) |
 
 ## Requisitos *(obrigatório)*
 
