@@ -181,9 +181,27 @@ export function maskZipCode(value) {
   return digits.replace(/^(\d{5})(\d)/, "$1-$2");
 }
 
-/** (00) 0000-0000 ou (00) 00000-0000 */
+/**
+ * Dígitos do telefone sem o código do país. Só o "+55" é tratado como código
+ * do país; sem o "+", o "55" é DDD (SPEC-021, US2, cenário 3).
+ * Enquanto a pessoa digita "+", "+5" ou "+55", devolve `null` para a máscara
+ * manter o que foi digitado.
+ */
+function nationalPhoneDigits(value) {
+  const text = String(value ?? "").trim();
+  const digits = digitsOf(text);
+
+  if (!text.startsWith("+")) return digits;
+  if ("55".startsWith(digits)) return null;
+  return digits.startsWith("55") ? digits.slice(2) : digits;
+}
+
+/** (00) 0000-0000 ou (00) 00000-0000; aceita o prefixo +55. */
 export function maskPhone(value) {
-  const digits = digitsOf(value).slice(0, 11);
+  const national = nationalPhoneDigits(value);
+  if (national === null) return `+${digitsOf(value)}`;
+
+  const digits = national.slice(0, 11);
 
   if (digits.length <= 2) return digits.replace(/^(\d{1,2})/, "($1");
 

@@ -49,9 +49,21 @@ export const MESSAGES = Object.freeze({
     "Permita o acesso às fotos nas configurações do aparelho para escolher a imagem.",
 });
 
-/** `(12) 34567-8901` enquanto a pessoa digita. */
+/**
+ * `(12) 34567-8901` enquanto a pessoa digita. Aceita o prefixo +55; sem o
+ * "+", o "55" é DDD (SPEC-021, US2, cenário 3).
+ */
 export function maskPhone(text) {
-  const digits = onlyDigits(text).slice(0, 11);
+  const trimmed = String(text ?? "").trim();
+  let digits = onlyDigits(trimmed);
+
+  if (trimmed.startsWith("+")) {
+    // Mantém "+", "+5" e "+55" enquanto a pessoa digita o código do país.
+    if ("55".startsWith(digits)) return `+${digits}`;
+    if (digits.startsWith("55")) digits = digits.slice(2);
+  }
+
+  digits = digits.slice(0, 11);
   if (digits.length <= 2) return digits ? `(${digits}` : "";
 
   const ddd = digits.slice(0, 2);

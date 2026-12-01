@@ -82,6 +82,20 @@ describe("máscaras", () => {
     expect(maskDocument("1#0.0-3/9 ç")).toBe("10.039");
     expect(maskPhone("(41) 9")).toBe("(41) 9");
   });
+
+  it("aceita o telefone com o prefixo +55, colado ou digitado (SPEC-021, US2)", () => {
+    expect(maskPhone("+55 41 99999-8888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+5541999998888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+55 (41) 3333-4444")).toBe("(41) 3333-4444");
+    expect(maskPhone("+")).toBe("+");
+    expect(maskPhone("+5")).toBe("+5");
+    expect(maskPhone("+55")).toBe("+55");
+    expect(maskPhone("+554")).toBe("(4");
+  });
+
+  it("trata o 55 sem o + como DDD", () => {
+    expect(maskPhone("55999998888")).toBe("(55) 99999-8888");
+  });
 });
 
 describe("validatePropertyFormStep", () => {

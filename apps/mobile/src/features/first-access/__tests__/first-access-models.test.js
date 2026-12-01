@@ -38,6 +38,13 @@ describe("máscaras", () => {
   it("formatam enquanto se digita", () => {
     expect(maskPhone("41999998888")).toBe("(41) 99999-8888");
     expect(maskPhone("4133334444")).toBe("(41) 3333-4444");
+    // Prefixo +55, colado ou digitado (SPEC-021, US2); sem o "+", 55 é DDD.
+    expect(maskPhone("+55 41 99999-8888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+5541999998888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+")).toBe("+");
+    expect(maskPhone("+55")).toBe("+55");
+    expect(maskPhone("+554")).toBe("(4");
+    expect(maskPhone("55999998888")).toBe("(55) 99999-8888");
     expect(maskCpf("52998224725")).toBe("529.982.247-25");
     expect(maskCpf("5299")).toBe("529.9");
     expect(maskPostalCode("80010000")).toBe("80010-000");
