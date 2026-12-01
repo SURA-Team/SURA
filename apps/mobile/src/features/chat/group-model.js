@@ -23,9 +23,13 @@ import {
 // são regras do servidor (constituição, princípio VIII). Nada aqui é guardado
 // no aparelho (DEC-017 q4).
 
-/** O que a tela "Criar grupo ou canal" cria. O canal manual entra na Fase 6 (T074). */
+/**
+ * O que a tela "Criar grupo ou canal" cria. O canal manual só aparece com
+ * `chat.channels.create` (cenário 4.2); o servidor também recusa sem ela (403).
+ */
 export const CREATE_KIND = Object.freeze({
   GROUP: "group",
+  CHANNEL: "channel",
 });
 
 /** `ConversationName`: de 1 a 80 caracteres, sem espaços nas pontas. */
@@ -41,12 +45,13 @@ export function normalizeConversationName(name) {
 /**
  * Erros do formulário de criação antes do envio: `{ name?, participants? }`,
  * vazio quando pode enviar. O servidor confere de novo (`VALIDATION_ERROR`).
+ * `noun` é "grupo" ou "canal".
  */
-export function validateGroupForm({ name, participantIds = [] }) {
+export function validateGroupForm({ name, participantIds = [], noun = "grupo" }) {
   const errors = {};
   const normalized = normalizeConversationName(name);
 
-  if (!normalized) errors.name = "Informe o nome do grupo.";
+  if (!normalized) errors.name = `Informe o nome do ${noun}.`;
   else if (normalized.length > CONVERSATION_NAME_MAX_LENGTH) {
     errors.name = `Use até ${CONVERSATION_NAME_MAX_LENGTH} caracteres.`;
   }
@@ -66,6 +71,7 @@ export const GROUP_FAILURE = Object.freeze({
   USER_UNAVAILABLE: "user-unavailable",
   NOT_ALLOWED: "not-allowed",
   SUCCESSOR_REQUIRED: "successor-required",
+  FORBIDDEN: "forbidden",
   VALIDATION: "validation",
   ERROR: "error",
 });
@@ -91,6 +97,9 @@ export function groupFailureOf(error) {
       return GROUP_FAILURE.SUCCESSOR_REQUIRED;
     case "VALIDATION_ERROR":
       return GROUP_FAILURE.VALIDATION;
+    // Falta `chat.channels.create` ou `chat.channels.manage` (ADR-019).
+    case "FORBIDDEN":
+      return GROUP_FAILURE.FORBIDDEN;
     default:
       return GROUP_FAILURE.ERROR;
   }
@@ -226,6 +235,44 @@ export function historyNoticesOf(items, conversation, now = new Date()) {
       };
     })
     .reverse();
+}
+
+/**
+ * `publisherIds` do canal sempre dentro dos participantes escolhidos, na ordem
+ * da escolha: quem saiu da seleção deixa de publicar.
+ */
+export function publishersWithin(publisherIds, participantIds) {
+  const chosen = new Set(publisherIds);
+
+  return participantIds.filter((id) => chosen.has(id));
+}
+
+/** Se a conversa é um canal manual, o único em que se libera quem publica. */
+export function isManualChannel(conversation) {
+  return conversationKindOf(conversation) === CONVERSATION_KIND.MANUAL_CHANNEL;
+}
+
+/**
+ * No canal manual, se o participante publica ou só lê (CHAT 22.13), pelo
+ * `canPublish` do servidor; `null` nos demais tipos de conversa.
+ */
+export function publicationLabelOf(conversation, participant) {
+  if (!isManualChannel(conversation)) return null;
+
+  return participant?.canPublish ? "Publica" : "Só lê";
+}
+
+/**
+ * Liberar ou retirar a publicação aparece só no canal manual, para quem o
+ * gerencia (o dono ou `chat.channels.manage`, pelo `viewer.canManageParticipants`),
+ * e nunca para o dono, que sempre publica: o servidor recusa (409).
+ */
+export function canTogglePublication(conversation, participant) {
+  return (
+    isManualChannel(conversation) &&
+    Boolean(conversation?.viewer?.canManageParticipants) &&
+    participant?.role !== PARTICIPANT_ROLE.OWNER
+  );
 }
 
 /** Se a conversa tem histórico de participantes a mostrar: grupos e canais manuais. */

@@ -87,3 +87,35 @@ def test_sem_usuarios_a_lista_responde_503(chat_app: ChatTestApp) -> None:
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+
+
+def test_cadastro_em_cache_nao_desfaz_aviso_mais_novo(chat_app: ChatTestApp) -> None:
+    """Regressao: a correcao no acesso usa o momento da leitura, e nao o de agora.
+
+    O cadastro fica no cache por 60 s (pesquisa R4). Um aviso `syncChatMember` que chega
+    depois da leitura vence o cadastro guardado.
+    """
+
+    from chat_app import FakeFiles
+
+    from chat_api.api.dependencies import get_profile_resolver
+    from chat_api.application.profile_resolver import ProfileResolver
+
+    shared = ProfileResolver(
+        users=chat_app.users, structure=chat_app.structure, files=FakeFiles()
+    )
+    chat_app.client.app.dependency_overrides[get_profile_resolver] = lambda: shared
+    chat_app.users.put("u-1", "active", "p-1")
+    assert _property_ids(chat_app) == {"p-1"}  # le e guarda o cadastro com p-1
+
+    # A transferencia chega depois da leitura; o Servico de Usuarios ja mudou.
+    chat_app.users.put("u-1", "active", "p-2")
+    response = chat_app.client.put(
+        "/api/v1/chat/members/u-1",
+        json={"status": "active", "propertyId": "p-2",
+              "effectiveAt": datetime.now(UTC).isoformat()},
+    )
+    assert response.status_code == 204
+
+    # Ainda dentro dos 60 s do cache, com o cadastro antigo guardado.
+    assert _property_ids(chat_app) == {"p-2"}

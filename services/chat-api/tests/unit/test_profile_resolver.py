@@ -217,3 +217,23 @@ def test_usuario_sem_nome_sai_com_nome_vazio(clock) -> None:
     deps = (FakeUsers([pending]), FakeStructure(), FakeFiles())
     profile = _resolver(deps, clock).resolve(["u-9"], access_token=None, correlation_id=None)["u-9"]
     assert profile.name == "" and profile.status == "inactive"
+
+
+def test_snapshot_guarda_o_momento_da_leitura(deps, clock) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    moments = iter([datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 2, tzinfo=UTC)])
+    users, structure, files = deps
+    resolver = ProfileResolver(
+        users=users, structure=structure, files=files, clock=clock,
+        wall_clock=lambda: next(moments),
+    )
+
+    _, first = resolver.directory_snapshots(["u-1"], None)["u-1"]
+    clock.now += 10
+    _, cached = resolver.directory_snapshots(["u-1"], None)["u-1"]
+    clock.now += PROFILE_CACHE_SECONDS
+    _, fresh = resolver.directory_snapshots(["u-1"], None)["u-1"]
+
+    assert first == cached == datetime(2026, 12, 1, tzinfo=UTC)
+    assert fresh == first + timedelta(days=1)

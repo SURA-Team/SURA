@@ -216,6 +216,16 @@ pontas, o grupo aberto e quem criou como dono (cenário 3.1), os erros de nome e
 de participante e o colega recusado pelo 409 retirado da seleção; a criação
 bloqueada sem conexão, com o aviso (CHAT 22.29); e a adição de participantes
 pelo dono (cenário 3.2).
+`channel.test.js` (T071 e T074) cobre os canais manuais: a opção de canal na
+criação só com `chat.channels.create` nas permissões da sessão, e a recusa 403
+do servidor sem ela (cenário 4.2); a criação com quem publica sempre dentro dos
+participantes (cenário 4.1); o campo de escrever do dono, de quem foi liberado
+e de quem só lê (cenário 4.3); quem publica e quem só lê no detalhe, a
+liberação e a retirada com confirmação pelo dono e por quem tem
+`chat.channels.manage`, e as recusas do mock iguais às do servidor (403 e 409);
+a saída do participante (cenário 4.4) e a do dono, com o novo dono passando a
+publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
+propriedade (cenário 4.5).
 
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a

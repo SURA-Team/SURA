@@ -6,10 +6,9 @@ import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
-// Chat (SPEC-022): lista de conversas, nova conversa 1 pra 1, criar grupo, a
-// conversa e, a partir dela, o detalhe do grupo ou canal, a adição de
-// participantes e a escolha do novo dono antes de sair (história 3). O canal
-// manual entra nas mesmas telas com a história 4.
+// Chat (SPEC-022): lista de conversas, nova conversa 1 pra 1, criar grupo ou
+// canal, a conversa e, a partir dela, o detalhe do grupo ou canal, a adição de
+// participantes e a escolha do novo dono antes de sair (histórias 1 a 4).
 export default function ChatLayout() {
   const { signOut, user } = useAuth();
   const insets = useSafeAreaInsets();

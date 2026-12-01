@@ -87,12 +87,15 @@ Fachada dos serviços (escolhe a implementação)
   espaços das pontas e participantes escolhidos pela busca de colegas
   (`features/chat/useColleaguePicker.js` e o componente `ColleaguePicker`). O
   grupo criado abre no lugar da tela; colegas recusados pelo 409 saem da
-  seleção; sem conexão, a criação fica bloqueada. A tela já separa os textos e a
-  operação por tipo (`CREATE_KIND`), para receber o canal manual na história 4.
+  seleção; sem conexão, a criação fica bloqueada. Com `chat.channels.create`
+  (`usePermissionsState`), a tela oferece o canal manual (`CREATE_KIND`), com a
+  escolha de quem publica entre os participantes (`publisherIds`).
 - `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
   participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
   "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com
-  `viewer.canLeave` e as confirmações em `AppModal`. O dono com outros
+  `viewer.canLeave` e as confirmações em `AppModal`. No canal manual, cada
+  participante aparece como "Publica" ou "Só lê", e quem gerencia libera ou
+  retira a publicação com `updateConversationParticipant`. O dono com outros
   participantes vai a `src/app/chat/[id]/new-owner.jsx`, que exige a escolha do
   novo dono antes da confirmação de saída. `src/app/chat/[id]/add-participants.jsx`
   adiciona colegas pela mesma busca. As regras de apresentação e a tradução das

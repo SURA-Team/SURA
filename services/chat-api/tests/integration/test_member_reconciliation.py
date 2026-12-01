@@ -172,3 +172,21 @@ def test_job_com_usuarios_fora_termina_com_erro(clean_engine: Engine) -> None:
     assert exit_code == 1
     assert record["eventType"] == "chat_member_reconciliation_failed"
     assert record["dependency"] == "users-api"
+
+
+def test_leitura_da_lista_anterior_a_um_aviso_nao_o_desfaz(clean_engine: Engine) -> None:
+    """Regressao: a reconciliacao usa o momento em que leu a lista de Usuarios."""
+
+    unit_of_work = PostgresUnitOfWork(create_session_factory(clean_engine))
+    sync = MemberSyncService(unit_of_work)
+    sync.apply("u-1", MemberState(MemberStatus.ACTIVE, "p-2", datetime(2030, 1, 1, tzinfo=UTC)), None)
+    users = FakeUsers()
+    users.put("u-1", "active", "p-1")  # lista lida antes da transferencia
+    reconciliation = MemberReconciliation(
+        users, unit_of_work, sync, clock=lambda: datetime(2029, 12, 31, tzinfo=UTC)
+    )
+
+    report = reconciliation.run_pass(None)
+
+    assert report.changed == 0
+    assert _members(clean_engine)["u-1"] == ("active", "p-2")

@@ -95,6 +95,13 @@ export default function AddParticipantsScreen() {
             description: "Só o dono adiciona participantes.",
           });
           return;
+        case GROUP_FAILURE.FORBIDDEN:
+          // Canal manual de outro dono sem `chat.channels.manage` (ADR-019).
+          setNotice({
+            title: "Ação não disponível",
+            description: "Você não tem permissão para gerenciar este canal.",
+          });
+          return;
         case GROUP_FAILURE.NOT_FOUND:
           setNotice({
             title: "Conversa não encontrada",

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.directory import LOOKUP_MAX_IDS, UserDirectory
@@ -44,7 +45,9 @@ class MemberReconciliation:
         users: UserDirectory,
         unit_of_work: UnitOfWork,
         member_sync: MemberSyncService,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        self._clock = clock
         self._users = users
         self._unit_of_work = unit_of_work
         self._member_sync = member_sync
@@ -57,6 +60,7 @@ class MemberReconciliation:
 
         page = 1
         while True:
+            read_at = self._clock()
             result = self._users.list_active(
                 search=None, page=page, page_size=PAGE_SIZE, correlation_id=correlation_id
             )
@@ -70,6 +74,7 @@ class MemberReconciliation:
                     MemberStatus.ACTIVE,
                     entry.property_id,
                     correlation_id,
+                    read_at,
                 )
             # Pagina alem da ultima devolve a ultima: para aqui.
             if result.total_pages <= page or not result.items:
@@ -85,16 +90,24 @@ class MemberReconciliation:
 
         for start in range(0, len(missing), LOOKUP_MAX_IDS):
             chunk = missing[start : start + LOOKUP_MAX_IDS]
+            read_at = self._clock()
             found = {entry.id: entry for entry in self._users.lookup(chunk, correlation_id)}
             for user_id in chunk:
                 entry = found.get(user_id)
                 if entry is None or entry.status == INACTIVE:
-                    self._apply(report, user_id, MemberStatus.INACTIVE, None, correlation_id)
+                    self._apply(
+                        report, user_id, MemberStatus.INACTIVE, None, correlation_id, read_at
+                    )
                     report.inactivated += 1
                 elif entry.status == ACTIVE:
                     # Ficou ativo entre a lista e a consulta.
                     self._apply(
-                        report, user_id, MemberStatus.ACTIVE, entry.property_id, correlation_id
+                        report,
+                        user_id,
+                        MemberStatus.ACTIVE,
+                        entry.property_id,
+                        correlation_id,
+                        read_at,
                     )
                 else:
                     report.unchanged_other_status += 1
@@ -108,11 +121,12 @@ class MemberReconciliation:
         status: MemberStatus,
         property_id: str | None,
         correlation_id: str | None,
+        read_at: datetime,
     ) -> None:
         report.checked += 1
         try:
             result = self._member_sync.apply_if_changed(
-                user_id, status, property_id, correlation_id
+                user_id, status, property_id, correlation_id, read_at
             )
         # Uma falha nao interrompe a passagem: o colaborador volta na proxima.
         except Exception as exc:  # noqa: BLE001

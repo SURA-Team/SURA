@@ -115,7 +115,7 @@ paths:
       tags: [Conversas]
       summary: Listar as conversas do colaborador
       operationId: listConversations
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Lista as conversas de que o colaborador autenticado participa hoje — conversas 1
@@ -216,7 +216,7 @@ paths:
       tags: [Conversas]
       summary: Consultar uma conversa
       operationId: getConversation
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Detalhe da conversa, com o dono, a quantidade de participantes e o que o
@@ -247,7 +247,7 @@ paths:
       tags: [Conversas]
       summary: Abrir a conversa 1 pra 1 com um colega
       operationId: openDirectConversation
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q3)
       description: |
         Devolve a conversa 1 pra 1 do colaborador autenticado com o colega informado,
@@ -306,7 +306,7 @@ paths:
       tags: [Conversas]
       summary: Criar um grupo
       operationId: createGroup
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q4)
       description: |
         Cria um grupo com nome e participantes. Quem cria entra como dono (`owner`) e não
@@ -353,7 +353,7 @@ paths:
       tags: [Conversas]
       summary: Criar um canal com participantes selecionados
       operationId: createChannel
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: chat.channels.create
       description: |
         Cria um canal manual, com nome e participantes (DEC-003 q4). Quem cria entra como
@@ -397,7 +397,7 @@ paths:
       tags: [Participantes]
       summary: Listar os participantes de uma conversa
       operationId: listConversationParticipants
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Participantes vigentes da conversa, com o papel, se publicam e a data de entrada.
@@ -444,7 +444,7 @@ paths:
       tags: [Participantes]
       summary: Adicionar participantes a um grupo ou canal manual
       operationId: addConversationParticipants
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Dono do grupo ou do canal manual. No canal manual, também
         `chat.channels.manage`.
@@ -498,7 +498,7 @@ paths:
       tags: [Participantes]
       summary: Liberar ou retirar a publicação de um participante do canal manual
       operationId: updateConversationParticipant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Dono do canal manual ou `chat.channels.manage`.
       description: |
         Define se o participante publica no canal manual (`canPublish`). Os demais
@@ -538,7 +538,7 @@ paths:
       tags: [Participantes]
       summary: Remover um participante de um grupo ou canal manual
       operationId: removeConversationParticipant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Dono do grupo ou do canal manual. No canal manual, também
         `chat.channels.manage`.
@@ -576,7 +576,7 @@ paths:
       tags: [Participantes]
       summary: Sair de um grupo ou canal manual
       operationId: leaveConversation
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         O colaborador autenticado sai do grupo ou do canal manual e deixa de receber as
@@ -622,7 +622,7 @@ paths:
       tags: [Participantes]
       summary: Listar o histórico da conversa
       operationId: listConversationHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Histórico funcional da conversa (ADR-029): criação, entradas, saídas, remoções,
@@ -695,7 +695,7 @@ paths:
       tags: [Diretório]
       summary: Buscar colegas
       operationId: searchChatDirectory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q3)
       description: |
         Busca colaboradores ativos pelo nome, para abrir conversa ou adicionar a um grupo
@@ -759,7 +759,7 @@ paths:
       tags: [Interno]
       summary: Sincronizar a situação e a lotação do colaborador no Chat
       operationId: syncChatMember
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, dono da

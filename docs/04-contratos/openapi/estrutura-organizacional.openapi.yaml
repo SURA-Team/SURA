@@ -684,7 +684,7 @@ paths:
       summary: Consultar propriedades por identificador
       operationId: lookupPropertiesByIds
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
@@ -2932,7 +2932,7 @@ paths:
       summary: Consultar cargos por identificador
       operationId: lookupJobTitlesByIds
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que

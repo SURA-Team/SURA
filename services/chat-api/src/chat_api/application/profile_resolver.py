@@ -18,6 +18,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from threading import Lock
 
 from chat_api.application.errors import DependencyUnavailableError
@@ -97,11 +98,16 @@ class ProfileResolver:
         structure: StructureLookup,
         files: FileReadUrls,
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._users = users
+        self._wall_clock = wall_clock
         self._structure = structure
         self._files = files
-        self._entries: TtlCache[str, DirectoryEntry] = TtlCache(PROFILE_CACHE_SECONDS, clock)
+        # Cada item guarda tambem quando foi lido no Servico de Usuarios.
+        self._entries: TtlCache[str, tuple[DirectoryEntry, datetime]] = TtlCache(
+            PROFILE_CACHE_SECONDS, clock
+        )
         self._properties: TtlCache[str, StructureRef] = TtlCache(NAME_CACHE_SECONDS, clock)
         self._job_titles: TtlCache[str, StructureRef] = TtlCache(NAME_CACHE_SECONDS, clock)
         self._photo_urls: TtlCache[str, str] = TtlCache(PHOTO_URL_CACHE_SECONDS, clock)
@@ -114,20 +120,34 @@ class ProfileResolver:
         O identificador sem usuario nao volta. Sem Usuarios, `DependencyUnavailableError`.
         """
 
+        snapshots = self.directory_snapshots(user_ids, correlation_id)
+        return {user_id: entry for user_id, (entry, _) in snapshots.items()}
+
+    def directory_snapshots(
+        self, user_ids: Sequence[str], correlation_id: str | None
+    ) -> dict[str, tuple[DirectoryEntry, datetime]]:
+        """Itens do diretorio com o momento em que foram lidos no Servico de Usuarios.
+
+        A correcao da participacao usa esse momento como `effectiveAt`: um cadastro
+        guardado no cache nunca vence um aviso `syncChatMember` mais novo.
+        """
+
         unique_ids = list(dict.fromkeys(user_ids))
         found = self._entries.get_many(unique_ids)
         missing = [user_id for user_id in unique_ids if user_id not in found]
         if missing:
+            read_at = self._wall_clock()
             for entry in self._users.lookup(missing, correlation_id):
-                self._entries.put(entry.id, entry)
-                found[entry.id] = entry
+                self._entries.put(entry.id, (entry, read_at))
+                found[entry.id] = (entry, read_at)
         return {user_id: found[user_id] for user_id in unique_ids if user_id in found}
 
     def remember(self, entries: Iterable[DirectoryEntry]) -> None:
         """Guarda no cache itens que ja vieram de `listUserDirectory`."""
 
+        read_at = self._wall_clock()
         for entry in entries:
-            self._entries.put(entry.id, entry)
+            self._entries.put(entry.id, (entry, read_at))
 
     def resolve(
         self,

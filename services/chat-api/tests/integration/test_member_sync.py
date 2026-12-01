@@ -248,7 +248,7 @@ def test_correcao_sem_diferenca_nao_grava_nada(clean_engine: Engine) -> None:
             text("SELECT updated_at FROM chat_members WHERE user_id = 'u-1'")
         ).scalar()
 
-    result = service.apply_if_changed("u-1", ACTIVE, "p-1", None)
+    result = service.apply_if_changed("u-1", ACTIVE, "p-1", None, T0 + timedelta(minutes=1))
 
     with clean_engine.connect() as connection:
         after = connection.execute(
@@ -256,3 +256,27 @@ def test_correcao_sem_diferenca_nao_grava_nada(clean_engine: Engine) -> None:
         ).scalar()
     assert not result.changed
     assert before == after
+
+
+def test_leitura_anterior_a_um_aviso_aplicado_nao_desfaz_o_aviso(clean_engine: Engine) -> None:
+    """Regressao: um cadastro lido antes da transferencia (cache de 60 s) nao a desfaz."""
+
+    service = _service(clean_engine)
+    service.apply("u-1", _state(ACTIVE, "p-1"), None)
+    service.apply("u-1", _state(ACTIVE, "p-2", minutes=10), None)
+
+    # Leitura feita aos 5 minutos, ainda com a propriedade antiga.
+    result = service.apply_if_changed("u-1", ACTIVE, "p-1", None, T0 + timedelta(minutes=5))
+
+    assert result.ignored
+    assert ("property", "p-2", "channel") in _current(clean_engine, "u-1")
+
+
+def test_leitura_anterior_a_uma_inativacao_nao_reativa(clean_engine: Engine) -> None:
+    service = _service(clean_engine)
+    service.apply("u-1", _state(ACTIVE, "p-1"), None)
+    service.apply("u-1", _state(INACTIVE, None, minutes=10), None)
+
+    service.apply_if_changed("u-1", ACTIVE, "p-1", None, T0 + timedelta(minutes=5))
+
+    assert _current(clean_engine, "u-1") == []

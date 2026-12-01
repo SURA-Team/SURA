@@ -11,6 +11,8 @@ import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presen
 import useConversationPages from "@/features/chat/useConversationPages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors } from "@/theme";
 
 /**
@@ -18,10 +20,13 @@ import { colors } from "@/theme";
  * pra 1, grupos e canais na ordem da API, com o tipo de cada uma. Para o
  * colaborador ativo, nunca fica vazia, porque há o canal geral. "Nova
  * conversa" abre a busca de colegas (história 1), e "Criar grupo", a criação
- * do grupo (história 3).
+ * do grupo (história 3). Com `chat.channels.create`, o botão vira "Criar grupo
+ * ou canal", porque a mesma tela também cria o canal manual (cenário 4.2).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
+  const { can } = usePermissionsState();
+  const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
   const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
     useConversationPages(context);
 
@@ -126,11 +131,15 @@ export default function ConversationListScreen() {
             style={styles.newConversation}
           />
           <Button
-            accessibilityHint="Cria um grupo com colegas escolhidos"
+            accessibilityHint={
+              canCreateChannel
+                ? "Cria um grupo ou um canal com colegas escolhidos"
+                : "Cria um grupo com colegas escolhidos"
+            }
             buttonStyle={BUTTON_STYLES.OUTLINE}
             disabled={isOffline}
             iconLeft="users"
-            label="Criar grupo"
+            label={canCreateChannel ? "Criar grupo ou canal" : "Criar grupo"}
             onPress={createGroup}
             size={BUTTON_SIZES.MEDIUM}
             style={styles.newConversation}

@@ -1568,7 +1568,7 @@ paths:
       summary: Listar e buscar colaboradores ativos para o Chat
       operationId: listUserDirectory
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
@@ -1636,7 +1636,7 @@ paths:
       summary: Consultar colaboradores do Chat por identificador
       operationId: lookupUserDirectory
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat,

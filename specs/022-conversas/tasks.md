@@ -319,7 +319,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - (cenário 4.4) o participante sai do canal manual;
   - (cenário 4.5) sair do canal geral ou do canal da propriedade, 409 `CONVERSATION_ACTION_NOT_ALLOWED`, com `viewer.canLeave` falso;
   - (cenário 4.6) o dono do canal manual sem `newOwnerId` recebe 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`; com sucessor válido, o sucessor vira dono e passa a publicar; na inativação do dono, vira dono o participante mais antigo (FR-010b).
-- [ ] T071 [P] [US4] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/channel.test.js:
+- [X] T071 [P] [US4] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/channel.test.js:
   - (cenário 4.2) a opção de criar canal só aparece com `chat.channels.create` em `getCurrentUserPermissions`;
   - (cenário 4.3) o campo de escrever segue `viewer.canPublish`;
   - (cenário 4.5) sem "Sair" nos canais automáticos.
@@ -328,7 +328,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 - [X] T072 [US4] Acrescentar ao `GroupAndChannelService` a criação do canal manual (com `publisherIds`), a gestão por dono ou `chat.channels.manage` e a liberação e retirada da publicação, com o histórico. Incluir a recusa de saída nos canais automáticos. Em services/chat-api/src/chat_api/application/group_and_channel_service.py
 - [X] T073 [US4] Implementar as rotas `createChannel` e `updateConversationParticipant` e a checagem de `chat.channels.manage` em `addConversationParticipants` e `removeConversationParticipant`, em services/chat-api/src/chat_api/api/routes/conversations.py e services/chat-api/src/chat_api/api/routes/participants.py
-- [ ] T074 [US4] (tela) Acrescentar às telas da história 3 a criação de canal (escondida sem a permissão), a escolha de quem publica, a liberação e sua confirmação no detalhe do canal, o canal manual sem liberação para publicar e a saída do canal manual com a escolha do novo dono (cenários 4.3, 4.4 e 4.6), em apps/mobile/src/features/chat/
+- [X] T074 [US4] (tela) Acrescentar às telas da história 3 a criação de canal (escondida sem a permissão), a escolha de quem publica, a liberação e sua confirmação no detalhe do canal, o canal manual sem liberação para publicar e a saída do canal manual com a escolha do novo dono (cenários 4.3, 4.4 e 4.6), em apps/mobile/src/features/chat/
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente.
 
@@ -338,21 +338,21 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
 **Objetivo**: conformidade com o contrato, segurança, documentação técnica e validação de ponta a ponta.
 
-- [ ] T075 [P] Teste de contrato que percorre todas as respostas de sucesso do `chat-api` nos testes e falha se aparecer a chave `email`, `phone`, `cpf`, `address` ou `birthDate` (FR-003, SC-003), em services/chat-api/tests/contract/test_no_contact_data_contract.py
-- [ ] T076 [P] Teste que confere cada rota do `chat-api` contra o contrato do Chat (operação, método, caminho, códigos de resposta e `x-sura-consumidor` de `syncChatMember`), com os valores escritos no teste, como no `users-api`, em services/chat-api/tests/contract/test_contract_coverage.py
-- [ ] T077 [P] Teste com `caplog` de que os logs do `chat-api` e o `chat_member_sync_failed` do `users-api` não trazem token, nome, e-mail ou telefone (princípio IV), em services/chat-api/tests/unit/test_logging.py e services/users-api/tests/unit/test_chat_member_sync.py
-- [ ] T078 Medir com o Compose o p95 de `listConversations` (abaixo de 500 ms) e de `syncChatMember` (abaixo de 300 ms) com as dependências saudáveis, e registrar o resultado na descrição do PR
-- [ ] T079 [P] Atualizar a documentação técnica: o README.md do `chat-api` (camadas, rotina de reconciliação, variáveis), o README.md da raiz (portas e dependências), o apps/mobile/docs/product-status.md e o apps/mobile/docs/api-contract.md
-- [ ] T080 Passar o `x-sura-status` de cada operação entregue para `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml, usuarios.openapi.yaml e estrutura-organizacional.openapi.yaml, conferindo contra o código
-- [ ] T081 Rodar `npx @redocly/cli lint`, `python -m ruff check` e `python -m pytest` no `chat-api`, no `users-api`, no `org-api` e no `sura-common`, além de `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile, e corrigir o que falhar
-- [ ] T082 Validar o [quickstart.md](quickstart.md) de ponta a ponta, inclusive a falha do Chat, a reconciliação e o gateway, e registrar o resultado na descrição do PR
+- [X] T075 [P] Teste de contrato que percorre todas as respostas de sucesso do `chat-api` nos testes e falha se aparecer a chave `email`, `phone`, `cpf`, `address` ou `birthDate` (FR-003, SC-003), em services/chat-api/tests/contract/test_no_contact_data_contract.py
+- [X] T076 [P] Teste que confere cada rota do `chat-api` contra o contrato do Chat (operação, método, caminho, códigos de resposta e `x-sura-consumidor` de `syncChatMember`), com os valores escritos no teste, como no `users-api`, em services/chat-api/tests/contract/test_contract_coverage.py
+- [X] T077 [P] Teste com `caplog` de que os logs do `chat-api` e o `chat_member_sync_failed` do `users-api` não trazem token, nome, e-mail ou telefone (princípio IV), em services/chat-api/tests/unit/test_logging.py e services/users-api/tests/unit/test_chat_member_sync.py
+- [X] T078 Medir com o Compose o p95 de `listConversations` (abaixo de 500 ms) e de `syncChatMember` (abaixo de 300 ms) com as dependências saudáveis, e registrar o resultado na descrição do PR
+- [X] T079 [P] Atualizar a documentação técnica: o README.md do `chat-api` (camadas, rotina de reconciliação, variáveis), o README.md da raiz (portas e dependências), o apps/mobile/docs/product-status.md e o apps/mobile/docs/api-contract.md
+- [X] T080 Passar o `x-sura-status` de cada operação entregue para `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml, usuarios.openapi.yaml e estrutura-organizacional.openapi.yaml, conferindo contra o código
+- [X] T081 Rodar `npx @redocly/cli lint`, `python -m ruff check` e `python -m pytest` no `chat-api`, no `users-api`, no `org-api` e no `sura-common`, além de `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile, e corrigir o que falhar
+- [X] T082 Validar o [quickstart.md](quickstart.md) de ponta a ponta, inclusive a falha do Chat, a reconciliação e o gateway, e registrar o resultado na descrição do PR
 - [ ] T083 Verificação manual das telas contra os frames do Figma (estados da tabela da spec), com o resultado na descrição do PR (princípio VI)
 - [ ] T084 Na descrição do PR, listar as dependências abertas:
   - o que os cenários atribuem a outras specs: perfil restrito (SPEC-023), envio e entrega de mensagens (SPEC-024), silenciar (SPEC-028) e reações (SPEC-030);
   - reativação de usuário chamando `syncChatMember`;
   - T086;
   - o limite da atualização da participação quando o aviso do `users-api` falha: próximo acesso do colaborador e até um intervalo da reconciliação para os demais (pesquisa, R3).
-- [ ] T085 [P] Teste de integração do histórico e da auditoria em services/chat-api/tests/integration/test_history_and_audit.py: cada criação, adição, remoção, saída e liberação gera um item em `conversation_history` e um evento de "Alterações de cadastro" no log; as entradas e saídas automáticas geram só o item do histórico (pesquisa, R11)
+- [X] T085 [P] Teste de integração do histórico e da auditoria em services/chat-api/tests/integration/test_history_and_audit.py: cada criação, adição, remoção, saída e liberação gera um item em `conversation_history` e um evento de "Alterações de cadastro" no log; as entradas e saídas automáticas geram só o item do histórico (pesquisa, R11)
 - [ ] T086 Quando a SPEC-004 estiver na `dev`:
   - acrescentar `chat` ao `ServiceIdentifier` do contrato de Autenticação e Acessos e ao cadastro da Auth API;
   - fazer os clientes do `chat-api` e do `users-api` pedirem o token de serviço;

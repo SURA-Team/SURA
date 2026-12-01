@@ -84,12 +84,14 @@ class MemberSyncService:
         status: MemberStatus,
         property_id: str | None,
         correlation_id: str | None,
+        read_at: datetime,
     ) -> MemberSyncResult:
         """Correcao no acesso e reconciliacao: aplica so se o Chat estiver diferente.
 
-        O estado e lido agora no Servico de Usuarios; o momento da leitura vale como
-        `effectiveAt` (modelo de dados, `chat_members.effective_at`). Sem diferenca, nada
-        e gravado, nem a data.
+        `read_at` e o momento em que o estado foi lido no Servico de Usuarios e vale como
+        `effectiveAt` (modelo de dados, `chat_members.effective_at`). Assim, uma leitura
+        anterior a um aviso `syncChatMember` ja aplicado e ignorada e nao desfaz o aviso.
+        Sem diferenca, nada e gravado, nem a data.
         """
 
         with self._unit_of_work() as repos:
@@ -98,12 +100,10 @@ class MemberSyncService:
             current = repos.conversations.list_current_for_user(user_id)
             if _is_up_to_date(stored, status, property_id, current):
                 return MemberSyncResult()
-            now = self._clock()
-            effective_at = max(now, stored.effective_at) if stored else now
             incoming = MemberState(
-                status, property_id if status is MemberStatus.ACTIVE else None, effective_at
+                status, property_id if status is MemberStatus.ACTIVE else None, read_at
             )
-            return _apply(repos, user_id, incoming, correlation_id, now)
+            return _apply(repos, user_id, incoming, correlation_id, self._clock())
 
 
 def _is_up_to_date(

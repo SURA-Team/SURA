@@ -18,12 +18,14 @@ import {
 } from "@/features/chat/conversation-presentation";
 import {
   canRemoveParticipant,
+  canTogglePublication,
   conversationNounOf,
   GROUP_FAILURE,
   groupActionsOf,
   groupFailureOf,
   mustChooseSuccessor,
   offlineNoticeOf,
+  publicationLabelOf,
 } from "@/features/chat/group-model";
 import useParticipantPages from "@/features/chat/useParticipantPages";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -33,6 +35,7 @@ import {
   getConversation,
   leaveConversation,
   removeConversationParticipant,
+  updateConversationParticipant,
 } from "@/services/chat/chat-service";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -42,13 +45,16 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * - "Adicionar" e "Remover" só com `viewer.canManageParticipants` (cenário
  *   3.4); remover pede confirmação (CHAT 22.15).
+ * - No canal manual, cada participante aparece como "Publica" ou "Só lê", e
+ *   quem gerencia (o dono ou `chat.channels.manage`) libera ou retira a
+ *   publicação, com confirmação (cenário 4.3, CHAT 22.13 e 22.24).
  * - "Sair" só com `viewer.canLeave`: no canal geral e no da propriedade, a
- *   opção não existe. Sair pede confirmação (CHAT 22.16); o dono com outros
- *   participantes escolhe antes o novo dono (cenário 3.6, CHAT 22.17).
+ *   opção não existe (cenário 4.5). Sair pede confirmação (CHAT 22.16 e
+ *   22.26); o dono com outros participantes escolhe antes o novo dono
+ *   (cenários 3.6 e 4.6, CHAT 22.17 e 22.27).
  *
  * As regras ficam no servidor (princípio VIII): uma recusa vira aviso, e a tela
- * recarrega o que mudou. Quem libera a publicação no canal manual entra na
- * Fase 6 (T074).
+ * recarrega o que mudou.
  */
 export default function ConversationDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -109,7 +115,24 @@ export default function ConversationDetailsScreen() {
       case GROUP_FAILURE.NOT_ALLOWED:
         setNotice({
           title: "Ação não disponível",
-          description: `Só o dono do ${noun} adiciona e remove participantes.`,
+          description:
+            noun === "grupo"
+              ? "Só o dono do grupo adiciona e remove participantes."
+              : "Esta ação não está disponível para você neste canal.",
+        });
+        reloadAll();
+        return failure;
+      case GROUP_FAILURE.FORBIDDEN:
+        setNotice({
+          title: "Ação não disponível",
+          description: `Você não tem permissão para gerenciar este ${noun}.`,
+        });
+        reloadAll();
+        return failure;
+      case GROUP_FAILURE.USER_UNAVAILABLE:
+        setNotice({
+          title: "Participante indisponível",
+          description: `A pessoa não participa mais do ${noun}.`,
         });
         reloadAll();
         return failure;
@@ -127,6 +150,24 @@ export default function ConversationDetailsScreen() {
       reloadAll();
     } catch (caught) {
       showFailure(caught, { errorTitle: "Não foi possível remover o participante" });
+    } finally {
+      setConfirm(null);
+    }
+  }
+
+  async function togglePublication(participant) {
+    setNotice(null);
+
+    try {
+      await updateConversationParticipant(
+        conversationId,
+        participant.profile.id,
+        { canPublish: !participant.canPublish },
+        context,
+      );
+      reloadAll();
+    } catch (caught) {
+      showFailure(caught, { errorTitle: "Não foi possível mudar quem publica" });
     } finally {
       setConfirm(null);
     }
@@ -187,6 +228,12 @@ export default function ConversationDetailsScreen() {
           {participants.items.map((participant) => (
             <ParticipantRow
               key={participant.id}
+              onTogglePublication={
+                canTogglePublication(conversation, participant)
+                  ? () => setConfirm({ type: "publication", participant })
+                  : undefined
+              }
+              publication={publicationLabelOf(conversation, participant) ?? undefined}
               onRemove={
                 canRemoveParticipant(conversation, participant, viewerId)
                   ? () => setConfirm({ type: "remove", participant })
@@ -239,6 +286,25 @@ export default function ConversationDetailsScreen() {
             onPress: () => removeParticipant(confirm.participant),
           },
         }
+      : confirm?.type === "publication"
+        ? confirm.participant.canPublish
+          ? {
+              title: "Retirar a publicação?",
+              description: `${counterpartNameOf(confirm.participant.profile)} deixa de escrever no canal e passa a só ler.`,
+              primaryAction: {
+                label: "Retirar",
+                buttonStyle: BUTTON_STYLES.DANGER,
+                onPress: () => togglePublication(confirm.participant),
+              },
+            }
+          : {
+              title: "Liberar a publicação?",
+              description: `${counterpartNameOf(confirm.participant.profile)} passa a escrever no canal.`,
+              primaryAction: {
+                label: "Liberar",
+                onPress: () => togglePublication(confirm.participant),
+              },
+            }
       : confirm?.type === "leave"
         ? {
             title: `Sair do ${noun}?`,

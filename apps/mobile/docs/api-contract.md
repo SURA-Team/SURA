@@ -558,11 +558,37 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
 `CHAT_ERROR_CODES` de `chat-types.js`). As telas decidem o que mostrar por
-`viewer` e `readOnly`; as regras ficam no servidor. Nas telas de grupo, o nome
-vai a `createGroup` sem os espaços das pontas, `details.unavailableUserIds` do
-409 `CONVERSATION_USER_UNAVAILABLE` retira os colegas recusados da seleção, e o
-409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` leva à escolha do novo dono, enviado
-em `newOwnerId`.
+`viewer` (`canPublish`, `canManageParticipants`, `canLeave` e `role`) e
+`readOnly`, e a opção de criar canal, por `chat.channels.create` em
+`getCurrentUserPermissions`; as regras ficam no servidor.
+
+Quem usa cada operação:
+
+| Tela | Operações |
+| --- | --- |
+| Lista de conversas | `listConversations` |
+| Nova conversa | `searchChatDirectory` e `openDirectConversation` |
+| Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para o aviso de quem saiu) |
+| Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
+| Adicionar participantes | `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
+| Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
+
+Como as respostas viram tela:
+
+- O nome vai a `createGroup` e a `createChannel` sem os espaços das pontas, e
+  `publisherIds` vai sempre dentro de `participantIds`.
+- `details.unavailableUserIds` do 409 `CONVERSATION_USER_UNAVAILABLE` retira os
+  colegas recusados da seleção; na liberação da publicação, o mesmo 409 avisa
+  que a pessoa não participa mais.
+- O 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` leva à escolha do novo dono.
+- O 403 `FORBIDDEN` (`chat.channels.create` ou `chat.channels.manage`) e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED` viram aviso, e o detalhe recarrega.
+- Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
+  "Tentar novamente".
+
+O código não diverge do contrato nas operações do Chat. O envio de mensagens e
+o contrato WebSocket são da SPEC-024 e ainda não existem no app.
 
 ## Sessão e refresh
 

@@ -165,17 +165,18 @@ class ConversationQueries:
         nao mudam a participacao (modelo de dados, `chat_members`).
         """
 
-        entry = self._profiles.directory_entries([user_id], correlation_id).get(user_id)
-        if entry is None:
+        snapshot = self._profiles.directory_snapshots([user_id], correlation_id).get(user_id)
+        if snapshot is None:
             return False
+        entry, read_at = snapshot
         if entry.status == ACTIVE:
             self._member_sync.apply_if_changed(
-                user_id, MemberStatus.ACTIVE, entry.property_id, correlation_id
+                user_id, MemberStatus.ACTIVE, entry.property_id, correlation_id, read_at
             )
             return True
         if entry.status == INACTIVE:
             self._member_sync.apply_if_changed(
-                user_id, MemberStatus.INACTIVE, None, correlation_id
+                user_id, MemberStatus.INACTIVE, None, correlation_id, read_at
             )
         return False
 

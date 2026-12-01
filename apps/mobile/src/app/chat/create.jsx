@@ -1,9 +1,11 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import CheckboxGroup from "@/components/ui/CheckboxGroup";
+import ChipGroup from "@/components/ui/ChipGroup";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import TextField from "@/components/ui/TextField";
@@ -16,6 +18,7 @@ import {
   groupFailureOf,
   normalizeConversationName,
   offlineNoticeOf,
+  publishersWithin,
   unavailableNoticeOf,
   unavailableUserIdsOf,
   validateGroupForm,
@@ -24,13 +27,17 @@ import {
 import useColleaguePicker from "@/features/chat/useColleaguePicker";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
-import { createGroup } from "@/services/chat/chat-service";
-import { colors } from "@/theme";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { createChannel, createGroup } from "@/services/chat/chat-service";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { colors, fontVariants, typography } from "@/theme";
 
-// Textos e operação de cada tipo. O canal manual (`createChannel`, com a escolha
-// de quem publica e só com `chat.channels.create`) entra aqui na Fase 6 (T074).
+// Textos e operação de cada tipo. A fachada é lida a cada envio, e não guardada
+// na carga do módulo.
 const KIND_CONFIG = Object.freeze({
   [CREATE_KIND.GROUP]: {
+    noun: "grupo",
+    optionLabel: "Grupo",
     title: "Criar grupo",
     subtitle: "Dê um nome ao grupo e escolha os participantes. Você fica como dono.",
     nameLabel: "Nome do grupo",
@@ -38,16 +45,38 @@ const KIND_CONFIG = Object.freeze({
     submitLabel: "Criar grupo",
     offlineAction: "criar o grupo",
     errorTitle: "Não foi possível criar o grupo",
-    // A fachada é lida a cada envio, e não guardada na carga do módulo.
-    create: (input, context) => createGroup(input, context),
+    create: ({ name, participantIds }, context) => createGroup({ name, participantIds }, context),
+  },
+  [CREATE_KIND.CHANNEL]: {
+    noun: "canal",
+    optionLabel: "Canal",
+    title: "Criar canal",
+    subtitle:
+      "Dê um nome ao canal, escolha os participantes e quem publica. Você fica como dono e sempre publica; os demais só leem.",
+    nameLabel: "Nome do canal",
+    namePlaceholder: "Ex.: Gerentes regionais",
+    submitLabel: "Criar canal",
+    offlineAction: "criar o canal",
+    errorTitle: "Não foi possível criar o canal",
+    create: (input, context) => createChannel(input, context),
   },
 });
 
+const KIND_OPTIONS = [CREATE_KIND.GROUP, CREATE_KIND.CHANNEL].map((key) => ({
+  key,
+  label: KIND_CONFIG[key].optionLabel,
+}));
+
 /**
- * Criar grupo ou canal (SPEC-022, história 3; CHAT 22.07 a 22.10 e 22.29):
- * nome, de 1 a 80 caracteres e sem os espaços das pontas, e participantes
- * pela busca de colegas ativos. Ao concluir, o grupo abre no lugar desta tela
- * (cenário 3.1).
+ * Criar grupo ou canal (SPEC-022, histórias 3 e 4; CHAT 22.06 a 22.10 e
+ * 22.29): nome, de 1 a 80 caracteres e sem os espaços das pontas, e
+ * participantes pela busca de colegas ativos. Ao concluir, o grupo ou o canal
+ * abre no lugar desta tela (cenários 3.1 e 4.1).
+ *
+ * A escolha entre grupo e canal só aparece com `chat.channels.create`, lida de
+ * `getCurrentUserPermissions` (cenário 4.2, CHAT 22.06); sem ela, a tela cria
+ * só grupos, e o servidor recusa o canal com 403. No canal, quem publica é
+ * escolhido entre os participantes (`publisherIds`); vazio, só o dono publica.
  *
  * A falta de nome ou de participante aparece antes do envio; o servidor confere
  * de novo (`VALIDATION_ERROR`). Colegas recusados pelo 409
@@ -55,11 +84,17 @@ const KIND_CONFIG = Object.freeze({
  * criação fica bloqueada até a conexão voltar (CHAT 22.29).
  */
 export default function CreateConversationScreen() {
-  const kind = CREATE_KIND.GROUP;
+  const { can } = usePermissionsState();
+  const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
+  const [chosenKind, setChosenKind] = useState(CREATE_KIND.GROUP);
+  // Sem a permissão (ou enquanto ela carrega), só o grupo.
+  const kind = canCreateChannel ? chosenKind : CREATE_KIND.GROUP;
   const config = KIND_CONFIG[kind];
+  const isChannel = kind === CREATE_KIND.CHANNEL;
   const context = useServiceContext();
   const leave = useBackTo("/chat");
   const picker = useColleaguePicker(context);
+  const [publisherIds, setPublisherIds] = useState([]);
   const [name, setName] = useState("");
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
@@ -81,6 +116,19 @@ export default function CreateConversationScreen() {
     if (errors.participants) setErrors((current) => ({ ...current, participants: undefined }));
   }
 
+  function togglePublisher(userId) {
+    setPublisherIds((current) =>
+      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+    );
+    if (errors.publishers) setErrors((current) => ({ ...current, publishers: undefined }));
+  }
+
+  function chooseKind(next) {
+    setChosenKind(next);
+    setErrors({});
+    setNotice(null);
+  }
+
   function retryAfterOffline() {
     setIsOfflineBlocked(false);
     setNotice(null);
@@ -90,7 +138,11 @@ export default function CreateConversationScreen() {
   async function submit() {
     if (isSubmitting || isBlocked) return;
 
-    const formErrors = validateGroupForm({ name, participantIds: picker.selectedIds });
+    const formErrors = validateGroupForm({
+      name,
+      participantIds: picker.selectedIds,
+      noun: config.noun,
+    });
     setErrors(formErrors);
     setNotice(null);
     if (Object.keys(formErrors).length > 0) return;
@@ -99,10 +151,15 @@ export default function CreateConversationScreen() {
 
     try {
       const conversation = await config.create(
-        { name: normalizeConversationName(name), participantIds: picker.selectedIds },
+        {
+          name: normalizeConversationName(name),
+          participantIds: picker.selectedIds,
+          // Sempre dentro dos participantes: quem saiu da seleção não publica.
+          publisherIds: publishersWithin(publisherIds, picker.selectedIds),
+        },
         context,
       );
-      // O grupo toma o lugar da criação: voltar dele leva à lista.
+      // A conversa criada toma o lugar da criação: voltar dela leva à lista.
       router.replace(`/chat/${encodeURIComponent(conversation.id)}`);
     } catch (caught) {
       setIsSubmitting(false);
@@ -123,8 +180,14 @@ export default function CreateConversationScreen() {
       }
       case GROUP_FAILURE.NOT_ALLOWED:
         setNotice({
-          title: "Não é possível criar grupos",
+          title: isChannel ? "Não é possível criar canais" : "Não é possível criar grupos",
           description: "Seu acesso ao Chat ainda não está ativo.",
+        });
+        return;
+      case GROUP_FAILURE.FORBIDDEN:
+        setNotice({
+          title: "Não é possível criar canais",
+          description: "Você não tem permissão para criar canais. Um grupo continua disponível.",
         });
         return;
       case GROUP_FAILURE.VALIDATION: {
@@ -135,6 +198,10 @@ export default function CreateConversationScreen() {
         }
         if (field === "participantIds") {
           setErrors({ participants: "Confira os participantes escolhidos." });
+          return;
+        }
+        if (field === "publisherIds") {
+          setErrors({ publishers: "Confira quem publica: só participantes escolhidos podem publicar." });
           return;
         }
         setNotice({ title: config.errorTitle, description: "Confira os dados e tente novamente." });
@@ -154,6 +221,9 @@ export default function CreateConversationScreen() {
       >
         <BackButton accessibilityLabel="Voltar às conversas" onPress={leave} />
         <ScreenHeader subtitle={config.subtitle} title={config.title} />
+        {canCreateChannel ? (
+          <ChipGroup label="TIPO" onChange={chooseKind} options={KIND_OPTIONS} value={kind} />
+        ) : null}
         {offlineNotice ? (
           <View style={styles.notice}>
             <InlineAlert
@@ -189,6 +259,21 @@ export default function CreateConversationScreen() {
           error={errors.participants}
           picker={{ ...picker, toggle: handleToggle }}
         />
+        {isChannel && picker.selected.length > 0 ? (
+          <View style={styles.publishers}>
+            <CheckboxGroup
+              error={errors.publishers}
+              label="QUEM PUBLICA"
+              onToggle={togglePublisher}
+              options={picker.selected.map((profile) => ({
+                label: counterpartNameOf(profile),
+                value: profile.id,
+              }))}
+              values={publishersWithin(publisherIds, picker.selectedIds)}
+            />
+            <Text style={styles.hint}>Você sempre publica. Quem não for marcado só lê.</Text>
+          </View>
+        ) : null}
         <Button
           disabled={isBlocked}
           label={config.submitLabel}
@@ -215,6 +300,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   notice: { gap: 12 },
+  publishers: { gap: 8 },
+  hint: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
+  },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
   submit: { borderRadius: 12 },
 });

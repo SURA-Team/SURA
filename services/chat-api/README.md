@@ -6,7 +6,9 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-Entregues as Fases 1 a 4 do [`tasks.md`](../../specs/022-conversas/tasks.md): a base do serviço, a história 2 (canais automáticos) e a história 1 (conversa 1 pra 1). Rotas: `listConversations` (`GET /api/v1/chat/conversations`), `getConversation` (`GET /api/v1/chat/conversations/{conversationId}`), `openDirectConversation` (`POST /api/v1/chat/direct-conversations`), `searchChatDirectory` (`GET /api/v1/chat/directory`) e a interna `syncChatMember` (`PUT /api/v1/chat/members/{userId}`). Os grupos e os canais manuais entram nas histórias 3 e 4.
+Entregues as histórias 1 a 4 da spec (Fases 1 a 6 do [`tasks.md`](../../specs/022-conversas/tasks.md)): canais automáticos, conversa 1 pra 1, grupos e canais manuais, com as 13 operações do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), inclusive a interna `syncChatMember`. As mensagens e o WebSocket são da SPEC-024.
+
+O perfil dos colegas (nome, foto, cargo, propriedade e situação) vem do cache em memória de até 60 segundos (pesquisa R4). A correção da participação usa o momento em que o cadastro foi lido no `users-api` como `effectiveAt`, para que um cadastro guardado no cache nunca desfaça um aviso `syncChatMember` mais novo.
 
 A participação nos canais automáticos acompanha a lotação por três caminhos: o aviso `syncChatMember` do `users-api`, a correção no acesso (antes de `listConversations`) e a rotina `chat-member-reconciliation`:
 
