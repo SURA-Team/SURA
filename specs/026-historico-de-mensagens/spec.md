@@ -86,17 +86,19 @@ Mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagad
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 026 — HISTÓRICO E ROLAGEM**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4604)), atualizados em 2026-12-01, um por estado, com o código `CHAT 26.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Conversa aberta | Carregamento | Indicação de carregamento ao abrir e ao rolar para mensagens antigas | UX/UI |
-| Conversa aberta | Preenchido | Mensagens em ordem, com divisão por data e marcação de onde começam as não lidas | UX/UI |
-| Conversa aberta | Vazio | Conversa sem mensagens | UX/UI |
-| Conversa aberta | Início | Indicação de início da conversa ao chegar à primeira mensagem | UX/UI |
-| Conversa aberta | Mensagem nova durante a leitura | Indicação de mensagem nova, com opção de ir ao fim | UX/UI |
-| Conversa de que saiu | Sem permissão | Histórico até a saída, sem campo de escrever, com aviso de que saiu ou foi removido | UX/UI |
-| Conversa aberta | Erro e offline | Falha ao carregar com opção de tentar de novo; sem conexão, aviso e só o que já estava na tela | UX/UI |
+| Conversa aberta | Carregamento | Indicação de carregamento ao abrir e ao rolar para mensagens antigas | [26.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4762), [26.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4870) |
+| Conversa aberta | Preenchido | Mensagens em ordem, com divisão por data e marcação de onde começam as não lidas | [26.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4669) |
+| Conversa aberta | Vazio | Conversa sem mensagens | [26.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5157) |
+| Conversa aberta | Início | Indicação de início da conversa ao chegar à primeira mensagem | [26.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4970) |
+| Conversa aberta | Mensagem nova durante a leitura | Indicação de mensagem nova, com opção de ir ao fim | [26.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5080) |
+| Conversa de que saiu | Sem permissão | Histórico até a saída, sem campo de escrever, com aviso de que saiu ou foi removido | [26.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5355), [26.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5434) |
+| Conversa de que participa | Preenchido | Quem entrou depois vê só as mensagens a partir da entrada, inclusive no canal da propriedade | [26.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5265) |
+| Canal da propriedade antiga | Sem permissão | Depois da transferência, histórico até a data da transferência, sem campo de escrever | [26.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5529) |
+| Conversa aberta | Erro e offline | Falha ao carregar com opção de tentar de novo; sem conexão, aviso e só o que já estava na tela | [26.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5614), [26.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5819), [26.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5716) |
 
 ## Requisitos *(obrigatório)*
 
