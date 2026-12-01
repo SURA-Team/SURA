@@ -22,6 +22,8 @@ from chat_api.application.conversation_queries import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     ConversationView,
+    HistoryItemView,
+    ParticipantView,
     PropertyView,
 )
 from chat_api.application.profile_resolver import ChatProfile
@@ -42,6 +44,41 @@ class DirectConversationInput(StrictModel):
 
 class DirectoryQuery(StrictModel):
     search: Annotated[str, StringConstraints(min_length=2, max_length=100)] | None = None
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=100)
+
+
+NameStr = Annotated[str, StringConstraints(min_length=1, max_length=80)]
+ParticipantIdList = Annotated[list[IdentifierStr], Field(min_length=1, max_length=100)]
+
+
+def _unique(values: list[str]) -> list[str]:
+    if len(set(values)) != len(values):
+        raise ValueError("Identificadores repetidos.")
+    return values
+
+
+class GroupInput(StrictModel):
+    """`GroupInput`: nome de 1 a 80 caracteres e de 1 a 100 participantes, sem repeticao."""
+
+    name: NameStr
+    participantIds: ParticipantIdList
+
+    _unique_participants = field_validator("participantIds")(_unique)
+
+
+class AddParticipantsInput(StrictModel):
+    userIds: ParticipantIdList
+    canPublish: bool | None = None
+
+    _unique_users = field_validator("userIds")(_unique)
+
+
+class LeaveInput(StrictModel):
+    newOwnerId: IdentifierStr | None = None
+
+
+class PageQuery(StrictModel):
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=100)
 
@@ -116,3 +153,27 @@ def _present_property(view: PropertyView) -> dict[str, Any]:
 
 def _datetime(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def present_participant(view: ParticipantView) -> dict[str, Any]:
+    return {
+        "profile": present_profile(view.profile),
+        "role": view.role.value,
+        "canPublish": view.can_publish,
+        "joinedAt": _datetime(view.joined_at),
+    }
+
+
+def present_history_item(view: HistoryItemView) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "id": view.id,
+        "action": view.action,
+        "occurredAt": _datetime(view.occurred_at),
+    }
+    if view.actor is not None:
+        body["actor"] = present_profile(view.actor)
+    if view.subject is not None:
+        body["subject"] = present_profile(view.subject)
+    if view.reason is not None:
+        body["reason"] = view.reason
+    return body

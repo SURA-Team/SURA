@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from chat_api.domain.conversation import (
     Conversation,
@@ -91,6 +91,10 @@ class ConversationRepository(Protocol):
 
     def count_current(self, conversation_id: str) -> int: ...
 
+    def lock_conversation(self, conversation_id: str) -> None:
+        """Serializa as mudancas de participacao da conversa ate o fim da transacao."""
+        ...
+
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
         """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente."""
         ...
@@ -122,6 +126,16 @@ class HistoryRepository(Protocol):
     def append(self, conversation_id: str, entry: HistoryEntry) -> str: ...
 
     def list_for_conversation(self, conversation_id: str) -> Sequence[HistoryEntry]: ...
+
+    def list_page(
+        self,
+        conversation_id: str,
+        periods: Sequence[tuple[datetime, datetime | None]],
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> Sequence[Any]:
+        """Itens (`id` e `entry`) dentro dos periodos, do mais recente; `after` e o cursor."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

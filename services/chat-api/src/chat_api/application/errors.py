@@ -49,6 +49,17 @@ class ConversationOwnerSuccessorRequiredError(Exception):
     """O dono saiu sem indicar um participante vigente como novo dono (HTTP 409)."""
 
 
+class InvalidFieldError(Exception):
+    """Regra de entrada que o esquema nao expressa (HTTP 400 `VALIDATION_ERROR`).
+
+    Ex.: grupo sem nenhum colega alem de quem cria, ou `canPublish` num grupo.
+    """
+
+    def __init__(self, field: str) -> None:
+        super().__init__(field)
+        self.field = field
+
+
 class InvalidCursorError(Exception):
     """Cursor malformado ou de outro `limit` (HTTP 400 `VALIDATION_ERROR` em `cursor`)."""
 

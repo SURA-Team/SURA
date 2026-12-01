@@ -12,16 +12,19 @@ from chat_api.api.dependencies import (
     get_conversation_queries,
     get_correlation_id,
     get_direct_conversation_service,
+    get_group_and_channel_service,
     get_principal,
 )
 from chat_api.api.schemas.conversations import (
     ConversationListQuery,
     DirectConversationInput,
+    GroupInput,
     present_conversation,
 )
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.conversation_queries import ConversationQueries
 from chat_api.application.direct_conversation_service import DirectConversationService
+from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Conversas"])
@@ -98,3 +101,25 @@ def open_direct_conversation(
     )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_conversation(result.conversation))
+
+
+@router.post("/groups", operation_id="createGroup", status_code=status.HTTP_201_CREATED)
+def create_group(
+    request: Request,
+    body: Annotated[GroupInput, Body()],
+    principal: PrincipalDep,
+    service: Annotated[GroupAndChannelService, Depends(get_group_and_channel_service)],
+    queries: QueriesDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cria o grupo; quem cria e o dono (DEC-003 q4)."""
+
+    validate_query(NoQuery, request)
+    conversation_id = service.create_group(
+        principal, body.name, body.participantIds, correlation_id
+    )
+    view = queries.get_conversation(
+        principal, conversation_id, access_token=access_token, correlation_id=correlation_id
+    )
+    return build_success_response(present_conversation(view))

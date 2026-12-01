@@ -16,7 +16,7 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from chat_api.api.dependencies import get_correlation_id
 from chat_api.api.errors import register_error_handlers
-from chat_api.api.routes import conversations, directory, internal
+from chat_api.api.routes import conversations, directory, internal, participants
 
 
 def create_app() -> FastAPI:
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     application = FastAPI(title="S.U.R.A. Chat API", version="0.0.1")
     register_error_handlers(application)
     application.include_router(conversations.router)
+    application.include_router(participants.router)
     application.include_router(directory.router)
     application.include_router(internal.router)
 

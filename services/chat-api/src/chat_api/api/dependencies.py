@@ -10,9 +10,13 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
-from chat_api.application.conversation_queries import ConversationQueries
+from chat_api.application.conversation_queries import (
+    ConversationDetailsQueries,
+    ConversationQueries,
+)
 from chat_api.application.direct_conversation_service import DirectConversationService
 from chat_api.application.directory_queries import DirectoryQueries
+from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
@@ -221,3 +225,18 @@ def get_directory_queries(
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
 ) -> DirectoryQueries:
     return DirectoryQueries(users, profiles)
+
+
+def get_group_and_channel_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> GroupAndChannelService:
+    return GroupAndChannelService(unit_of_work, users, audit_trail)
+
+
+def get_conversation_details_queries(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+) -> ConversationDetailsQueries:
+    return ConversationDetailsQueries(unit_of_work, profiles)

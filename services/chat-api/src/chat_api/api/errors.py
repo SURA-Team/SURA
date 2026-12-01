@@ -25,6 +25,7 @@ from chat_api.application.errors import (
     ConversationUserUnavailableError,
     DependencyUnavailableError,
     InvalidCursorError,
+    InvalidFieldError,
     PermissionDeniedError,
 )
 from chat_api.application.ports.permission_resolver import (
@@ -33,7 +34,10 @@ from chat_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from chat_api.domain.audit import AuditAction
-from chat_api.domain.conversation import SameParticipantDirectConversationError
+from chat_api.domain.conversation import (
+    InvalidConversationNameError,
+    SameParticipantDirectConversationError,
+)
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -185,6 +189,17 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "userId")}])
 
+    async def on_invalid_field(request: Request, exc: InvalidFieldError) -> JSONResponse:
+        del request
+        return validation_error_response([{"loc": ("body", exc.field)}])
+
+    async def on_invalid_name(
+        request: Request, exc: InvalidConversationNameError
+    ) -> JSONResponse:
+        # Nome so com espacos: o esquema ja recusa o vazio e o longo.
+        del request, exc
+        return validation_error_response([{"loc": ("body", "name")}])
+
     async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("query", "cursor")}])
@@ -217,6 +232,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ConversationUserUnavailableError, on_user_unavailable)
     app.add_exception_handler(ConversationOwnerSuccessorRequiredError, on_successor_required)
     app.add_exception_handler(SameParticipantDirectConversationError, on_same_participant)
+    app.add_exception_handler(InvalidFieldError, on_invalid_field)
+    app.add_exception_handler(InvalidConversationNameError, on_invalid_name)
     app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)

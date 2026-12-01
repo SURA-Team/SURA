@@ -277,6 +277,14 @@ class PostgresConversationRepository:
             ).scalar_one()
         )
 
+    def lock_conversation(self, conversation_id: str) -> None:
+        """Serializa, ate o fim da transacao, as mudancas de participacao da conversa."""
+
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"chat_conversation:{conversation_id}"},
+        )
+
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
         result = self._session.execute(
             insert(ConversationParticipantModel)

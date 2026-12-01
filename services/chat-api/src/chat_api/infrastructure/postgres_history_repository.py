@@ -7,12 +7,22 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select, true
 from sqlalchemy.orm import Session
 
 from chat_api.domain.history import HistoryAction, HistoryEntry, HistoryReason
 from chat_api.infrastructure.database.models import ConversationHistoryModel
+
+
+@dataclass(frozen=True, slots=True)
+class StoredHistoryEntry:
+    """Item gravado, com o identificador usado no cursor e na resposta."""
+
+    id: str
+    entry: HistoryEntry
 
 
 class PostgresHistoryRepository:
@@ -61,6 +71,63 @@ class PostgresHistoryRepository:
                 subject_user_id=row.subject_user_id,
                 reason=HistoryReason(row.reason) if row.reason is not None else None,
                 correlation_id=row.correlation_id,
+            )
+            for row in rows
+        ]
+
+    def list_page(
+        self,
+        conversation_id: str,
+        periods: Sequence[tuple[datetime, datetime | None]],
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[StoredHistoryEntry]:
+        """Itens dentro dos periodos informados, do mais recente; `after` e o cursor.
+
+        Quem consulta ve so o que aconteceu enquanto participava (DEC-017 q3).
+        """
+
+        if not periods:
+            return []
+        model = ConversationHistoryModel
+        within = or_(
+            *(
+                and_(
+                    model.occurred_at >= start,
+                    true() if end is None else model.occurred_at <= end,
+                )
+                for start, end in periods
+            )
+        )
+        statement = select(model).where(
+            model.conversation_id == uuid.UUID(conversation_id), within
+        )
+        if after is not None:
+            after_at, after_id = after
+            try:
+                after_uuid = uuid.UUID(after_id)
+            except ValueError:
+                return []
+            statement = statement.where(
+                or_(
+                    model.occurred_at < after_at,
+                    and_(model.occurred_at == after_at, model.id < after_uuid),
+                )
+            )
+        rows = self._session.execute(
+            statement.order_by(model.occurred_at.desc(), model.id.desc()).limit(limit)
+        ).scalars()
+        return [
+            StoredHistoryEntry(
+                id=str(row.id),
+                entry=HistoryEntry(
+                    action=HistoryAction(row.action),
+                    occurred_at=row.occurred_at,
+                    actor_user_id=row.actor_user_id,
+                    subject_user_id=row.subject_user_id,
+                    reason=HistoryReason(row.reason) if row.reason is not None else None,
+                    correlation_id=row.correlation_id,
+                ),
             )
             for row in rows
         ]

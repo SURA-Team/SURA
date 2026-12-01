@@ -311,3 +311,189 @@ def decode_cursor(cursor: str, limit: int) -> tuple[datetime, str]:
     ):
         raise InvalidCursorError
     return last_activity_at, conversation_id
+
+
+# Participantes e historico (historia 3)
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantView:
+    """`Participant` do contrato."""
+
+    profile: ChatProfile
+    role: ParticipantRole
+    can_publish: bool
+    joined_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantPage:
+    items: tuple[ParticipantView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryItemView:
+    """`HistoryItem` do contrato."""
+
+    id: str
+    action: str
+    occurred_at: datetime
+    actor: ChatProfile | None = None
+    subject: ChatProfile | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryPage:
+    items: tuple[HistoryItemView, ...]
+    next_cursor: str | None
+
+
+class ConversationDetailsQueries:
+    """Participantes vigentes e historico da conversa, so para quem participa hoje."""
+
+    def __init__(self, unit_of_work: UnitOfWork, profiles: ProfileResolver) -> None:
+        self._unit_of_work = unit_of_work
+        self._profiles = profiles
+
+    def list_participants(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        *,
+        page: int,
+        page_size: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> ParticipantPage:
+        """O dono primeiro e os demais pela entrada; pagina alem da ultima vira a ultima."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.get(conversation_id)
+            if (
+                conversation is None
+                or repos.conversations.get_current_participation(conversation_id, user_id) is None
+            ):
+                raise ConversationNotFoundError
+            current = repos.conversations.list_current_participations(conversation.id)
+
+        ordered = sorted(
+            current,
+            key=lambda p: (p.role is not ParticipantRole.OWNER, p.joined_at, p.user_id),
+        )
+        total = len(ordered)
+        total_pages = -(-total // page_size) if total else 0
+        page = min(page, total_pages) if total_pages else 1
+        chunk = ordered[(page - 1) * page_size : page * page_size]
+        # Na 1 pra 1, o colega de cada participante tambem entra, para o `canPublish`.
+        profiles = self._profiles.resolve(
+            [p.user_id for p in (current if conversation.shape.type is ConversationType.DIRECT else chunk)],
+            access_token=access_token,
+            correlation_id=correlation_id,
+        )
+
+        property_inactive = False
+        if conversation.shape.channel_kind is ChannelKind.PROPERTY and conversation.shape.property_id:
+            ref = self._profiles.properties([conversation.shape.property_id], correlation_id).get(
+                conversation.shape.property_id
+            )
+            property_inactive = ref is not None and ref.status == INACTIVE
+
+        items = []
+        for participation in chunk:
+            profile = _profile_or_unavailable(participation.user_id, profiles)
+            assert profile is not None
+            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and any(
+                _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
+                for p in current
+                if p.user_id != participation.user_id
+            )
+            context = ViewerContext(
+                role=participation.role,
+                participant_can_publish=participation.can_publish,
+                # As permissoes dos outros participantes nao sao conhecidas aqui: no canal
+                # geral, so quem consulta sabe se publica (`viewer.canPublish`).
+                has_general_channel_publish=False,
+                has_channels_manage=False,
+                counterpart_inactive=counterpart_inactive,
+                property_inactive=property_inactive,
+            )
+            items.append(
+                ParticipantView(
+                    profile=profile,
+                    role=participation.role,
+                    can_publish=build_viewer(conversation.shape, context).can_publish,
+                    joined_at=participation.joined_at,
+                )
+            )
+        return ParticipantPage(
+            items=tuple(items),
+            page=page,
+            page_size=page_size,
+            total_items=total,
+            total_pages=total_pages,
+        )
+
+    def list_history(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        *,
+        cursor: str | None,
+        limit: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> HistoryPage:
+        """Itens dentro dos periodos de quem consulta (DEC-017 q3), do mais recente."""
+
+        user_id = _user_id(principal)
+        after = decode_cursor(cursor, limit) if cursor is not None else None
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.get(conversation_id)
+            if (
+                conversation is None
+                or repos.conversations.get_current_participation(conversation_id, user_id) is None
+            ):
+                raise ConversationNotFoundError
+            periods = [
+                (p.joined_at, p.left_at)
+                for p in repos.conversations.list_participations(conversation.id)
+                if p.user_id == user_id
+            ]
+            rows = list(repos.history.list_page(conversation.id, periods, after, limit + 1))
+
+        page_rows = rows[:limit]
+        people = {
+            uid
+            for row in page_rows
+            for uid in (row.entry.actor_user_id, row.entry.subject_user_id)
+            if uid
+        }
+        profiles = (
+            self._profiles.resolve(
+                list(people), access_token=access_token, correlation_id=correlation_id
+            )
+            if people
+            else {}
+        )
+        items = tuple(
+            HistoryItemView(
+                id=row.id,
+                action=row.entry.action.value,
+                occurred_at=row.entry.occurred_at,
+                actor=_profile_or_unavailable(row.entry.actor_user_id, profiles),
+                subject=_profile_or_unavailable(row.entry.subject_user_id, profiles),
+                reason=row.entry.reason.value if row.entry.reason else None,
+            )
+            for row in page_rows
+        )
+        next_cursor = None
+        if len(rows) > limit and page_rows:
+            last = page_rows[-1]
+            next_cursor = encode_cursor(last.entry.occurred_at, last.id, limit)
+        return HistoryPage(items=items, next_cursor=next_cursor)

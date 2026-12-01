@@ -24,14 +24,21 @@ class AuditCategory(str, Enum):
 class AuditAction(str, Enum):
     """Acoes auditadas pelo Chat.
 
-    As alteracoes de grupos, canais e participacao manual entram com as historias que as
-    criam (SPEC-022, historias 3 e 4).
+    As de grupos e canais seguem a pesquisa da SPEC-022 (R11).
     """
 
     # Acesso negado, na categoria `security`: o 401 e o 403 sao eventos distintos
     # (`RN-AUTH-28`, `RN-AUTH-29`).
     ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
     ACCESS_FORBIDDEN = "AccessForbidden"
+    # Alteracoes de grupos, canais e participacao manual, na categoria "Alteracoes de
+    # cadastro" (pesquisa R11). As entradas e saidas automaticas dos canais geral e da
+    # propriedade ficam so no historico.
+    CONVERSATION_CREATED = "ConversationCreated"
+    PARTICIPANT_ADDED = "ConversationParticipantAdded"
+    PARTICIPANT_REMOVED = "ConversationParticipantRemoved"
+    PARTICIPANT_LEFT = "ConversationParticipantLeft"
+    OWNER_CHANGED = "ConversationOwnerChanged"
 
 
 @dataclass(frozen=True, slots=True)
