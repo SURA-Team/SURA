@@ -97,19 +97,19 @@ O colaborador grava um áudio de até 5 minutos no aplicativo e envia. Os partic
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 029 — ENVIO DE ARQUIVOS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4613)), atualizados em 2026-12-01, um por estado, com o código `CHAT 29.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Anexar | Inicial | Opções de câmera e galeria; documento e áudio só depois da liberação do antivírus | UX/UI |
-| Prévia antes do envio | Preenchido | Imagem ou álbum de até 10, com campo de legenda e botão de enviar | UX/UI |
-| Mensagem com anexo | Carregamento | Enviando, com progresso, e depois "em verificação" | UX/UI |
-| Mensagem com anexo | Preenchido | Imagem em miniatura; documento com nome, tipo e tamanho; áudio com duração e tocador | UX/UI |
-| Mensagem com anexo | Erro | Recusado por tipo, tamanho ou verificação, com o motivo; falha de envio com tentar de novo | UX/UI |
-| Imagem em tela cheia | Preenchido | Imagem aberta, com opção de fechar | UX/UI |
-| Gravação de áudio | Inicial, gravando e confirmação | Tempo correndo até 5 minutos; enviar ou descartar | UX/UI |
-| Câmera, galeria ou microfone | Sem permissão | Aviso com o caminho para conceder a permissão no celular | UX/UI |
-| Qualquer tela | Offline | Anexar indisponível; anexos já carregados continuam visíveis | UX/UI |
+| Anexar | Inicial | Opções de câmera e galeria; documento e áudio só depois da liberação do antivírus | [29.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4633) |
+| Prévia antes do envio | Preenchido | Imagem ou álbum de até 10, com campo de legenda e botão de enviar | [29.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4731), [29.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4776) |
+| Mensagem com anexo | Carregamento | Enviando, com progresso, e depois "em verificação" | [29.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4850), [29.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4939) |
+| Mensagem com anexo | Preenchido | Imagem em miniatura; documento com nome, tipo e tamanho; áudio com duração e tocador | [29.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5078) |
+| Mensagem com anexo | Erro | Recusado por tipo, tamanho ou verificação, com o motivo; falha de envio com tentar de novo | [29.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5240) |
+| Imagem em tela cheia | Preenchido | Imagem aberta, com opção de fechar | [29.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5273) |
+| Gravação de áudio | Inicial, gravando e confirmação | Tempo correndo até 5 minutos; enviar ou descartar | [29.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5350), [29.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5445), [29.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5540) |
+| Câmera, galeria ou microfone | Sem permissão | Aviso com o caminho para conceder a permissão no celular | [29.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5600), [29.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5621) |
+| Qualquer tela | Offline | Anexar indisponível; anexos já carregados continuam visíveis | [29.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5703) |
 
 ## Requisitos *(obrigatório)*
 
