@@ -102,16 +102,17 @@ A conversa nova em Solicitações gera um push só, "Nova solicitação de conve
 
 ### Estados das telas
 
-Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma (arquivo WIREFRAME, página **SPEC 028 — NOTIFICAÇÕES E SILENCIAR**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4610)), atualizados em 2026-12-01, um por estado, com o código `CHAT 28.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Lista de conversas | Preenchido | Contador de não lidas por conversa e total; indicação de silenciada | UX/UI |
-| Push no celular | Preenchido | Nome do remetente, sem o texto; toque abre a conversa | UX/UI |
-| Silenciar conversa | Inicial, confirmação e sucesso | Opções 8 horas, 1 semana e sempre; confirmação do período escolhido | UX/UI |
-| Conversa silenciada | Preenchido | Indicação de silenciada até quando, com opção de tirar o silêncio | UX/UI |
-| Notificações desligadas no celular | Sem permissão | Aviso no Chat com o caminho para ligar | UX/UI |
-| Qualquer tela | Offline | Os contadores mostram o último valor conhecido e atualizam ao reconectar | UX/UI |
+| Lista de conversas | Preenchido | Contador de não lidas por conversa e total; indicação de silenciada | [28.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4590) |
+| Aviso no app (aplicativo aberto em outra tela) | Preenchido | Proposta da UX/UI: aviso com o remetente e a conversa, sem o texto; toque abre a conversa | [28.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4753) |
+| Push no celular | Preenchido | Nome do remetente, sem o texto; toque abre a conversa | [28.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4865), [28.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4887) |
+| Silenciar conversa | Inicial, confirmação e sucesso | Opções 8 horas, 1 semana e sempre; confirmação do período escolhido | [28.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4951), [28.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5093) |
+| Conversa silenciada | Preenchido | Indicação de silenciada até quando, com opção de tirar o silêncio | [28.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5202) |
+| Notificações desligadas no celular | Sem permissão | Aviso no Chat com o caminho para ligar | [28.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5236) |
+| Qualquer tela | Offline | Os contadores mostram o último valor conhecido e atualizam ao reconectar | [28.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5396) |
 
 ## Requisitos *(obrigatório)*
 
