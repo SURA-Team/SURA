@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-26
 tags:
   - tipo/feature
   - status/aprovado
@@ -80,4 +80,4 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 
 > **PENDENTE:** a DOC-072 decidiu que o CPF aparece mascarado para quem não tem `users.personalData.read`, mas não definiu o formato da máscara, se ela é aplicada pelo Serviço de Usuários, e quem faz a avaliação de LGPD. Até a decisão, o contrato continua omitindo o CPF para quem não tem a permissão. A decisão de mão única que completa a DOC-072 precisa ser registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
 
-> **PENDENTE:** definir o escopo de cada perfil na consulta. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta".
+O escopo da consulta segue a [Matriz de Permissões — Usuários](../matriz-de-permissoes.md): `users.users.read` aceita `property` e `sector`. A avaliação está na seção "Avaliação do escopo nas operações" do [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), implementada pela [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../../specs/020-escopo-de-permissoes/spec.md).

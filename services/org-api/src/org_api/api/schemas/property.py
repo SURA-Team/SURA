@@ -208,3 +208,5 @@ class PropertyManagersQuery(BaseModel):
 
     query: str | None = Field(default=None, max_length=MANAGERS_QUERY_MAX_LENGTH)
     limit: int = Field(default=MANAGERS_LIMIT_DEFAULT, ge=1, le=MANAGERS_LIMIT_MAX)
+    # Propriedade da edicao e da reativacao; omitida no cadastro (SPEC-020, D7).
+    propertyId: str | None = Field(default=None, min_length=1, max_length=64)

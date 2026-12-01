@@ -19,14 +19,17 @@ export default function PropertyContactStep({
   onChange,
   isEditing,
   notice,
+  propertyId,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   // No cadastro, os opcionais vêm indicados no rótulo (PROP 02.9,
   // TASK-ORG-030; RN-ORG-198, em revisão). A edição fica como está.
   const optional = (label) => (isEditing ? label : `${label} (opcional)`);
+  // Na edição, os candidatos são os desta propriedade; no cadastro, sem
+  // `propertyId`, só quem tem a permissão sem escopo (SPEC-020, D7).
   const searchManagers = useCallback(
-    (query) => listPropertyManagers({ query }).then((result) => result.items),
-    [],
+    (query) => listPropertyManagers({ query, propertyId }).then((result) => result.items),
+    [propertyId],
   );
 
   /**

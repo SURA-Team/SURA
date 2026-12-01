@@ -80,6 +80,9 @@ def _matches(prop: Property, query: PropertyQuery) -> bool:
     if query.property_type is not None and prop.data.type is not query.property_type:
         return False
 
+    if query.property_ids is not None and prop.property_id not in query.property_ids:
+        return False
+
     if query.state_codes is not None and prop.data.state_code not in query.state_codes:
         return False
 
