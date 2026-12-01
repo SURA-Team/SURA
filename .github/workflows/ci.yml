@@ -23,6 +23,7 @@ jobs:
       org_api: ${{ steps.filter.outputs.org_api }}
       users_api: ${{ steps.filter.outputs.users_api }}
       files_api: ${{ steps.filter.outputs.files_api }}
+      chat_api: ${{ steps.filter.outputs.chat_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
