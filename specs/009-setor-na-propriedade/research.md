@@ -134,7 +134,7 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 - **Leitura** (`getPropertySector`, `getPropertySectorManagers` e `listPropertyLinkedUsers`): `structures.properties.read` com o alcance de `resolve_property_reach` (SPEC-020). Quem tem a permissão só com escopo e pede propriedade inexistente recebe 403 (DEC-016, q1).
 - **Troca**: `structures.propertySectorManagers.update`, com o mesmo cálculo de alcance, generalizado para receber a permissão. O `require` atual, que só aceita a permissão sem escopo, não serve.
 - **Ordem das respostas na troca**: 401, 403, 404, 428, 400 do corpo, 409 `PROPERTY_ALREADY_INACTIVE`, 412, 400 do responsável conferido e 503.
-- **Rotas internas**: `lookupUsersByIds` entra em `INTERNAL_OPERATION_CONSUMERS` do `users-api`, com `estrutura-organizacional`, e o `org-api` a chama sem credencial de usuário, como já chama `listPropertyManagerCandidates`. `listPropertyUserLinks` continua com o token de quem faz a requisição e o escopo de `users.links.read`.
+- **Rotas internas**: `lookupUsersByIds` entra em `INTERNAL_OPERATION_CONSUMERS` do `users-api`, com `estrutura-organizacional`, e o `org-api` a chama sem credencial de usuário, como já chama `listPropertyManagerCandidates`. `listPropertyUserLinks` continua com o token de quem faz a requisição e o escopo de `users.links.read`. Nenhuma dessas chamadas leva ainda o token de serviço do ADR-031; a exceção está justificada no "Acompanhamento de complexidade" do [plano](plan.md), até a TASK-USER-034.
 
 **Motivo.** Tudo já está decidido no ADR-007, no ADR-031, no ADR-036 e na DEC-016. A ordem põe a falha de validação do corpo antes da consulta ao `users-api`, para não chamá-lo à toa.
 

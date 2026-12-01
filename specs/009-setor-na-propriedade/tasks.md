@@ -52,7 +52,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 ### `org-api`
 
-- [ ] T010 Criar os modelos em `org/infrastructure/database/models/property_sector_managers.py` e a migração `services/org-api/alembic/versions/20261201_spec009a_property_sector_managers.py` com as tabelas `property_sector_manager_versions` e `property_sector_managers`, conforme `data-model.md`: `property_sector_manager_versions.version`, `property_sector_managers.user_id`, `property_sector_managers.is_primary` (com `ux_property_sector_managers_primary`), `property_sector_managers.position`, `property_sector_managers.assigned_at`, `property_sector_managers.assigned_by` e o índice `ix_property_sector_managers_user_id`; conferir que `org-tests/unit/test_AlembicMigrations.py` sobe e desce até a cabeça
+- [ ] T010 Criar os modelos em `org/infrastructure/database/models/property_sector_managers.py` e a migração `services/org-api/alembic/versions/20261201_spec009a_property_sector_managers.py` com as tabelas `property_sector_manager_versions` e `property_sector_managers`, conforme `data-model.md`: `property_sector_manager_versions.property_id`, `property_sector_manager_versions.sector_id`, `property_sector_manager_versions.version`, `property_sector_managers.property_id`, `property_sector_managers.sector_id`, `property_sector_managers.user_id`, `property_sector_managers.is_primary` (com `ux_property_sector_managers_primary`), `property_sector_managers.position`, `property_sector_managers.assigned_at`, `property_sector_managers.assigned_by` e o índice `ix_property_sector_managers_user_id`; conferir que `org-tests/unit/test_AlembicMigrations.py` sobe e desce até a cabeça
 - [ ] T011 [P] Testes unitários das regras da lista em `org-tests/unit/test_PropertySectorManagers.py`: as tabelas "Troca", "Efeito da transferência e da inativação", "Encerramento automático", "Referência" e "Situação" do `data-model.md` (casos US2-2 a US2-5 e "Troca sem mudança")
 - [ ] T012 Criar `org/domain/property_sector_managers.py` com as funções puras das regras do T011 (pesquisa, D2 e D3)
 - [ ] T013 [P] Testes de integração do repositório em `org-tests/integration/test_PostgresPropertySectorManagers.py`, seguindo `test_PostgresPropertyTypeSectors.py`: par sem linha com versão 1, troca com a versão certa, 412 com versão antiga, duas trocas simultâneas com `Barrier` (uma passa e a outra recebe 412), criação concorrente da primeira linha de versão, `assigned_at` e `assigned_by` preservados para quem fica, retirada por propriedade, por setor do tipo e por usuário
@@ -113,7 +113,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [ ] T034 [P] [US2] Testes de contrato de `getPropertySectorManagers` e `replacePropertySectorManagers` em `org-tests/contract/test_property_sector_managers_contract.py`: US2-1 a US2-8, 428 sem `If-Match`, a ordem das respostas da pesquisa (D8), "Troca sem mudança", "Troca sem quem entra" e 503 sem o `users-api`
 - [ ] T035 [P] [US2] Testes de contrato dos efeitos em `org-tests/contract/test_property_sector_managers_effects_contract.py`: `inactivateProperty` encerra os responsáveis dos setores e `replacePropertyTypeSectors` encerra os do setor retirado, com `PropertySectorManagersEnded` e o detalhe respondendo 404 depois da retirada (casos de borda)
 - [ ] T036 [P] [US2] Testes do modelo da edição em `mobile/features/properties/__tests__/property-sector-managers-model.test.js`: limite de 5, principal obrigatório com dois ou mais, um único vira o principal e "Tornar principal"
-- [ ] T037 [P] [US2] Testes da tela PROP 05.1 em `mobile/features/properties/__tests__/property-sector-managers-screen.test.js`: US2-1, US2-3, US2-5 (`details.field`), US2-6 (412 relê e avisa), US2-7 (ação oculta), US2-8, offline sem salvar e descarte na saída
+- [ ] T037 [P] [US2] Testes da tela PROP 05.1 em `mobile/features/properties/__tests__/property-sector-managers-screen.test.js`: US2-1, US2-3, US2-5 (`details.field`), US2-6 (412 relê e avisa), US2-7 (ação oculta), US2-8, 503 sem gravar, 404 do setor retirado do tipo durante a edição (volta ao detalhe da propriedade com a mensagem), offline sem salvar e descarte na saída (casos de borda)
 
 ### Implementação da história de usuário 2
 
@@ -123,7 +123,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [ ] T041 [US2] Encerrar os responsáveis dos setores na inativação da propriedade, na mesma transação, em `org/application/property_service.py` (`inactivate`) e no repositório da propriedade, com `PropertySectorManagersEnded` e o motivo `propertyInactivated` (pesquisa, D7)
 - [ ] T042 [US2] Encerrar os responsáveis do setor retirado do tipo, na mesma transação, em `org/application/property_type_sector_service.py` (`replace`) e `org/infrastructure/repositories/postgres_property_type_sector_repository.py`, com o motivo `sectorRemovedFromType` (pesquisa, D7)
 - [ ] T043 [US2] Criar `mobile/features/properties/property-sector-managers-model.js` com o rascunho `{userId, name, jobTitleName, primary}` e as regras de tela do T036, só para resposta rápida (FR-010)
-- [ ] T044 [US2] Reescrever o PROP 05.1 em `mobile/app/properties/[id]/sectors/[sectorId]/edit.jsx`: principal destacado com "Tornar principal", busca de 10 em 10 em `listPropertyLinkedUsers` com `sectorId` e `search`, limite de 5, `If-Match`, 412 e 428 no padrão de `mobile/app/links/sectors/[id].jsx`, diálogos de `mobile/features/properties/property-dialogs.js` para 403, 409 e 503, `details.field` no erro de validação e a guarda de saída de `mobile/features/links/use-leave-guard.js` (FR-012 e pesquisa, D9)
+- [ ] T044 [US2] Reescrever o PROP 05.1 em `mobile/app/properties/[id]/sectors/[sectorId]/edit.jsx`: principal destacado com "Tornar principal", busca de 10 em 10 em `listPropertyLinkedUsers` com `sectorId` e `search`, limite de 5, `If-Match`, 412 e 428 no padrão de `mobile/app/links/sectors/[id].jsx`, diálogos de `mobile/features/properties/property-dialogs.js` para 403, 409 e 503, volta ao detalhe da propriedade com a mensagem no 404 do setor, `details.field` no erro de validação e a guarda de saída de `mobile/features/links/use-leave-guard.js` (FR-012 e pesquisa, D9)
 
 ### Saída do responsável pela transferência e pela inativação (D3, espera o merge da SPEC-013)
 
@@ -155,7 +155,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 - **Preparação (Fase 1)**: sem dependências
 - **Base (Fase 2)**: depende da Preparação; BLOQUEIA as histórias
-- **US1 (Fase 3) e US2 (Fase 4)**: dependem da Base; podem seguir em paralelo
+- **US1 (Fase 3) e US2 (Fase 4)**: dependem da Base; podem seguir em paralelo, com uma exceção: a tela de edição da US2 (T044) usa a busca de `listPropertyLinkedUsers` do T028, da US1. O backend da US2 (T034 a T042) não depende da US1
 - **T045 a T049**: dependem do merge da SPEC-013 e de T014
 - **Acabamento (Fase 5)**: depende das histórias; T054, passo 6, depende de T045 a T049
 
