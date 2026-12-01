@@ -69,7 +69,7 @@ São cinco telas do aplicativo (tabela de estados da spec), 13 operações no co
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` esclarecido; este plano, os contratos e os ADRs entram na mesma branch antes do código. Os três pontos sem cobertura na spec estão na [pesquisa, R15](research.md#r15-pontos-a-confirmar-antes-da-passagem-de-bastão), para a PO confirmar |
+| I. Spec primeiro | Atende | `spec.md` esclarecido; este plano, os contratos e os ADRs entram na mesma branch antes do código. Os três pontos que a spec não cobria foram decididos em 2026-12-01 e levados ao `spec.md` ([pesquisa, R15](research.md#r15-pontos-que-a-spec-não-cobria-decididos-em-2026-12-01)) |
 | II. Contrato primeiro | Atende | Contrato do Chat criado e contratos de Usuários, Estrutura Organizacional e Arquivos alterados nesta branch, só com acréscimos. Segue ADR-010, ADR-011, ADR-012 e ADR-019 (revisto nesta branch). Mocks de dependência e de cliente pelo ADR-021 |
 | III. Dados por serviço | Atende | Banco próprio `sura_chat`. Nada é lido no banco de outro serviço: Usuários, Estrutura e Arquivos são consultados por API. A única cópia, situação e lotação em `chat_members`, tem a origem e a atualização no [modelo de dados](data-model.md). O `sura-common` não recebe regra do Chat. O serviço está previsto no HLD, seção 5.3 |
 | IV. Segurança e LGPD | Atende | Decisões de permissão e de acesso a dados no ADR-042 (DEC-003, DEC-007 q2, DEC-017 q2 e q3). Autenticação por JWT (ADR-005), permissões pela Auth API em *fail closed* (ADR-007), token de serviço nas rotas internas (ADR-031), rotas internas fora do gateway. O perfil exibido nunca traz contato. O não participante recebe 404, sem revelar a conversa |

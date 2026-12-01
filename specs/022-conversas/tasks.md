@@ -14,11 +14,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml);
 - os contratos de [Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), [Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml).
 
-**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada entre parênteses (por exemplo, "cenário 2.3"). Três cenários dependem de outras specs:
-
-- **Cenário 1.5** (perfil restrito): fica com a SPEC-023, que o testa.
-- **Cenário 2.7** (a mensagem chega a todos): só a parte de quem pode publicar é testada aqui. A entrega da mensagem é da SPEC-024.
-- **Cenário 4.5** (silenciar): só a recusa da saída é testada aqui. Silenciar é da SPEC-028.
+**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada entre parênteses (por exemplo, "cenário 2.3"). O que os cenários atribuem a outras specs (perfil restrito, reações, envio de mensagem e silenciar) é testado nelas.
 
 **Organização**: as tarefas são agrupadas por história de usuário. As histórias 1 e 2 são P1. A história 2 vem primeiro porque os canais automáticos dão ao colaborador a primeira lista de conversas, e as demais histórias se apoiam na participação que ela sincroniza.
 
@@ -71,7 +67,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - a coerência entre tipo e campos e a normalização do nome (corte dos espaços das pontas);
   - a chave do par;
   - as regras de `viewer`:
-    - `canPublish`: no geral, só com `chat.generalChannel.publish`; no da propriedade, todos (pesquisa, R15.2); no manual, o dono ou `can_publish`; falso com `readOnly`;
+    - `canPublish`: no geral, só com `chat.generalChannel.publish`; no da propriedade, todos (FR-007a); no manual, o dono ou `can_publish`; falso com `readOnly`;
     - `canManageParticipants` e `canLeave`;
   - `readOnly`: 1 pra 1 com o colega inativo ou canal de propriedade inativa.
 - [ ] T012 [P] Criar as regras puras de participação em services/chat-api/src/chat_api/domain/participation.py, conforme data-model.md (`conversation_participants.role`, `.can_publish`, `.joined_at`, `.left_at`, `.left_reason`, `.removed_by`) e a tabela de transições:
@@ -175,6 +171,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - (cenário 2.1) geral e canal da propriedade na lista;
   - (cenário 2.6) `viewer.canPublish` falso no geral sem `chat.generalChannel.publish`;
   - (cenário 2.7) `viewer.canPublish` verdadeiro com a permissão;
+  - (cenário 2.8) `viewer.canPublish` verdadeiro no canal da propriedade para todo lotado, sem permissão;
   - `canLeave` falso nos dois;
   - (caso de borda) canal de propriedade inativa com `readOnly` verdadeiro e `property.status: inactive`;
   - ordem por `lastActivityAt`, cursor e `nextCursor` nulo na última página;
@@ -190,7 +187,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - o aviso é feito depois do commit de `completeMyRegistration`, `transferUser` (só com troca de propriedade) e `inactivateUser` (depois de confirmada a revogação), com o estado atual e o `effectiveAt`;
   - com o Chat fora, a operação conclui e o log traz `chat_member_sync_failed`, com a correlação e sem dado pessoal;
   - até 3 tentativas.
-- [ ] T038 [P] [US2] (cenário 2.6) Teste do aplicativo: a conversa do canal geral sem `viewer.canPublish` não mostra o campo de escrever e mostra a reação, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
+- [ ] T038 [P] [US2] (cenário 2.6) Teste do aplicativo: a conversa do canal geral sem `viewer.canPublish` não mostra o campo de escrever e mostra as mensagens; (cenário 2.8) no canal da propriedade, o campo de escrever aparece, em apps/mobile/src/features/chat/__tests__/conversation-screen.test.js
 
 ### Implementação da história de usuário 2
 
@@ -321,7 +318,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [ ] T070 [P] [US4] Testes de contrato da saída nos canais em services/chat-api/tests/contract/test_leave_contract.py:
   - (cenário 4.4) o participante sai do canal manual;
   - (cenário 4.5) sair do canal geral ou do canal da propriedade, 409 `CONVERSATION_ACTION_NOT_ALLOWED`, com `viewer.canLeave` falso;
-  - o dono do canal manual segue a regra de sucessão do grupo (pesquisa, R15.3).
+  - (cenário 4.6) o dono do canal manual sem `newOwnerId` recebe 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`; com sucessor válido, o sucessor vira dono e passa a publicar; na inativação do dono, vira dono o participante mais antigo (FR-010b).
 - [ ] T071 [P] [US4] Testes do aplicativo em apps/mobile/src/features/chat/__tests__/channel.test.js:
   - (cenário 4.2) a opção de criar canal só aparece com `chat.channels.create` em `getCurrentUserPermissions`;
   - (cenário 4.3) o campo de escrever segue `viewer.canPublish`;
@@ -351,9 +348,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [ ] T082 Validar o [quickstart.md](quickstart.md) de ponta a ponta, inclusive a falha do Chat, a reconciliação e o gateway, e registrar o resultado na descrição do PR
 - [ ] T083 Verificação manual das telas contra os frames do Figma (estados da tabela da spec), com o resultado na descrição do PR (princípio VI)
 - [ ] T084 Na descrição do PR, listar as dependências abertas:
-  - cenário 1.5 na SPEC-023;
-  - entrega da mensagem do cenário 2.7 na SPEC-024;
-  - silenciar no cenário 4.5, na SPEC-028;
+  - o que os cenários atribuem a outras specs: perfil restrito (SPEC-023), envio e entrega de mensagens (SPEC-024), silenciar (SPEC-028) e reações (SPEC-030);
   - reativação de usuário chamando `syncChatMember`;
   - T086;
   - o limite da atualização da participação quando o aviso do `users-api` falha: próximo acesso do colaborador e até um intervalo da reconciliação para os demais (pesquisa, R3).

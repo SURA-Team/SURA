@@ -31,7 +31,7 @@ O colaborador procura um colega pelo nome e abre uma conversa privada com ele. O
 
 **Por que esta prioridade**: é o uso mais comum e o que substitui o WhatsApp pessoal na comunicação interna, objetivo 1 da Visão do Produto.
 
-**Teste independente**: com dois colaboradores ativos, um abre a conversa com o outro e os dois a veem na lista de conversas.
+**Teste independente**: com dois colaboradores ativos, um abre a conversa com o outro e a vê na lista de conversas; o colega passa a vê-la depois da primeira mensagem (SPEC-024).
 
 **Cenários de aceite**:
 
@@ -39,8 +39,6 @@ O colaborador procura um colega pelo nome e abre uma conversa privada com ele. O
 2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador envia a primeira mensagem ao colega, **então** é criada uma única conversa 1 pra 1 entre os dois. Quando quem recebe não tem perfil restrito, a conversa chega a ele por Solicitações, conforme a SPEC-023.
 3. **Dado** que já existe conversa 1 pra 1 entre os dois, **quando** um deles abre a conversa com o outro de novo, **então** o Chat abre a conversa existente, sem criar outra.
 4. **Dado** um colega inativado, **quando** o colaborador o procura para iniciar conversa, **então** não consegue iniciar conversa nova (DEC-007 q2).
-5. **Dado** um colega com perfil restrito, **quando** o colaborador sem a permissão tenta iniciar conversa, **então** vale o bloqueio da SPEC-023.
-
 ---
 
 ### História de usuário 2 - Canal geral e canal da propriedade automáticos (Prioridade: P1)
@@ -56,12 +54,13 @@ No canal geral, só quem tem a permissão de publicar escreve. Os demais leem e 
 **Cenários de aceite**:
 
 1. **Dado** um colaborador ativo lotado numa propriedade, **quando** ele abre o Chat, **então** vê o canal geral e o canal da sua propriedade na lista de conversas.
-2. **Dado** uma propriedade nova cadastrada, **quando** ela fica ativa, **então** passa a existir o canal dessa propriedade, com os colaboradores lotados nela.
+2. **Dado** uma propriedade ativa, **quando** o primeiro colaborador é lotado nela, **então** ele vê o canal dessa propriedade, e os próximos lotados também (decisão de 2026-12-01, no PR #159).
 3. **Dado** um colaborador transferido de propriedade, **quando** a transferência é concluída, **então** ele sai do canal da propriedade antiga e entra no da nova, sem ação manual.
 4. **Dado** um colaborador inativado, **quando** a inativação é concluída, **então** ele sai do canal geral, do canal da propriedade e dos grupos, e as conversas 1 pra 1 continuam com o nome dele marcado "(inativo)".
 5. **Dado** um colaborador reativado, **quando** a reativação é concluída, **então** ele volta ao canal geral e ao canal da propriedade em que estiver lotado.
-6. **Dado** um colaborador sem a permissão de publicar no canal geral, **quando** ele abre o canal geral, **então** não vê o campo de escrever e consegue ler e reagir.
-7. **Dado** um colaborador com a permissão de publicar no canal geral, **quando** ele envia uma mensagem, **então** ela chega a todos os participantes.
+6. **Dado** um colaborador sem a permissão de publicar no canal geral, **quando** ele abre o canal geral, **então** não vê o campo de escrever e lê as mensagens. As reações são da SPEC-030.
+7. **Dado** um colaborador com a permissão de publicar no canal geral, **quando** ele abre o canal geral, **então** vê o campo de escrever. O envio e a entrega são da SPEC-024.
+8. **Dado** um colaborador lotado numa propriedade, **quando** ele abre o canal da propriedade, **então** vê o campo de escrever (decisão de 2026-12-01, no PR #159).
 
 ---
 
@@ -77,7 +76,7 @@ Qualquer colaborador cria um grupo e escolhe os participantes. Quem cria é o do
 
 1. **Dado** um colaborador ativo, **quando** ele cria um grupo com nome e participantes, **então** o grupo aparece para todos os participantes, e ele fica como dono.
 2. **Dado** o dono do grupo, **quando** ele adiciona um colaborador ativo, **então** a pessoa passa a participar e recebe as mensagens novas.
-3. **Dado** o dono do grupo, **quando** ele remove um participante, **então** a pessoa deixa de receber mensagens novas e não consegue mais escrever no grupo.
+3. **Dado** o dono do grupo, **quando** ele remove um participante, **então** a pessoa deixa de participar do grupo e não o vê mais na lista. O bloqueio do envio é da SPEC-024.
 4. **Dado** um participante que não é o dono, **quando** ele tenta adicionar ou remover alguém, **então** a ação não está disponível, e o servidor recusa a tentativa feita direto na API.
 5. **Dado** qualquer participante, **quando** ele sai do grupo, **então** deixa de receber mensagens novas, e os demais veem o aviso de que ele saiu.
 6. **Dado** o dono do grupo, **quando** ele sai do grupo, **então** ele precisa escolher um participante para ser o novo dono antes de sair, e o grupo nunca fica sem dono enquanto tiver participantes (decisão da PO de 2026-11-26).
@@ -99,7 +98,8 @@ Quem tem a permissão de criar canais cria um canal e escolhe os participantes (
 2. **Dado** um colaborador sem a permissão, **quando** ele abre a criação de conversa, **então** a opção de criar canal não aparece, e o servidor recusa a tentativa feita direto na API.
 3. **Dado** um canal manual, **quando** um participante tenta escrever, **então** só escreve se quem gerencia o canal o tiver liberado para publicar; os demais leem e reagem, como no canal geral (decisão da PO de 2026-11-26).
 4. **Dado** um participante de canal manual, **quando** ele sai, **então** deixa de receber as mensagens do canal.
-5. **Dado** o canal geral ou o canal da propriedade, **quando** o colaborador procura sair, **então** a opção não existe, porque esses canais acompanham a lotação; ele pode silenciá-los (decisão da PO de 2026-11-26).
+5. **Dado** o canal geral ou o canal da propriedade, **quando** o colaborador procura sair, **então** a opção não existe, porque esses canais acompanham a lotação (decisão da PO de 2026-11-26). Silenciar é da SPEC-028.
+6. **Dado** o dono de um canal manual, **quando** ele sai, **então** precisa escolher o novo dono antes de sair (decisão de 2026-12-01, no PR #159).
 
 ---
 
@@ -140,11 +140,12 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 - **FR-005**: O sistema DEVE manter um canal por propriedade ativa, com os colaboradores lotados nela, e atualizar a participação na hora em transferências, inativações e reativações (DEC-003 q1 e DEC-007 q2).
 - **FR-006**: O sistema NÃO DEVE criar canal automático por setor (DEC-003 q1).
 - **FR-007**: O sistema DEVE permitir publicar no canal geral só a quem tem a permissão própria para isso; os demais leem e reagem (DEC-003 q2).
+- **FR-007a**: No canal da propriedade, todos os participantes publicam (decisão de 2026-12-01, no PR #159).
 - **FR-008**: O sistema DEVE permitir que qualquer colaborador ativo crie grupo, ficando como dono, e que só o dono adicione e remova participantes (DEC-003 q4).
 - **FR-009**: O sistema DEVE permitir que qualquer participante saia de um grupo.
 - **FR-010**: O sistema DEVE permitir criar canal manual só a quem tem a permissão própria (DEC-003 q4); no canal manual, só publica quem foi liberado por quem gerencia o canal, e qualquer participante pode sair.
 - **FR-010a**: O sistema NÃO DEVE permitir sair do canal geral nem do canal da propriedade.
-- **FR-010b**: O dono DEVE escolher o novo dono antes de sair do grupo; na inativação do dono, o participante mais antigo vira o dono.
+- **FR-010b**: O dono DEVE escolher o novo dono antes de sair do grupo ou do canal manual; na inativação do dono, o participante mais antigo vira o dono. Quem tem a permissão de gerenciar canais gerencia qualquer canal manual (decisão de 2026-12-01, no PR #159).
 - **FR-011**: O sistema DEVE retirar o colaborador inativado de todos os grupos e canais, manter as conversas 1 pra 1 com o nome marcado "(inativo)" e impedir conversa nova com ele (DEC-007 q2).
 - **FR-012**: O servidor DEVE aplicar todas as regras de participação e de permissão desta spec, inclusive em chamadas feitas direto na API (constituição, princípios IV e VIII).
 - **FR-013**: O sistema DEVE registrar no histórico funcional a criação de grupos e canais e as entradas, saídas e remoções de participantes, conforme o [ADR-029 — Histórico funcional separado da auditoria](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md).
@@ -167,7 +168,8 @@ Ainda não há frames do Chat no Figma (2026-11-24). A coluna Frame fica para a 
 
 ## Premissas
 
-- A DEC-003 e a DEC-015 são de mão única e precisam de ADR antes do código (DEC-001 e ADR-032). Esta spec usa as respostas decididas; o ADR é dependência do PR de implementação.
+- A DEC-003, a DEC-007 q2 e a DEC-017 q2 e q3 estão no [ADR-042 — Canais automáticos e participação nas conversas do Chat](../../docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md), nesta branch. O ADR da DEC-015 fica com a SPEC-023.
+- O bloqueio para colega com perfil restrito é da SPEC-023 (DEC-015).
 - Lotação, transferência e inativação são lidas do Serviço de Usuários, e propriedades da Estrutura Organizacional; o Chat não altera esses dados.
 - O envio e o recebimento das mensagens ficam na [SPEC-024](../024-mensagens-em-tempo-real/spec.md); esta spec trata de quem participa de cada conversa.
 - Os nomes das permissões (publicar no canal geral, criar canal, gerenciar canal) ficam no `plan.md`, seguindo o padrão das matrizes de permissões do acervo.

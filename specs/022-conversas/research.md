@@ -123,10 +123,10 @@ As permissões do perfil restrito (DEC-015 q2) ficam com a SPEC-023.
 | Leitura das conversas de que saiu, até a data de saída (DEC-017 q2), e retenção (DEC-007 q1) | SPEC-026 |
 | Silenciar conversa e notificações | SPEC-028 |
 
-## R15. Pontos a confirmar antes da passagem de bastão
+## R15. Pontos que a spec não cobria, decididos em 2026-12-01
 
-A spec não cobre os itens abaixo. O plano segue a recomendação de cada um, mas é a PO quem confirma, com correção no `spec.md` nesta branch, se for o caso.
+O `/speckit-analyze` apontou estes pontos, decididos em 2026-12-01 no PR #159 e já levados ao `spec.md` nesta branch:
 
-1. **Teste independente da história 1.** Ele diz que "os dois a veem na lista", mas o cenário 2 diz que a conversa nasce na primeira mensagem, que é da SPEC-024. **Recomendação:** ajustar o teste para "quem abre vê a conversa na lista; o colega a vê depois da primeira mensagem (SPEC-024)".
-2. **Quem escreve no canal da propriedade.** A spec restringe só o canal geral (FR-007) e o manual (FR-010). **Recomendação:** todos os lotados escrevem, como o plano assume (`viewer.canPublish` verdadeiro), por ser o canal do dia a dia da equipe da propriedade. Se a PO preferir restringir, basta uma permissão nova, sem mudar o modelo.
-3. **Dono do canal manual que sai ou é inativado.** A spec define a regra só para o grupo (FR-010b). **Recomendação:** a mesma regra do grupo, como o plano assume, e quem tem `chat.channels.manage` gerencia o canal em qualquer caso.
+1. **Teste independente da história 1:** quem abre vê a conversa na lista, e o colega a vê depois da primeira mensagem (SPEC-024).
+2. **Quem escreve no canal da propriedade:** todos os lotados (FR-007a e cenário 2.8). Restringir depois exige só uma permissão nova, sem mudar o modelo.
+3. **Dono do canal manual que sai ou é inativado:** a mesma regra do grupo, e quem tem `chat.channels.manage` gerencia qualquer canal manual (FR-010b e cenário 4.6).
