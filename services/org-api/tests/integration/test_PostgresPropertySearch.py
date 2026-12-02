@@ -138,3 +138,16 @@ def test_OrdenacaoEPaginacaoNoBanco(banco) -> None:
 
     assert [prop.data.name for prop in page.items] == ["Hotel B"]
     assert page.total_items == 3
+
+
+def test_AlcanceDoEscopoNaPaginaENoTotalNoBanco(banco) -> None:
+    # SPEC-020, D4: o alcance e uma condicao da consulta, igual na pagina e no total.
+    repository = PostgresPropertyRepository(create_session_factory(banco))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"))
+    repository.save(_property("p-2", "Hotel B", "22222222000122"))
+
+    page = repository.list_page(property_query(property_ids=("p-1",), limit=1))
+
+    assert [prop.property_id for prop in page.items] == ["p-1"]
+    assert page.total_items == 1
+    assert _names(repository, property_ids=("p-1",), search_text="hotel b") == []

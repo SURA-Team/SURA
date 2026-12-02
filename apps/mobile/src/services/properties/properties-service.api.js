@@ -47,10 +47,13 @@ export async function getPropertyFormOptions() {
   return apiRequest("/properties/form-options", { authenticated: true });
 }
 
-/** `listPropertyManagers`: devolve `{ items }`. */
-export async function listPropertyManagers({ query = "", limit } = {}) {
+/**
+ * `listPropertyManagers`: devolve `{ items }`. `propertyId` vai na edição e na
+ * reativação, e não no cadastro (SPEC-020, D7).
+ */
+export async function listPropertyManagers({ query = "", limit, propertyId } = {}) {
   return apiRequest(
-    `/properties/managers${toQueryString({ query: query.trim(), limit })}`,
+    `/properties/managers${toQueryString({ query: query.trim(), limit, propertyId })}`,
     { authenticated: true },
   );
 }
