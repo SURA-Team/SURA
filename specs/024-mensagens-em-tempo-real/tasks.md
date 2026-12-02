@@ -1,0 +1,277 @@
+---
+
+description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens em tempo real"
+---
+
+# Tarefas: Envio e recebimento de mensagens em tempo real
+
+**Entrada**: documentos de desenho em `specs/024-mensagens-em-tempo-real/`
+
+**Tarefa no Suricato**: SPEC-024. Esta lista é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/` (ADR-039, item 5).
+
+**Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/README.md](contracts/README.md), o [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml) e o [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md).
+
+**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada entre parênteses (por exemplo, "cenário 2.3"), e os casos de borda também. O SC-001 e o SC-004 têm verificação manual medida (T066), com o resultado na descrição do PR.
+
+**Organização**: as tarefas são agrupadas por história de usuário. As histórias 1 e 2 são P1 e entram juntas no PR: a história 1 entrega o envio e o recebimento, e a história 2 fecha quem pode enviar. Nenhuma das duas vai para homologação sem a outra.
+
+## Formato: `[ID] [P?] [História] Descrição`
+
+- **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
+- **[História]**: história de usuário a que a tarefa pertence (US1 a US3)
+
+## Convenções de caminho
+
+- **Chat**: código em `services/chat-api/src/chat_api/`; testes em `services/chat-api/tests/{unit,contract,integration}/`. A estrutura é a da SPEC-022.
+- **Emulador local**: `infra/compose/realtime-gateway/`.
+- **Aplicativo**: `apps/mobile/src/`.
+- Rode tudo a partir da raiz do repositório.
+
+## Dependências externas a esta lista
+
+- **SPEC-022** (PR #159): cria o `chat-api`, o banco `sura_chat`, `viewer.canPublish`, o `ChatProfile`, os componentes do Chat no aplicativo e o `chat.openapi.yaml`. **Nenhuma tarefa abaixo começa antes do merge dela** e de T001 ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
+- **SPEC-023** (PR #160): a regra do perfil restrito (DEC-015 q1) entra em `canPublish`. T054 liga as duas, conforme a que receber merge depois.
+- **Frames do Chat no Figma** (UX/UI): CHAT 24.01 a 24.11, ligados na tabela de estados da spec. As tarefas de tela seguem esses frames.
+
+---
+
+## Fase 1: Preparação (infraestrutura compartilhada)
+
+**Objetivo**: a branch tem a SPEC-022, o contrato REST das mensagens e o ambiente local com o emulador do API Gateway.
+
+- [ ] T001 Depois do merge da SPEC-022 na `dev`, trazer a `dev` para esta branch e conferir que `services/chat-api`, `docs/04-contratos/openapi/chat.openapi.yaml` e `docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md` existem e que os testes do `chat-api` passam (`python -m pytest services/chat-api`)
+- [ ] T002 Aplicar ao Contrato OpenAPI de Chat tudo o que [contracts/README.md](contracts/README.md) descreve: cabeçalho e versão `0.2.0`, tag `Mensagens`, as seis operações novas com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, os esquemas novos (`Message`, `MessagePreview`, `MessageEnvelope`, `SendMessageInput`, `MarkReadInput`, `RealtimeTicket`, `RealtimeConnectionInput`), `lastMessage`, `lastSeq` e `hasUnread` em `ConversationSummary` e `Conversation`, `MESSAGE_CLIENT_ID_CONFLICT` em `ConversationConflict` e as descrições de `canPublish`, `listConversations` e `syncChatMember`, em docs/04-contratos/openapi/chat.openapi.yaml
+- [ ] T003 Validar o contrato REST com `npx @redocly/cli lint chat` e conferir que a referência `../openapi/chat.openapi.yaml#/components/schemas/Message` do contrato WebSocket resolve, em docs/04-contratos/websocket/chat.asyncapi.yaml
+- [ ] T004 [P] Acrescentar `boto3` às dependências e, nos extras `dev`, `jsonschema` (se ainda não estiver) em services/chat-api/pyproject.toml
+- [ ] T005 [P] Acrescentar a `ChatSettings` as variáveis `CHAT_REALTIME_PUBLIC_URL` (endereço `wss://` devolvido no ticket), `CHAT_REALTIME_MANAGEMENT_ENDPOINT`, `CHAT_REALTIME_GATEWAY_SECRET` (exigido fora de `local` e `test`), `CHAT_REALTIME_FANOUT_CONCURRENCY` (padrão 50) e `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS` (padrão 2), em services/chat-api/src/chat_api/settings.py
+- [ ] T006 [P] Criar o emulador `realtime-gateway` ([pesquisa, R13](research.md#r13-ambiente-local-emulador-do-api-gateway-websocket)) em infra/compose/realtime-gateway/app.py. Ele deve:
+  - aceitar o WebSocket em `/api/v1/chat/realtime`, gerar o `connectionId` e chamar `POST /api/v1/chat/realtime/connections/{connectionId}` do `chat-api` com o `ticket` da *query string*, recusando o *handshake* com 401 se o `chat-api` recusar;
+  - responder `{"action":"ping"}` com `{"type":"pong"}` sem chamar o `chat-api`, e chamar `DELETE .../connections/{connectionId}` quando o socket fechar;
+  - expor `POST` e `DELETE /@connections/{connectionId}`, respondendo `410` para conexão inexistente;
+  - fechar a conexão depois de 10 minutos sem tráfego e de 2 horas aberta, com os dois prazos configuráveis para os testes;
+  - escrever log JSON sem o ticket.
+- [ ] T007 [P] Criar o README do emulador (para que serve, como rodar, que só existe no Compose e nunca na AWS) em infra/compose/realtime-gateway/README.md, e o arquivo de contêiner em infra/docker/realtime-gateway.Dockerfile
+- [ ] T008 Acrescentar ao Compose o serviço `realtime-gateway` e, no `chat-api`, `CHAT_REALTIME_MANAGEMENT_ENDPOINT=http://realtime-gateway:<porta>` e `CHAT_REALTIME_PUBLIC_URL`, em infra/compose/docker-compose.yml
+- [ ] T009 Encaminhar `/api/v1/chat/realtime` com *upgrade* de WebSocket para o `realtime-gateway`, antes da regra geral de `/api/v1/chat/`, e bloquear `/api/v1/chat/realtime/connections/` no gateway público (ADR-031 e ADR-043, item 6), em infra/compose/gateway/nginx.conf
+- [ ] T010 [P] Documentar as variáveis novas em .env.example e infra/compose/.env.example, e o `realtime-gateway` nas tabelas de portas e de dependências do README.md da raiz
+
+---
+
+## Fase 2: Base (pré-requisitos que bloqueiam)
+
+**Objetivo**: banco, domínio, repositórios, porta de entrega e mocks prontos para todas as histórias.
+
+**⚠️ CRÍTICO**: nenhuma história de usuário começa antes de esta fase terminar
+
+### Banco
+
+- [ ] T011 Criar a migração `chat002` conforme data-model.md: a tabela `messages` (`messages.id`, `messages.conversation_id`, `messages.seq`, `messages.author_user_id`, `messages.client_message_id`, `messages.body`, `messages.created_at`, com os dois índices únicos e o `CHECK`), `realtime_tickets` (`realtime_tickets.ticket_hash`, `.user_id`, `.session_id`, `.connection_expires_at`, `.expires_at`, `.used_at`), `realtime_connections` (`realtime_connections.connection_id`, `.user_id`, `.session_id`, `.connected_at`, `.expires_at`, com o índice), `conversations.last_seq` e `conversation_participants.last_read_seq`, preenchendo `last_read_seq` dos períodos existentes com o `last_seq` da conversa, em services/chat-api/alembic/versions/20261202_chat002_mensagens.py
+- [ ] T012 Acrescentar os modelos SQLAlchemy de `messages`, `realtime_tickets` e `realtime_connections` e as colunas `conversations.last_seq` e `conversation_participants.last_read_seq` (data-model.md) em services/chat-api/src/chat_api/infrastructure/database/models.py
+- [ ] T013 Fazer a entrada num período de participação gravar `conversation_participants.last_read_seq` com o `conversations.last_seq` da conversa naquele momento (data-model.md; DEC-017 q3), em todos os pontos que abrem período (criação, adição, sincronização), em services/chat-api/src/chat_api/domain/participation.py e services/chat-api/src/chat_api/infrastructure/postgres_conversation_repository.py
+
+### Domínio
+
+- [ ] T014 [P] Criar a validação do texto e o formato da mensagem conforme data-model.md (`messages.body`) e a [pesquisa, R10](research.md#r10-validação-do-texto): recusa do texto só com espaços em branco e de caracteres de controle diferentes de `\n`, `\r` e `\t`, contagem por ponto de código, texto gravado sem alteração; a prévia de 200 pontos de código de `MessagePreview`, em services/chat-api/src/chat_api/domain/message.py
+- [ ] T015 [P] Criar as regras puras da conexão em services/chat-api/src/chat_api/domain/realtime.py, conforme data-model.md (`realtime_tickets.expires_at`, `realtime_tickets.connection_expires_at`, `realtime_connections.expires_at`): geração do ticket com `secrets.token_urlsafe(32)`, hash SHA-256, validade de 60 segundos, conexão vencida e motivos de fechamento `expired` e `userInactivated`
+- [ ] T016 [P] Testes unitários de T014 e T015 (emoji, quebras de linha, 4.000 e 4.001 pontos de código, espaços, caracteres de controle, ticket vencido e conexão vencida) em services/chat-api/tests/unit/test_message.py e services/chat-api/tests/unit/test_realtime.py
+
+### Repositórios e porta de entrega
+
+- [ ] T017 Criar a porta `MessageRepository` e o adaptador PostgreSQL em services/chat-api/src/chat_api/application/ports/repositories.py e services/chat-api/src/chat_api/infrastructure/postgres_message_repository.py ([pesquisa, R3 e R4](research.md#r3-ordem-e-posição-das-mensagens-seq-por-conversa)). Ele deve:
+  - na gravação, travar a conversa com `UPDATE conversations SET last_seq = last_seq + 1 ... RETURNING`, gravar a mensagem com `created_at = clock_timestamp()` e atualizar `last_message_at` e `last_activity_at` na mesma transação (data-model.md: `messages.seq`, `messages.created_at`, `conversations.last_seq`);
+  - buscar por `(author_user_id, client_message_id)` antes de gravar e tratar a violação do índice único como "já existe", devolvendo a gravada (data-model.md: `messages.client_message_id`);
+  - listar as mais recentes ou as de `seq` acima de `afterSeq`, em ordem crescente, a partir do `joined_at` do período vigente;
+  - avançar `conversation_participants.last_read_seq` só para cima, limitado a `conversations.last_seq`.
+- [ ] T018 [P] Criar a porta `RealtimeRepository` e o adaptador PostgreSQL em services/chat-api/src/chat_api/infrastructure/postgres_realtime_repository.py: gravar ticket, usar ticket de forma atômica (data-model.md: `realtime_tickets.used_at`), gravar e apagar conexão, listar as conexões abertas e não vencidas dos participantes vigentes de uma conversa (a consulta de destinatários do data-model.md), listar as conexões de um usuário, apagar tickets e conexões vencidos
+- [ ] T019 [P] Criar a porta `ConnectionGateway` (`post(connection_id, payload)` e `delete(connection_id)`, com o resultado `gone` para o `410`) e o adaptador `boto3` `apigatewaymanagementapi` com `endpoint_url` de `CHAT_REALTIME_MANAGEMENT_ENDPOINT`, chamado em *thread pool*, com o timeout de `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS`, em services/chat-api/src/chat_api/application/ports/connection_gateway.py e services/chat-api/src/chat_api/infrastructure/clients/api_gateway_connections.py
+- [ ] T020 [P] Criar o `ConnectionGateway` em memória para os testes, que registra o que foi enviado e simula `410`, em services/chat-api/tests/support/in_memory_connection_gateway.py
+- [ ] T021 [P] Testes de integração do repositório (data-model.md: índices únicos de `messages`, `CHECK` de `messages.body`, uso único de `realtime_tickets.used_at`) em services/chat-api/tests/integration/test_message_repository.py e services/chat-api/tests/integration/test_realtime_repository.py
+
+### Aplicativo: cliente e mocks
+
+- [ ] T022 [P] Acrescentar `sendMessage`, `listConversationMessages`, `markConversationRead` e `createRealtimeTicket` à fachada, ao cliente HTTP e aos tipos em apps/mobile/src/services/chat/chat-service.js, apps/mobile/src/services/chat/chat-service.api.js e apps/mobile/src/services/chat/chat-types.js
+- [ ] T023 [P] Acrescentar as mesmas operações ao mock de cliente (ADR-021), com `seq`, idempotência por `clientMessageId`, as recusas 400, 403, 404 e 409 e `lastMessage` e `hasUnread` nas conversas, em apps/mobile/src/services/chat/chat-service.mock.js e apps/mobile/src/services/mocks/fixtures/chat-fixtures.js
+- [ ] T024 [P] Criar o mock da conexão em tempo real, que emite `message.created` e `connection.closing` no próprio processo e permite simular queda, em apps/mobile/src/services/chat/realtime/realtime-client.mock.js
+- [ ] T025 Testes do cliente e do mock (formatos do contrato, idempotência, recusas) em apps/mobile/src/services/__tests__/chat.test.js
+
+**Ponto de verificação**: base pronta; as histórias de usuário já podem começar
+
+---
+
+## Fase 3: História de usuário 1 - Enviar e receber uma mensagem de texto na hora (Prioridade: P1) 🎯 MVP
+
+**Objetivo**: o colaborador envia uma mensagem, e os participantes conectados a veem chegar na hora, com autor, data e hora, também nos outros aparelhos dele.
+
+**Teste independente**: dois colaboradores com o aplicativo aberto na mesma conversa; um envia, o outro vê a mensagem em até 2 segundos.
+
+### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
+
+> **OBSERVAÇÃO: escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação**
+
+- [ ] T026 [P] [US1] Teste de contrato de `sendMessage` (201 com `seq`, `createdAt` e `author`; 400 de vazio, só espaços e 4.001 caracteres) e de `listConversationMessages` (mais recentes, `afterSeq`, `hasMore`) contra o Contrato OpenAPI de Chat (cenários 1.1, 1.3, 1.5 e 1.6) em services/chat-api/tests/contract/test_messages_contract.py
+- [ ] T027 [P] [US1] Teste de contrato de `createRealtimeTicket`, `openRealtimeConnection` e `closeRealtimeConnection` em services/chat-api/tests/contract/test_realtime_contract.py
+- [ ] T028 [P] [US1] Teste de contrato dos eventos: cada `message.created` e `connection.closing` enviado ao `ConnectionGateway` em memória valida contra os esquemas do Contrato WebSocket do Chat, com o `$ref` ao esquema `Message` resolvido, em services/chat-api/tests/contract/test_realtime_events_contract.py
+- [ ] T029 [P] [US1] Teste de contrato de `markConversationRead` e de `lastMessage`, `lastSeq` e `hasUnread` em `listConversations` e `getConversation` (cenário 1.2) em services/chat-api/tests/contract/test_conversation_unread_contract.py
+- [ ] T030 [P] [US1] Teste de integração da ordem: 20 envios concorrentes de autores diferentes na mesma conversa recebem `seq` de 1 a 20 sem lacuna, e `createdAt` acompanha o `seq` (cenário 1.3, FR-005, caso de borda das mensagens no mesmo instante) em services/chat-api/tests/integration/test_message_ordering.py
+- [ ] T031 [P] [US1] Teste de integração da distribuição: o evento vai a todas as conexões abertas dos participantes vigentes, inclusive às outras conexões do autor, com `clientMessageId` só nas do autor; não vai a conexão vencida nem a quem não participa; `410` apaga a conexão (cenários 1.1 e 1.4, FR-001, FR-009) em services/chat-api/tests/integration/test_message_fanout.py
+- [ ] T032 [P] [US1] Teste de integração de ponta a ponta pelo `realtime-gateway` no Compose: ticket, conexão, envio por `sendMessage` e evento recebido no socket; o mesmo ticket recusado na segunda conexão; `ping` respondido com `pong` (ADR-043, item 2) em services/chat-api/tests/integration/test_realtime_end_to_end.py
+- [ ] T033 [P] [US1] Teste da conversa aberta: mensagens com autor, data e hora; mensagem nova recebida pelo evento aparece sem recarregar, na posição do `seq`; o envio mostra "enviando" até a resposta (cenários 1.1, 1.3 e 1.4; caso de borda do emoji e das quebras de linha) em apps/mobile/src/features/chat/__tests__/conversation-messages.test.js
+- [ ] T034 [P] [US1] Teste da lista de conversas: `message.created` de conversa que não está aberta sobe a conversa ao topo e marca não lida; abrir a conversa chama `markConversationRead` e tira a marca (cenário 1.2) em apps/mobile/src/features/chat/__tests__/conversation-list-realtime.test.js
+- [ ] T035 [P] [US1] Teste do campo de escrever: botão de enviar inativo sem texto ou só com espaços; aviso do limite de 4.000 caracteres (cenários 1.5 e 1.6) em apps/mobile/src/features/chat/__tests__/composer.test.js
+
+### Implementação da história de usuário 1
+
+- [ ] T036 [US1] Criar o caso de uso `message_service` com `send_message` (validação de T014, gravação de T017, `last_read_seq` do autor avançado ao próprio `seq`, distribuição agendada depois do commit), `list_conversation_messages` e `mark_conversation_read`, só para quem tem participação vigente (404 caso contrário), em services/chat-api/src/chat_api/application/message_service.py
+- [ ] T037 [US1] Criar a distribuição `message_fanout`: monta o evento `message.created` (com o `author` pelo `ChatProfile` em cache e as duas variantes, com e sem `clientMessageId`), envia em paralelo até `CHAT_REALTIME_FANOUT_CONCURRENCY`, apaga as conexões com `410` e as vencidas (com `DeleteConnection`) e registra `chat_realtime_fanout` no log, com a correlação, a quantidade de conexões e de falhas, sem texto e sem `connectionId` completo, em services/chat-api/src/chat_api/application/message_fanout.py
+- [ ] T038 [US1] Criar o caso de uso `realtime_connection_service`: emitir ticket com o `sessionId` e o `exp` do access token (recusa 409 `CONVERSATION_ACTION_NOT_ALLOWED` para colaborador que não está ativo no Chat), registrar a conexão no `$connect` com o ticket usado, apagar no `$disconnect`, e `close_user_connections(user_id, reason)` com `connection.closing` antes do `DeleteConnection`, em services/chat-api/src/chat_api/application/realtime_connection_service.py
+- [ ] T039 [US1] Criar as rotas `sendMessage` (201 na gravação, 200 na repetição, distribuição em `BackgroundTasks`), `listConversationMessages` e `markConversationRead` com os esquemas em camelCase, em services/chat-api/src/chat_api/api/routes/messages.py e services/chat-api/src/chat_api/api/schemas/messages.py
+- [ ] T040 [US1] Criar as rotas `createRealtimeTicket` (com `Cache-Control: no-store`), `openRealtimeConnection` e `closeRealtimeConnection`, e a dependência `gateway_auth`, que exige `X-Sura-Realtime-Gateway-Secret` fora de `local` e `test`, compara em tempo constante e nunca registra o valor (ADR-043, item 6), em services/chat-api/src/chat_api/api/routes/realtime.py e services/chat-api/src/chat_api/api/gateway_auth.py; registrar os dois routers em services/chat-api/src/chat_api/main.py
+- [ ] T041 [US1] Acrescentar `lastMessage` (`MessagePreview`), `lastSeq` e `hasUnread` (mensagem de outro autor com `seq` acima de `conversation_participants.last_read_seq`, data-model.md) à lista e ao detalhe das conversas, em services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/src/chat_api/api/schemas/conversations.py
+- [ ] T042 [US1] Atualizar o teste de cobertura do contrato com as seis operações novas e `api-gateway` como consumidor das rotas de integração, em services/chat-api/tests/contract/test_contract_coverage.py
+- [ ] T043 [US1] Criar o cliente em tempo real ([pesquisa, R15](research.md#r15-aplicativo)): pede o ticket, abre o `WebSocket` na `url` devolvida, manda `ping` a cada 5 minutos, expõe o estado (`connecting`, `open`, `offline`) e entrega os eventos às telas, em apps/mobile/src/services/chat/realtime/realtime-client.js
+- [ ] T044 [US1] Criar o hook `useConversationMessages`: carrega as mais recentes, acrescenta as do evento pela ordem do `seq`, ignora o evento repetido pelo `id` e casa o evento do próprio envio pelo `clientMessageId`, e chama `markConversationRead` com a última mensagem visível, em apps/mobile/src/features/chat/useConversationMessages.js
+- [ ] T045 [US1] Tela da conversa aberta, estados de carregamento, preenchido e vazio, pelos frames CHAT 24.01 a 24.04, com o balão de mensagem (`Chat / Balão de mensagem`) mostrando autor, data e hora, em apps/mobile/src/features/chat/components/MessageArea/index.jsx e apps/mobile/src/app/chat/[id]/index.jsx
+- [ ] T046 [US1] Campo de escrever, estados inicial, preenchido e enviando, pelos frames CHAT 24.05 e 24.06, com o `clientMessageId` gerado pelo `expo-crypto` e a contagem por ponto de código para o aviso do limite, em apps/mobile/src/features/chat/components/Composer/index.jsx
+- [ ] T047 [US1] Lista de conversas com a prévia da última mensagem, a subida ao topo e a marca de não lida pelo evento, pelo frame CHAT 24.11, em apps/mobile/src/features/chat/components/ConversationRow/index.jsx e apps/mobile/src/app/chat/index.jsx
+
+**Ponto de verificação**: aqui, a história de usuário 1 já funciona e pode ser testada sozinha no ambiente local
+
+---
+
+## Fase 4: História de usuário 2 - Só envia quem pode escrever na conversa (Prioridade: P1)
+
+**Objetivo**: o servidor só aceita a mensagem de quem participa e pode escrever na conversa, e encerra a conexão do colaborador inativado.
+
+**Teste independente**: enviar direto pela API uma mensagem a uma conversa de que o colaborador não participa e conferir a recusa.
+
+### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
+
+- [ ] T048 [P] [US2] Teste de contrato das recusas de `sendMessage`: 404 `CONVERSATION_NOT_FOUND` para quem não participa (cenário 2.1); 403 `FORBIDDEN` com `requiredPermission: chat.generalChannel.publish` no canal geral (cenário 2.2); 404 para o removido e para quem saiu do grupo (cenário 2.3); 409 `CONVERSATION_ACTION_NOT_ALLOWED` para o colaborador inativo no Chat (cenário 2.4), para a conversa só leitura e para o canal manual sem `can_publish`; em todos, nenhum evento enviado, em services/chat-api/tests/contract/test_send_message_authorization_contract.py
+- [ ] T049 [P] [US2] Teste unitário de que o envio usa a mesma decisão de `viewer.canPublish` em todos os tipos de conversa (geral, propriedade, manual, grupo, 1 pra 1, só leitura) em services/chat-api/tests/unit/test_send_permission.py
+- [ ] T050 [P] [US2] Teste de integração da inativação: `syncChatMember` com `status: inactive` envia `connection.closing` com `userInactivated` e fecha todas as conexões do colaborador; o pedido de ticket dele é recusado depois (cenário 2.4, FR-008) em services/chat-api/tests/integration/test_inactivation_closes_connections.py
+- [ ] T051 [P] [US2] Teste do aplicativo: campo de escrever ausente com `viewer.canPublish` falso ou `readOnly` (frame CHAT 24.08); recusa 404 de quem acabou de ser removido mostra o aviso e tira o campo (caso de borda); recusa 401 segue o fluxo de sessão do ADR-005 (caso de borda da sessão expirada) em apps/mobile/src/features/chat/__tests__/send-permission.test.js
+
+### Implementação da história de usuário 2
+
+- [ ] T052 [US2] Aplicar em `send_message` a decisão de `canPublish` do domínio da SPEC-022, com as respostas da [pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish), antes de qualquer gravação, em services/chat-api/src/chat_api/application/message_service.py
+- [ ] T053 [US2] Fazer `syncChatMember` com `status: inactive` chamar `close_user_connections(user_id, "userInactivated")` depois do commit da sincronização, sem falhar a sincronização se o `ConnectionGateway` falhar (registra no log), em services/chat-api/src/chat_api/application/member_sync_service.py
+- [ ] T054 [US2] Ligar a regra do perfil restrito (DEC-015 q1): se a SPEC-023 já estiver na `dev`, conferir que a decisão dela está em `canPublish` e acrescentar a T048 o cenário de envio a pessoa de perfil restrito sem a permissão; se não estiver, registrar no PR que a SPEC-023 aplica a regra ao entrar, em services/chat-api/src/chat_api/domain/conversation.py
+- [ ] T055 [US2] Esconder o campo de escrever por `viewer.canPublish` e `readOnly` (frame CHAT 24.08), e tratar a recusa 404 com aviso e a 403 e 409 com o aviso de que a pessoa não pode escrever na conversa, em apps/mobile/src/features/chat/components/Composer/index.jsx e apps/mobile/src/features/chat/useConversationMessages.js
+
+**Ponto de verificação**: aqui, as histórias de usuário 1 e 2 funcionam de forma independente
+
+---
+
+## Fase 5: História de usuário 3 - Falha, sem conexão e reconexão (Prioridade: P2)
+
+**Objetivo**: sem conexão, o colaborador sabe disso, não perde o que tentou enviar e, ao voltar, recebe o que chegou no intervalo, sem duplicar.
+
+**Teste independente**: desligar a rede do aparelho, tentar enviar, religar e conferir o envio e o recebimento do que chegou no intervalo.
+
+### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
+
+- [ ] T056 [P] [US3] Teste de contrato e de integração da idempotência: o mesmo `clientMessageId` reenviado responde 200 com a mesma mensagem, sem gravar de novo nem enviar outro evento; dois envios simultâneos com o mesmo `clientMessageId` gravam uma vez; mesmo `clientMessageId` com outro texto responde 409 `MESSAGE_CLIENT_ID_CONFLICT` (cenário 3.3, FR-004, SC-003, caso de borda do toque duplo) em services/chat-api/tests/integration/test_send_message_idempotency.py
+- [ ] T057 [P] [US3] Teste de integração da recuperação: com o aparelho desconectado, 20 mensagens enviadas por outros são devolvidas por `listConversationMessages` com `afterSeq`, na ordem, e `listConversations` traz `lastSeq` e `hasUnread` atualizados (cenário 3.4, FR-007) em services/chat-api/tests/integration/test_message_catch_up.py
+- [ ] T058 [P] [US3] Teste de integração de falha: com o banco do Chat indisponível (Toxiproxy ou sessão que falha), `sendMessage` responde 503 sem gravar e sem evento (cenário 3.5) em services/chat-api/tests/integration/test_send_message_failure.py
+- [ ] T059 [P] [US3] Teste do cliente em tempo real: reconexão com espera crescente (1, 2, 4, 8, 16, até 30 segundos); conexão nova aberta antes de `connectionExpiresAt` e a anterior fechada depois; sem interação dentro de `sessionInactivityTimeout`, a conexão vence sem renovação; com `userInactivated`, não reconecta (ADR-043, itens 3 a 5) em apps/mobile/src/services/chat/realtime/__tests__/realtime-client.test.js
+- [ ] T060 [P] [US3] Teste do aplicativo sem conexão: aviso de sem conexão com o `expo-network` desligado ou a conexão fechada há mais de 5 segundos, e o aviso some ao reconectar (cenário 3.1); envio sem rede fica como não enviado, com "tentar de novo", e continua na tela (cenário 3.2); "tentar de novo" reenvia com o mesmo `clientMessageId` (cenário 3.3); falha 503 marca como não enviada (cenário 3.5); ao reconectar, as mensagens do intervalo aparecem na ordem; evento com lacuna no `seq` dispara a busca com `afterSeq` (cenário 3.4) em apps/mobile/src/features/chat/__tests__/offline-and-retry.test.js
+
+### Implementação da história de usuário 3
+
+- [ ] T061 [US3] Completar o cliente em tempo real com a reconexão com espera crescente e aleatória, a troca de conexão antes de `connectionExpiresAt`, a renovação só com interação dentro de `sessionInactivityTimeout` (ADR-043, itens 3 e 4), o tratamento de `connection.closing` e o aviso de reconexão às telas, em apps/mobile/src/services/chat/realtime/realtime-client.js
+- [ ] T062 [US3] Registrar a interação do colaborador (toque, navegação, envio) para a regra de renovação, num ponto só do aplicativo, em apps/mobile/src/services/chat/realtime/user-activity.js
+- [ ] T063 [US3] Acrescentar a `useConversationMessages` a lista em memória de mensagens não enviadas (DEC-017 q4), o "tentar de novo" com o mesmo `clientMessageId`, a busca com `afterSeq` na lacuna do `seq`, ao reconectar e ao voltar ao primeiro plano (`AppState`), e a nova busca de `listConversations` nesses dois momentos, em apps/mobile/src/features/chat/useConversationMessages.js e apps/mobile/src/features/chat/useConversationPages.js
+- [ ] T064 [US3] Criar o hook `useRealtimeStatus` e o aviso de sem conexão na conversa e na lista (frames CHAT 24.09 e 24.10), e a mensagem não enviada com "tentar de novo" (frame CHAT 24.07), em apps/mobile/src/features/chat/useRealtimeStatus.js, apps/mobile/src/features/chat/components/MessageArea/index.jsx e apps/mobile/src/app/chat/index.jsx
+- [ ] T065 [US3] Acrescentar à rotina `chat-member-reconciliation` a limpeza dos tickets vencidos e o fechamento e a remoção das conexões vencidas ([pesquisa, R12](research.md#r12-registro-das-conexões-no-banco-do-chat)), com teste em services/chat-api/tests/integration/test_realtime_cleanup.py, em services/chat-api/src/chat_api/application/member_reconciliation.py
+
+**Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
+
+---
+
+## Fase 6: Acabamento e assuntos transversais
+
+**Objetivo**: metas medidas, contrato sincronizado com o código e documentação técnica em dia.
+
+- [ ] T066 Medir no ambiente local o SC-001 (tempo entre o envio e a chegada ao outro aparelho, em pelo menos 20 envios) e o SC-004 (recuperação depois de 10 minutos sem conexão, com 20 mensagens no intervalo), e registrar os números na descrição do PR
+- [ ] T067 Conferir nos logs do `chat-api` e do `realtime-gateway`, depois dos testes de integração e do [quickstart.md](quickstart.md), que nenhum texto de mensagem, ticket, access token ou segredo aparece (princípio IV), com um teste que procura esses valores nos logs capturados em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
+- [ ] T068 [P] Atualizar `x-sura-status` das seis operações para `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml e das três operações em docs/04-contratos/websocket/chat.asyncapi.yaml
+- [ ] T069 [P] Atualizar o README do `chat-api` (variáveis `CHAT_REALTIME_*`, como testar o tempo real com o `realtime-gateway`, sem regras de negócio) em services/chat-api/README.md
+- [ ] T070 [P] Rodar as verificações da área alterada: `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, e as verificações do aplicativo de apps/mobile/AGENTS.md
+- [ ] T071 Validar o [quickstart.md](quickstart.md) de ponta a ponta, com os cenários manuais 1 a 16, e registrar o resultado e as verificações manuais dos frames na descrição do PR
+- [ ] T072 Listar na descrição do PR os documentos que citam os arquivos alterados (AGENTS.md, "Documentos", item 6), as dependências com a SPEC-023, a SPEC-025, a SPEC-026 e a SPEC-028 e o que a infraestrutura da AWS precisa pelo ADR-043
+
+---
+
+## Dependências e ordem de execução
+
+### Dependências entre fases
+
+- **Preparação (Fase 1)**: depende do merge da SPEC-022 (T001). T002 e T003 vêm antes de qualquer código (constituição, princípio II)
+- **Base (Fase 2)**: depende da Preparação; BLOQUEIA todas as histórias de usuário
+- **Histórias de usuário (Fases 3 a 5)**: todas dependem da Base
+- **Acabamento (Fase 6)**: depende das três histórias
+
+### Dependências entre histórias de usuário
+
+- **História de usuário 1 (P1)**: começa depois da Base; não depende de outras histórias
+- **História de usuário 2 (P1)**: começa depois da Base. T052 altera o caso de uso de T036, e T055 altera os arquivos de T044 e T046: no mesmo arquivo, faça depois da história 1. Os testes de T048 a T051 podem ser escritos em paralelo com a história 1
+- **História de usuário 3 (P2)**: começa depois da Base. Os testes do servidor (T056 a T058) só dependem da Base e de T036 e T039; o aplicativo (T061 a T064) completa os arquivos de T043 e T044
+
+### Dentro de cada história de usuário
+
+- Os testes DEVEM ser escritos e FALHAR antes da implementação
+- Domínio antes dos casos de uso, casos de uso antes das rotas
+- Cliente e mock antes das telas
+- História concluída antes de passar para a próxima prioridade
+
+### Oportunidades de paralelismo
+
+- Preparação: T004 a T007 e T010 em paralelo, depois de T001
+- Base: T014 a T016, T018 a T021 e T022 a T024 em paralelo; T017 depois de T011 e T012
+- História 1: T026 a T035 em paralelo; no servidor, T036 a T042, e no aplicativo, T043 a T047, em duas frentes paralelas
+- História 2: T048 a T051 em paralelo
+- História 3: T056 a T060 em paralelo
+- Acabamento: T068 a T070 em paralelo
+
+---
+
+## Exemplo de paralelismo: história de usuário 1
+
+```bash
+# Rodar juntos os testes do servidor da história de usuário 1:
+Tarefa: "Teste de contrato de sendMessage e listConversationMessages em services/chat-api/tests/contract/test_messages_contract.py"
+Tarefa: "Teste de contrato dos eventos em services/chat-api/tests/contract/test_realtime_events_contract.py"
+Tarefa: "Teste de integração da ordem em services/chat-api/tests/integration/test_message_ordering.py"
+Tarefa: "Teste de integração da distribuição em services/chat-api/tests/integration/test_message_fanout.py"
+
+# Duas frentes, servidor e aplicativo, sobre o contrato e os mocks:
+Tarefa: "Caso de uso message_service em services/chat-api/src/chat_api/application/message_service.py"
+Tarefa: "Cliente em tempo real em apps/mobile/src/services/chat/realtime/realtime-client.js"
+```
+
+---
+
+## Estratégia de implementação
+
+### MVP primeiro (histórias 1 e 2)
+
+1. Esperar o merge da SPEC-022 e concluir a Fase 1, com o contrato REST aplicado
+2. Concluir a Fase 2: Base (CRÍTICO, bloqueia todas as histórias)
+3. Concluir a Fase 3: história 1, e validar no ambiente local com dois aparelhos
+4. Concluir a Fase 4: história 2. Só com ela o envio respeita quem pode escrever; as duas formam o MVP
+5. **PARAR E VALIDAR**: cenários 1 a 9 do quickstart
+
+### Entrega incremental
+
+1. Preparação + Base → base pronta
+2. Histórias 1 e 2 → testar → demonstrar (MVP)
+3. História 3 → testar sem rede e com reconexão → demonstrar
+4. Acabamento → medir as metas → PR pronto para revisão do QA
+
+## Observações
+
+- Tarefas [P] = arquivos diferentes, sem dependências
+- O rótulo [História] liga a tarefa à história de usuário, para rastreabilidade
+- Confirme que os testes falham antes de implementar
+- O commit de cada etapa é feito pelo gancho `sura.commit` (`/speckit-implement`)
+- Não guarde nada do Chat no aparelho (DEC-017 q4), nem o texto das mensagens não enviadas
