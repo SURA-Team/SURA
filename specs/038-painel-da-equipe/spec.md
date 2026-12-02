@@ -177,6 +177,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). O esbo�
 - Quem é gestor e o que ele vê seguem as sugestões da DEC-023 q2, de mão única e pendente do Tech Lead. Se a resposta mudar, esta spec muda nesta branch antes do `plan.md`. Como as regras de gestor (`RN-ORG-113` a `RN-ORG-115`) estão em revisão, o painel também depende delas.
 - As decisões da PO desta spec não ampliam permissões: o gestor só vê, e a atribuição segue a regra da SPEC-035. Por isso não precisam de decisão nova do Eduardo além da DEC-023.
 - A equipe é derivada da Estrutura Organizacional, que é dona dessa informação. Como obtê-la fica no `plan.md`.
-- O próprio gestor fica fora da equipe. Esta regra é premissa desta spec, porque a descrição não a definiu.
-- Os números são atualizados ao abrir o painel; não precisam mudar em tempo real enquanto ele está aberto.
+- Duas regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
+  - o próprio gestor fica fora da equipe;
+  - os números são atualizados ao abrir o painel e não mudam em tempo real enquanto ele está aberto.
 - Os links para a SPEC-035 e a SPEC-036 só resolvem depois do merge de cada uma.
