@@ -215,7 +215,7 @@ Esta spec usa a **Tarefa**, o **Lembrete** e o **Registro do histórico** da SPE
 
 - As regras de quem vê (SPEC-035, sugestões da DEC-023) valem aqui. A troca de responsável, a devolução e a passagem entre lembrete e tarefa só mudam quem vê pela mesma regra: quem criou e o responsável. Por isso não criam regra nova de permissão. Se a resposta do Tech Lead na DEC-023 mudar, esta spec muda junto.
 - O prazo vence no fim do dia quando não tem hora. O fuso de referência fica no `plan.md`.
-- Duas regras são premissas desta spec, porque a descrição não as definiu. A PO pode mudá-las nesta branch antes do `plan.md`:
+- Duas regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
   - o prazo sem hora vence no fim do dia (FR-003);
   - a alteração sobre uma versão da tarefa que já mudou é recusada (FR-012).
 - A exclusão do lembrete pela pessoa é diferente da exclusão automática na inativação (DEC-024 q2) e no fim do prazo de guarda (DEC-024 q1). Nos três casos, o histórico continua guardado até o fim do prazo de guarda.
