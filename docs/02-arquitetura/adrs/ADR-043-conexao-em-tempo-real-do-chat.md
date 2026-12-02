@@ -1,0 +1,67 @@
+---
+tipo: adr
+status: aprovado
+identificador: ADR-043
+decisao: aceito
+modulo: chat
+area: arquitetura
+atualizado_em: 2026-12-02
+tags:
+  - tipo/adr
+  - status/aprovado
+  - decisao/aceito
+  - modulo/chat
+  - area/arquitetura
+---
+
+# ADR-043 — Conexão em tempo real do Chat
+
+| Campo | Valor |
+| --- | --- |
+| Status | Aceito |
+| Data | 2026-12-02 |
+| Decisores | Tech Lead |
+| Decisão no Suricato | Sem decisão de produto própria; aplica a `DEC-007` (q2) e a `DEC-017` (q4) da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
+
+## Contexto
+
+A [SPEC-024 — Envio e recebimento de mensagens em tempo real](../../../specs/024-mensagens-em-tempo-real/spec.md) faz a mensagem chegar aos participantes sem atualizar a tela. O [HLD geral do SURA, seção 5.5](../hld/hld-geral-sura.md#55-comunicação-em-tempo-real), já define a API WebSocket do API Gateway e deixa ao contrato a autenticação da conexão, a confirmação de entrega, a reconexão e as mensagens não entregues. O [ADR-012](ADR-012-versionamento-publico-api-v1.md) põe a conexão sob `/api/v1`.
+
+Três pontos tocam em autenticação e sessão e passam no teste de mão única do [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md), além do formato que o aplicativo publicado nas lojas passa a usar:
+
+- o aplicativo web não manda o cabeçalho `Authorization` na abertura de um WebSocket, e o access token na URL ficaria em logs de acesso;
+- o [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) encerra a sessão depois de 30 minutos sem requisição e diz que não existe operação de ping. Uma conexão que se renovasse sozinha manteria a sessão viva;
+- quem chama o `chat-api` no `$connect` e no `$disconnect` é o API Gateway, que não obtém o token de serviço do [ADR-031 — Autenticação entre serviços e rotas internas](ADR-031-autenticacao-entre-servicos-e-rotas-internas.md).
+
+As alternativas técnicas estão na [pesquisa da SPEC-024](../../../specs/024-mensagens-em-tempo-real/research.md).
+
+## Decisão
+
+1. **Envio pelo REST, recebimento pelo WebSocket.** O aplicativo envia a mensagem pela operação REST `sendMessage`, autenticada e autorizada como as demais (ADR-005 e [ADR-007](ADR-007-modelo-de-autorizacao.md)), com um identificador gerado pelo aparelho que o servidor grava uma vez só. A conexão WebSocket leva só eventos do servidor ao aparelho, além do `ping`. A resposta do envio é a confirmação do servidor.
+2. **Ticket de uso único.** Para abrir a conexão, o aparelho pede um ticket pela operação REST `createRealtimeTicket`. O ticket é aleatório, vale 60 segundos e um uso, e o servidor guarda só o hash. A conexão é aberta com o ticket na URL; o access token nunca vai na conexão.
+3. **Conexão com prazo do access token.** A conexão vale até o `exp` do access token usado para pedir o ticket, no máximo 15 minutos. Vencida, o servidor deixa de entregar a ela e a fecha. O aparelho abre a conexão nova antes de a anterior vencer.
+4. **Renovação só com interação.** O aparelho só pede ticket novo se houve interação do colaborador dentro da janela de inatividade da sessão (ADR-005). Sem interação, a conexão vence, e a próxima interação segue o fluxo de sessão do ADR-005 antes de reconectar. Assim, a conexão em tempo real não estende a sessão.
+5. **Inativação fecha na hora.** A inativação do colaborador, recebida pelo Chat em `syncChatMember` ([ADR-042](ADR-042-canais-automaticos-e-participacao-no-chat.md)), fecha todas as conexões dele (DEC-007 q2).
+6. **Rotas de integração do API Gateway.** O `$connect` e o `$disconnect` chegam ao `chat-api` em duas rotas internas, nunca expostas no API Gateway como REST público. Fora de `local` e `test`, elas exigem um segredo próprio do AWS Secrets Manager, injetado pelo API Gateway num cabeçalho, além da integração privada. É a única exceção ao token de serviço do ADR-031, porque o chamador é o API Gateway.
+7. **Entrega de no máximo uma vez, com recuperação.** O servidor não guarda fila por conexão nem reenvia eventos. Cada mensagem tem uma posição por conversa, crescente e sem lacunas, e o aparelho recupera pelo REST o que não recebeu: ao notar a lacuna, ao reconectar e ao voltar ao primeiro plano. Nada fica guardado no aparelho (DEC-017 q4).
+
+## Consequências
+
+- O `chat-api` guarda os tickets e as conexões abertas no próprio banco ([ADR-001](ADR-001-persistencia-por-microsservico.md)) e entrega os eventos pela API de gerenciamento de conexões do API Gateway. Não guarda socket, e qualquer tarefa no ECS entrega a qualquer conexão.
+- O aparelho troca de conexão a cada 15 minutos enquanto o colaborador interage, sem janela sem conexão.
+- Com o aplicativo aberto e sem interação por mais de 15 a 30 minutos, as mensagens deixam de chegar em tempo real até a próxima interação, quando são recuperadas. O aviso nesse intervalo é o push da SPEC-028.
+- Uma sessão revogada (logout em outro aparelho, troca de senha, aparelho revogado) continua recebendo eventos na conexão já aberta por até 15 minutos, o mesmo prazo em que o access token dela ainda é aceito por assinatura. A inativação não tem esse atraso (item 5). Fechar na hora também na revogação exigiria um aviso da Auth API ao Chat, fora desta decisão.
+- A infraestrutura da AWS precisa da API WebSocket, da integração privada, do segredo do item 6 e da permissão de gerenciar conexões para o `chat-api`. O ambiente local ganha um emulador do API Gateway, só no Docker Compose ([ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md)).
+- Para desfazer depois da publicação do aplicativo, seria preciso manter o formato atual enquanto houver versões antigas nas lojas, e mudar a autenticação da conexão exigiria outro ADR.
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+| --- | --- |
+| Enviar as mensagens pelo próprio WebSocket | A mensagem chegaria ao `chat-api` sem o access token do usuário, e o servidor teria de autorizar cada envio pela conexão, fora do modelo do ADR-007 |
+| Access token na URL ou no subprotocolo da conexão | Token válido por 15 minutos em logs de acesso e de proxies (constituição, princípio IV) |
+| Conexão sem prazo, até o limite de 2 horas do API Gateway | A sessão revogada ou encerrada por inatividade continuaria recebendo mensagens |
+| Renovar a conexão por temporizador | Mantém a sessão viva sem o colaborador, contra o ADR-005 |
+| Token de serviço nas rotas de integração | O API Gateway não obtém token da Auth API |
+| Fila por conexão com reenvio até a confirmação do aparelho | Exige mensageria (HLD, seção 5.4) e estado por conexão; a recuperação pela posição da mensagem dá a mesma garantia com uma consulta |
+| `chat-api` mantendo os sockets atrás de um balanceador | Contraria o HLD e exige afinidade ou barramento entre as tarefas para entregar a quem está conectado em outra |

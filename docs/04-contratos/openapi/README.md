@@ -322,7 +322,8 @@ HTTP 428 (`PRECONDITION_REQUIRED`).
 
 ## Pastas relacionadas
 
-- `docs/04-contratos/websocket/` — contrato do WebSocket do Chat, ainda não criado;
+- `docs/04-contratos/websocket/` — [Contrato WebSocket do Chat](../websocket/chat.asyncapi.yaml),
+  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024 e ADR-043);
 - `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
   adoção estiver confirmada.
 
