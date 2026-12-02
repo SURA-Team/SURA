@@ -50,7 +50,11 @@ from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
-from auth_api.application.signing_keys import SigningKeySet, load_signing_key_set
+from auth_api.application.signing_keys import (
+    SigningKeySet,
+    load_service_signing_key_set,
+    load_signing_key_set,
+)
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.infrastructure.clients import build_users_api_user_directory
@@ -101,7 +105,10 @@ from auth_api.settings import AuthSettings, load_auth_settings
 _signing_key_set: SigningKeySet | None = None
 _signing_key_set_config: tuple[object, ...] | None = None
 _signing_key_set_lock = RLock()
-_session_repository: SessionRepository | None = None
+_service_signing_key_set: SigningKeySet | None = None
+_service_signing_key_set_config: tuple[object, ...] | None = None
+_service_signing_key_set_lock = RLock()
+_session_repository:SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
 _device_repository: DeviceRepository | None = None
@@ -169,6 +176,38 @@ def _get_or_create_signing_key_set(settings: AuthSettings) -> SigningKeySet:
             _signing_key_set_config = config
 
         return _signing_key_set
+
+
+def get_service_signing_key_set() -> SigningKeySet:
+    """Conjunto de chaves do token de servico (ADR-031, SPEC-004), separado do access token."""
+
+    return _get_or_create_service_signing_key_set(get_auth_settings())
+
+
+def _get_or_create_service_signing_key_set(settings: AuthSettings) -> SigningKeySet:
+    global _service_signing_key_set, _service_signing_key_set_config
+
+    access_token_keys = _get_or_create_signing_key_set(settings)
+    # O conjunto do access token entra na chave do cache porque a carga recusa o `kid`
+    # de servico igual a um `kid` do access token (pesquisa da SPEC-004, R2).
+    config = (
+        settings.sura_env,
+        settings.service_token_private_key_secret_id,
+        settings.service_token_private_key_file,
+        settings.service_token_additional_public_key_files,
+        access_token_keys.public_kids,
+    )
+
+    with _service_signing_key_set_lock:
+        if _service_signing_key_set is None or _service_signing_key_set_config != config:
+            _service_signing_key_set = load_service_signing_key_set(
+                settings,
+                access_token_keys=access_token_keys,
+                secret_reader=AwsSecretsManagerReader(),
+            )
+            _service_signing_key_set_config = config
+
+        return _service_signing_key_set
 
 
 def get_auth_service() -> AuthService:
