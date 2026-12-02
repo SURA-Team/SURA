@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-064
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-26
 tags:
   - tipo/task
   - status/aprovado
@@ -55,7 +55,7 @@ O [ADR-029 — Histórico funcional separado da trilha de auditoria](../../../do
 - [ADR-029 — Histórico funcional separado da trilha de auditoria](../../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - `RN-ORG-147` a `RN-ORG-160`, nas [Regras de Negócio — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão);
-- [Matriz de Permissões — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão), para os atores;
+- [Matriz de Permissões — Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md), para os atores;
 - [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 4.3.
 
 ## Dependências
@@ -76,6 +76,6 @@ O [ADR-029 — Histórico funcional separado da trilha de auditoria](../../../do
 
 > **PENDENTE:** eventos, campos exibidos e filtros do histórico de propriedade, setor e cargo (PO). Registro na FEAT-ORG-006.
 
-> **PENDENTE:** atores que consultam o histórico: a Matriz dá acesso a Recursos Humanos e Administrador, e os Casos de uso citam Direção, Gestor e Suporte (PO). Registro na FEAT-ORG-006 e na Matriz.
+Quem consulta o histórico é quem tem `structures.history.read` (decisão DOC-064 do Suricato), como registram a FEAT-ORG-006 e a Matriz; os perfis da versão anterior da Matriz deixaram de existir (TASK-DOC-051).
 
 > **PENDENTE:** conteúdo de "Ver alterações" no conflito de edição (UX/PO). Registro na especificação, seção 4.3.

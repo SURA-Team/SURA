@@ -28,8 +28,13 @@ class PropertyManagerDirectory(Protocol):
     ADR-016); nada e replicado no banco de Estrutura Organizacional.
     """
 
-    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
+    def search(
+        self, query: str | None, limit: int, property_id: str | None = None
+    ) -> Sequence[PropertyManager]:
         """Devolve ate `limit` candidatos que casam com `query`, na ordem do servico.
+
+        Com `property_id`, entra tambem quem tem `structures.properties.manage` so com o
+        escopo `property` e vinculo nessa propriedade (SPEC-020, D7).
 
         Lanca PropertyManagerDirectoryUnavailableError quando a busca nao pode ser feita.
         """

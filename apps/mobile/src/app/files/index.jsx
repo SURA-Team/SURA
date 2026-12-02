@@ -35,7 +35,9 @@ import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { searchFiles } from "@/services/files/files-service";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -54,6 +56,10 @@ function isEmptySearch(value) {
 export default function FilesScreen() {
   const context = useFileServiceContext();
   const uploaderOptions = useFileUploaderOptions(context);
+  // "Enviar arquivo" só aparece a quem tem `files.files.create`: sem ela, nenhuma
+  // requisição de envio é feita (SPEC-020, FR-020). O servidor continua decidindo.
+  const { permissions } = usePermissionsState();
+  const canUpload = permissions.includes(PERMISSIONS.FILES_CREATE);
   const [search, setSearch] = useState("");
   // A busca vazia vale na hora: "Limpar busca" recarrega a lista sem esperar o
   // intervalo e sem mostrar de novo o "Nenhum arquivo encontrado".
@@ -273,8 +279,10 @@ export default function FilesScreen() {
     if (isEmpty) {
       return (
         <StateCard
-          action={{ label: "Enviar arquivo", onPress: openUpload, primary: true }}
-          description="Envie o primeiro documento para que ele fique disponível para a rede."
+          action={canUpload ? { label: "Enviar arquivo", onPress: openUpload, primary: true } : undefined}
+          description={
+            canUpload ? "Envie o primeiro documento para que ele fique disponível para a rede." : undefined
+          }
           icon="folder"
           title="Nenhum arquivo enviado ainda"
         />
@@ -419,10 +427,11 @@ export default function FilesScreen() {
 
       {/* Barra de ação fixa enquanto a lista rola (ARQ 01). Não aparece no
           vazio, que traz o botão no cartão (ARQ 01.3), nem sem permissão
-          (ARQ 01.6). Aparece a todos que leem a lista, como nos frames: sem
-          `files.files.create`, o servidor recusa e o envio mostra o pop-up "Sem
-          permissão para enviar" (pendência da especificação de UX/UI, seção 5). */}
-      {!isForbidden && !isEmpty ? (
+          (ARQ 01.6), nem a quem não tem `files.files.create`: a ação sem
+          permissão some (DOC-075 q2; SPEC-020, FR-020). Se a permissão for
+          retirada depois, o servidor recusa e o envio mostra o pop-up "Sem
+          permissão para enviar". */}
+      {canUpload && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
             iconLeft="upload"
