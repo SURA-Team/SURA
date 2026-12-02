@@ -1,0 +1,210 @@
+# Especificação da funcionalidade: Criar e atribuir tarefa
+
+**Branch da spec**: `feat/SPEC-035-criar-e-atribuir-tarefa`
+
+**Tarefa no Suricato**: SPEC-035 — Criar e atribuir tarefa
+
+**Criada em**: 2026-12-02
+
+**Entrada**: descrição de quem pediu: "Primeira spec do módulo Gerenciamento de Tarefas, no recorte do MVP da DEC-022: criar lembrete para si, atribuir tarefa a um colega da mesma propriedade, criar tarefa a partir do Chat e registrar o histórico da tarefa. Quem atribui e quem vê seguem as sugestões da DEC-023, pendente do Tech Lead."
+
+**Módulo**: Gerenciamento de Tarefas (módulo 4 da Visão do Produto). Sigla do módulo para RF-, RN- e FEAT-: [NEEDS CLARIFICATION: a sigla do Gerenciamento de Tarefas ainda não foi definida. Recomendação: definir na mesma decisão que definiu a sigla `CHAT` (DEC-009), antes do `plan.md`.]
+
+## Referências do acervo
+
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
+  - **DEC-022 q1**: o MVP tem tarefas entre pessoas e lembretes pessoais; chamados por setor ficam para depois.
+  - **DEC-022 q2**: quem atribuiu acompanha pelo bloco "Enviadas" de Minhas tarefas.
+  - **DEC-022 q3**: os blocos de Minhas tarefas são Lembretes, Recebidas e Enviadas. "Lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
+- **DEC-023**, mão única, pendente do Tech Lead. Esta spec usa as sugestões da PO, que podem mudar com a resposta (veja Premissas):
+  - **q1**: qualquer colaborador cria lembrete para si e atribui tarefa a colegas ativos da mesma propriedade.
+  - **q2**: o gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes.
+- [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md):
+  - Módulo 4: "criação, atribuição, acompanhamento, atualização e conclusão de tarefas".
+  - Objetivo 1 e os indicadores "taxa de rastreabilidade completa" (meta de 95%) e "tempo de ciclo das demandas".
+- [Regras de negócio da Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-113` a `RN-ORG-115` (em revisão): gestor organizacional derivado da estrutura. Esta spec não usa o gestor; ele entra no Painel da equipe.
+- [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md), história 5: criar tarefa pela ação na mensagem e pelo comando /tarefa. Aquela história depende desta spec.
+- [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): os avisos "mensagem apagada" e "removida pela moderação".
+- [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md):
+  - 41,7% não sabem quem conduz a demanda.
+  - 56,3% relatam perda de informação.
+  - 33,3% apontam falta de histórico.
+  - 54,2% esperam acompanhar demandas pelo Chat (seção 4.6).
+
+## Cenários de usuário e testes *(obrigatório)*
+
+### História de usuário 1 - Criar um lembrete para mim (Prioridade: P1)
+
+O colaborador anota algo que precisa fazer, como "conferir o estoque de amenities". Ele cria um lembrete só com o título, ou com descrição e prazo. O lembrete é dele: ninguém mais vê.
+
+**Por que esta prioridade**: é o uso mais simples do módulo e não depende de outra pessoa. Sozinho, já tira do papel e da memória o que hoje se perde.
+
+**Teste independente**: criar um lembrete só com título e outro com descrição e prazo. Conferir que os dois aparecem para quem criou e que outro colaborador não os vê.
+
+**Cenários de aceite**:
+
+1. **Dado** o formulário de criação, **quando** o colaborador preenche só o título e salva, **então** o lembrete é criado com status A fazer, sem prazo, e com ele mesmo como responsável.
+2. **Dado** o formulário, **quando** o colaborador preenche título, descrição e prazo, com ou sem hora, e salva, **então** o lembrete é criado com esses dados.
+3. **Dado** o formulário sem título, **quando** o colaborador tenta salvar, **então** a criação é recusada com aviso no campo, e o que ele digitou nos outros campos continua lá.
+4. **Dado** um lembrete criado, **quando** outro colaborador, inclusive o gestor organizacional de quem criou, procura por ele, **então** não o encontra, e o servidor recusa a leitura feita direto na API.
+5. **Dado** a criação concluída, **quando** o lembrete é salvo, **então** aparece um aviso flutuante de sucesso, como no Chat, e o colaborador volta para Minhas tarefas.
+
+---
+
+### História de usuário 2 - Atribuir uma tarefa a um colega (Prioridade: P1)
+
+O colaborador cria uma tarefa e escolhe um colega como responsável, como a recepcionista que pede à governança para arrumar o quarto 204. A escolha mostra só os colegas ativos da mesma propriedade, com nome, foto e cargo. Só quem criou e o responsável veem a tarefa.
+
+**Por que esta prioridade**: responde à dor de não saber quem conduz a demanda (41,7%). É o centro do módulo e o que tira os pedidos do WhatsApp.
+
+**Teste independente**: com dois colaboradores da mesma propriedade e um de outra, atribuir uma tarefa ao colega da mesma propriedade e conferir quem a vê. Tentar atribuir ao de outra propriedade direto na API e conferir a recusa.
+
+**Cenários de aceite**:
+
+1. **Dado** o formulário de criação, **quando** o colaborador abre a escolha do responsável, **então** vê só os colegas ativos da mesma propriedade, com nome, foto e cargo, e pode procurar pelo nome.
+2. **Dado** um colega escolhido, **quando** o colaborador salva, **então** a tarefa é criada com status A fazer, com o colega como responsável e com quem criou registrado.
+3. **Dado** uma tarefa atribuída, **quando** quem criou ou o responsável a procuram, **então** a encontram. Um terceiro que não é o gestor organizacional do responsável não a vê, e o servidor recusa a leitura feita direto na API.
+4. **Dado** uma tentativa de atribuir a alguém de outra propriedade, inativo ou inexistente, feita direto na API, **quando** o servidor recebe, **então** recusa a criação, e nenhuma tarefa é criada.
+5. **Dado** a escolha do responsável, **quando** o colaborador escolhe a si mesmo, **então** é criado um lembrete, como na história 1.
+6. **Dado** o formulário sem responsável escolhido, **quando** o colaborador salva, **então** é criado um lembrete, porque o responsável padrão é quem cria.
+7. **Dado** o colaborador sem nenhum colega ativo na propriedade, **quando** abre a escolha, **então** vê o estado vazio e ainda pode criar um lembrete.
+8. **Dado** a data de prazo, **quando** o colaborador escolhe um dia anterior a hoje, ou uma hora que já passou no dia de hoje, **então** [NEEDS CLARIFICATION: o que fazer com prazo no passado. Recomendação: recusar com aviso no campo e manter o resto do formulário.]
+
+---
+
+### História de usuário 3 - Criar uma tarefa a partir do Chat (Prioridade: P2)
+
+Um pedido chega no Chat, e o colaborador o transforma em tarefa pela ação "Criar tarefa" na mensagem ou pelo comando /tarefa ([SPEC-030](../030-mencoes-e-reacoes/spec.md), história 5). O formulário desta spec abre com o texto e a origem preenchidos. A tarefa guarda um link para a mensagem de origem.
+
+**Por que esta prioridade**: liga a conversa ao acompanhamento da demanda, que 54,2% esperam do Chat. Depende do Chat; as histórias 1 e 2 já entregam valor sem ele.
+
+**Teste independente**: criar uma tarefa a partir de uma mensagem de grupo, conferir o texto e o link e abrir o link como participante e como quem não participa do grupo.
+
+**Cenários de aceite**:
+
+1. **Dado** uma mensagem do Chat, **quando** o colaborador escolhe "Criar tarefa", **então** o formulário abre com o texto da mensagem no título e na descrição e com a origem preenchida. Ele pode mudar o texto antes de salvar.
+2. **Dado** o comando /tarefa seguido de um texto, **quando** o colaborador envia, **então** o formulário abre com esse texto e com a conversa como origem.
+3. **Dado** um texto de mensagem maior do que cabe no título, **quando** o formulário abre, **então** o título recebe o começo do texto e a descrição recebe o texto inteiro.
+4. **Dado** uma tarefa criada a partir do Chat, **quando** o colaborador salva, **então** aparece o aviso flutuante de sucesso, ele volta para a conversa, e a conversa mostra o aviso "Fulano criou a tarefa X", com o link, conforme a SPEC-030.
+5. **Dado** uma tarefa com origem no Chat, **quando** quem participa da conversa abre o link da origem, **então** a conversa abre na mensagem.
+6. **Dado** uma tarefa com origem no Chat, **quando** quem não participa da conversa abre a tarefa, **então** vê que a origem é uma mensagem do Chat, mas o link não abre a conversa, e o conteúdo dela não aparece.
+7. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação.
+8. **Dado** o formulário aberto a partir do Chat, **quando** o colaborador cancela, **então** nenhuma tarefa é criada, e nada aparece na conversa.
+
+---
+
+### História de usuário 4 - Histórico da tarefa (Prioridade: P2)
+
+Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha de auditoria ([ADR-029](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md)). Ele guarda a criação e cada alteração, com autor, data e hora, valor anterior e novo. Ninguém altera nem apaga o histórico. A mesma criação ou alteração também entra na trilha de auditoria do [ADR-008](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md). No MVP, o histórico é guardado, mas não há tela que o mostre ao colaborador.
+
+**Por que esta prioridade**: sustenta o indicador "taxa de rastreabilidade completa" (meta de 95%) e a dor de falta de histórico (33,3%). Não muda o que o colaborador vê no MVP, por isso vem depois das histórias de criação.
+
+**Teste independente**: criar uma tarefa e conferir o item da criação no histórico e o evento na trilha de auditoria. Conferir que nenhuma rota permite alterar ou apagar o item.
+
+**Cenários de aceite**:
+
+1. **Dado** uma tarefa ou um lembrete criado, **quando** o histórico é conferido, **então** tem o item da criação, com:
+   - quem criou;
+   - data e hora;
+   - os valores iniciais: título, descrição, responsável, prazo, status e origem.
+
+   A trilha de auditoria tem o evento correspondente.
+2. **Dado** o histórico de uma tarefa, **quando** alguém tenta alterar ou apagar um registro, inclusive direto na API, **então** o servidor recusa.
+3. **Dado** as alterações feitas pelas specs seguintes, como status, prazo e responsável, **quando** acontecem, **então** entram no mesmo histórico, com autor, data e hora, valor anterior e novo.
+4. **Dado** a criação a partir do Chat, **quando** o registro é feito, **então** o histórico guarda a referência à mensagem de origem, e não o conteúdo da conversa além do texto copiado para a tarefa.
+
+---
+
+### Casos de borda
+
+- **Toque duplo em salvar**: cria uma tarefa só.
+- **Sem conexão**: a criação fica indisponível, com aviso, e o formulário mantém o que foi digitado.
+- **Falha do servidor ao salvar**: aparece um aviso de erro com a opção de tentar de novo, e o formulário mantém o que foi digitado.
+- **Responsável inativado com tarefa aberta**: [NEEDS CLARIFICATION: o que acontece com a tarefa. Recomendação: a tarefa continua em Enviadas para quem criou, com "(inativo)" junto ao nome, e quem criou pode atribuí-la a outra pessoa; os lembretes de quem foi inativado somem.]
+- **Responsável transferido de propriedade** (`RN-ORG-118`): [NEEDS CLARIFICATION: o que acontece com as tarefas. Recomendação: as tarefas que ele já tem continuam com ele; só as novas seguem a regra da mesma propriedade.]
+- **Colega inativado ou transferido enquanto o formulário está aberto**: ao salvar, o servidor recusa, como no cenário 4 da história 2, e o colaborador escolhe outro responsável sem perder o resto do formulário.
+- **Quem criou é inativado**: a tarefa continua com o responsável. O que muda no bloco Enviadas é da spec Minhas tarefas.
+- **Título com espaços só**: conta como título vazio e é recusado.
+- **Fora desta spec, por ser de outras specs do módulo**: a tela Minhas tarefas, a edição, a mudança de status e a conclusão; os avisos de prazo, de atribuição e de conclusão; o Painel da equipe; a busca.
+- **Fora do MVP (DEC-022 e recorte da PO)**: chamados por setor, tarefas recorrentes, lembrete com dia e hora personalizados, subtarefas e checklists, vários responsáveis, quadro kanban, etiquetas, prioridades, comentários e anexos na tarefa, relatórios e exportação.
+
+### Estados das telas
+
+Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI fez um esboço com as telas Minhas tarefas e Painel da equipe. O formulário de criação não está no esboço. A coluna Frame fica para a UX/UI preencher.
+
+| Tela | Estado | Comportamento | Frame |
+| --- | --- | --- | --- |
+| Criar tarefa | Inicial | Título, descrição, responsável (padrão: quem cria) e prazo com hora opcional | UX/UI |
+| Criar tarefa | Preenchido a partir do Chat | Título e descrição com o texto da mensagem e a origem visível | UX/UI |
+| Criar tarefa | Erro de validação | Aviso no campo título; os outros campos mantêm o que foi digitado | UX/UI |
+| Criar tarefa | Salvando | Botão salvar indisponível enquanto salva, para não criar em dobro | UX/UI |
+| Criar tarefa | Sucesso | Aviso flutuante e volta para Minhas tarefas ou para a conversa | UX/UI |
+| Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | UX/UI |
+| Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | UX/UI |
+| Escolha do responsável | Carregamento | Indicação enquanto a lista carrega | UX/UI |
+| Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | UX/UI |
+| Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | UX/UI |
+| Escolha do responsável | Erro | Falha ao carregar, com tentar de novo | UX/UI |
+| Origem da tarefa | Sem acesso | "Mensagem do Chat" sem link e sem conteúdo da conversa | UX/UI |
+| Origem da tarefa | Mensagem apagada | Aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031 | UX/UI |
+
+**Pedido para a UX/UI**: decidir onde o módulo entra no app, se numa aba própria ou num item do menu. Esta spec não decide.
+
+## Requisitos *(obrigatório)*
+
+### Requisitos funcionais
+
+- **FR-001**: O colaborador DEVE poder criar uma tarefa com título obrigatório de uma linha e, opcionalmente, descrição e prazo (data, com hora opcional).
+- **FR-002**: O servidor DEVE recusar a criação sem título, ou com título só de espaços.
+- **FR-003**: Toda tarefa DEVE nascer com status A fazer. Os status do módulo são A fazer, Em andamento e Concluída.
+- **FR-004**: O responsável DEVE ser uma pessoa só. Sem escolha, o responsável é quem cria.
+- **FR-005**: A tarefa em que quem criou é o responsável DEVE ser tratada como lembrete e DEVE ficar visível só para quem criou (DEC-022 q1 e q3; sugestão da DEC-023 q2).
+- **FR-006**: A escolha do responsável DEVE mostrar só os colegas ativos da mesma propriedade de quem cria, com nome, foto e cargo (sugestão da DEC-023 q1).
+- **FR-007**: O servidor DEVE recusar a atribuição a pessoa de outra propriedade, inativa ou inexistente.
+- **FR-008**: A tarefa atribuída DEVE ficar visível só para quem criou, para o responsável e para o gestor organizacional do responsável, este pelo Painel da equipe (sugestão da DEC-023 q2). O servidor DEVE aplicar essa regra.
+- **FR-009**: O sistema DEVE abrir a criação a partir do Chat com o texto da mensagem e a origem preenchidos, guardando na tarefa a referência à mensagem.
+- **FR-010**: O link da origem DEVE abrir a conversa só para quem participa dela. Quem não participa NÃO DEVE ver o conteúdo da conversa.
+- **FR-011**: A tarefa DEVE continuar quando a mensagem de origem é apagada ou removida, e o link DEVE mostrar o aviso da SPEC-031.
+- **FR-012**: O sistema DEVE registrar no histórico a criação e toda alteração da tarefa, com autor, data e hora, valor anterior e novo. NINGUÉM DEVE poder alterar nem apagar o histórico.
+- **FR-013**: A criação e toda alteração DEVEM ser registradas também na trilha de auditoria (ADR-008), separada do histórico funcional (ADR-029). No MVP, nenhuma tela mostra o histórico ao colaborador.
+- **FR-014**: O sistema DEVE criar uma tarefa só quando o pedido de criação chega repetido, como no toque duplo em salvar.
+- **FR-015**: O sistema DEVE recusar prazo no passado [NEEDS CLARIFICATION: confirmar a regra do prazo no passado; a recomendação está no cenário 8 da história 2].
+- **FR-016**: O sistema DEVE guardar tarefas, lembretes e histórico por [NEEDS CLARIFICATION: tempo de guarda. Recomendação: 5 anos, como as mensagens do Chat (DEC-007 q1), com exclusão automática depois.]
+
+### Entidades principais
+
+- **Tarefa**:
+  - Título, obrigatório.
+  - Descrição, opcional.
+  - Quem criou.
+  - Responsável: uma pessoa; por padrão, quem cria.
+  - Prazo, opcional: data, com hora opcional.
+  - Status: A fazer, Em andamento ou Concluída.
+  - Origem, opcional: mensagem do Chat.
+  - Data de criação e data de conclusão.
+- **Lembrete**: tarefa em que quem criou é o responsável. Só quem criou vê.
+- **Origem no Chat**: a referência da tarefa à mensagem e à conversa de onde ela veio, sem cópia da conversa.
+- **Registro do histórico**: tarefa, o que mudou, autor, data e hora, valor anterior e novo. Não pode ser alterado.
+
+## Critérios de sucesso *(obrigatório)*
+
+### Resultados mensuráveis
+
+- **SC-001**: O colaborador cria um lembrete só com título em menos de 15 segundos.
+- **SC-002**: O colaborador atribui uma tarefa a um colega, com título e prazo, em menos de 45 segundos.
+- **SC-003**: Criar uma tarefa a partir de uma mensagem do Chat leva menos de 30 segundos, como no SC-004 da SPEC-030.
+- **SC-004**: Nenhuma tarefa ou lembrete fica visível a quem não deveria vê-lo, nem a origem de uma tarefa a quem não participa da conversa. Verificado nos testes de contrato e de integração.
+- **SC-005**: 100% das tarefas criadas têm o registro da criação no histórico, o que sustenta a meta de 95% de rastreabilidade completa da Visão do Produto.
+- **SC-006**: A lista de colegas para a escolha do responsável abre em até 2 segundos numa propriedade com até 300 colaboradores ativos.
+
+## Premissas
+
+- As regras de quem atribui e quem vê (FR-005 a FR-008) seguem as sugestões da PO na DEC-023, que é de mão única e espera a resposta do Tech Lead. Se a resposta mudar, o `spec.md` muda nesta branch antes do `plan.md`. O código espera a DEC-023 decidida e o ADR.
+- A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
+- O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
+- Com a sugestão da DEC-023 q1, todo colaborador ativo pode criar tarefa. A recusa por falta de permissão do cenário 4 da história 5 da SPEC-030 não acontece no MVP, salvo se a resposta do Tech Lead mudar a regra.
+- Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
+- O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
+- A história 3 depende do Chat: da SPEC-030, para a ação e o comando, e da SPEC-031, para os avisos. Até lá, as histórias 1, 2 e 4 podem seguir.
+- O serviço dono das tarefas, o contrato e a forma de guardar o histórico ficam no `plan.md`.
+- Os links para as specs do Chat (SPEC-028, SPEC-030 e SPEC-031) só resolvem depois do merge de cada uma.
