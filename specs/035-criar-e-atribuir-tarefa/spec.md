@@ -209,7 +209,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 ## Premissas
 
 - As regras de quem atribui e quem vê (FR-005 a FR-008) seguem as sugestões da PO na DEC-023, que é de mão única e espera a resposta do Tech Lead. Se a resposta mudar, o `spec.md` muda nesta branch antes do `plan.md`. O código espera a DEC-023 decidida e o ADR.
-- Três decisões da PO de 2026-12-02 passam no teste de mão única e precisam da confirmação do Eduardo e de ADR antes do código:
+- Três decisões da PO de 2026-12-02 passam no teste de mão única e precisam da confirmação do Eduardo e de ADR antes do código. Elas estão na **DEC-024** (q1 a q3), com as respostas da PO como sugestão:
   - o tempo de guarda (FR-016), porque exclui dados e toca LGPD; o prazo de 5 anos do Chat também depende do jurídico ou do DPO (DEC-007);
   - a passagem das tarefas do inativado ao gestor e a exclusão dos lembretes dele (FR-017), porque mudam quem vê a tarefa e excluem dados;
   - a devolução das tarefas do transferido a quem criou (FR-018), porque muda quem vê a tarefa.
