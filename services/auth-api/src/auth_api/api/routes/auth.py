@@ -11,7 +11,6 @@ from fastapi import (
     APIRouter,
     Depends,
     Header,
-    HTTPException,
     Path,
     Request,
     Response,
@@ -39,6 +38,7 @@ from auth_api.api.dependencies import (
     get_service_token_service,
     get_temporary_password_service,
 )
+from auth_api.api.internal_auth import require_internal_consumer
 from auth_api.api.schemas import (
     AuthorizationCacheInvalidationRequest,
     ChangePasswordRequest,
@@ -110,8 +110,6 @@ PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
 # (ADR-031, ADR-019, SPEC-004).
 AUTH_SERVICE_TOKEN_FAILED_CODE = "AUTH_SERVICE_TOKEN_FAILED"
 AUTH_SERVICE_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar o serviço."
-# Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
-INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
 
 @router.post("/login", response_model=None)
@@ -511,19 +509,10 @@ def issue_service_token(
     )
 
 
-def _require_internal_operation_environment(
-    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-) -> None:
-    """Fora dos ambientes permitidos, a operacao interna responde como rota inexistente."""
-
-    if settings.sura_env not in INTERNAL_OPERATION_ENVIRONMENTS:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
-
 @router.post(
     "/users/{userId}/sessions/revoke",
     response_model=None,
-    dependencies=[Depends(_require_internal_operation_environment)],
+    dependencies=[Depends(require_internal_consumer("revokeUserSessions"))],
 )
 def revoke_user_sessions(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
@@ -553,7 +542,7 @@ def revoke_user_sessions(
 @router.post(
     "/users/{userId}/temporary-password",
     response_model=None,
-    dependencies=[Depends(_require_internal_operation_environment)],
+    dependencies=[Depends(require_internal_consumer("issueTemporaryPassword"))],
 )
 def issue_temporary_password(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
@@ -592,7 +581,7 @@ def issue_temporary_password(
 @router.post(
     "/users/{userId}/temporary-password/revoke",
     response_model=None,
-    dependencies=[Depends(_require_internal_operation_environment)],
+    dependencies=[Depends(require_internal_consumer("revokeTemporaryPassword"))],
 )
 def revoke_temporary_password(
     user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
@@ -623,7 +612,7 @@ def revoke_temporary_password(
     "/authorization-cache/invalidations",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(_require_internal_operation_environment)],
+    dependencies=[Depends(require_internal_consumer("invalidateAuthorizationCache"))],
 )
 def invalidate_authorization_cache(
     request: AuthorizationCacheInvalidationRequest,

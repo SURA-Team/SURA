@@ -98,7 +98,7 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 ### Testes da história de usuário 2 ⚠️
 
-- [ ] T021 [P] [US2] Testes de contrato das quatro rotas internas em services/auth-api/tests/contract/test_auth_internal_service_auth_contract.py, no desenho de services/users-api/tests/contract/test_internal_service_auth_contract.py, para `SURA_ENV` `development` e `production`:
+- [X] T021 [P] [US2] Testes de contrato das quatro rotas internas em services/auth-api/tests/contract/test_auth_internal_service_auth_contract.py, no desenho de services/users-api/tests/contract/test_internal_service_auth_contract.py, para `SURA_ENV` `development` e `production`:
   - (cenário 2.1) sem token, token malformado, assinatura de outra chave, expirado, `aud` de outro serviço e access token de usuário (sem `tokenUse: service`) recebem 401 `AUTH_ACCESS_TOKEN_FAILED`, nunca 404;
   - (cenário 2.2) token válido de `usuarios` passa da autenticação e a operação responde como hoje (com os serviços de aplicação substituídos nos testes);
   - (cenário 2.3) token válido de `arquivos` recebe 403 `FORBIDDEN`, sem `details`;
@@ -107,13 +107,13 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
   - (FR-013) só `X-Forwarded-Authorization` com access token válido, sem token de serviço em `Authorization`, recebe 401 `AUTH_ACCESS_TOKEN_FAILED`, e um token de serviço válido com `X-Forwarded-Authorization` inválido é aceito, porque o cabeçalho não é lido;
   - ao menos um caso usa um token emitido de verdade por `POST /api/v1/auth/service-tokens`, de ponta a ponta;
   - o log da recusa traz operação e motivo, sem o token (FR-012).
-- [ ] T022 [P] [US2] Trocar as asserções de 404 fora de `local` e `test` por 401 `AUTH_ACCESS_TOKEN_FAILED` sem token em services/auth-api/tests/contract/test_auth_temporary_password_contract.py e services/auth-api/tests/contract/test_auth_revocation_contract.py, e conferir os testes de `invalidateAuthorizationCache` em services/auth-api/tests/contract/test_auth_permissions_contract.py
+- [X] T022 [P] [US2] Trocar as asserções de 404 fora de `local` e `test` por 401 `AUTH_ACCESS_TOKEN_FAILED` sem token em services/auth-api/tests/contract/test_auth_temporary_password_contract.py e services/auth-api/tests/contract/test_auth_revocation_contract.py, e conferir os testes de `invalidateAuthorizationCache` em services/auth-api/tests/contract/test_auth_permissions_contract.py
 
 ### Implementação da história de usuário 2
 
-- [ ] T023 [US2] Criar services/auth-api/src/auth_api/api/internal_auth.py no desenho de services/files-api/src/files_api/api/internal_auth.py: `SERVICE_IDENTIFIER = "autenticacao-e-acessos"`, `INTERNAL_OPERATION_CONSUMERS` conforme data-model.md (`Consumidores das rotas internas.invalidateAuthorizationCache`, `.revokeUserSessions`, `.issueTemporaryPassword` e `.revokeTemporaryPassword`), `SERVICE_TOKEN_EXEMPT_ENVIRONMENTS`, `get_service_token_verifier` com `fetch_jwks` sobre o conjunto de chaves de serviço em memória (sem chamada HTTP, pesquisa R4) e `require_internal_consumer(operation_id)`, que não lê `X-Forwarded-Authorization` (FR-013) e registra o log da recusa. Depende de T008
-- [ ] T024 [US2] Registrar os tratadores das exceções de T023 (401 `AUTH_ACCESS_TOKEN_FAILED` e 403 `FORBIDDEN` sem `details`, no envelope padrão) em services/auth-api/src/auth_api/main.py. Depende de T023
-- [ ] T025 [US2] Trocar `_require_internal_operation_environment` por `require_internal_consumer` nas quatro rotas internas e retirar `_require_internal_operation_environment` e `INTERNAL_OPERATION_ENVIRONMENTS` em services/auth-api/src/auth_api/api/routes/auth.py. Depende de T023 e T024
+- [X] T023 [US2] Criar services/auth-api/src/auth_api/api/internal_auth.py no desenho de services/files-api/src/files_api/api/internal_auth.py: `SERVICE_IDENTIFIER = "autenticacao-e-acessos"`, `INTERNAL_OPERATION_CONSUMERS` conforme data-model.md (`Consumidores das rotas internas.invalidateAuthorizationCache`, `.revokeUserSessions`, `.issueTemporaryPassword` e `.revokeTemporaryPassword`), `SERVICE_TOKEN_EXEMPT_ENVIRONMENTS`, `get_service_token_verifier` com `fetch_jwks` sobre o conjunto de chaves de serviço em memória (sem chamada HTTP, pesquisa R4) e `require_internal_consumer(operation_id)`, que não lê `X-Forwarded-Authorization` (FR-013) e registra o log da recusa. Depende de T008
+- [X] T024 [US2] Registrar os tratadores das exceções de T023 (401 `AUTH_ACCESS_TOKEN_FAILED` e 403 `FORBIDDEN` sem `details`, no envelope padrão) em services/auth-api/src/auth_api/main.py. Depende de T023
+- [X] T025 [US2] Trocar `_require_internal_operation_environment` por `require_internal_consumer` nas quatro rotas internas e retirar `_require_internal_operation_environment` e `INTERNAL_OPERATION_ENVIRONMENTS` em services/auth-api/src/auth_api/api/routes/auth.py. Depende de T023 e T024
 
 **Ponto de verificação**: as rotas internas funcionam fora de `local` e `test` com o token de serviço
 
