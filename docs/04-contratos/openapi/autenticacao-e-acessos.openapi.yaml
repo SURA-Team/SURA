@@ -744,7 +744,7 @@ paths:
       summary: Obter as chaves públicas do access token e do token de serviço
       operationId: getJwks
       security: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: todos os serviços do SURA que verificam o access token ou o token de serviço
       description: |
         **Consumo interno.** Publica as chaves públicas com que os demais serviços
@@ -792,7 +792,7 @@ paths:
       summary: Emitir o token de serviço
       operationId: issueServiceToken
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: todos os serviços cadastrados em `ServiceIdentifier`
       x-sura-permissao: >-
         Não exige permissão de usuário nem token de serviço: o serviço chamador se
@@ -884,7 +884,7 @@ paths:
       operationId: invalidateAuthorizationCache
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que confere a
@@ -948,7 +948,7 @@ paths:
       operationId: revokeUserSessions
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
@@ -1036,7 +1036,7 @@ paths:
       operationId: issueTemporaryPassword
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
       x-sura-regras: [RN-AUTH-39]
@@ -1160,7 +1160,7 @@ paths:
       operationId: revokeTemporaryPassword
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
       x-sura-regras: [RN-AUTH-39]

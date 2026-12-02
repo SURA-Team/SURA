@@ -144,11 +144,11 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 **Objetivo**: contrato sincronizado com o código, verificações verdes e PR pronto para o QA.
 
-- [ ] T028 Atualizar `x-sura-status` no contrato depois da implementação: `issueServiceToken`, `getJwks` e as quatro rotas internas para `IMPLEMENTADO`, conferindo se `invalidateAuthorizationCache` continua dependendo da TASK-AUTH-018 para a regra de negócio, em docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
-- [ ] T029 [P] Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `python -m pytest packages/python/sura-common` e corrigir o que falhar
-- [ ] T030 [P] Conferir por busca no código e nos testes que nenhum log, evento de auditoria ou mensagem de erro inclui `serviceSecret`, hash, chave privada ou token completo (SC-006), em services/auth-api/src/auth_api/
-- [ ] T031 Executar o [quickstart.md](quickstart.md) com `SURA_ENV=development` e registrar o resultado na descrição do PR
-- [ ] T032 Listar na descrição do PR os documentos que citam o ADR-031 e o ADR-019 (AGENTS.md, Documentos, regra 6), confirmar que o gateway local (infra/compose/gateway/nginx.conf) não expõe `/auth/service-tokens` nem as rotas internas (FR-014), e apontar que a TASK-USER-034 segue responsável pelo envio do token pelos chamadores, inclusive o `auth-api` (pesquisa, R7)
+- [X] T028 Atualizar `x-sura-status` no contrato depois da implementação: `issueServiceToken`, `getJwks` e as quatro rotas internas para `IMPLEMENTADO`, conferindo se `invalidateAuthorizationCache` continua dependendo da TASK-AUTH-018 para a regra de negócio, em docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
+- [X] T029 [P] Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `python -m pytest packages/python/sura-common` e corrigir o que falhar
+- [X] T030 [P] Conferir por busca no código e nos testes que nenhum log, evento de auditoria ou mensagem de erro inclui `serviceSecret`, hash, chave privada ou token completo (SC-006), em services/auth-api/src/auth_api/
+- [X] T031 Executar o [quickstart.md](quickstart.md) com `SURA_ENV=development` e registrar o resultado na descrição do PR
+- [X] T032 Listar na descrição do PR os documentos que citam o ADR-031 e o ADR-019 (AGENTS.md, Documentos, regra 6), confirmar que o gateway local (infra/compose/gateway/nginx.conf) não expõe `/auth/service-tokens` nem as rotas internas (FR-014), e apontar que a TASK-USER-034 segue responsável pelo envio do token pelos chamadores, inclusive o `auth-api` (pesquisa, R7)
 
 ---
 
