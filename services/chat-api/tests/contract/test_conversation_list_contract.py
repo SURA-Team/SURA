@@ -121,12 +121,17 @@ def test_sem_estrutura_o_canal_sai_sem_nome_e_situacao(chat_app: ChatTestApp) ->
 
 
 def _groups(chat_app: ChatTestApp, user_id: str, count: int) -> None:
-    """Grupos de que o colaborador participa, com atividades em horas diferentes."""
+    """Grupos de que o colaborador participa, com atividades em horas diferentes.
 
+    As horas contam a partir de amanhã, e não de uma data fixa: os grupos ficam
+    sempre mais recentes que o canal geral, criado na hora em que o teste roda.
+    """
+
+    base = datetime.now(UTC) + timedelta(days=1)
     with chat_app.session_factory.begin() as session:
         repository = PostgresConversationRepository(session)
         for offset in range(count):
-            at = datetime(2026, 12, 2, tzinfo=UTC) + timedelta(hours=offset)
+            at = base + timedelta(hours=offset)
             group = repository.create(
                 ConversationShape(ConversationType.GROUP, name=f"Grupo {offset}"),
                 created_by="outro",
