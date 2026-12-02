@@ -13,19 +13,22 @@
 Esta spec descreve só o que ainda falta. O comportamento já decidido e entregue fica nos documentos abaixo e não é copiado aqui.
 
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md): fluxos de cadastrar, listar, consultar, editar e inativar, e os critérios de aceite da feature.
-- [Regras de Negócio — Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (em revisão): `RN-ORG-03`, `RN-ORG-08`, `RN-ORG-10`, `RN-ORG-13`, `RN-ORG-16`, `RN-ORG-24` a `RN-ORG-26`, `RN-ORG-163`, `RN-ORG-198` e `RN-ORG-199`.
+- [Regras de Negócio — Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md): `RN-ORG-03`, `RN-ORG-08`, `RN-ORG-10`, `RN-ORG-13`, `RN-ORG-16`, `RN-ORG-24` a `RN-ORG-26`, `RN-ORG-163`, `RN-ORG-198` e `RN-ORG-199`.
 - [ADR-037 — Propriedade só Ativa e Inativa](../../docs/02-arquitetura/adrs/ADR-037-propriedade-so-ativa-e-inativa.md) (decisão DOC-059 e DEC-013 do Tech Lead).
 - [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e a decisão DOC-058 do Suricato (TASK-DOC-058): endereço dividido em partes e consulta feita pelo Serviço de Estrutura Organizacional.
 - [ADR-017 — Presença e vínculo de setores](../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md): tipo imutável e controle de edição concorrente.
 - [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md): seções 4.2 e 4.3 (estados e conflito), 5.1 (filtro de Região), 5.2.1 (CEP), 5.3 (detalhe), 5.4 (edição) e 5.5 (inativação).
 - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): contrato oficial; o que for alterado entra no PR da spec e do plano (constituição, princípio II).
+- [SPEC-021 — Validação de CNPJ, CEP e telefone](../021-validacao-de-cnpj-cep-e-telefone/spec.md): formato do CNPJ, do CEP e do telefone da propriedade no cadastro e na edição, com a recusa no servidor. Esta spec usa essas regras e não as repete.
+- [SPEC-020 — Escopo das permissões no backend e no aplicativo](../020-escopo-de-permissoes/spec.md): o escopo `property` de `structures.properties.read` limita o detalhe da propriedade e as operações sob ele à propriedade de quem consulta; fora do alcance, a tela mostra "sem permissão".
 - Tasks que esta spec substitui (ADR-039): TASK-ORG-031, TASK-ORG-032, TASK-ORG-051, TASK-ORG-052, TASK-ORG-065 e TASK-DOC-060, em `docs/09-tasks/`.
 
 ### O que já está entregue e fica fora desta spec
 
 - Reativação de propriedade (`RN-ORG-10`, TASK-ORG-023 e TASK-DOC-047), lista de propriedades e seus filtros (TASK-ORG-029 e TASK-DOC-057), cadastro (TASK-ORG-030), sugestão de nome pelo CNPJ (FEAT-ORG-001 e ADR-033), colaboradores vinculados e transferência (TASK-ORG-034), setor na propriedade (TASK-ORG-035) e histórico (FEAT-ORG-006).
 - Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado.
-- Validação de formato do CEP no servidor (TASK-ORG-055).
+- Validação de formato do CNPJ, do CEP e do telefone da propriedade, no aplicativo e no servidor: é da SPEC-021, que substituiu a TASK-ORG-055.
+- Escopo das permissões de leitura da propriedade: é da SPEC-020.
 
 ## Clarificações
 
@@ -69,7 +72,7 @@ O colaborador informa o CEP e o endereço é preenchido nos campos separados Est
 1. **Dado** um CEP com 8 dígitos existente, **quando** o colaborador o informa, **então** o campo CEP mostra "Endereço encontrado", Estado, Cidade, Logradouro e Bairro vêm preenchidos e bloqueados (para corrigir, ele corrige o CEP), e Número e Complemento ficam editáveis.
 2. **Dado** a consulta em andamento, **quando** o colaborador aguarda, **então** o campo CEP mostra "Buscando o endereço…", os demais campos de endereço ficam esmaecidos e o botão de avançar ou salvar fica desabilitado até o resultado.
 3. **Dado** um CEP não encontrado, ou o serviço de CEP indisponível ou sem resposta, **quando** a consulta termina, **então** o campo CEP fica em aviso, os campos de endereço ficam vazios e editáveis e o colaborador preenche à mão, sem bloqueio.
-4. **Dado** um CEP com formato inválido, **quando** o colaborador o informa, **então** o campo CEP fica em erro, com "Informe um CEP válido.", sem consulta, e o botão de avançar ou salvar fica desabilitado.
+4. **Dado** um CEP fora do formato da SPEC-021, **quando** o colaborador o informa, **então** o campo CEP fica em erro, com "Informe um CEP válido.", sem consulta, e o botão de avançar ou salvar fica desabilitado.
 5. **Dado** a edição de uma propriedade existente, **quando** o colaborador abre a seção Endereço, **então** a consulta não é disparada nem os valores atuais são substituídos; ela só acontece quando ele altera o CEP.
 6. **Dado** um colaborador com permissão de cadastrar ou de editar propriedade, **quando** consulta um CEP, **então** a consulta é permitida; sem nenhuma das duas permissões, é recusada como sem permissão.
 7. **Dado** os campos preenchidos, **quando** o colaborador salva, **então** Logradouro, Número, Complemento e Bairro são guardados juntos como um único endereço no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela (por exemplo, "Avenida Central, 120 — Centro"), sem migração dos dados atuais.
@@ -187,7 +190,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **FR-012**: O sistema DEVE preencher os campos separados da seção Endereço da edição para uma propriedade já cadastrada. Para uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema NÃO DEVE separar esse texto: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço (sessão de clarificação de 2026-11-27).
 - **FR-013**: A edição NÃO DEVE disparar a consulta nem substituir os valores atuais ao abrir a seção Endereço; a consulta só ocorre quando o CEP é alterado.
 - **FR-014**: A consulta é só uma ajuda: o endereço gravado DEVE ser o que o colaborador confirmar no formulário.
-- **FR-015**: A mensagem de CEP inválido DEVE seguir o texto adotado para a propriedade ("Informe um CEP válido."); a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
+- **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE seguir o texto adotado para a propriedade ("Informe um CEP válido."), que a SPEC-021 deixa para esta spec; a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
 
 **Detalhe e inativação (história 3)**
 

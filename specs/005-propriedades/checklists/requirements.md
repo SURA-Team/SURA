@@ -31,5 +31,6 @@
 
 ## Notas
 
-- Os 3 marcadores em aberto dependem de decisão do PO, da UX/UI e do Tech Lead; não rodar `/speckit-plan` antes de resolvidos.
+- Os 3 marcadores em aberto foram resolvidos na sessão de clarificação de 2026-11-27 (FR-012, FR-021 e FR-024). A spec está pronta para a revisão rápida e para o `/speckit-plan`.
+- Formato de CNPJ, CEP e telefone: a spec cita a SPEC-021, que substituiu a TASK-ORG-055, sem repetir as regras.
 - A TASK-ORG-065 (mocks e vocabulários fixos) é técnica e vai para o `plan.md`.
