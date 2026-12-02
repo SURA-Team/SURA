@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-18
+atualizado_em: 2026-12-02
 tags:
   - tipo/adr
   - status/aprovado
@@ -103,6 +103,8 @@ As rotas internas **nunca** são expostas no API Gateway, em nenhum ambiente.
 | produção | Exigido | Só pela rede interna, fora do API Gateway |
 
 A dispensa do token vale só quando o ambiente é `local` ou `test`. Desenvolvimento exige o token como homologação e produção, para que falhas de autenticação apareçam antes de homologação.
+
+Revisão de 2026-12-02: as duas rotas de integração da conexão em tempo real do Chat, chamadas pelo próprio API Gateway no `$connect` e no `$disconnect`, usam um segredo próprio em vez do token de serviço, porque o API Gateway não obtém token da Auth API. Elas também nunca são expostas no API Gateway como rotas REST públicas. A exceção está no item 6 do [ADR-043 — Conexão em tempo real do Chat](ADR-043-conexao-em-tempo-real-do-chat.md).
 
 ## Consequências
 

@@ -34,13 +34,14 @@ Esperado: tudo verde, inclusive os testes de contrato dos eventos contra o Async
 | 6 | A chama `sendMessage` direto na API, no canal geral | HTTP 403 `FORBIDDEN` com `requiredPermission: chat.generalChannel.publish`; com C, HTTP 201 | US2.2 |
 | 7 | Um colaborador fora do grupo chama `sendMessage` no grupo | HTTP 404 `CONVERSATION_NOT_FOUND`, e ninguém recebe evento | US2.1 |
 | 8 | B é removido do grupo e tenta enviar | HTTP 404, com aviso no aplicativo | US2.3 |
-| 9 | B é inativado com a conversa aberta | A conexão de B fecha com `connection.closing` `userInactivated`; o envio dele recebe HTTP 401 | US2.4, FR-008 |
+| 9 | B é inativado com a conversa aberta | A conexão de B fecha na hora com `connection.closing` `userInactivated`; o envio dele recebe HTTP 401, porque a inativação revoga a sessão (o 409 `CONVERSATION_ACTION_NOT_ALLOWED`, para o token ainda aceito, é coberto pelo teste T048) | US2.4, FR-008 |
 | 10 | B desliga a rede e abre o Chat | Aviso de sem conexão | US3.1 |
 | 11 | Sem rede, B envia; a rede volta; B toca em "tentar de novo" duas vezes | A mensagem fica como não enviada; depois é gravada uma vez só | US3.2, US3.3, FR-004, SC-003 |
 | 12 | B fica 10 minutos sem rede enquanto A envia 20 mensagens; a rede volta | As 20 aparecem na ordem, em até 5 segundos, sem atualizar a tela | US3.4, FR-007, SC-004 |
 | 13 | Com o Toxiproxy, derrubar o banco do Chat e enviar | A mensagem fica como não enviada, com "tentar de novo" | US3.5 |
 | 14 | Pedir um ticket, conectar com `wscat` e conectar de novo com o mesmo ticket | A primeira conexão abre; a segunda é recusada | ADR-043, item 2 |
-| 15 | Deixar o aplicativo aberto sem tocar por 30 minutos | A conexão vence sem ser renovada; ao tocar, o fluxo de sessão do ADR-005 volta e as mensagens do intervalo aparecem | ADR-043, itens 3 e 4 |
+| 15 | Deixar o aplicativo aberto sem tocar por 30 minutos, com A enviando mensagens | A conexão vence sem reconectar, e as mensagens recebidas não geram chamadas REST; ao tocar, o fluxo de sessão do ADR-005 volta e as mensagens do intervalo aparecem | ADR-043, itens 3 e 4 |
+| 15a | Com interação, esperar o `connectionExpiresAt` | `connection.closing` `expired`; o aparelho recebe 401 no ticket, renova o token, reconecta e recupera o intervalo, sem renovar o token antes do `exp` | ADR-043, item 3 |
 | 16 | Conferir os logs do `chat-api` e do `realtime-gateway` depois dos cenários | Nenhum texto de mensagem, ticket, access token ou segredo nos logs | Princípio IV |
 
 Para o SC-001 e o SC-004, registre na descrição do PR o tempo medido em pelo menos 20 envios e numa recuperação depois de 10 minutos.

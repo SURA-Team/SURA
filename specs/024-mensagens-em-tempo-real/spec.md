@@ -109,7 +109,7 @@ Frames no Figma (arquivo WIREFRAME, página **SPEC 024 — MENSAGENS EM TEMPO RE
 - **FR-005**: O sistema DEVE ordenar as mensagens de uma conversa da mesma forma para todos os participantes.
 - **FR-006**: O sistema DEVE recusar mensagem vazia e mensagem acima de 4.000 caracteres.
 - **FR-007**: Ao reconectar, o aparelho DEVE receber as mensagens que chegaram enquanto estava sem conexão.
-- **FR-008**: O sistema DEVE autenticar a conexão em tempo real com a mesma sessão do usuário (ADR-005) e encerrá-la quando a sessão termina ou o colaborador é inativado.
+- **FR-008**: O sistema DEVE autenticar a conexão em tempo real com a mesma sessão do usuário (ADR-005) e encerrá-la na hora quando o colaborador é inativado, e em até 15 minutos quando a sessão termina por outro motivo (logout em outro aparelho, troca de senha, inatividade).
 - **FR-009**: O sistema DEVE entregar a mensagem em todos os aparelhos conectados do mesmo colaborador.
 
 ### Entidades principais

@@ -36,12 +36,18 @@ info:
     fluxo de sessão do ADR-005 (ADR-043, item 2).
 
     **Prazo da conexão.** A conexão vale até `connectionExpiresAt`, devolvido com o
-    ticket: o `exp` do access token usado no pedido, no máximo 15 minutos. Antes dele, o
-    aparelho abre uma conexão nova, com ticket novo, e só então fecha a anterior. O
-    aparelho só renova a conexão se houve interação do colaborador dentro da janela de
-    inatividade da sessão (`sessionInactivityTimeout`); sem interação, deixa a conexão
-    vencer (ADR-043, itens 3 e 4). O API Gateway também encerra a conexão depois de 2
-    horas abertas ou de 10 minutos sem tráfego; o aparelho manda `ping` a cada 5 minutos.
+    ticket: o `exp` do access token usado no pedido, no máximo 15 minutos, e menos quando
+    o token já está perto de vencer. No prazo, o servidor envia `connection.closing` com
+    `expired` e fecha a conexão. O aparelho não renova o access token antes do `exp`
+    (ADR-005): pede o ticket novo, recebe HTTP 401, renova o token pelo fluxo do ADR-005,
+    pede o ticket de novo e reconecta, recuperando as mensagens do intervalo como em
+    "Mensagens não entregues". O aparelho só reconecta depois do prazo, e só faz as
+    chamadas REST disparadas por eventos recebidos (`markConversationRead` e a busca da
+    lacuna), se houve interação do colaborador dentro da janela de inatividade da sessão
+    (`sessionInactivityTimeout`); sem interação, deixa a conexão vencer e adia essas
+    chamadas para a próxima interação (ADR-043, itens 3 e 4). O API Gateway também
+    encerra a conexão depois de 2 horas abertas ou de 10 minutos sem tráfego; o aparelho
+    manda `ping` a cada 5 minutos.
 
     **Confirmação de entrega.** A confirmação de que o servidor recebeu e gravou a
     mensagem é a resposta HTTP 201 (ou 200, na repetição) de `sendMessage`, com a data e
@@ -150,6 +156,8 @@ operations:
       Na conversa 1 pra 1 que ainda não aparecia para o colega, o evento faz a conversa
       aparecer: o aparelho que não conhece `conversationId` busca `getConversation`.
     x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/messageCreated'
 
@@ -163,6 +171,8 @@ operations:
       Melhor esforço: o aparelho trata a conexão fechada sem este evento como queda e
       reconecta.
     x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/connectionClosing'
 
@@ -172,7 +182,13 @@ operations:
       $ref: '#/channels/tempoReal'
     title: Ping
     summary: Mantém a conexão com tráfego; respondido com `pong` pelo próprio API Gateway.
+    description: |
+      Só evita que o API Gateway feche a conexão por ociosidade. Não chega ao Serviço de
+      Chat e não renova a sessão: não é a operação de ping que o ADR-005 exclui
+      (ADR-043, item 1).
     x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/ping'
     reply:
@@ -182,6 +198,16 @@ operations:
         - $ref: '#/channels/tempoReal/messages/pong'
 
 components:
+  securitySchemes:
+    ticket:
+      type: httpApiKey
+      name: ticket
+      in: query
+      description: |
+        Ticket de uso único devolvido por `createRealtimeTicket`, válido por 60 segundos
+        (ADR-043, item 2). Conferido só na abertura da conexão; o access token nunca vai na
+        conexão.
+
   messages:
     messageCreated:
       name: message.created
@@ -285,7 +311,8 @@ components:
                   description: |
                     A mensagem, no mesmo formato da resposta de `sendMessage`. `clientMessageId`
                     vem só nas conexões do autor.
-                  $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
 
     ConnectionClosingEvent:
       allOf:
