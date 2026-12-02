@@ -13,7 +13,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 **Testes**: cada cenário de aceite das histórias 1 e 2 tem ao menos uma tarefa de teste automatizado. Quando o cenário não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR #145 (princípio VI da constituição). O resultado esperado de cada cenário está na [tabela de casos de teste](contracts/casos-de-teste.md); as tarefas citam a linha (por exemplo, US2-5) em vez de repetir o resultado.
 
-**Fora desta lista**: a história 3 (histórico e exportação) e a foto na lista de colaboradores, que dependem das Pendências 1 e 2 do [plano](plan.md), decisões da PO. Se a PO mantiver a história 3 na SPEC-009, o `/speckit-tasks` é rodado de novo para acrescentá-la.
+**Fora desta lista**: o histórico do setor na propriedade (PROP 05.2, exportação e `managersChanged`), que passou para a SPEC-012 pela [DEC-020](https://suricatotask.lovable.app/decisoes), e a foto nas listas de pessoas, decidida à parte pela [DEC-021](https://suricatotask.lovable.app/decisoes).
 
 **Organização**: as tarefas são agrupadas por história de usuário. Dentro de cada história, a ordem é `users-api`, `org-api` e aplicativo. As tarefas T045 a T049 (D3) esperam o merge da SPEC-013 (PR #150).
 
@@ -30,7 +30,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 **Objetivo**: linha de base registrada e dependências conferidas antes do código
 
 - [ ] T001 Rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`) e registrar no PR #145 a linha de base, com as falhas de lint já conhecidas do aplicativo
-- [ ] T002 Conferir se a SPEC-013, a SPEC-012, a SPEC-010 ou a SPEC-018 já entraram na `dev`. Se a SPEC-013 entrou, trazer a `dev` para a branch e seguir T045 a T049 junto com a US2. Se a SPEC-012 entrou, avisar o Tech Lead: o item `managersChanged` pode precisar ser gravado por esta spec (plano, Pendência 1)
+- [ ] T002 Conferir se a SPEC-013, a SPEC-012, a SPEC-010 ou a SPEC-018 já entraram na `dev`. Se a SPEC-013 entrou, trazer a `dev` para a branch e seguir T045 a T049 junto com a US2. Se a SPEC-012 entrou, conferir com o Tech Lead como ela grava `managersChanged` na troca e no encerramento (DEC-020) e se "Ver histórico" já pode aparecer no modo API
 - [ ] T003 [P] Confirmar com a UX/UI que os estados sem frame do PROP 05 e do PROP 05.1 e a lista "Ver todos" estão desenhados (spec, "Estados de cada tela"); as tarefas de tela (T030 a T033 e T044) esperam essa resposta, e o resto segue
 
 ---

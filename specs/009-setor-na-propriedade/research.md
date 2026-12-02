@@ -142,8 +142,8 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 
 **Decisão.**
 
-- **Serviço**: `property-sectors-service.api.js` com `getPropertySector` (`withEtag`), `getPropertySectorManagers`, `replacePropertySectorManagers({managers}, etag)` e `listPropertySectorCollaborators({page, pageSize, search})`. A fachada passa a usar `selectServiceImplementation`, e `isPropertySectorDetailAvailable` sai. O mock é alinhado ao contrato (lista `{userId, primary}`, `ETag`, `link.status`, `reference`) e perde "Inativar", "Exportar dados" e o histórico, que fica como está até a decisão da Pendência 1.
-- **PROP 05**: tira "Inativar" e "Exportar dados" (FR-009); mostra 5 colaboradores com nome e cargo e "Ver todos"; "Editar responsável" só com `can(PROPERTY_SECTOR_MANAGERS_UPDATE, {propertyId})`; estados de 403, 503 e offline em `PropertySectorStates`. "Ver histórico" fica escondido no modo API até a decisão da Pendência 1.
+- **Serviço**: `property-sectors-service.api.js` com `getPropertySector` (`withEtag`), `getPropertySectorManagers`, `replacePropertySectorManagers({managers}, etag)` e `listPropertySectorCollaborators({page, pageSize, search})`. A fachada passa a usar `selectServiceImplementation`, e `isPropertySectorDetailAvailable` sai. O mock é alinhado ao contrato (lista `{userId, primary}`, `ETag`, `link.status`, `reference`) e perde "Inativar" e "Exportar dados"; o histórico do mock fica como está, para a SPEC-012 (DEC-020).
+- **PROP 05**: tira "Inativar" e "Exportar dados" (FR-009); mostra 5 colaboradores com nome e cargo e "Ver todos"; "Editar responsável" só com `can(PROPERTY_SECTOR_MANAGERS_UPDATE, {propertyId})`; estados de 403, 503 e offline em `PropertySectorStates`. "Ver histórico" fica escondido no modo API até a SPEC-012 (DEC-020 e FR-006 do `spec.md`).
 - **"Ver todos"**: rota nova `collaborators.jsx`, com o padrão "Mostrar mais" de `property-list-pages.js` e 10 por página.
 - **PROP 05.1**: rascunho `{userId, primary}`; "Tornar principal"; busca pela lista do setor; limite de 5 e principal obrigatório validados na tela; `If-Match` com o `ETag` lido; 412 e 428 com o padrão de `app/links/sectors/[id].jsx` (relê e mostra o conflito); 400 com `details.field`, 409 `PROPERTY_ALREADY_INACTIVE`, 403 e 503 com os diálogos de `property-dialogs.js`; guarda de saída com descarte.
 - **Detalhe da propriedade**: o toque no setor abre o PROP 05 também no modo API; os setores `withoutCollaborators` ficam ocultos (D6); "+n setores" continua abrindo na própria tela.
@@ -160,4 +160,4 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 
 Nunca grava nome, e-mail, telefone ou CPF. A troca que não muda nada (mesma lista e mesmo principal) não gera evento nem nova versão.
 
-**Motivo.** O contrato pede o evento com esses campos e a autoria e a vigência da `RN-ORG-54`. O item `managersChanged` do histórico funcional (ADR-029) fica com a SPEC-012 se a PO confirmar a Pendência 1; o evento de auditoria já traz o que ela precisa para gravá-lo.
+**Motivo.** O contrato pede o evento com esses campos e a autoria e a vigência da `RN-ORG-54`. O item `managersChanged` do histórico funcional (ADR-029) fica com a SPEC-012 (DEC-020); o evento de auditoria já traz o que ela precisa para gravá-lo e, se ela decidir, para preencher o histórico das trocas anteriores a ela.

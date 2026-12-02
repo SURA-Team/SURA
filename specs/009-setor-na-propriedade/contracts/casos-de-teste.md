@@ -1,6 +1,6 @@
 # Casos de teste: Setor dentro da propriedade
 
-Cada cenário de aceite das histórias 1 e 2 da [spec](../spec.md) e cada caso de borda tem ao menos um teste automatizado (constituição, princípio VI). A história 3 depende da Pendência 1 do [plano](../plan.md).
+Cada cenário de aceite das histórias 1 e 2 da [spec](../spec.md) e cada caso de borda tem ao menos um teste automatizado (constituição, princípio VI). O histórico do setor na propriedade (antiga história 3) passou para a SPEC-012 (DEC-020).
 
 Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTransport`), **I** integração com PostgreSQL, **A** aplicativo (Jest), **M** verificação manual, com o resultado na descrição do PR.
 
