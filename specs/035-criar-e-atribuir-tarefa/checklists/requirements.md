@@ -13,12 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante: há 6 marcadores, de 5 pendências, cada um com a recomendação escrita junto:
-  - sigla do módulo;
-  - prazo no passado (aparece duas vezes);
-  - responsável inativado;
-  - responsável transferido;
-  - tempo de guarda.
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante: resolvidos com a PO em 2026-12-02. Três dessas respostas são de mão única (guarda, inativação e transferência) e esperam a confirmação do Eduardo e o ADR, conforme as Premissas.
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia

@@ -8,7 +8,7 @@
 
 **Entrada**: descrição de quem pediu: "Primeira spec do módulo Gerenciamento de Tarefas, no recorte do MVP da DEC-022: criar lembrete para si, atribuir tarefa a um colega da mesma propriedade, criar tarefa a partir do Chat e registrar o histórico da tarefa. Quem atribui e quem vê seguem as sugestões da DEC-023, pendente do Tech Lead."
 
-**Módulo**: Gerenciamento de Tarefas (módulo 4 da Visão do Produto). Sigla do módulo para RF-, RN- e FEAT-: [NEEDS CLARIFICATION: a sigla do Gerenciamento de Tarefas ainda não foi definida. Recomendação: definir na mesma decisão que definiu a sigla `CHAT` (DEC-009), antes do `plan.md`.]
+**Módulo**: Gerenciamento de Tarefas (módulo 4 da Visão do Produto). Sigla `TAR` para RF-, RN- e FEAT- (decisão da PO de 2026-12-02).
 
 ## Referências do acervo
 
@@ -68,7 +68,7 @@ O colaborador cria uma tarefa e escolhe um colega como responsável, como a rece
 5. **Dado** a escolha do responsável, **quando** o colaborador escolhe a si mesmo, **então** é criado um lembrete, como na história 1.
 6. **Dado** o formulário sem responsável escolhido, **quando** o colaborador salva, **então** é criado um lembrete, porque o responsável padrão é quem cria.
 7. **Dado** o colaborador sem nenhum colega ativo na propriedade, **quando** abre a escolha, **então** vê o estado vazio e ainda pode criar um lembrete.
-8. **Dado** a data de prazo, **quando** o colaborador escolhe um dia anterior a hoje, ou uma hora que já passou no dia de hoje, **então** [NEEDS CLARIFICATION: o que fazer com prazo no passado. Recomendação: recusar com aviso no campo e manter o resto do formulário.]
+8. **Dado** a data de prazo, **quando** o colaborador escolhe um dia anterior a hoje, ou uma hora que já passou no dia de hoje, **então** a tarefa é criada e já nasce atrasada, o que permite registrar algo que ficou para trás (decisão da PO de 2026-12-02).
 
 ---
 
@@ -120,8 +120,15 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 - **Toque duplo em salvar**: cria uma tarefa só.
 - **Sem conexão**: a criação fica indisponível, com aviso, e o formulário mantém o que foi digitado.
 - **Falha do servidor ao salvar**: aparece um aviso de erro com a opção de tentar de novo, e o formulário mantém o que foi digitado.
-- **Responsável inativado com tarefa aberta**: [NEEDS CLARIFICATION: o que acontece com a tarefa. Recomendação: a tarefa continua em Enviadas para quem criou, com "(inativo)" junto ao nome, e quem criou pode atribuí-la a outra pessoa; os lembretes de quem foi inativado somem.]
-- **Responsável transferido de propriedade** (`RN-ORG-118`): [NEEDS CLARIFICATION: o que acontece com as tarefas. Recomendação: as tarefas que ele já tem continuam com ele; só as novas seguem a regra da mesma propriedade.]
+- **Responsável inativado com tarefa aberta** (decisão da PO de 2026-12-02):
+  - As tarefas abertas atribuídas a ele passam para o gestor organizacional dele (`RN-ORG-113` a `RN-ORG-115`).
+  - Sem gestor ativo, ou quando o gestor é o próprio inativado, a tarefa volta para quem criou.
+  - Quem criou continua acompanhando a tarefa em Enviadas.
+  - Os lembretes do inativado são excluídos na inativação: saem de vista, mas o histórico e o evento de auditoria ficam guardados até o fim do prazo de guarda.
+- **Responsável transferido de propriedade** (`RN-ORG-118`; decisão da PO de 2026-12-02):
+  - As tarefas abertas atribuídas a ele voltam para quem criou, que pode escolher outro responsável da propriedade.
+  - Os lembretes dele continuam com ele, porque quem criou é ele mesmo.
+- **Mudança automática de responsável** (inativação e transferência): entra no histórico como alteração feita pelo sistema, com o motivo, o responsável anterior e o novo.
 - **Colega inativado ou transferido enquanto o formulário está aberto**: ao salvar, o servidor recusa, como no cenário 4 da história 2, e o colaborador escolhe outro responsável sem perder o resto do formulário.
 - **Quem criou é inativado**: a tarefa continua com o responsável. O que muda no bloco Enviadas é da spec Minhas tarefas.
 - **Título com espaços só**: conta como título vazio e é recusado.
@@ -168,8 +175,10 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 - **FR-012**: O sistema DEVE registrar no histórico a criação e toda alteração da tarefa, com autor, data e hora, valor anterior e novo. NINGUÉM DEVE poder alterar nem apagar o histórico.
 - **FR-013**: A criação e toda alteração DEVEM ser registradas também na trilha de auditoria (ADR-008), separada do histórico funcional (ADR-029). No MVP, nenhuma tela mostra o histórico ao colaborador.
 - **FR-014**: O sistema DEVE criar uma tarefa só quando o pedido de criação chega repetido, como no toque duplo em salvar.
-- **FR-015**: O sistema DEVE recusar prazo no passado [NEEDS CLARIFICATION: confirmar a regra do prazo no passado; a recomendação está no cenário 8 da história 2].
-- **FR-016**: O sistema DEVE guardar tarefas, lembretes e histórico por [NEEDS CLARIFICATION: tempo de guarda. Recomendação: 5 anos, como as mensagens do Chat (DEC-007 q1), com exclusão automática depois.]
+- **FR-015**: O sistema DEVE aceitar prazo no passado na criação, e a tarefa nasce atrasada (decisão da PO de 2026-12-02).
+- **FR-016**: O sistema DEVE guardar tarefas, lembretes e histórico por 5 anos contados da conclusão da tarefa, como as mensagens do Chat (DEC-007 q1), e excluí-los automaticamente depois (decisão da PO de 2026-12-02).
+- **FR-017**: Na inativação do responsável, o sistema DEVE passar as tarefas abertas dele ao gestor organizacional dele, ou a quem criou quando não há gestor ativo. O sistema DEVE excluir os lembretes do inativado e manter o histórico deles (decisão da PO de 2026-12-02).
+- **FR-018**: Na transferência do responsável para outra propriedade, o sistema DEVE devolver as tarefas abertas atribuídas a ele a quem criou, e manter os lembretes dele (decisão da PO de 2026-12-02).
 
 ### Entidades principais
 
@@ -200,6 +209,12 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 ## Premissas
 
 - As regras de quem atribui e quem vê (FR-005 a FR-008) seguem as sugestões da PO na DEC-023, que é de mão única e espera a resposta do Tech Lead. Se a resposta mudar, o `spec.md` muda nesta branch antes do `plan.md`. O código espera a DEC-023 decidida e o ADR.
+- Três decisões da PO de 2026-12-02 passam no teste de mão única e precisam da confirmação do Eduardo e de ADR antes do código:
+  - o tempo de guarda (FR-016), porque exclui dados e toca LGPD; o prazo de 5 anos do Chat também depende do jurídico ou do DPO (DEC-007);
+  - a passagem das tarefas do inativado ao gestor e a exclusão dos lembretes dele (FR-017), porque mudam quem vê a tarefa e excluem dados;
+  - a devolução das tarefas do transferido a quem criou (FR-018), porque muda quem vê a tarefa.
+
+  O prazo no passado (FR-015) e a sigla `TAR` são de mão dupla e já valem.
 - A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
 - O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
 - Com a sugestão da DEC-023 q1, todo colaborador ativo pode criar tarefa. A recusa por falta de permissão do cenário 4 da história 5 da SPEC-030 não acontece no MVP, salvo se a resposta do Tech Lead mudar a regra.
