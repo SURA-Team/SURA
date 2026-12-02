@@ -168,9 +168,10 @@ apps/mobile/src/
 ├── services/chat/
 │   ├── chat-service*.js                    # + sendMessage, listConversationMessages, markConversationRead,
 │   │                                       # createRealtimeTicket (API e mock)
-│   └── realtime/                           # novo: conexão, ticket, ping, troca antes do exp, reconexão (R15)
+│   └── realtime/                           # novo: conexão, ticket, ping, reconexão no exp e depois de queda (R15)
 │       ├── realtime-client.js
-│       └── realtime-client.mock.js
+│       ├── realtime-client.mock.js
+│       └── user-activity.js                # interação do colaborador, para a regra do ADR-043, item 4
 ├── features/chat/
 │   ├── useConversationMessages.js          # novo: mensagens da conversa, pendentes em memória, recuperação por seq
 │   ├── useRealtimeStatus.js                # novo: estado de conexão e aviso de sem conexão
