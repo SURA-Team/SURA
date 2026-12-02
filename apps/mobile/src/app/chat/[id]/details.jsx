@@ -342,7 +342,7 @@ export default function ConversationDetailsScreen() {
 
     return (
       <>
-        {/* "…mas você pode silenciá-lo" no frame: silenciar é da SPEC-028. */}
+        {/* Só a quantidade, sem a lista (DEC-026 q2); silenciar é da SPEC-028. */}
         <InfoNote message="Este canal acompanha a sua lotação. Não é possível sair dele." />
         {typeof count === "number" ? (
           <ListCard>
@@ -362,8 +362,7 @@ export default function ConversationDetailsScreen() {
 
   const isLastParticipant = (conversation.participantsCount ?? 0) <= 1;
   const confirmName = confirm?.participant ? counterpartNameOf(confirm.participant.profile) : "";
-  // Os frames usam "Ele" e "Ela"; o app não sabe o gênero da pessoa, e a frase
-  // leva o nome (decisão para a UX/UI).
+  // Frases com o nome da pessoa, sem pronome (DEC-026 q7).
   const modal =
     confirm?.type === "remove"
       ? {

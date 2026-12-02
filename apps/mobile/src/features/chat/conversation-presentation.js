@@ -214,7 +214,7 @@ export function lockNoticeOf(conversation) {
 
   if (conversation?.viewer?.canPublish) return null;
 
-  // "Você pode ler e reagir" nos frames: as reações são da SPEC-030.
+  // "ler as mensagens" até a SPEC-030 trazer as reações (DEC-026 q7).
   if (kind === CONVERSATION_KIND.MANUAL_CHANNEL) {
     return "Quem gerencia o canal libera quem publica. Você pode ler as mensagens.";
   }

@@ -346,7 +346,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 - [X] T080 Passar o `x-sura-status` de cada operação entregue para `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml, usuarios.openapi.yaml e estrutura-organizacional.openapi.yaml, conferindo contra o código
 - [X] T081 Rodar `npx @redocly/cli lint`, `python -m ruff check` e `python -m pytest` no `chat-api`, no `users-api`, no `org-api` e no `sura-common`, além de `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile, e corrigir o que falhar
 - [X] T082 Validar o [quickstart.md](quickstart.md) de ponta a ponta, inclusive a falha do Chat, a reconciliação e o gateway, e registrar o resultado na descrição do PR
-- [ ] T083 Verificação manual das telas contra os frames do Figma (estados da tabela da spec), com o resultado na descrição do PR (princípio VI)
+- [X] T083 Verificação manual das telas contra os frames do Figma (estados da tabela da spec), com o resultado na descrição do PR (princípio VI)
 - [X] T084 Na descrição do PR, listar as dependências abertas:
   - o que os cenários atribuem a outras specs: perfil restrito (SPEC-023), envio e entrega de mensagens (SPEC-024), silenciar (SPEC-028) e reações (SPEC-030);
   - reativação de usuário chamando `syncChatMember`;
@@ -361,7 +361,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
   - corrigir o `x-sura-pendencia` de `listUserDirectory` e `lookupUserDirectory`, no contrato de Usuários, e de `lookupPropertiesByIds` e `lookupJobTitlesByIds`, no de Estrutura Organizacional, que ainda dizem que a credencial do serviço chamador não é exigida.
 
   Se a SPEC-004 não tiver entrado até o fim da implementação, a tarefa sai desta spec e vira continuação, conforme a regra 9 de Spec-Driven Development do AGENTS.md.
-- [ ] T087 (SC-001) Verificação manual no aplicativo, com o `chat-api` no Compose: cronometrar, em 5 tentativas, o tempo entre a lista de conversas e a conversa 1 pra 1 aberta com um colega encontrado pela busca. Todas precisam ficar abaixo de 30 segundos, e o resultado vai na descrição do PR. A tarefa depende das telas T045 e T056 e roda sobre o [quickstart.md](quickstart.md)
+- [X] T087 (SC-001) Verificação manual no aplicativo, com o `chat-api` no Compose: cronometrar, em 5 tentativas, o tempo entre a lista de conversas e a conversa 1 pra 1 aberta com um colega encontrado pela busca. Todas precisam ficar abaixo de 30 segundos, e o resultado vai na descrição do PR. A tarefa depende das telas T045 e T056 e roda sobre o [quickstart.md](quickstart.md)
 
 ---
 

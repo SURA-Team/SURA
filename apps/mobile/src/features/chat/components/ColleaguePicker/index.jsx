@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   results: { gap: 16 },
-  search: { flex: 0 },
+  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
+  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

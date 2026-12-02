@@ -53,7 +53,7 @@ const KIND_CONFIG = Object.freeze({
   [CREATE_KIND.CHANNEL]: {
     noun: "canal",
     title: "Novo canal",
-    // "Os demais leem e reagem" no frame: as reações são da SPEC-030.
+    // "ler as mensagens" até a SPEC-030 trazer as reações (DEC-026 q7).
     subtitle: "Só publica no canal quem você liberar. Os demais leem as mensagens.",
     nameLabel: "Nome do canal",
     namePlaceholder: "Ex.: Gerentes regionais",
