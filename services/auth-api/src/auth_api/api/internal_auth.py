@@ -38,6 +38,7 @@ from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
 )
+from auth_api.application.signing_keys import SigningKeySet
 from auth_api.settings import AuthSettings
 
 logger = logging.getLogger(__name__)
@@ -77,15 +78,17 @@ class ServiceKeysNotLoadedError(Exception):
 
 def get_service_token_verifier(
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    service_signing_keys: Annotated[SigningKeySet, Depends(get_service_signing_key_set)],
 ) -> ServiceTokenVerifier:
     """Verificador com as chaves de servico em memoria (pesquisa, R4).
 
     Montado a cada requisicao: a leitura das chaves e local, e o conjunto ja fica em
-    cache em api/dependencies.py, inclusive na rotacao.
+    cache em api/dependencies.py, inclusive na rotacao. As chaves chegam pela mesma
+    dependencia de `getJwks`, para que a rotacao valha nos dois lugares.
     """
 
     return ServiceTokenVerifier(
-        fetch_jwks=lambda: get_service_signing_key_set().to_jwks(),
+        fetch_jwks=service_signing_keys.to_jwks,
         issuer=settings.jwt_issuer,
         audience=SERVICE_IDENTIFIER,
     )

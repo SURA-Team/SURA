@@ -127,14 +127,14 @@ description: "Lista de tarefas da SPEC-004 — Token de serviço nas rotas inter
 
 ### Testes da história de usuário 3 ⚠️
 
-- [ ] T026 [P] [US3] Testes de contrato da rotação e da troca em services/auth-api/tests/contract/test_auth_service_token_rotation_contract.py:
+- [X] T026 [P] [US3] Testes de contrato da rotação e da troca em services/auth-api/tests/contract/test_auth_service_token_rotation_contract.py:
   - (cenário 3.1) com a chave anterior em `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES` e um par novo vigente, `getJwks` traz as duas chaves de serviço, e um token assinado com a anterior antes da troca continua aceito pelo verificador até expirar;
   - (cenário 3.2) um access token emitido por login antes da troca da chave de serviço continua aceito em `getCurrentUser`, e o `kid` do access token não muda;
   - (cenário 3.3) com dois hashes para `usuarios`, os dois segredos obtêm token; sem o hash antigo, o segredo antigo recebe 401 `AUTH_SERVICE_TOKEN_FAILED`.
 
 ### Implementação da história de usuário 3
 
-- [ ] T027 [US3] Documentar os passos da rotação da chave de serviço e da troca do segredo (pesquisa, R3; data-model.md, `Par de chaves de serviço.Chaves públicas da rotação` e `Serviço cadastrado.secretHashes`) na seção do `auth-api` do README.md da raiz
+- [X] T027 [US3] Documentar os passos da rotação da chave de serviço e da troca do segredo (pesquisa, R3; data-model.md, `Par de chaves de serviço.Chaves públicas da rotação` e `Serviço cadastrado.secretHashes`) na seção do `auth-api` do README.md da raiz
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 
