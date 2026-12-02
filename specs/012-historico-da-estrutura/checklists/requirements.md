@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem marcações [NEEDS CLARIFICATION] (3 em aberto: escopo da permissão e vínculos; nome de quem fez a alteração e das referências; origem de "quem e quando" em "Ver alterações")
+- [x] Sem marcações [NEEDS CLARIFICATION] (3 em aberto: escopo da permissão e vínculos; nome de quem fez a alteração e das referências; origem de "quem e quando" em "Ver alterações")
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia

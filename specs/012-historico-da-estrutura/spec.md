@@ -26,7 +26,16 @@ Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035
 
 - O `org-api` não grava nem devolve histórico: não existe registro de histórico, nenhuma operação de consulta está implementada e `getProperty` não devolve `history` no formato `HistoryEntry`.
 - Os detalhes de propriedade, setor e cargo não mostram o "Histórico recente"; não existem o histórico completo, os filtros nem a exportação do histórico do setor na propriedade; "Ver alterações" no conflito de edição não está entregue.
-- Seguem sem decisão três pontos do contrato (as marcações `[NEEDS CLARIFICATION]` abaixo).
+- Os três pontos do contrato que estavam sem decisão foram resolvidos na seção "Esclarecimentos"; o contrato é ajustado no PR do plano.
+
+## Esclarecimentos
+
+### Sessão 2026-12-02
+
+- P: Quais vínculos geram um item da ação "Vínculos", e em qual histórico esse item aparece? → R: Três vínculos da estrutura: o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade (item no histórico da propriedade e no do setor); o cargo na lista de cargos do setor (item no histórico do setor e no do cargo); e o cargo superior na árvore de cargos (item no histórico do cargo). Os vínculos de colaboradores ficam fora, porque pertencem ao Serviço de Usuários (ADR-016) e têm histórico próprio (FEAT-USER-007). Decisão de Eduardo Kipper em 2026-12-02.
+- P: O nome de quem fez a alteração e o nome das referências (responsável, setores) são gravados no item ou consultados no Serviço de Usuários na leitura? → R: Gravados no item, como eram no momento da alteração; a leitura não consulta o Serviço de Usuários, e o item continua mostrando o nome antigo se a pessoa for inativada ou mudar de nome. Segue a decisão de Bianca Volpato de 2026-11-11 sobre `HistoryChange` ("nome da referência no momento da alteração"). Muda formato persistido: decisão de mão única, com ADR. Decisão de Eduardo Kipper em 2026-12-02.
+- P: De onde "Ver alterações" lê quem alterou e quando, se quem edita não tem `structures.history.read`? → R: A propriedade e o setor passam a trazer a última alteração (quem fez, com nome, e quando), e "Ver alterações" mostra esse dado ao lado dos campos alterados, que continuam vindo da comparação entre a versão aberta e a atual; com várias edições no meio, aparece a mais recente. O cargo fica fora, porque não tem controle otimista. Cumpre a DOC-064 q3 sem ampliar a permissão de histórico. Decisão de Eduardo Kipper em 2026-12-02.
+- Referência, sem nova pergunta: o escopo `property` de `structures.history.read` já foi decidido na [SPEC-020](../020-escopo-de-permissoes/spec.md) (FR-009, decisão de Eduardo Kipper em 2026-11-24).
 
 ## Telas e estados
 
@@ -64,6 +73,7 @@ Cada alteração de propriedade, setor e cargo que a FEAT-ORG-006 define como a�
 6. **Dado** uma alteração que falha, **então** nenhum item fica gravado sem a alteração, e nenhuma alteração fica sem o item.
 7. **Dado** um item gravado, **quando** alguém tenta alterá-lo ou excluí-lo, **então** a tentativa é impedida, inclusive pela conta com que a aplicação acessa o histórico.
 8. **Dado** a alteração, **então** a trilha de auditoria continua sendo emitida como hoje, independente do histórico.
+9. **Dado** a mudança dos setores de um tipo de propriedade, **quando** ela cria ou encerra o setor numa propriedade, **então** o item de vínculos é gravado no histórico dessa propriedade e no do setor; **dado** a inclusão ou a retirada de um cargo da lista de cargos do setor, **então** o item é gravado no histórico do setor e no do cargo; **dado** a troca do cargo superior, **então** o item é gravado no histórico do cargo.
 
 ---
 
@@ -83,6 +93,7 @@ O colaborador com `structures.history.read` abre o histórico completo do regist
 4. **Dado** um colaborador sem `structures.history.read`, **quando** tenta o histórico completo, **então** é informado da falta de permissão.
 5. **Dado** qualquer consulta, **então** nenhum item de histórico é criado (`RN-ORG-153`).
 6. **Dado** o histórico do setor na propriedade, **então** ele traz os itens do setor e as trocas de responsáveis daquela propriedade, e pode ser exportado em CSV com os mesmos filtros.
+7. **Dado** um colaborador com `structures.history.read` só com escopo `property`, **quando** consulta o histórico da própria propriedade ou do setor nela, **então** vê o histórico; **quando** consulta o de outra propriedade, de um setor ou de um cargo, **então** recebe a recusa por falta de permissão (FR-009 da SPEC-020).
 
 ---
 
@@ -106,20 +117,20 @@ Os detalhes da propriedade, do setor e do cargo mostram as 5 alterações mais r
 
 No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa alterou, com valor anterior e novo, quem alterou e quando, e o colaborador descarta ou revisa as próprias mudanças.
 
-**Por que esta prioridade**: depende da decisão de onde vêm "quem" e "quando" para quem não tem a permissão de histórico.
+**Por que esta prioridade**: depende de a propriedade e o setor passarem a trazer a última alteração (FR-015), e as telas de conflito ainda têm pendências de UX.
 
 **Teste independente**: provocar o conflito (HTTP 412) com duas edições simultâneas.
 
 **Cenários de aceite**:
 
 1. **Dado** o conflito, **quando** o colaborador escolhe "Ver alterações", **então** vê os campos alterados pela outra pessoa, comparando a versão que abriu com a atual.
-2. **Dado** o conflito, **então** o colaborador vê quem alterou e quando [NEEDS CLARIFICATION: de onde o aplicativo lê quem alterou e quando em "Ver alterações", já que `structures.history.read` é só do Administrador no MVP, a edição também é de Recursos Humanos e o registro não traz campo de última alteração? Opções: liberar essa leitura no conflito sem a permissão, incluir a informação no registro, ou mostrar só os campos].
+2. **Dado** o conflito, **então** o colaborador vê quem fez a última alteração e quando, lidos da versão atual da propriedade ou do setor, mesmo sem `structures.history.read`; se houve várias edições desde a versão que ele abriu, aparece a mais recente.
 3. **Dado** a escolha de descartar ou revisar, **então** nada da outra pessoa é sobrescrito e o envio usa a versão atual.
 
 ### Casos de borda
 
 - Alteração sem campo alterado (por exemplo, só vínculo): a lista de campos alterados fica vazia.
-- Quem fez a alteração foi inativado ou o Serviço de Usuários não responde: o item continua legível, com o comportamento definido na pergunta [NEEDS CLARIFICATION: o nome de quem fez a alteração e o nome das referências (responsável, setores) são gravados no item no momento da alteração ou consultados no Serviço de Usuários na leitura? Se consultados, o que a tela mostra quando ele não responde?].
+- Quem fez a alteração foi inativado, mudou de nome ou o Serviço de Usuários não responde: o item continua legível, com os nomes gravados no momento da alteração, e a consulta do histórico não depende do Serviço de Usuários (FR-014).
 - Registro com muitos itens: a lista é paginada, e a exportação em CSV traz todos os itens correspondentes.
 - Inativação de propriedade que encerra o responsável: entra no histórico como troca de responsáveis (`RN-ORG-21` e `RN-ORG-23`).
 - Setor presente em várias propriedades: o histórico do setor vale para todas; o da propriedade mostra só as trocas de responsáveis daquela propriedade.
@@ -136,16 +147,19 @@ No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa
 - **FR-005**: A exportação em CSV do histórico do setor na propriedade DEVE trazer todos os itens do filtro.
 - **FR-006**: O detalhe da propriedade, do setor e do cargo DEVE trazer as 5 alterações mais recentes, só para quem tem `structures.history.read`.
 - **FR-007**: Sem `structures.history.read`, as consultas DEVEM responder como as demais operações sem permissão, e o campo `history` não existe na propriedade.
-- **FR-008**: A permissão `structures.history.read` DEVE valer para propriedade, setor e cargo [NEEDS CLARIFICATION: como o escopo `property` de `structures.history.read` se aplica ao setor, presente em várias propriedades (ADR-017), e ao cargo, que é um catálogo sem propriedade (`RN-ORG-201`)? Inclui definir quais vínculos de cada registro entram na ação "Vínculos": setores do tipo de propriedade, cargos do setor e cargo superior na árvore de cargos].
+- **FR-008**: A permissão `structures.history.read` DEVE valer para propriedade, setor e cargo, com o escopo `property` aplicado como no FR-009 da [SPEC-020](../020-escopo-de-permissoes/spec.md): com escopo, só o histórico da propriedade e o do setor na propriedade de quem consulta; o do setor e o do cargo exigem a permissão sem escopo.
 - **FR-009**: Consultar o histórico NÃO DEVE gerar item de histórico, e alteração recusada ou bloqueada NÃO DEVE aparecer nele.
 - **FR-010**: As telas DEVEM tratar todos os estados da seção "Telas e estados".
 - **FR-011**: "Ver alterações" DEVE mostrar os campos alterados pela outra pessoa a partir da comparação entre a versão aberta e a atual.
 - **FR-012**: A trilha de auditoria (ADR-008) DEVE continuar sendo emitida, separada do histórico.
+- **FR-013**: A ação "Vínculos" DEVE ser gravada para três vínculos da estrutura, no histórico de cada registro afetado: o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade (histórico da propriedade e do setor); a inclusão ou a retirada de um cargo da lista de cargos do setor (histórico do setor e do cargo); e a troca do cargo superior na árvore de cargos (histórico do cargo). Vínculos de colaboradores NÃO DEVEM entrar neste histórico (ADR-016).
+- **FR-014**: O item DEVE guardar o nome de quem fez a alteração e o nome de cada referência alterada (responsável, setores, cargos) como eram no momento da alteração, e a consulta do histórico NÃO DEVE depender do Serviço de Usuários.
+- **FR-015**: A propriedade e o setor DEVEM trazer a última alteração (quem fez, com nome, e quando) a quem pode lê-los, e "Ver alterações" DEVE mostrar esse dado sem exigir `structures.history.read`. O cargo fica fora, porque não tem controle otimista.
 
 ### Entidades principais
 
-- **Item de histórico**: registro imutável de uma alteração de propriedade, setor ou cargo, com ação, registro afetado, responsável, data e hora, campos alterados e motivo.
-- **Campo alterado**: nome do campo, valor anterior e valor novo.
+- **Item de histórico**: registro imutável de uma alteração de propriedade, setor ou cargo, com ação, registro afetado, responsável (identificador e nome no momento da alteração), data e hora, campos alterados e motivo.
+- **Campo alterado**: nome do campo, valor anterior e valor novo; quando o campo é uma referência, guarda também o nome dela no momento da alteração.
 - **Ação**: cadastro, edição, inativação, reativação, troca de responsáveis e vínculos.
 
 ## Critérios de sucesso
@@ -165,4 +179,4 @@ No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa
 - O histórico de usuários e perfis (FEAT-USER-007) e o de arquivos (FEAT-ARQ-006) estão fora desta spec.
 - A retenção é por tempo indeterminado (`RN-ORG-157`).
 - A TASK-ORG-058 cobria só o `org-api` e deixava as telas fora; esta spec inclui as telas porque o histórico só entrega valor com elas, e o plano pode separar as entregas.
-- A identificação de quem fez a alteração depende do Serviço de Usuários, nos termos da decisão pendente.
+- O nome de quem fez a alteração é obtido no momento da alteração e gravado no item (FR-014); a leitura não depende do Serviço de Usuários.
