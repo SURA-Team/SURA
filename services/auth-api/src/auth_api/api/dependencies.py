@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 from typing import Annotated, NoReturn
 
@@ -116,7 +117,7 @@ _service_signing_key_set_lock = RLock()
 _service_client_registry: ServiceClientRegistry | None = None
 _service_client_registry_config: tuple[str, str] | None = None
 _service_client_registry_lock = RLock()
-_session_repository:SessionRepository | None = None
+_session_repository: SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
 _device_repository: DeviceRepository | None = None
@@ -190,6 +191,20 @@ def get_service_signing_key_set() -> SigningKeySet:
     """Conjunto de chaves do token de servico (ADR-031, SPEC-004), separado do access token."""
 
     return _get_or_create_service_signing_key_set(get_auth_settings())
+
+
+ServiceSigningKeyLoader = Callable[[], SigningKeySet]
+
+
+def get_service_signing_key_loader() -> ServiceSigningKeyLoader:
+    """Carga adiada do conjunto de chaves de servico, para quem precisa tratar a falha.
+
+    O `getJwks` continua publicando as chaves do access token quando a chave de servico
+    falha (FR-004), e as rotas internas so carregam as chaves quando o token e exigido,
+    com 503 na falha. Os testes substituem esta dependencia para simular a rotacao.
+    """
+
+    return get_service_signing_key_set
 
 
 def _get_or_create_service_signing_key_set(settings: AuthSettings) -> SigningKeySet:

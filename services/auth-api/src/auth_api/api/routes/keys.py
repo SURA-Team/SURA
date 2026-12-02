@@ -14,14 +14,21 @@ de verificacao esperam esse formato. Nao e exposta no API Gateway. Decisao de He
 
 from __future__ import annotations
 
-from typing import Annotated
+import logging
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
-from auth_api.api.dependencies import get_service_signing_key_set, get_signing_key_set
+from auth_api.api.dependencies import (
+    ServiceSigningKeyLoader,
+    get_service_signing_key_loader,
+    get_signing_key_set,
+)
 from auth_api.api.validation import StrictQueryRoute
-from auth_api.application.signing_keys import SigningKeySet
+from auth_api.application.signing_keys import SigningKeyError, SigningKeySet
+
+logger = logging.getLogger(__name__)
 
 JWKS_PATH = "/.well-known/jwks.json"
 
@@ -31,10 +38,28 @@ router = APIRouter(tags=["keys"], route_class=StrictQueryRoute)
 @router.get(JWKS_PATH)
 def get_jwks(
     signing_keys: Annotated[SigningKeySet, Depends(get_signing_key_set)],
-    service_signing_keys: Annotated[SigningKeySet, Depends(get_service_signing_key_set)],
+    load_service_signing_keys: Annotated[
+        ServiceSigningKeyLoader, Depends(get_service_signing_key_loader)
+    ],
 ) -> JSONResponse:
-    """Devolve a uniao das chaves publicas do access token e do token de servico."""
+    """Devolve a uniao das chaves publicas do access token e do token de servico.
 
-    keys = [*signing_keys.to_jwks()["keys"], *service_signing_keys.to_jwks()["keys"]]
+    Se a chave de servico falhar, publica so as chaves do access token: girar ou revogar a
+    chave de servico nao pode afetar o access token (FR-004 da SPEC-004).
+    """
+
+    keys = [*signing_keys.to_jwks()["keys"], *_service_public_keys(load_service_signing_keys)]
 
     return JSONResponse({"keys": keys})
+
+
+def _service_public_keys(load_service_signing_keys: ServiceSigningKeyLoader) -> list[dict[str, Any]]:
+    try:
+        return load_service_signing_keys().to_jwks()["keys"]
+    except SigningKeyError as exc:
+        # A mensagem do SigningKeyError nunca traz o material da chave.
+        logger.error(
+            "Chaves do token de servico indisponiveis; o JWK Set publica so as do access token.",
+            extra={"reason": "serviceKeysUnavailable", "error": str(exc)},
+        )
+        return []

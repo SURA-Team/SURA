@@ -6,6 +6,8 @@ Autenticacao e Acessos; estes testes fixam o comportamento proposto no PR.
 
 from __future__ import annotations
 
+import logging
+
 from auth_api.api.dependencies import get_service_signing_key_set, get_signing_key_set
 from auth_api.application.signing_keys import SigningKeySet, generate_private_key
 from auth_api.application.token_service import JwtTokenService
@@ -93,3 +95,23 @@ def test_RequisicaoProtegidaComTokenDeChaveNaoPublicadaRetorna401(auth_http_cont
     assert body["success"] is False
     assert body["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
     assert "PRIVATE" not in response.text
+
+
+def test_JwksContinuaComAsChavesDoAccessTokenSeAChaveDeServicoFalhar(
+    auth_http_context, monkeypatch, tmp_path, caplog
+) -> None:
+    # FR-004 da SPEC-004: a chave de servico mal configurada nao pode tirar do ar a
+    # verificacao do access token pelos demais servicos.
+    kids_do_access_token = [jwk["kid"] for jwk in get_signing_key_set().to_jwks()["keys"]]
+    monkeypatch.setenv("SERVICE_TOKEN_PRIVATE_KEY_FILE", str(tmp_path / "inexistente.pem"))
+
+    with caplog.at_level(logging.ERROR, logger="auth_api.api.routes.keys"):
+        response = auth_http_context.Client.get(JWKS_PATH)
+
+    assert response.status_code == 200
+    assert [jwk["kid"] for jwk in response.json()["keys"]] == kids_do_access_token
+    registros = [r for r in caplog.records if r.name == "auth_api.api.routes.keys"]
+    assert len(registros) == 1
+    assert registros[0].levelno == logging.ERROR
+    assert getattr(registros[0], "reason", None) == "serviceKeysUnavailable"
+    assert "BEGIN" not in caplog.text

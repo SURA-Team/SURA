@@ -406,3 +406,56 @@ def test_ChaveDeOutroConjuntoNaoVazaNoCorpo(contexto: Contexto) -> None:
 
     _assert_401(resposta)
     assert "PRIVATE" not in resposta.text
+
+
+# --- Falha na carga das chaves de servico ------------------------------------------
+
+
+@pytest.fixture
+def chave_de_servico_quebrada(
+    contexto: Contexto, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> Contexto:
+    # Depende de `contexto`, que precisa das chaves validas para montar o cenario.
+    monkeypatch.setenv("SERVICE_TOKEN_PRIVATE_KEY_FILE", str(tmp_path / "inexistente.pem"))
+    return contexto
+
+
+@pytest.mark.parametrize("ambiente", RESTRICTED_ENVIRONMENTS)
+@pytest.mark.parametrize("operacao", OPERATIONS)
+def test_FalhaNaCargaDasChavesDeServicoRecebe503(
+    chave_de_servico_quebrada: Contexto, ambiente: str, operacao: str
+) -> None:
+    contexto = chave_de_servico_quebrada
+    contexto.usar_ambiente(ambiente)
+
+    resposta = contexto.chamar(operacao, token=_assinar(contexto.keys))
+
+    assert resposta.status_code == 503
+    corpo = resposta.json()
+    assert corpo["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert "BEGIN" not in resposta.text
+    assert contexto.dubles.calls == []
+
+
+@pytest.mark.parametrize("ambiente", RESTRICTED_ENVIRONMENTS)
+def test_SemTokenRecebe401MesmoComAChaveDeServicoQuebrada(
+    chave_de_servico_quebrada: Contexto, ambiente: str
+) -> None:
+    contexto = chave_de_servico_quebrada
+    contexto.usar_ambiente(ambiente)
+
+    _assert_401(contexto.chamar("invalidateAuthorizationCache"))
+
+
+@pytest.mark.parametrize("ambiente", ["local", "test"])
+@pytest.mark.parametrize("operacao", OPERATIONS)
+def test_LocalETestNaoCarregamAsChavesDeServico(
+    chave_de_servico_quebrada: Contexto, ambiente: str, operacao: str
+) -> None:
+    contexto = chave_de_servico_quebrada
+    contexto.usar_ambiente(ambiente)
+
+    resposta = contexto.chamar(operacao)
+
+    assert resposta.status_code == REQUESTS[operacao][2]
+    assert contexto.dubles.calls == [operacao]

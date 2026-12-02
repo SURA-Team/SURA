@@ -30,15 +30,16 @@ from sura_common.service_auth import (
 )
 
 from auth_api.api.dependencies import (
+    ServiceSigningKeyLoader,
     get_auth_settings,
     get_correlation_id,
-    get_service_signing_key_set,
+    get_service_signing_key_loader,
 )
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
 )
-from auth_api.application.signing_keys import SigningKeySet
+from auth_api.application.signing_keys import SigningKeyError, SigningKeySet
 from auth_api.settings import AuthSettings
 
 logger = logging.getLogger(__name__)
@@ -76,15 +77,14 @@ class ServiceKeysNotLoadedError(Exception):
     """O conjunto de chaves de servico nao pode ser montado (HTTP 503)."""
 
 
-def get_service_token_verifier(
-    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-    service_signing_keys: Annotated[SigningKeySet, Depends(get_service_signing_key_set)],
+def build_service_token_verifier(
+    settings: AuthSettings, service_signing_keys: SigningKeySet
 ) -> ServiceTokenVerifier:
     """Verificador com as chaves de servico em memoria (pesquisa, R4).
 
-    Montado a cada requisicao: a leitura das chaves e local, e o conjunto ja fica em
-    cache em api/dependencies.py, inclusive na rotacao. As chaves chegam pela mesma
-    dependencia de `getJwks`, para que a rotacao valha nos dois lugares.
+    Montado a cada requisicao que exige o token: a leitura das chaves e local, e o conjunto
+    ja fica em cache em api/dependencies.py, inclusive na rotacao. As chaves chegam pela
+    mesma dependencia de `getJwks`, para que a rotacao valha nos dois lugares.
     """
 
     return ServiceTokenVerifier(
@@ -101,10 +101,13 @@ def require_internal_consumer(operation_id: str) -> Callable[..., None]:
 
     def dependency(
         settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-        verifier: Annotated[ServiceTokenVerifier, Depends(get_service_token_verifier)],
+        load_service_signing_keys: Annotated[
+            ServiceSigningKeyLoader, Depends(get_service_signing_key_loader)
+        ],
         correlation_id: Annotated[str, Depends(get_correlation_id)],
         authorization: Annotated[str | None, Header(alias="Authorization")] = None,
     ) -> None:
+        # O ambiente vem antes de tudo: em `local` e `test` as chaves nem sao carregadas.
         if settings.sura_env in SERVICE_TOKEN_EXEMPT_ENVIRONMENTS:
             return
 
@@ -113,6 +116,15 @@ def require_internal_consumer(operation_id: str) -> Callable[..., None]:
         if service_token is None:
             _log_refusal(operation_id, "missingToken", correlation_id)
             raise ServiceTokenRejectedError
+
+        try:
+            service_signing_keys = load_service_signing_keys()
+        except SigningKeyError:
+            # A falha de carga e da Auth API, nao do chamador: 503, sem detalhe na resposta.
+            _log_refusal(operation_id, "keysUnavailable", correlation_id)
+            raise ServiceKeysNotLoadedError from None
+
+        verifier = build_service_token_verifier(settings, service_signing_keys)
 
         try:
             caller = verifier.verify(service_token)

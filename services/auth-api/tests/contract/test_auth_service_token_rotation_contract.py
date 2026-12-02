@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
-    get_service_signing_key_set,
+    get_service_signing_key_loader,
     get_service_token_service,
     get_signing_key_set,
 )
@@ -120,7 +120,7 @@ def rotacao(tmp_path: Path) -> Iterator[Rotacao]:
         ),
         access_token_keys=get_signing_key_set(),
     )
-    app.dependency_overrides[get_service_signing_key_set] = lambda: girado
+    app.dependency_overrides[get_service_signing_key_loader] = lambda: lambda: girado
     app.dependency_overrides[get_auth_settings] = lambda: AuthSettings(sura_env="development")
     revogacoes = Revogacoes()
     app.dependency_overrides[get_auth_service] = lambda: revogacoes
@@ -172,7 +172,7 @@ def test_Cenario31SemAChaveAnteriorNaConfiguracaoOTokenAntigoERecusado(rotacao: 
     token_antigo = _emissor(SigningKeySet(rotacao.anterior)).issue(
         "usuarios", SEGREDO_ANTIGO, "autenticacao-e-acessos"
     ).token
-    app.dependency_overrides[get_service_signing_key_set] = lambda: SigningKeySet(
+    app.dependency_overrides[get_service_signing_key_loader] = lambda: lambda: SigningKeySet(
         rotacao.nova, token_description="token de servico"
     )
 
@@ -195,7 +195,7 @@ def test_Cenario32AccessTokenAnteriorATrocaContinuaAceito(auth_http_context, tmp
         ),
         access_token_keys=get_signing_key_set(),
     )
-    app.dependency_overrides[get_service_signing_key_set] = lambda: girado
+    app.dependency_overrides[get_service_signing_key_loader] = lambda: lambda: girado
 
     resposta = auth_http_context.Client.get(ME_PATH, headers={"Authorization": f"Bearer {access_token}"})
     kids = [jwk["kid"] for jwk in auth_http_context.Client.get(JWKS_PATH).json()["keys"]]
