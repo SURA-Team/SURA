@@ -76,7 +76,7 @@ Cada pessoa é avisada do que muda numa tarefa que é dela ou que ela enviou (de
 4. **Dado** uma tarefa atribuída, **quando** quem criou troca o responsável, **então** o antigo responsável recebe o aviso de que a tarefa não é mais dele. Depois disso, ele não consegue abri-la.
 5. **Dado** uma tarefa atribuída, **quando** quem criou muda o prazo, **então** o responsável recebe o aviso de prazo alterado.
 6. **Dado** uma ação feita pela própria pessoa, como concluir o próprio lembrete ou quem criou concluir a tarefa que enviou, **quando** ela acontece, **então** essa pessoa não é avisada da própria ação.
-7. **Dado** a reabertura de uma tarefa, **quando** ela acontece, **então** nenhum aviso sai no MVP (decisão da PO de 2026-12-02). A edição do título ou da descrição também não gera aviso; isso é premissa desta spec.
+7. **Dado** a reabertura de uma tarefa, **quando** ela acontece, **então** nenhum aviso sai no MVP (decisão da PO de 2026-12-02). A edição do título ou da descrição também não gera aviso (premissa confirmada pela PO em 2026-12-02).
 
 ---
 
@@ -177,7 +177,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A colun
 
 - O push usa a mesma base da SPEC-028, que depende do ADR do push (FCM/APNs, DEC-006 q2). Até esse ADR, só a notificação no app pode seguir.
 - O fuso de cada propriedade vem da Estrutura Organizacional. Como obtê-lo fica no `plan.md`.
-- Duas regras são premissas desta spec, porque a descrição não as definiu. A PO pode mudá-las nesta branch antes do `plan.md`:
+- Três regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
   - o aviso cujo horário já passou não sai atrasado;
   - a tarefa criada com prazo no passado não recebe aviso de atraso;
   - a edição do título ou da descrição não gera aviso.
