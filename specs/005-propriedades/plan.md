@@ -101,7 +101,8 @@ services/org-api/
 ├── src/org_api/
 │   ├── domain/
 │   │   ├── property.py                     # PropertyStatus sem IMPLEMENTATION (D1)
-│   │   └── property_form_options.py        # sem statuses (D1)
+│   │   ├── property_form_options.py        # sem statuses (D1)
+│   │   └── address.py                      # novo: resultado da consulta de CEP (D4)
 │   ├── application/
 │   │   ├── property_service.py             # cadastro sempre active; sai _ensure_status_change_allowed (D1)
 │   │   ├── address_lookup_service.py       # novo (D4)
