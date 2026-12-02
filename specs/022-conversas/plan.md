@@ -40,7 +40,7 @@ O Chat não guarda nome, foto, cargo nem propriedade: resolve-os na consulta, po
 - `.env.example`;
 - no acervo: o contrato novo do Chat, os contratos de Usuários, Estrutura Organizacional e Arquivos, o README dos contratos, o `redocly.yaml`, o ADR-042 e o ADR-019.
 
-O `files-api` não muda de código: só o contrato, com o `chat` em `x-sura-consumidor`.
+O contrato de Arquivos ganha o `chat` em `x-sura-consumidor` de `issueFileReadUrl`. No código do `files-api`, a única mudança é incluir o `chat` em `INTERNAL_OPERATION_CONSUMERS` dessa operação, junto com o token de serviço (T086): sem ela, fora de `local` e `test`, a foto dos colegas no Chat recebe 403.
 
 **Metas de desempenho**: a spec pede menos de 30 segundos para abrir uma conversa (SC-001) e a participação atualizada antes do próximo acesso (SC-002). Metas técnicas, com as dependências respondendo:
 
@@ -87,9 +87,9 @@ São cinco telas do aplicativo (tabela de estados da spec), 13 operações no co
   - [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), revisão de 2026-12-01: classe Chat e o 404 para o não participante.
 - **ADRs seguidos**: ADR-001, ADR-002, ADR-005, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-015, ADR-016, ADR-021, ADR-022, ADR-026, ADR-029, ADR-030 e ADR-031.
 - **Dependências de outras specs**:
-  - [SPEC-004 — Token de serviço](../004-token-de-servico/spec.md): emissão do token de serviço. Até o merge dela, as rotas internas seguem a regra atual de `local` e `test`. A branch que entrar depois acrescenta `chat` ao `ServiceIdentifier` e ao cadastro da Auth API.
+  - [SPEC-004 — Token de serviço](../004-token-de-servico/spec.md): emissão do token de serviço. Até o merge dela, as rotas internas seguem a regra atual de `local` e `test`. A branch que entrar depois acrescenta `chat` ao `ServiceIdentifier` e ao cadastro da Auth API, inclui o `chat` em `INTERNAL_OPERATION_CONSUMERS` de `issueFileReadUrl` no `files-api` e corrige o `x-sura-pendencia` de `listUserDirectory`, `lookupUserDirectory`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, que ainda diz que a credencial do serviço chamador não é exigida (T086).
   - **Reativação de usuário** (ADR-034), ainda sem operação no `users-api`: quando for implementada, ela também chama `syncChatMember`.
-  - **SPEC-024**: escreve só o contrato WebSocket e as mensagens, sobre o contrato REST desta spec. A premissa da SPEC-024, que pôs os dois contratos nela, precisa de ajuste no `spec.md` dela.
+  - **SPEC-024**: escreve só o contrato WebSocket e as mensagens, sobre o contrato REST desta spec. A premissa da SPEC-024, que pôs os dois contratos nela, precisa de ajuste no `spec.md` dela. No envio, a SPEC-024 confere no servidor se o colega da conversa 1 pra 1 continua ativo, sem usar o cache de perfis desta spec, que pode estar até 60 segundos atrasado ([pesquisa, R4](research.md#r4-nome-foto-cargo-e-propriedade-resolvidos-na-consulta)).
 
 ## Estrutura do projeto
 
