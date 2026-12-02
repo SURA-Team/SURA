@@ -1,20 +1,26 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import PageHeading from "@/components/ui/PageHeading";
 import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import {
+  Caption,
+  ListCard,
+  OptionRow,
+  rowDivider,
+  SectionLabel,
+} from "@/features/chat/components/ChatParts";
 import ColleagueRow from "@/features/chat/components/ColleagueRow";
-import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import { formatCount, LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import { CREATE_KIND } from "@/features/chat/group-model";
 import {
   CHAT_SEARCH_MAX_LENGTH,
-  CHAT_SEARCH_MIN_LENGTH,
   isSearchable,
   OPEN_FAILURE,
   openFailureNoticeOf,
@@ -24,27 +30,33 @@ import useDirectorySearch from "@/features/chat/useDirectorySearch";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { openDirectConversation } from "@/services/chat/chat-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import { colors } from "@/theme";
 
 const OFFLINE_SEARCH_DESCRIPTION =
   "Verifique sua internet. A busca de colegas e a criação de conversas voltam assim que a conexão voltar.";
 
 /**
- * Nova conversa (SPEC-022, história 1; CHAT 22.04 e 22.05): busca de colegas
- * pelo nome e abertura da conversa 1 pra 1 com o colega tocado.
+ * Nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT 22.04 a 22.06): as opções
+ * de criar grupo e, com `chat.channels.create`, canal (cenário 4.2), e a busca
+ * de colegas para a conversa 1 pra 1.
  *
- * A busca vai ao servidor com 2 caracteres ou mais (`searchChatDirectory`) e
- * mostra só nome, foto, cargo e propriedade (cenário 1.1). Tocar num colega
- * chama `openDirectConversation`, que devolve a conversa existente (200,
- * cenário 1.3) ou a cria (201), e a conversa abre no lugar desta tela. Quem
- * pode conversar com quem é decidido pelo Serviço de Chat: a tela só mostra a
- * recusa (cenário 1.4, princípio VIII). Sem conexão, a criação fica bloqueada
- * até a busca voltar a responder (CHAT 22.21).
+ * Antes de digitar, a lista mostra as sugestões: os colegas ativos que o
+ * contrato devolve sem `search`. Com 2 caracteres ou mais, a busca vai ao
+ * servidor pelo nome (`searchChatDirectory`) e mostra só nome, foto, cargo e
+ * propriedade (cenário 1.1). Tocar num colega chama `openDirectConversation`,
+ * que devolve a conversa existente (200, cenário 1.3) ou a cria (201), e a
+ * conversa abre no lugar desta tela. Quem pode conversar com quem é decidido
+ * pelo Serviço de Chat: a tela só mostra a recusa (cenário 1.4, princípio
+ * VIII). Sem conexão, a criação fica bloqueada até a busca voltar a responder.
  */
 export default function NewConversationScreen() {
   const context = useServiceContext();
   const leave = useBackTo("/chat");
+  const { can } = usePermissionsState();
+  const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
   const [search, setSearch] = useState("");
   // O termo curto vale na hora: apagar a busca não mostra, por um instante, o
   // resultado anterior.
@@ -87,16 +99,12 @@ export default function NewConversationScreen() {
     if (!isOfflineBlocked) setOpenFailure(null);
   }
 
-  function renderResults() {
-    if (results.isIdle) {
-      return (
-        <Text style={styles.hint}>
-          {`Digite ao menos ${CHAT_SEARCH_MIN_LENGTH} letras do nome do colega.`}
-        </Text>
-      );
-    }
+  function clearSearch() {
+    handleSearchChange("");
+  }
 
-    if (results.isLoading) return <SkeletonList count={4} label="Buscando colegas…" />;
+  function renderResults() {
+    if (results.isLoading) return <SkeletonList count={3} label="Buscando colegas…" />;
 
     if (results.error) {
       return (
@@ -111,9 +119,10 @@ export default function NewConversationScreen() {
 
     if (results.items.length === 0) {
       return (
-        <EmptyState
-          description="Confira o nome digitado. A busca mostra só colegas ativos."
-          iconName="search"
+        <StateCard
+          action={results.isSuggestion ? undefined : { label: "Limpar busca", onPress: clearSearch }}
+          description="Confira o nome digitado ou busque por parte dele."
+          icon="search"
           title="Nenhum colega encontrado"
         />
       );
@@ -123,17 +132,21 @@ export default function NewConversationScreen() {
 
     return (
       <>
-        <View accessibilityLabel="Colegas encontrados" style={styles.list}>
-          {results.items.map((profile) => (
+        <SectionLabel>
+          {results.isSuggestion ? "SUGESTÕES" : `COLEGAS · ${formatCount(results.totalItems)}`}
+        </SectionLabel>
+        <ListCard accessibilityLabel="Colegas encontrados">
+          {results.items.map((profile, index) => (
             <ColleagueRow
               busy={openingId === profile.id}
               disabled={Boolean(openingId) || isOfflineBlocked}
+              isLast={index === results.items.length - 1}
               key={profile.id}
               onPress={openWith}
               profile={profile}
             />
           ))}
-        </View>
+        </ListCard>
         {loadMoreFailure ? (
           <InlineAlert
             description={
@@ -160,6 +173,7 @@ export default function NewConversationScreen() {
             style={styles.loadMore}
           />
         ) : null}
+        <Caption>O Chat mostra só nome, foto, cargo e propriedade dos colegas.</Caption>
       </>
     );
   }
@@ -171,12 +185,39 @@ export default function NewConversationScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <BackButton accessibilityLabel="Voltar às conversas" onPress={leave} />
-        <ScreenHeader subtitle="Encontre um colega pelo nome." title="Nova conversa" />
+        <PageHeading
+          backAccessibilityLabel="Voltar às conversas"
+          onBack={leave}
+          title="Nova conversa"
+        />
+        <ListCard accessibilityLabel="Criar">
+          <View style={canCreateChannel ? rowDivider : undefined}>
+            <OptionRow
+              accessibilityHint="Cria um grupo com colegas escolhidos"
+              description="Escolha os participantes"
+              disabled={isOfflineBlocked}
+              icon="users"
+              onPress={() => router.push("/chat/create")}
+              title="Novo grupo"
+            />
+          </View>
+          {/* Sem `chat.channels.create`, a opção não aparece (CHAT 22.06). */}
+          {canCreateChannel ? (
+            <OptionRow
+              accessibilityHint="Cria um canal em que só publica quem você liberar"
+              description="Comunicação dirigida, só publica quem for liberado"
+              disabled={isOfflineBlocked}
+              icon="hash"
+              onPress={() => router.push(`/chat/create?kind=${CREATE_KIND.CHANNEL}`)}
+              title="Novo canal"
+            />
+          ) : null}
+        </ListCard>
         <SearchField
           accessibilityLabel="Buscar colega pelo nome"
           maxLength={CHAT_SEARCH_MAX_LENGTH}
           onChangeText={handleSearchChange}
+          onClear={clearSearch}
           placeholder="Buscar colega pelo nome"
           style={styles.search}
           value={search}
@@ -218,14 +259,5 @@ const styles = StyleSheet.create({
   },
   search: { flex: 0 },
   notice: { gap: 12 },
-  hint: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
-  },
-  list: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

@@ -1,32 +1,48 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import { ActionBar, ListCard, OfflineBanner, SectionLabel } from "@/features/chat/components/ChatParts";
 import ConversationRow from "@/features/chat/components/ConversationRow";
-import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import {
+  CONVERSATION_KIND,
+  conversationKindOf,
+  formatCount,
+  LOAD_FAILURE,
+  loadFailureOf,
+} from "@/features/chat/conversation-presentation";
 import useConversationPages from "@/features/chat/useConversationPages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
-import { usePermissionsState } from "@/hooks/useUserPermissions";
-import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
+
+const AUTOMATIC_KINDS = new Set([CONVERSATION_KIND.GENERAL_CHANNEL, CONVERSATION_KIND.PROPERTY_CHANNEL]);
+
+/** Se a lista tem só os canais automáticos: o primeiro acesso (CHAT 22.03). */
+function hasOnlyAutomaticChannels(items) {
+  return items.length > 0 && items.every((item) => AUTOMATIC_KINDS.has(conversationKindOf(item)));
+}
 
 /**
- * Lista de conversas (SPEC-022, história 2; CHAT 22.01 a 22.03): conversas 1
- * pra 1, grupos e canais na ordem da API, com o tipo de cada uma. Para o
- * colaborador ativo, nunca fica vazia, porque há o canal geral. "Nova
- * conversa" abre a busca de colegas (história 1), e "Criar grupo", a criação
- * do grupo (história 3). Com `chat.channels.create`, o botão vira "Criar grupo
- * ou canal", porque a mesma tela também cria o canal manual (cenário 4.2).
+ * Lista de conversas (SPEC-022, história 2; CHAT 22.01 a 22.03, 22.21 e
+ * 22.22): conversas 1 pra 1, grupos e canais na ordem da API, com o tipo de
+ * cada uma. Para o colaborador ativo, nunca fica vazia, porque há o canal
+ * geral; no primeiro acesso, com só os canais automáticos, a tela convida a
+ * começar uma conversa.
+ *
+ * "Nova conversa", fixo no rodapé, abre a busca de colegas, de onde também se
+ * cria o grupo e, com `chat.channels.create`, o canal (CHAT 22.04 e 22.06).
+ *
+ * Sem conexão, a lista já carregada continua na tela com a faixa de aviso, e a
+ * criação fica bloqueada até reconectar (CHAT 22.21, DEC-017 q4). Nada é
+ * guardado no aparelho.
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
-  const { can } = usePermissionsState();
-  const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
   const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
     useConversationPages(context);
 
@@ -40,22 +56,19 @@ export default function ConversationListScreen() {
     router.push("/chat/new");
   }
 
-  function createGroup() {
-    router.push("/chat/create");
-  }
-
-  // Sem conexão, a criação de conversa e de grupo fica bloqueada até a lista
-  // voltar a carregar (CHAT 22.21).
-  const isOffline = !isLoading && loadFailureOf(error) === LOAD_FAILURE.OFFLINE;
+  const failure = isLoading ? null : loadFailureOf(error);
+  const isOffline = failure === LOAD_FAILURE.OFFLINE;
+  // Com a lista já na tela, a falha de uma nova carga não a tira de lá.
+  const keepsList = Boolean(error) && items.length > 0;
 
   function renderContent() {
     if (isLoading) return <SkeletonList count={4} label="Carregando conversas…" />;
 
-    if (error) {
+    if (error && !keepsList) {
       return (
         <ChatLoadFailure
           errorTitle="Não foi possível carregar as conversas"
-          failure={loadFailureOf(error)}
+          failure={failure}
           onRetry={reload}
         />
       );
@@ -65,9 +78,9 @@ export default function ConversationListScreen() {
     // `listConversations`).
     if (items.length === 0) {
       return (
-        <EmptyState
+        <StateCard
           description="Assim que o seu acesso estiver ativo, o canal geral e o canal da sua propriedade aparecem aqui."
-          iconName="chat"
+          icon="chat"
           title="Nenhuma conversa ainda"
         />
       );
@@ -77,15 +90,30 @@ export default function ConversationListScreen() {
 
     return (
       <>
-        <View accessibilityLabel="Conversas" style={styles.list}>
-          {items.map((conversation) => (
+        <SectionLabel
+          right={<Text style={styles.order}>Mais recentes primeiro</Text>}
+          style={styles.listHeading}
+        >
+          {/* Paginação por cursor: o total só se conhece com a última página. */}
+          {hasMore ? "Conversas" : `${formatCount(items.length)} ${items.length === 1 ? "conversa" : "conversas"}`}
+        </SectionLabel>
+        <ListCard accessibilityLabel="Conversas">
+          {items.map((conversation, index) => (
             <ConversationRow
               conversation={conversation}
+              isLast={index === items.length - 1}
               key={conversation.id}
               onPress={openConversation}
             />
           ))}
-        </View>
+        </ListCard>
+        {hasOnlyAutomaticChannels(items) && !hasMore ? (
+          <StateCard
+            description="Você já participa do canal geral e do canal da sua propriedade. Procure um colega pelo nome para conversar."
+            icon="edit"
+            title="Comece uma conversa"
+          />
+        ) : null}
         {loadMoreFailure ? (
           <InlineAlert
             description={
@@ -119,34 +147,21 @@ export default function ConversationListScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ScreenHeader subtitle="Canais, grupos e conversas 1 pra 1." title="Conversas" />
-        <View style={styles.actions}>
-          <Button
-            accessibilityHint="Busca um colega para conversar"
-            disabled={isOffline}
-            iconLeft="plus"
-            label="Nova conversa"
-            onPress={startConversation}
-            size={BUTTON_SIZES.MEDIUM}
-            style={styles.newConversation}
-          />
-          <Button
-            accessibilityHint={
-              canCreateChannel
-                ? "Cria um grupo ou um canal com colegas escolhidos"
-                : "Cria um grupo com colegas escolhidos"
-            }
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isOffline}
-            iconLeft="users"
-            label={canCreateChannel ? "Criar grupo ou canal" : "Criar grupo"}
-            onPress={createGroup}
-            size={BUTTON_SIZES.MEDIUM}
-            style={styles.newConversation}
-          />
-        </View>
+        {isOffline && keepsList ? (
+          <OfflineBanner message="Sem conexão. Mostrando as conversas já carregadas." />
+        ) : null}
+        <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" />
         {renderContent()}
       </ScrollView>
+      <ActionBar
+        action={{
+          accessibilityHint: "Busca um colega para conversar ou cria um grupo",
+          disabled: isOffline,
+          label: "Nova conversa",
+          onPress: startConversation,
+        }}
+        caption={isOffline ? "Criar conversa e grupo fica disponível quando a conexão voltar." : null}
+      />
     </View>
   );
 }
@@ -162,11 +177,11 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  list: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
+  listHeading: { marginBottom: -4 },
+  order: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
   },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  newConversation: { alignSelf: "flex-start", borderRadius: 10 },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

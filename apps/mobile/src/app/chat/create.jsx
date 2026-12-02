@@ -1,15 +1,21 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import BackButton from "@/components/ui/BackButton";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import CheckboxGroup from "@/components/ui/CheckboxGroup";
-import ChipGroup from "@/components/ui/ChipGroup";
+import Avatar from "@/components/ui/Avatar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import InlineNotice from "@/components/ui/InlineNotice";
+import PageHeading from "@/components/ui/PageHeading";
 import TextField from "@/components/ui/TextField";
-import ColleaguePicker from "@/features/chat/components/ColleaguePicker";
+import {
+  ActionBar,
+  ListCard,
+  OfflineBanner,
+  PublishSwitch,
+  rowDivider,
+  SectionLabel,
+} from "@/features/chat/components/ChatParts";
+import { ColleagueResults, SelectedColleagues } from "@/features/chat/components/ColleaguePicker";
 import { counterpartNameOf, LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
 import {
   CONVERSATION_NAME_MAX_LENGTH,
@@ -17,7 +23,6 @@ import {
   GROUP_FAILURE,
   groupFailureOf,
   normalizeConversationName,
-  offlineNoticeOf,
   publishersWithin,
   unavailableNoticeOf,
   unavailableUserIdsOf,
@@ -32,79 +37,99 @@ import { createChannel, createGroup } from "@/services/chat/chat-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Textos e operação de cada tipo. A fachada é lida a cada envio, e não guardada
-// na carga do módulo.
+// Textos e operação de cada tipo (CHAT 22.07 e 22.09). A fachada é lida a cada
+// envio, e não guardada na carga do módulo.
 const KIND_CONFIG = Object.freeze({
   [CREATE_KIND.GROUP]: {
     noun: "grupo",
-    optionLabel: "Grupo",
-    title: "Criar grupo",
-    subtitle: "Dê um nome ao grupo e escolha os participantes. Você fica como dono.",
+    title: "Novo grupo",
+    subtitle: "Você será o dono do grupo e poderá adicionar e remover participantes.",
     nameLabel: "Nome do grupo",
-    namePlaceholder: "Ex.: Turno da noite",
+    namePlaceholder: "Ex.: Recepção — Turno da noite",
     submitLabel: "Criar grupo",
-    offlineAction: "criar o grupo",
     errorTitle: "Não foi possível criar o grupo",
     create: ({ name, participantIds }, context) => createGroup({ name, participantIds }, context),
   },
   [CREATE_KIND.CHANNEL]: {
     noun: "canal",
-    optionLabel: "Canal",
-    title: "Criar canal",
-    subtitle:
-      "Dê um nome ao canal, escolha os participantes e quem publica. Você fica como dono e sempre publica; os demais só leem.",
+    title: "Novo canal",
+    // "Os demais leem e reagem" no frame: as reações são da SPEC-030.
+    subtitle: "Só publica no canal quem você liberar. Os demais leem as mensagens.",
     nameLabel: "Nome do canal",
     namePlaceholder: "Ex.: Gerentes regionais",
     submitLabel: "Criar canal",
-    offlineAction: "criar o canal",
     errorTitle: "Não foi possível criar o canal",
     create: (input, context) => createChannel(input, context),
   },
 });
 
-const KIND_OPTIONS = [CREATE_KIND.GROUP, CREATE_KIND.CHANNEL].map((key) => ({
-  key,
-  label: KIND_CONFIG[key].optionLabel,
-}));
+/** Linha de "Quem pode publicar" (CHAT 22.09): avatar, nome, apoio e o interruptor. */
+function PublisherRow({ name, detail, value, onChange, locked = false, isLast = false }) {
+  return (
+    <View style={[styles.publisherRow, !isLast && rowDivider]}>
+      <Avatar name={name} size={44} />
+      <View style={styles.publisherTexts}>
+        <Text numberOfLines={1} style={styles.publisherName}>
+          {name}
+        </Text>
+        {detail ? (
+          <Text numberOfLines={2} style={styles.publisherDetail}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      <PublishSwitch
+        accessibilityLabel={`${name} pode publicar`}
+        disabled={locked}
+        onChange={onChange}
+        value={value}
+      />
+    </View>
+  );
+}
 
 /**
- * Criar grupo ou canal (SPEC-022, histórias 3 e 4; CHAT 22.06 a 22.10 e
- * 22.29): nome, de 1 a 80 caracteres e sem os espaços das pontas, e
- * participantes pela busca de colegas ativos. Ao concluir, o grupo ou o canal
- * abre no lugar desta tela (cenários 3.1 e 4.1).
+ * Criar grupo ou canal (SPEC-022, histórias 3 e 4; CHAT 22.07 a 22.10 e
+ * 22.29), aberta pelas opções "Novo grupo" e "Novo canal" da nova conversa:
+ * nome, de 1 a 80 caracteres e sem os espaços das pontas, e participantes pela
+ * busca de colegas ativos. Ao concluir, o grupo ou o canal abre no lugar desta
+ * tela, com o aviso de que foi criado (cenários 3.1 e 4.1).
  *
- * A escolha entre grupo e canal só aparece com `chat.channels.create`, lida de
- * `getCurrentUserPermissions` (cenário 4.2, CHAT 22.06); sem ela, a tela cria
- * só grupos, e o servidor recusa o canal com 403. No canal, quem publica é
- * escolhido entre os participantes (`publisherIds`); vazio, só o dono publica.
+ * O canal (`?kind=channel`) só é criado com `chat.channels.create`, lida de
+ * `getCurrentUserPermissions` (cenário 4.2, CHAT 22.06); sem ela, a tela cria o
+ * grupo, e o servidor recusa o canal com 403. No canal, quem publica é ligado
+ * entre os participantes (`publisherIds`); quem cria sempre publica.
  *
  * A falta de nome ou de participante aparece antes do envio; o servidor confere
  * de novo (`VALIDATION_ERROR`). Colegas recusados pelo 409
- * `CONVERSATION_USER_UNAVAILABLE` saem da seleção, com o aviso. Sem conexão, a
- * criação fica bloqueada até a conexão voltar (CHAT 22.29).
+ * `CONVERSATION_USER_UNAVAILABLE` saem da seleção, com o aviso. Sem conexão, o
+ * formulário continua preenchível, mas a criação fica bloqueada até a conexão
+ * voltar (CHAT 22.29).
  */
 export default function CreateConversationScreen() {
+  const { kind: kindParam } = useLocalSearchParams();
   const { can } = usePermissionsState();
   const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
-  const [chosenKind, setChosenKind] = useState(CREATE_KIND.GROUP);
+  const wantsChannel = (Array.isArray(kindParam) ? kindParam[0] : kindParam) === CREATE_KIND.CHANNEL;
   // Sem a permissão (ou enquanto ela carrega), só o grupo.
-  const kind = canCreateChannel ? chosenKind : CREATE_KIND.GROUP;
+  const kind = wantsChannel && canCreateChannel ? CREATE_KIND.CHANNEL : CREATE_KIND.GROUP;
   const config = KIND_CONFIG[kind];
   const isChannel = kind === CREATE_KIND.CHANNEL;
   const context = useServiceContext();
-  const leave = useBackTo("/chat");
+  const leave = useBackTo("/chat/new");
   const picker = useColleaguePicker(context);
   const [publisherIds, setPublisherIds] = useState([]);
   const [name, setName] = useState("");
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
-  const [isOfflineBlocked, setIsOfflineBlocked] = useState(false);
+  const [isProbingConnection, setIsProbingConnection] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // A busca que não chega ao servidor também bloqueia a criação.
+  // Sem conexão quando a busca não chega ao servidor. Depois de uma criação que
+  // não chegou, a busca é refeita: enquanto ela não responde, a criação espera.
   const isSearchOffline = loadFailureOf(picker.results.error) === LOAD_FAILURE.OFFLINE;
-  const isBlocked = isOfflineBlocked || isSearchOffline;
-  const offlineNotice = isBlocked ? offlineNoticeOf(config.offlineAction) : null;
+  const isBlocked = isSearchOffline || (isProbingConnection && picker.results.isLoading);
+  const hasFormErrors = Boolean(errors.name || errors.participants || errors.publishers);
 
   function handleNameChange(value) {
     setName(value);
@@ -116,23 +141,11 @@ export default function CreateConversationScreen() {
     if (errors.participants) setErrors((current) => ({ ...current, participants: undefined }));
   }
 
-  function togglePublisher(userId) {
+  function setPublisher(userId, canPublish) {
     setPublisherIds((current) =>
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+      canPublish ? [...current.filter((id) => id !== userId), userId] : current.filter((id) => id !== userId),
     );
     if (errors.publishers) setErrors((current) => ({ ...current, publishers: undefined }));
-  }
-
-  function chooseKind(next) {
-    setChosenKind(next);
-    setErrors({});
-    setNotice(null);
-  }
-
-  function retryAfterOffline() {
-    setIsOfflineBlocked(false);
-    setNotice(null);
-    picker.results.reload();
   }
 
   async function submit() {
@@ -160,7 +173,8 @@ export default function CreateConversationScreen() {
         context,
       );
       // A conversa criada toma o lugar da criação: voltar dela leva à lista.
-      router.replace(`/chat/${encodeURIComponent(conversation.id)}`);
+      router.dismissTo("/chat");
+      router.push(`/chat/${encodeURIComponent(conversation.id)}?created=${kind}`);
     } catch (caught) {
       setIsSubmitting(false);
       handleFailure(caught);
@@ -170,7 +184,8 @@ export default function CreateConversationScreen() {
   function handleFailure(caught) {
     switch (groupFailureOf(caught)) {
       case GROUP_FAILURE.OFFLINE:
-        setIsOfflineBlocked(true);
+        setIsProbingConnection(true);
+        picker.results.reload();
         return;
       case GROUP_FAILURE.USER_UNAVAILABLE: {
         const removed = picker.removeIds(unavailableUserIdsOf(caught));
@@ -212,6 +227,8 @@ export default function CreateConversationScreen() {
     }
   }
 
+  const activePublishers = publishersWithin(publisherIds, picker.selectedIds);
+
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
@@ -219,71 +236,77 @@ export default function CreateConversationScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <BackButton accessibilityLabel="Voltar às conversas" onPress={leave} />
-        <ScreenHeader subtitle={config.subtitle} title={config.title} />
-        {canCreateChannel ? (
-          <ChipGroup label="TIPO" onChange={chooseKind} options={KIND_OPTIONS} value={kind} />
+        {isBlocked ? (
+          <OfflineBanner
+            message={`Sem conexão. Você pode preencher o ${config.noun}, mas a criação fica bloqueada até a conexão voltar.`}
+          />
         ) : null}
-        {offlineNotice ? (
-          <View style={styles.notice}>
-            <InlineAlert
-              description={offlineNotice.description}
-              title={offlineNotice.title}
-              tone={ALERT_TONES.WARNING}
-            />
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Tentar novamente"
-              onPress={retryAfterOffline}
-              size={BUTTON_SIZES.MEDIUM}
-              style={styles.inlineButton}
-            />
-          </View>
+        <PageHeading
+          backAccessibilityLabel="Voltar à nova conversa"
+          onBack={leave}
+          subtitle={config.subtitle}
+          title={config.title}
+        />
+        {hasFormErrors ? (
+          <InlineNotice message={`Revise os campos destacados para criar o ${config.noun}.`} />
         ) : null}
         {notice ? (
           <InlineAlert description={notice.description} title={notice.title} tone={ALERT_TONES.DANGER} />
         ) : null}
-        <TextField
-          autoCapitalize="sentences"
-          editable={!isSubmitting}
-          error={errors.name}
-          hint={`De 1 a ${CONVERSATION_NAME_MAX_LENGTH} caracteres.`}
-          label={config.nameLabel.toUpperCase()}
-          maxLength={CONVERSATION_NAME_MAX_LENGTH}
-          onChangeText={handleNameChange}
-          placeholder={config.namePlaceholder}
-          value={name}
-        />
-        <ColleaguePicker
-          disabled={isSubmitting}
-          error={errors.participants}
-          picker={{ ...picker, toggle: handleToggle }}
-        />
-        {isChannel && picker.selected.length > 0 ? (
+        <View style={styles.formCard}>
+          <TextField
+            autoCapitalize="sentences"
+            editable={!isSubmitting}
+            error={errors.name}
+            label={config.nameLabel.toUpperCase()}
+            maxLength={CONVERSATION_NAME_MAX_LENGTH}
+            onChangeText={handleNameChange}
+            placeholder={config.namePlaceholder}
+            value={name}
+          />
+          <SelectedColleagues
+            disabled={isSubmitting}
+            error={errors.participants}
+            picker={{ ...picker, toggle: handleToggle }}
+          />
+        </View>
+        <ColleagueResults disabled={isSubmitting} picker={{ ...picker, toggle: handleToggle }} />
+        {isChannel ? (
           <View style={styles.publishers}>
-            <CheckboxGroup
-              error={errors.publishers}
-              label="QUEM PUBLICA"
-              onToggle={togglePublisher}
-              options={picker.selected.map((profile) => ({
-                label: counterpartNameOf(profile),
-                value: profile.id,
-              }))}
-              values={publishersWithin(publisherIds, picker.selectedIds)}
-            />
-            <Text style={styles.hint}>Você sempre publica. Quem não for marcado só lê.</Text>
+            <SectionLabel>QUEM PODE PUBLICAR</SectionLabel>
+            <ListCard accessibilityLabel="Quem pode publicar">
+              <PublisherRow
+                detail="Gerencia o canal"
+                isLast={picker.selected.length === 0}
+                locked
+                name="Você"
+                value
+              />
+              {picker.selected.map((profile, index) => (
+                <PublisherRow
+                  detail={[profile.jobTitle?.name, profile.property?.name].filter(Boolean).join(" · ")}
+                  isLast={index === picker.selected.length - 1}
+                  key={profile.id}
+                  name={counterpartNameOf(profile)}
+                  onChange={(canPublish) => setPublisher(profile.id, canPublish)}
+                  value={activePublishers.includes(profile.id)}
+                />
+              ))}
+            </ListCard>
+            {errors.publishers ? <InlineNotice message={errors.publishers} /> : null}
           </View>
         ) : null}
-        <Button
-          disabled={isBlocked}
-          label={config.submitLabel}
-          loading={isSubmitting}
-          loadingLabel="Criando…"
-          onPress={submit}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.submit}
-        />
       </KeyboardAwareScrollView>
+      <ActionBar
+        action={{
+          disabled: isBlocked,
+          label: config.submitLabel,
+          loading: isSubmitting,
+          loadingLabel: "Criando…",
+          onPress: submit,
+        }}
+        caption={isBlocked ? `Criar ${config.noun} fica disponível quando a conexão voltar.` : null}
+      />
     </View>
   );
 }
@@ -299,13 +322,17 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 16,
   },
-  notice: { gap: 12 },
-  publishers: { gap: 8 },
-  hint: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
+  formCard: {
+    gap: 16,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
   },
-  inlineButton: { alignSelf: "center", borderRadius: 10 },
-  submit: { borderRadius: 12 },
+  publishers: { gap: 12 },
+  publisherRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  publisherTexts: { flex: 1, minWidth: 0, gap: 2 },
+  publisherName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
+  publisherDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
 });

@@ -1,20 +1,25 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import { rowDivider, TypeBadge } from "@/features/chat/components/ChatParts";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import {
   conversationAccessibilityLabel,
   describeConversation,
   formatLastActivity,
+  listSubtitleOf,
 } from "@/features/chat/conversation-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * `Chat / Linha de conversa` (CHAT 22.01): ícone ou avatar, nome, tipo da
- * conversa e a hora da última atividade. A conversa só leitura leva o cadeado.
+ * `Chat / Linha de conversa` (CHAT 22.01): ícone ou avatar, nome com a
+ * etiqueta do tipo ("Canal", "Grupo"), a hora da última atividade e, abaixo, o
+ * que a conversa é. A prévia da última mensagem e as não lidas são da SPEC-024.
+ * A conversa só leitura leva o cadeado. `isLast` tira a divisória da última
+ * linha do cartão.
  */
-export default function ConversationRow({ conversation, onPress }) {
+export default function ConversationRow({ conversation, onPress, isLast = false }) {
   const presentation = describeConversation(conversation);
-  const subtitle = [presentation.typeLabel, presentation.detail].filter(Boolean).join(" • ");
+  const subtitle = listSubtitleOf(conversation);
 
   return (
     <Pressable
@@ -22,7 +27,7 @@ export default function ConversationRow({ conversation, onPress }) {
       accessibilityLabel={conversationAccessibilityLabel(conversation)}
       accessibilityRole="button"
       onPress={() => onPress?.(conversation)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, !isLast && rowDivider, pressed && styles.pressed]}
     >
       <ConversationIcon presentation={presentation} />
       <View style={styles.texts}>
@@ -30,12 +35,11 @@ export default function ConversationRow({ conversation, onPress }) {
           <Text numberOfLines={1} style={styles.title}>
             {presentation.title}
           </Text>
+          <TypeBadge label={presentation.badge} />
           <Text style={styles.time}>{formatLastActivity(conversation.lastActivityAt)}</Text>
         </View>
         <View style={styles.subtitleLine}>
-          {conversation.readOnly ? (
-            <Icon color={colors.icon.muted} name="lock" size={14} />
-          ) : null}
+          {conversation.readOnly ? <Icon color={colors.icon.muted} name="lock" size={14} /> : null}
           <Text numberOfLines={1} style={styles.subtitle}>
             {subtitle}
           </Text>
@@ -52,21 +56,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
   },
   pressed: { opacity: 0.72 },
-  texts: { flex: 1, minWidth: 0, gap: 2 },
+  texts: { flex: 1, minWidth: 0, gap: 4 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: {
     ...typography.p,
-    ...fontVariants.inter.semiBold,
-    flex: 1,
+    ...fontVariants.inter.bold,
+    flexShrink: 1,
     color: colors.text.primary,
   },
   time: {
     ...typography.small,
     ...fontVariants.inter.regular,
+    marginLeft: "auto",
     color: colors.text.muted,
   },
   subtitleLine: { flexDirection: "row", alignItems: "center", gap: 4 },

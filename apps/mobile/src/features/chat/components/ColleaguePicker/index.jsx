@@ -1,50 +1,69 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
-import EmptyState from "@/components/ui/EmptyState";
 import FieldError from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import { ListCard, SelectedChip } from "@/features/chat/components/ChatParts";
 import ColleagueRow from "@/features/chat/components/ColleagueRow";
 import {
   counterpartNameOf,
   LOAD_FAILURE,
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
-import {
-  CHAT_SEARCH_MAX_LENGTH,
-  CHAT_SEARCH_MIN_LENGTH,
-} from "@/features/chat/new-conversation-model";
+import { CHAT_SEARCH_MAX_LENGTH } from "@/features/chat/new-conversation-model";
 import { colors, fontVariants, typography } from "@/theme";
 
 const OFFLINE_SEARCH_DESCRIPTION =
   "Verifique sua internet. A busca de colegas volta assim que a conexão voltar.";
 
+/** "PARTICIPANTES · 3 SELECIONADOS", "· 1 SELECIONADO", "· NENHUM SELECIONADO". */
+export function selectionLabelOf(label, count) {
+  const amount =
+    count === 0 ? "NENHUM SELECIONADO" : count === 1 ? "1 SELECIONADO" : `${count} SELECIONADOS`;
+
+  return `${label.toUpperCase()} · ${amount}`;
+}
+
 /**
- * Participantes escolhidos e busca de colegas ativos, de `useColleaguePicker`:
- * "Criar grupo ou canal" (CHAT 22.07) e "Adicionar participantes" (CHAT
- * 22.23). Os escolhidos aparecem como etiquetas com o "x" para retirar; tocar
- * num colega do resultado o marca ou desmarca.
- *
- * @param {ReturnType<import("@/features/chat/useColleaguePicker").default>} picker
- * @param {string} [error] erro do campo, como "Escolha ao menos um participante."
- * @param {boolean} [disabled] bloqueia a escolha enquanto a ação corre.
+ * Os escolhidos, dentro do cartão do formulário (CHAT 22.07, 22.08 e 22.23): o
+ * rótulo com a contagem e as pílulas com o "x" para retirar, ou o erro do campo.
  */
-export default function ColleaguePicker({ picker, label = "Participantes", error, disabled = false }) {
-  const { results, selected, selectedIds } = picker;
-  const count = selected.length;
+export function SelectedColleagues({ picker, label = "Participantes", error, disabled = false }) {
+  const { selected } = picker;
+
+  return (
+    <View style={styles.selected}>
+      <Text style={styles.label}>{selectionLabelOf(label, selected.length)}</Text>
+      {selected.length > 0 ? (
+        <View accessibilityLabel="Participantes escolhidos" style={styles.chips}>
+          {selected.map((profile) => (
+            <SelectedChip
+              key={profile.id}
+              label={counterpartNameOf(profile)}
+              onRemove={disabled ? undefined : () => picker.remove(profile.id)}
+            />
+          ))}
+        </View>
+      ) : null}
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+/**
+ * Busca de colegas ativos e o resultado, de `useColleaguePicker` (CHAT 22.07 e
+ * 22.23). Antes de digitar, a lista traz os colegas ativos (contrato, sem
+ * `search`). Tocar num colega o marca ou desmarca. `lockedIds` são os que já
+ * participam: aparecem apagados, com `lockedNote` ("Já participa do grupo").
+ */
+export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNote }) {
+  const { results, selectedIds } = picker;
+  const locked = new Set((lockedIds ?? []).map(String));
 
   function renderResults() {
-    if (results.isIdle) {
-      return (
-        <Text style={styles.hint}>
-          {`Digite ao menos ${CHAT_SEARCH_MIN_LENGTH} letras do nome do colega.`}
-        </Text>
-      );
-    }
-
     if (results.isLoading) return <SkeletonList count={3} label="Buscando colegas…" />;
 
     if (results.error) {
@@ -60,9 +79,10 @@ export default function ColleaguePicker({ picker, label = "Participantes", error
 
     if (results.items.length === 0) {
       return (
-        <EmptyState
-          description="Confira o nome digitado. A busca mostra só colegas ativos."
-          iconName="search"
+        <StateCard
+          action={results.isSuggestion ? undefined : { label: "Limpar busca", onPress: () => picker.setSearch("") }}
+          description="Confira o nome digitado ou busque por parte dele."
+          icon="search"
           title="Nenhum colega encontrado"
         />
       );
@@ -72,17 +92,23 @@ export default function ColleaguePicker({ picker, label = "Participantes", error
 
     return (
       <>
-        <View accessibilityLabel="Colegas encontrados" style={styles.list}>
-          {results.items.map((profile) => (
-            <ColleagueRow
-              disabled={disabled}
-              key={profile.id}
-              onPress={picker.toggle}
-              profile={profile}
-              selected={selectedIds.includes(profile.id)}
-            />
-          ))}
-        </View>
+        <ListCard accessibilityLabel="Colegas encontrados">
+          {results.items.map((profile, index) => {
+            const isLocked = locked.has(String(profile.id));
+
+            return (
+              <ColleagueRow
+                disabled={disabled}
+                isLast={index === results.items.length - 1}
+                key={profile.id}
+                note={isLocked ? lockedNote : undefined}
+                onPress={picker.toggle}
+                profile={profile}
+                selected={!isLocked && selectedIds.includes(profile.id)}
+              />
+            );
+          })}
+        </ListCard>
         {loadMoreFailure ? (
           <InlineAlert
             description={
@@ -114,35 +140,13 @@ export default function ColleaguePicker({ picker, label = "Participantes", error
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.heading}>
-        <Text style={styles.label}>{label.toUpperCase()}</Text>
-        <Text style={styles.count}>
-          {count === 1 ? "1 escolhido" : `${count} escolhidos`}
-        </Text>
-      </View>
-      {count > 0 ? (
-        <View accessibilityLabel="Participantes escolhidos" style={styles.chips}>
-          {selected.map((profile) => {
-            const name = counterpartNameOf(profile);
-
-            return (
-              <Chip
-                key={profile.id}
-                label={name}
-                onRemove={disabled ? undefined : () => picker.remove(profile.id)}
-                removeLabel={`Retirar ${name}`}
-              />
-            );
-          })}
-        </View>
-      ) : null}
-      <FieldError message={error} />
+    <View style={styles.results}>
       <SearchField
         accessibilityLabel="Buscar colega pelo nome"
         maxLength={CHAT_SEARCH_MAX_LENGTH}
         onChangeText={picker.setSearch}
-        placeholder="Buscar colega pelo nome"
+        onClear={() => picker.setSearch("")}
+        placeholder="Buscar colega"
         style={styles.search}
         value={picker.search}
       />
@@ -152,28 +156,15 @@ export default function ColleaguePicker({ picker, label = "Participantes", error
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
-  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  selected: { gap: 12 },
   label: {
-    ...typography.label,
-    ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[900],
-  },
-  count: {
     ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    ...fontVariants.inter.semiBold,
+    letterSpacing: 0.4,
+    color: colors.text.secondary,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  results: { gap: 16 },
   search: { flex: 0 },
-  hint: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
-  },
-  list: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

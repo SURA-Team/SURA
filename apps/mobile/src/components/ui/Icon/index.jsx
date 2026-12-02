@@ -690,6 +690,28 @@ const icons = {
       <Path d="M20 4L10.5 13.5M20 4L14 20L10.5 13.5M20 4L4 10L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
+  // Três pontos na vertical: o menu do cabeçalho da conversa (CHAT 22.10).
+  "dots-vertical": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={5.5} r={1.4} fill={color} />
+        <Circle cx={12} cy={12} r={1.4} fill={color} />
+        <Circle cx={12} cy={18.5} r={1.4} fill={color} />
+      </>
+    ),
+  },
+  // "i" num círculo: avisos informativos (CHAT 22.14, 22.19 e 22.20).
+  info: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M12 11V16" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={8} r={1} fill={color} />
+      </>
+    ),
+  },
   // Moldura de imagem com montanha e sol: foto ausente ou em pré-visualização.
   image: {
     viewBox: "0 0 24 24",

@@ -93,18 +93,23 @@ describe("tipos de conversa", () => {
 
     expect(describeConversation(general)).toMatchObject({
       kind: CONVERSATION_KIND.GENERAL_CHANNEL,
-      title: "Canal geral",
+      title: "Rede Andrade — Geral",
       typeLabel: "Canal geral",
+      badge: "Canal",
     });
     const propertyName = chatPropertyOf(property.property.id).name;
     expect(describeConversation(property)).toMatchObject({
       kind: CONVERSATION_KIND.PROPERTY_CHANNEL,
       title: propertyName,
       typeLabel: "Canal da propriedade",
+      badge: "Canal",
     });
 
-    // O tipo aparece na tela e no leitor de tela, não só no ícone.
-    expect(texts()).toEqual(expect.arrayContaining(["Canal geral", "Canal da propriedade"]));
+    // O tipo aparece na tela, na etiqueta e na segunda linha (CHAT 22.03), e
+    // no leitor de tela, não só no ícone.
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Rede Andrade — Geral", "Canal", "Canal da sua propriedade"]),
+    );
     expect(conversationAccessibilityLabel(property)).toBe(`${propertyName}, Canal da propriedade`);
   });
 
@@ -121,7 +126,13 @@ describe("tipos de conversa", () => {
     });
     expect(byId[IDS.direct].avatar).not.toBeNull();
     expect(byId[IDS.directInactive].title).toMatch(/\(inativo\)$/);
-    expect(byId[IDS.group]).toMatchObject({ kind: CONVERSATION_KIND.GROUP, title: "Turno da noite", typeLabel: "Grupo" });
+    expect(byId[IDS.direct].badge).toBeNull();
+    expect(byId[IDS.group]).toMatchObject({
+      kind: CONVERSATION_KIND.GROUP,
+      title: "Turno da noite",
+      typeLabel: "Grupo",
+      badge: "Grupo",
+    });
     expect(byId[IDS.manualChannel]).toMatchObject({
       kind: CONVERSATION_KIND.MANUAL_CHANNEL,
       title: "Gerentes regionais",
@@ -149,7 +160,7 @@ describe("tipos de conversa", () => {
       },
     });
 
-    expect(presentation.detail).toBe("Recepcionista • Hotel Centro");
+    expect(presentation.detail).toBe("Recepcionista · Hotel Centro");
     expect(JSON.stringify(presentation)).not.toMatch(/ana@sura\.test|11999999999/);
   });
 });
@@ -233,7 +244,7 @@ describe("estados", () => {
     expect(rows().length).toBeGreaterThan(0);
   });
 
-  it("sem conexão mostra o aviso de sem conexão", async () => {
+  it("sem conexão mostra o aviso de sem conexão e bloqueia a criação (CHAT 22.21)", async () => {
     jest
       .spyOn(chatService, "listConversations")
       .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
@@ -243,6 +254,41 @@ describe("estados", () => {
     expect(texts()).toContain("Sem conexão");
     expect(buttonWithLabel("Tentar novamente")).toBeDefined();
     expect(rows()).toHaveLength(0);
+    expect(buttonWithLabel("Nova conversa").props.disabled).toBe(true);
+    expect(texts()).toContain("Criar conversa e grupo fica disponível quando a conexão voltar.");
+  });
+
+  it("(CHAT 22.03) com só os canais automáticos, convida a começar uma conversa", async () => {
+    const automatic = (id, channelKind) => ({
+      id,
+      type: "channel",
+      channelKind,
+      property: channelKind === CHANNEL_KIND.PROPERTY ? { id: "p", name: "Hotel Batel" } : undefined,
+      readOnly: false,
+      lastActivityAt: "2026-12-01T08:00:00Z",
+      viewer: { role: "member", canPublish: false, canManageParticipants: false, canLeave: false },
+    });
+    jest.spyOn(chatService, "listConversations").mockResolvedValue({
+      items: [automatic("geral", CHANNEL_KIND.GENERAL), automatic("prop", CHANNEL_KIND.PROPERTY)],
+      nextCursor: null,
+    });
+
+    await render(CARLOS);
+
+    expect(rows()).toHaveLength(2);
+    expect(texts()).toEqual(expect.arrayContaining(["Comece uma conversa", "2 conversas"]));
+  });
+
+  it("(CHAT 22.01) um só botão, fixo, abre a nova conversa, de onde se cria o grupo", async () => {
+    await render(CARLOS);
+
+    expect(buttonWithLabel("Criar grupo")).toBeUndefined();
+    expect(texts()).toEqual(expect.arrayContaining(["Chat", "Converse com a equipe da rede."]));
+
+    await act(async () => {
+      buttonWithLabel("Nova conversa").props.onPress();
+    });
+    expect(router.push).toHaveBeenCalledWith("/chat/new");
   });
 
   it("classifica as falhas", () => {

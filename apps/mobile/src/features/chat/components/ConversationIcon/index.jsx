@@ -20,7 +20,7 @@ export default function ConversationIcon({ presentation, size = 44 }) {
   return (
     <View
       importantForAccessibility="no-hide-descendants"
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.tile, { width: size, height: size, borderRadius: Math.round(size * 0.27) }]}
     >
       <Icon color={colors.brand.primary} name={presentation.icon} size={Math.round(size * 0.5)} />
     </View>
@@ -28,7 +28,8 @@ export default function ConversationIcon({ presentation, size = 44 }) {
 }
 
 const styles = StyleSheet.create({
-  circle: {
+  // Quadrado de cantos arredondados, como nos frames CHAT 22.01 e 22.10.
+  tile: {
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface.tint,

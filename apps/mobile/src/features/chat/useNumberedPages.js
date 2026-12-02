@@ -66,6 +66,8 @@ export default function useNumberedPages(fetchPage, { enabled = true, onFocus = 
     isLoading: enabled && isLoading,
     reload,
     hasMore: Boolean(pagination && pagination.page < pagination.totalPages),
+    // "COLEGAS · 3", "PARTICIPANTES · 5": o total do servidor, não só o da tela.
+    totalItems: enabled ? pagination?.totalItems ?? items.length : 0,
     isLoadingMore: Boolean(current?.isLoading),
     loadMoreError: current?.error ?? null,
     loadMore,

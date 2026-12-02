@@ -7,8 +7,10 @@ import useNumberedPages from "./useNumberedPages";
  * Busca de colegas (`searchChatDirectory`) paginada por número de página, na
  * ordem da API (pelo nome).
  *
- * Só pergunta ao servidor com um termo buscável (`isSearchable`); sem ele,
- * `isIdle` é verdadeiro e não há resultado. As páginas seguintes vêm com
+ * Com um termo buscável (`isSearchable`), pergunta pelo nome; sem ele, pede a
+ * lista sem `search`, que o contrato devolve com todos os colegas ativos: são
+ * as sugestões do CHAT 22.06 e a lista do CHAT 22.07, antes de digitar.
+ * `isSuggestion` diz qual das duas está na tela. As páginas seguintes vêm com
  * `loadMore` e são descartadas quando a primeira página muda. Tudo fica só na
  * memória da tela: nada do Chat é guardado no aparelho (DEC-017 q4).
  *
@@ -17,11 +19,11 @@ import useNumberedPages from "./useNumberedPages";
  *   mock o usa.
  */
 export default function useDirectorySearch(term, context) {
-  const enabled = isSearchable(term);
+  const search = isSearchable(term) ? term : "";
   const fetchPage = useCallback(
-    (page) => searchChatDirectory({ search: term, page }, context),
-    [context, term],
+    (page) => searchChatDirectory({ search, page }, context),
+    [context, search],
   );
 
-  return { isIdle: !enabled, ...useNumberedPages(fetchPage, { enabled }) };
+  return { isSuggestion: !search, ...useNumberedPages(fetchPage) };
 }

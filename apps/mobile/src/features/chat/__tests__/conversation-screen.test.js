@@ -1,7 +1,8 @@
 // Tela da conversa sobre o mock de cliente do Chat (SPEC-022, T038): o campo de
 // escrever segue `viewer.canPublish` (cenários 2.6 e 2.8), a área das mensagens
-// aparece para todo participante, e a conversa só leitura (`readOnly`) mostra o
-// aviso, sem o campo. Na conversa 1 pra 1 com o colega inativo (T057, cenário
+// aparece para todo participante, e quem não escreve vê, no lugar do campo, o
+// aviso com o cadeado (CHAT 22.18 a 22.20), inclusive na conversa só leitura
+// (`readOnly`). Na conversa 1 pra 1 com o colega inativo (T057, cenário
 // 1.4), o nome leva "(inativo)" e o campo não aparece.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
@@ -30,7 +31,6 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text } = require("react-native");
-const InlineAlert = require("@/components/ui/InlineAlert").default;
 const Composer = require("@/features/chat/components/Composer").default;
 const ConversationHeader = require("@/features/chat/components/ConversationHeader").default;
 const MessageArea = require("@/features/chat/components/MessageArea").default;
@@ -67,7 +67,6 @@ async function propertyChannelIdOf(user) {
 
 const composers = () => renderer.root.findAllByType(Composer);
 const messageAreas = () => renderer.root.findAllByType(MessageArea);
-const alerts = () => renderer.root.findAllByType(InlineAlert);
 const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
 
 beforeEach(() => {
@@ -90,8 +89,8 @@ describe("campo de escrever", () => {
     });
     expect(composers()).toHaveLength(0);
     expect(messageAreas()).toHaveLength(1);
-    // Sem publicar não é só leitura: não há aviso.
-    expect(alerts()).toHaveLength(0);
+    // No lugar do campo, o aviso com o cadeado (CHAT 22.18).
+    expect(texts()).toContain("Só quem tem permissão publica neste canal. Você pode ler as mensagens.");
   });
 
   it("(cenário 2.7) no canal geral, com a permissão de publicar, aparece", async () => {
@@ -132,9 +131,10 @@ describe("conversa só leitura", () => {
     });
     expect(composers()).toHaveLength(0);
     expect(messageAreas()).toHaveLength(1);
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0].props.title).toBe("Conversa só leitura");
+    expect(texts()).toContain("João Pereira foi inativado. Você vê o histórico, mas não pode enviar mensagens.");
     expect(texts()).toContain("João Pereira (inativo)");
+    // CHAT 22.20: o cabeçalho diz que o colega foi inativado.
+    expect(texts()).toContain("Colaborador inativado");
   });
 
   it("(cenário 1.4) 1 pra 1 só leitura esconde o campo mesmo com `canPublish` verdadeiro", async () => {
@@ -173,7 +173,8 @@ describe("conversa só leitura", () => {
     await render(ADMIN, "conv-property-property-9");
 
     expect(composers()).toHaveLength(0);
-    expect(alerts()[0].props.title).toBe("Canal só leitura");
+    expect(texts()).toContain("Canal somente leitura. Não há participantes nem mensagens novas.");
+    expect(texts()).toContain("Canal · somente leitura");
   });
 });
 

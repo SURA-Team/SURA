@@ -17,13 +17,26 @@ export const CONVERSATION_KIND = Object.freeze({
   GROUP: "group",
 });
 
+// `typeLabel` vai para o leitor de tela; `badge` é a etiqueta ao lado do nome
+// (CHAT 22.01). A conversa 1 pra 1 não leva etiqueta: a foto do colega já a
+// identifica.
 const KIND_PRESENTATION = Object.freeze({
-  [CONVERSATION_KIND.GENERAL_CHANNEL]: { typeLabel: "Canal geral", icon: "megaphone" },
-  [CONVERSATION_KIND.PROPERTY_CHANNEL]: { typeLabel: "Canal da propriedade", icon: "building" },
-  [CONVERSATION_KIND.MANUAL_CHANNEL]: { typeLabel: "Canal", icon: "hash" },
-  [CONVERSATION_KIND.DIRECT]: { typeLabel: "Conversa 1 pra 1", icon: "chat" },
-  [CONVERSATION_KIND.GROUP]: { typeLabel: "Grupo", icon: "users" },
+  [CONVERSATION_KIND.GENERAL_CHANNEL]: { typeLabel: "Canal geral", badge: "Canal", icon: "megaphone" },
+  [CONVERSATION_KIND.PROPERTY_CHANNEL]: {
+    typeLabel: "Canal da propriedade",
+    badge: "Canal",
+    icon: "building",
+  },
+  [CONVERSATION_KIND.MANUAL_CHANNEL]: { typeLabel: "Canal", badge: "Canal", icon: "hash" },
+  [CONVERSATION_KIND.DIRECT]: { typeLabel: "Conversa 1 pra 1", badge: null, icon: "chat" },
+  [CONVERSATION_KIND.GROUP]: { typeLabel: "Grupo", badge: "Grupo", icon: "users" },
 });
+
+/** Nome do canal geral nos frames CHAT 22.01, 22.14 e 22.18. */
+export const GENERAL_CHANNEL_NAME = "Rede Andrade — Geral";
+
+/** Separador das informações de uma linha: "Recepcionista · Hotel Batel". */
+export const DETAIL_SEPARATOR = " · ";
 
 /** Sufixo do colega inativado (DEC-007 q2). */
 export const INACTIVE_SUFFIX = "(inativo)";
@@ -49,7 +62,7 @@ export function counterpartNameOf(counterpart) {
 function titleOf(conversation, kind) {
   switch (kind) {
     case CONVERSATION_KIND.GENERAL_CHANNEL:
-      return "Canal geral";
+      return GENERAL_CHANNEL_NAME;
     case CONVERSATION_KIND.PROPERTY_CHANNEL:
       // O nome some quando Estrutura Organizacional não responde (`PropertyRef`).
       return conversation.property?.name?.trim() || "Canal da propriedade";
@@ -62,7 +75,7 @@ function titleOf(conversation, kind) {
 
 /** Cargo e propriedade do colega, nunca telefone nem e-mail (DEC-003 q3). */
 function counterpartDetailOf(counterpart) {
-  return [counterpart?.jobTitle?.name, counterpart?.property?.name].filter(Boolean).join(" • ");
+  return [counterpart?.jobTitle?.name, counterpart?.property?.name].filter(Boolean).join(DETAIL_SEPARATOR);
 }
 
 /**
@@ -88,20 +101,21 @@ export function colleagueAccessibilityLabel(profile) {
 
 /**
  * O que a linha da lista e o cabeçalho da conversa mostram:
- * `{ kind, title, typeLabel, icon, detail, avatar }`.
+ * `{ kind, title, typeLabel, badge, icon, detail, avatar }`.
  *
  * `avatar` só existe na conversa 1 pra 1: `{ name, uri }` do colega. Os demais
  * tipos mostram o ícone do tipo.
  */
 export function describeConversation(conversation) {
   const kind = conversationKindOf(conversation);
-  const { typeLabel, icon } = KIND_PRESENTATION[kind];
+  const { typeLabel, badge, icon } = KIND_PRESENTATION[kind];
   const isDirect = kind === CONVERSATION_KIND.DIRECT;
 
   return {
     kind,
     title: titleOf(conversation, kind),
     typeLabel,
+    badge,
     icon,
     detail: isDirect ? counterpartDetailOf(conversation.counterpart) : "",
     avatar: isDirect
@@ -117,59 +131,106 @@ export function conversationAccessibilityLabel(conversation) {
   return [title, typeLabel, conversation?.readOnly ? "só leitura" : null].filter(Boolean).join(", ");
 }
 
+/** "1.248": número com o separador de milhar, sem depender do `Intl`. */
+export function formatCount(count) {
+  return String(Math.trunc(count)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 /**
- * Quantidade de participantes no cabeçalho da conversa. A conversa 1 pra 1
- * mostra o cargo e a propriedade do colega no lugar.
+ * Quantidade de participantes: "5 participantes", "1.248 participantes".
+ * Vazio quando o contrato não traz `participantsCount`.
  */
 export function participantsLabelOf(conversation) {
   const count = conversation?.participantsCount;
   if (typeof count !== "number") return "";
 
-  return count === 1 ? "1 participante" : `${count} participantes`;
+  return count === 1 ? "1 participante" : `${formatCount(count)} participantes`;
+}
+
+function isInactiveCounterpart(conversation) {
+  return conversation?.counterpart?.status === "inactive";
 }
 
 /**
- * Aviso da conversa só leitura (`readOnly`): colega inativo (DEC-007 q2) ou
- * canal de propriedade inativada. `null` quando a conversa aceita mensagens.
+ * Segunda linha da conversa na lista (CHAT 22.01 e 22.03). A prévia da última
+ * mensagem é da SPEC-024; até lá, a linha diz o que a conversa é: o cargo e a
+ * propriedade do colega, "Canal da sua propriedade" ou os participantes.
  */
-export function readOnlyNoticeOf(conversation) {
-  if (!conversation?.readOnly) return null;
-
+export function listSubtitleOf(conversation) {
   const kind = conversationKindOf(conversation);
 
+  switch (kind) {
+    case CONVERSATION_KIND.DIRECT:
+      return isInactiveCounterpart(conversation)
+        ? "Colaborador inativado"
+        : counterpartDetailOf(conversation.counterpart);
+    case CONVERSATION_KIND.GENERAL_CHANNEL:
+      return "Todos os colaboradores ativos da rede";
+    case CONVERSATION_KIND.PROPERTY_CHANNEL:
+      return conversation.readOnly ? "Canal somente leitura" : "Canal da sua propriedade";
+    default:
+      return participantsLabelOf(conversation);
+  }
+}
+
+/**
+ * Linha abaixo do nome no cabeçalho da conversa: "Grupo · 4 participantes",
+ * "Canal · 1.248 participantes" (CHAT 22.10 e 22.18), "Canal · somente
+ * leitura" (CHAT 22.19), "Colaborador inativado" (CHAT 22.20) ou o cargo e a
+ * propriedade do colega.
+ */
+export function headerSubtitleOf(conversation) {
+  const { kind, badge, detail } = describeConversation(conversation);
+
   if (kind === CONVERSATION_KIND.DIRECT) {
-    return {
-      title: "Conversa só leitura",
-      description: "Este colega foi inativado. O histórico continua disponível, mas não há mensagens novas.",
-    };
+    return isInactiveCounterpart(conversation) ? "Colaborador inativado" : detail;
+  }
+  if (conversation?.readOnly) return [badge, "somente leitura"].join(DETAIL_SEPARATOR);
+
+  return [badge, participantsLabelOf(conversation)].filter(Boolean).join(DETAIL_SEPARATOR);
+}
+
+/**
+ * Aviso com o cadeado no lugar do campo de escrever (CHAT 22.18 a 22.20 e
+ * 22.25): a conversa só leitura (`readOnly`), colega inativo (DEC-007 q2) ou
+ * canal de propriedade inativada, ou a pessoa que não publica na conversa.
+ * `null` quando ela escreve.
+ */
+export function lockNoticeOf(conversation) {
+  const kind = conversationKindOf(conversation);
+
+  if (conversation?.readOnly) {
+    if (kind === CONVERSATION_KIND.DIRECT) {
+      const name = conversation.counterpart?.name?.trim() || "Este colega";
+
+      return `${name} foi inativado. Você vê o histórico, mas não pode enviar mensagens.`;
+    }
+    if (kind === CONVERSATION_KIND.PROPERTY_CHANNEL) {
+      return "Canal somente leitura. Não há participantes nem mensagens novas.";
+    }
+
+    return "Conversa somente leitura. Você vê o histórico, mas não há mensagens novas.";
   }
 
-  if (kind === CONVERSATION_KIND.PROPERTY_CHANNEL) {
-    return {
-      title: "Canal só leitura",
-      description: "A propriedade foi inativada. O histórico continua disponível, sem participantes nem mensagens novas.",
-    };
+  if (conversation?.viewer?.canPublish) return null;
+
+  // "Você pode ler e reagir" nos frames: as reações são da SPEC-030.
+  if (kind === CONVERSATION_KIND.MANUAL_CHANNEL) {
+    return "Quem gerencia o canal libera quem publica. Você pode ler as mensagens.";
   }
 
-  return {
-    title: "Conversa só leitura",
-    description: "O histórico continua disponível, mas não há mensagens novas.",
-  };
+  return "Só quem tem permissão publica neste canal. Você pode ler as mensagens.";
 }
 
 /**
  * O que fica no rodapé da conversa: o campo de escrever, só com
- * `viewer.canPublish` (DEC-003 q2, cenários 2.6 a 2.8), e o aviso de só
- * leitura. Sem publicação e sem `readOnly` (canal geral sem a permissão, canal
- * manual sem liberação), o rodapé fica vazio e a leitura continua.
+ * `viewer.canPublish` e sem `readOnly` (DEC-003 q2, cenários 2.6 a 2.8), ou o
+ * aviso com o cadeado. A leitura continua nos dois casos.
  */
 export function composerStateOf(conversation) {
-  const readOnlyNotice = readOnlyNoticeOf(conversation);
+  const lockNotice = lockNoticeOf(conversation);
 
-  return {
-    canWrite: Boolean(conversation?.viewer?.canPublish) && !readOnlyNotice,
-    readOnlyNotice,
-  };
+  return { canWrite: !lockNotice, lockNotice };
 }
 
 /** Situação de uma falha de carregamento. */
@@ -220,4 +281,19 @@ export function formatLastActivity(isoDate, now = new Date()) {
   if (days === 1) return "Ontem";
 
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(date);
+}
+
+/** Divisão de data da conversa: "Hoje", "Ontem" e "20/11/2026" (CHAT 22.10 e 22.20). */
+export function dayLabelOf(isoDate, now = new Date()) {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const startOfDay = (value) =>
+    new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+
+  if (days <= 0) return "Hoje";
+  if (days === 1) return "Ontem";
+
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }

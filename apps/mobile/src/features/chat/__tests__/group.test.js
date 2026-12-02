@@ -10,7 +10,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: null };
-const mockParams = { id: undefined };
+const mockParams = { id: undefined, created: undefined };
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -57,6 +57,7 @@ const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
 const ConversationListScreen = require("../../../app/chat/index").default;
+const NewConversationScreen = require("../../../app/chat/new").default;
 const CreateConversationScreen = require("../../../app/chat/create").default;
 const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const ConversationDetailsScreen = require("../../../app/chat/[id]/details").default;
@@ -76,9 +77,10 @@ const JOAO_ID = "user-4";
 
 let renderer;
 
-async function render(screen, user, conversationId) {
+async function render(screen, user, conversationId, created) {
   mockSession.user = user;
   mockParams.id = conversationId;
+  mockParams.created = created;
   await act(async () => {
     renderer = create(React.createElement(screen));
   });
@@ -103,8 +105,17 @@ async function search(value) {
 const contextOf = (user) => ({ roles: user.roles, userId: user.id });
 const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
 const alerts = () => renderer.root.findAllByType(InlineAlert);
+// O botão com o rótulo, ou a ação tocável que o leva como título ou texto:
+// "Adicionar" e "Sair do grupo" são link e opção em linha (CHAT 22.11).
 const buttonWithLabel = (label) =>
-  renderer.root.findAllByType(Button).find((node) => node.props.label === label);
+  renderer.root.findAllByType(Button).find((node) => node.props.label === label) ??
+  renderer.root.findAll(
+    (node) =>
+      typeof node.props.onPress === "function" &&
+      (node.props.title === label ||
+        (node.props.accessibilityRole === "button" &&
+          node.findAll((child) => child.type === Text && child.props.children === label).length > 0)),
+  )[0];
 const participantRows = () => renderer.root.findAllByType(ParticipantRow);
 const rowOf = (userId) =>
   participantRows().find((row) => row.props.participant.profile.id === userId);
@@ -159,8 +170,9 @@ describe("detalhe do grupo", () => {
       role: PARTICIPANT_ROLE.OWNER,
       profile: { id: ADMIN.id },
     });
-    expect(texts()).toContain("Administrador SURA (você)");
-    expect(texts()).toContain("Dono: Administrador SURA");
+    // A própria pessoa aparece como "Você", com a etiqueta de dono (CHAT 22.11).
+    expect(texts()).toEqual(expect.arrayContaining(["Detalhes do grupo", "Você", "Dono", "PARTICIPANTES · 4"]));
+    expect(texts().some((text) => /^Grupo · 4 participantes · criado em \d{2}\/\d{2}\/\d{4}$/.test(text))).toBe(true);
     expect(buttonWithLabel("Adicionar")).toBeDefined();
     // Remover aparece para os demais, nunca para o dono nem para si.
     expect(first.props.onRemove).toBeUndefined();
@@ -187,8 +199,10 @@ describe("detalhe do grupo", () => {
     expect(remove).not.toHaveBeenCalled();
     expect(modal()).toMatchObject({
       visible: true,
-      title: "Remover participante?",
-      description: "Carlos Menezes deixa de participar do grupo e não o vê mais na lista.",
+      title: "Remover Carlos Menezes do grupo?",
+      description: "Carlos Menezes deixa de receber as mensagens novas e não poderá mais escrever no grupo.",
+      primaryAction: expect.objectContaining({ label: "Sim, remover" }),
+      secondaryAction: { label: "Cancelar" },
     });
 
     // Cancelar fecha sem remover.
@@ -216,7 +230,13 @@ describe("detalhe do grupo", () => {
 
     expect(leave).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
-    expect(modal()).toMatchObject({ visible: true, title: "Sair do grupo?" });
+    expect(modal()).toMatchObject({
+      visible: true,
+      title: "Sair do grupo?",
+      description: "Você deixa de receber as mensagens novas. Os participantes verão que você saiu.",
+      primaryAction: expect.objectContaining({ label: "Sim, sair do grupo" }),
+      secondaryAction: { label: "Continuar no grupo" },
+    });
 
     await confirmModal();
 
@@ -281,7 +301,7 @@ describe("escolher o novo dono (cenário 3.6, CHAT 22.17)", () => {
     expect(candidateIds).toContain(CARLOS.id);
     expect(colleagueRows().every((row) => row.props.selected === false)).toBe(true);
 
-    await press(buttonWithLabel("Sair do grupo"));
+    await press(buttonWithLabel("Transferir e sair"));
 
     expect(texts()).toContain("Escolha quem passa a ser o dono.");
     expect(modal().visible).toBe(false);
@@ -297,13 +317,15 @@ describe("escolher o novo dono (cenário 3.6, CHAT 22.17)", () => {
     await press(carlos, carlos.props.profile);
     expect(colleagueRows().find((row) => row.props.profile.id === CARLOS.id).props.selected).toBe(true);
 
-    await press(buttonWithLabel("Sair do grupo"));
+    await press(buttonWithLabel("Transferir e sair"));
 
     expect(leave).not.toHaveBeenCalled();
     expect(modal()).toMatchObject({
       visible: true,
       title: "Sair do grupo?",
       description: "Carlos Menezes passa a ser o dono do grupo. Você deixa de receber as mensagens novas.",
+      primaryAction: expect.objectContaining({ label: "Sim, sair do grupo" }),
+      secondaryAction: { label: "Continuar no grupo" },
     });
 
     await confirmModal();
@@ -329,7 +351,7 @@ describe("escolher o novo dono (cenário 3.6, CHAT 22.17)", () => {
 
     const carlos = colleagueRows().find((row) => row.props.profile.id === CARLOS.id);
     await press(carlos, carlos.props.profile);
-    await press(buttonWithLabel("Sair do grupo"));
+    await press(buttonWithLabel("Transferir e sair"));
 
     // Carlos sai antes da confirmação.
     await chatService.leaveConversation(IDS.group, {}, contextOf(CARLOS));
@@ -370,8 +392,38 @@ describe("conversa do grupo", () => {
 
     expect(notices.map((notice) => notice.text)).toEqual([
       "Carlos Menezes saiu do grupo",
+      "Alguém adicionou Rafael Costa",
       "Fernanda Lima saiu do grupo",
     ]);
+    expect(notices.map((notice) => notice.icon)).toEqual(["logout", "user-plus", "logout"]);
+  });
+
+  it("(CHAT 22.10) a criação e os adicionados juntos num aviso só, com \"Você\" para quem consulta", () => {
+    const viewer = { id: "user-1", name: "Ana Prado" };
+    const at = "2026-12-01T10:00:00Z";
+    const notices = historyNoticesOf(
+      [
+        { id: "h4", action: HISTORY_ACTION.PARTICIPANT_ADDED, occurredAt: at, actor: viewer, subject: { id: "user-4", name: "Bruno Alves" } },
+        { id: "h3", action: HISTORY_ACTION.PARTICIPANT_ADDED, occurredAt: at, actor: viewer, subject: { id: "user-3", name: "Ana Souza" } },
+        { id: "h2", action: HISTORY_ACTION.PARTICIPANT_ADDED, occurredAt: at, actor: viewer, subject: { id: "user-2", name: "Carlos Pereira" } },
+        { id: "h1", action: HISTORY_ACTION.CONVERSATION_CREATED, occurredAt: at, actor: viewer },
+      ],
+      { type: "group", name: "Recepção — Turno da noite" },
+      new Date("2026-12-01T15:00:00Z"),
+      "user-1",
+    );
+
+    expect(notices.map((notice) => notice.text)).toEqual([
+      "Você criou o grupo “Recepção — Turno da noite”",
+      "Você adicionou Carlos Pereira, Ana Souza e Bruno Alves",
+    ]);
+    expect(notices.every((notice) => notice.day === "Hoje")).toBe(true);
+  });
+
+  it("(CHAT 22.10) logo depois da criação, o aviso flutuante confirma", async () => {
+    await render(ConversationScreen, ADMIN, IDS.group, "group");
+
+    expect(texts()).toContain("Grupo criado. Os participantes já podem conversar.");
   });
 });
 
@@ -387,9 +439,9 @@ describe("criar grupo", () => {
     await press(row, row.props.profile);
   }
 
-  it("\"Criar grupo\" na lista abre a criação; sem conexão, fica bloqueado", async () => {
-    await render(ConversationListScreen, CARLOS);
-    await press(buttonWithLabel("Criar grupo"));
+  it("\"Novo grupo\", na nova conversa, abre a criação; sem conexão, a lista a bloqueia (CHAT 22.04)", async () => {
+    await render(NewConversationScreen, CARLOS);
+    await press(buttonWithLabel("Novo grupo"));
     expect(router.push).toHaveBeenCalledWith("/chat/create");
 
     act(() => renderer.unmount());
@@ -398,7 +450,7 @@ describe("criar grupo", () => {
       .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
     await render(ConversationListScreen, CARLOS);
 
-    expect(buttonWithLabel("Criar grupo").props.disabled).toBe(true);
+    expect(buttonWithLabel("Nova conversa").props.disabled).toBe(true);
   });
 
   it("mostra os erros quando falta nome ou participante, sem enviar", async () => {
@@ -409,8 +461,14 @@ describe("criar grupo", () => {
     await press(buttonWithLabel("Criar grupo"));
 
     expect(createGroup).not.toHaveBeenCalled();
+    // Textos do CHAT 22.08.
     expect(texts()).toEqual(
-      expect.arrayContaining(["Informe o nome do grupo.", "Escolha ao menos um participante."]),
+      expect.arrayContaining([
+        "Revise os campos destacados para criar o grupo.",
+        "Informe o nome do grupo",
+        "Escolha pelo menos um participante",
+        "PARTICIPANTES · NENHUM SELECIONADO",
+      ]),
     );
   });
 
@@ -421,7 +479,7 @@ describe("criar grupo", () => {
     await typeName("  Recepção  ");
     await search("Rafael");
     await pick(RAFAEL_ID);
-    expect(texts()).toContain("1 escolhido");
+    expect(texts()).toContain("PARTICIPANTES · 1 SELECIONADO");
 
     await press(buttonWithLabel("Criar grupo"));
 
@@ -430,7 +488,9 @@ describe("criar grupo", () => {
       contextOf(CARLOS),
     );
     const created = await createGroup.mock.results[0].value;
-    expect(router.replace).toHaveBeenCalledWith(`/chat/${encodeURIComponent(created.id)}`);
+    // A conversa criada abre por cima da lista, com o aviso de criação.
+    expect(router.dismissTo).toHaveBeenCalledWith("/chat");
+    expect(router.push).toHaveBeenCalledWith(`/chat/${encodeURIComponent(created.id)}?created=group`);
     expect(created.owner).toMatchObject({ id: CARLOS.id });
 
     const rafaelList = await chatService.listConversations({}, { roles: [], userId: RAFAEL_ID });
@@ -459,7 +519,7 @@ describe("criar grupo", () => {
       code: CHAT_ERROR_CODES.CONVERSATION_USER_UNAVAILABLE,
       details: { unavailableUserIds: [JOAO_ID] },
     });
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
     expect(alerts()[0].props.title).toBe("Colega indisponível");
     expect(alerts()[0].props.description).toMatch(/^João Pereira não está disponível/);
     expect(colleagueRows().find((row) => row.props.profile.id === JOAO_ID).props.selected).toBe(false);
@@ -475,14 +535,21 @@ describe("criar grupo", () => {
     await typeName("Recepção");
     await search("Rafael");
     await pick(RAFAEL_ID);
+    // Sem conexão, a busca refeita depois da falha também não responde.
+    jest
+      .spyOn(chatService, "searchChatDirectory")
+      .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
     await press(buttonWithLabel("Criar grupo"));
 
-    expect(alerts()[0].props).toMatchObject({
-      title: "Sem conexão",
-      description: "Não é possível criar o grupo sem internet. Tente de novo quando a conexão voltar.",
-      tone: ALERT_TONES.WARNING,
-    });
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Sem conexão. Você pode preencher o grupo, mas a criação fica bloqueada até a conexão voltar.",
+        "Criar grupo fica disponível quando a conexão voltar.",
+      ]),
+    );
     expect(buttonWithLabel("Criar grupo").props.disabled).toBe(true);
+    // O formulário continua preenchido.
+    expect(texts()).toContain("PARTICIPANTES · 1 SELECIONADO");
 
     // O toque bloqueado não chega ao servidor.
     await press(buttonWithLabel("Criar grupo"));
@@ -491,15 +558,13 @@ describe("criar grupo", () => {
     await press(buttonWithLabel("Tentar novamente"));
 
     expect(buttonWithLabel("Criar grupo").props.disabled).toBe(false);
-    expect(alerts()).toHaveLength(0);
   });
 
   it("sem conexão na busca de colegas, a criação também fica bloqueada", async () => {
+    await render(CreateConversationScreen, CARLOS);
     jest
       .spyOn(chatService, "searchChatDirectory")
       .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
-
-    await render(CreateConversationScreen, CARLOS);
     await search("Rafael");
 
     expect(texts()).toContain("Sem conexão");
@@ -515,7 +580,7 @@ describe("adicionar participantes (cenário 3.2, CHAT 22.23)", () => {
     await search("Rafael");
     const rafael = colleagueRows().find((row) => row.props.profile.id === RAFAEL_ID);
     await press(rafael, rafael.props.profile);
-    await press(buttonWithLabel("Adicionar (1)"));
+    await press(buttonWithLabel("Adicionar ao grupo"));
 
     expect(add).toHaveBeenCalledWith(IDS.group, { userIds: [RAFAEL_ID] }, contextOf(ADMIN));
     expect(router.replace).toHaveBeenCalledWith(`/chat/${IDS.group}/details`);
@@ -528,10 +593,20 @@ describe("adicionar participantes (cenário 3.2, CHAT 22.23)", () => {
     const add = jest.spyOn(chatService, "addConversationParticipants");
 
     await render(AddParticipantsScreen, ADMIN, IDS.group);
-    await press(buttonWithLabel("Adicionar"));
+    await press(buttonWithLabel("Adicionar ao grupo"));
 
     expect(add).not.toHaveBeenCalled();
-    expect(texts()).toContain("Escolha ao menos um participante.");
+    expect(texts()).toContain("Escolha pelo menos um participante");
+  });
+
+  it("quem já participa aparece apagado, com \"Já participa do grupo\", e não é escolhido", async () => {
+    await render(AddParticipantsScreen, ADMIN, IDS.group);
+    await search("Carlos");
+
+    const carlos = colleagueRows().find((row) => row.props.profile.id === CARLOS.id);
+    expect(carlos.props.note).toBe("Já participa do grupo");
+    expect(carlos.props.selected).toBe(false);
+    expect(texts()).toContain("Já participa do grupo");
   });
 });
 

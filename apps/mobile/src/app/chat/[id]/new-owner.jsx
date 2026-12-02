@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import { ActionBar, ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
 import ColleagueRow, { COLLEAGUE_SELECTION } from "@/features/chat/components/ColleagueRow";
 import {
   counterpartNameOf,
@@ -19,7 +19,6 @@ import {
   conversationNounOf,
   GROUP_FAILURE,
   groupFailureOf,
-  offlineNoticeOf,
   successorCandidatesOf,
 } from "@/features/chat/group-model";
 import useParticipantPages from "@/features/chat/useParticipantPages";
@@ -30,10 +29,11 @@ import { getConversation, leaveConversation } from "@/services/chat/chat-service
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Sair do grupo: escolher o novo dono (SPEC-022, cenário 3.6; CHAT 22.17). O
- * dono escolhe, entre os participantes vigentes, quem passa a ser o dono, e só
- * então sai, depois da confirmação. O grupo nunca fica sem dono enquanto tiver
- * participantes.
+ * Sair do grupo ou do canal manual: escolher o novo dono (SPEC-022, cenários
+ * 3.6 e 4.6; CHAT 22.17 e 22.27). O dono escolhe, entre os participantes
+ * vigentes, quem passa a ser o dono e toca em "Transferir e sair"; a saída
+ * ainda pede a confirmação (CHAT 22.16 e 22.26). O grupo nunca fica sem dono
+ * enquanto tiver participantes.
  *
  * A regra é do servidor: se a pessoa escolhida saiu nesse meio-tempo, o 409
  * `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` vira aviso e a lista recarrega. Sem
@@ -59,7 +59,7 @@ export default function ChooseNewOwnerScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <BackButton accessibilityLabel="Voltar aos participantes" onPress={leave} />
+          <PageHeading backAccessibilityLabel="Voltar aos participantes" onBack={leave} title="Escolha o novo dono" />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando participantes…" />
           ) : (
@@ -164,11 +164,12 @@ export default function ChooseNewOwnerScreen() {
 
     return (
       <>
-        <View accessibilityLabel="Participantes que podem ser o novo dono" style={styles.list}>
-          {candidates.map((participant) => (
+        <ListCard accessibilityLabel="Participantes que podem ser o novo dono">
+          {candidates.map((participant, index) => (
             <ColleagueRow
               accessibilityHint="Escolhe este participante como o novo dono"
               disabled={isOfflineBlocked}
+              isLast={index === candidates.length - 1}
               key={participant.id}
               onPress={choose}
               profile={participant.profile}
@@ -176,7 +177,7 @@ export default function ChooseNewOwnerScreen() {
               selection={COLLEAGUE_SELECTION.SINGLE}
             />
           ))}
-        </View>
+        </ListCard>
         {loadMoreFailure ? (
           <InlineAlert
             description={
@@ -207,47 +208,47 @@ export default function ChooseNewOwnerScreen() {
     );
   }
 
-  const offlineNotice = isOfflineBlocked ? offlineNoticeOf(`sair do ${noun}`) : null;
+  const subtitle =
+    noun === "grupo"
+      ? "Você é o dono deste grupo. Antes de sair, escolha quem vai cuidar dele — o grupo não fica sem dono."
+      : "Você é o dono deste canal. Antes de sair, escolha quem vai gerenciá-lo — o canal não fica sem dono.";
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BackButton accessibilityLabel="Voltar aos participantes" onPress={leave} />
-        <ScreenHeader
-          subtitle={`Antes de sair, escolha quem passa a ser o dono do ${noun}.`}
+        {isOfflineBlocked ? (
+          <OfflineBanner message={`Sem conexão. A saída do ${noun} fica bloqueada até a conexão voltar.`} />
+        ) : null}
+        <PageHeading
+          backAccessibilityLabel="Voltar aos participantes"
+          onBack={leave}
+          subtitle={subtitle}
           title="Escolha o novo dono"
         />
-        {offlineNotice ? (
-          <View style={styles.notice}>
-            <InlineAlert
-              description={offlineNotice.description}
-              title={offlineNotice.title}
-              tone={ALERT_TONES.WARNING}
-            />
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Tentar novamente"
-              onPress={retryAfterOffline}
-              size={BUTTON_SIZES.MEDIUM}
-              style={styles.inlineButton}
-            />
-          </View>
+        {isOfflineBlocked ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Tentar novamente"
+            onPress={retryAfterOffline}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.inlineButton}
+          />
         ) : null}
         {notice ? (
           <InlineAlert description={notice.description} title={notice.title} tone={ALERT_TONES.DANGER} />
         ) : null}
         {renderCandidates()}
         <FieldError message={error} />
-        <Button
-          buttonStyle={BUTTON_STYLES.DANGER}
-          disabled={!isReady || isOfflineBlocked}
-          iconLeft="logout"
-          label={`Sair do ${noun}`}
-          onPress={requestLeave}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.submit}
-        />
       </ScrollView>
+      <ActionBar
+        action={{
+          buttonStyle: BUTTON_STYLES.DANGER,
+          disabled: !isReady || isOfflineBlocked,
+          label: hasCandidates ? "Transferir e sair" : `Sair do ${noun}`,
+          onPress: requestLeave,
+        }}
+        secondaryAction={{ label: "Cancelar", onPress: leave }}
+      />
       <AppModal
         description={
           chosenName
@@ -256,8 +257,8 @@ export default function ChooseNewOwnerScreen() {
         }
         iconName="alert"
         onRequestClose={() => setIsConfirming(false)}
-        primaryAction={{ label: `Sair do ${noun}`, buttonStyle: BUTTON_STYLES.DANGER, onPress: leaveNow }}
-        secondaryAction={{ label: "Cancelar" }}
+        primaryAction={{ label: `Sim, sair do ${noun}`, buttonStyle: BUTTON_STYLES.DANGER, onPress: leaveNow }}
+        secondaryAction={{ label: `Continuar no ${noun}` }}
         title={`Sair do ${noun}?`}
         visible={isConfirming}
       />
@@ -276,16 +277,10 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 16,
   },
-  notice: { gap: 12 },
   hint: {
     ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.text.muted,
   },
-  list: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
-  submit: { borderRadius: 12 },
 });

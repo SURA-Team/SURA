@@ -1,32 +1,42 @@
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import ColleaguePicker from "@/features/chat/components/ColleaguePicker";
-import { counterpartNameOf, LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import PageHeading from "@/components/ui/PageHeading";
+import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
+import { ColleagueResults, SelectedColleagues } from "@/features/chat/components/ColleaguePicker";
 import {
+  counterpartNameOf,
+  describeConversation,
+  DETAIL_SEPARATOR,
+  LOAD_FAILURE,
+  loadFailureOf,
+  participantsLabelOf,
+} from "@/features/chat/conversation-presentation";
+import {
+  conversationNounOf,
   GROUP_FAILURE,
   groupFailureOf,
-  offlineNoticeOf,
   PARTICIPANTS_PER_REQUEST_MAX,
   unavailableNoticeOf,
   unavailableUserIdsOf,
 } from "@/features/chat/group-model";
 import useColleaguePicker from "@/features/chat/useColleaguePicker";
+import useParticipantPages from "@/features/chat/useParticipantPages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
-import { addConversationParticipants } from "@/services/chat/chat-service";
+import useServiceLoad from "@/hooks/useServiceLoad";
+import { addConversationParticipants, getConversation } from "@/services/chat/chat-service";
 import { colors } from "@/theme";
 
 /**
  * Adicionar participantes (SPEC-022, cenário 3.2; CHAT 22.23), aberta pelo
  * "Adicionar" do detalhe: busca de colegas ativos e `addConversationParticipants`.
- * Quem já participa é ignorado pelo servidor, sem erro. Ao concluir, volta ao
- * detalhe, que recarrega os participantes.
+ * Quem já participa aparece apagado, com "Já participa do grupo", entre os
+ * participantes já carregados; o servidor também o ignora, sem erro. Ao
+ * concluir, volta ao detalhe, que recarrega os participantes.
  *
  * Só o dono chega aqui pelo detalhe, mas a regra é do servidor: a recusa vira
  * aviso. Sem conexão, a adição fica bloqueada até a conexão voltar.
@@ -37,6 +47,11 @@ export default function AddParticipantsScreen() {
   const context = useServiceContext();
   const leave = useBackTo(`/chat/${encodeURIComponent(conversationId ?? "")}/details`);
   const picker = useColleaguePicker(context);
+  const { data: conversation } = useServiceLoad(
+    useCallback(() => getConversation(conversationId, context), [context, conversationId]),
+  );
+  const participants = useParticipantPages(conversationId, context, { enabled: Boolean(conversation) });
+  const noun = conversation ? conversationNounOf(conversation) : "grupo";
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [isOfflineBlocked, setIsOfflineBlocked] = useState(false);
@@ -44,7 +59,6 @@ export default function AddParticipantsScreen() {
 
   const isSearchOffline = loadFailureOf(picker.results.error) === LOAD_FAILURE.OFFLINE;
   const isBlocked = isOfflineBlocked || isSearchOffline;
-  const offlineNotice = isBlocked ? offlineNoticeOf("adicionar participantes") : null;
   const count = picker.selected.length;
 
   function handleToggle(profile) {
@@ -63,7 +77,7 @@ export default function AddParticipantsScreen() {
 
     setNotice(null);
     if (count === 0) {
-      setError("Escolha ao menos um participante.");
+      setError("Escolha pelo menos um participante");
       return;
     }
     if (count > PARTICIPANTS_PER_REQUEST_MAX) {
@@ -117,6 +131,12 @@ export default function AddParticipantsScreen() {
     }
   }
 
+  const subtitle = conversation
+    ? `${[describeConversation(conversation).title, participantsLabelOf(conversation)]
+        .filter(Boolean)
+        .join(DETAIL_SEPARATOR)}. Quem você adicionar passa a receber as mensagens novas.`
+    : "Quem você adicionar passa a receber as mensagens novas.";
+
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
@@ -124,45 +144,51 @@ export default function AddParticipantsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <BackButton accessibilityLabel="Voltar aos participantes" onPress={leave} />
-        <ScreenHeader
-          subtitle="Busque colegas ativos pelo nome. Quem já participa continua como está."
+        {isBlocked ? (
+          <OfflineBanner message="Sem conexão. A adição de participantes fica bloqueada até a conexão voltar." />
+        ) : null}
+        <PageHeading
+          backAccessibilityLabel="Voltar aos participantes"
+          onBack={leave}
+          subtitle={subtitle}
           title="Adicionar participantes"
         />
-        {offlineNotice ? (
-          <View style={styles.notice}>
-            <InlineAlert
-              description={offlineNotice.description}
-              title={offlineNotice.title}
-              tone={ALERT_TONES.WARNING}
-            />
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Tentar novamente"
-              onPress={retryAfterOffline}
-              size={BUTTON_SIZES.MEDIUM}
-              style={styles.inlineButton}
-            />
-          </View>
+        {isOfflineBlocked ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Tentar novamente"
+            onPress={retryAfterOffline}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.inlineButton}
+          />
         ) : null}
         {notice ? (
           <InlineAlert description={notice.description} title={notice.title} tone={ALERT_TONES.DANGER} />
         ) : null}
-        <ColleaguePicker
+        <View style={styles.formCard}>
+          <SelectedColleagues
+            disabled={isSubmitting}
+            error={error}
+            label="Novo participante"
+            picker={{ ...picker, toggle: handleToggle }}
+          />
+        </View>
+        <ColleagueResults
           disabled={isSubmitting}
-          error={error}
+          lockedIds={participants.items.map((participant) => participant.id)}
+          lockedNote={`Já participa do ${noun}`}
           picker={{ ...picker, toggle: handleToggle }}
         />
-        <Button
-          disabled={isBlocked}
-          label={count > 0 ? `Adicionar (${count})` : "Adicionar"}
-          loading={isSubmitting}
-          loadingLabel="Adicionando…"
-          onPress={submit}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.submit}
-        />
       </KeyboardAwareScrollView>
+      <ActionBar
+        action={{
+          disabled: isBlocked,
+          label: `Adicionar ao ${noun}`,
+          loading: isSubmitting,
+          loadingLabel: "Adicionando…",
+          onPress: submit,
+        }}
+      />
     </View>
   );
 }
@@ -178,7 +204,12 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 16,
   },
-  notice: { gap: 12 },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
-  submit: { borderRadius: 12 },
+  formCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
 });

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
+import { rowDivider, SelectionMark } from "@/features/chat/components/ChatParts";
 import {
   colleagueAccessibilityLabel,
   describeColleague,
@@ -20,10 +21,12 @@ export const COLLEAGUE_SELECTION = Object.freeze({
  *
  * Sem `selected`, a linha abre a conversa com o colega (nova conversa). Com
  * `selected`, ela marca e desmarca o colega: `selection` diz se a escolha é de
- * vários (`MULTIPLE`, participantes) ou de um só (`SINGLE`, novo dono).
+ * vários (`MULTIPLE`, caixa quadrada) ou de um só (`SINGLE`, botão de opção).
  *
  * `disabled` bloqueia o toque enquanto outra ação corre ou sem conexão;
- * `busy` marca a linha do colega cuja conversa está abrindo.
+ * `busy` marca a linha do colega cuja conversa está abrindo. `note` troca o
+ * cargo por um aviso e apaga a linha, como "Já participa do grupo" (CHAT
+ * 22.23). `isLast` tira a divisória da última linha do cartão.
  */
 export default function ColleagueRow({
   profile,
@@ -32,10 +35,13 @@ export default function ColleagueRow({
   busy = false,
   selected,
   selection = COLLEAGUE_SELECTION.MULTIPLE,
+  note,
+  isLast = false,
   accessibilityHint,
 }) {
   const { name, detail, avatar } = describeColleague(profile);
   const isSelectable = typeof selected === "boolean";
+  const isLocked = Boolean(note);
   const hint =
     accessibilityHint ??
     (isSelectable
@@ -46,35 +52,39 @@ export default function ColleagueRow({
 
   return (
     <Pressable
-      accessibilityHint={hint}
-      accessibilityLabel={colleagueAccessibilityLabel(profile)}
+      accessibilityHint={isLocked ? undefined : hint}
+      accessibilityLabel={isLocked ? `${name}, ${note}` : colleagueAccessibilityLabel(profile)}
       accessibilityRole={isSelectable ? selection : "button"}
       accessibilityState={
-        isSelectable ? { disabled, checked: selected } : { disabled, busy }
+        isSelectable ? { disabled: disabled || isLocked, checked: selected } : { disabled, busy }
       }
-      disabled={disabled}
+      disabled={disabled || isLocked}
       onPress={() => onPress?.(profile)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && !busy && styles.disabled]}
+      style={({ pressed }) => [
+        styles.row,
+        !isLast && rowDivider,
+        pressed && styles.pressed,
+        ((disabled && !busy) || isLocked) && styles.disabled,
+      ]}
     >
       <Avatar name={avatar.name} size={44} uri={avatar.uri} />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={styles.name}>
           {name}
         </Text>
-        {detail ? (
-          <Text numberOfLines={1} style={styles.detail}>
-            {detail}
+        {note || detail ? (
+          <Text numberOfLines={2} style={styles.detail}>
+            {note || detail}
           </Text>
         ) : null}
       </View>
-      {isSelectable ? (
-        <Icon
-          color={selected ? colors.brand.primary : colors.icon.muted}
-          name={selected ? "check-circle-fill" : "check-circle"}
-          size={22}
+      {isLocked ? null : isSelectable ? (
+        <SelectionMark
+          checked={selected}
+          single={selection === COLLEAGUE_SELECTION.SINGLE}
         />
       ) : (
-        <Icon color={colors.icon.muted} name="chevron-right" size={18} />
+        <Icon color={colors.icon.faint} name="chevron-right" size={18} />
       )}
     </Pressable>
   );
@@ -87,8 +97,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
   },
   pressed: { opacity: 0.72 },
   disabled: { opacity: 0.5 },

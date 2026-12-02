@@ -67,29 +67,44 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
   `features/files/components/FileUploadFlow`.
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
-- `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022), na ordem da
-  API, com o tipo de cada conversa e "Carregar mais conversas" pelo cursor.
-- `src/app/chat/new.jsx`: nova conversa 1 pra 1 (SPEC-022, história 1). Busca
-  colegas com `searchChatDirectory` só a partir de 2 caracteres, pelo
+- `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022, CHAT 22.01 a
+  22.03, 22.21 e 22.22), na ordem da API, com a etiqueta do tipo de cada
+  conversa, "Carregar mais conversas" pelo cursor e um só botão fixo, "Nova
+  conversa". Sem conexão, a lista já carregada continua na tela, com a faixa de
+  aviso (DEC-017 q4). As peças que se repetem nos frames (cartão de lista,
+  barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
+  seleção) ficam em `features/chat/components/ChatParts`.
+- `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
+  22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
+  "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
+  digitar, mostra as sugestões (`searchChatDirectory` sem `search`); com 2
+  caracteres ou mais, busca pelo nome, pelo
   `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
   As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
   conexão, os colegas ficam bloqueados até a busca voltar a responder.
 - `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens (as
   mensagens são da SPEC-024) e, no rodapé, o campo de escrever, só com
-  `viewer.canPublish`, ou o aviso de só leitura, com `readOnly`. O campo fica
+  `viewer.canPublish` e sem `readOnly`, ou, no lugar dele, o aviso com o
+  cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20 e 22.25). O campo fica
   desabilitado até o envio da SPEC-024. Os modelos de apresentação ficam em
   `features/chat/conversation-presentation.js`, e a paginação, em
   `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
-  No grupo e no canal, o cabeçalho abre o detalhe, e a área das mensagens mostra
-  quem saiu, lido de `listConversationHistory` (`historyNoticesOf`).
-- `src/app/chat/create.jsx`: criar grupo (SPEC-022, história 3), com nome sem os
-  espaços das pontas e participantes escolhidos pela busca de colegas
-  (`features/chat/useColleaguePicker.js` e o componente `ColleaguePicker`). O
-  grupo criado abre no lugar da tela; colegas recusados pelo 409 saem da
-  seleção; sem conexão, a criação fica bloqueada. Com `chat.channels.create`
-  (`usePermissionsState`), a tela oferece o canal manual (`CREATE_KIND`), com a
-  escolha de quem publica entre os participantes (`publisherIds`).
+  No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das
+  mensagens mostra, sob a divisão de data, a criação, quem foi adicionado e quem
+  saiu, lidos de `listConversationHistory` (`historyNoticesOf`, CHAT 22.10 e
+  22.28). Logo depois da criação (`?created=group|channel`), o aviso flutuante
+  confirma.
+- `src/app/chat/create.jsx`: criar grupo ou canal (SPEC-022, histórias 3 e 4;
+  CHAT 22.07 a 22.09 e 22.29), com nome sem os espaços das pontas e
+  participantes escolhidos pela busca de colegas
+  (`features/chat/useColleaguePicker.js` e os componentes `SelectedColleagues` e
+  `ColleagueResults`). O grupo criado abre por cima da lista, com o aviso de
+  criação; colegas recusados pelo 409 saem da seleção; sem conexão, o
+  formulário continua preenchível, e a criação fica bloqueada. Com
+  `?kind=channel` e `chat.channels.create` (`usePermissionsState`), a tela cria
+  o canal manual (`CREATE_KIND`), com o interruptor de quem publica para cada
+  participante (`publisherIds`).
 - `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
   participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
   "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com

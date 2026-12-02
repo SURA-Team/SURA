@@ -1,73 +1,80 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
-import {
-  describeConversation,
-  participantsLabelOf,
-} from "@/features/chat/conversation-presentation";
+import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * `Chat / Cabeçalho da conversa`: voltar, ícone ou avatar, nome e, abaixo, o
- * tipo com o cargo e a propriedade do colega (1 pra 1) ou a quantidade de
- * participantes (grupos e canais).
+ * `Chat / Cabeçalho da conversa` (CHAT 22.10 e 22.18 a 22.20): voltar, ícone
+ * ou avatar, nome e, abaixo, "Grupo · 4 participantes", "Canal · somente
+ * leitura", "Colaborador inativado" ou o cargo e a propriedade do colega.
  *
- * Com `onOpenDetails`, o nome abre o detalhe do grupo ou canal (participantes,
- * dono e ações, CHAT 22.11 a 22.14).
+ * Com `onOpenDetails`, o nome e o "⋮" abrem o detalhe do grupo ou canal
+ * (participantes, dono e ações, CHAT 22.11 a 22.14). A busca na conversa, a
+ * lupa dos frames, não é desta spec.
  */
 export default function ConversationHeader({ conversation, onBack, onOpenDetails }) {
   const presentation = describeConversation(conversation);
-  const subtitle = [
-    presentation.typeLabel,
-    presentation.detail || participantsLabelOf(conversation),
-  ]
-    .filter(Boolean)
-    .join(" • ");
+  const subtitle = headerSubtitleOf(conversation);
+
+  const identity = (
+    <>
+      <ConversationIcon presentation={presentation} size={40} />
+      <View style={styles.texts}>
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          {presentation.title}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={styles.subtitle}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
 
   return (
     <View style={styles.header}>
-      <Pressable
-        accessibilityLabel="Voltar às conversas"
-        accessibilityRole="button"
-        hitSlop={10}
-        onPress={onBack}
-        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-      >
-        <Icon color={colors.brand.primary} name="arrow-left" size={22} />
-      </Pressable>
+      <BackArrow onBack={onBack} />
       {onOpenDetails ? (
-        <Pressable
-          accessibilityHint="Abre os participantes e as opções da conversa"
-          accessibilityLabel={`${presentation.title}, ${subtitle}`}
-          accessibilityRole="button"
-          onPress={onOpenDetails}
-          style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
-        >
-          <ConversationIcon presentation={presentation} size={40} />
-          <View style={styles.texts}>
-            <Text numberOfLines={1} style={styles.title}>
-              {presentation.title}
-            </Text>
-            <Text numberOfLines={1} style={styles.subtitle}>
-              {subtitle}
-            </Text>
-          </View>
-          <Icon color={colors.icon.muted} name="chevron-right" size={18} />
-        </Pressable>
+        <>
+          <Pressable
+            accessibilityHint="Abre os participantes e as opções da conversa"
+            accessibilityLabel={[presentation.title, subtitle].filter(Boolean).join(", ")}
+            accessibilityRole="button"
+            onPress={onOpenDetails}
+            style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
+          >
+            {identity}
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Mais opções"
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={onOpenDetails}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Icon color={colors.icon.default} name="dots-vertical" size={22} />
+          </Pressable>
+        </>
       ) : (
-        <View style={styles.identity}>
-          <ConversationIcon presentation={presentation} size={40} />
-          <View style={styles.texts}>
-            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-              {presentation.title}
-            </Text>
-            <Text numberOfLines={1} style={styles.subtitle}>
-              {subtitle}
-            </Text>
-          </View>
-        </View>
+        <View style={styles.identity}>{identity}</View>
       )}
     </View>
+  );
+}
+
+function BackArrow({ onBack }) {
+  return (
+    <Pressable
+      accessibilityLabel="Voltar às conversas"
+      accessibilityRole="button"
+      hitSlop={10}
+      onPress={onBack}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.icon.default} name="arrow-left" size={22} />
+    </Pressable>
   );
 }
 
@@ -75,43 +82,35 @@ export default function ConversationHeader({ conversation, onBack, onOpenDetails
 export function ConversationHeaderPlaceholder({ onBack }) {
   return (
     <View style={styles.header}>
-      <Pressable
-        accessibilityLabel="Voltar às conversas"
-        accessibilityRole="button"
-        hitSlop={10}
-        onPress={onBack}
-        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-      >
-        <Icon color={colors.brand.primary} name="arrow-left" size={22} />
-      </Pressable>
+      <BackArrow onBack={onBack} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
     backgroundColor: colors.surface.default,
   },
-  back: {
+  iconButton: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
   pressed: { opacity: 0.72 },
-  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   title: {
-    ...typography.h6,
-    ...fontVariants.montserrat.bold,
+    ...typography.p,
+    ...fontVariants.inter.bold,
     color: colors.text.heading,
   },
   subtitle: {

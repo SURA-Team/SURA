@@ -12,7 +12,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: null };
-const mockParams = { id: undefined };
+const mockParams = { id: undefined, kind: undefined };
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -37,11 +37,10 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
-const CheckboxGroup = require("@/components/ui/CheckboxGroup").default;
-const ChipGroup = require("@/components/ui/ChipGroup").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const SearchField = require("@/components/ui/SearchField").default;
 const TextField = require("@/components/ui/TextField").default;
+const { PublishSwitch } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const Composer = require("@/features/chat/components/Composer").default;
 const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
@@ -57,7 +56,7 @@ const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const permissionsService = require("@/services/permissions/permissions-service");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
-const ConversationListScreen = require("../../../app/chat/index").default;
+const NewConversationScreen = require("../../../app/chat/new").default;
 const CreateConversationScreen = require("../../../app/chat/create").default;
 const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const ConversationDetailsScreen = require("../../../app/chat/[id]/details").default;
@@ -92,9 +91,10 @@ async function settle() {
   });
 }
 
-async function render(screen, user, conversationId) {
+async function render(screen, user, conversationId, kind) {
   mockSession.user = user;
   mockParams.id = conversationId;
+  mockParams.kind = kind;
   await act(async () => {
     renderer = create(React.createElement(screen));
   });
@@ -124,9 +124,21 @@ async function pick(userId) {
 const contextOf = (user) => ({ roles: user.roles, userId: user.id });
 const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
 const alerts = () => renderer.root.findAllByType(InlineAlert);
+// O botão com o rótulo, ou a ação tocável que o leva como título ou texto:
+// "Novo canal", "Adicionar" e "Sair do canal" são opção e link (CHAT 22.04 e
+// 22.13).
 const buttonWithLabel = (label) =>
-  renderer.root.findAllByType(Button).find((node) => node.props.label === label);
-const kindChoices = () => renderer.root.findAllByType(ChipGroup);
+  renderer.root.findAllByType(Button).find((node) => node.props.label === label) ??
+  renderer.root.findAll(
+    (node) =>
+      typeof node.props.onPress === "function" &&
+      (node.props.title === label ||
+        (node.props.accessibilityRole === "button" &&
+          node.findAll((child) => child.type === Text && child.props.children === label).length > 0)),
+  )[0];
+const publishSwitches = () => renderer.root.findAllByType(PublishSwitch);
+const switchOf = (name) =>
+  publishSwitches().find((node) => node.props.accessibilityLabel === `${name} pode publicar`);
 const rowOf = (userId) =>
   renderer.root
     .findAllByType(ParticipantRow)
@@ -153,17 +165,17 @@ afterEach(() => {
 });
 
 describe("criar canal (cenários 4.1 e 4.2)", () => {
-  it("(cenário 4.2) sem `chat.channels.create`, a opção de canal não aparece", async () => {
-    await render(CreateConversationScreen, CARLOS);
+  it("(cenário 4.2) sem `chat.channels.create`, a opção de canal não aparece (CHAT 22.06)", async () => {
+    await render(NewConversationScreen, CARLOS);
 
-    expect(kindChoices()).toHaveLength(0);
+    expect(buttonWithLabel("Novo grupo")).toBeDefined();
+    expect(buttonWithLabel("Novo canal")).toBeUndefined();
+
+    // Nem pelo endereço direto: sem a permissão, a tela cria o grupo.
+    act(() => renderer.unmount());
+    await render(CreateConversationScreen, CARLOS, undefined, "channel");
     expect(buttonWithLabel("Criar grupo")).toBeDefined();
     expect(buttonWithLabel("Criar canal")).toBeUndefined();
-
-    act(() => renderer.unmount());
-    await render(ConversationListScreen, CARLOS);
-    expect(buttonWithLabel("Criar grupo")).toBeDefined();
-    expect(buttonWithLabel("Criar grupo ou canal")).toBeUndefined();
   });
 
   it("(cenário 4.2) o servidor recusa o canal sem a permissão, mesmo direto na API", async () => {
@@ -181,24 +193,23 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
       .spyOn(permissionsService, "getUserGrants")
       .mockResolvedValue([{ code: PERMISSIONS.CHAT_CHANNELS_CREATE }]);
 
-    await render(CreateConversationScreen, CARLOS);
+    await render(NewConversationScreen, CARLOS);
 
     expect(grants).toHaveBeenCalled();
-    expect(kindChoices()).toHaveLength(1);
-    expect(kindChoices()[0].props.options.map((option) => option.label)).toEqual(["Grupo", "Canal"]);
+    expect(buttonWithLabel("Novo grupo")).toBeDefined();
+    await press(buttonWithLabel("Novo canal"));
+    expect(router.push).toHaveBeenCalledWith("/chat/create?kind=channel");
 
     act(() => renderer.unmount());
-    await render(ConversationListScreen, CARLOS);
-    expect(buttonWithLabel("Criar grupo ou canal")).toBeDefined();
+    await render(CreateConversationScreen, CARLOS, undefined, "channel");
+    expect(texts()).toEqual(expect.arrayContaining(["Novo canal", "NOME DO CANAL", "QUEM PODE PUBLICAR"]));
+    expect(buttonWithLabel("Criar canal")).toBeDefined();
   });
 
   it("(cenário 4.1) cria o canal com quem publica sempre dentro dos participantes", async () => {
     const createChannel = jest.spyOn(chatService, "createChannel");
 
-    await render(CreateConversationScreen, ADMIN);
-    await act(async () => {
-      kindChoices()[0].props.onChange("channel");
-    });
+    await render(CreateConversationScreen, ADMIN, undefined, "channel");
     expect(texts()).toContain("Criar canal");
 
     await act(async () => {
@@ -209,16 +220,23 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     await search("Rafael");
     await pick(RAFAEL_ID);
 
-    // Os dois liberados para publicar; depois Rafael sai da seleção.
-    const publishers = () => renderer.root.findByType(CheckboxGroup);
-    expect(publishers().props.options.map((option) => option.value)).toEqual([CARLOS.id, RAFAEL_ID]);
+    // CHAT 22.09: "Você" sempre publica; cada participante tem o interruptor,
+    // que nasce em "Só lê". Os dois são liberados; depois Rafael sai da seleção.
+    expect(switchOf("Você").props).toMatchObject({ value: true, disabled: true });
+    const carlosName = "Carlos Menezes";
+    const rafaelName = "Rafael Costa";
+    expect(publishSwitches()).toHaveLength(3);
+    expect(switchOf(carlosName).props.value).toBe(false);
     await act(async () => {
-      publishers().props.onToggle(CARLOS.id);
-      publishers().props.onToggle(RAFAEL_ID);
+      switchOf(carlosName).props.onChange(true);
     });
-    expect(publishers().props.values).toEqual([CARLOS.id, RAFAEL_ID]);
+    await act(async () => {
+      switchOf(rafaelName).props.onChange(true);
+    });
+    expect(switchOf(carlosName).props.value).toBe(true);
+    expect(switchOf(rafaelName).props.value).toBe(true);
     await pick(RAFAEL_ID);
-    expect(publishers().props.values).toEqual([CARLOS.id]);
+    expect(switchOf(rafaelName)).toBeUndefined();
 
     await press(buttonWithLabel("Criar canal"));
 
@@ -233,7 +251,7 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
       owner: { id: ADMIN.id },
       viewer: { canPublish: true, canManageParticipants: true, canLeave: true },
     });
-    expect(router.replace).toHaveBeenCalledWith(`/chat/${encodeURIComponent(created.id)}`);
+    expect(router.push).toHaveBeenCalledWith(`/chat/${encodeURIComponent(created.id)}?created=channel`);
 
     const forCarlos = await chatService.getConversation(created.id, contextOf(CARLOS));
     expect(forCarlos.viewer.canPublish).toBe(true);
@@ -245,10 +263,7 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
       .spyOn(permissionsService, "getUserGrants")
       .mockResolvedValue([{ code: PERMISSIONS.CHAT_CHANNELS_CREATE }]);
 
-    await render(CreateConversationScreen, CARLOS);
-    await act(async () => {
-      kindChoices()[0].props.onChange("channel");
-    });
+    await render(CreateConversationScreen, CARLOS, undefined, "channel");
     await act(async () => {
       renderer.root.findByType(TextField).props.onChangeText("Recepção");
     });
@@ -256,7 +271,7 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     await pick(RAFAEL_ID);
     await press(buttonWithLabel("Criar canal"));
 
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
     expect(alerts()[0].props.title).toBe("Não é possível criar canais");
   });
 });
@@ -292,7 +307,17 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
       rowOf(MANAGER.id).props.onTogglePublication();
     });
     expect(update).not.toHaveBeenCalled();
-    expect(modal()).toMatchObject({ visible: true, title: "Liberar a publicação?" });
+    const managerName = rowOf(MANAGER.id).props.participant.profile.name;
+    expect(modal()).toMatchObject({
+      visible: true,
+      iconName: "megaphone",
+      title: `Liberar ${managerName} para publicar?`,
+      description: `${managerName} passa a escrever no canal Gerentes regionais. Para retirar a publicação, toque no participante de novo e confirme.`,
+      primaryAction: expect.objectContaining({ label: "Sim, liberar publicação" }),
+    });
+    // CHAT 22.13: a legenda explica o toque, e o resumo diz quem gerencia.
+    expect(texts()).toContain("Toque em um participante para liberar ou retirar a publicação.");
+    expect(texts().some((text) => /^Canal · \d+ participantes · você gerencia$/.test(text))).toBe(true);
 
     await confirmModal();
     expect(update).toHaveBeenCalledWith(IDS.manualChannel, MANAGER.id, { canPublish: true }, contextOf(ADMIN));
@@ -301,7 +326,8 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
     await act(async () => {
       rowOf(HR.id).props.onTogglePublication();
     });
-    expect(modal()).toMatchObject({ visible: true, title: "Retirar a publicação?" });
+    const hrName = rowOf(HR.id).props.participant.profile.name;
+    expect(modal()).toMatchObject({ visible: true, title: `Retirar a publicação de ${hrName}?` });
 
     // Cancelar não muda nada.
     await act(async () => {
@@ -390,7 +416,14 @@ describe("sair do canal", () => {
     await press(buttonWithLabel("Sair do canal"));
 
     expect(leave).not.toHaveBeenCalled();
-    expect(modal()).toMatchObject({ visible: true, title: "Sair do canal?" });
+    // CHAT 22.26.
+    expect(modal()).toMatchObject({
+      visible: true,
+      title: "Sair do canal?",
+      description: "Você deixa de receber as mensagens do canal.",
+      primaryAction: expect.objectContaining({ label: "Sim, sair do canal" }),
+      secondaryAction: { label: "Continuar no canal" },
+    });
 
     await confirmModal();
 
@@ -407,10 +440,13 @@ describe("sair do canal", () => {
 
     act(() => renderer.unmount());
     await render(ChooseNewOwnerScreen, ADMIN, IDS.manualChannel);
-    expect(texts()).toContain("Antes de sair, escolha quem passa a ser o dono do canal.");
+    // CHAT 22.27.
+    expect(texts()).toContain(
+      "Você é o dono deste canal. Antes de sair, escolha quem vai gerenciá-lo — o canal não fica sem dono.",
+    );
 
     await pick(MANAGER.id);
-    await press(buttonWithLabel("Sair do canal"));
+    await press(buttonWithLabel("Transferir e sair"));
     expect(modal()).toMatchObject({
       visible: true,
       title: "Sair do canal?",
@@ -438,10 +474,16 @@ describe("sair do canal", () => {
       await render(ConversationDetailsScreen, ADMIN, channel.id);
       expect(buttonWithLabel("Sair do canal")).toBeUndefined();
       expect(buttonWithLabel("Adicionar")).toBeUndefined();
-      expect(renderer.root.findAllByType(ParticipantRow).length).toBeGreaterThan(0);
-      expect(
-        renderer.root.findAllByType(ParticipantRow).every((row) => row.props.publication === undefined),
-      ).toBe(true);
+      // CHAT 22.14: a quantidade de participantes, sem a lista, e o aviso de
+      // que o canal acompanha a lotação.
+      expect(renderer.root.findAllByType(ParticipantRow)).toHaveLength(0);
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Detalhes do canal",
+          "Este canal acompanha a sua lotação. Não é possível sair dele.",
+        ]),
+      );
+      expect(texts().some((text) => /^Canal automático · /.test(text))).toBe(true);
       act(() => renderer.unmount());
       renderer = null;
     }

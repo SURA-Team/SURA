@@ -567,11 +567,11 @@ Quem usa cada operação:
 | Tela | Operações |
 | --- | --- |
 | Lista de conversas | `listConversations` |
-| Nova conversa | `searchChatDirectory` e `openDirectConversation` |
+| Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
-| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para o aviso de quem saiu) |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
 | Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
-| Adicionar participantes | `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
+| Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
 | Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
 
 Como as respostas viram tela:

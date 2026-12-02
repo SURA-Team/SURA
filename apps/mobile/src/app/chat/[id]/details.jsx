@@ -1,17 +1,28 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
+import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import {
+  Caption,
+  InfoNote,
+  ListCard,
+  OptionRow,
+  SectionLabel,
+} from "@/features/chat/components/ChatParts";
+import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import ParticipantRow from "@/features/chat/components/ParticipantRow";
 import {
+  CONVERSATION_KIND,
   counterpartNameOf,
   describeConversation,
+  DETAIL_SEPARATOR,
+  formatCount,
   LOAD_FAILURE,
   loadFailureOf,
   participantsLabelOf,
@@ -39,22 +50,61 @@ import {
 } from "@/services/chat/chat-service";
 import { colors, fontVariants, typography } from "@/theme";
 
+const AUTOMATIC_KINDS = new Set([CONVERSATION_KIND.GENERAL_CHANNEL, CONVERSATION_KIND.PROPERTY_CHANNEL]);
+
+/** "12/11/2026": a data de criação no resumo (CHAT 22.11). */
+function formatCreatedAt(isoDate) {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+}
+
 /**
- * Detalhe do grupo ou canal (SPEC-022, história 3; CHAT 22.11 a 22.16):
- * participantes, com o dono primeiro, e as ações que `viewer` permite.
+ * Linha abaixo do nome no resumo: "Grupo · 5 participantes · criado em
+ * 12/11/2026" (CHAT 22.11), "Canal · 8 participantes · você gerencia" (CHAT
+ * 22.13) ou "Canal automático · todos os colaboradores ativos" (CHAT 22.14).
+ */
+function summaryLineOf(conversation, presentation) {
+  if (presentation.kind === CONVERSATION_KIND.GENERAL_CHANNEL) {
+    return ["Canal automático", "todos os colaboradores ativos"].join(DETAIL_SEPARATOR);
+  }
+  if (presentation.kind === CONVERSATION_KIND.PROPERTY_CHANNEL) {
+    return ["Canal automático", "colaboradores lotados na propriedade"].join(DETAIL_SEPARATOR);
+  }
+
+  const created = conversation.createdAt ? formatCreatedAt(conversation.createdAt) : "";
+  const parts = [presentation.badge, participantsLabelOf(conversation)];
+
+  if (presentation.kind === CONVERSATION_KIND.MANUAL_CHANNEL && conversation.viewer?.canManageParticipants) {
+    parts.push("você gerencia");
+  } else if (created) {
+    parts.push(`criado em ${created}`);
+  }
+
+  return parts.filter(Boolean).join(DETAIL_SEPARATOR);
+}
+
+/**
+ * Detalhe do grupo ou canal (SPEC-022, histórias 2 a 4; CHAT 22.11 a 22.16,
+ * 22.24 e 22.26): o resumo e as ações que `viewer` permite.
  *
- * - "Adicionar" e "Remover" só com `viewer.canManageParticipants` (cenário
- *   3.4); remover pede confirmação (CHAT 22.15).
+ * - Grupo e canal manual: participantes, com o dono primeiro. "Adicionar" e
+ *   "Remover" só com `viewer.canManageParticipants` (cenário 3.4); remover pede
+ *   confirmação (CHAT 22.15).
  * - No canal manual, cada participante aparece como "Publica" ou "Só lê", e
- *   quem gerencia (o dono ou `chat.channels.manage`) libera ou retira a
- *   publicação, com confirmação (cenário 4.3, CHAT 22.13 e 22.24).
- * - "Sair" só com `viewer.canLeave`: no canal geral e no da propriedade, a
- *   opção não existe (cenário 4.5). Sair pede confirmação (CHAT 22.16 e
+ *   quem gerencia (o dono ou `chat.channels.manage`) toca no participante para
+ *   liberar ou retirar a publicação, com confirmação (cenário 4.3, CHAT 22.13 e
+ *   22.24).
+ * - Canal geral e canal da propriedade: a quantidade de participantes, sem a
+ *   lista, e o aviso de que o canal acompanha a lotação, sem a opção de sair
+ *   (cenário 4.5, CHAT 22.14).
+ * - "Sair" só com `viewer.canLeave`. Sair pede confirmação (CHAT 22.16 e
  *   22.26); o dono com outros participantes escolhe antes o novo dono
  *   (cenários 3.6 e 4.6, CHAT 22.17 e 22.27).
  *
  * As regras ficam no servidor (princípio VIII): uma recusa vira aviso, e a tela
- * recarrega o que mudou.
+ * recarrega o que mudou. Silenciar e buscar, nos frames, são de outras specs.
  */
 export default function ConversationDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -69,18 +119,25 @@ export default function ConversationDetailsScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
-  const participants = useParticipantPages(conversationId, context, { enabled: Boolean(conversation) });
+  const presentation = conversation ? describeConversation(conversation) : null;
+  const isAutomatic = Boolean(presentation) && AUTOMATIC_KINDS.has(presentation.kind);
+  const participants = useParticipantPages(conversationId, context, {
+    enabled: Boolean(conversation) && !isAutomatic,
+  });
 
   function reloadAll() {
     reload();
     participants.reload();
   }
 
+  const noun = conversation ? conversationNounOf(conversation) : "canal";
+  const pageTitle = noun === "grupo" ? "Detalhes do grupo" : "Detalhes do canal";
+
   if (isLoading || error || !conversation) {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <BackButton accessibilityLabel="Voltar à conversa" onPress={leave} />
+          <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title="Detalhes" />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando participantes…" />
           ) : (
@@ -96,11 +153,10 @@ export default function ConversationDetailsScreen() {
     );
   }
 
-  const presentation = describeConversation(conversation);
-  const noun = conversationNounOf(conversation);
   const actions = groupActionsOf(conversation);
   const viewerId = context.userId;
-  const ownerName = conversation.owner ? counterpartNameOf(conversation.owner) : null;
+  const isGroup = noun === "grupo";
+  const canToggleAny = participants.items.some((participant) => canTogglePublication(conversation, participant));
 
   function showFailure(caught, { errorTitle }) {
     const failure = groupFailureOf(caught);
@@ -115,10 +171,9 @@ export default function ConversationDetailsScreen() {
       case GROUP_FAILURE.NOT_ALLOWED:
         setNotice({
           title: "Ação não disponível",
-          description:
-            noun === "grupo"
-              ? "Só o dono do grupo adiciona e remove participantes."
-              : "Esta ação não está disponível para você neste canal.",
+          description: isGroup
+            ? "Só o dono do grupo adiciona e remove participantes."
+            : "Esta ação não está disponível para você neste canal.",
         });
         reloadAll();
         return failure;
@@ -206,6 +261,10 @@ export default function ConversationDetailsScreen() {
     setConfirm({ type: "leave" });
   }
 
+  function openAddParticipants() {
+    router.push(`${conversationPath}/add-participants`);
+  }
+
   function renderParticipants() {
     if (participants.isLoading) return <SkeletonList count={4} label="Carregando participantes…" />;
 
@@ -224,26 +283,27 @@ export default function ConversationDetailsScreen() {
 
     return (
       <>
-        <View accessibilityLabel="Participantes" style={styles.list}>
-          {participants.items.map((participant) => (
+        <ListCard accessibilityLabel="Participantes">
+          {participants.items.map((participant, index) => (
             <ParticipantRow
+              isLast={index === participants.items.length - 1}
               key={participant.id}
-              onTogglePublication={
-                canTogglePublication(conversation, participant)
-                  ? () => setConfirm({ type: "publication", participant })
-                  : undefined
-              }
-              publication={publicationLabelOf(conversation, participant) ?? undefined}
               onRemove={
                 canRemoveParticipant(conversation, participant, viewerId)
                   ? () => setConfirm({ type: "remove", participant })
                   : undefined
               }
+              onTogglePublication={
+                canTogglePublication(conversation, participant)
+                  ? () => setConfirm({ type: "publication", participant })
+                  : undefined
+              }
               participant={participant}
+              publication={publicationLabelOf(conversation, participant) ?? undefined}
               viewerId={viewerId}
             />
           ))}
-        </View>
+        </ListCard>
         {loadMoreFailure ? (
           <InlineAlert
             description={
@@ -270,64 +330,118 @@ export default function ConversationDetailsScreen() {
             style={styles.inlineButton}
           />
         ) : null}
+        {isGroup && !actions.canAdd ? <Caption>Só o dono adiciona e remove participantes.</Caption> : null}
+        {canToggleAny ? <Caption>Toque em um participante para liberar ou retirar a publicação.</Caption> : null}
+      </>
+    );
+  }
+
+  function renderAutomaticChannel() {
+    const isGeneral = presentation.kind === CONVERSATION_KIND.GENERAL_CHANNEL;
+    const count = conversation.participantsCount;
+
+    return (
+      <>
+        {/* "…mas você pode silenciá-lo" no frame: silenciar é da SPEC-028. */}
+        <InfoNote message="Este canal acompanha a sua lotação. Não é possível sair dele." />
+        {typeof count === "number" ? (
+          <ListCard>
+            <OptionRow
+              chevron={false}
+              description={
+                isGeneral ? "Todos os colaboradores ativos da rede" : "Colaboradores lotados na propriedade"
+              }
+              icon="users"
+              title={count === 1 ? "1 participante" : `${formatCount(count)} participantes`}
+            />
+          </ListCard>
+        ) : null}
       </>
     );
   }
 
   const isLastParticipant = (conversation.participantsCount ?? 0) <= 1;
+  const confirmName = confirm?.participant ? counterpartNameOf(confirm.participant.profile) : "";
+  // Os frames usam "Ele" e "Ela"; o app não sabe o gênero da pessoa, e a frase
+  // leva o nome (decisão para a UX/UI).
   const modal =
     confirm?.type === "remove"
       ? {
-          title: "Remover participante?",
-          description: `${counterpartNameOf(confirm.participant.profile)} deixa de participar do ${noun} e não o vê mais na lista.`,
+          iconName: "alert",
+          title: `Remover ${confirmName} do ${noun}?`,
+          description: `${confirmName} deixa de receber as mensagens novas e não poderá mais escrever no ${noun}.`,
           primaryAction: {
-            label: "Remover",
+            label: "Sim, remover",
             buttonStyle: BUTTON_STYLES.DANGER,
             onPress: () => removeParticipant(confirm.participant),
           },
+          secondaryLabel: "Cancelar",
         }
       : confirm?.type === "publication"
         ? confirm.participant.canPublish
           ? {
-              title: "Retirar a publicação?",
-              description: `${counterpartNameOf(confirm.participant.profile)} deixa de escrever no canal e passa a só ler.`,
+              iconName: "megaphone",
+              title: `Retirar a publicação de ${confirmName}?`,
+              description: `${confirmName} deixa de escrever no canal ${presentation.title} e passa a só ler.`,
               primaryAction: {
-                label: "Retirar",
+                label: "Sim, retirar publicação",
                 buttonStyle: BUTTON_STYLES.DANGER,
                 onPress: () => togglePublication(confirm.participant),
               },
+              secondaryLabel: "Cancelar",
             }
           : {
-              title: "Liberar a publicação?",
-              description: `${counterpartNameOf(confirm.participant.profile)} passa a escrever no canal.`,
+              iconName: "megaphone",
+              title: `Liberar ${confirmName} para publicar?`,
+              description: `${confirmName} passa a escrever no canal ${presentation.title}. Para retirar a publicação, toque no participante de novo e confirme.`,
               primaryAction: {
-                label: "Liberar",
+                label: "Sim, liberar publicação",
                 onPress: () => togglePublication(confirm.participant),
               },
+              secondaryLabel: "Cancelar",
             }
-      : confirm?.type === "leave"
-        ? {
-            title: `Sair do ${noun}?`,
-            description: isLastParticipant
-              ? `Você é o último participante: o ${noun} deixa de aparecer.`
-              : "Você deixa de receber as mensagens novas, e os demais participantes veem que você saiu.",
-            primaryAction: {
-              label: `Sair do ${noun}`,
-              buttonStyle: BUTTON_STYLES.DANGER,
-              onPress: leaveConversationNow,
-            },
-          }
-        : null;
+        : confirm?.type === "leave"
+          ? {
+              iconName: "alert",
+              title: `Sair do ${noun}?`,
+              description: isLastParticipant
+                ? `Você é o último participante: o ${noun} deixa de aparecer.`
+                : isGroup
+                  ? "Você deixa de receber as mensagens novas. Os participantes verão que você saiu."
+                  : "Você deixa de receber as mensagens do canal.",
+              primaryAction: {
+                label: `Sim, sair do ${noun}`,
+                buttonStyle: BUTTON_STYLES.DANGER,
+                onPress: leaveConversationNow,
+              },
+              secondaryLabel: `Continuar no ${noun}`,
+            }
+          : null;
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BackButton accessibilityLabel="Voltar à conversa" onPress={leave} />
-        <ScreenHeader
-          subtitle={[presentation.typeLabel, participantsLabelOf(conversation)].filter(Boolean).join(" • ")}
-          title={presentation.title}
-        />
-        {ownerName ? <Text style={styles.owner}>{`Dono: ${ownerName}`}</Text> : null}
+        <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title={pageTitle} />
+        <View style={styles.summary}>
+          <ConversationIcon presentation={presentation} size={64} />
+          <Text accessibilityRole="header" style={styles.summaryTitle}>
+            {presentation.title}
+          </Text>
+          <Text style={styles.summaryLine}>{summaryLineOf(conversation, presentation)}</Text>
+          {actions.canAdd ? (
+            <Pressable
+              accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
+              accessibilityRole="button"
+              onPress={openAddParticipants}
+              style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}
+            >
+              <View style={styles.quickIcon}>
+                <Icon color={colors.brand.primary} name="user-plus" size={20} />
+              </View>
+              <Text style={styles.quickLabel}>Adicionar</Text>
+            </Pressable>
+          ) : null}
+        </View>
         {notice ? (
           <InlineAlert
             description={notice.description}
@@ -335,40 +449,53 @@ export default function ConversationDetailsScreen() {
             tone={notice.tone ?? ALERT_TONES.DANGER}
           />
         ) : null}
-        <View style={styles.sectionHeading}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>
-            Participantes
-          </Text>
-          {actions.canAdd ? (
-            <Button
-              accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconLeft="user-plus"
-              label="Adicionar"
-              onPress={() => router.push(`${conversationPath}/add-participants`)}
-              size={BUTTON_SIZES.SMALL}
-              style={styles.inlineButton}
-            />
-          ) : null}
-        </View>
-        {renderParticipants()}
+        {isAutomatic ? (
+          renderAutomaticChannel()
+        ) : (
+          <>
+            <SectionLabel
+              right={
+                actions.canAdd ? (
+                  <Pressable
+                    accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={openAddParticipants}
+                    style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
+                  >
+                    <Icon color={colors.brand.primary} name="user-plus" size={18} />
+                    <Text style={styles.addLinkText}>Adicionar</Text>
+                  </Pressable>
+                ) : null
+              }
+            >
+              {`PARTICIPANTES · ${formatCount(conversation.participantsCount ?? participants.totalItems)}`}
+            </SectionLabel>
+            {renderParticipants()}
+          </>
+        )}
         {actions.canLeave ? (
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            iconLeft="logout"
-            label={`Sair do ${noun}`}
-            onPress={requestLeave}
-            size={BUTTON_SIZES.MEDIUM}
-            style={styles.leave}
-          />
+          <ListCard>
+            <View style={styles.leaveRow}>
+              <OptionRow
+                chevron={false}
+                danger
+                description={mustChooseSuccessor(conversation) ? "Antes de sair, você escolhe o novo dono" : undefined}
+                icon="logout"
+                onPress={requestLeave}
+                title={`Sair do ${noun}`}
+              />
+            </View>
+          </ListCard>
         ) : null}
       </ScrollView>
       <AppModal
         description={modal?.description}
-        iconName="alert"
+        iconName={modal?.iconName}
+        iconColor={modal?.iconName === "megaphone" ? colors.brand.primary : undefined}
         onRequestClose={() => setConfirm(null)}
         primaryAction={modal?.primaryAction}
-        secondaryAction={{ label: "Cancelar" }}
+        secondaryAction={{ label: modal?.secondaryLabel ?? "Cancelar" }}
         title={modal?.title}
         visible={Boolean(modal)}
       />
@@ -387,26 +514,42 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 16,
   },
-  owner: {
-    ...typography.p,
+  summary: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
+  summaryTitle: {
+    ...typography.h5,
+    ...fontVariants.inter.bold,
+    marginTop: 8,
+    color: colors.text.heading,
+    textAlign: "center",
+  },
+  summaryLine: {
+    ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.text.muted,
+    textAlign: "center",
   },
-  sectionHeading: {
-    flexDirection: "row",
+  quickAction: { alignItems: "center", gap: 6, marginTop: 8 },
+  quickIcon: {
+    width: 44,
+    height: 44,
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: colors.surface.tint,
   },
-  sectionTitle: {
-    ...typography.h6,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.heading,
-  },
-  list: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
+  quickLabel: { ...typography.small, ...fontVariants.inter.medium, color: colors.text.secondary },
+  pressed: { opacity: 0.72 },
+  addLink: { flexDirection: "row", alignItems: "center", gap: 6 },
+  addLinkText: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },
+  leaveRow: { marginVertical: -4 },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
-  leave: { alignSelf: "flex-start", borderRadius: 10 },
 });

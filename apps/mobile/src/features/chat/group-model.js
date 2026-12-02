@@ -8,6 +8,7 @@ import {
   CONVERSATION_KIND,
   conversationKindOf,
   counterpartNameOf,
+  dayLabelOf,
   describeColleague,
   formatLastActivity,
   LOAD_FAILURE,
@@ -51,12 +52,13 @@ export function validateGroupForm({ name, participantIds = [], noun = "grupo" })
   const errors = {};
   const normalized = normalizeConversationName(name);
 
-  if (!normalized) errors.name = `Informe o nome do ${noun}.`;
+  // Textos do CHAT 22.08.
+  if (!normalized) errors.name = `Informe o nome do ${noun}`;
   else if (normalized.length > CONVERSATION_NAME_MAX_LENGTH) {
     errors.name = `Use até ${CONVERSATION_NAME_MAX_LENGTH} caracteres.`;
   }
 
-  if (participantIds.length === 0) errors.participants = "Escolha ao menos um participante.";
+  if (participantIds.length === 0) errors.participants = "Escolha pelo menos um participante";
   else if (participantIds.length > PARTICIPANTS_PER_REQUEST_MAX) {
     errors.participants = `Escolha até ${PARTICIPANTS_PER_REQUEST_MAX} participantes por vez.`;
   }
@@ -209,32 +211,80 @@ export function describeParticipant(participant, viewerId) {
 
   return {
     ...colleague,
-    name: isViewer ? `${colleague.name} (você)` : colleague.name,
+    // A própria pessoa aparece como "Você" (CHAT 22.11 a 22.13).
+    name: isViewer ? "Você" : colleague.name,
     isOwner: participant?.role === PARTICIPANT_ROLE.OWNER,
   };
 }
 
+/** Quem fez a ação: "Você" para a própria pessoa, o nome para os demais. */
+function actorNameOf(profile, viewerId) {
+  if (!profile) return "Alguém";
+  if (viewerId && String(profile.id) === String(viewerId)) return "Você";
+
+  return counterpartNameOf(profile);
+}
+
 /**
- * Avisos do histórico na conversa: por ora, só quem saiu (cenário 3.5,
- * `participantLeft`), do mais antigo ao mais recente, como as mensagens. Os
+ * Avisos do histórico na conversa, do mais antigo ao mais recente, como as
+ * mensagens: a criação ("Você criou o grupo “Turno da noite”", CHAT 22.10), os
+ * adicionados pela mesma pessoa no mesmo momento num aviso só ("Você adicionou
+ * Ana, Bruno e Carla") e quem saiu (cenário 3.5, CHAT 22.28). Cada aviso leva
+ * `{ id, icon, text, time, day }`, com `day` para a divisão de data. Os
  * demais itens do histórico e a mistura com as mensagens ficam com a SPEC-026
  * (pesquisa, R11).
  */
-export function historyNoticesOf(items, conversation, now = new Date()) {
+export function historyNoticesOf(items, conversation, now = new Date(), viewerId) {
   const noun = conversationNounOf(conversation);
+  const notices = [];
 
-  return (items ?? [])
-    .filter((item) => item.action === HISTORY_ACTION.PARTICIPANT_LEFT)
-    .map((item) => {
-      const name = item.subject ? counterpartNameOf(item.subject) : "Um participante";
+  for (const item of [...(items ?? [])].reverse()) {
+    const time = formatLastActivity(item.occurredAt, now);
+    const day = dayLabelOf(item.occurredAt, now);
 
-      return {
+    if (item.action === HISTORY_ACTION.CONVERSATION_CREATED) {
+      const name = conversation?.name?.trim();
+      notices.push({
         id: item.id,
-        text: `${name} saiu do ${noun}`,
-        time: formatLastActivity(item.occurredAt, now),
-      };
-    })
-    .reverse();
+        icon: "users",
+        text: `${actorNameOf(item.actor, viewerId)} criou o ${noun}${name ? ` “${name}”` : ""}`,
+        time,
+        day,
+      });
+    } else if (item.action === HISTORY_ACTION.PARTICIPANT_ADDED) {
+      const previous = notices[notices.length - 1];
+      const subject = item.subject ? counterpartNameOf(item.subject) : null;
+
+      if (
+        previous?.kind === HISTORY_ACTION.PARTICIPANT_ADDED &&
+        previous.actorId === item.actor?.id &&
+        previous.occurredAt === item.occurredAt
+      ) {
+        if (subject) previous.subjects.push(subject);
+        previous.text = `${previous.actorName} adicionou ${joinNames(previous.subjects)}`;
+      } else {
+        const actorName = actorNameOf(item.actor, viewerId);
+        const subjects = subject ? [subject] : [];
+        notices.push({
+          id: item.id,
+          icon: "user-plus",
+          text: `${actorName} adicionou ${subjects.length > 0 ? joinNames(subjects) : "participantes"}`,
+          time,
+          day,
+          kind: HISTORY_ACTION.PARTICIPANT_ADDED,
+          actorId: item.actor?.id,
+          actorName,
+          occurredAt: item.occurredAt,
+          subjects,
+        });
+      }
+    } else if (item.action === HISTORY_ACTION.PARTICIPANT_LEFT) {
+      const name = item.subject ? counterpartNameOf(item.subject) : "Um participante";
+      notices.push({ id: item.id, icon: "logout", text: `${name} saiu do ${noun}`, time, day });
+    }
+  }
+
+  return notices.map(({ id, icon, text, time, day }) => ({ id, icon, text, time, day }));
 }
 
 /**

@@ -116,7 +116,7 @@ describe("busca de colegas", () => {
     expect(spy).toHaveBeenCalledWith({ search: "Rafael", page: 1 }, contextOf(CARLOS));
     expect(rows().map((row) => row.props.profile.id)).toEqual(items.map((item) => item.id));
     expect(texts()).toContain(rafael.name);
-    expect(texts()).toContain([rafael.jobTitle?.name, rafael.property?.name].filter(Boolean).join(" • "));
+    expect(texts()).toContain([rafael.jobTitle?.name, rafael.property?.name].filter(Boolean).join(" · "));
   });
 
   it("(cenário 1.1) mostra a foto e nunca o telefone nem o e-mail, mesmo que viessem", async () => {
@@ -139,31 +139,52 @@ describe("busca de colegas", () => {
     await render(NewConversationScreen);
     await type("Ana");
 
-    expect(texts()).toEqual(expect.arrayContaining(["Ana Souza", "Recepcionista • Hotel Centro"]));
+    expect(texts()).toEqual(expect.arrayContaining(["Ana Souza", "Recepcionista · Hotel Centro"]));
     expect(rows()[0].findByType(Avatar).props.uri).toBe("https://arquivos.sura.test/fotos/ana.jpg");
     expect(JSON.stringify(texts())).not.toMatch(/ana@sura\.test|11999999999/);
     expect(
-      renderer.root.findAllByProps({ accessibilityLabel: "Ana Souza, Recepcionista • Hotel Centro" }),
+      renderer.root.findAllByProps({ accessibilityLabel: "Ana Souza, Recepcionista · Hotel Centro" }),
     ).not.toHaveLength(0);
   });
 
-  it("(cenário 1.1) sem resultado mostra \"Nenhum colega encontrado\"", async () => {
+  it("(cenário 1.1) sem resultado mostra \"Nenhum colega encontrado\" e limpa a busca (CHAT 22.05)", async () => {
     await render(NewConversationScreen);
     await type("Zzzz inexistente");
 
     expect(rows()).toHaveLength(0);
     expect(texts()).toContain("Nenhum colega encontrado");
+
+    await act(async () => {
+      buttonWithLabel("Limpar busca").props.onPress();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(renderer.root.findByType(SearchField).props.value).toBe("");
+    expect(rows().length).toBeGreaterThan(0);
   });
 
-  it("só busca com 2 caracteres ou mais (contrato, `search`)", async () => {
+  it("(CHAT 22.06) antes de digitar, mostra as sugestões: a lista sem `search`", async () => {
+    const spy = jest.spyOn(chatService, "searchChatDirectory");
+
+    await render(NewConversationScreen);
+
+    expect(spy).toHaveBeenCalledWith({ search: "", page: 1 }, contextOf(CARLOS));
+    expect(texts()).toContain("SUGESTÕES");
+    expect(rows().length).toBeGreaterThan(0);
+    expect(rows().map((row) => row.props.profile.id)).not.toContain(CARLOS.id);
+  });
+
+  it("só busca pelo nome com 2 caracteres ou mais (contrato, `search`)", async () => {
     const spy = jest.spyOn(chatService, "searchChatDirectory");
 
     await render(NewConversationScreen);
     await type(" R ");
 
-    expect(spy).not.toHaveBeenCalled();
-    expect(rows()).toHaveLength(0);
-    expect(texts()).toContain("Digite ao menos 2 letras do nome do colega.");
+    // O termo curto não vai ao servidor: a tela continua nas sugestões.
+    expect(spy.mock.calls.map(([args]) => args.search)).toEqual([""]);
+    expect(texts()).toContain("SUGESTÕES");
 
     await type("Ra");
     expect(spy).toHaveBeenCalledWith({ search: "Ra", page: 1 }, contextOf(CARLOS));
@@ -174,6 +195,7 @@ describe("busca de colegas", () => {
 
   it("carrega a página seguinte e junta os colegas", async () => {
     const profile = (id) => ({ id, name: `Colega ${id}`, status: "active" });
+    await render(NewConversationScreen);
     const spy = jest
       .spyOn(chatService, "searchChatDirectory")
       .mockResolvedValueOnce({
@@ -185,9 +207,10 @@ describe("busca de colegas", () => {
         pagination: { page: 2, pageSize: 2, totalItems: 3, totalPages: 2 },
       });
 
-    await render(NewConversationScreen);
     await type("Colega");
     expect(rows()).toHaveLength(2);
+    // O total vem do servidor, não só do que está na tela.
+    expect(texts()).toContain("COLEGAS · 3");
 
     await act(async () => {
       await buttonWithLabel("Carregar mais colegas").props.onPress();
@@ -249,7 +272,8 @@ describe("abrir a conversa", () => {
       description: "João Pereira não está disponível para conversas. O cadastro pode ter sido inativado.",
     });
     // A busca é refeita, e o colega pode ser tocado de novo, sem bloqueio.
-    expect(chatService.searchChatDirectory).toHaveBeenCalledTimes(2);
+    const searches = chatService.searchChatDirectory.mock.calls.filter(([args]) => args.search === "João");
+    expect(searches).toHaveLength(2);
     expect(rows()[0].props.disabled).toBe(false);
   });
 
@@ -286,13 +310,12 @@ describe("abrir a conversa", () => {
 
 describe("estados", () => {
   it("erro na busca mostra a falha com Tentar novamente", async () => {
+    await render(NewConversationScreen);
     const spy = jest
       .spyOn(chatService, "searchChatDirectory")
       .mockRejectedValueOnce(
         new ApiRequestError("Indisponível", { status: 503, code: "SERVICE_UNAVAILABLE" }),
       );
-
-    await render(NewConversationScreen);
     await type("Rafael");
 
     expect(texts()).toContain("Não foi possível buscar os colegas");
@@ -307,11 +330,10 @@ describe("estados", () => {
   });
 
   it("sem conexão na busca, nenhum colega pode ser tocado", async () => {
+    await render(NewConversationScreen);
     jest
       .spyOn(chatService, "searchChatDirectory")
       .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
-
-    await render(NewConversationScreen);
     await type("Rafael");
 
     expect(texts()).toContain("Sem conexão");

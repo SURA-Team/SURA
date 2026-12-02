@@ -1,19 +1,21 @@
-import { BUTTON_STYLES } from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { LOAD_FAILURE } from "@/features/chat/conversation-presentation";
 
-/** Sem conexão (CHAT 22.21): o pedido não chegou ao servidor. */
+/**
+ * Sem conexão e sem nada já carregado na tela: com a lista já na tela, a faixa
+ * do CHAT 22.21 fica no lugar deste cartão (DEC-017 q4).
+ */
 export function ChatOfflineState({
   onRetry,
   description = "Verifique sua internet. As conversas aparecem assim que a conexão voltar.",
 }) {
   return (
-    <EmptyState
-      action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Tentar novamente", onPress: onRetry }}
-      alert
+    <StateCard
+      action={{ label: "Tentar novamente", onPress: onRetry }}
       description={description}
-      iconName="offline"
+      icon="offline"
       title="Sem conexão"
+      tone={STATE_CARD_TONES.WARNING}
     />
   );
 }
@@ -21,12 +23,12 @@ export function ChatOfflineState({
 /** Erro (CHAT 22.22): mensagem de falha com "Tentar novamente". */
 export function ChatErrorState({ title, onRetry }) {
   return (
-    <EmptyState
-      action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Tentar novamente", onPress: onRetry }}
-      alert
-      description="Algo deu errado do nosso lado. Tente novamente em alguns instantes."
-      iconName="alert-circle"
+    <StateCard
+      action={{ label: "Tentar novamente", onPress: onRetry }}
+      description="Verifique sua conexão e tente novamente."
+      icon="alert-circle"
       title={title}
+      tone={STATE_CARD_TONES.WARNING}
     />
   );
 }
@@ -37,11 +39,10 @@ export function ChatErrorState({ title, onRetry }) {
  */
 export function ConversationNotFoundState({ onBack }) {
   return (
-    <EmptyState
-      action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Voltar às conversas", onPress: onBack }}
-      alert
+    <StateCard
+      action={{ label: "Voltar às conversas", onPress: onBack }}
       description="Ela pode ter sido encerrada ou você não participa mais dela."
-      iconName="search"
+      icon="search"
       title="Conversa não encontrada"
     />
   );
