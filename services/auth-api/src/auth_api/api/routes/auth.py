@@ -36,6 +36,7 @@ from auth_api.api.dependencies import (
     get_current_auth_context,
     get_password_change_service,
     get_rate_limiter,
+    get_service_token_service,
     get_temporary_password_service,
 )
 from auth_api.api.schemas import (
@@ -45,9 +46,15 @@ from auth_api.api.schemas import (
     PasswordForgotRequest,
     RefreshTokenRequest,
     ResetPasswordRequest,
+    ServiceTokenRequest,
     VerifyPasswordCodeRequest,
 )
-from auth_api.api.validation import StrictQueryRoute, validation_error_response
+from auth_api.api.validation import (
+    VALIDATION_ERROR_CODE,
+    VALIDATION_ERROR_MESSAGE,
+    StrictQueryRoute,
+    validation_error_response,
+)
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
@@ -71,6 +78,11 @@ from auth_api.application.ports.password_code_failure_counter import (
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
+from auth_api.application.service_token_service import (
+    ServiceAudienceNotRegisteredError,
+    ServiceTokenFailedError,
+    ServiceTokenService,
+)
 from auth_api.application.temporary_password_service import (
     TemporaryPasswordInvalidStateError,
     TemporaryPasswordService,
@@ -94,6 +106,10 @@ USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
 PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
+# Recusa do pedido do token de servico, igual para segredo errado e servico nao cadastrado
+# (ADR-031, ADR-019, SPEC-004).
+AUTH_SERVICE_TOKEN_FAILED_CODE = "AUTH_SERVICE_TOKEN_FAILED"
+AUTH_SERVICE_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar o serviço."
 # Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
 INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
@@ -451,6 +467,48 @@ def logout(
     response = auth_service.logout(auth_context, correlation_id=correlation_id)
 
     return _auth_http_response(response, _to_logout_payload)
+
+
+@router.post("/service-tokens", response_model=None)
+def issue_service_token(
+    request: ServiceTokenRequest,
+    service: Annotated[ServiceTokenService, Depends(get_service_token_service)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `issueServiceToken` (ADR-031, SPEC-004).
+
+    Sem token de servico nem limite de requisicoes (pesquisa, R6): o chamador se autentica
+    com o proprio identificador e o proprio segredo, no corpo.
+    """
+
+    try:
+        issued = service.issue(
+            request.serviceId,
+            request.serviceSecret,
+            request.audience,
+            correlation_id=correlation_id,
+        )
+    except ServiceTokenFailedError:
+        return _error_response(
+            status.HTTP_401_UNAUTHORIZED,
+            AUTH_SERVICE_TOKEN_FAILED_CODE,
+            AUTH_SERVICE_TOKEN_FAILED_MESSAGE,
+        )
+    except ServiceAudienceNotRegisteredError:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content=jsonable_encoder(
+                build_error_response(
+                    VALIDATION_ERROR_CODE,
+                    VALIDATION_ERROR_MESSAGE,
+                    {"field": "audience"},
+                )
+            ),
+        )
+
+    return build_success_response(
+        {"serviceToken": issued.token, "tokenType": "Bearer", "expiresIn": issued.expires_in}
+    )
 
 
 def _require_internal_operation_environment(

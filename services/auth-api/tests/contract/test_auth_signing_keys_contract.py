@@ -6,6 +6,7 @@ Autenticacao e Acessos; estes testes fixam o comportamento proposto no PR.
 
 from __future__ import annotations
 
+from auth_api.api.dependencies import get_service_signing_key_set, get_signing_key_set
 from auth_api.application.signing_keys import SigningKeySet, generate_private_key
 from auth_api.application.token_service import JwtTokenService
 from auth_api.settings import AuthSettings
@@ -44,6 +45,22 @@ def test_JwksNaoExpoeNenhumDadoDaChavePrivada(auth_http_context) -> None:
 
     for jwk in body["keys"]:
         assert set(jwk) == {"kty", "use", "alg", "kid", "n", "e"}
+
+
+def test_JwksPublicaAsChavesDoAccessTokenEDoTokenDeServico(auth_http_context) -> None:
+    # SPEC-004, T014: as duas chaves, com `kid` distintos e so membros publicos.
+    body = auth_http_context.Client.get(JWKS_PATH).json()
+    kids = [jwk["kid"] for jwk in body["keys"]]
+    access_kid = get_signing_key_set().kid
+    service_kid = get_service_signing_key_set().kid
+
+    assert access_kid in kids
+    assert service_kid in kids
+    assert access_kid != service_kid
+    assert len(kids) == len(set(kids))
+    for jwk in body["keys"]:
+        assert set(jwk) == {"kty", "use", "alg", "kid", "n", "e"}
+        assert not {"d", "p", "q", "dp", "dq", "qi"} & set(jwk)
 
 
 def test_RequisicaoProtegidaAceitaTokenDaChaveVigente(auth_http_context) -> None:

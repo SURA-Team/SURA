@@ -1,4 +1,7 @@
-"""Publicacao da chave publica do access token (ADR-005, TASK-AUTH-014).
+"""Publicacao das chaves publicas do access token e do token de servico.
+
+ADR-005 e TASK-AUTH-014 para o access token; ADR-031 e SPEC-004 para o token de servico, que
+tem par proprio, com `kid` diferente.
 
 Os demais servicos verificam o access token com estas chaves, sem segredo compartilhado.
 Durante a janela de rotacao, a chave anterior continua publicada ao lado da vigente.
@@ -16,7 +19,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
-from auth_api.api.dependencies import get_signing_key_set
+from auth_api.api.dependencies import get_service_signing_key_set, get_signing_key_set
 from auth_api.api.validation import StrictQueryRoute
 from auth_api.application.signing_keys import SigningKeySet
 
@@ -28,7 +31,10 @@ router = APIRouter(tags=["keys"], route_class=StrictQueryRoute)
 @router.get(JWKS_PATH)
 def get_jwks(
     signing_keys: Annotated[SigningKeySet, Depends(get_signing_key_set)],
+    service_signing_keys: Annotated[SigningKeySet, Depends(get_service_signing_key_set)],
 ) -> JSONResponse:
-    """Devolve as chaves publicas aceitas na verificacao do access token."""
+    """Devolve a uniao das chaves publicas do access token e do token de servico."""
 
-    return JSONResponse(signing_keys.to_jwks())
+    keys = [*signing_keys.to_jwks()["keys"], *service_signing_keys.to_jwks()["keys"]]
+
+    return JSONResponse({"keys": keys})

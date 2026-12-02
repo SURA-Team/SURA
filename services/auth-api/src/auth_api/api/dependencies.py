@@ -50,6 +50,11 @@ from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
+from auth_api.application.service_client_registry import (
+    ServiceClientRegistry,
+    load_service_client_registry,
+)
+from auth_api.application.service_token_service import ServiceTokenService
 from auth_api.application.signing_keys import (
     SigningKeySet,
     load_service_signing_key_set,
@@ -108,6 +113,9 @@ _signing_key_set_lock = RLock()
 _service_signing_key_set: SigningKeySet | None = None
 _service_signing_key_set_config: tuple[object, ...] | None = None
 _service_signing_key_set_lock = RLock()
+_service_client_registry: ServiceClientRegistry | None = None
+_service_client_registry_config: tuple[str, str] | None = None
+_service_client_registry_lock = RLock()
 _session_repository:SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
@@ -208,6 +216,44 @@ def _get_or_create_service_signing_key_set(settings: AuthSettings) -> SigningKey
             _service_signing_key_set_config = config
 
         return _service_signing_key_set
+
+
+def get_service_client_registry() -> ServiceClientRegistry:
+    """Cadastro dos servicos com os hashes dos segredos (ADR-031, SPEC-004)."""
+
+    return _get_or_create_service_client_registry(get_auth_settings())
+
+
+def _get_or_create_service_client_registry(settings: AuthSettings) -> ServiceClientRegistry:
+    global _service_client_registry, _service_client_registry_config
+
+    config = (
+        settings.service_client_secret_hashes_secret_id,
+        settings.service_client_secret_hashes_file,
+    )
+
+    with _service_client_registry_lock:
+        if _service_client_registry is None or _service_client_registry_config != config:
+            _service_client_registry = load_service_client_registry(
+                settings,
+                secret_reader=AwsSecretsManagerReader(),
+            )
+            _service_client_registry_config = config
+
+        return _service_client_registry
+
+
+def get_service_token_service() -> ServiceTokenService:
+    """Caso de uso de `issueServiceToken` (ADR-031, SPEC-004)."""
+
+    settings = get_auth_settings()
+
+    return ServiceTokenService(
+        registry=_get_or_create_service_client_registry(settings),
+        signing_keys=_get_or_create_service_signing_key_set(settings),
+        issuer=settings.jwt_issuer,
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
 
 
 def get_auth_service() -> AuthService:
