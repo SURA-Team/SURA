@@ -34,7 +34,7 @@ description: "Lista de tarefas da SPEC-013 — Responsáveis de propriedade e de
 **Objetivo**: branch atualizada e linha de base dos testes
 
 - [X] T001 Trazer a `dev` para a branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor` e rodar a linha de base: `python -m pytest services/org-api`, `python -m pytest services/users-api` e `npm --prefix apps/mobile test`. Registrar no PR as falhas que já existiam
-- [ ] T002 [P] Acrescentar às fixtures de teste as situações da tabela de casos (P1, P2, P5, PI, R, C1, C2 e NC) em `org-tests/unit/property_fixtures.py` e `mobile/services/mocks/fixtures/properties-fixtures.js`
+- [X] T002 [P] Acrescentar às fixtures de teste as situações da tabela de casos (P1, P2, P5, PI, R, C1, C2 e NC) em `org-tests/unit/property_fixtures.py` e `mobile/services/mocks/fixtures/properties-fixtures.js`
 
 ---
 
@@ -48,27 +48,27 @@ description: "Lista de tarefas da SPEC-013 — Responsáveis de propriedade e de
 
 O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC-020 deixou o critério com `propertyId` "para quem a implementar".
 
-- [ ] T003 [P] Testes de contrato de `lookupUsersByIds` (`GET /users/lookup`) em `users-tests/contract/test_users_lookup_contract.py`: até 100 identificadores, inexistentes fora da lista, `managerCandidate` pelo critério de `listPropertyManagerCandidates`, usuário em qualquer situação, 400 acima de 100 e token de serviço como em `test_internal_service_auth_contract.py`
-- [ ] T004 [P] Testes unitários da consulta em `users-tests/unit/test_UserLookupQueries.py`
-- [ ] T005 Implementar a consulta em `users/application/user_lookup_queries.py`, reaproveitando o critério de candidato de `users/application/property_manager_candidate_queries.py`
-- [ ] T006 Expor `GET /users/lookup` em `users/api/routes.py` e `users/api/schemas.py`, antes das rotas `/{id}`, com `users/api/internal_auth.py` e consumidor `estrutura-organizacional`
+- [X] T003 [P] Testes de contrato de `lookupUsersByIds` (`GET /users/lookup`) em `users-tests/contract/test_users_lookup_contract.py`: até 100 identificadores, inexistentes fora da lista, `managerCandidate` pelo critério de `listPropertyManagerCandidates`, usuário em qualquer situação, 400 acima de 100 e token de serviço como em `test_internal_service_auth_contract.py`
+- [X] T004 [P] Testes unitários da consulta em `users-tests/unit/test_UserLookupQueries.py`
+- [X] T005 Implementar a consulta em `users/application/user_lookup_queries.py`, reaproveitando o critério de candidato de `users/application/property_manager_candidate_queries.py`
+- [X] T006 Expor `GET /users/lookup` em `users/api/routes.py` e `users/api/schemas.py`, antes das rotas `/{id}`, com `users/api/internal_auth.py` e consumidor `estrutura-organizacional`
 
 ### Domínio e banco do `org-api`
 
-- [ ] T007 [P] Testes unitários das regras da lista em `org-tests/unit/test_PropertyManagersDomain.py`: de 1 a 5, exatamente um principal, item único vira principal, `id` repetido, ordem (principal primeiro), propriedade inativa sem responsáveis e a ordem das recusas do research D3, com o `details.field` de cada uma
-- [ ] T008 Criar as regras da lista em `org/domain/property_managers.py`, conforme `data-model.md` › Responsável da propriedade (`property_managers.property_id`, `property_managers.user_id`, `property_managers.is_primary` e `property_managers.started_at`) e as regras do domínio dessa entidade
-- [ ] T009 Trocar `manager_id` pela lista de responsáveis em `PropertyData` e `PropertyUpdate` de `org/domain/property.py`, e sair `manager_id` (`data-model.md` › Propriedade (`properties.manager_id`)). Ajustar os usos em `org/application/property_service.py` sem mudar comportamento além do necessário para compilar
-- [ ] T010 Criar a migração Alembic `services/org-api/alembic/versions/20261127_spec013a_property_managers.py`: criar `property_managers` e `property_manager_changes`, copiar o `manager_id` das propriedades ativas como principal, remover a coluna e escrever o `downgrade` (`data-model.md`, seção "Migração"; `data-model.md` › Operação aplicada (`property_manager_changes.operation_id`, `.user_id`, `.kind`, `.request_hash`, `.result` e `.created_at`))
-- [ ] T011 [P] Teste de integração da migração em `org-tests/integration/test_PostgresPropertyManagersMigration.py`: propriedade ativa com `manager_id` vira uma linha principal, a inativa fica sem linhas e o `downgrade` recria a coluna com o principal
-- [ ] T012 Criar os modelos SQLAlchemy em `org/infrastructure/database/models/property_managers.py` e retirar `manager_id` de `org/infrastructure/database/models/property.py`, com o índice único parcial de `data-model.md` › `property_managers.is_primary` e o índice em `property_managers.user_id`
-- [ ] T013 Ler e gravar a lista de responsáveis junto com a propriedade, numa só transação, em `org/infrastructure/repositories/postgres_property_repository.py` e `org/infrastructure/repositories/in_memory_property_repository.py`. Acrescentar a busca das propriedades de um usuário (`property_managers.user_id`) e a leitura em lote para a listagem
-- [ ] T014 [P] Testes de integração do repositório em `org-tests/integration/test_PostgresPropertyManagers.py`: gravar e ler a lista, trocar o principal numa transação e buscar por usuário
-- [ ] T015 [P] Teste unitário e implementação do cliente de `lookupUsersByIds` no `org-api`, em `org-tests/unit/test_UsersApiUserLookup.py` e `org/infrastructure/clients/users_api_user_lookup.py`, com a porta em `org/application/ports/user_lookup.py`: lotes de 100, circuit breaker e erro próprio para indisponibilidade (research D4)
+- [X] T007 [P] Testes unitários das regras da lista em `org-tests/unit/test_PropertyManagersDomain.py`: de 1 a 5, exatamente um principal, item único vira principal, `id` repetido, ordem (principal primeiro), propriedade inativa sem responsáveis e a ordem das recusas do research D3, com o `details.field` de cada uma
+- [X] T008 Criar as regras da lista em `org/domain/property_managers.py`, conforme `data-model.md` › Responsável da propriedade (`property_managers.property_id`, `property_managers.user_id`, `property_managers.is_primary` e `property_managers.started_at`) e as regras do domínio dessa entidade
+- [X] T009 Trocar `manager_id` pela lista de responsáveis em `PropertyData` e `PropertyUpdate` de `org/domain/property.py`, e sair `manager_id` (`data-model.md` › Propriedade (`properties.manager_id`)). Ajustar os usos em `org/application/property_service.py` sem mudar comportamento além do necessário para compilar
+- [X] T010 Criar a migração Alembic `services/org-api/alembic/versions/20261127_spec013a_property_managers.py`: criar `property_managers` e `property_manager_changes`, copiar o `manager_id` das propriedades ativas como principal, remover a coluna e escrever o `downgrade` (`data-model.md`, seção "Migração"; `data-model.md` › Operação aplicada (`property_manager_changes.operation_id`, `.user_id`, `.kind`, `.request_hash`, `.result` e `.created_at`))
+- [X] T011 [P] Teste de integração da migração em `org-tests/integration/test_PostgresPropertyManagersMigration.py`: propriedade ativa com `manager_id` vira uma linha principal, a inativa fica sem linhas e o `downgrade` recria a coluna com o principal
+- [X] T012 Criar os modelos SQLAlchemy em `org/infrastructure/database/models/property_managers.py` e retirar `manager_id` de `org/infrastructure/database/models/property.py`, com o índice único parcial de `data-model.md` › `property_managers.is_primary` e o índice em `property_managers.user_id`
+- [X] T013 Ler e gravar a lista de responsáveis junto com a propriedade, numa só transação, em `org/infrastructure/repositories/postgres_property_repository.py` e `org/infrastructure/repositories/in_memory_property_repository.py`. Acrescentar a busca das propriedades de um usuário (`property_managers.user_id`) e a leitura em lote para a listagem
+- [X] T014 [P] Testes de integração do repositório em `org-tests/integration/test_PostgresPropertyManagers.py`: gravar e ler a lista, trocar o principal numa transação e buscar por usuário
+- [X] T015 [P] Teste unitário e implementação do cliente de `lookupUsersByIds` no `org-api`, em `org-tests/unit/test_UsersApiUserLookup.py` e `org/infrastructure/clients/users_api_user_lookup.py`, com a porta em `org/application/ports/user_lookup.py`: lotes de 100, circuit breaker e erro próprio para indisponibilidade (research D4)
 
 ### Contrato e aplicativo
 
-- [ ] T016 Trocar `managerId` por `managers` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, e acrescentar `managers` com `managerId` e `managerName` obsoletos à saída, em `org/api/schemas/property.py` e `org/api/presenters.py`, conforme o contrato de Estrutura Organizacional (research D1). Atualizar `org-tests/unit/test_PropertySchemas.py`
-- [ ] T017 [P] Ler e enviar `managers` nos serviços do aplicativo, com `managerId` e `managerName` só como fallback de leitura, em `mobile/services/properties/properties-service.api.js`, `mobile/services/properties/properties-service.mock.js` e `mobile/services/properties/properties-service.js`. Atualizar `mobile/services/__tests__/properties-service.mock.test.js`
+- [X] T016 Trocar `managerId` por `managers` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, e acrescentar `managers` com `managerId` e `managerName` obsoletos à saída, em `org/api/schemas/property.py` e `org/api/presenters.py`, conforme o contrato de Estrutura Organizacional (research D1). Atualizar `org-tests/unit/test_PropertySchemas.py`
+- [X] T017 [P] Ler e enviar `managers` nos serviços do aplicativo, com `managerId` e `managerName` só como fallback de leitura, em `mobile/services/properties/properties-service.api.js`, `mobile/services/properties/properties-service.mock.js` e `mobile/services/properties/properties-service.js`. Atualizar `mobile/services/__tests__/properties-service.mock.test.js`
 
 **Ponto de verificação**: a lista existe no domínio, no banco e no contrato do `org-api`; o `lookupUsersByIds` responde no `users-api`; os testes existentes continuam passando, adaptados à lista
 
@@ -82,18 +82,18 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T018 [P] [US1] Testes unitários de `PropertyService.create`, `get` e `list` em `org-tests/unit/test_PropertyServiceManagers.py`: cenários 1.1 a 1.5, FR-011 e a borda "sem nome na leitura" da tabela de casos
-- [ ] T019 [P] [US1] Testes de contrato de `createProperty`, `getProperty` e `listProperties` em `org-tests/contract/test_property_managers_contract.py`: cenários 1.1 a 1.5, FR-011, `managerId` recusado (research D1) e `managers` sem `name` com o Serviço de Usuários indisponível. Regressão do FR-007: `listPropertyManagers` continua repassando `listPropertyManagerCandidates` com a mesma resposta de hoje (`org-tests/contract/test_property_form_contract.py` segue passando), e o banco do `org-api` guarda só o `user_id` dos responsáveis, sem nome, e-mail ou outro dado de usuário (`data-model.md` › Responsável da propriedade)
-- [ ] T020 [P] [US1] Testes Jest do cadastro (etapa Contato), do detalhe e do card em `mobile/features/properties/__tests__/property-managers.test.js`: adicionar e remover responsáveis, marcar o principal, mostrar todos com o principal em destaque e o principal no card
+- [X] T018 [P] [US1] Testes unitários de `PropertyService.create`, `get` e `list` em `org-tests/unit/test_PropertyServiceManagers.py`: cenários 1.1 a 1.5, FR-011 e a borda "sem nome na leitura" da tabela de casos
+- [X] T019 [P] [US1] Testes de contrato de `createProperty`, `getProperty` e `listProperties` em `org-tests/contract/test_property_managers_contract.py`: cenários 1.1 a 1.5, FR-011, `managerId` recusado (research D1) e `managers` sem `name` com o Serviço de Usuários indisponível. Regressão do FR-007: `listPropertyManagers` continua repassando `listPropertyManagerCandidates` com a mesma resposta de hoje (`org-tests/contract/test_property_form_contract.py` segue passando), e o banco do `org-api` guarda só o `user_id` dos responsáveis, sem nome, e-mail ou outro dado de usuário (`data-model.md` › Responsável da propriedade)
+- [X] T020 [P] [US1] Testes Jest do cadastro (etapa Contato), do detalhe e do card em `mobile/features/properties/__tests__/property-managers.test.js`: adicionar e remover responsáveis, marcar o principal, mostrar todos com o principal em destaque e o principal no card
 
 ### Implementação da história de usuário 1
 
-- [ ] T021 [US1] Cadastro com a lista em `org/application/property_service.py` (`create`): validar com `org/domain/property_managers.py`, conferir todos os responsáveis numa chamada ao `lookupUsersByIds` (T015), 503 sem gravar nada se ele não responder, e gravar `property_managers.started_at` (`data-model.md` › Responsável da propriedade)
-- [ ] T022 [US1] Leitura com `managers` em `org/application/property_service.py` (`get`, `list` e `_view`): nomes numa chamada em lotes ao `lookupUsersByIds`, `name` omitido sem resposta, `managerId` e `managerName` iguais ao principal. Retirar `_manager_name_or_none` e o uso de `listPropertyManagerCandidates` na conferência e no nome
-- [ ] T023 [US1] Ajustar a rota de cadastro e a de leitura em `org/api/routes/properties.py` e o mapeamento dos 400 de `managers` em `org/api/errors.py` e `org/application/errors.py` (`details.field` de cada recusa do research D3)
-- [ ] T024 [US1] Lista de responsáveis no modelo do formulário em `mobile/features/properties/property-form-model.js`: no máximo 5, um principal, item único principal. Atualizar `mobile/features/properties/__tests__/property-form-model.test.js`
-- [ ] T025 [US1] Etapa Contato com vários responsáveis em `mobile/features/properties/components/PropertyContactStep/index.jsx`, com `Dropdown`, `Avatar`, `Badge & Chip` ("Principal") e `Text Button` ("Adicionar responsável" e "Remover"), no modelo de PROP 05.1 até a UX/UI entregar o frame (plan.md, Pendências)
-- [ ] T026 [P] [US1] Detalhe com todos os responsáveis e o principal em destaque em `mobile/features/properties/components/PropertyDetails/index.jsx`, e o principal no card em `mobile/features/properties/property-presentation.js`
+- [X] T021 [US1] Cadastro com a lista em `org/application/property_service.py` (`create`): validar com `org/domain/property_managers.py`, conferir todos os responsáveis numa chamada ao `lookupUsersByIds` (T015), 503 sem gravar nada se ele não responder, e gravar `property_managers.started_at` (`data-model.md` › Responsável da propriedade)
+- [X] T022 [US1] Leitura com `managers` em `org/application/property_service.py` (`get`, `list` e `_view`): nomes numa chamada em lotes ao `lookupUsersByIds`, `name` omitido sem resposta, `managerId` e `managerName` iguais ao principal. Retirar `_manager_name_or_none` e o uso de `listPropertyManagerCandidates` na conferência e no nome
+- [X] T023 [US1] Ajustar a rota de cadastro e a de leitura em `org/api/routes/properties.py` e o mapeamento dos 400 de `managers` em `org/api/errors.py` e `org/application/errors.py` (`details.field` de cada recusa do research D3)
+- [X] T024 [US1] Lista de responsáveis no modelo do formulário em `mobile/features/properties/property-form-model.js`: no máximo 5, um principal, item único principal. Atualizar `mobile/features/properties/__tests__/property-form-model.test.js`
+- [X] T025 [US1] Etapa Contato com vários responsáveis em `mobile/features/properties/components/PropertyContactStep/index.jsx`, com `Dropdown`, `Avatar`, `Badge & Chip` ("Principal") e `Text Button` ("Adicionar responsável" e "Remover"), no modelo de PROP 05.1 até a UX/UI entregar o frame (plan.md, Pendências)
+- [X] T026 [P] [US1] Detalhe com todos os responsáveis e o principal em destaque em `mobile/features/properties/components/PropertyDetails/index.jsx`, e o principal no card em `mobile/features/properties/property-presentation.js`
 
 **Ponto de verificação**: a história de usuário 1 funciona e pode ser testada sozinha
 
@@ -107,17 +107,17 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T027 [P] [US2] Testes unitários de `PropertyService.update` em `org-tests/unit/test_PropertyServiceUpdateManagers.py`: cenários 2.1 a 2.4 e 2.7. No 2.1, só o responsável novo vai ao `lookupUsersByIds`; a troca de responsáveis incrementa a versão
-- [ ] T028 [P] [US2] Testes de contrato de `updateProperty` em `org-tests/contract/test_property_managers_update_contract.py`: cenários 2.1 a 2.7, inclusive 412 com versão desatualizada (2.5) e 403 sem `structures.properties.update` (2.6)
-- [ ] T029 [P] [US2] Teste unitário da auditoria (FR-009) em `org-tests/unit/test_PropertyServiceManagersAudit.py`: o evento `PROPERTY_MANAGERS_CHANGED` com a origem `update`, a lista anterior e a nova (research D8)
-- [ ] T030 [P] [US2] Testes Jest da edição em `mobile/features/properties/__tests__/property-edit-managers.test.js`: trocar o principal mantendo o anterior como adicional numa edição só (SC-004), "Adicionar responsável" desativado com 5 (2.7) e edição não oferecida sem permissão (2.6)
+- [X] T027 [P] [US2] Testes unitários de `PropertyService.update` em `org-tests/unit/test_PropertyServiceUpdateManagers.py`: cenários 2.1 a 2.4 e 2.7. No 2.1, só o responsável novo vai ao `lookupUsersByIds`; a troca de responsáveis incrementa a versão
+- [X] T028 [P] [US2] Testes de contrato de `updateProperty` em `org-tests/contract/test_property_managers_update_contract.py`: cenários 2.1 a 2.7, inclusive 412 com versão desatualizada (2.5) e 403 sem `structures.properties.update` (2.6)
+- [X] T029 [P] [US2] Teste unitário da auditoria (FR-009) em `org-tests/unit/test_PropertyServiceManagersAudit.py`: o evento `PROPERTY_MANAGERS_CHANGED` com a origem `update`, a lista anterior e a nova (research D8)
+- [X] T030 [P] [US2] Testes Jest da edição em `mobile/features/properties/__tests__/property-edit-managers.test.js`: trocar o principal mantendo o anterior como adicional numa edição só (SC-004), "Adicionar responsável" desativado com 5 (2.7) e edição não oferecida sem permissão (2.6)
 
 ### Implementação da história de usuário 2
 
-- [ ] T031 [US2] Edição com a lista em `org/application/property_service.py` (`update`): conferir só os responsáveis novos, recusar sem principal ou com a lista vazia em propriedade ativa, recusar `managers` com itens em propriedade inativa e incrementar `properties.version` quando a lista muda (`data-model.md` › Propriedade (`properties.version`))
-- [ ] T032 [US2] Evento de auditoria `PROPERTY_MANAGERS_CHANGED` em `org/domain/audit.py` e `org/application/property_service.py`, com origem, lista anterior e lista nova (ADR-008, research D8)
+- [X] T031 [US2] Edição com a lista em `org/application/property_service.py` (`update`): conferir só os responsáveis novos, recusar sem principal ou com a lista vazia em propriedade ativa, recusar `managers` com itens em propriedade inativa e incrementar `properties.version` quando a lista muda (`data-model.md` › Propriedade (`properties.version`))
+- [X] T032 [US2] Evento de auditoria `PROPERTY_MANAGERS_CHANGED` em `org/domain/audit.py` e `org/application/property_service.py`, com origem, lista anterior e lista nova (ADR-008, research D8)
 - [ ] T033 [US2] Entrada `managersChanged` no histórico da propriedade (ADR-029, research D8). **Depende do merge da SPEC-012 (#148)**, que cria o histórico da propriedade. O resto da história não espera por ela, mas o PR da SPEC-013 só recebe merge com esta tarefa feita (plan.md, "Ordem de entrega", item 5)
-- [ ] T034 [US2] Edição dos responsáveis no formulário de edição em `mobile/features/properties/components/PropertyEditForm/` e `mobile/app/properties/[id]/edit.jsx`, reaproveitando a etapa Contato (T025) e o conflito de edição (412) que a tela já trata
+- [X] T034 [US2] Edição dos responsáveis no formulário de edição em `mobile/features/properties/components/PropertyEditForm/` e `mobile/app/properties/[id]/edit.jsx`, reaproveitando a etapa Contato (T025) e o conflito de edição (412) que a tela já trata
 
 **Ponto de verificação**: as histórias de usuário 1 e 2 funcionam de forma independente
 
@@ -131,14 +131,14 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T035 [P] [US3] Testes unitários em `org-tests/unit/test_PropertyServiceActivate.py` e `org-tests/unit/test_PropertyServiceInactivate.py`: cenários 3.1 a 3.3; a inativação apaga as linhas de `property_managers` e audita o encerramento de cada responsável (`RN-ORG-21` e `RN-ORG-40`)
-- [ ] T036 [P] [US3] Testes de contrato de `activateProperty` e `inactivateProperty` em `org-tests/contract/test_activate_sector_and_property_contract.py`: `managers` no corpo, as recusas de `createProperty` e a propriedade inativa sem `managers`, `managerId` e `managerName`
-- [ ] T037 [P] [US3] Teste Jest do pop-up de reativação com um ou mais responsáveis em `mobile/features/properties/__tests__/property-reactivation-screen.test.js`
+- [X] T035 [P] [US3] Testes unitários em `org-tests/unit/test_PropertyServiceActivate.py` e `org-tests/unit/test_PropertyServiceInactivate.py`: cenários 3.1 a 3.3; a inativação apaga as linhas de `property_managers` e audita o encerramento de cada responsável (`RN-ORG-21` e `RN-ORG-40`)
+- [X] T036 [P] [US3] Testes de contrato de `activateProperty` e `inactivateProperty` em `org-tests/contract/test_activate_sector_and_property_contract.py`: `managers` no corpo, as recusas de `createProperty` e a propriedade inativa sem `managers`, `managerId` e `managerName`
+- [X] T037 [P] [US3] Teste Jest do pop-up de reativação com um ou mais responsáveis em `mobile/features/properties/__tests__/property-reactivation-screen.test.js`
 
 ### Implementação da história de usuário 3
 
-- [ ] T038 [US3] Reativação com a lista em `org/application/property_service.py` (`activate`), com as mesmas regras e a mesma conferência do cadastro (T021), e inativação que encerra todos os responsáveis (`inactivate` e `_ended_manager_metadata`)
-- [ ] T039 [US3] Pop-up de reativação com vários responsáveis em `mobile/features/properties/property-dialogs.js` e `mobile/app/properties/[id]/index.jsx`, até a UX/UI entregar o frame (plan.md, Pendências)
+- [X] T038 [US3] Reativação com a lista em `org/application/property_service.py` (`activate`), com as mesmas regras e a mesma conferência do cadastro (T021), e inativação que encerra todos os responsáveis (`inactivate` e `_ended_manager_metadata`)
+- [X] T039 [US3] Pop-up de reativação com vários responsáveis em `mobile/features/properties/property-dialogs.js` e `mobile/app/properties/[id]/index.jsx`, até a UX/UI entregar o frame (plan.md, Pendências)
 
 **Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente
 
@@ -152,13 +152,13 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T040 [P] [US4] Teste unitário da referência do setor (cenário 4.1) e da separação das responsabilidades (4.2) em `org-tests/unit/test_PropertyManagersDomain.py`: a referência é o principal da propriedade, e os responsáveis do setor não entram em `managers`. O teste de contrato de `getPropertySector` vem com a SPEC-009 (#145), que implementa a rota
-- [ ] T041 [P] [US4] Teste unitário do gestor derivado (cenário 4.3, `RN-ORG-118`) pelo principal de `managers` em `users-tests/unit/test_OrgApiStructureDirectory.py`
+- [X] T040 [P] [US4] Teste unitário da referência do setor (cenário 4.1) e da separação das responsabilidades (4.2) em `org-tests/unit/test_PropertyManagersDomain.py`: a referência é o principal da propriedade, e os responsáveis do setor não entram em `managers`. O teste de contrato de `getPropertySector` vem com a SPEC-009 (#145), que implementa a rota
+- [X] T041 [P] [US4] Teste unitário do gestor derivado (cenário 4.3, `RN-ORG-118`) pelo principal de `managers` em `users-tests/unit/test_OrgApiStructureDirectory.py`
 
 ### Implementação da história de usuário 4
 
-- [ ] T042 [US4] Expor o principal da propriedade como referência organizacional em `org/domain/property_managers.py`, para o `getPropertySector` da SPEC-009 usar em `reference.manager` (`RN-ORG-46`)
-- [ ] T043 [US4] Gestor derivado pelo principal de `managers`, com `managerId` e `managerName` como fallback, em `users/infrastructure/clients/org_api_structure_directory.py` (`_manager`)
+- [X] T042 [US4] Expor o principal da propriedade como referência organizacional em `org/domain/property_managers.py`, para o `getPropertySector` da SPEC-009 usar em `reference.manager` (`RN-ORG-46`)
+- [X] T043 [US4] Gestor derivado pelo principal de `managers`, com `managerId` e `managerName` como fallback, em `users/infrastructure/clients/org_api_structure_directory.py` (`_manager`)
 
 **Ponto de verificação**: as histórias 1 a 4 funcionam de forma independente
 
@@ -172,27 +172,27 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Testes da história de usuário 5 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T044 [P] [US5] Testes unitários do efeito em `org-tests/unit/test_UserManagerChangeDomain.py`: cenários 5.1 a 5.8 da tabela de casos (propriedades afetadas por tipo de operação, bloqueio do único responsável antes do principal, aviso de limite, já responsável pelo destino e transferência na mesma propriedade), research D6
-- [ ] T045 [P] [US5] Testes unitários da idempotência em `org-tests/unit/test_UserManagerChangeService.py`: mesma chave e mesmo corpo devolvem o resultado gravado; mesma chave e outro corpo dão `OPERATION_ID_CONFLICT` (`data-model.md` › Operação aplicada (`property_manager_changes.request_hash` e `.result`))
-- [ ] T046 [P] [US5] Testes de contrato das operações internas em `org-tests/contract/test_property_manager_changes_contract.py`: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, com os 409, o 400 de `primaryManagers`, o aviso e o 401 sem token de serviço (ADR-031)
-- [ ] T047 [P] [US5] Teste de integração da aplicação em `org-tests/integration/test_PostgresUserManagerChange.py`: `apply` numa transação, versão incrementada, linha em `property_manager_changes` e repetição sem aplicar de novo
-- [ ] T048 [P] [US5] Testes unitários da transferência em `users-tests/unit/test_UserTransferPropertyManagers.py`: `check` depois do alcance e das travas, ordem invalidação da Auth API → `apply` → commit, falha na Auth API sem chamar `apply`, falha no `apply` com 503 e nada gravado, transferência na mesma propriedade sem `apply`, e `warnings` na resposta
-- [ ] T049 [P] [US5] Testes unitários da inativação em `users-tests/unit/test_UserInactivationPropertyManagers.py`: `check` antes de iniciar (409 sem alterar a situação nem revogar sessões), `apply` com o `inactivationId` antes da revogação e retomada com a mesma chave depois de falha
-- [ ] T050 [P] [US5] Testes de contrato em `users-tests/contract/test_transfer_contract.py` e `users-tests/contract/test_inactivation_contract.py`: cenários 5.1 a 5.3 e 5.5 a 5.8, com `primaryManagers`, `USER_IS_LAST_PROPERTY_MANAGER`, `USER_IS_PRIMARY_PROPERTY_MANAGER` com `remainingManagers` (`id` e `name`) e `TransferEnvelope.warnings`
-- [ ] T051 [P] [US5] Testes Jest da inativação e da transferência em `mobile/features/users/__tests__/user-transfer-screen.test.js` e `mobile/features/users/__tests__/user-inactivation.test.js`: mensagem dos dois 409 e do aviso de limite
+- [X] T044 [P] [US5] Testes unitários do efeito em `org-tests/unit/test_UserManagerChangeDomain.py`: cenários 5.1 a 5.8 da tabela de casos (propriedades afetadas por tipo de operação, bloqueio do único responsável antes do principal, aviso de limite, já responsável pelo destino e transferência na mesma propriedade), research D6
+- [X] T045 [P] [US5] Testes unitários da idempotência em `org-tests/unit/test_UserManagerChangeService.py`: mesma chave e mesmo corpo devolvem o resultado gravado; mesma chave e outro corpo dão `OPERATION_ID_CONFLICT` (`data-model.md` › Operação aplicada (`property_manager_changes.request_hash` e `.result`))
+- [X] T046 [P] [US5] Testes de contrato das operações internas em `org-tests/contract/test_property_manager_changes_contract.py`: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, com os 409, o 400 de `primaryManagers`, o aviso e o 401 sem token de serviço (ADR-031)
+- [X] T047 [P] [US5] Teste de integração da aplicação em `org-tests/integration/test_PostgresUserManagerChange.py`: `apply` numa transação, versão incrementada, linha em `property_manager_changes` e repetição sem aplicar de novo
+- [X] T048 [P] [US5] Testes unitários da transferência em `users-tests/unit/test_UserTransferPropertyManagers.py`: `check` depois do alcance e das travas, ordem invalidação da Auth API → `apply` → commit, falha na Auth API sem chamar `apply`, falha no `apply` com 503 e nada gravado, transferência na mesma propriedade sem `apply`, e `warnings` na resposta
+- [X] T049 [P] [US5] Testes unitários da inativação em `users-tests/unit/test_UserInactivationPropertyManagers.py`: `check` antes de iniciar (409 sem alterar a situação nem revogar sessões), `apply` com o `inactivationId` antes da revogação e retomada com a mesma chave depois de falha
+- [X] T050 [P] [US5] Testes de contrato em `users-tests/contract/test_transfer_contract.py` e `users-tests/contract/test_inactivation_contract.py`: cenários 5.1 a 5.3 e 5.5 a 5.8, com `primaryManagers`, `USER_IS_LAST_PROPERTY_MANAGER`, `USER_IS_PRIMARY_PROPERTY_MANAGER` com `remainingManagers` (`id` e `name`) e `TransferEnvelope.warnings`
+- [X] T051 [P] [US5] Testes Jest da inativação e da transferência em `mobile/features/users/__tests__/user-transfer-screen.test.js` e `mobile/features/users/__tests__/user-inactivation.test.js`: mensagem dos dois 409 e do aviso de limite
 
 ### Implementação da história de usuário 5
 
-- [ ] T052 [US5] Calcular o efeito em `org/domain/user_manager_change.py`: propriedades afetadas, bloqueios, validação de `primaryManagers` e aviso (research D6)
-- [ ] T053 [US5] Casos de uso `check` e `apply` em `org/application/user_manager_change_service.py`, com a idempotência pela chave, a gravação numa transação, a versão, o evento `PROPERTY_MANAGERS_CHANGED` com origem e `operationId`, e a entrada `managersChanged` quando o histórico existir (T033)
-- [ ] T054 [US5] Repositório das operações aplicadas em `org/infrastructure/repositories/postgres_property_manager_change_repository.py` e na versão em memória, com a porta em `org/application/ports/property_manager_change_repository.py` (`data-model.md` › Operação aplicada)
-- [ ] T055 [US5] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031). Enquanto nenhum serviço emite o token, vale a exceção do plan.md ("Acompanhamento de complexidade"); o teste de contrato T046 cobre o 401 com um token inválido ou de outro serviço, usando o `ServiceTokenIssuer` de teste
-- [ ] T056 [US5] Rotas internas `POST /property-managers/user-changes/check` e `PUT /property-managers/user-changes/{operationId}` em `org/api/routes/property_manager_changes.py`, registradas em `org/api/routes/__init__.py`, com os schemas e os erros do contrato
-- [ ] T057 [US5] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde. Sem token de serviço, como as demais chamadas internas, até a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"); deixar o ponto de injeção do cabeçalho `Authorization` pronto para ela
-- [ ] T058 [US5] Transferência em `users/application/user_transfer_service.py` e `users/api/transfer.py`: `check` depois do alcance e das travas, 409 com os nomes dos responsáveis que ficam (research D9), `apply` entre a invalidação da Auth API e o commit, log com a chave da transferência se o commit falhar depois do `apply` (research D5) e `warnings` na resposta
-- [ ] T059 [US5] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
-- [ ] T060 [US5] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
-- [ ] T061 [US5] Mensagens dos dois 409 e do aviso de limite em `mobile/features/users/user-inactivation.js`, `mobile/features/users/user-transfer.js`, `mobile/app/users/[id]/inactivate.jsx`, `mobile/app/users/[id]/transfer.jsx` e `mobile/services/users/users-service.api.js`. O passo de escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até lá, a tela mostra a mensagem do servidor e a verificação manual vai na descrição do PR
+- [X] T052 [US5] Calcular o efeito em `org/domain/user_manager_change.py`: propriedades afetadas, bloqueios, validação de `primaryManagers` e aviso (research D6)
+- [X] T053 [US5] Casos de uso `check` e `apply` em `org/application/user_manager_change_service.py`, com a idempotência pela chave, a gravação numa transação, a versão, o evento `PROPERTY_MANAGERS_CHANGED` com origem e `operationId`, e a entrada `managersChanged` quando o histórico existir (T033)
+- [X] T054 [US5] Repositório das operações aplicadas em `org/infrastructure/repositories/postgres_property_manager_change_repository.py` e na versão em memória, com a porta em `org/application/ports/property_manager_change_repository.py` (`data-model.md` › Operação aplicada)
+- [X] T055 [US5] Autenticação do serviço chamador no `org-api` em `org/api/internal_auth.py`, no padrão de `users/api/internal_auth.py` e com `sura_common.service_auth`: só o consumidor `usuarios`, sem exigir token em `local` e `test` (ADR-031). Enquanto nenhum serviço emite o token, vale a exceção do plan.md ("Acompanhamento de complexidade"); o teste de contrato T046 cobre o 401 com um token inválido ou de outro serviço, usando o `ServiceTokenIssuer` de teste
+- [X] T056 [US5] Rotas internas `POST /property-managers/user-changes/check` e `PUT /property-managers/user-changes/{operationId}` em `org/api/routes/property_manager_changes.py`, registradas em `org/api/routes/__init__.py`, com os schemas e os erros do contrato
+- [X] T057 [US5] Cliente das operações internas no `users-api` em `users/infrastructure/clients/org_api_property_managers.py`, com a porta em `users/application/ports/property_managers.py`, propagação do identificador de correlação e 503 quando o `org-api` não responde. Sem token de serviço, como as demais chamadas internas, até a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"); deixar o ponto de injeção do cabeçalho `Authorization` pronto para ela
+- [X] T058 [US5] Transferência em `users/application/user_transfer_service.py` e `users/api/transfer.py`: `check` depois do alcance e das travas, 409 com os nomes dos responsáveis que ficam (research D9), `apply` entre a invalidação da Auth API e o commit, log com a chave da transferência se o commit falhar depois do `apply` (research D5) e `warnings` na resposta
+- [X] T059 [US5] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
+- [X] T060 [US5] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
+- [X] T061 [US5] Mensagens dos dois 409 e do aviso de limite em `mobile/features/users/user-inactivation.js`, `mobile/features/users/user-transfer.js`, `mobile/app/users/[id]/inactivate.jsx`, `mobile/app/users/[id]/transfer.jsx` e `mobile/services/users/users-service.api.js`. O passo de escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até lá, a tela mostra a mensagem do servidor e a verificação manual vai na descrição do PR
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 
@@ -202,10 +202,10 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 **Objetivo**: documentação, contrato sincronizado e validação de ponta a ponta
 
-- [ ] T062 [P] Atualizar `x-sura-status` das operações entregues para `IMPLEMENTADO` em `docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml` e `docs/04-contratos/openapi/usuarios.openapi.yaml` (`createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty`, `listProperties`, as duas internas, `lookupUsersByIds`, `transferUser` e `inactivateUser`), e retirar a pendência de `lookupUsersByIds` que só falava da implementação
-- [ ] T063 [P] Atualizar os documentos que citam o responsável único (plan.md, "Ordem de entrega"): `docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md`, a nota na `RN-ORG-51` em `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (ADR-040, decisão 3) e `apps/mobile/docs/api-contract.md`
-- [ ] T064 [P] Atualizar `services/org-api/README.md` e `services/users-api/README.md` com as rotas internas novas e o `lookupUsersByIds`
-- [ ] T065 Rodar as verificações do quickstart: `python -m ruff check` nos dois serviços, `python -m pytest services/org-api`, `python -m pytest services/users-api`, `npm --prefix apps/mobile test`, `npm --prefix apps/mobile run lint` e `npx tsc --noEmit` em `apps/mobile`
+- [X] T062 [P] Atualizar `x-sura-status` das operações entregues para `IMPLEMENTADO` em `docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml` e `docs/04-contratos/openapi/usuarios.openapi.yaml` (`createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty`, `listProperties`, as duas internas, `lookupUsersByIds`, `transferUser` e `inactivateUser`), e retirar a pendência de `lookupUsersByIds` que só falava da implementação
+- [X] T063 [P] Atualizar os documentos que citam o responsável único (plan.md, "Ordem de entrega"): `docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md`, a nota na `RN-ORG-51` em `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (ADR-040, decisão 3) e `apps/mobile/docs/api-contract.md`
+- [X] T064 [P] Atualizar `services/org-api/README.md` e `services/users-api/README.md` com as rotas internas novas e o `lookupUsersByIds`
+- [X] T065 Rodar as verificações do quickstart: `python -m ruff check` nos dois serviços, `python -m pytest services/org-api`, `python -m pytest services/users-api`, `npm --prefix apps/mobile test`, `npm --prefix apps/mobile run lint` e `npx tsc --noEmit` em `apps/mobile`
 - [ ] T066 Percorrer o roteiro manual de [quickstart.md](quickstart.md) (passos 1 a 14) e registrar o resultado na descrição do PR, com a verificação manual das telas que ainda esperam o frame da UX/UI
 
 ---
