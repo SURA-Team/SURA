@@ -36,7 +36,7 @@ O colaborador procura um colega pelo nome e abre uma conversa privada com ele. O
 **Cenários de aceite**:
 
 1. **Dado** um colaborador ativo, **quando** ele busca um colega ativo pelo nome, **então** vê nome, foto, cargo e propriedade do colega, sem telefone nem e-mail.
-2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador envia a primeira mensagem ao colega, **então** é criada uma única conversa 1 pra 1 entre os dois. Quando quem recebe não tem perfil restrito, a conversa chega a ele por Solicitações, conforme a SPEC-023.
+2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador abre a conversa com o colega, **então** é criada uma única conversa 1 pra 1 entre os dois, que passa a aparecer para o colega na primeira mensagem (SPEC-024). Quando quem recebe não tem perfil restrito, a conversa chega a ele por Solicitações, conforme a SPEC-023.
 3. **Dado** que já existe conversa 1 pra 1 entre os dois, **quando** um deles abre a conversa com o outro de novo, **então** o Chat abre a conversa existente, sem criar outra.
 4. **Dado** um colega inativado, **quando** o colaborador o procura para iniciar conversa, **então** não consegue iniciar conversa nova (DEC-007 q2).
 ---

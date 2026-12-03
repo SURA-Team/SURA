@@ -412,8 +412,15 @@ describe("chat-service pelo mock", () => {
       });
       expect((await allConversations(CARLOS)).map((item) => item.id)).toContain(group.id);
 
+      // DEC-027 q6: a criação e, logo depois, um `participantAdded` por participante inicial.
       const history = await chat.listConversationHistory(group.id, {}, CARLOS);
+      expect(history.items).toHaveLength(2);
       expect(history.items[0]).toMatchObject({
+        action: HISTORY_ACTION.PARTICIPANT_ADDED,
+        actor: { id: ADMIN.userId },
+        subject: { id: CARLOS.userId },
+      });
+      expect(history.items[1]).toMatchObject({
         action: HISTORY_ACTION.CONVERSATION_CREATED,
         actor: { id: ADMIN.userId },
       });

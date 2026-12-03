@@ -362,6 +362,7 @@ description: "Lista de tarefas da SPEC-022 — Conversas: 1 pra 1, grupos e cana
 
   Se a SPEC-004 não tiver entrado até o fim da implementação, a tarefa sai desta spec e vira continuação, conforme a regra 9 de Spec-Driven Development do AGENTS.md.
 - [X] T087 (SC-001) Verificação manual no aplicativo, com o `chat-api` no Compose: cronometrar, em 5 tentativas, o tempo entre a lista de conversas e a conversa 1 pra 1 aberta com um colega encontrado pela busca. Todas precisam ficar abaixo de 30 segundos, e o resultado vai na descrição do PR. A tarefa depende das telas T045 e T056 e roda sobre o [quickstart.md](quickstart.md)
+- [X] T088 ([DEC-027](https://suricatotask.lovable.app/decisoes) q6, CHAT 22.10) Na criação do grupo e do canal manual, gravar no histórico um `participantAdded` por participante inicial, na mesma transação do `conversationCreated` e logo depois dele, todos no mesmo instante, para o app mostrar "Você adicionou…". Sem mudar o contrato nem o esquema. Em services/chat-api/src/chat_api/application/group_and_channel_service.py, com os testes em services/chat-api/tests/contract/test_group_contract.py, test_channel_contract.py e test_participants_contract.py e em tests/integration/test_history_and_audit.py
 
 ---
 

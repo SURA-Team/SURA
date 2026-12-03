@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 from chat_api.application.errors import (
@@ -54,6 +54,9 @@ from chat_api.domain.permissions import CHANNELS_CREATE, CHANNELS_MANAGE, Princi
 
 ACTIVE = "active"
 CONVERSATION_RESOURCE = "conversation"
+# Os `participantAdded` da criacao ficam 1 microssegundo depois do `conversationCreated`:
+# com o mesmo instante, o desempate pelo id (aleatorio) poderia coloca-los antes da criacao.
+INITIAL_ADDED_OFFSET = timedelta(microseconds=1)
 
 
 class GroupAndChannelService:
@@ -99,15 +102,7 @@ class GroupAndChannelService:
             )
             for colleague in colleagues:
                 repos.conversations.open_participation(conversation.id, open_period(colleague, at))
-            repos.history.append(
-                conversation.id,
-                HistoryEntry(
-                    HistoryAction.CONVERSATION_CREATED,
-                    at,
-                    actor_user_id=user_id,
-                    correlation_id=correlation_id,
-                ),
-            )
+            _record_creation(repos, conversation.id, user_id, colleagues, at, correlation_id)
         self._record(AuditAction.CONVERSATION_CREATED, conversation.id, user_id, correlation_id,
                      participantsCount=len(colleagues) + 1)
         return conversation.id
@@ -156,15 +151,7 @@ class GroupAndChannelService:
                     conversation.id,
                     open_period(colleague, at, can_publish=colleague in publishers),
                 )
-            repos.history.append(
-                conversation.id,
-                HistoryEntry(
-                    HistoryAction.CONVERSATION_CREATED,
-                    at,
-                    actor_user_id=user_id,
-                    correlation_id=correlation_id,
-                ),
-            )
+            _record_creation(repos, conversation.id, user_id, colleagues, at, correlation_id)
         self._record(AuditAction.CONVERSATION_CREATED, conversation.id, user_id, correlation_id,
                      participantsCount=len(colleagues) + 1, channelKind="manual")
         return conversation.id
@@ -472,3 +459,40 @@ def _promote(repos: Repositories, conversation: Conversation, successor: str) ->
         # No canal manual, o novo dono passa a publicar.
         can_publish=True if conversation.shape.channel_kind is ChannelKind.MANUAL else None,
     )
+
+
+def _record_creation(
+    repos: Repositories,
+    conversation_id: str,
+    owner_id: str,
+    colleagues: Sequence[str],
+    at: datetime,
+    correlation_id: str | None,
+) -> None:
+    """Grava a criacao e um `participantAdded` por participante inicial (DEC-027 q6).
+
+    Os adicionados ficam todos no mesmo instante, logo depois da criacao, para o app
+    junta-los num aviso so ("Voce adicionou Ana, Bruno e Carla", CHAT 22.10).
+    """
+
+    repos.history.append(
+        conversation_id,
+        HistoryEntry(
+            HistoryAction.CONVERSATION_CREATED,
+            at,
+            actor_user_id=owner_id,
+            correlation_id=correlation_id,
+        ),
+    )
+    added_at = at + INITIAL_ADDED_OFFSET
+    for colleague in colleagues:
+        repos.history.append(
+            conversation_id,
+            HistoryEntry(
+                HistoryAction.PARTICIPANT_ADDED,
+                added_at,
+                actor_user_id=owner_id,
+                subject_user_id=colleague,
+                correlation_id=correlation_id,
+            ),
+        )

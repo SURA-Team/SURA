@@ -119,16 +119,24 @@ def test_caso_de_borda_nome_repetido_e_aceito(chat_app: ChatTestApp) -> None:
 
 
 def test_criacao_entra_no_historico_e_na_auditoria(chat_app: ChatTestApp) -> None:
-    _seed(chat_app, "u-2")
-    conversation_id = _create(chat_app, {"name": "Turno", "participantIds": ["u-2"]}).json()[
-        "data"
-    ]["id"]
+    _seed(chat_app, "u-2", "u-3", "u-4")
+    conversation_id = _create(
+        chat_app, {"name": "Turno", "participantIds": ["u-2", "u-3", "u-4"]}
+    ).json()["data"]["id"]
 
     history = chat_app.client.get(
         f"/api/v1/chat/conversations/{conversation_id}/history", headers=token("u-2")
     ).json()["data"]["items"]
-    assert [item["action"] for item in history] == ["conversationCreated"]
-    assert history[0]["actor"]["id"] == "dono"
+    # DEC-027 q6 (CHAT 22.10): um `participantAdded` por participante inicial, no mesmo
+    # instante e logo depois da criacao, para o app mostrar "Voce adicionou ...".
+    assert [item["action"] for item in history] == ["participantAdded"] * 3 + [
+        "conversationCreated"
+    ]
+    assert all(item["actor"]["id"] == "dono" for item in history)
+    added = history[:3]
+    assert sorted(item["subject"]["id"] for item in added) == ["u-2", "u-3", "u-4"]
+    assert len({item["occurredAt"] for item in added}) == 1
+    assert added[0]["occurredAt"] > history[3]["occurredAt"]
 
     [event] = [e for e in chat_app.audit.list_events() if e.action.value == "ConversationCreated"]
     assert event.resource_id == conversation_id and event.user_id == "dono"

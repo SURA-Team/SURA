@@ -64,6 +64,20 @@ def test_cenario_4_1_cria_o_canal_com_a_permissao(chat_app: ChatTestApp) -> None
     assert chat_app.client.get(f"{BASE}/{channel_id}", headers=token("u-novo")).status_code == 404
 
 
+def test_criacao_do_canal_registra_quem_entrou(chat_app: ChatTestApp) -> None:
+    channel_id = _channel(chat_app)
+
+    history = chat_app.client.get(
+        f"{BASE}/{channel_id}/history", headers=token("u-2")
+    ).json()["data"]["items"]
+    # DEC-027 q6: um `participantAdded` por participante inicial, logo depois da criacao.
+    assert [item["action"] for item in history] == ["participantAdded"] * 3 + [
+        "conversationCreated"
+    ]
+    assert sorted(item["subject"]["id"] for item in history[:3]) == ["u-2", "u-3", "u-gestor"]
+    assert all(item["actor"]["id"] == "dono" for item in history)
+
+
 def test_cenario_4_2_sem_a_permissao_recebe_403(chat_app: ChatTestApp) -> None:
     chat_app.users.put("dono", "active")
     chat_app.users.put("u-2", "active")

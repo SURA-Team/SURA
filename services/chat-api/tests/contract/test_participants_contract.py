@@ -63,8 +63,13 @@ def test_cenario_3_2_dono_adiciona_e_quem_ja_participa_e_ignorado(chat_app: Chat
     assert response.status_code == 204 and response.content == b""
     ids = [p["profile"]["id"] for p in _participants(chat_app, group_id)["items"]]
     assert ids == ["dono", "u-2", "u-novo"]
-    actions = [i["action"] for i in _history(chat_app, group_id, "dono")["items"]]
-    assert actions.count("participantAdded") == 1
+    added = [
+        i["subject"]["id"]
+        for i in _history(chat_app, group_id, "dono")["items"]
+        if i["action"] == "participantAdded"
+    ]
+    # u-novo agora; u-2 so na criacao (DEC-027 q6), sem nova entrada ao ser ignorado.
+    assert added == ["u-novo", "u-2"]
 
 
 def test_adicionar_colega_inativo_responde_409_e_ninguem_entra(chat_app: ChatTestApp) -> None:
@@ -182,8 +187,9 @@ def test_historico_so_dentro_dos_periodos_de_quem_consulta(chat_app: ChatTestApp
     late = [i["action"] for i in _history(chat_app, group_id, "u-novo")["items"]]
     early = [i["action"] for i in _history(chat_app, group_id, "u-2")["items"]]
 
-    assert "conversationCreated" not in late and "participantAdded" in late
-    assert early == ["participantAdded", "conversationCreated"]
+    assert late == ["participantAdded"]
+    # A adicao de u-novo, a entrada de u-2 na criacao (DEC-027 q6) e a criacao.
+    assert early == ["participantAdded", "participantAdded", "conversationCreated"]
 
 
 def test_historico_paginado_por_cursor(chat_app: ChatTestApp) -> None:
@@ -195,7 +201,8 @@ def test_historico_paginado_por_cursor(chat_app: ChatTestApp) -> None:
     second = _history(chat_app, group_id, "dono", limit=2, cursor=first["nextCursor"])
 
     assert len(first["items"]) == 2 and first["nextCursor"]
-    assert [i["action"] for i in second["items"]] == ["conversationCreated"]
+    # A entrada de u-2 na criacao (DEC-027 q6) e a criacao.
+    assert [i["action"] for i in second["items"]] == ["participantAdded", "conversationCreated"]
     assert second["nextCursor"] is None
     ids = [i["id"] for i in first["items"] + second["items"]]
-    assert len(ids) == len(set(ids)) == 3
+    assert len(ids) == len(set(ids)) == 4

@@ -124,12 +124,16 @@ function currentPeriods(conversationId) {
   return participants.filter((item) => item.conversationId === conversationId && !item.leftAt);
 }
 
-function addHistory(conversationId, action, { actorId = null, subjectId = null, reason = null } = {}) {
+function addHistory(
+  conversationId,
+  action,
+  { actorId = null, subjectId = null, reason = null, occurredAt = nowIso() } = {},
+) {
   history.push({
     id: nextId("hist"),
     conversationId,
     action,
-    occurredAt: nowIso(),
+    occurredAt,
     actorId,
     subjectId,
     reason,
@@ -608,7 +612,20 @@ function createOwnedConversation({ name, participantIds, publisherIds = [] }, co
   for (const id of others) {
     openPeriod(conversation.id, id, { canPublish: publishers.includes(id), joinedAt: createdAt });
   }
-  addHistory(conversation.id, HISTORY_ACTION.CONVERSATION_CREATED, { actorId: viewerId });
+  addHistory(conversation.id, HISTORY_ACTION.CONVERSATION_CREATED, {
+    actorId: viewerId,
+    occurredAt: createdAt,
+  });
+  // Como o chat-api (DEC-027 q6): um `participantAdded` por participante inicial, todos no
+  // mesmo instante, logo depois da criação, para o aviso "Você adicionou…" (CHAT 22.10).
+  const addedAt = new Date(Date.parse(createdAt) + 1).toISOString();
+  for (const id of others) {
+    addHistory(conversation.id, HISTORY_ACTION.PARTICIPANT_ADDED, {
+      actorId: viewerId,
+      subjectId: id,
+      occurredAt: addedAt,
+    });
+  }
 
   return presentConversation(conversation, context);
 }

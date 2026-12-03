@@ -56,6 +56,9 @@ def test_mudancas_manuais_vao_ao_historico_e_a_auditoria(chat_app: ChatTestApp) 
 
     expected_history = [
         "conversationCreated",
+        # u-2 e u-3 na criacao (DEC-027 q6) e u-4 depois.
+        "participantAdded",
+        "participantAdded",
         "participantAdded",
         "publisherGranted",
         "publisherRevoked",
