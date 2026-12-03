@@ -206,7 +206,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - [X] T063 [P] Atualizar os documentos que citam o responsável único (plan.md, "Ordem de entrega"): `docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md`, a nota na `RN-ORG-51` em `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (ADR-040, decisão 3) e `apps/mobile/docs/api-contract.md`
 - [X] T064 [P] Atualizar `services/org-api/README.md` e `services/users-api/README.md` com as rotas internas novas e o `lookupUsersByIds`
 - [X] T065 Rodar as verificações do quickstart: `python -m ruff check` nos dois serviços, `python -m pytest services/org-api`, `python -m pytest services/users-api`, `npm --prefix apps/mobile test`, `npm --prefix apps/mobile run lint` e `npx tsc --noEmit` em `apps/mobile`
-- [ ] T066 Percorrer o roteiro manual de [quickstart.md](quickstart.md) (passos 1 a 14) e registrar o resultado na descrição do PR, com a verificação manual das telas que ainda esperam o frame da UX/UI
+- [X] T066 Percorrer o roteiro manual de [quickstart.md](quickstart.md) (passos 1 a 14) e registrar o resultado na descrição do PR, com a verificação manual das telas que ainda esperam o frame da UX/UI
 
 ---
 
