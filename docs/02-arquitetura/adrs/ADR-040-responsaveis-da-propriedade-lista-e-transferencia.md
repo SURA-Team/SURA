@@ -5,7 +5,7 @@ identificador: ADR-040
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-27
+atualizado_em: 2026-12-03
 tags:
   - tipo/adr
   - status/aprovado
@@ -36,7 +36,7 @@ Levar a lista ao sistema exige decisões que passam no teste de mão única do [
 ## Decisão
 
 1. **Até 5 responsáveis por propriedade ativa, com exatamente um principal.** É o mesmo limite do setor (`RN-ORG-42`). O servidor nunca promove um adicional sozinho (`RN-ORG-38`).
-2. **A lista fica numa tabela própria do `org-api`, e a coluna `manager_id` sai.** A migração copia o responsável atual de cada propriedade ativa como principal. A tabela guarda só os responsáveis em vigor, e o encerramento fica no histórico da propriedade e na auditoria (ADR-029 e ADR-008).
+2. **A lista fica numa tabela própria do `org-api`, e a coluna `manager_id` sai.** A migração copia o responsável atual de cada propriedade não inativa como principal: a ativa e a em implantação, status que existe até a TASK-ORG-052, para que esta não perca o responsável. A tabela guarda só os responsáveis em vigor, e o encerramento fica no histórico da propriedade e na auditoria (ADR-029 e ADR-008).
 3. **Na transferência para outra propriedade, a responsabilidade pela propriedade de origem acompanha o usuário.** Ela é encerrada na origem, e o usuário entra como adicional no destino. Isso vale só para a propriedade de origem: as outras propriedades pelas quais ele responde, como as do gerente regional, não mudam (`RN-ORG-50` e `RN-ORG-51`). Se o destino já tem 5 responsáveis, a transferência segue sem criar a responsabilidade no destino, com um aviso a quem transferiu. A transferência na mesma propriedade não muda os responsáveis.
 4. **A transferência e a inativação respeitam o último responsável e o principal.** As duas ficam bloqueadas quando o usuário é o único responsável de uma propriedade afetada (`RN-ORG-39` e `RN-USER-85`). Quando ele é o principal e há outros responsáveis, quem faz a operação escolhe o novo principal, no mesmo fluxo, entre os que ficam.
 5. **Para escolher o novo principal, basta a permissão da própria operação** (`users.users.transfer` ou `users.users.inactivate`), com as travas e o alcance do [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md). A escolha fica limitada aos responsáveis que já estão na propriedade.

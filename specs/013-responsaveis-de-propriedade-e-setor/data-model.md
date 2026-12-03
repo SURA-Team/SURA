@@ -49,7 +49,7 @@ A entrada `managersChanged` (enum `HistoryAction` do contrato) registra, em cada
 ## Migração (Alembic, `org-api`)
 
 1. Cria `property_managers` e `property_manager_changes`.
-2. Copia `properties.manager_id` das propriedades `active` com o valor preenchido para `property_managers`, com `is_primary` verdadeiro e `started_at` igual a `properties.updated_at`.
+2. Copia `properties.manager_id` das propriedades não inativas (`active` e `implementation`, status que existe até a TASK-ORG-052) com o valor preenchido para `property_managers`, com `is_primary` verdadeiro e `started_at` igual a `properties.updated_at`.
 3. Remove `properties.manager_id`.
 
 O `downgrade` recria a coluna, preenche com o principal de cada propriedade e remove as tabelas novas. Os adicionais se perdem no `downgrade`, que só serve para desfazer a implantação antes de haver adicionais. A migração altera dado já salvo e por isso está no ADR-040.
