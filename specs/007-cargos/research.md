@@ -23,7 +23,7 @@ O que falta no `org-api` para esta spec:
 
 **Decisão**: o `org-api` passa a aceitar `status` com `all`, `active` ou `inactive` (schema `StatusFilter` do contrato) em `listJobTitles`. Sem o parâmetro, continuam só os ativos, como o contrato manda: é o que usam Vínculos → Cargos, o convite e a transferência de usuários, que não oferecem cargo inativo (FR-018, RN-ORG-98). O serviço traduz o filtro para um conjunto de situações antes de chamar o repositório: omitido ou `active` → só ativos; `inactive` → só inativos; `all` → sem filtro de situação. `JobTitleQuery.status` passa a ser esse conjunto, e os dois repositórios (`postgres_job_title_repository.py` e o de memória) deixam de assumir uma situação única.
 
-O enum é o `StatusFilter` de `domain/status_filter.py` que a SPEC-006 cria para setores (D1 da SPEC-006), separado de `JobTitleStatus`, porque `all` é valor de filtro, e não situação do cargo. A spec que receber merge primeiro cria o módulo; a outra o importa (veja "Conflitos" no plano).
+O enum é o `StatusFilter` de `domain/status_filter.py` que a SPEC-006 cria para setores (D1 da SPEC-006), separado de `JobTitleStatus`, porque `all` é valor de filtro, e não situação do cargo. A spec que receber merge primeiro cria o módulo; a outra o importa (veja "Conflitos" no plano). A função de tradução recebe o enum de situação como parâmetro, para servir a setores e a cargos; o D1 da SPEC-006 a descreve só para `SectorStatus`, e quem chegar depois a generaliza sem mudar o comportamento de setores.
 
 **Motivo**: a lista abre em "Todas" (RN-ORG-170, DEC-012, cenário 1 da história 1). Sem isso, o aplicativo no modo API recebe 400 ao abrir a lista. É a lacuna que mantém `listJobTitles` em `AJUSTE_APROVADO` no contrato.
 
@@ -153,6 +153,7 @@ Acessibilidade (FR-022): o badge já tem texto; as mensagens de validação já 
 
 - Código `CAR-xxxx`: gerado depois das validações e nunca exibido (RN-ORG-88, RN-ORG-109 e RN-ORG-110).
 - Unicidade do nome sem diferenciar caixa e com espaços nas pontas retirados (`name_key` e `JobTitleInput`); dois cadastros simultâneos com o mesmo nome: o segundo recebe `JOB_TITLE_ALREADY_EXISTS` pela restrição `UNIQUE` (RN-ORG-78 e RN-ORG-81).
+- Cargo sem perfil não recebe convite (FR-010): o convite é recusado com `JOB_TITLE_WITHOUT_ROLES` pelo Serviço de Usuários, conforme o [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml); sem tarefa nesta spec.
 - Cadastro sem setor e no topo da árvore; o cargo superior é definido em Vínculos → Cargos (ADR-030, TASK-ORG-048).
 - Edição de cargo (TASK-ORG-044), sem conflito de edição (FR-021).
 - Exclusão de cargo: o aplicativo não a oferece (FR-019); `deleteJobTitle` continua no serviço.

@@ -79,3 +79,8 @@ Em modo mock e em modo API, com um usuário Administrador e outro só com `struc
 - Sucesso: "Cargo inativado." e o cargo deixa de aparecer em Vínculos → Cargos e no convite.
 - 503 com o Serviço de Usuários fora do ar (mock) e sem conexão.
 - Com a SPEC-010, no modo API: convites cancelados e cargos de baixo religados (cenários 3 e 4).
+
+### Acessibilidade (FR-022)
+
+- Com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação; cada mensagem de validação do cadastro é lida com o campo dela; o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar.
+- Com a fonte do sistema no maior tamanho, a lista, o cadastro e o detalhe não quebram o layout.
