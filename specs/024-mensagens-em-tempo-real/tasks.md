@@ -151,10 +151,11 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 - [ ] T049 [P] [US2] Teste unitário de que o envio usa a mesma decisão de `viewer.canPublish` em todos os tipos de conversa (geral, propriedade, manual, grupo, 1 pra 1, só leitura) em services/chat-api/tests/unit/test_send_permission.py
 - [ ] T050 [P] [US2] Teste de integração da inativação: `syncChatMember` com `status: inactive` envia `connection.closing` com `userInactivated` e fecha todas as conexões do colaborador; o pedido de ticket dele é recusado depois (cenário 2.4, FR-008) em services/chat-api/tests/integration/test_inactivation_closes_connections.py
 - [ ] T051 [P] [US2] Teste do aplicativo: campo de escrever ausente com `viewer.canPublish` falso ou `readOnly` (frame CHAT 24.08); recusa 404 de quem acabou de ser removido mostra o aviso e tira o campo (caso de borda); recusa 401 segue o fluxo de sessão do ADR-005 (caso de borda da sessão expirada) em apps/mobile/src/features/chat/__tests__/send-permission.test.js
+- [ ] T073 [P] [US2] Teste de integração da situação do colega sem o cache: na conversa 1 pra 1, com o colega ativo no cache de perfis e inativo no mock do Serviço de Usuários, `sendMessage` responde 409 `CONVERSATION_ACTION_NOT_ALLOWED`, não grava e não envia evento; com o Serviço de Usuários sem resposta, responde 503 `SERVICE_UNAVAILABLE`, sem gravar; em grupo, a mesma situação de um participante não muda o envio ([pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish); cenário 2.4, DEC-007 q2) em services/chat-api/tests/integration/test_send_message_colleague_status.py
 
 ### Implementação da história de usuário 2
 
-- [ ] T052 [US2] Aplicar em `send_message` a decisão de `canPublish` do domínio da SPEC-022, com as respostas da [pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish), antes de qualquer gravação, em services/chat-api/src/chat_api/application/message_service.py
+- [ ] T052 [US2] Aplicar em `send_message` a decisão de `canPublish` do domínio da SPEC-022, com as respostas da [pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish), antes de qualquer gravação, em services/chat-api/src/chat_api/application/message_service.py. Na conversa 1 pra 1, a situação do colega vem de `lookupUserDirectory` sem o cache de perfis da SPEC-022 (503 se o Serviço de Usuários não responder)
 - [ ] T053 [US2] Fazer `syncChatMember` com `status: inactive` chamar `close_user_connections(user_id, "userInactivated")` depois do commit da sincronização, sem falhar a sincronização se o `ConnectionGateway` falhar (registra no log), em services/chat-api/src/chat_api/application/member_sync_service.py
 - [ ] T054 [US2] Ligar a regra do perfil restrito (DEC-015 q1): se a SPEC-023 já estiver na `dev`, conferir que a decisão dela está em `canPublish` e acrescentar a T048 o cenário de envio a pessoa de perfil restrito sem a permissão; se não estiver, registrar no PR que a SPEC-023 aplica a regra ao entrar, em services/chat-api/src/chat_api/domain/conversation.py
 - [ ] T055 [US2] Esconder o campo de escrever por `viewer.canPublish` e `readOnly` (frame CHAT 24.08), e tratar a recusa 404 com aviso e a 403 e 409 com o aviso de que a pessoa não pode escrever na conversa, em apps/mobile/src/features/chat/components/Composer/index.jsx e apps/mobile/src/features/chat/useConversationMessages.js
@@ -215,7 +216,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 ### Dependências entre histórias de usuário
 
 - **História de usuário 1 (P1)**: começa depois da Base; não depende de outras histórias
-- **História de usuário 2 (P1)**: começa depois da Base. T052 altera o caso de uso de T036, e T055 altera os arquivos de T044 e T046: no mesmo arquivo, faça depois da história 1. Os testes de T048 a T051 podem ser escritos em paralelo com a história 1
+- **História de usuário 2 (P1)**: começa depois da Base. T052 altera o caso de uso de T036, e T055 altera os arquivos de T044 e T046: no mesmo arquivo, faça depois da história 1. Os testes de T048 a T051 e T073 podem ser escritos em paralelo com a história 1
 - **História de usuário 3 (P2)**: começa depois da Base. Os testes do servidor (T056 a T058) só dependem da Base e de T036 e T039; o aplicativo (T061 a T064) completa os arquivos de T043 e T044
 
 ### Dentro de cada história de usuário
@@ -230,7 +231,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 - Preparação: T004 a T007 e T010 em paralelo, depois de T001
 - Base: T014 a T016, T018 a T021 e T022 a T024 em paralelo; T017 depois de T011 e T012
 - História 1: T026 a T035 em paralelo; no servidor, T036 a T042, e no aplicativo, T043 a T047, em duas frentes paralelas
-- História 2: T048 a T051 em paralelo
+- História 2: T048 a T051 e T073 em paralelo
 - História 3: T056 a T060 em paralelo
 - Acabamento: T068 a T070 em paralelo
 

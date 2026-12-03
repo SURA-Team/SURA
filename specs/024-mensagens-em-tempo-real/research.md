@@ -112,6 +112,12 @@ As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se ho
   - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com `details.requiredPermission` (DEC-003 q2, ADR-019, cenário 2.2);
   - conversa só leitura (1 pra 1 com colega inativo, canal de propriedade inativa), canal manual sem `can_publish` ou colaborador que não está ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`, como na SPEC-022 (cenário 2.4, DEC-007 q2);
   - a conversa 1 pra 1 passa a aparecer para o colega a partir da primeira mensagem (`last_message_at` preenchido), como a SPEC-022 já prevê.
+- **Situação do colega na conversa 1 pra 1, sem o cache:** o cache de perfis da SPEC-022 pode estar até 60 segundos atrasado, e a [pesquisa da SPEC-022, R4](../022-conversas/research.md#r4-nome-foto-cargo-e-propriedade-resolvidos-na-consulta) deixa para o envio a conferência da situação do colega. Por isso, na conversa 1 pra 1, `sendMessage` consulta o colega em `lookupUserDirectory` sem passar pelo cache, antes da gravação, e usa o `status` lido nessa consulta na decisão de `canPublish`:
+  - colega inativo: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`, como a conversa só leitura, mesmo que o cache ainda o mostre ativo (DEC-007 q2);
+  - Serviço de Usuários sem resposta: HTTP 503 `SERVICE_UNAVAILABLE`, sem gravar (*fail closed*, como na SPEC-022). O aplicativo marca a mensagem como não enviada (cenário 3.5);
+  - nas outras conversas, a regra não muda: grupos e canais não ficam só leitura pela situação de um participante.
+
+  O custo é uma chamada interna a mais, só no envio 1 pra 1, dentro da meta de p95 de 300 ms de `sendMessage`.
 - **Perfil restrito (DEC-015 q1):** a regra e os dados são da [SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md), ainda em PR. Ela entra na mesma função de `canPublish`, e o envio a herda sem mudança no `sendMessage`. A spec que receber merge depois liga as duas: se a SPEC-023 entrar antes, esta branch aplica a regra dela no envio; se entrar depois, a SPEC-023 a aplica.
 - **Sessão vencida durante o uso:** o envio recebe HTTP 401 `AUTH_ACCESS_TOKEN_FAILED`, e o aplicativo segue o fluxo do ADR-005 (caso de borda da spec). A mensagem fica como não enviada se a renovação falhar.
 

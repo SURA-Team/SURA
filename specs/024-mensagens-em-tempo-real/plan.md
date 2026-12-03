@@ -57,7 +57,7 @@ A infraestrutura da AWS (API WebSocket, integração privada, segredo e permiss�
 
 **Restrições**:
 
-- o servidor aplica a regra de quem escreve também na chamada direta à API (FR-003, princípio VIII);
+- o servidor aplica a regra de quem escreve também na chamada direta à API (FR-003, princípio VIII). Na conversa 1 pra 1, a situação do colega é conferida no Serviço de Usuários na hora do envio, sem o cache de perfis da SPEC-022 ([pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish));
 - o access token nunca vai na URL da conexão, e o texto das mensagens, o ticket e o segredo do API Gateway nunca vão a log (princípio IV);
 - a conexão em tempo real não estende a sessão (ADR-005 e ADR-043);
 - nada do Chat fica guardado no aparelho (DEC-017 q4).
