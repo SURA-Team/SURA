@@ -10,13 +10,20 @@ from org_api.application.property_service import (
     PropertyListResult,
     PropertyView,
 )
+from org_api.domain.property_managers import PropertyManagerAssignment
 
 
 def present_property(view: PropertyView) -> dict[str, Any]:
-    """Monta o objeto `Property` do contrato, omitindo campos opcionais sem valor."""
+    """Monta o objeto `Property` do contrato, omitindo campos opcionais sem valor.
+
+    `managers` traz os responsaveis, com o principal primeiro; `managerId` e `managerName`
+    continuam, obsoletos, com o principal (SPEC-013, research D1). A propriedade inativa
+    nao tem nenhum dos tres.
+    """
 
     prop = view.property
     data = prop.data
+    primary_id = data.primary_manager_id
     body: dict[str, Any] = {
         "id": prop.property_id,
         "code": prop.code,
@@ -32,8 +39,8 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "addressLine": data.address_line,
     }
     optional = {
-        "managerId": data.manager_id,
-        "managerName": view.manager_name,
+        "managerId": primary_id,
+        "managerName": view.manager_names.get(primary_id) if primary_id else None,
         "phone": data.phone,
         "email": data.email,
         "notes": data.notes,
@@ -44,12 +51,26 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "jobTitlesCount": view.job_titles_count,
     }
     body.update({key: value for key, value in optional.items() if value is not None})
+    if data.managers:
+        body["managers"] = [_present_manager(view, manager) for manager in data.managers]
     if view.sectors is not None:
         body["sectors"] = [
             {"id": sector.sector_id, "name": sector.name} for sector in view.sectors
         ]
 
     return body
+
+
+def _present_manager(view: PropertyView, manager: PropertyManagerAssignment) -> dict[str, Any]:
+    """`PropertyManager`: `name` ausente, e nao nulo, quando nao foi obtido (research D4)."""
+
+    item: dict[str, Any] = {"id": manager.user_id}
+    name = view.manager_names.get(manager.user_id)
+    if name:
+        item["name"] = name
+    item["primary"] = manager.primary
+
+    return item
 
 
 def present_property_list(result: PropertyListResult) -> dict[str, Any]:

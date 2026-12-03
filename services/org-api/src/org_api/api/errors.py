@@ -32,9 +32,6 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
-    PropertyManagerNotAllowedError,
-    PropertyManagerNotEligibleError,
-    PropertyManagerRequiredError,
     PropertyNotFoundError,
     PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
@@ -57,6 +54,7 @@ from org_api.domain.property import (
     PropertyAlreadyInactiveError,
     PropertyNotInactiveError,
 )
+from org_api.domain.property_managers import PropertyManagersInvalidError
 from org_api.domain.sector import SectorAlreadyActiveError, SectorAlreadyInactiveError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
@@ -162,14 +160,12 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "status")}])
 
-    async def on_manager_not_eligible(
-        request: Request,
-        exc: PropertyManagerNotEligibleError
-        | PropertyManagerRequiredError
-        | PropertyManagerNotAllowedError,
+    async def on_managers_invalid(
+        request: Request, exc: PropertyManagersInvalidError
     ) -> JSONResponse:
-        del request, exc
-        return validation_error_response([{"loc": ("body", "managerId")}])
+        # `managers` ou `managers[<posicao>].id`, sem o valor (SPEC-013, research D3).
+        del request
+        return validation_error_response([{"loc": ("body", exc.field)}])
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
         del exc
@@ -463,9 +459,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
-    app.add_exception_handler(PropertyManagerNotEligibleError, on_manager_not_eligible)
-    app.add_exception_handler(PropertyManagerRequiredError, on_manager_not_eligible)
-    app.add_exception_handler(PropertyManagerNotAllowedError, on_manager_not_eligible)
+    app.add_exception_handler(PropertyManagersInvalidError, on_managers_invalid)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
@@ -503,6 +497,24 @@ def register_error_handlers(app: FastAPI) -> None:
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
 
 
+def _list_field(location: list[Any]) -> str | None:
+    """`details.field` das listas de responsaveis (SPEC-013).
+
+    Um item de `managers` aparece como `managers[<posicao>].<campo>`, como na tabela de
+    recusas de `createProperty`; nas operacoes internas, qualquer erro em
+    `primaryManagers` aparece como `primaryManagers`, como no contrato.
+    """
+
+    if not location:
+        return None
+    if location[0] == "primaryManagers":
+        return "primaryManagers"
+    if location[0] == "managers" and len(location) >= 3 and isinstance(location[1], int):
+        return f"managers[{location[1]}].{location[2]}"
+
+    return None
+
+
 def _first_field_details(errors: list[Any]) -> dict[str, str]:
     for error in errors:
         location = list(error.get("loc", ()))
@@ -510,6 +522,9 @@ def _first_field_details(errors: list[Any]) -> dict[str, str]:
         # como o parametro de `listPropertyManagers` (TASK-ORG-020).
         if location and location[0] in _LOCATION_PREFIXES:
             location = location[1:]
+        list_field = _list_field(location)
+        if list_field is not None:
+            return {"field": list_field}
         names = [part for part in location if isinstance(part, str)]
         if names:
             details = {"field": names[-1]}

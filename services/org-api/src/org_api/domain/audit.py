@@ -29,6 +29,8 @@ class AuditAction(str, Enum):
     PROPERTY_PHOTO_LINK_FAILED = "PropertyPhotoLinkFailed"
     PROPERTY_PHOTO_UNLINK_FAILED = "PropertyPhotoUnlinkFailed"
     PROPERTY_ACTIVATED = "PropertyActivated"
+    # Troca da lista de responsaveis da propriedade (SPEC-013, research D8).
+    PROPERTY_MANAGERS_CHANGED = "PropertyManagersChanged"
     JOB_TITLE_CREATED = "JobTitleCreated"
     JOB_TITLE_UPDATED = "JobTitleUpdated"
     JOB_TITLE_ACTIVATED = "JobTitleActivated"

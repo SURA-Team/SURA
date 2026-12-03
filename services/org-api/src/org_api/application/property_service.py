@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
@@ -16,9 +16,6 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
-    PropertyManagerNotAllowedError,
-    PropertyManagerNotEligibleError,
-    PropertyManagerRequiredError,
     PropertyNotFoundError,
     raise_forbidden_from,
 )
@@ -44,11 +41,6 @@ from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesReader,
     PropertyJobTitlesUnavailableError,
 )
-from org_api.application.ports.property_manager_directory import (
-    PropertyManager,
-    PropertyManagerDirectory,
-    PropertyManagerDirectoryUnavailableError,
-)
 from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
@@ -62,6 +54,7 @@ from org_api.application.ports.property_user_links import (
     PropertyUserLinksUnavailableError,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
+from org_api.application.ports.user_lookup import UserLookup, UserLookupUnavailableError
 from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
@@ -82,11 +75,20 @@ from org_api.domain.property import (
     PropertyUpdate,
     format_property_code,
 )
+from org_api.domain.property_managers import (
+    PropertyManagerAssignment,
+    PropertyManagersInvalidError,
+    item_field,
+    new_manager_positions,
+    resolve_managers,
+    same_managers,
+)
 from org_api.domain.search_text import document_digits, normalize_search_text
 
 PROPERTY_RESOURCE_TYPE = "property"
-# Maior `limit` de `listPropertyManagerCandidates` no contrato de Usuarios.
-MANAGER_CANDIDATES_LIMIT = 50
+# Origem do evento `PropertyManagersChanged` (research D8).
+MANAGERS_ORIGIN_UPDATE = "update"
+MANAGERS_ORIGIN_ACTIVATE = "activate"
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,8 +97,9 @@ class PropertyView:
 
     `collaborators_count` e `job_titles_count` sao None quando o Servico de Usuarios nao
     responde, e `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
-    `sectors` e None na listagem, que pode omiti-los (schema `Property`). `manager_name` e
-    None na listagem, sem responsavel ou quando o nome nao foi encontrado.
+    `sectors` e None na listagem, que pode omiti-los (schema `Property`).
+    `manager_names` traz o nome de cada responsavel encontrado em `lookupUsersByIds`; um
+    responsavel sem nome sai sem `name`, sem impedir a resposta (SPEC-013, research D4).
     """
 
     property: Property
@@ -104,7 +107,7 @@ class PropertyView:
     job_titles_count: int | None = None
     photo_url: str | None = None
     sectors: tuple[SectorRef, ...] | None = None
-    manager_name: str | None = None
+    manager_names: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,7 +167,7 @@ class PropertyService:
         photo_file_links: PhotoFileLinks,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
-        manager_directory: PropertyManagerDirectory | None = None,
+        user_lookup: UserLookup | None = None,
         type_sectors: PropertyTypeSectorRepository | None = None,
         sector_catalog: SectorCatalog | None = None,
         user_links: PropertyUserLinks | None = None,
@@ -181,7 +184,7 @@ class PropertyService:
         self._photo_file_links = photo_file_links
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
-        self._manager_directory = manager_directory
+        self._user_lookup = user_lookup
         self._type_sectors = type_sectors
         self._sector_catalog = sector_catalog
         self._user_links = user_links
@@ -206,13 +209,15 @@ class PropertyService:
         if self._repository.get_by_document(data.document) is not None:
             raise PropertyAlreadyExistsError
 
-        candidates = self._ensure_manager_candidate(data.manager_id)
-
         now = self._clock()
+        managers = resolve_managers(data.managers, (), now)
+        # No cadastro, a conferencia vai sem `propertyId` (SPEC-020).
+        names = self._ensure_manager_candidates(data.managers, ())
+
         prop = Property(
             property_id=self._property_id_factory(),
             code=format_property_code(self._code_sequence.next_value()),
-            data=data,
+            data=replace(data, managers=managers),
             created_at=now,
             updated_at=now,
         )
@@ -220,7 +225,7 @@ class PropertyService:
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
         self._sync_photo_links(None, prop, principal, correlation_id)
 
-        return self._view(prop, candidates)
+        return self._view(prop, names)
 
     def update(
         self,
@@ -235,10 +240,13 @@ class PropertyService:
         `expected_version` e a versao do `If-Match`; None quando o header nao veio
         (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
 
-        `managerId` e obrigatorio (HTTP 400), exceto na propriedade inativa, que fica sem
-        responsavel (`RN-ORG-21`), por decisao de Eduardo Kipper de 2026-11-05. Na
-        propriedade inativa, um `managerId` informado e recusado (HTTP 400): para definir
-        um responsavel, a propriedade e reativada (decisao de 2026-11-06).
+        `managers` e a lista final de responsaveis, de 1 a 5 com um principal (SPEC-013,
+        ADR-040; research D3). Ausente ou vazia, e recusada na propriedade que nao esta
+        inativa (`RN-ORG-39`); na inativa, que fica sem responsaveis (`RN-ORG-21`), a lista
+        com itens e recusada, e os responsaveis sao definidos na reativacao (decisoes de
+        Eduardo Kipper de 2026-11-05 e 2026-11-06). So os responsaveis novos sao
+        conferidos no Servico de Usuarios. A troca da lista incrementa a versao, como toda
+        edicao, e gera o evento `PropertyManagersChanged` (research D8).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -246,27 +254,31 @@ class PropertyService:
         current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
-        if data.manager_id is None and not current.is_inactive:
-            raise PropertyManagerRequiredError
-        if data.manager_id is not None and current.is_inactive:
-            raise PropertyManagerNotAllowedError
+        now = self._clock()
+        if current.is_inactive:
+            if data.managers:
+                raise PropertyManagersInvalidError
+            managers: tuple[PropertyManagerAssignment, ...] = ()
+        else:
+            managers = resolve_managers(data.managers, current.data.managers, now)
 
         owner = self._repository.get_by_document(data.document)
         if owner is not None and owner.property_id != current.property_id:
             raise PropertyAlreadyExistsError
 
-        candidates = None
-        if data.manager_id != current.data.manager_id:
-            # So o responsavel novo e conferido: manter o atual nao depende do Servico de
-            # Usuarios (TASK-ORG-023).
-            candidates = self._ensure_manager_candidate(data.manager_id, property_id)
+        names = self._ensure_manager_candidates(
+            data.managers, current.data.managers, property_id
+        )
 
-        updated = current.with_data(data, updated_at=self._clock())
+        updated = current.with_data(replace(data, managers=managers), updated_at=now)
         self._repository.save(updated)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+        self._audit_managers_change(
+            current, updated, MANAGERS_ORIGIN_UPDATE, principal, correlation_id
+        )
         self._sync_photo_links(current.data.photo_file_id, updated, principal, correlation_id)
 
-        return self._view(updated, candidates)
+        return self._view(updated, names)
 
     def inactivate(
         self,
@@ -326,12 +338,16 @@ class PropertyService:
         self,
         principal: Principal,
         property_id: str,
-        manager_id: str,
+        managers: Sequence[PropertyManagerAssignment],
         expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Reativa a propriedade inativa como `active`, com o responsavel informado
-        (`activateProperty`, TASK-ORG-023).
+        """Reativa a propriedade inativa como `active`, com os responsaveis informados
+        (`activateProperty`, TASK-ORG-023; SPEC-013, ADR-040).
+
+        Os responsaveis seguem as regras e as recusas do cadastro, e todos sao conferidos
+        no Servico de Usuarios, com o `propertyId` (SPEC-020). Os anteriores nao voltam
+        (`RN-ORG-40`).
 
         Exige `structures.properties.update` e o `If-Match` com a versao atual (ADR-017).
         A propriedade `active` ou em `implementation` e recusada com
@@ -345,12 +361,17 @@ class PropertyService:
         if not current.is_inactive:
             raise PropertyNotInactiveError
 
-        candidates = self._ensure_manager_candidate(manager_id, property_id)
-        active = current.activate(manager_id, updated_at=self._clock())
+        now = self._clock()
+        resolved = resolve_managers(managers, (), now)
+        names = self._ensure_manager_candidates(managers, (), property_id)
+        active = current.activate(resolved, updated_at=now)
         self._repository.save(active)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
+        self._audit_managers_change(
+            current, active, MANAGERS_ORIGIN_ACTIVATE, principal, correlation_id
+        )
 
-        return self._view(active, candidates)
+        return self._view(active, names)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa.
@@ -413,6 +434,8 @@ class PropertyService:
         counts = self._count_collaborators_or_none(property_ids)
         job_titles_counts = self._count_job_titles_or_none(property_ids)
         photo_urls = self._resolve_photo_urls(paged.items)
+        # Os nomes dos responsaveis de toda a pagina numa so consulta (research D4).
+        manager_names = self._manager_names_or_empty(paged.items)
 
         return PropertyListResult(
             items=tuple(
@@ -421,6 +444,7 @@ class PropertyService:
                     collaborators_count=counts.get(prop.property_id),
                     job_titles_count=job_titles_counts.get(prop.property_id),
                     photo_url=photo_urls.get(prop.property_id),
+                    manager_names=_names_of(prop, manager_names),
                 )
                 for prop in paged.items
             ),
@@ -496,43 +520,42 @@ class PropertyService:
         if not reach.covers(property_id):
             raise PermissionDeniedError(PROPERTIES_READ)
 
-    def _ensure_manager_candidate(
-        self, manager_id: str | None, property_id: str | None = None
-    ) -> Sequence[PropertyManager] | None:
-        """Confere o responsavel em `listPropertyManagerCandidates` (TASK-ORG-023).
+    def _ensure_manager_candidates(
+        self,
+        requested: Sequence[PropertyManagerAssignment],
+        current: Sequence[PropertyManagerAssignment],
+        property_id: str | None = None,
+    ) -> dict[str, str]:
+        """Confere os responsaveis novos em `lookupUsersByIds`, numa so chamada (research D3).
 
-        E candidato o usuario `active` com `structures.properties.manage`, como o
-        Servico de Usuarios calcula. A operacao nao busca por identificador: o `org-api`
-        pede a lista sem `query` e com o `limit` maximo e procura o `managerId` nela. Sem
-        resposta do Servico de Usuarios, a escrita e impedida (HTTP 503, fail closed); com
-        a lista cheia e sem o `managerId`, o resultado nao e conclusivo e a escrita tambem
-        e impedida (PENDENTE no contrato de Usuarios: busca por identificador).
-
-        Devolve a lista consultada, que a resposta reaproveita para o `managerName`.
+        E candidato o usuario devolvido com `managerCandidate` verdadeiro: `active` com
+        `structures.properties.manage`. Quem ja era responsavel e continua nao e conferido
+        de novo. Quem nao volta na consulta ou nao e candidato e recusado no item
+        (`managers[<posicao>].id`), sem o valor. Sem resposta do Servico de Usuarios, a
+        escrita e impedida (HTTP 503, fail closed).
 
         `property_id` vai na edicao e na reativacao, e nao no cadastro: quem tem
         `structures.properties.manage` so com escopo so e candidato na propriedade do
-        proprio vinculo, e numa propriedade nova o responsavel precisa ter a permissao sem
-        escopo (SPEC-020, D7; DEC-016, q4).
+        proprio vinculo, e isso vale para cada responsavel (SPEC-020; DEC-016, q4).
+
+        Devolve os nomes encontrados, que a resposta reaproveita.
         """
 
-        if manager_id is None or self._manager_directory is None:
-            return None
+        positions = new_manager_positions(requested, current)
+        if not positions or self._user_lookup is None:
+            return {}
 
         try:
-            candidates = self._manager_directory.search(
-                None, MANAGER_CANDIDATES_LIMIT, property_id
-            )
-        except PropertyManagerDirectoryUnavailableError as exc:
+            found = self._user_lookup.lookup([user_id for _, user_id in positions], property_id)
+        except UserLookupUnavailableError as exc:
             raise DependencyUnavailableError from exc
 
-        if any(candidate.id == manager_id for candidate in candidates):
-            return candidates
+        for position, user_id in positions:
+            item = found.get(user_id)
+            if item is None or not item.manager_candidate:
+                raise PropertyManagersInvalidError(item_field(position))
 
-        if len(candidates) >= MANAGER_CANDIDATES_LIMIT:
-            raise DependencyUnavailableError
-
-        raise PropertyManagerNotEligibleError
+        return {user_id: item.name for user_id, item in found.items() if item.name}
 
     def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
         """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
@@ -554,11 +577,9 @@ class PropertyService:
 
         return prop
 
-    def _view(
-        self, prop: Property, candidates: Sequence[PropertyManager] | None = None
-    ) -> PropertyView:
-        """Propriedade com os dados de fora do cadastro; `candidates` e a lista de
-        responsaveis ja consultada na mesma requisicao, quando houver."""
+    def _view(self, prop: Property, known_names: Mapping[str, str] | None = None) -> PropertyView:
+        """Propriedade com os dados de fora do cadastro; `known_names` sao os nomes de
+        responsaveis ja obtidos na mesma requisicao, quando houver."""
 
         counts = self._count_collaborators_or_none([prop.property_id])
 
@@ -570,40 +591,39 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
             sectors=self._type_sector_refs(prop),
-            manager_name=self._manager_name_or_none(
-                prop.data.manager_id, candidates, prop.property_id
-            ),
+            manager_names=self._manager_names_or_empty([prop], known_names),
         )
 
-    def _manager_name_or_none(
+    def _manager_names_or_empty(
         self,
-        manager_id: str | None,
-        candidates: Sequence[PropertyManager] | None = None,
-        property_id: str | None = None,
-    ) -> str | None:
-        """`managerName`: o nome do responsavel em `listPropertyManagerCandidates`.
+        props: Sequence[Property],
+        known_names: Mapping[str, str] | None = None,
+    ) -> dict[str, str]:
+        """Nomes dos responsaveis em `lookupUsersByIds`, numa chamada por requisicao.
 
-        O contrato de Usuarios nao tem consulta de usuario por identificador para este
-        servico, entao o nome vem da mesma lista da conferencia do responsavel
-        (`_ensure_manager_candidate`): sem `query`, com o `limit` maximo, procurando o
-        `managerId`, reaproveitando a lista quando a escrita ja a consultou. O nome fica ausente quando o responsavel nao esta na lista (fora dos
-        primeiros candidatos ou sem ser mais candidato) e quando o Servico de Usuarios
-        nao responde; a propriedade continua sendo devolvida (PENDENTE no contrato de
-        Usuarios: busca por identificador, TASK-ORG-056).
+        O cliente divide os identificadores em lotes de 100. O usuario e devolvido em
+        qualquer situacao. Sem resposta do Servico de Usuarios, os responsaveis saem sem
+        `name`, e a resposta segue (research D4; caso de borda da spec).
         """
 
-        if manager_id is None or self._manager_directory is None:
-            return None
+        names = dict(known_names or {})
+        missing = [
+            manager.user_id
+            for prop in props
+            for manager in prop.data.managers
+            if manager.user_id not in names
+        ]
+        if not missing or self._user_lookup is None:
+            return names
 
-        if candidates is None:
-            try:
-                candidates = self._manager_directory.search(
-                    None, MANAGER_CANDIDATES_LIMIT, property_id
-                )
-            except PropertyManagerDirectoryUnavailableError:
-                return None
+        try:
+            found = self._user_lookup.lookup(list(dict.fromkeys(missing)))
+        except UserLookupUnavailableError:
+            return names
 
-        return next((c.name for c in candidates if c.id == manager_id), None)
+        names.update({user_id: item.name for user_id, item in found.items() if item.name})
+
+        return names
 
     def _type_sector_refs(self, prop: Property) -> tuple[SectorRef, ...] | None:
         """Setores do tipo da propriedade, com nome (ADR-017).
@@ -755,6 +775,31 @@ class PropertyService:
         )
         self._audit_trail.record(event)
 
+    def _audit_managers_change(
+        self,
+        before: Property,
+        after: Property,
+        origin: str,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Evento `PropertyManagersChanged` quando a lista muda (FR-009, research D8).
+
+        Traz a origem, a lista anterior e a nova, so com identificadores e papel. A entrada
+        `managersChanged` do historico da propriedade espera o mecanismo da SPEC-012 (T033).
+        """
+
+        if same_managers(before.data.managers, after.data.managers):
+            return
+
+        self._audit(
+            AuditAction.PROPERTY_MANAGERS_CHANGED,
+            after,
+            principal,
+            correlation_id,
+            metadata=managers_change_metadata(before, after, origin),
+        )
+
     def _audit(
         self,
         action: AuditAction,
@@ -810,23 +855,62 @@ def _linked_user(
 
 
 def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:
-    """Historico do responsavel encerrado pela inativacao (`RN-ORG-21` e `RN-ORG-23`).
+    """Responsaveis encerrados pela inativacao (`RN-ORG-21`, `RN-ORG-23` e `RN-ORG-40`).
 
-    Registra usuario, escopo, propriedade, data de encerramento e origem no evento
-    `PropertyInactivated`; vazio quando a propriedade nao tinha responsavel.
+    Registra, para cada responsavel, usuario, escopo, propriedade, data de encerramento e
+    origem no evento `PropertyInactivated`; vazio quando a propriedade nao tinha
+    responsaveis (SPEC-013).
     """
 
-    if before.data.manager_id is None:
+    if not before.data.managers:
         return {}
 
     return {
-        "endedResponsibility": {
-            "userId": before.data.manager_id,
-            "scope": "property",
-            "propertyId": before.property_id,
-            "endedAt": after.updated_at.isoformat(),
-            "origin": "inactivateProperty",
-        }
+        "endedResponsibilities": [
+            {
+                "userId": manager.user_id,
+                "primary": manager.primary,
+                "scope": "property",
+                "propertyId": before.property_id,
+                "endedAt": after.updated_at.isoformat(),
+                "origin": "inactivateProperty",
+            }
+            for manager in before.data.managers
+        ]
+    }
+
+
+def managers_change_metadata(
+    before: Property,
+    after: Property,
+    origin: str,
+    operation_id: str | None = None,
+) -> dict[str, Any]:
+    """Metadados do evento `PropertyManagersChanged`: origem, lista anterior e nova
+    (identificador e papel) e, nas operacoes internas, a chave da operacao (research D8)."""
+
+    metadata: dict[str, Any] = {
+        "origin": origin,
+        "previousManagers": _managers_metadata(before.data.managers),
+        "managers": _managers_metadata(after.data.managers),
+    }
+    if operation_id is not None:
+        metadata["operationId"] = operation_id
+
+    return metadata
+
+
+def _managers_metadata(
+    managers: Sequence[PropertyManagerAssignment],
+) -> list[dict[str, Any]]:
+    return [{"userId": manager.user_id, "primary": manager.primary} for manager in managers]
+
+
+def _names_of(prop: Property, names: Mapping[str, str]) -> dict[str, str]:
+    return {
+        manager.user_id: names[manager.user_id]
+        for manager in prop.data.managers
+        if manager.user_id in names
     }
 
 
