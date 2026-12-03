@@ -50,6 +50,7 @@ from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
@@ -60,6 +61,7 @@ from users_api.application.property_manager_candidate_queries import (
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.permissions import Principal
@@ -85,6 +87,9 @@ from users_api.infrastructure.clients.org_api_job_title_directory import (
 )
 from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
     OrgApiJobTitleHierarchy,
+)
+from users_api.infrastructure.clients.org_api_property_managers import (
+    OrgApiPropertyManagers,
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
@@ -186,6 +191,17 @@ def get_property_manager_candidate_queries(
     return PropertyManagerCandidateQueries(authorization, env=get_users_settings().sura_env)
 
 
+def get_user_lookup_queries(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    candidates: Annotated[
+        PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
+    ],
+) -> UserLookupQueries:
+    """`lookupUsersByIds`, com o criterio de candidato da busca de candidatos (SPEC-013)."""
+
+    return UserLookupQueries(users, candidates, env=get_users_settings().sura_env)
+
+
 @lru_cache
 def get_authorization_cache_invalidator() -> AuthorizationCacheInvalidator:
     settings = get_users_settings()
@@ -269,12 +285,40 @@ def get_session_revoker() -> SessionRevoker:
     )
 
 
+@lru_cache
+def get_property_managers() -> PropertyManagers:
+    """Responsaveis de propriedade em Estrutura Organizacional (SPEC-013, T057).
+
+    Sem token de servico ate a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"):
+    quando ela existir, o emissor entra em `service_token`.
+    """
+
+    settings = get_users_settings()
+
+    return OrgApiPropertyManagers(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
 def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
+    names: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> UserInactivationService:
-    return UserInactivationService(repository, revoker, audit_trail)
+    return UserInactivationService(
+        repository, revoker, audit_trail, property_managers=property_managers, names=names
+    )
 
 
 def get_job_title_roles_repository() -> JobTitleRolesRepository:

@@ -9,6 +9,14 @@ from users_api.domain.inactivation import InactivatedUser
 
 
 class InactivationRepository(Protocol):
+    def check(self, user_id: str) -> bool:
+        """As recusas de `start`, sem alterar nada (SPEC-013, pesquisa D5).
+
+        Verdadeiro quando ha uma inativacao pendente a retomar. Lanca UserNotFoundError,
+        UserAlreadyInactiveError, UserInvalidStateError ou AdminMinimumError.
+        """
+        ...
+
     def start(self, user_id: str, reason: str, now: datetime) -> InactivatedUser:
         """Persiste a situacao inativa com a revogacao pendente, ou retoma a pendente.
 

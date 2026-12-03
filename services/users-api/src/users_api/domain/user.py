@@ -61,6 +61,19 @@ class PropertyManagerCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class UserLookupItem:
+    """Usuario devolvido por `lookupUsersByIds`, em qualquer situacao (`UserLookupItem`).
+
+    `manager_candidate` segue o criterio de `listPropertyManagerCandidates` (SPEC-013, T005).
+    """
+
+    user_id: str
+    # Ausente enquanto o autocadastro nao e concluido; nesse caso nao e candidato.
+    name: str | None
+    manager_candidate: bool
+
+
+@dataclass(frozen=True, slots=True)
 class SectorLinkCount:
     """Contagem de um par setor e propriedade (`SectorUserLinkCount`, TASK-USER-012).
 
