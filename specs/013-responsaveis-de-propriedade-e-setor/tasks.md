@@ -33,7 +33,7 @@ description: "Lista de tarefas da SPEC-013 — Responsáveis de propriedade e de
 
 **Objetivo**: branch atualizada e linha de base dos testes
 
-- [ ] T001 Trazer a `dev` para a branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor` e rodar a linha de base: `python -m pytest services/org-api`, `python -m pytest services/users-api` e `npm --prefix apps/mobile test`. Registrar no PR as falhas que já existiam
+- [X] T001 Trazer a `dev` para a branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor` e rodar a linha de base: `python -m pytest services/org-api`, `python -m pytest services/users-api` e `npm --prefix apps/mobile test`. Registrar no PR as falhas que já existiam
 - [ ] T002 [P] Acrescentar às fixtures de teste as situações da tabela de casos (P1, P2, P5, PI, R, C1, C2 e NC) em `org-tests/unit/property_fixtures.py` e `mobile/services/mocks/fixtures/properties-fixtures.js`
 
 ---
