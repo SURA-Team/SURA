@@ -99,7 +99,7 @@ As regras e os casos de teste estão em [contracts/regras-do-aplicativo.md](cont
 
 ### D9. Barra fixa "Adicionar setor"
 
-**Decisão**: o botão sai de `topActions` e vai para a barra fixa no rodapé, só para quem tem `structures.sectors.create`, como em `app/properties/index.jsx`. "Exportar relatório" continua no topo da lista, como em SET 01. A visibilidade de "Exportar relatório" nos estados vazio, sem resultados e erro segue os frames SET 01.2 a 01.4; se os frames não a mostram, ela não aparece.
+**Decisão**: o botão sai de `topActions` e vai para a barra fixa no rodapé, só para quem tem `structures.sectors.create`, como em `app/properties/index.jsx`. "Exportar relatório" continua no topo da lista, como em SET 01. "Exportar relatório" também aparece nos estados sem resultados, vazio e erro de carregamento, como mostram os frames SET 01.2, 01.3 e 01.4 (conferidos pelo MCP do Figma em 2026-12-03).
 
 ### D10. Exportação
 

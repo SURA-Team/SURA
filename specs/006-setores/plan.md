@@ -44,7 +44,7 @@ Não há tabela, coluna, migração, serviço, rota, campo nem dependência nova
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec, plano e contrato nesta branch, antes do código. Duas propostas de ajuste de texto da spec vão à PO (veja "Pendências") |
+| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec, plano e contrato nesta branch, antes do código. Os ajustes da spec dos itens 1, 2 e 11 de "Pendências" entram antes do `/speckit-implement`, como apontou o `/speckit-analyze` |
 | II. Contrato primeiro e compatível | Passa | Nenhuma rota, campo ou resposta muda. O contrato perde duas pendências que a spec resolveu (abaixo). `status=all` já está no contrato (DEC-012); o código passa a segui-lo. `camelCase`, `/api/v1`, ADR-011 e ADR-019 sem mudança. O aplicativo usa os mocks enquanto a SPEC-010 não entrega a inativação (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | Só o banco do `org-api`. As contagens de colaboradores continuam vindo do Serviço de Usuários por API, como hoje |
 | IV. Segurança, autorização e LGPD | Passa | Sem mudança de permissão, token ou escopo: `structures.sectors.read`, `.create` e `.update`, sem escopo. A exportação usa a leitura (RN-ORG-182, ADR-018, FR-018) e continua auditada. O rascunho do setor não tem dado pessoal (nome e tipo) e segue a SPEC-014 |
@@ -174,18 +174,28 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI** (peça como tarefa no Suricato, ou registre na aba Decisões, com a resposta recomendada):
-  - texto da quantidade de cargos na confirmação da inativação; recomendado: "{n} cargos saem da lista deste setor e continuam ativos nos demais." (D15);
-  - bloco de ações no fim do detalhe, com a explicação do efeito; recomendado: as mensagens das confirmações de inativação e de reativação (D14);
-  - destino de "Ver todos os cargos" (SET 03.3); recomendado: Vínculos → Setores, no setor aberto (D14);
-  - apresentação do painel e do card com o Serviço de Usuários fora do ar; recomendado: barras vazias sem número e indicador escondido (D8);
-  - texto do estado sem conexão, que as Mensagens de Estrutura Organizacional não têm (D11);
-  - tela de "Ver alterações" e textos das duas escolhas; recomendado, como na SPEC-005: "Descartar minhas alterações" e "Revisar sobre a versão atual" (D16);
-  - os frames já listados na seção 11 da Especificação de UX/UI e na spec (estados do "Mostrar mais", "Continuar de onde parou?", opções do filtro "Tipo de propriedade").
-- **PO** (registre na aba Decisões, com a resposta recomendada):
-  - FR-017: trocar "os mesmos parâmetros de `listSectors`" por "os mesmos filtros de `listSectors` (`status`, `search`, `presence` e `type`)", porque o relatório não pagina nem ordena (D2);
-  - cenário 2 da história 3: a quantidade de colaboradores por cargo fica para a SPEC-011, como o bloco "Responsáveis por hotel" (D14).
-- **Acervo**: o texto do bloqueio na seção 6.5 da Especificação de UX/UI ("21 colaboradores e 5 cargos ativos", "Ver vínculos") está desatualizado em relação à seção 5.2 das Mensagens, que esta spec segue. A correção é da UX/UI (TASK-UX-022).
+A numeração é a mesma do pedido enviado à PO e UX/UI (uma pessoa só) e é a que o `tasks.md` e os comentários `PENDENTE` do código citam como "item N". A PO registra as respostas na aba Decisões do Suricato. Os itens 1, 2 e 11 alteram o `spec.md` e precisam entrar nele antes do `/speckit-implement`, porque sem eles o código diverge da spec e o cenário 2 da história 3 fica sem teste (princípios I e VI; `/speckit-analyze` de 2026-12-03). Os demais não bloqueiam a implementação.
+
+**Escopo e regras (PO)**
+
+1. FR-017: trocar "os mesmos parâmetros de `listSectors`" por "os mesmos filtros de `listSectors` (`status`, `search`, `presence` e `type`)", porque o relatório não pagina nem ordena e o contrato de `exportSectorsReport` só tem esses quatro parâmetros (D2).
+2. Cenário 2 da história 3: a quantidade de colaboradores por cargo fica para a SPEC-011, como o bloco "Responsáveis por hotel" (D14).
+
+**Textos e telas (UX/UI)**
+
+3. Texto da quantidade de cargos na confirmação da inativação; recomendado: "{n} cargos saem da lista deste setor e continuam ativos nos demais." (D15).
+4. Bloco de ações no fim do detalhe, com a explicação do efeito; recomendado: as mensagens das confirmações de inativação e de reativação (D14).
+5. Destino de "Ver todos os cargos" (SET 03.3); recomendado: Vínculos → Setores, no setor aberto (D14).
+6. Apresentação do painel e do card com o Serviço de Usuários fora do ar; recomendado: barras vazias sem número e indicador escondido (D8).
+7. Texto do estado sem conexão, que as Mensagens de Estrutura Organizacional não têm (D11).
+8. Tela de "Ver alterações" e textos das duas escolhas; recomendado, como na SPEC-005: "Descartar minhas alterações" e "Revisar sobre a versão atual" (D16).
+9. Frames que faltam, listados na seção 11 da Especificação de UX/UI e na spec: estados do "Mostrar mais", "Continuar de onde parou?" e opções do filtro "Tipo de propriedade".
+10. Ajustes em frames e no acervo: tirar "Responsáveis por hotel" do SET 03 e o seletor "Seção da edição" do SET 04.1; e o texto do bloqueio na seção 6.5 da Especificação de UX/UI ("21 colaboradores e 5 cargos ativos", "Ver vínculos"), desatualizado em relação à seção 5.2 das Mensagens, que esta spec segue (TASK-UX-022).
+
+**Ajustes da spec apontados pelo `/speckit-analyze` (PO)**
+
+11. FR-013 e cenário 6 da história 3: esta spec entrega o cancelamento dos convites pendentes (no `org-api`, pela SPEC-010); o aviso a quem enviou o convite depende da SPEC-028 e da TASK-DOC-086 e é verificado lá. Recomendado: a spec dizer isso, para o cenário 6 ser aceito neste PR só com o cancelamento.
+12. Ajustes de texto, sem mudança de comportamento: citar `structures.sectors.update` no lugar de "Administrador" e "permissão de inativar", conforme a Matriz de permissões e a decisão de 2026-10-28 (TASK-DOC-051); trocar TASK-ORG-059 e TASK-ORG-060 por SPEC-011 e SPEC-010 nas premissas; tirar do "Por que" da história 5 que o backend ainda não respeita `presence`; deixar o rascunho só no FR-008.
 
 ## Acompanhamento de complexidade
 
