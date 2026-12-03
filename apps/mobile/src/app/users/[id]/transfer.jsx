@@ -22,6 +22,7 @@ import {
   TRANSFER_FORBIDDEN_DIALOG,
   TRANSFER_MESSAGES,
   TRANSFER_OUTCOME,
+  describeTransferWarnings,
   getTransferOutcome,
   initialTransferValues,
   isJobTitleChanged,
@@ -97,6 +98,9 @@ export default function TransferUserScreen() {
   const [dialog, setDialog] = useState(null);
   const [outcomeDialog, setOutcomeDialog] = useState(null);
   const [transferredUser, setTransferredUser] = useState(null);
+  // Avisos da transferência concluída, como o destino com 5 responsáveis
+  // (`TransferEnvelope.warnings`, SPEC-013, cenário 5.7).
+  const [transferWarnings, setTransferWarnings] = useState([]);
 
   const values = editedValues ?? initialTransferValues(user);
   const jobTitleChanged = Boolean(user) && isJobTitleChanged(user, values);
@@ -173,7 +177,9 @@ export default function TransferUserScreen() {
     setShowConnectionAlert(false);
 
     try {
-      setTransferredUser(await transferUser(userId, toTransferInput(user, values, selectedRoles), context));
+      const result = await transferUser(userId, toTransferInput(user, values, selectedRoles), context);
+      setTransferredUser(result.user);
+      setTransferWarnings(result.warnings ?? []);
       setDialog(DIALOG.DONE);
     } catch (error) {
       const outcome = getTransferOutcome(error, user, {
@@ -381,10 +387,18 @@ export default function TransferUserScreen() {
       }`
     : "";
   const doneUser = transferredUser ?? user;
+  const warningsDescription = doneUser
+    ? describeTransferWarnings(transferWarnings, { name: getDisplayName(doneUser) })
+    : "";
   const doneDescription = doneUser
-    ? `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
-        doneUser.officialLink?.property?.name ?? choices.property?.name
-      }.`
+    ? [
+        `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
+          doneUser.officialLink?.property?.name ?? choices.property?.name
+        }.`,
+        warningsDescription,
+      ]
+        .filter(Boolean)
+        .join(" ")
     : "";
 
   // Sem a permissão de transferir ou de ler perfis, a ação nem é oferecida no

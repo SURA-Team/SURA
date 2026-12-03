@@ -35,7 +35,7 @@ const SAVED = Object.freeze({
   street: "Rua Bento Viana",
   number: "1250",
   district: "Batel",
-  managerId: "manager-ana-prado",
+  managers: [{ id: "manager-ana-prado", name: "Ana Prado", primary: true }],
 });
 
 const FOUND = Object.freeze({

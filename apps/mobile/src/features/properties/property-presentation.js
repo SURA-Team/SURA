@@ -69,6 +69,39 @@ export const COLLABORATORS_UNAVAILABLE =
   "Quantidade de colaboradores indisponível no momento.";
 
 /**
+ * Texto no lugar do nome do responsável que o Serviço de Usuários não devolveu
+ * (`PropertyManager.name` omitido, SPEC-013). Provisório, no padrão dos textos
+ * de serviço indisponível da seção 4.2 das Mensagens.
+ */
+export const MANAGER_NAME_UNAVAILABLE = "Nome indisponível no momento.";
+
+/** Nome do responsável, ou o aviso de indisponível. */
+export function formatManagerName(manager) {
+  return manager?.name || MANAGER_NAME_UNAVAILABLE;
+}
+
+/**
+ * Responsáveis na ordem do detalhe: o principal primeiro e os adicionais na
+ * ordem em que vieram (SPEC-013, FR-005).
+ */
+export function sortManagersForDisplay(managers) {
+  const list = managers ?? [];
+
+  return [...list.filter((manager) => manager.primary), ...list.filter((manager) => !manager.primary)];
+}
+
+/**
+ * "Responsável: <nome>", com o principal, para o card da lista (SPEC-013,
+ * FR-005). `null` na propriedade sem responsáveis ou sem o nome do principal:
+ * o card omite a linha.
+ */
+export function describePrimaryManager(property) {
+  const primary = (property?.managers ?? []).find((manager) => manager.primary);
+
+  return primary?.name ? `Responsável: ${primary.name}` : null;
+}
+
+/**
  * Texto do bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`), com a soma de
  * usuários e convites pendentes (seção 5.5 da especificação). O plural é o do
  * frame PROP 03.2; o singular, o da seção 4.4 do Conteúdo e Mensagens.
@@ -93,13 +126,24 @@ const CHANGE_LABELS = Object.freeze([
   ["stateCode", "UF"],
   ["city", "Cidade"],
   ["addressLine", "Logradouro"],
-  ["managerId", "Responsável"],
+  ["managers", "Responsáveis"],
   ["phone", "Telefone"],
   ["email", "E-mail"],
   ["notes", "Observações"],
   ["photoFileId", "Foto"],
   ["photoDescription", "Descrição da foto"],
 ]);
+
+/** Valor comparável de um campo; os responsáveis, por quem e quem é o principal. */
+function comparableValue(property, field) {
+  if (field === "managers") {
+    return (property.managers ?? [])
+      .map((manager) => `${manager.id}:${manager.primary ? 1 : 0}`)
+      .join("|");
+  }
+
+  return String(property[field] ?? "");
+}
 
 /**
  * Rótulos dos campos que mudaram entre a versão editada e a recarregada depois
@@ -110,7 +154,7 @@ export function describePropertyChanges(before, after) {
   if (!before || !after) return [];
 
   return CHANGE_LABELS.filter(
-    ([field]) => String(before[field] ?? "") !== String(after[field] ?? ""),
+    ([field]) => comparableValue(before, field) !== comparableValue(after, field),
   ).map(([, label]) => label);
 }
 

@@ -4,6 +4,7 @@ import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   COLLABORATORS_UNAVAILABLE,
+  describePrimaryManager,
   formatCollaboratorsCount,
   formatDocument,
   getPropertyStatusPresentation,
@@ -23,6 +24,10 @@ function decorativePeople(count) {
  * frame revisado não tem o lápis no cartão.
  *
  * A propriedade inativa aparece esmaecida.
+ *
+ * Abaixo do CNPJ, o responsável principal (SPEC-013, FR-005), no mesmo estilo
+ * da linha do CNPJ até a UX/UI desenhar o card com ele. Sem responsáveis ou sem
+ * o nome do principal, a linha é omitida.
  */
 export default function PropertyCard({ property, onPress }) {
   const status = getPropertyStatusPresentation(property.status);
@@ -30,11 +35,14 @@ export default function PropertyCard({ property, onPress }) {
   const collaboratorsLabel =
     formatCollaboratorsCount(property.collaboratorsCount) ?? COLLABORATORS_UNAVAILABLE;
   const count = property.collaboratorsCount ?? 0;
+  const primaryManagerLine = describePrimaryManager(property);
 
   return (
     <Pressable
       accessibilityHint="Abre os detalhes da propriedade"
-      accessibilityLabel={`${property.name}, ${status.label}, ${collaboratorsLabel}`}
+      accessibilityLabel={[property.name, status.label, collaboratorsLabel, primaryManagerLine]
+        .filter(Boolean)
+        .join(", ")}
       accessibilityRole="button"
       onPress={() => onPress?.(property)}
       style={({ pressed }) => [
@@ -49,6 +57,11 @@ export default function PropertyCard({ property, onPress }) {
             {property.name}
           </Text>
           <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
+          {primaryManagerLine ? (
+            <Text numberOfLines={1} style={styles.document}>
+              {primaryManagerLine}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.chevron}>
           <Icon color={colors.brand.primary} name="chevron-right" size={20} />

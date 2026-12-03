@@ -28,6 +28,12 @@ export const PROPERTY_FIELD_MESSAGES = Object.freeze({
   photoDescription: "A descrição pode ter até 500 caracteres.",
   photoPending: "Aguarde o envio da foto ou escolha outra.",
   documentTaken: "Este CNPJ já está cadastrado em outra propriedade.",
+  // SPEC-013: recusa da lista em `managers` (vazia, mais de 5 ou sem exatamente
+  // um principal). Texto provisório, à espera da UX/UI.
+  managers: "Escolha de 1 a 5 responsáveis e marque o principal.",
+  // Recusa de um item em `managers[<posição>].id`: o texto da seção 4.6 do
+  // Conteúdo e Mensagens para o responsável recusado.
+  invalidManager: "Escolha um responsável válido para a propriedade.",
 });
 
 /** Aviso acima do formulário, conforme a quantidade de campos recusados. */
@@ -50,7 +56,7 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({
     key: "contact",
     label: "Contato",
-    fields: ["managerId", "managerQuery", "managerName", "phone", "email", "notes"],
+    fields: ["managers", "phone", "email", "notes"],
   }),
   Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
 ]);
@@ -102,11 +108,20 @@ export function findStepByField(field) {
   return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
 }
 
+/** Os responsáveis comparados pelo conteúdo: quem e quem é o principal. */
+function managersKey(managers) {
+  return (managers ?? []).map((manager) => `${manager.id}:${manager.primary ? 1 : 0}`).join("|");
+}
+
 /** Se algum campo da etapa difere do que está gravado. */
 export function hasStepChanges(stepIndex, values, savedValues) {
   const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];
 
-  return fields.some((field) => values[field] !== savedValues[field]);
+  return fields.some((field) =>
+    field === "managers"
+      ? managersKey(values.managers) !== managersKey(savedValues.managers)
+      : values[field] !== savedValues[field],
+  );
 }
 
 /**
@@ -141,10 +156,9 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   // `addressLine` como veio do servidor: sem mudança nos campos do endereço, é
   // ele que volta no `PUT`, sem recompor o texto.
   savedAddressLine: "",
-  managerId: "",
-  // Só `managerId` identifica o responsável; o texto da busca não vale.
-  managerQuery: "",
-  managerName: "",
+  // Responsáveis da propriedade (SPEC-013): `{ id, name?, primary }`, de 1 a 5,
+  // com um principal. Só o identificador e o principal vão ao servidor.
+  managers: Object.freeze([]),
   phone: "",
   email: "",
   notes: "",
@@ -255,6 +269,59 @@ export function splitAddressLine(addressLine) {
   return { street, number, complement: complement.join(", "), district };
 }
 
+// Lista de responsáveis da propriedade (SPEC-013, T024). O aplicativo só monta
+// a lista e deixa de oferecer a adição com 5; o servidor confere tudo
+// (constituição, princípio VIII). Cada função devolve uma lista nova.
+
+/** Até 5 responsáveis por propriedade (FR-011), como o servidor. */
+export const PROPERTY_MANAGERS_LIMIT = 5;
+
+/** Se ainda cabe outro responsável: "Adicionar responsável" (cenário 2.7). */
+export function canAddPropertyManager(managers) {
+  return (managers ?? []).length < PROPERTY_MANAGERS_LIMIT;
+}
+
+/**
+ * Acrescenta a pessoa escolhida em `listPropertyManagers`. A primeira é o
+ * principal (RN-ORG-35); as seguintes entram como adicionais (RN-ORG-36). Quem
+ * já está na lista não se repete, e com 5 nada muda.
+ */
+export function addPropertyManager(managers, person) {
+  const current = managers ?? [];
+
+  if (!person?.id || !canAddPropertyManager(current)) return current;
+  if (current.some((manager) => manager.id === person.id)) return current;
+
+  return [
+    ...current,
+    { id: person.id, ...(person.name ? { name: person.name } : {}), primary: current.length === 0 },
+  ];
+}
+
+/**
+ * Marca o principal. O anterior continua como adicional, na mesma edição
+ * (RN-ORG-37 e SC-004).
+ */
+export function setPrimaryPropertyManager(managers, id) {
+  return (managers ?? []).map((manager) => ({ ...manager, primary: manager.id === id }));
+}
+
+/**
+ * Retira o responsável. Quem sobra sozinho é o principal (RN-ORG-35); sem o
+ * principal e com outros restantes, ninguém é promovido: quem edita escolhe
+ * (RN-ORG-38).
+ */
+export function removePropertyManager(managers, id) {
+  const remaining = (managers ?? []).filter((manager) => manager.id !== id);
+
+  return remaining.length === 1 ? [{ ...remaining[0], primary: true }] : remaining;
+}
+
+/** `PropertyManagerInput` do contrato: só `id` e `primary`, sem o nome. */
+export function toPropertyManagersInput(managers) {
+  return (managers ?? []).map(({ id, primary }) => ({ id, primary: Boolean(primary) }));
+}
+
 /**
  * Valores do formulário a partir de uma `Property` do contrato. As máscaras são
  * reaplicadas porque o contrato guarda CNPJ, CEP e telefone sem máscara.
@@ -273,9 +340,11 @@ export function toPropertyFormValues(property) {
     city: property.city ?? "",
     ...splitAddressLine(property.addressLine),
     savedAddressLine: property.addressLine ?? "",
-    managerId: property.managerId ?? "",
-    managerQuery: property.managerName ?? "",
-    managerName: property.managerName ?? "",
+    managers: (property.managers ?? []).map(({ id, name, primary }) => ({
+      id,
+      ...(name ? { name } : {}),
+      primary: Boolean(primary),
+    })),
     phone: maskPhone(property.phone),
     email: property.email ?? "",
     notes: property.notes ?? "",
@@ -312,7 +381,9 @@ function toEditableInput(values) {
     stateCode: values.stateCode,
     city: values.city.trim(),
     addressLine: addressLineOf(values),
-    managerId: values.managerId,
+    // A propriedade inativa vai sem `managers` (RN-ORG-21); na ativa, a lista
+    // vazia é barrada antes, pela validação da etapa.
+    managers: values.managers?.length ? toPropertyManagersInput(values.managers) : undefined,
     phone: optionalText(digitsOf(values.phone)),
     email: optionalText(values.email),
     notes: optionalText(values.notes),
@@ -374,8 +445,12 @@ const STEP_VALIDATORS = [
     const errors = {};
     const email = values.email.trim();
 
-    // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198).
-    if (!values.managerId) errors.managerId = PROPERTY_FIELD_MESSAGES.invalidOption;
+    // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198), exceto
+    // na propriedade inativa, que fica sem responsáveis (RN-ORG-21). As demais
+    // regras da lista são do servidor (SPEC-013, constituição, VIII).
+    if (values.status !== PROPERTY_STATUS.INACTIVE && !(values.managers?.length > 0)) {
+      errors.managers = PROPERTY_FIELD_MESSAGES.invalidOption;
+    }
     // Opcional; quando preenchido, com DDD da lista e o 9 do celular (SPEC-021).
     if (values.phone.trim() && !normalizePhone(values.phone).ok) {
       errors.phone = PROPERTY_FIELD_MESSAGES.phone;
@@ -415,7 +490,20 @@ export function findFirstInvalidStep(values) {
 // Campo do contrato -> campo do formulário, para apontar o erro do servidor.
 // `addressLine` é composto dos campos separados; a recusa aponta Logradouro.
 const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo", addressLine: "street" });
-const SELECT_FIELDS = Object.freeze(["type", "status", "stateCode", "managerId"]);
+const SELECT_FIELDS = Object.freeze(["type", "status", "stateCode"]);
+// `managers[<posição>].id`: o item recusado da lista de responsáveis.
+const MANAGER_ITEM_FIELD = /^managers\[\d+\]\.id$/;
+
+/**
+ * Mensagem da lista de responsáveis para o campo recusado pelo servidor, ou
+ * `null` quando o campo não é dela (SPEC-013, research D3). Serve ao
+ * formulário e ao pop-up de reativação.
+ */
+export function getManagersFieldMessage(apiField) {
+  if (apiField === "managers") return PROPERTY_FIELD_MESSAGES.managers;
+  if (MANAGER_ITEM_FIELD.test(apiField ?? "")) return PROPERTY_FIELD_MESSAGES.invalidManager;
+  return null;
+}
 const FIELD_FORMAT_MESSAGES = Object.freeze({
   document: PROPERTY_FIELD_MESSAGES.document,
   zipCode: PROPERTY_FIELD_MESSAGES.zipCode,
@@ -444,6 +532,10 @@ export function readSubmitError(error) {
 
   if (error.code === "VALIDATION_ERROR") {
     const apiField = error.details?.field;
+    const managersMessage = getManagersFieldMessage(apiField);
+
+    if (managersMessage) return { field: "managers", fieldMessage: managersMessage };
+
     const field = FORM_FIELD_BY_API_FIELD[apiField] ?? apiField;
 
     if (field && findStepByField(field) >= 0) {

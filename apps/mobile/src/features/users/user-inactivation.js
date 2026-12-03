@@ -2,6 +2,10 @@
 // Especificação de UX/UI — Usuários). Quem decide é o servidor; aqui só se
 // evita oferecer o que seria recusado e se traduz a resposta.
 
+import {
+  describeLastManagerBlock,
+  describePrimaryManagerBlock,
+} from "@/features/users/property-manager-blocks";
 import { USER_STATUS } from "@/services/users/users-service";
 
 export const REASON_REQUIRED_MESSAGE = "Informe o motivo da inativação.";
@@ -55,14 +59,18 @@ export function getInactivationOutcome(error, user, propertyNames = []) {
   switch (error?.code) {
     case "VALIDATION_ERROR":
       return { type: INACTIVATION_OUTCOME.FIELD, message: REASON_REQUIRED_MESSAGE };
-    case "USER_IS_LAST_PROPERTY_MANAGER": {
-      const properties = propertyNames.length ? ` ${propertyNames.join(", ")}` : "";
-
+    case "USER_IS_LAST_PROPERTY_MANAGER":
       return dialog(
         "Não é possível inativar",
-        `${name} é a última pessoa responsável ativa pela propriedade${properties}. Defina outro responsável antes de inativar.`,
+        describeLastManagerBlock(name, propertyNames, "inativar"),
       );
-    }
+    // SPEC-013 (cenário 5.6): a escolha do novo principal espera o frame da
+    // UX/UI; a tela só mostra a mensagem, e nada foi alterado.
+    case "USER_IS_PRIMARY_PROPERTY_MANAGER":
+      return dialog(
+        "Não é possível inativar",
+        describePrimaryManagerBlock(name, error.details?.properties, "inativar"),
+      );
     case "USER_ALREADY_INACTIVE":
       return dialog(
         "Este usuário já está inativo",

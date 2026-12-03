@@ -109,11 +109,20 @@ function toSlug(name) {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * Identificador de responsavel de uma pessoa pelo nome, como as fixtures o
+ * montam. O mock de Usuarios o usa para achar, nas propriedades, as
+ * responsabilidades de um usuario (SPEC-013).
+ */
+export function propertyManagerIdOf(name) {
+  return `manager-${toSlug(name)}`;
+}
+
 /** Cadastro simulado dos responsaveis, com os contatos de cada um. */
 export const MOCK_PROPERTY_MANAGERS = Object.freeze(
   MANAGER_SEEDS.map(([name, phone]) =>
     Object.freeze({
-      id: `manager-${toSlug(name)}`,
+      id: propertyManagerIdOf(name),
       name,
       phone,
       email: `${toSlug(name)}@redeandrade.com.br`,
