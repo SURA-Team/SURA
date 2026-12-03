@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-27
+atualizado_em: 2026-12-01
 tags:
   - tipo/governanca
   - status/aprovado
@@ -42,9 +42,9 @@ Se muda comportamento, regra ou dado, deixa de ser Retoque.
 | Quem pede | Confirma a prévia da tarefa no Suricato |
 | PO | Decide escopo e prioridade, cria a branch da spec, abre o PR em rascunho no primeiro commit e escreve o `spec.md` |
 | UX/UI | Decide tela, fluxo e layout e os registra no `spec.md`, com os links do Figma |
-| Tech Lead | Faz a revisão rápida do `spec.md`, quando o QA não a fizer. Escreve o `plan.md` e altera o contrato, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas no `plan.md`. Faz a passagem de bastão ao dev dono |
+| Tech Lead | Faz a revisão rápida do `spec.md`, quando o QA não a fizer. Escreve o `plan.md` e altera o contrato, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas no `plan.md` |
 | QA | Faz a revisão rápida do `spec.md`, quando o Tech Lead não a fizer. Faz a revisão de código do PR da spec, homologa a entrega e confere os testes automatizados contra os cenários de aceite do `spec.md` |
-| Dev dono da spec ou responsável pela Task | Na Task, cria a branch e abre o PR em rascunho no primeiro commit. Na spec, recebe o plano na passagem de bastão, implementa as tarefas do `tasks.md` com o agente de IA, escreve os testes e leva as dúvidas ao Tech Lead. Executa, marca o PR como pronto, indica os revisores e faz o merge depois da aprovação |
+| Dev dono da spec ou responsável pela Task | Na Task, cria a branch e abre o PR em rascunho no primeiro commit. Na spec, depois que o Tech Lead conclui o planejamento, implementa as tarefas do `tasks.md` com o agente de IA, escreve os testes e leva as dúvidas ao Tech Lead. Executa, marca o PR como pronto, indica os revisores e faz o merge depois da aprovação |
 | Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, a revisão de código e a homologação são do QA |
 | Agente de IA | Ajuda a escrever, roda as skills do Spec Kit e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
 
@@ -57,8 +57,7 @@ flowchart TB
     S0["Tarefa no Suricato, com o dev dono como responsável"] --> S1["PO e UX/UI escrevem o spec.md (/speckit-specify e /speckit-clarify), na branch feat/chave-nome, com PR em rascunho"]
     S1 --> S1b["Tech Lead ou QA fazem a revisão rápida do spec.md"]
     S1b --> S2["Tech Lead, sozinho ou em par com um dev, escreve o plan.md, altera o contrato, gera o tasks.md e resolve as brechas do /speckit-analyze"]
-    S2 --> S3["Passagem de bastão: Tech Lead explica o plan.md e o tasks.md ao dev dono, em cerca de 15 minutos"]
-    S3 --> S4["Dev dono implementa (/speckit-implement) e escreve os testes, na mesma branch"]
+    S2 --> S4["Dev dono implementa (/speckit-implement) e escreve os testes, na mesma branch"]
     S4 --> S5["PR pronto para revisão: revisão de código do QA"]
     S5 --> S5b["QA homologa a entrega e confere os testes contra o spec.md"]
     S5b --> S6["Merge na dev e status no Suricato"]
