@@ -75,7 +75,7 @@ Resultado esperado: 200 com o endereço de Curitiba; 404 `ADDRESS_NOT_FOUND`; 40
 
 No modo de mock e no modo API, com o perfil Administrador:
 
-1. Cadastrar uma propriedade: não há campo de situação, e ela aparece Ativa na lista.
+1. Cadastrar uma propriedade: não há campo de situação, e ela aparece Ativa na lista. Na etapa Endereço, informar um CEP existente, um inexistente e um incompleto e conferir os estados da linha "Cadastro — Endereço" da spec.
 2. Editar a propriedade: em Dados gerais, o tipo está bloqueado e a situação aparece só para leitura, com "A situação muda apenas por Inativar ou Reativar.".
 3. Na seção Endereço de uma propriedade com endereço fora do formato, os campos aparecem vazios, com o endereço atual como referência. Salvar a seção Contato mantém o endereço; salvar a seção Endereço o substitui.
 4. Abrir a mesma propriedade em dois aparelhos, salvar em um e depois no outro: aparece "Edição em conflito"; "Ver alterações" mostra os campos com os valores anterior e novo; "revisar" mantém o que foi digitado sobre a versão atual.

@@ -25,7 +25,8 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 
 ### O que já está entregue e fica fora desta spec
 
-- Reativação de propriedade (`RN-ORG-10`, TASK-ORG-023 e TASK-DOC-047), lista de propriedades e seus filtros (TASK-ORG-029 e TASK-DOC-057), cadastro (TASK-ORG-030), sugestão de nome pelo CNPJ (FEAT-ORG-001 e ADR-033), colaboradores vinculados e transferência (TASK-ORG-034), setor na propriedade (TASK-ORG-035) e histórico (FEAT-ORG-006).
+- Reativação de propriedade (`RN-ORG-10`, TASK-ORG-023 e TASK-DOC-047), lista de propriedades e seus filtros (TASK-ORG-029 e TASK-DOC-057), cadastro (TASK-ORG-030), sugestão de nome pelo CNPJ (FEAT-ORG-001 e ADR-033), colaboradores vinculados e transferência (TASK-ORG-034), setor na propriedade (TASK-ORG-035).
+- Gravação e consulta do histórico da propriedade (FEAT-ORG-006): ainda não entregues, são da SPEC-012 — Histórico da estrutura (PR #148, ainda sem merge). Esta spec depende dela no FR-023 e no cenário 3 da história 4, que só são verificados depois do merge da SPEC-012.
 - Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado.
 - Validação de formato do CNPJ, do CEP e do telefone da propriedade, no aplicativo e no servidor: é da SPEC-021, que substituiu a TASK-ORG-055.
 - Escopo das permissões de leitura da propriedade: é da SPEC-020.
@@ -76,7 +77,7 @@ O colaborador informa o CEP e o endereço é preenchido nos campos separados Est
 5. **Dado** a edição de uma propriedade existente, **quando** o colaborador abre a seção Endereço, **então** a consulta não é disparada nem os valores atuais são substituídos; ela só acontece quando ele altera o CEP.
 6. **Dado** um colaborador com permissão de cadastrar ou de editar propriedade, **quando** consulta um CEP, **então** a consulta é permitida; sem nenhuma das duas permissões, é recusada como sem permissão.
 7. **Dado** os campos preenchidos, **quando** o colaborador salva, **então** Logradouro, Número, Complemento e Bairro são guardados juntos como um único endereço no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela (por exemplo, "Avenida Central, 120 — Centro"), sem migração dos dados atuais.
-8. **Dado** uma propriedade cadastrada antes desta decisão, **quando** o colaborador abre a seção Endereço na edição, **então** CEP, estado e cidade vêm preenchidos, Logradouro, Número, Complemento e Bairro ficam vazios, o endereço atual aparece como referência e o texto antigo só é substituído ao salvar a seção Endereço (FR-012).
+8. **Dado** uma propriedade já cadastrada, **quando** o colaborador abre a seção Endereço na edição, **então**, se o endereço gravado segue o formato do cenário 7, Logradouro, Número, Complemento e Bairro vêm preenchidos; se não segue (por exemplo, um endereço gravado antes desta decisão), CEP, estado e cidade vêm preenchidos, Logradouro, Número, Complemento e Bairro ficam vazios, o endereço atual aparece como referência e o texto antigo só é substituído ao salvar a seção Endereço (FR-012).
 
 ---
 
@@ -113,7 +114,7 @@ O colaborador edita a propriedade em quatro seções (Dados gerais, Endereço, C
 
 1. **Dado** o colaborador com permissão de editar, **quando** abre a edição, **então** vê o resumo da propriedade (nome, tipo, cidade e estado, situação), o seletor "Seção da edição" com Dados gerais, Endereço, Contato e Foto, e a barra de ação fixa no rodapé com "Cancelar" e "Salvar alterações".
 2. **Dado** a seção Dados gerais, **quando** o colaborador a abre, **então** o tipo aparece bloqueado com "O tipo não pode ser alterado depois do cadastro", a situação aparece só para leitura (história 1) e o CNPJ é editável.
-3. **Dado** alterações válidas, **quando** o colaborador salva, **então** vê "Alterações salvas" com "O histórico da propriedade foi atualizado." (frame PROP 04.5), e a alteração fica registrada no histórico.
+3. **Dado** alterações válidas, **quando** o colaborador salva, **então** vê "Alterações salvas" com "O histórico da propriedade foi atualizado." (frame PROP 04.5), e a alteração fica registrada no histórico (verificado depois do merge da SPEC-012, FR-023).
 4. **Dado** um CNPJ de outra propriedade, **quando** o colaborador salva, **então** a duplicidade é indicada no campo e nada é gravado.
 5. **Dado** que outra pessoa alterou a propriedade durante a edição, **quando** o colaborador salva, **então** nada é gravado e aparece "Edição em conflito" (frame PROP 04.6) com "Ver alterações" e "Recarregar versão atual", sem repetir o envio nem sobrescrever a alteração da outra pessoa.
 6. **Dado** alterações não salvas, **quando** o colaborador toca em "Cancelar", **então** o aplicativo pergunta "Descartar alterações?" (frame PROP 04.8); sem alterações, sai direto.
@@ -158,6 +159,8 @@ Frames da página REVIEW TELAS do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, WIREF
 
 | Tela | Frame no Figma | Estados | Componentes do Design System |
 | --- | --- | --- | --- |
+| Cadastro — Dados básicos | [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [PROP 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1435), [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529) | Preenchido, sem campo de situação, com o aviso de que a propriedade entra como Ativa (história 1), erro de validação, enviando | `Input`, `Dropdown`, `Button` |
+| Cadastro — Endereço | [PROP 02.2 · Cadastrar — Endereço](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15811) (a redesenhar com campos separados; ver seção 11 da UX/UI) | Inicial, consultando o CEP, CEP encontrado, CEP não encontrado ou serviço indisponível, CEP inválido, erro de validação. Equivalentes no autocadastro: USR 03.12, 03.2, 03.3 e 03.4 | `Input`, `Dropdown`, `Button` |
 | Detalhe da propriedade | [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7494) | Carregando, erro de carregamento, preenchido, sem foto, Serviço de Arquivos indisponível, Serviço de Usuários indisponível, propriedade inexistente, sem permissão de edição | `Card (Vertical)`, `Badge & Chip`, `Button`, `Text Button` |
 | Inativar propriedade | [PROP 03.1 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9572), [PROP 03.2 · Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9580), [PROP 03.3 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10349), [PROP 07 · Sem permissão — Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9698) | Confirmação, enviando, bloqueada por usuários vinculados, concluída, já inativa, conflito de edição, sem permissão, indisponível (erro de serviço) | `Pop-Up`, `Button` |
 | Edição — Dados gerais | [PROP 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623) | Preenchido, erro de validação, enviando, CNPJ duplicado, tipo e situação só para leitura | `Input`, `Dropdown`, `Button` |
@@ -167,7 +170,7 @@ Frames da página REVIEW TELAS do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, WIREF
 | Edição — resultado | [PROP 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), [PROP 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9369), [PROP 04.8 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9690), [PROP 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10198) | Sucesso, conflito, confirmação de descarte, sem permissão, offline | `Pop-Up`, `Alert` (a confirmar pelo design) |
 | Filtro de Região na lista | [PROP 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2016) | Opções carregando, opções disponíveis, erro ao obter as opções (o filtro de Região fica indisponível sem bloquear a lista) | `Dropdown` |
 
-Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificação de UX/UI): campos Logradouro, Número, Complemento e Bairro no endereço e os estados do CEP da propriedade; opções do filtro de Região; tela de "Ver alterações" do conflito. A UX/UI desenha antes da implementação.
+Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificação de UX/UI): campos Logradouro, Número, Complemento e Bairro no endereço e os estados do CEP da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2); opções do filtro de Região; tela de "Ver alterações" do conflito. A UX/UI desenha antes da implementação.
 
 ### Requisitos funcionais
 
@@ -187,7 +190,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **FR-009**: A consulta DEVE devolver CEP, logradouro, bairro, cidade e estado; um CEP de formato inválido DEVE ser recusado sem consulta externa; um CEP não encontrado, ou o serviço externo indisponível ou sem resposta, DEVE ser tratado como "endereço não encontrado".
 - **FR-010**: A consulta DEVE ser permitida a quem tem a permissão de cadastrar ou a de editar propriedade, e recusada como sem permissão a quem não tem nenhuma das duas.
 - **FR-011**: O endereço DEVE ser dividido nos campos CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro, preenchidos pelo CEP ou à mão; são obrigatórios CEP, Estado, Cidade e Logradouro, e Número, Complemento e Bairro são opcionais (`RN-ORG-198`).
-- **FR-012**: O sistema DEVE preencher os campos separados da seção Endereço da edição para uma propriedade já cadastrada. Para uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema NÃO DEVE separar esse texto: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço (sessão de clarificação de 2026-11-27).
+- **FR-012**: Na edição de uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema DEVE preencher Logradouro, Número, Complemento e Bairro da seção Endereço quando esse texto segue o formato do cenário 7 da história 2. Quando o texto não segue esse formato, o sistema NÃO DEVE separá-lo: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço (sessão de clarificação de 2026-11-27).
 - **FR-013**: A edição NÃO DEVE disparar a consulta nem substituir os valores atuais ao abrir a seção Endereço; a consulta só ocorre quando o CEP é alterado.
 - **FR-014**: A consulta é só uma ajuda: o endereço gravado DEVE ser o que o colaborador confirmar no formulário.
 - **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE seguir o texto adotado para a propriedade ("Informe um CEP válido."), que a SPEC-021 deixa para esta spec; a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
@@ -204,7 +207,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 
 - **FR-021**: A edição DEVE seguir os frames PROP 04.1 a 04.9 e 07.2, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas não constam das Mensagens nem de frame e são da UX/UI (sessão de clarificação de 2026-11-27).
 - **FR-022**: A edição NÃO DEVE alterar o tipo, os colaboradores nem os setores da propriedade.
-- **FR-023**: Toda alteração salva DEVE ficar registrada no histórico da propriedade.
+- **FR-023**: Toda alteração salva DEVE ficar registrada no histórico da propriedade. O histórico é gravado pela SPEC-012, e este requisito só é verificado depois do merge dela.
 
 **Região (história 5)**
 

@@ -171,7 +171,6 @@ O `org-api` deixa de aceitar `status` antes de o aplicativo parar de enviá-lo. 
 
 ## Pendências que não bloqueiam o plano
 
-- **Spec, a ajustar nesta branch (PO)**: a seção "O que já está entregue" lista o histórico (FEAT-ORG-006) como entregue, mas `listPropertyHistory` está `APROVADO_NAO_IMPLEMENTADO` e o `org-api` não grava histórico. Recomendação: mover o histórico para uma dependência da SPEC-012 e anotar no FR-023 e no cenário 3 da história 4 que a verificação do histórico vem com ela.
 - **UX/UI**: frames dos campos separados do endereço e dos estados do CEP na edição (PROP 04.2), da referência do endereço atual, das opções do filtro de Região e da tela de "Ver alterações"; textos de "Ver alterações", das duas escolhas e do valor vazio (FR-021). Peça como tarefa no Suricato, ou registre na aba Decisões, com a resposta recomendada: a referência como texto auxiliar abaixo do título da seção ("Endereço atual: …"), e as escolhas como "Descartar minhas alterações" e "Revisar sobre a versão atual".
 - **Acervo**: o rótulo "Ver vínculos" da seção 5.5 da Especificação de UX/UI de Estrutura Organizacional está desatualizado; o certo é "Ver colaboradores" (DOC-066, a13). A correção é da UX/UI.
 - **Fora do escopo, com impacto**: o catálogo de códigos do ADR-019 não tem `ADDRESS_NOT_FOUND` (nem em Usuários, onde já existe) nem `COMPANY_NOT_FOUND`, e o contrato registra isso como pendência em `lookupPropertyAddressByPostalCode`. Recomendação: uma tarefa técnica de documentação que complete o catálogo dos dois módulos.
