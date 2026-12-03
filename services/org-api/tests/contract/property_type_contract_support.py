@@ -6,9 +6,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from fastapi.testclient import TestClient
+from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_official_link_reader,
     get_permission_resolver,
     get_property_type_sector_service,
 )
@@ -136,6 +138,8 @@ def type_contract_context() -> Iterator[TypeContractContext]:
         )
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
+    app.dependency_overrides[get_official_link_reader] = lambda: OfficialLinkStub()
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_property_type_sector_service] = service
 

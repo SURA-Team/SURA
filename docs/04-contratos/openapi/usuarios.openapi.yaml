@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-11-27
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009 e SPEC-013
-# Origem da alteração: SPEC-013 (ADR-040): `transferUser` e `inactivateUser` passam a tratar os vários responsáveis da propriedade, em Estrutura Organizacional (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`): campo opcional `primaryManagers` em `TransferInput` e `InactivationInput`, para escolher o novo principal no mesmo fluxo, com a permissão da própria operação; código novo `USER_IS_PRIMARY_PROPERTY_MANAGER`; `USER_IS_LAST_PROPERTY_MANAGER` também na transferência; a transferência para outra propriedade encerra a responsabilidade pela origem e acrescenta o usuário como adicional no destino, e a resposta ganha o campo opcional `warnings` (`PROPERTY_MANAGERS_LIMIT_REACHED`, schema `TransferEnvelope`). As duas operações passam a `AJUSTE_APROVADO`: o `users-api` da `dev` ainda não encerra responsabilidades nem aplica `USER_IS_LAST_PROPERTY_MANAGER` (conferido em 2026-11-27). Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27. Só acréscimos. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020 e SPEC-013
+# Origem da alteração: SPEC-013 (ADR-040): `transferUser` e `inactivateUser` passam a tratar os vários responsáveis da propriedade, em Estrutura Organizacional (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`): campo opcional `primaryManagers` em `TransferInput` e `InactivationInput`, para escolher o novo principal no mesmo fluxo, com a permissão da própria operação; código novo `USER_IS_PRIMARY_PROPERTY_MANAGER`; `USER_IS_LAST_PROPERTY_MANAGER` também na transferência; a transferência para outra propriedade encerra a responsabilidade pela origem e acrescenta o usuário como adicional no destino, e a resposta ganha o campo opcional `warnings` (`PROPERTY_MANAGERS_LIMIT_REACHED`, schema `TransferEnvelope`). As duas operações passam a `AJUSTE_APROVADO`: o `users-api` da `dev` ainda não encerra responsabilidades nem aplica `USER_IS_LAST_PROPERTY_MANAGER` (conferido em 2026-11-27). Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27. Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -22,7 +22,9 @@ info:
     Documentos relacionados:
       - Overview do módulo: `docs/03-modulos/usuarios/README.md`
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
-      - Matriz de permissões de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md` (em revisão)
+      - Matriz de permissões de Usuários: `docs/03-modulos/usuarios/matriz-de-permissoes.md`
+      - Matriz de permissões de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md`
+      - Matriz de permissões de Arquivos: `docs/03-modulos/arquivos/matriz-de-permissoes.md`
       - Regras de negócio de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (em revisão)
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`
       - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
@@ -36,9 +38,22 @@ info:
 
     **Permissões.** Os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, já usado no
     contrato de Estrutura Organizacional, conforme decisão de Eduardo Kipper em
-    2026-10-06. O módulo de Usuários ainda não tem matriz de permissões própria; os
-    códigos deste contrato são registrados apenas aqui e nas Convenções dos contratos
-    OpenAPI. Cada serviço declara e registra as próprias permissões, conforme o ADR-007.
+    2026-10-06. O que cada permissão autoriza está na Matriz de permissões de Usuários.
+    Cada serviço declara e registra as próprias permissões, conforme o ADR-007.
+
+    **Escopo das permissões.** Uma permissão concedida a um perfil pode ter um escopo
+    (ADR-007). Os escopos aceitos, registrados em `allowedScopes` no catálogo, são:
+    `users.users.read`, `users.invitations.create` e `users.users.transfer`, `property`
+    e `sector`; `users.links.read`, `property`; as demais permissões `users.*`, nenhum.
+    A avaliação segue a seção "Avaliação do escopo nas operações" do ADR-007: o alcance
+    vem do vínculo oficial de quem faz a requisição; `property` alcança a propriedade
+    dele, e `sector`, o setor dele naquela propriedade (o par propriedade e setor,
+    porque o mesmo setor existe em várias propriedades, ADR-017); quem tem a permissão
+    só com escopo e não tem vínculo oficial recebe `FORBIDDEN`; o usuário inativo, sem
+    vínculo oficial, fica fora do alcance de qualquer escopo. Decisões de Eduardo
+    Kipper de 2026-11-24 (SPEC-020). A permissão concedida também sem escopo, por
+    qualquer perfil, prevalece, como já faz `getUserAuthorization`. Recurso fora do
+    alcance retorna HTTP 403 com `FORBIDDEN` (ADR-019).
 
     **Cadastro por convite.** Por decisão de Eduardo Kipper de 2026-10-06, o RH não
     participa do cadastro. Quem tem `users.invitations.create` convida o funcionário com
@@ -167,9 +182,8 @@ paths:
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168]
       x-sura-pendencia: >-
-        Definir o escopo de cada perfil na consulta de usuários (FEAT-USER-004 e
-        FEAT-USER-008); se o CPF vale como filtro; e se a busca também encontra
-        convidados, que ainda não têm nome. Os convites pendentes têm lista própria em
+        Definir se o CPF vale como filtro e se a busca também encontra convidados, que
+        ainda não têm nome. Os convites pendentes têm lista própria em
         `listInvitations`.
       description: |
         Listagem paginada de usuários, com texto de busca e filtros, conforme a
@@ -194,7 +208,16 @@ paths:
         `name` crescente, conforme decisão de Eduardo Kipper em 2026-10-06.
 
         **Escopo.** O resultado é limitado ao escopo da permissão do solicitante,
-        conforme o ADR-007: um usuário fora do escopo nunca aparece na listagem.
+        conforme o ADR-007: um usuário fora do escopo nunca aparece na listagem, e
+        `pagination.totalItems` conta só os usuários alcançados. Com `property`, alcança
+        os usuários cujo vínculo oficial está na propriedade do solicitante; com
+        `sector`, os do setor dele nessa propriedade. Os convidados entram pelo vínculo
+        indicado no convite. Os inativos, sem vínculo oficial, não são alcançados por
+        nenhum escopo: com `status=inactive`, quem tem a permissão só com escopo recebe a
+        lista vazia. Quem tem a permissão só com escopo e não tem vínculo oficial recebe
+        `FORBIDDEN`. Decisões de Eduardo Kipper de 2026-11-24 (SPEC-020). Os filtros se
+        combinam com o escopo: um filtro fora do alcance devolve a lista vazia, e não
+        erro (DEC-016, q2).
 
         `manager` pode ser omitido nos itens da listagem. O vínculo oficial dos itens
         traz identificador e nome de propriedade, setor e cargo, resolvidos pelo Serviço
@@ -343,6 +366,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/invitations:
     post:
@@ -500,6 +525,14 @@ paths:
         Lista os convites enviados pelo solicitante que ainda estão nas situações
         `invited` ou `invitation_expired`, do mais recente para o mais antigo, conforme a
         FEAT-USER-012. Com `status`, restringe a uma das duas situações.
+
+        **Escopo.** Com `users.invitations.create` só com escopo, a lista traz apenas os
+        convites cujo vínculo indicado está no alcance do solicitante, como em
+        `inviteUser`, e `pagination.totalItems` conta só esses. Sem vínculo oficial, o
+        solicitante recebe `FORBIDDEN`. O mesmo alcance vale para `resendInvitation` e
+        `cancelInvitation`: o convite fora do alcance retorna `FORBIDDEN`, mesmo que o
+        solicitante o tenha enviado antes de mudar de vínculo (plano da SPEC-020, a
+        partir do ADR-030).
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -540,6 +573,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/{id}/invitation/resend:
     parameters:
@@ -552,7 +587,9 @@ paths:
       x-sura-permissao: users.invitations.create
       description: |
         Reenvia o convite de um usuário nas situações `invited` ou `invitation_expired`,
-        conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo.
+        conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo. Com a
+        permissão só com escopo, o convite também precisa estar no alcance do
+        solicitante, como em `listInvitations`.
 
         A Auth API invalida a senha temporária anterior, gera uma nova, válida por 24
         horas, e envia de novo o mesmo e-mail único do convite, com a nova senha e o link
@@ -590,6 +627,8 @@ paths:
       description: |
         Cancela o convite de um usuário nas situações `invited` ou `invitation_expired`,
         conforme a FEAT-USER-012 e o ADR-026. Só quem convidou pode cancelar. Sem corpo.
+        Com a permissão só com escopo, o convite também precisa estar no alcance do
+        solicitante, como em `listInvitations`.
 
         O Serviço de Usuários solicita à Auth API a revogação da senha temporária e das
         sessões abertas com ela, e só informa sucesso depois da confirmação, como na
@@ -669,7 +708,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ProfileUpdateInput'
             example:
-              phone: '+5541999998888'
+              phone: '41999998888'
               address:
                 postalCode: '80010000'
                 street: Rua XV de Novembro
@@ -699,8 +738,8 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
-        Definir a validação do telefone e se há outro dado obrigatório além dos listados
-        (P-03 da TASK-DOC-041, transferida à FEAT-USER-013).
+        Definir se há outro dado obrigatório além dos listados (P-03 da TASK-DOC-041,
+        transferida à FEAT-USER-013).
       description: |
         Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a
         situação `registration_pending`; em outra situação, a resposta é
@@ -714,6 +753,10 @@ paths:
         **CPF.** 11 dígitos, sem máscara, com dígitos verificadores válidos e sem todos os
         números iguais; caso contrário, `VALIDATION_ERROR`. CPF já cadastrado em outro
         usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409).
+
+        **Telefone e CEP.** Seguem as regras de `phone` em `RegistrationInput` e de
+        `postalCode` em `Address` (DOC-062); fora delas, `VALIDATION_ERROR` com
+        `details.field` e `details.reason`. As mesmas regras valem em `updateMyProfile`.
 
         **Foto.** `photoFileId` referencia um arquivo previamente enviado ao Serviço de
         Arquivos (ADR-015). A foto passa pela verificação do ADR-023; reprovada, ela não é
@@ -731,7 +774,7 @@ paths:
               firstName: Adriana
               lastName: Almeida
               cpf: '52998224725'
-              phone: '+5541999998888'
+              phone: '41999998888'
               address:
                 postalCode: '80010000'
                 street: Rua XV de Novembro
@@ -850,6 +893,12 @@ paths:
         montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
         ADR-016. Os clientes não chamam esta operação.
 
+        **Escopo.** `users.links.read` aceita o escopo `property` (ADR-007). Concedida
+        só com esse escopo, `propertyId` precisa ser a propriedade do vínculo oficial de
+        quem faz a requisição; outra propriedade, ou solicitante sem vínculo oficial,
+        retorna `FORBIDDEN`. Decisões de Eduardo Kipper de 2026-10-28 (TASK-DOC-051) e
+        de 2026-11-24 (SPEC-020).
+
         Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional
         pode repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral,
         e mantê-la em cache de vida curta. Nada é replicado no banco do consumidor.
@@ -945,6 +994,12 @@ paths:
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         preencher `collaboratorsCount` da propriedade, conforme o ADR-016. Os clientes
         não chamam esta operação.
+
+        **Escopo.** Como em `listPropertyUserLinks`: concedida só com o escopo
+        `property`, `users.links.read` exige que todos os `propertyId` informados sejam a
+        propriedade do vínculo oficial de quem faz a requisição. Basta um fora do
+        alcance, ou o solicitante sem vínculo oficial, para retornar `FORBIDDEN`, sem
+        contagem parcial (DEC-016, q3).
 
         Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
         vínculo de `listPropertyUserLinks`: `collaboratorsCount` conta os usuários cujo
@@ -1042,6 +1097,12 @@ paths:
         recusar com `SECTOR_HAS_LINKED_USERS` a retirada de um setor do tipo de
         propriedade em `replacePropertyTypeSectors` (ADR-017). Os clientes não chamam
         esta operação.
+
+        **Escopo.** Como em `countPropertyUserLinks`: concedida só com o escopo
+        `property`, `users.links.read` exige que todos os `propertyId` informados sejam a
+        propriedade do vínculo oficial de quem faz a requisição; basta um fora do
+        alcance, ou o solicitante sem vínculo oficial, para retornar `FORBIDDEN` (plano
+        da SPEC-020).
 
         Somente leitura, sem efeito colateral e idempotente. Devolve um item para cada
         par formado por um `sectorId` e um `propertyId` informados, sem repetição, na
@@ -1164,6 +1225,12 @@ paths:
         calcular o `jobTitlesCount` da propriedade (TASK-ORG-010). Os clientes não chamam
         esta operação.
 
+        **Escopo.** Como em `countPropertyUserLinks`: concedida só com o escopo
+        `property`, `users.links.read` exige que todos os `propertyId` informados sejam a
+        propriedade do vínculo oficial de quem faz a requisição; basta um fora do
+        alcance, ou o solicitante sem vínculo oficial, para retornar `FORBIDDEN` (plano
+        da SPEC-020).
+
         Somente leitura, sem efeito colateral e idempotente. Para cada propriedade, devolve
         os identificadores distintos de cargo (`jobTitleId`) das pessoas com vínculo
         oficial vigente nela e situação `active`, `registration_pending` ou `blocked`, o
@@ -1265,12 +1332,20 @@ paths:
         (TASK-ORG-020).
 
         **Quem é candidato.** Usuários com situação `active` cujos perfis concedem a
-        permissão `structures.properties.manage`, com ou sem escopo. A permissão é
-        declarada e registrada por Estrutura Organizacional em
-        `registerPermissionCatalog` e só marca quem pode ser responsável de propriedade.
-        Quem tem o `admin` recebe todas as permissões registradas e, por isso, é
+        permissão `structures.properties.manage`. A permissão é declarada e registrada
+        por Estrutura Organizacional em `registerPermissionCatalog`, aceita o escopo
+        `property` e só marca quem pode ser responsável de propriedade. Quem tem o
+        `admin` recebe todas as permissões registradas, sem escopo, e, por isso, é
         candidato (ADR-030). O cálculo das permissões é o mesmo de
-        `getUserAuthorization`: permissões descontinuadas não contam.
+        `getUserAuthorization`: permissões descontinuadas não contam, e a concessão sem
+        escopo, por qualquer perfil, prevalece.
+
+        **Escopo.** Quem tem `structures.properties.manage` sem escopo é candidato em
+        qualquer propriedade. Quem a tem só com o escopo `property` é candidato apenas
+        quando `propertyId` é informado e é a propriedade do vínculo oficial dele; sem
+        `propertyId`, como no cadastro de uma propriedade nova, ou sem vínculo oficial,
+        não é candidato. Decisões de Eduardo Kipper de 2026-10-28 (TASK-DOC-051) e de
+        2026-11-24 (SPEC-020).
 
         **Busca.** `query` procura o texto, por "contém", no nome ou no e-mail do
         usuário, ignorando caixa e acento. `query` omitida ou vazia devolve o início da
@@ -1293,6 +1368,19 @@ paths:
             type: string
             maxLength: 254
           example: ana
+        - name: propertyId
+          in: query
+          required: false
+          description: |
+            Propriedade para a qual o responsável é procurado. Informada na edição e na
+            reativação da propriedade, e omitida no cadastro. Define quem tem
+            `structures.properties.manage` só com o escopo `property` e é candidato
+            (veja "Escopo").
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: property-1
         - name: limit
           in: query
           required: false
@@ -1376,9 +1464,13 @@ paths:
         seguem a ordem dos identificadores informados.
 
         **Quem é candidato.** `managerCandidate` segue o critério de
-        `listPropertyManagerCandidates`: usuário com situação `active` cujos perfis
-        concedem a permissão `structures.properties.manage`, com ou sem escopo, inclusive
-        quem tem o `admin` (ADR-030). O cálculo das permissões é o mesmo de
+        `listPropertyManagerCandidates`, inclusive o escopo: usuário com situação
+        `active` cujos perfis concedem a permissão `structures.properties.manage`,
+        inclusive quem tem o `admin` (ADR-030); quem a tem só com o escopo `property` é
+        candidato apenas quando `propertyId` é informado e é a propriedade do vínculo
+        oficial dele (SPEC-020). Estrutura Organizacional informa `propertyId` na
+        conferência de `updateProperty` e de `activateProperty`, e não o informa em
+        `createProperty`. O cálculo das permissões é o mesmo de
         `getUserAuthorization`: permissões descontinuadas não contam. Nas demais situações,
         e sem a permissão, o usuário volta na lista com `managerCandidate: false`.
 
@@ -1412,6 +1504,19 @@ paths:
           style: form
           explode: true
           example: [user-10, user-2, user-999]
+        - name: propertyId
+          in: query
+          required: false
+          description: |
+            Propriedade usada no cálculo de `managerCandidate` para quem tem
+            `structures.properties.manage` só com o escopo `property`, como em
+            `listPropertyManagerCandidates`. Sem ela, essas pessoas voltam com
+            `managerCandidate: false`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: property-1
       responses:
         '200':
           description: Usuários encontrados, na ordem dos identificadores informados.
@@ -1574,6 +1679,75 @@ paths:
         '404':
           $ref: '#/components/responses/UserNotFound'
 
+  /users/{id}/official-link:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Interno]
+      summary: Consultar os identificadores do vínculo oficial de um usuário
+      operationId: getUserOfficialLink
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é Estrutura Organizacional, que a usa
+        para avaliar o escopo da permissão de quem fez a requisição. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
+      x-sura-pendencia: >-
+        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
+        ser alcançada pela rede interna, porque revelaria a propriedade, o setor e o
+        cargo de qualquer usuário a partir do identificador.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, para avaliar o
+        escopo `property` das permissões `structures.*` de quem faz a requisição: o
+        alcance vem do vínculo oficial dele (ADR-007, seção "Avaliação do escopo nas
+        operações"). Estrutura Organizacional só a chama quando a permissão exigida pela
+        operação foi concedida apenas com escopo; quem tem a permissão sem escopo, como o
+        `admin`, não gera esta chamada. Os clientes não chamam esta operação. Decisão de
+        Eduardo Kipper de 2026-11-24 (SPEC-020).
+
+        **Resposta.** Devolve os identificadores de propriedade, setor e cargo do vínculo
+        oficial vigente, sem nomes e sem dados pessoais. O usuário sem vínculo oficial,
+        como o administrador inicial (ADR-030) e o usuário inativo, cuja inativação
+        encerra o vínculo (`RN-USER-82`), volta sem `officialLink`, e o consumidor o
+        trata como fora do alcance de qualquer escopo. O convidado volta com o vínculo
+        indicado no convite.
+
+        Somente leitura, sem efeito colateral e idempotente. O consumidor não guarda a
+        resposta em cache, porque o alcance muda na transferência, e responde HTTP 503
+        com `SERVICE_UNAVAILABLE`, sem conceder acesso, quando esta operação falha
+        (ADR-007, *fail closed*).
+      responses:
+        '200':
+          description: Vínculo oficial do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOfficialLinkEnvelope'
+              examples:
+                comVinculo:
+                  summary: Usuário com vínculo oficial
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      officialLink:
+                        propertyId: property-1
+                        sectorId: sector-reception
+                        jobTitleId: job-title-receptionist
+                semVinculo:
+                  summary: Usuário sem vínculo oficial, fora do alcance de qualquer escopo
+                  value:
+                    success: true
+                    data:
+                      id: user-2
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
   /users/{id}:
     parameters:
       - $ref: '#/components/parameters/UserId'
@@ -1603,7 +1777,12 @@ paths:
         montar o detalhe.
 
         Um usuário fora do escopo da permissão do solicitante não pode ser aberto e
-        retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019.
+        retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019. O alcance é o de
+        `listUsers`: o usuário inativo fica fora de qualquer escopo (decisão de Eduardo
+        Kipper de 2026-11-24, SPEC-020). Para quem tem a permissão só com escopo, o
+        identificador que não corresponde a nenhum usuário também retorna `FORBIDDEN`,
+        para que a resposta não revele se o usuário existe; `USER_NOT_FOUND` fica para
+        quem tem a permissão sem escopo (DEC-016, q1).
 
         CPF, endereço e documentos só são devolvidos a quem tem `users.personalData.read`;
         para os demais, `cpf` e `address` são omitidos e `documentFileIds` vem vazio. O
@@ -1641,6 +1820,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '404':
           $ref: '#/components/responses/UserNotFound'
 
@@ -3195,8 +3376,13 @@ components:
       properties:
         postalCode:
           type: string
-          pattern: '^[0-9]{8}$'
-          description: CEP com 8 dígitos, sem hífen.
+          pattern: '^[0-9 ./()-]+$'
+          description: |
+            CEP com 8 dígitos (DOC-062, q3, e ADR-027). Na entrada, aceita máscara:
+            espaços, pontos, barra, hífen e parênteses são retirados; fora dos 8 dígitos,
+            `details.field` é `address.postalCode` e `details.reason` é `invalid_format`. A
+            existência do CEP não é verificada. É gravado e devolvido só com os 8 dígitos;
+            um registro anterior à regra é devolvido como foi gravado.
           example: '80010000'
         street:
           type: string
@@ -3272,11 +3458,16 @@ components:
         phone:
           type: string
           minLength: 1
+          pattern: '^ *(\+55)?[0-9 ./()-]+$'
           description: |
-            Telefone de contato.
-            PENDENTE: definir a validação, como DDD obrigatório, celular ou fixo e
-            quantidade de dígitos (FEAT-USER-013).
-          example: '+5541999998888'
+            Telefone de contato, só do Brasil (DOC-062, q4). Aceita o prefixo `+55`, só com
+            o `+`, e a máscara: espaços, pontos, barra, hífen e parênteses são retirados.
+            Depois disso, tem 10 dígitos (DDD seguido de 8 números, fixo) ou 11 (DDD seguido
+            de 9 números começando com 9, celular); fora disso, `details.reason` é
+            `invalid_format`. O DDD precisa estar na lista oficial da Anatel, com 67
+            códigos; fora dela, `details.reason` é `invalid_area_code`. É gravado só com os
+            dígitos, sem o código do país (DOC-062, q6).
+          example: '41999998888'
         address:
           $ref: '#/components/schemas/Address'
         photoFileId:
@@ -3298,6 +3489,8 @@ components:
         phone:
           type: string
           minLength: 1
+          pattern: '^ *(\+55)?[0-9 ./()-]+$'
+          description: Mesma regra de `phone` em `RegistrationInput`, validada quando o campo é enviado.
         address:
           $ref: '#/components/schemas/Address'
         photoFileId:
@@ -3398,7 +3591,7 @@ components:
           example: '52998224725'
         phone:
           type: string
-          example: '+5541999998888'
+          example: '41999998888'
         address:
           allOf:
             - $ref: '#/components/schemas/Address'
@@ -3705,6 +3898,45 @@ components:
         data:
           $ref: '#/components/schemas/UserIdentity'
 
+    UserOfficialLink:
+      type: object
+      description: |
+        Identificadores do vínculo oficial de um usuário, usados por Estrutura
+        Organizacional para avaliar o escopo das permissões (`getUserOfficialLink`).
+        Sem nomes e sem dados pessoais. `officialLink` é omitido quando o usuário não
+        tem vínculo oficial.
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        officialLink:
+          type: object
+          required: [propertyId, sectorId, jobTitleId]
+          additionalProperties: false
+          properties:
+            propertyId:
+              type: string
+              example: property-1
+            sectorId:
+              type: string
+              example: sector-reception
+            jobTitleId:
+              type: string
+              example: job-title-receptionist
+
+    UserOfficialLinkEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/UserOfficialLink'
+
     Error:
       type: object
       required: [success, error]
@@ -3784,6 +4016,10 @@ components:
         `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
         parâmetro de consulta inválido ou desconhecido, conforme o ADR-011. O erro pode
         identificar o campo recusado, mas nunca devolve o valor recebido.
+
+        Nos campos de telefone e CEP (`phone` e `address.postalCode`), `details` traz
+        também `reason`, com o motivo da recusa (DOC-062, q5): `invalid_format` ou
+        `invalid_area_code`.
       content:
         application/json:
           schema:

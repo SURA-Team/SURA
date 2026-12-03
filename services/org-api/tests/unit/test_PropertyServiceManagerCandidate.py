@@ -34,9 +34,14 @@ class FakeManagerCandidates:
     candidate_ids: list[str] = field(default_factory=lambda: ["user-10", "user-20"])
     available: bool = True
     calls: list[tuple[str | None, int]] = field(default_factory=list)
+    # `propertyId` de cada busca (SPEC-020, D7).
+    property_ids: list[str | None] = field(default_factory=list)
 
-    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
+    def search(
+        self, query: str | None, limit: int, property_id: str | None = None
+    ) -> Sequence[PropertyManager]:
         self.calls.append((query, limit))
+        self.property_ids.append(property_id)
         if not self.available:
             raise PropertyManagerDirectoryUnavailableError
         return tuple(PropertyManager(id=item, name=item) for item in self.candidate_ids[:limit])
@@ -193,3 +198,18 @@ def test_ReativacaoDePropriedadeAtivaRecusaAntesDeConsultarUsuarios(
         _activate(mctx, property_id, "user-20")
 
     assert len(managers.calls) == 1
+
+
+def test_CadastroConfereSemPropertyIdEEdicaoEReativacaoComOId(
+    mctx: ServiceContext, managers: FakeManagerCandidates
+) -> None:
+    # SPEC-020, D7; DEC-016, q4: na propriedade nova, so os candidatos sem escopo.
+    property_id = _created(mctx)
+    _update(mctx, property_id, "user-20")
+    mctx.service.inactivate(
+        ADMIN, property_id, expected_version=mctx.repository.get_by_id(property_id).version
+    )
+    _activate(mctx, property_id, "user-10")
+
+    assert managers.property_ids[0] is None
+    assert managers.property_ids[1:] == [property_id] * (len(managers.property_ids) - 1)

@@ -5,10 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from users_api.domain.invitation import Inviter
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import UserStatus
+
+if TYPE_CHECKING:
+    # `domain.scope` usa `OfficialLinkIds` deste modulo.
+    from users_api.domain.scope import Reach
 
 # Situacoes em que o `User` do contrato traz `invitation`.
 INVITATION_STATUSES = frozenset(
@@ -75,6 +80,10 @@ class UserSearch:
     created_to: date | None = None
     sort_by: UserSortField = UserSortField.NAME
     descending: bool = False
+    # Alcance do escopo de quem consulta (ADR-007, SPEC-020); nulo e irrestrito. Restrito,
+    # e uma condicao da consulta, igual na pagina e no total, combinada com os filtros:
+    # filtro fora do alcance devolve a lista vazia (DEC-016, q2).
+    reach: Reach | None = None
 
 
 @dataclass(frozen=True, slots=True)

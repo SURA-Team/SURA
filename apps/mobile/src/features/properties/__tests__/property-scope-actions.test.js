@@ -1,0 +1,175 @@
+// Ações da propriedade e do setor na propriedade com permissão restrita por
+// escopo (SPEC-020, US3 cenários 2 e 3; pesquisa D11): a ação só aparece no
+// alcance do vínculo da própria pessoa, e a busca de responsáveis da
+// reativação vai com a propriedade (pesquisa D7).
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: { id: "user-gerente", roles: ["manager"] }, params: {} };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockSession.params,
+  };
+});
+jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, null, children);
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const AutocompleteField = require("@/components/ui/AutocompleteField").default;
+const permissionsService = require("@/services/permissions/permissions-service");
+const propertiesService = require("@/services/properties/properties-service");
+const usersService = require("@/services/users/users-service");
+const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
+const { sectorRefsOfType } = require("@/services/mocks/property-type-sectors-store");
+const PropertyDetailsScreen = require("../../../app/properties/[id]/index").default;
+const PropertySectorScreen = require("../../../app/properties/[id]/sectors/[sectorId]/index").default;
+
+const { PERMISSIONS } = permissionsService;
+const OWN_PROPERTY = "property-1";
+const OTHER_PROPERTY = "property-2";
+
+let renderer;
+
+function grant(...grants) {
+  jest.spyOn(permissionsService, "getUserGrants").mockResolvedValue(grants);
+}
+
+function ownLink(propertyId = OWN_PROPERTY) {
+  jest.spyOn(usersService, "getMyProfile").mockResolvedValue({
+    id: "user-gerente",
+    officialLink: {
+      property: { id: propertyId, name: "Própria" },
+      sector: { id: "sector-1", name: "Setor" },
+      jobTitle: { id: "jt-1", name: "Gerente" },
+    },
+  });
+}
+
+async function render(Screen, params) {
+  mockSession.params = params;
+  await act(async () => {
+    renderer = create(React.createElement(Screen));
+  });
+  await act(async () => {});
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function firstSectorOf(propertyId) {
+  const property = MOCK_PROPERTIES.find((item) => item.id === propertyId);
+  return sectorRefsOfType(property.type)[0].id;
+}
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+  jest.restoreAllMocks();
+});
+
+describe("detalhe da propriedade com escopo", () => {
+  it("oferece as ações só na propriedade do próprio vínculo", async () => {
+    grant(
+      { code: PERMISSIONS.PROPERTIES_READ, scope: "property" },
+      { code: PERMISSIONS.PROPERTIES_UPDATE, scope: "property" },
+    );
+    ownLink();
+
+    await render(PropertyDetailsScreen, { id: OWN_PROPERTY });
+    expect(texts()).toContain("Inativar");
+    act(() => renderer.unmount());
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+    expect(texts()).not.toContain("Inativar");
+  });
+
+  it("sem escopo, oferece as ações em qualquer propriedade", async () => {
+    grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
+    const profile = jest.spyOn(usersService, "getMyProfile");
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+
+    expect(texts()).toContain("Inativar");
+    expect(profile).not.toHaveBeenCalled();
+  });
+
+  it("sem conseguir ler o próprio vínculo, a ação com escopo não aparece", async () => {
+    grant(
+      { code: PERMISSIONS.PROPERTIES_READ, scope: "property" },
+      { code: PERMISSIONS.PROPERTIES_UPDATE, scope: "property" },
+    );
+    jest.spyOn(usersService, "getMyProfile").mockRejectedValue(new Error("indisponível"));
+
+    await render(PropertyDetailsScreen, { id: OWN_PROPERTY });
+
+    expect(texts()).not.toContain("Inativar");
+  });
+
+  it("na reativação, busca os responsáveis com a propriedade", async () => {
+    grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
+    const search = jest.spyOn(propertiesService, "listPropertyManagers");
+
+    await render(PropertyDetailsScreen, { id: "property-6" });
+    const reactivate = renderer.root.find(
+      (node) => node.props.label === "Reativar" && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      await reactivate.props.onPress();
+    });
+    const field = renderer.root.findAllByType(AutocompleteField)[0];
+    await act(async () => {
+      await field.props.onSearch("ana");
+    });
+
+    expect(search).toHaveBeenCalledWith({ query: "ana", propertyId: "property-6" });
+  });
+});
+
+describe("setor na propriedade com escopo", () => {
+  it("\"Editar setor\" só aparece com os responsáveis do setor no alcance (ADR-036)", async () => {
+    grant(
+      { code: PERMISSIONS.PROPERTIES_READ, scope: "property" },
+      { code: PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, scope: "property" },
+    );
+    ownLink();
+
+    await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
+    expect(texts()).toContain("Editar setor");
+    // Inativar exige `structures.sectors.update`, que a pessoa não tem.
+    expect(texts()).not.toContain("Inativar");
+    act(() => renderer.unmount());
+
+    await render(PropertySectorScreen, {
+      id: OTHER_PROPERTY,
+      sectorId: firstSectorOf(OTHER_PROPERTY),
+    });
+    expect(texts()).not.toContain("Editar setor");
+  });
+
+  it("sem os responsáveis do setor, \"Editar setor\" não aparece", async () => {
+    grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.SECTORS_UPDATE });
+
+    await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
+
+    expect(texts()).toContain("Inativar");
+    expect(texts()).not.toContain("Editar setor");
+  });
+});
