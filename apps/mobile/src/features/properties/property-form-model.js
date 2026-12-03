@@ -9,6 +9,12 @@
 import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
+import {
+  normalizeCnpj,
+  normalizePhone,
+  normalizePostalCode,
+  toCnpjCharacters,
+} from "@/services/validation/brazilian-formats";
 
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
@@ -154,15 +160,18 @@ export function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
-/** 00.000.000/0000-00 */
+/**
+ * XX.XXX.XXX/XXXX-XX, com números e letras maiúsculas: o CNPJ pode ter letras
+ * nas 12 primeiras posições (SPEC-021, pesquisa D9).
+ */
 export function maskDocument(value) {
-  const digits = digitsOf(value).slice(0, 14);
+  const characters = toCnpjCharacters(value).slice(0, 14);
 
-  return digits
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1/$2")
-    .replace(/(\d{4})(\d)/, "$1-$2");
+  return characters
+    .replace(/^([0-9A-Z]{2})([0-9A-Z])/, "$1.$2")
+    .replace(/^([0-9A-Z]{2})\.([0-9A-Z]{3})([0-9A-Z])/, "$1.$2.$3")
+    .replace(/\.([0-9A-Z]{3})([0-9A-Z])/, ".$1/$2")
+    .replace(/([0-9A-Z]{4})([0-9A-Z])/, "$1-$2");
 }
 
 /** 00000-000 */
@@ -172,9 +181,27 @@ export function maskZipCode(value) {
   return digits.replace(/^(\d{5})(\d)/, "$1-$2");
 }
 
-/** (00) 0000-0000 ou (00) 00000-0000 */
+/**
+ * Dígitos do telefone sem o código do país. Só o "+55" é tratado como código
+ * do país; sem o "+", o "55" é DDD (SPEC-021, US2, cenário 3).
+ * Enquanto a pessoa digita "+", "+5" ou "+55", devolve `null` para a máscara
+ * manter o que foi digitado.
+ */
+function nationalPhoneDigits(value) {
+  const text = String(value ?? "").trim();
+  const digits = digitsOf(text);
+
+  if (!text.startsWith("+")) return digits;
+  if ("55".startsWith(digits)) return null;
+  return digits.startsWith("55") ? digits.slice(2) : digits;
+}
+
+/** (00) 0000-0000 ou (00) 00000-0000; aceita o prefixo +55. */
 export function maskPhone(value) {
-  const digits = digitsOf(value).slice(0, 11);
+  const national = nationalPhoneDigits(value);
+  if (national === null) return `+${digitsOf(value)}`;
+
+  const digits = national.slice(0, 11);
 
   if (digits.length <= 2) return digits.replace(/^(\d{1,2})/, "($1");
 
@@ -230,7 +257,7 @@ export function splitAddressLine(addressLine) {
 
 /**
  * Valores do formulário a partir de uma `Property` do contrato. As máscaras são
- * reaplicadas porque o contrato guarda CNPJ, CEP e telefone só com dígitos.
+ * reaplicadas porque o contrato guarda CNPJ, CEP e telefone sem máscara.
  */
 export function toPropertyFormValues(property) {
   if (!property) return { ...INITIAL_PROPERTY_FORM_VALUES };
@@ -279,7 +306,7 @@ function addressLineOf(values) {
 function toEditableInput(values) {
   const input = {
     name: values.name.trim(),
-    document: digitsOf(values.document),
+    document: toCnpjCharacters(values.document),
     status: values.status,
     zipCode: digitsOf(values.zipCode),
     stateCode: values.stateCode,
@@ -314,22 +341,26 @@ export function toPropertyUpdateInput(values) {
 const STEP_VALIDATORS = [
   function validateDataStep(values) {
     const errors = {};
-    const documentDigits = digitsOf(values.document);
 
     if (!values.name.trim()) errors.name = PROPERTY_FIELD_MESSAGES.required;
     if (!values.type) errors.type = PROPERTY_FIELD_MESSAGES.invalidOption;
-    if (!documentDigits) errors.document = PROPERTY_FIELD_MESSAGES.required;
-    else if (documentDigits.length !== 14) errors.document = PROPERTY_FIELD_MESSAGES.document;
+    // Dígito verificador e CNPJ com letras, como o servidor (SPEC-021).
+    if (!values.document.trim()) errors.document = PROPERTY_FIELD_MESSAGES.required;
+    else if (!normalizeCnpj(values.document).ok) {
+      errors.document = PROPERTY_FIELD_MESSAGES.document;
+    }
     if (!values.status) errors.status = PROPERTY_FIELD_MESSAGES.invalidOption;
 
     return errors;
   },
   function validateAddressStep(values) {
     const errors = {};
-    const zipDigits = digitsOf(values.zipCode);
 
-    if (!zipDigits) errors.zipCode = PROPERTY_FIELD_MESSAGES.required;
-    else if (zipDigits.length !== 8) errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
+    // CEP com 8 dígitos, com ou sem máscara, como o servidor (SPEC-021).
+    if (!values.zipCode.trim()) errors.zipCode = PROPERTY_FIELD_MESSAGES.required;
+    else if (!normalizePostalCode(values.zipCode).ok) {
+      errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
+    }
     if (!values.stateCode) errors.stateCode = PROPERTY_FIELD_MESSAGES.invalidOption;
     if (!values.city.trim()) errors.city = PROPERTY_FIELD_MESSAGES.required;
     // Logradouro (RN-ORG-198) e Número obrigatórios; Complemento e Bairro
@@ -341,12 +372,12 @@ const STEP_VALIDATORS = [
   },
   function validateContactStep(values) {
     const errors = {};
-    const phoneDigits = digitsOf(values.phone);
     const email = values.email.trim();
 
     // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198).
     if (!values.managerId) errors.managerId = PROPERTY_FIELD_MESSAGES.invalidOption;
-    if (phoneDigits.length > 0 && phoneDigits.length < 10) {
+    // Opcional; quando preenchido, com DDD da lista e o 9 do celular (SPEC-021).
+    if (values.phone.trim() && !normalizePhone(values.phone).ok) {
       errors.phone = PROPERTY_FIELD_MESSAGES.phone;
     }
     if (email.length > 0 && !EMAIL_PATTERN.test(email)) {

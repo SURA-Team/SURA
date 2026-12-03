@@ -72,20 +72,3 @@ class TransferResult:
     def roles_changed(self) -> bool:
         return self.roles != self.previous_roles
 
-
-def in_scope(scope: str, requester: OfficialLinkIds, target: OfficialLinkIds) -> bool:
-    """Destino dentro da propria propriedade (`property`) ou do proprio setor (`sector`).
-
-    O setor e identificado pelo par propriedade e setor do vinculo, porque o mesmo setor
-    existe em varias propriedades (ADR-017), por decisao de Eduardo Kipper de 2026-10-23.
-    """
-
-    if scope == PermissionScope.PROPERTY.value:
-        return target.property_id == requester.property_id
-    if scope == PermissionScope.SECTOR.value:
-        return (
-            target.property_id == requester.property_id
-            and target.sector_id == requester.sector_id
-        )
-
-    return False

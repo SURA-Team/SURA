@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import useAuth from "./useAuth";
-import { getUserPermissions } from "../services/permissions/permissions-service";
+import { getUserGrants } from "../services/permissions/permissions-service";
+import { getMyProfile } from "../services/users/users-service";
+
+const NO_GRANTS = Object.freeze([]);
 
 const LOADING_STATE = Object.freeze({
-  permissions: [],
+  grants: NO_GRANTS,
+  link: null,
   sessionKey: undefined,
   isLoaded: false,
   hasError: false,
 });
 
-// Sem sessão (por exemplo, logo depois do logout), nenhuma permissão: nada é
-// consultado, para não chamar `GET /auth/me/permissions` sem token e disparar a
-// recuperação de sessão do HTTP 401 (TASK-AUTH-040).
-const SIGNED_OUT_STATE = Object.freeze({
-  permissions: [],
-  isLoaded: true,
-  hasError: false,
-});
+// Escopos que a interface sabe avaliar. Nenhuma permissão aceita hoje `self`,
+// `team` ou `managementChain` (ADR-007): concedidos por engano, não valem.
+const PROPERTY_SCOPE = "property";
+const SECTOR_SCOPE = "sector";
 
 /**
  * Os papéis pelo conteúdo, e não pela referência: a retomada da sessão traz um
@@ -36,7 +36,37 @@ export function rolesKeyOf(roles) {
  */
 function sessionKeyOf(user) {
   if (!user) return null;
-  return JSON.stringify([user.id ?? null, user.roles ?? null]);
+  return JSON.stringify([user.id ?? null, user.roles ?? null, user.email ?? null]);
+}
+
+/** `{ propertyId, sectorId }` do `officialLink` do `User`; sem vínculo, `null`. */
+function linkOf(profile) {
+  const link = profile?.officialLink;
+  if (!link?.property?.id || !link?.sector?.id) return null;
+
+  return { propertyId: link.property.id, sectorId: link.sector.id };
+}
+
+/**
+ * Se a concessão alcança o alvo (SPEC-020, pesquisa D11; DEC-016, q6).
+ *
+ * - sem escopo: sempre;
+ * - com escopo e sem o vínculo da própria pessoa (sem vínculo ou leitura que
+ *   falhou): nunca, com ou sem alvo;
+ * - com escopo e sem alvo: sim, porque o servidor limita o resultado (por
+ *   exemplo, "Convidar colaborador");
+ * - com escopo e com alvo: `property` exige a propriedade do vínculo; `sector`,
+ *   o par propriedade e setor dele (ADR-007).
+ */
+export function grantCovers(grant, link, target) {
+  if (!grant.scope) return true;
+  if (!link) return false;
+  if (!target) return grant.scope === PROPERTY_SCOPE || grant.scope === SECTOR_SCOPE;
+  if (!target.propertyId || target.propertyId !== link.propertyId) return false;
+  if (grant.scope === PROPERTY_SCOPE) return true;
+  if (grant.scope === SECTOR_SCOPE) return target.sectorId === link.sectorId;
+
+  return false;
 }
 
 /**
@@ -46,6 +76,13 @@ function sessionKeyOf(user) {
  * mostra o estado de acesso negado o exibiria por um instante a todos.
  * `hasError` separa "a consulta falhou" de "sem permissão": a falha pede o
  * estado de erro com nova tentativa (`reload`), e não o de acesso negado.
+ *
+ * As concessões vêm com o escopo (`grants`). O vínculo da própria pessoa
+ * (`GET /users/me`) só é lido quando alguma concessão tem escopo. Se essa
+ * leitura falhar, as concessões com escopo não valem para nenhuma ação, as sem
+ * escopo continuam valendo e `hasError` fica verdadeiro, para a tela mostrar o
+ * estado de erro (DEC-016, q6). `permissions` traz só os códigos que valem sem
+ * alvo, e `can(code, alvo)` confere uma ação sobre uma propriedade ou um setor.
  */
 export function useUserPermissionsState() {
   const { user } = useAuth();
@@ -59,16 +96,28 @@ export function useUserPermissionsState() {
     if (sessionKey === null) return undefined;
 
     let isMounted = true;
-    const [, roles] = JSON.parse(sessionKey);
+    const [userId, roles, email] = JSON.parse(sessionKey);
+    const context = { roles: roles ?? undefined, userId: userId ?? undefined, email };
 
-    getUserPermissions({ roles: roles ?? undefined })
-      .then((nextPermissions) => {
-        if (isMounted) {
-          setState({ permissions: nextPermissions, sessionKey, isLoaded: true, hasError: false });
-        }
+    async function load() {
+      const grants = await getUserGrants({ roles: context.roles });
+      if (!grants.some((grant) => grant.scope)) return { grants, link: null, hasError: false };
+
+      try {
+        return { grants, link: linkOf(await getMyProfile(context)), hasError: false };
+      } catch {
+        return { grants, link: null, hasError: true };
+      }
+    }
+
+    load()
+      .then((loaded) => {
+        if (isMounted) setState({ ...loaded, sessionKey, isLoaded: true });
       })
       .catch(() => {
-        if (isMounted) setState({ permissions: [], sessionKey, isLoaded: true, hasError: true });
+        if (isMounted) {
+          setState({ grants: NO_GRANTS, link: null, sessionKey, isLoaded: true, hasError: true });
+        }
       });
 
     return () => {
@@ -81,12 +130,35 @@ export function useUserPermissionsState() {
     setReloadKey((key) => key + 1);
   }, []);
 
-  if (sessionKey === null) return { ...SIGNED_OUT_STATE, reload };
+  const isCurrent = sessionKey !== null && state.sessionKey === sessionKey;
+  const grants = isCurrent ? state.grants : NO_GRANTS;
+  const link = isCurrent ? state.link : null;
 
-  const isCurrent = state.sessionKey === sessionKey;
+  const can = useCallback(
+    (code, target) =>
+      grants.some((grant) => grant.code === code && grantCovers(grant, link, target)),
+    [grants, link],
+  );
+  const permissions = useMemo(
+    () => [...new Set(grants.map((grant) => grant.code))].filter((code) => can(code)),
+    [can, grants],
+  );
+
+  if (sessionKey === null) {
+    return {
+      permissions: NO_GRANTS,
+      grants: NO_GRANTS,
+      can,
+      isLoaded: true,
+      hasError: false,
+      reload,
+    };
+  }
 
   return {
-    permissions: isCurrent ? state.permissions : [],
+    permissions,
+    grants,
+    can,
     isLoaded: state.isLoaded && isCurrent,
     hasError: state.hasError && isCurrent,
     reload,
@@ -95,12 +167,13 @@ export function useUserPermissionsState() {
 
 /**
  * Permissões da sessão e se elas ainda estão carregando, para as telas que só
- * distinguem "ainda não sei" de "não tem".
+ * distinguem "ainda não sei" de "não tem". `hasError` e `reload` servem às
+ * telas que mostram o estado de erro da consulta (FR-022).
  */
 export function usePermissionsState() {
-  const { permissions, isLoaded } = useUserPermissionsState();
+  const { permissions, can, isLoaded, hasError, reload } = useUserPermissionsState();
 
-  return { permissions, isLoading: !isLoaded };
+  return { permissions, can, isLoading: !isLoaded, hasError, reload };
 }
 
 export default function useUserPermissions() {

@@ -17,7 +17,7 @@ from org_api.infrastructure.clients.dependency_failure_log import DependencyFail
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
-CNPJ = "12345678000190"
+CNPJ = "12345678000195"
 
 # Recorte da resposta da BrasilAPI: o adaptador le so os dois nomes e descarta o resto.
 EMPRESA: dict[str, Any] = {
@@ -69,6 +69,22 @@ def test_ConsultaOCnpjSemCredencialNemCorrelacao() -> None:
     # ADR-033: so o CNPJ sai do SURA.
     assert "Authorization" not in request.headers
     assert "X-Correlation-ID" not in request.headers
+
+
+def test_ConsultaOCnpjComLetrasEmMaiusculas() -> None:
+    """CNPJ com letras ja validado pela rota (SPEC-021, pesquisa D7)."""
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={**EMPRESA, "cnpj": "12ABC34501DE35"})
+
+    company = _provider(handler).find("12ABC34501DE35", None)
+
+    assert company == CompanyLookup(document="12ABC34501DE35", suggested_name="Hotel Exemplo")
+    [request] = seen
+    assert request.url.path == "/api/cnpj/v1/12ABC34501DE35"
 
 
 @pytest.mark.parametrize("trade_name", ["", "   ", None])
@@ -185,7 +201,9 @@ def test_CircuitoAbertoNaoChamaABrasilApi() -> None:
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("document", ["1234567800019", "12.345.678/0001-90", "../outra-rota"])
+@pytest.mark.parametrize(
+    "document", ["1234567800019", "12.345.678/0001-95", "12abc34501de35", "../outra-rota"]
+)
 def test_CnpjForaDoFormatoNaoChamaABrasilApi(document: str) -> None:
     def handler(request: httpx.Request) -> httpx.Response:  # pragma: no cover
         raise AssertionError("nao deveria chamar a BrasilAPI")

@@ -28,6 +28,20 @@ const MANAGER = { roles: [ROLES.MANAGER] };
 
 let documentCounter = 0;
 
+/** Os 12 primeiros caracteres mais os 2 dígitos verificadores (módulo 11). */
+function withCheckDigits(base) {
+  const digit = (values, weights) => {
+    const sum = values.reduce((total, value, index) => total + value * weights[index], 0);
+    const remainder = sum % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+  const values = [...base].map(Number);
+  const first = digit(values, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  const second = digit([...values, first], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+
+  return `${base}${first}${second}`;
+}
+
 /** `PropertyInput` válido, com um CNPJ inédito por chamada. */
 function buildInput(overrides = {}) {
   documentCounter += 1;
@@ -35,7 +49,7 @@ function buildInput(overrides = {}) {
   return {
     name: `Rede Andrade Teste ${documentCounter}`,
     type: "hotel",
-    document: `9999999${String(documentCounter).padStart(7, "0")}`,
+    document: withCheckDigits(`99999${String(documentCounter).padStart(7, "0")}`),
     status: "active",
     zipCode: "80420100",
     stateCode: "PR",
@@ -226,10 +240,49 @@ describe("createProperty", () => {
     ).rejects.toMatchObject({ details: { field: "code" } });
   });
 
-  it("recusa CNPJ com máscara: o contrato recebe só dígitos", async () => {
-    await expect(
-      createProperty(buildInput({ document: "46.905.193/0001-20" }), HR),
-    ).rejects.toMatchObject({ details: { field: "document" } });
+  // SPEC-021: o mock responde como o servidor.
+  it("aceita CNPJ com máscara e letras minúsculas e grava sem máscara, em maiúsculas", async () => {
+    const created = await createProperty(buildInput({ document: "12.abc.345/01de-35" }), HR);
+
+    expect(created.document).toBe("12ABC34501DE35");
+  });
+
+  it("grava o CEP com os 8 dígitos e recusa o de outro tamanho com o motivo", async () => {
+    const created = await createProperty(buildInput({ zipCode: "80.420-100" }), HR);
+
+    expect(created.zipCode).toBe("80420100");
+    await expect(createProperty(buildInput({ zipCode: "8042-100" }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "zipCode", reason: "invalid_format" },
+    });
+  });
+
+  it("grava o telefone da propriedade só com os dígitos", async () => {
+    const created = await createProperty(buildInput({ phone: "+55 (41) 99999-8888" }), HR);
+
+    expect(created.phone).toBe("41999998888");
+  });
+
+  it.each([
+    ["41899998888", "invalid_format"],
+    ["20999998888", "invalid_area_code"],
+  ])("recusa o telefone %p com o motivo %p", async (phone, reason) => {
+    await expect(createProperty(buildInput({ phone }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "phone", reason },
+    });
+  });
+
+  it.each([
+    ["46905193000121", "invalid_check_digit"],
+    ["00000000000000", "invalid_check_digit"],
+    ["4690519300012", "invalid_format"],
+  ])("recusa o CNPJ %p com o motivo %p", async (document, reason) => {
+    await expect(createProperty(buildInput({ document }), HR)).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "document", reason },
+    });
   });
 
   it("recusa CNPJ repetido com `PROPERTY_ALREADY_EXISTS`", async () => {

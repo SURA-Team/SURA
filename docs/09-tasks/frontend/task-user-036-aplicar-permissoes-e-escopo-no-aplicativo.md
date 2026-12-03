@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-036
 modulo:
   - usuarios
@@ -10,7 +10,7 @@ area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -18,6 +18,8 @@ tags:
 ---
 
 # TASK-USER-036 — Aplicar as permissões e o escopo no aplicativo
+
+Substituída pela spec specs/020-escopo-de-permissoes/ (ADR-039).
 
 ## Objetivo
 
