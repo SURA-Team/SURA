@@ -168,13 +168,13 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-A numeração é a do pedido a enviar à PO e UX/UI (uma pessoa só), e é a que o `tasks.md` e os comentários `PENDENTE` do código citam como "item N". A PO registra as respostas na aba Decisões do Suricato. Os itens 1 e 2 alteram o `spec.md` e precisam entrar nele antes do `/speckit-implement` da parte afetada (o detalhe), porque sem eles o código diverge da spec ou um cenário fica sem teste (princípios I e VI). Os demais não bloqueiam a implementação.
+A numeração é a do pedido enviado à PO e UX/UI (uma pessoa só), e é a que o `tasks.md` e os comentários `PENDENTE` do código citam como "item N". As perguntas estão na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes): os itens 1 a 3 na DEC-030 (q1 a q3) e os itens 4 a 8 na DEC-031 (q1 a q5). Os itens 1 e 2 alteram o `spec.md` e precisam entrar nele antes do `/speckit-implement` da parte afetada (o detalhe), porque sem eles o código diverge da spec ou um cenário fica sem teste (princípios I e VI). Os demais não bloqueiam a implementação.
 
 **Escopo e regras (PO)**
 
 1. FR-023 e história 3: a reativação já existe no aplicativo desde a TASK-ORG-024. Recomendado: manter a reativação entregue e trocar o FR-023 por "Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024; os frames dela ficam com a UX/UI". Sem a resposta, o plano segue a spec e retira a reativação do detalhe (D13).
 2. FR-013, estado "Preenchido" e cenário 1 da história 3: o "Histórico recente" do cargo é entregue pela SPEC-012 (história 3 e FR-006 dela). Recomendado: a spec dizer isso, como a SPEC-006 fez com o histórico da troca de nome (D4).
-3. Ajustes de texto, sem mudança de comportamento: trocar a TASK-ORG-064 pela SPEC-014 e a TASK-ORG-060 pela SPEC-010 nas referências e nas premissas; citar `structures.jobTitles.update` no lugar de "Administrador" no FR-015 e na história 4, conforme a decisão de 2026-10-28 (TASK-DOC-051).
+3. Ajustes de texto: trocar a TASK-ORG-064 pela SPEC-014 e a TASK-ORG-060 pela SPEC-010 nas referências e nas premissas; citar `structures.jobTitles.update` no lugar de "Administrador" no FR-015 e na história 4, conforme a decisão de 2026-10-28 (TASK-DOC-051); no FR-020, incluir a leitura de perfis entre as permissões do cadastro, como o código já exige (SPEC-020); e, no estado "Erro de bloqueio" da história 4, citar os complementos de convites e de cargos inferiores da seção 6.2 das Mensagens, que o plano já usa (D12).
 
 **Textos e telas (UX/UI)**
 
