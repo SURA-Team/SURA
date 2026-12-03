@@ -1743,7 +1743,13 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          description: '`UNAUTHORIZED` — token de serviço ausente, inválido ou de serviço fora de `x-sura-consumidor` (ADR-031).'
+          description: '`AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido, expirado ou com `aud` de outro serviço (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: '`FORBIDDEN` — token de serviço válido, mas o serviço não está em `x-sura-consumidor` (ADR-031).'
           content:
             application/json:
               schema:
@@ -1835,7 +1841,13 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          description: '`UNAUTHORIZED` — token de serviço ausente, inválido ou de serviço fora de `x-sura-consumidor` (ADR-031).'
+          description: '`AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido, expirado ou com `aud` de outro serviço (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: '`FORBIDDEN` — token de serviço válido, mas o serviço não está em `x-sura-consumidor` (ADR-031).'
           content:
             application/json:
               schema:

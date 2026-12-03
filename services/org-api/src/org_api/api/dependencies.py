@@ -31,6 +31,9 @@ from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_job_titles import PropertyJobTitlesReader
+from org_api.application.ports.property_manager_change_repository import (
+    PropertyManagerChangeRepository,
+)
 from org_api.application.ports.property_manager_directory import (
     PropertyManagerDirectory,
 )
@@ -57,6 +60,7 @@ from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
+from org_api.application.user_manager_change_service import UserManagerChangeService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
@@ -83,12 +87,14 @@ from org_api.infrastructure.database import (
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
+    InMemoryPropertyManagerChangeRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
     PostgresCodeSequence,
     PostgresJobTitleRepository,
+    PostgresPropertyManagerChangeRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorJobTitleRepository,
@@ -154,6 +160,28 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository()
+
+
+@lru_cache
+def get_property_manager_change_repository() -> PropertyManagerChangeRepository:
+    return build_property_manager_change_repository(get_org_settings())
+
+
+def build_property_manager_change_repository(
+    settings: OrgSettings,
+) -> PropertyManagerChangeRepository:
+    """Operacoes internas aplicadas sobre os responsaveis (SPEC-013, research D5).
+
+    Em memoria, grava nas mesmas propriedades do repositorio de propriedades.
+    """
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertyManagerChangeRepository(get_session_factory())
+
+    properties = get_property_repository()
+    assert isinstance(properties, InMemoryPropertyRepository)
+
+    return InMemoryPropertyManagerChangeRepository(properties)
 
 
 def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
@@ -564,6 +592,20 @@ def get_property_form_service(
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
 ) -> PropertyFormService:
     return PropertyFormService(manager_directory=manager_directory, official_links=official_links)
+
+
+def get_user_manager_change_service(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    changes: Annotated[
+        PropertyManagerChangeRepository, Depends(get_property_manager_change_repository)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> UserManagerChangeService:
+    """`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013)."""
+
+    return UserManagerChangeService(
+        properties=properties, changes=changes, audit_trail=audit_trail
+    )
 
 
 def get_job_title_service(

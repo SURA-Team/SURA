@@ -16,6 +16,7 @@ from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import build_error_response
 
 from org_api.api.access_audit import record_access_denied
+from org_api.api.internal_auth import ServiceNotAllowedError
 from org_api.application.errors import (
     CompanyNotFoundError,
     DependencyUnavailableError,
@@ -45,6 +46,7 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from org_api.application.user_manager_change_service import OperationIdConflictError
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import (
     JobTitleAlreadyActiveError,
@@ -56,6 +58,11 @@ from org_api.domain.property import (
 )
 from org_api.domain.property_managers import PropertyManagersInvalidError
 from org_api.domain.sector import SectorAlreadyActiveError, SectorAlreadyInactiveError
+from org_api.domain.user_manager_change import (
+    UserIsLastPropertyManagerError,
+    UserIsPrimaryPropertyManagerError,
+    UserManagerChangeInvalidError,
+)
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -112,6 +119,16 @@ JOB_TITLE_HIERARCHY_CYCLE_CODE = "JOB_TITLE_HIERARCHY_CYCLE"
 JOB_TITLE_HIERARCHY_CYCLE_MESSAGE = "O cargo superior escolhido está abaixo deste cargo."
 JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE = "JOB_TITLE_HAS_ACTIVE_SUBORDINATES"
 JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE = "O cargo possui cargos inferiores ativos."
+# Operacoes internas sobre os responsaveis (SPEC-013); mensagens dos exemplos dos
+# contratos de Estrutura Organizacional e de Usuarios.
+USER_IS_LAST_PROPERTY_MANAGER_CODE = "USER_IS_LAST_PROPERTY_MANAGER"
+USER_IS_LAST_PROPERTY_MANAGER_MESSAGE = "O usuário é o último responsável de uma propriedade."
+USER_IS_PRIMARY_PROPERTY_MANAGER_CODE = "USER_IS_PRIMARY_PROPERTY_MANAGER"
+USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE = (
+    "O usuário é o responsável principal de uma propriedade."
+)
+OPERATION_ID_CONFLICT_CODE = "OPERATION_ID_CONFLICT"
+OPERATION_ID_CONFLICT_MESSAGE = "A chave da operação já foi usada com outro corpo."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -166,6 +183,60 @@ def register_error_handlers(app: FastAPI) -> None:
         # `managers` ou `managers[<posicao>].id`, sem o valor (SPEC-013, research D3).
         del request
         return validation_error_response([{"loc": ("body", exc.field)}])
+
+    async def on_change_invalid(
+        request: Request, exc: UserManagerChangeInvalidError
+    ) -> JSONResponse:
+        del request
+        return validation_error_response([{"loc": ("body", exc.field)}])
+
+    async def on_last_manager(
+        request: Request, exc: UserIsLastPropertyManagerError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_IS_LAST_PROPERTY_MANAGER_CODE,
+            USER_IS_LAST_PROPERTY_MANAGER_MESSAGE,
+            {"propertyIds": list(exc.property_ids)},
+        )
+
+    async def on_primary_manager(
+        request: Request, exc: UserIsPrimaryPropertyManagerError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_IS_PRIMARY_PROPERTY_MANAGER_CODE,
+            USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE,
+            {
+                "properties": [
+                    {
+                        "propertyId": block.property_id,
+                        "propertyName": block.property_name,
+                        "remainingManagerIds": list(block.remaining_manager_ids),
+                    }
+                    for block in exc.properties
+                ]
+            },
+        )
+
+    async def on_operation_conflict(
+        request: Request, exc: OperationIdConflictError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            OPERATION_ID_CONFLICT_CODE,
+            OPERATION_ID_CONFLICT_MESSAGE,
+        )
+
+    async def on_service_not_allowed(
+        request: Request, exc: ServiceNotAllowedError
+    ) -> JSONResponse:
+        # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
 
     async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
         del exc
@@ -460,6 +531,11 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
     app.add_exception_handler(PropertyManagersInvalidError, on_managers_invalid)
+    app.add_exception_handler(UserManagerChangeInvalidError, on_change_invalid)
+    app.add_exception_handler(UserIsLastPropertyManagerError, on_last_manager)
+    app.add_exception_handler(UserIsPrimaryPropertyManagerError, on_primary_manager)
+    app.add_exception_handler(OperationIdConflictError, on_operation_conflict)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
