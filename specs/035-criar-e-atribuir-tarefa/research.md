@@ -241,9 +241,11 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 **Decisão** (Tech Lead, 2026-12-04):
 
 - **Onde está a base:** as operações de diretório de Usuários, a `lookupJobTitlesByIds` e o consumidor do Chat em `issueFileReadUrl` estão na branch da SPEC-022 (#159), já com o planejamento concluído, o código e a revisão do QA em andamento.
-- **Se a SPEC-022 receber merge antes do `/speckit-implement`:** o dev dono traz a `dev` para esta branch.
-- **Se não:** esta spec se empilha na SPEC-022 por `git merge origin/feat/SPEC-022-conversas`, conforme o item 3 do ADR-039, com o PR em rascunho até o merge da base.
-- **Em qualquer caso:** os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos (resumo em [contracts/README.md](contracts/README.md)) são feitos nesta branch logo depois da base entrar e antes de qualquer código, como primeira fase do `tasks.md`.
+- **Empilhada em 2026-12-04, por decisão do Tech Lead:** esta spec se empilhou na SPEC-022 por `git merge origin/feat/SPEC-022-conversas`, conforme o item 3 do ADR-039, sem esperar a revisão do QA dela.
+  - O PR desta spec fica em rascunho até o merge da SPEC-022 e só recebe merge depois dele.
+  - Quando a branch da SPEC-022 mudar, ela entra de novo aqui por `git merge`, nunca por rebase. Depois do merge dela, o dev dono traz a `dev`.
+  - Se a revisão do QA mudar o contrato ou o plano da SPEC-022, esta spec se ajusta na própria branch.
+- **Acréscimos nos contratos:** os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos (resumo em [contracts/README.md](contracts/README.md)) são feitos nesta branch logo depois da base entrar e antes de qualquer código, como primeira fase do `tasks.md`.
 
 **Motivo:** os acréscimos são em operações que só existem na branch da SPEC-022. Escrevê-los agora, sobre a versão da `dev`, criaria cópias divergentes dessas operações.
 

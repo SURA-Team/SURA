@@ -27,7 +27,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - a origem no Chat guarda só os identificadores (D9).
 - **Inativação e transferência:** uma reconciliação periódica no `tasks-api` aplica a DEC-024 q2 e q3, sem mudar o `users-api`. Estrutura Organizacional ganha uma operação interna que resolve o gestor organizacional (D10 e D11).
 - **Histórico:** tabela só de inclusão, com permissões de banco separadas para o serviço e para a rotina de guarda, que apaga o que passou de 5 anos (D12 e D14).
-- **Dependência:** as operações de diretório estão na SPEC-022, ainda sem merge. Esta spec traz a `dev` ou se empilha na branch dela antes do código (D13).
+- **Dependência:** as operações de diretório estão na SPEC-022, ainda sem merge. Esta spec se empilhou na branch dela em 2026-12-04 e só recebe merge depois dela (D13).
 
 ## Contexto técnico
 
@@ -88,7 +88,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
 | I. Spec primeiro | Passa | O `spec.md` foi esclarecido em 2026-12-02, sem `[NEEDS CLARIFICATION]`, e as premissas da DEC-023 e da DEC-024 foram confirmadas em 2026-12-04. Spec, plano, contrato e ADRs ficam na branch da spec, antes do código. A história 3 depende de specs do Chat sem planejamento (veja Ordem de entrega) |
-| II. Contrato primeiro e compatível | Passa, com ressalva | O contrato novo de Gerenciamento de Tarefas está nesta branch. Os acréscimos em Usuários, Estrutura Organizacional e Arquivos são feitos aqui antes de qualquer código, logo depois de a SPEC-022 entrar na branch (D13), porque alteram operações que só existem nela. Tudo é acréscimo e segue o ADR-010, o ADR-011, o ADR-012 e o ADR-019 (revisto neste PR). Mocks de dependência e de cliente pelo ADR-021 |
+| II. Contrato primeiro e compatível | Passa, com ressalva | O contrato novo de Gerenciamento de Tarefas está nesta branch. Os acréscimos em Usuários, Estrutura Organizacional e Arquivos são feitos aqui antes de qualquer código, agora que a SPEC-022 está empilhada nesta branch (D13), porque alteram operações que só existem nela. Tudo é acréscimo e segue o ADR-010, o ADR-011, o ADR-012 e o ADR-019 (revisto neste PR). Mocks de dependência e de cliente pelo ADR-021 |
 | III. Serviços donos dos próprios dados | Passa | Serviço previsto no HLD, seção 5.3, com banco próprio. Usuários, cargos, fotos e gestor são consultados por API. A propriedade e o setor do responsável ficam guardados como referência, com origem e atualização descritas (D10) |
 | IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-045 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
 | V. Auditoria, histórico e observabilidade | Passa | Item no histórico na mesma transação e evento `registration_changes` a cada criação e troca; `TaskAccessDenied` na leitura recusada (D12). Logs JSON com o `X-Correlation-ID` propagado nas chamadas e guardado no histórico |
@@ -114,9 +114,9 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 - **Decisões do Suricato:** DEC-022 (q1 a q3), DEC-023 (q1 e q2) e DEC-024 (q1 a q3), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
   - **#159, SPEC-022 (Conversas):**
-    - é a base desta spec (D13). Os acréscimos de consumidor, o `propertyId` e o `sectorId` no diretório mudam operações dela;
-    - resolução recomendada: os acréscimos entram nesta branch depois da base, e quem revisa a SPEC-022 é avisado no PR;
-    - o README dos contratos também é alterado pelas duas, e o segundo merge resolve o texto.
+    - é a base desta spec, empilhada em 2026-12-04 (D13). Os acréscimos de consumidor, o `propertyId` e o `sectorId` no diretório mudam operações dela;
+    - resolução: os acréscimos entram só nesta branch, e quem revisa a SPEC-022 é avisado no PR;
+    - os conflitos de texto no README dos contratos, no `redocly.yaml` e no ADR-019 já foram resolvidos no merge, com os dois lados.
   - **#145, SPEC-009, e #150, SPEC-013 (responsáveis do setor):**
     - `resolveOrganizationalManager` nasce só com a fonte `property`;
     - resolução recomendada: a spec que receber merge depois desta acrescenta a fonte `sector`, com o responsável principal do setor, sem mudar o contrato.
@@ -224,7 +224,7 @@ infra/
 
 Tudo nesta branch e neste PR (ADR-039, item 3):
 
-1. **Base:** a SPEC-022 entra na branch, pela `dev` depois do merge dela ou por `git merge origin/feat/SPEC-022-conversas` (D13). Depois, os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos.
+1. **Base:** a SPEC-022 já está nesta branch, empilhada em 2026-12-04 (D13). Falta fazer os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos antes de qualquer código. O PR fica em rascunho até o merge da SPEC-022.
 2. **Histórias 1, 2 e 4 (P1 e P2):** `tasks-api` com as três operações, as permissões e o registro do catálogo, histórico, auditoria e papéis de banco; o comando de concessão das permissões a todos os perfis; os acréscimos no `users-api`, no `org-api` e no `files-api`; o Compose; o formulário e a escolha do responsável no aplicativo. É o menor fluxo de ponta a ponta que gera valor (constituição, IX).
 3. **FR-016 a FR-018:** `resolveOrganizationalManager`, a reconciliação e a rotina de guarda.
 4. **História 3 (P2):**
