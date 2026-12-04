@@ -37,7 +37,7 @@ O ADR-022 define os componentes e os limites do ambiente local, mas a composiç�
 
 ## Fora do escopo
 
-- Infraestrutura na nuvem, tratada na [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) e na [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md);
+- Infraestrutura na nuvem, tratada na [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) e na [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md);
 - infraestrutura como código dos ambientes hospedados, definida no [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) e tratada na [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md);
 - escrita dos contratos OpenAPI que alimentam os mocks;
 - pipeline de CI/CD.
@@ -47,8 +47,8 @@ O ADR-022 define os componentes e os limites do ambiente local, mas a composiç�
 - [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
 - [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), quanto à proibição de dado pessoal produtivo;
-- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), quanto à imagem Docker também usada localmente.
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md), quanto à proibição de dado pessoal produtivo;
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md), quanto à imagem Docker também usada localmente.
 
 ## Requisitos técnicos
 

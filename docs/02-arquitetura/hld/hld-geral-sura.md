@@ -213,7 +213,7 @@ O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o
 Regras de uso:
 
 * o Redis **não é fonte de verdade**: sessões, tokens e bloqueios persistentes permanecem no PostgreSQL, conforme o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md); a auditoria segue a [seção 9](#9-observabilidade-e-auditoria), conforme o [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-* instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+* instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 * a indisponibilidade do Redis segue o modo *fail closed*: a operação protegida por limite ou dependente de autorização é impedida com HTTP 503, e nunca resulta em acesso concedido por omissão;
 * mudança de papel, permissão ou vínculo invalida imediatamente a entrada de cache de todos os usuários afetados.
 
@@ -370,9 +370,9 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | ADR                                                              | Assunto                                                                          | Status   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
 | [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em PostgreSQL gerenciado | Aceito |
-| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
-| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos em buckets privados | Aceito |
-| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta exclusiva | Aceito |
+| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
+| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) | Armazenamento de arquivos em buckets privados | Aceito |
+| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md)       | Isolamento de produção em conta exclusiva | Aceito |
 | [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Aceito |
 | [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Aceito |
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Aceito |

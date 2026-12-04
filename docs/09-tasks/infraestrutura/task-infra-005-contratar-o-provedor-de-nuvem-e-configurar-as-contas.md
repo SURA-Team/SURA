@@ -18,11 +18,11 @@ Contratar o provedor de nuvem para a Rede Andrade e configurar a organização d
 
 ## Contexto
 
-Área de Infraestrutura. O [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) define uma conta exclusiva para produção e uma conta de não produção para desenvolvimento e homologação, com acesso entre contas por credenciais temporárias e auditáveis. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem) fixa a região principal no Brasil, definida com o provedor.
+Área de Infraestrutura. O [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) define uma conta exclusiva para produção e uma conta de não produção para desenvolvimento e homologação, com acesso entre contas por credenciais temporárias e auditáveis. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem) fixa a região principal no Brasil, definida com o provedor.
 
 O provedor de nuvem **ainda não foi contratado**, e nenhuma dessas contas existe. Esta task é a primeira da cadeia de infraestrutura:
 
-- a [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md) precisa de um bucket de estado em cada conta, e a [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) e a [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md) dependem dela;
+- a [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md) precisa de um bucket de estado em cada conta, e a [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) e a [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md) dependem dela;
 - a [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) e a [TASK-AUTH-014](../backend/task-auth-014-migrar-assinatura-para-rs256.md) usam o armazenamento de objetos e o gerenciador de segredos nos ambientes na nuvem;
 - a [TASK-INFRA-006](task-infra-006-definir-o-servico-de-varredura-antimalware.md) e a [TASK-INFRA-007](task-infra-007-definir-o-servico-de-envio-de-e-mail.md) dependem desta quando o candidato escolhido for um serviço do provedor de nuvem.
 
@@ -48,7 +48,7 @@ A estrutura foi definida em 2026-09-25: organização de contas do provedor, com
 
 ## Regras e referências
 
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md), quanto ao estado por conta;
 - [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), quanto à ausência de credencial nas estações;
 - [HLD geral do SURA, seção 8.1](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem).
@@ -59,10 +59,10 @@ Bloqueada por: nenhuma task.
 
 Desbloqueia, além das listadas no Contexto:
 
-- [TASK-INFRA-008 — Provisionar a rede dos ambientes na nuvem](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](task-infra-009-provisionar-api-gateway-e-waf.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](task-infra-010-provisionar-buckets-de-arquivos.md);
+- [TASK-INFRA-008 — Provisionar a rede dos ambientes na nuvem](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](task-infra-009-provisionar-gateway-de-api-e-waf.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](task-infra-010-provisionar-buckets-de-arquivos.md);
 - [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](task-infra-011-definir-dominio-e-dns.md), quando o registro ou a zona ficarem no DNS gerenciado do provedor;
 - [TASK-INFRA-013 — Definir e contratar a plataforma de repositórios e CI/CD](task-infra-013-definir-repositorio-e-ci-cd.md), para a autenticação dos pipelines;
-- [TASK-INFRA-014 — Definir e contratar o plano de suporte do provedor de nuvem](task-infra-014-definir-plano-de-suporte-aws.md).
+- [TASK-INFRA-014 — Definir e contratar o plano de suporte do provedor de nuvem](task-infra-014-definir-plano-de-suporte-do-provedor.md).
 
 ## Requisitos técnicos
 

@@ -20,7 +20,7 @@ Escolher e contratar o plano de suporte do provedor de nuvem adequado à operaç
 
 Área de Infraestrutura. O SURA depende de serviços gerenciados do provedor de nuvem no caminho de toda operação autorizada: com o modo *fail closed* do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e do [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), uma indisponibilidade do Redis gerenciado interrompe o login e todo acesso. A [seção 3 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#3-direcionadores-arquiteturais) prevê operação de 24 horas, sem SLA formal, e uma equipe pequena com preferência por serviços gerenciados.
 
-A [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md) contrata o provedor de nuvem, mas não trata do plano de suporte. Sem escolha explícita, as contas ficam no plano básico, que não inclui suporte técnico por caso.
+A [TASK-INFRA-005](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md) contrata o provedor de nuvem, mas não trata do plano de suporte. Sem escolha explícita, as contas ficam no plano básico, que não inclui suporte técnico por caso.
 
 ## Escopo
 
@@ -38,7 +38,7 @@ A [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md) con
 ## Regras e referências
 
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 3 e 10;
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), quanto à criticidade da indisponibilidade.
 
 ## Candidatos
@@ -62,9 +62,9 @@ A [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md) con
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md).
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md).
 
-Desbloqueia: nenhuma task. Dá sustentação à operação dos serviços críticos provisionados na [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md).
+Desbloqueia: nenhuma task. Dá sustentação à operação dos serviços críticos provisionados na [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md).
 
 ## Registro da escolha
 

@@ -22,7 +22,7 @@ Provisionar o Redis gerenciado, uma instância por ambiente, com o isolamento e 
 
 Depois do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), esse componente deixou de ser acessório: com o modo *fail closed*, o Redis indisponível interrompe o login e toda operação autorizada do SURA. O monitoramento precisa refletir isso.
 
-Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), que estrutura o Terraform, e, por ela, da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas.
+Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), que estrutura o Terraform, e, por ela, da [TASK-INFRA-005](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), que cria as contas.
 
 ## Escopo
 
@@ -41,7 +41,7 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 ## Regras e referências
 
 - [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto ao efeito da indisponibilidade;
 - [HLD geral do SURA, seção 8.1](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem).
 
@@ -49,7 +49,7 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 
 Bloqueada por:
 
-- [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](task-infra-004-estruturar-a-infraestrutura-em-terraform.md) e, por ela, a [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
+- [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](task-infra-004-estruturar-a-infraestrutura-em-terraform.md) e, por ela, a [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
 - [TASK-INFRA-008 — Provisionar a rede dos ambientes na nuvem](task-infra-008-provisionar-a-rede-dos-ambientes.md), que cria as sub-redes privadas às quais o acesso é restrito.
 
 Desbloqueia:

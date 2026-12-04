@@ -22,7 +22,7 @@ Substituir a assinatura simétrica HS256 do access token por RS256, de modo que 
 
 Módulo de Autenticação e Acessos. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado em 2026-09-23, define RS256. O `auth-api` implementado usa HS256, o que obrigaria a compartilhar o segredo com todo serviço que precisasse verificar o token — e um segredo compartilhado permite que qualquer detentor **emita** tokens válidos, não apenas verifique.
 
-A chave privada nos ambientes na nuvem depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas onde fica o gerenciador de segredos.
+A chave privada nos ambientes na nuvem depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), que cria as contas onde fica o gerenciador de segredos.
 
 ## Escopo
 

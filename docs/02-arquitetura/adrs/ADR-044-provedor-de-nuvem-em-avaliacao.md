@@ -35,18 +35,18 @@ Mudar as restrições técnicas é decisão de mão única, conforme a constitui
 
    | Capacidade | O que se exige | Onde está decidida |
    | --- | --- | --- |
-   | Execução | Contêineres gerenciados, sem servidor operado pelo time, com escala horizontal e conexões WebSocket longas | [ADR-002](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) |
+   | Execução | Contêineres gerenciados, sem servidor operado pelo time, com escala horizontal e conexões WebSocket longas | [ADR-002](ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) |
    | Banco | PostgreSQL gerenciado por ambiente, com banco lógico por serviço, criptografia, backups automáticos, restauração para um ponto no tempo e alta disponibilidade entre zonas em produção | [ADR-001](ADR-001-persistencia-por-microsservico.md) |
    | Cache | Redis gerenciado, ou serviço compatível com o protocolo do Redis, uma instância por ambiente | [ADR-009](ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
-   | Arquivos | Armazenamento de objetos em buckets privados, com URL assinada de validade curta | [ADR-003](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) |
+   | Arquivos | Armazenamento de objetos em buckets privados, com URL assinada de validade curta | [ADR-003](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) |
    | Auditoria | Logs centralizados e arquivamento com retenção imutável (WORM), que nem a conta administrativa remove antes do prazo | [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) |
    | Entrada | Gateway de API com WAF, com interfaces REST e WebSocket sob `/api/v1` | [ADR-012](ADR-012-versionamento-publico-api-v1.md) |
    | Segredos | Gerenciador de segredos com rotação | [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-031](ADR-031-autenticacao-entre-servicos-e-rotas-internas.md) |
-   | Ambientes | Produção isolada dos demais ambientes, em conta, projeto ou assinatura própria | [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) |
+   | Ambientes | Produção isolada dos demais ambientes, em conta, projeto ou assinatura própria | [ADR-004](ADR-004-isolamento-dos-ambientes-na-nuvem.md) |
    | Infraestrutura como código | Terraform | [ADR-024](ADR-024-infraestrutura-como-codigo-com-terraform.md) |
 
 3. **"Compatível com a API do S3" continua onde descreve o protocolo** que o código e o ambiente local usam para o armazenamento de objetos. A expressão não indica provedor.
-4. **Os nomes de arquivo e os identificadores não mudam**, mesmo os que trazem o nome de um produto, conforme a seção 2.1 das [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md). Mudam os títulos e o conteúdo.
+4. **Os identificadores não mudam; os nomes de arquivo com produto no nome mudam junto com o título.** O ADR-002, o ADR-003, o ADR-004 e as TASK-INFRA-001, 002, 005, 009 e 014 ganham nomes de arquivo sem o produto, e os links do acervo acompanham. Quem cita pelo identificador não é afetado.
 
 ## Consequências
 
@@ -55,7 +55,8 @@ Mudar as restrições técnicas é decisão de mão única, conforme a constitui
 - As Tasks de infraestrutura passam a descrever a capacidade. Os detalhes de cada produto voltam a elas quando o provedor for escolhido.
 - O código atual tem adaptadores escritos para um provedor, como o leitor de segredos do `auth-api`, atrás da porta `secret_reader`. Eles continuam como estão até a escolha, e a troca, se houver, é trabalho de uma tarefa.
 - Escolhas que só existem com o provedor definido ficam em aberto até o ADR da escolha: a região, o registro de imagens, a rede privada e o plano de suporte.
-- As specs em branches abertas que nomeiam o provedor são ajustadas na própria branch, por quem responde por elas.
+- As specs em branches abertas que nomeiam o provedor são ajustadas na própria branch, por quem responde por elas, inclusive os links para os arquivos renomeados.
+- Os links para o repositório `docs-sura`, que está arquivado, continuam com os nomes antigos e deixam de acompanhar o acervo.
 
 ## Alternativas consideradas
 

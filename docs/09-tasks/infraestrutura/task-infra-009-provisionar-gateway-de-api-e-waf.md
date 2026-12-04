@@ -18,7 +18,7 @@ Provisionar, por código, o gateway de API e o WAF de cada ambiente, com a base 
 
 ## Contexto
 
-Área de Infraestrutura. A [seção 5.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada) faz do gateway de API o ponto público central de entrada, protegido pelo WAF. O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) define que o gateway acessa os serviços "por integração privada e balanceamento", e o [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) fixa `/api/v1` sem reescrita de caminho.
+Área de Infraestrutura. A [seção 5.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada) faz do gateway de API o ponto público central de entrada, protegido pelo WAF. O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) define que o gateway acessa os serviços "por integração privada e balanceamento", e o [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) fixa `/api/v1` sem reescrita de caminho.
 
 Nenhuma task provisiona o gateway. A [TASK-AUTH-022](../backend/task-auth-022-dividir-limite-de-requisicoes.md) inclui a configuração dos limites do gateway de API por origem e depende de o gateway existir.
 
@@ -40,8 +40,8 @@ Nenhuma task provisiona o gateway. A [TASK-AUTH-022](../backend/task-auth-022-di
 ## Regras e referências
 
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 5.2, 7 e 8.1;
-- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), quanto à divisão do limite entre gateway e Auth API;
 - [ADR-012 — Versionamento em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md).
@@ -50,7 +50,7 @@ Nenhuma task provisiona o gateway. A [TASK-AUTH-022](../backend/task-auth-022-di
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
 - [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](task-infra-004-estruturar-a-infraestrutura-em-terraform.md);
 - [TASK-INFRA-008 — Provisionar a rede dos ambientes na nuvem](task-infra-008-provisionar-a-rede-dos-ambientes.md);
 - [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](task-infra-011-definir-dominio-e-dns.md), apenas para o domínio próprio e o certificado.

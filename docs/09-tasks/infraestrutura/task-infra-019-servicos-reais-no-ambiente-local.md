@@ -60,7 +60,7 @@ O [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs
 - O registro dos catálogos de permissões de Usuários e de Arquivos, tratados na [TASK-USER-014](../backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e na [TASK-ARQ-006](../backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md);
 - a carga inicial de cargos, setores e propriedades no `org-api`;
 - a autenticação entre serviços, ainda sem ADR;
-- Gateway de API, WAF e rede na nuvem, tratados na [TASK-INFRA-009](../../09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) e na [TASK-INFRA-008](../../09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md).
+- Gateway de API, WAF e rede na nuvem, tratados na [TASK-INFRA-009](../../09-tasks/infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md) e na [TASK-INFRA-008](../../09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md).
 
 ## Regras e referências
 

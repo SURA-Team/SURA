@@ -62,7 +62,7 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 - Alterações no aplicativo, inclusive o prefixo `/api/v1` nas chamadas, tratadas na [TASK-AUTH-024](../../../docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md);
 - migração do frontend web `apps/web/` para `/api/v1`: a decisão vigente é removê-lo, na [TASK-INFRA-017](../../../docs/09-tasks/infraestrutura/task-infra-017-remover-o-frontend-web-desatualizado.md);
 - rotas de Usuários e de Arquivos, que entram no ponto de entrada quando os serviços reais estiverem na composição, conforme o registro sobre Usuários e Arquivos nas pendências da TASK-INFRA-015;
-- CORS, gateway de API e WAF nos ambientes na nuvem, tratados na [TASK-INFRA-009](../../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md);
+- CORS, gateway de API e WAF nos ambientes na nuvem, tratados na [TASK-INFRA-009](../../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md);
 - implementação de `/auth/me/permissions` no `auth-api`, tratada na [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md); o `org-api` continua consultando o mock de dependência, e não o ponto de entrada.
 
 ## Regras e referências

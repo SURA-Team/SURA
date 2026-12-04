@@ -40,8 +40,8 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 ## Regras e referências
 
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 3, 8.2 e 12;
-- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md).
 
 ## Candidatos
@@ -66,7 +66,7 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), para a autenticação dos pipelines no provedor de nuvem.
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), para a autenticação dos pipelines no provedor de nuvem.
 
 Desbloqueia:
 

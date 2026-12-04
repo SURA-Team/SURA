@@ -18,9 +18,9 @@ Provisionar, por código, a rede de cada ambiente do SURA na nuvem: rede privada
 
 ## Contexto
 
-Área de Infraestrutura. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem) define "componentes públicos limitados à borda; microsserviços e bancos em sub-redes privadas", e o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige redes privadas separadas por ambiente. O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) coloca os serviços em contêineres gerenciados em sub-redes privadas.
+Área de Infraestrutura. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem) define "componentes públicos limitados à borda; microsserviços e bancos em sub-redes privadas", e o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) exige redes privadas separadas por ambiente. O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) coloca os serviços em contêineres gerenciados em sub-redes privadas.
 
-Nenhuma task provisiona essa rede. A [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md) restringe o Redis "às sub-redes privadas onde executam as instâncias dos serviços", e a [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md) precisa de rede privada para a integração do gateway de API.
+Nenhuma task provisiona essa rede. A [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md) restringe o Redis "às sub-redes privadas onde executam as instâncias dos serviços", e a [TASK-INFRA-009](task-infra-009-provisionar-gateway-de-api-e-waf.md) precisa de rede privada para a integração do gateway de API.
 
 ## Escopo
 
@@ -38,8 +38,8 @@ Nenhuma task provisiona essa rede. A [TASK-INFRA-002](task-infra-002-provisionar
 
 ## Regras e referências
 
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 8.1 e 10.
 
@@ -47,13 +47,13 @@ Nenhuma task provisiona essa rede. A [TASK-INFRA-002](task-infra-002-provisionar
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
 - [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](task-infra-004-estruturar-a-infraestrutura-em-terraform.md).
 
 Desbloqueia:
 
-- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](task-infra-002-provisionar-elasticache-serverless.md);
-- [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](task-infra-009-provisionar-api-gateway-e-waf.md).
+- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](task-infra-002-provisionar-redis-gerenciado.md);
+- [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](task-infra-009-provisionar-gateway-de-api-e-waf.md).
 
 ## Requisitos técnicos
 

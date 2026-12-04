@@ -34,7 +34,7 @@ A divisão de responsabilidades fica assim:
 | --- | --- |
 | Gerar o evento e escrevê-lo em JSON na saída padrão | Auth API, nesta task |
 | Conteúdo, categorias e consulta protegida dos eventos | [TASK-AUTH-021](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) |
-| Levar a saída ao serviço de logs centralizado, reter e arquivar com retenção imutável | [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) |
+| Levar a saída ao serviço de logs centralizado, reter e arquivar com retenção imutável | [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) |
 
 No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), não há serviço de logs centralizado nem retenção imutável: os eventos aparecem na saída do processo ou em `docker logs`. O código é o mesmo nos dois ambientes; muda apenas quem lê a saída.
 
@@ -56,7 +56,7 @@ No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambien
 
 - Classificação dos eventos em categorias, campos obrigatórios e consulta protegida, tratados na [TASK-AUTH-021](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md);
 - nomes de campos em `camelCase`, tratados na [TASK-AUTH-023](task-auth-023-migrar-para-camelcase-e-api-v1.md);
-- configuração do serviço de logs centralizado, dos grupos de log, da exportação e do bucket de arquivamento, tratada na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
+- configuração do serviço de logs centralizado, dos grupos de log, da exportação e do bucket de arquivamento, tratada na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md);
 - reprodução local do serviço de logs centralizado ou da retenção imutável, que o ADR-022 exclui do ambiente local.
 
 ## Regras e referências
@@ -71,7 +71,7 @@ No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambien
 Relacionadas:
 
 - [TASK-AUTH-021 — Emitir os eventos de auditoria e proteger a consulta](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md), que define o conteúdo dos eventos gravados aqui;
-- [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que recebe a saída emitida aqui.
+- [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md), que recebe a saída emitida aqui.
 
 ## Requisitos técnicos
 

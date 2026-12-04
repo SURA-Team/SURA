@@ -52,7 +52,7 @@ A fonte legada foi considerada a referência inicial do estado do backend de aut
 
 - cadastro e gestão completa de usuários, responsabilidade do módulo de Usuários;
 - gestão detalhada de perfis e permissões, consumida pelo serviço de autenticação conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e em `docs/08-operacao/`.
+- ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) e em `docs/08-operacao/`.
 
 O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), na revisão de 2026-10-02, resolve a divergência: o Serviço de Usuários, por meio do braço de Perfis e Permissões, é proprietário de perfis, permissões registradas e vínculos de acesso, enquanto a Auth API consulta e expõe esses dados ao restante do SURA.
 
@@ -93,7 +93,7 @@ flowchart LR
 
 #### Plataforma de execução
 
-A Auth API segue o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) e a [seção 8.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem):
+A Auth API segue o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) e a [seção 8.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem):
 
 - **Entrada de tráfego:** WAF e gateway de API; o gateway alcança o serviço por integração privada e balanceamento;
 - **Execução:** um serviço de contêineres gerenciados dedicado à Auth API, em sub-redes privadas, com definição de execução, health check, configuração e escala próprias;
@@ -334,7 +334,7 @@ O modo *fail closed* e a resposta HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` est
 | ADR | Assunto | Status |
 | --- | --- | --- |
 | [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Persistência por microsserviço | Aceito |
-| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
+| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
 | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida dos tokens e sessões | Aceito |
 | [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas | Aceito |
 | [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Aceito |
@@ -379,6 +379,6 @@ As pendências específicas estão registradas nas seções correspondentes. Pen
 
 A implantação segue a [seção 8 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação): serviço de contêineres gerenciados por ambiente e pipeline com imagem versionada no registro privado de imagens.
 
-> **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral, o ADR-002 e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), descartando o que se refere ao balanceador de carga da fonte legada, ao Nginx ou às máquinas virtuais, e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
+> **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral, o ADR-002 e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md), descartando o que se refere ao balanceador de carga da fonte legada, ao Nginx ou às máquinas virtuais, e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada cita DER, diagrama de classes, diagramas de sequência e diagramas C4 que não estão neste repositório. Publicá-los em `docs/02-arquitetura/diagramas/` ou `assets/diagramas/` e referenciá-los aqui.

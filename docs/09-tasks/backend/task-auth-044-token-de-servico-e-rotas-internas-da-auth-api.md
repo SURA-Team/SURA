@@ -56,7 +56,7 @@ Sem a emissão, os serviços chamadores não têm como obter a credencial que o 
 - A proteção das rotas internas do `users-api` e do `files-api`, já entregue na primeira parte da [TASK-USER-034](task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), e o envio do token pelos serviços chamadores, inclusive quando o chamador é o `auth-api`, que fica no que falta dela;
 - o `getJwks`, que continua sem token de serviço (ver Requisitos técnicos);
 - a regra de negócio de `invalidateAuthorizationCache`, tratada na [TASK-AUTH-018 — Resolver permissões no Serviço de Usuários com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md); aqui entra só a proteção da rota;
-- a criação dos segredos no gerenciador de segredos e a conta na nuvem, que dependem da [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
+- a criação dos segredos no gerenciador de segredos e a conta na nuvem, que dependem da [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
 - a exposição de rotas no gateway de API: pelo ADR-031, as rotas internas nunca são expostas nele.
 
 ## Regras e referências

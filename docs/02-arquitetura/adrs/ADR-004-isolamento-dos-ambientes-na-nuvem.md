@@ -69,7 +69,7 @@ Separar desenvolvimento e homologação em contas próprias quando exigido por a
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
-- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
+- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md)
 
 ---
 

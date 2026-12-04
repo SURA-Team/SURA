@@ -26,7 +26,7 @@ tags:
 
 O mock do aplicativo mantém a URI local da foto da propriedade, que não pode ser usada por outro dispositivo. Enviar a imagem junto do cadastro acoplaria Estrutura Organizacional ao armazenamento binário, contra a separação de responsabilidades do [ADR-001](ADR-001-persistencia-por-microsservico.md).
 
-O [ADR-003](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já definiu buckets privados com URLs assinadas, e atribuiu ao Serviço de Arquivos a autorização e os metadados.
+O [ADR-003](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) já definiu buckets privados com URLs assinadas, e atribuiu ao Serviço de Arquivos a autorização e os metadados.
 
 ## Decisão
 
@@ -101,7 +101,7 @@ Reavaliar o teto de 10 MB e a validade de 15 minutos quando houver medição de 
 
 ## Referências
 
-- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
 - [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.4 e 6.2;

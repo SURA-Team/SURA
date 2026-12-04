@@ -22,7 +22,7 @@ Permitir definir quem pode ver cada pasta e cada arquivo, de modo que um colabor
 
 - Colaborador autenticado com permissão de definir o acesso a pastas e arquivos.
 - Colaborador que consulta os arquivos.
-- Serviço de Arquivos, que guarda as permissões e decide o acesso, conforme o [ADR-003](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md).
+- Serviço de Arquivos, que guarda as permissões e decide o acesso, conforme o [ADR-003](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md).
 
 ## Pré-condições
 
@@ -67,7 +67,7 @@ Permitir definir quem pode ver cada pasta e cada arquivo, de modo que um colabor
 
 ## Referências
 
-- [ADR-003 — Armazenamento de arquivos em buckets privados](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md)
 - [ADR-019 — Respostas e erros de autorização](../../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
 - [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.3, 9.4, 16 e 17 (status: em revisão)

@@ -151,20 +151,20 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-083](documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) | Documentação | Definir os responsáveis de propriedade e de setor |
 | [TASK-DOC-084](documentacao/task-doc-084-consulta-de-usuario-por-identificador.md) | Documentação | Registrar a consulta de usuário por identificador para Estrutura Organizacional |
 | [TASK-DOC-086](documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md) | Documentação | Cancelamento de convites em lote e contagens por cargo para Estrutura Organizacional |
-| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria com retenção imutável |
-| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o Redis gerenciado por ambiente |
+| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) | Infraestrutura | Arquivar a auditoria com retenção imutável |
+| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-redis-gerenciado.md) | Infraestrutura | Provisionar o Redis gerenciado por ambiente |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local |
 | [TASK-INFRA-004](infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Infraestrutura | Estruturar a infraestrutura em Terraform |
-| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar o provedor de nuvem e configurar as contas do SURA |
+| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md) | Infraestrutura | Contratar o provedor de nuvem e configurar as contas do SURA |
 | [TASK-INFRA-006](infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Infraestrutura | Definir e contratar o serviço de varredura antimalware |
 | [TASK-INFRA-007](infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Infraestrutura | Definir e contratar o serviço de envio de e-mail |
 | [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes na nuvem |
-| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o gateway de API e o WAF por ambiente |
+| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md) | Infraestrutura | Provisionar o gateway de API e o WAF por ambiente |
 | [TASK-INFRA-010](infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md) | Infraestrutura | Provisionar os buckets de arquivos por ambiente |
 | [TASK-INFRA-011](infraestrutura/task-infra-011-definir-dominio-e-dns.md) | Infraestrutura | Definir e registrar o domínio público e o provedor de DNS |
 | [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo |
 | [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD |
-| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte do provedor de nuvem |
+| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-do-provedor.md) | Infraestrutura | Definir e contratar o plano de suporte do provedor de nuvem |
 | [TASK-INFRA-015](infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) | Infraestrutura | Ponto de entrada único no ambiente de desenvolvimento local |
 | [TASK-INFRA-016](infraestrutura/task-infra-016-servico-de-arquivos-no-ambiente-local.md) | Infraestrutura | Serviço de Arquivos e rotina da quarentena no ambiente local |
 | [TASK-INFRA-017](infraestrutura/task-infra-017-remover-o-frontend-web-desatualizado.md) | Infraestrutura | Remover do `SURA` o frontend web desatualizado |

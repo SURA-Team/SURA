@@ -441,7 +441,7 @@ Decisões já tomadas que o código ainda não aplica:
 | --- | --- |
 | Expiração da sessão, refresh, revogação e validade dos tokens | [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Redefinição de senha (código de seis dígitos por e-mail, sem deep link) | [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
-| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes na nuvem](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) |
+| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes na nuvem](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) |
 
 Ainda sem decisão no `docs-sura`, e que devem ser propostas lá antes de
 implementadas:

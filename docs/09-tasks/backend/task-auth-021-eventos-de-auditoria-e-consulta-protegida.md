@@ -31,7 +31,7 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../02-arquitetura/adrs/ADR-0
 ## Fora do escopo
 
 - A consulta e a exportação da auditoria: a permissão específica exigida para elas e o evento que cada consulta e cada exportação geram. Nenhum contrato tem rota de consulta de auditoria, e esses critérios ficaram travados. Por decisão do papel de PO de 2026-11-19, no comentário da tarefa TASK-AUTH-021 no Suricato, saem desta Task e vão para uma continuação no formato de spec;
-- Arquivamento e retenção, tratados na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
+- Arquivamento e retenção, tratados na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md);
 - formato dos nomes e campos, tratado na [TASK-AUTH-023](../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
 - processo de preservação formal por investigação.
 
@@ -49,7 +49,7 @@ Bloqueada por:
 - [TASK-DOC-031 — Registrar papéis e permissões no contrato de Estrutura Organizacional](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), que registra o código da permissão de auditoria;
 - [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve essa permissão como as demais.
 
-Relacionada: [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que arquiva os eventos emitidos aqui.
+Relacionada: [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md), que arquiva os eventos emitidos aqui.
 
 ## Requisitos técnicos
 

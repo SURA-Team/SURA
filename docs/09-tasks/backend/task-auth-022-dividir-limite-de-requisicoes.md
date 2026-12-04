@@ -35,7 +35,7 @@ A divisão existe porque o gateway não enxerga a identidade nem o e-mail tentad
 ## Fora do escopo
 
 - Cache de autorização, tratado na [TASK-AUTH-018](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md);
-- provisionamento do Redis, tratado na [TASK-INFRA-002](../infraestrutura/task-infra-002-provisionar-elasticache-serverless.md);
+- provisionamento do Redis, tratado na [TASK-INFRA-002](../infraestrutura/task-infra-002-provisionar-redis-gerenciado.md);
 - limites das rotas de recuperação de senha quanto a reenvio, já fixados pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
 
 ## Regras e referências
@@ -50,8 +50,8 @@ A divisão existe porque o gateway não enxerga a identidade nem o e-mail tentad
 
 Bloqueada por:
 
-- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](../infraestrutura/task-infra-002-provisionar-elasticache-serverless.md), para os contadores nos ambientes na nuvem;
-- [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](../infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md), onde o limite por origem é configurado;
+- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](../infraestrutura/task-infra-002-provisionar-redis-gerenciado.md), para os contadores nos ambientes na nuvem;
+- [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](../infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md), onde o limite por origem é configurado;
 - [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o Redis na máquina local.
 
 ## Requisitos técnicos

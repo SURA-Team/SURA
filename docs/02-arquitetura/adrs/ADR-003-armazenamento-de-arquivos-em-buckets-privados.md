@@ -67,7 +67,7 @@ Reavaliar quando forem definidos tipos, volumes, retenções ou exigências lega
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
-- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md)
 
 ---
 

@@ -77,7 +77,7 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Regras e referências
 
-- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md), que dá ao Serviço de Arquivos a guarda das permissões;
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md), que dá ao Serviço de Arquivos a guarda das permissões;
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - ADR-008 e ADR-030;
 - [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);

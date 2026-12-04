@@ -74,7 +74,7 @@ Bloqueada por:
 
 - [TASK-DOC-031 — Registrar perfis e permissões no contrato de Usuários](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), que define as operações consultadas (concluída);
 - [TASK-USER-004 — Manter perfis e expô-los à Auth API](task-user-004-manter-perfis-e-expor-a-auth-api.md), que implementa o lado do Serviço de Usuários; até a entrega, a Auth API consome um mock de dependência, conforme o ADR-021;
-- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](../infraestrutura/task-infra-002-provisionar-elasticache-serverless.md), para o Redis nos ambientes na nuvem;
+- [TASK-INFRA-002 — Provisionar o Redis gerenciado por ambiente](../infraestrutura/task-infra-002-provisionar-redis-gerenciado.md), para o Redis nos ambientes na nuvem;
 - [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o Redis e o mock do Serviço de Usuários na máquina local.
 
 Desbloqueia:

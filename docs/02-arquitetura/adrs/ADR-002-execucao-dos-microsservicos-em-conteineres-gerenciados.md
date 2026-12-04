@@ -65,7 +65,7 @@ Reavaliar se custo, requisitos de portabilidade, escala ou necessidade de recurs
 ## Referências
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
-- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md)
 
 ---
 

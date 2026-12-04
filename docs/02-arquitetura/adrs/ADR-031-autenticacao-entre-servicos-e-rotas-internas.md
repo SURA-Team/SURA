@@ -37,7 +37,7 @@ O mesmo README registra que a autenticação do serviço chamador "depende de AD
 - as rotas internas do `files-api` e as do `auth-api` respondem como rota inexistente (HTTP 404) fora dos ambientes `local` e `test`. Por isso, a foto da propriedade e a foto de perfil, que dependem do vínculo do arquivo ([ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md)), não funcionam em homologação nem em produção;
 - algumas operações internas, como `listPropertyUserLinks`, conferem uma permissão do usuário (`x-sura-permissao`) e recebem o access token do usuário no cabeçalho `Authorization`.
 
-O access token já é assinado em RS256, com a chave pública publicada pela Auth API em um JWK Set e escolhida pelo `kid`, conforme o [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md). A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços) define a comunicação entre serviços por REST interno sobre HTTPS, sob `/api/v1` ([ADR-012 — Versionamento em `/api/v1`](ADR-012-versionamento-publico-api-v1.md)). Pelo [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md), desenvolvimento e homologação dividem a conta de não produção.
+O access token já é assinado em RS256, com a chave pública publicada pela Auth API em um JWK Set e escolhida pelo `kid`, conforme o [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md). A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços) define a comunicação entre serviços por REST interno sobre HTTPS, sob `/api/v1` ([ADR-012 — Versionamento em `/api/v1`](ADR-012-versionamento-publico-api-v1.md)). Pelo [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md), desenvolvimento e homologação dividem a conta de não produção.
 
 A [TASK-DOC-074 — Propor o ADR-031 de autenticação entre serviços e rotas internas](../../09-tasks/documentacao/task-doc-074-propor-o-adr-031-de-autenticacao-entre-servicos.md) levou as perguntas ao Tech Lead antes da escrita. O Tech Lead decidiu o mecanismo e a exposição por ambiente em 2026-11-06 (decisão DOC-074 do Suricato) e as seis lacunas restantes em 2026-11-10 (decisão DEC-002 do Suricato). O nome do cabeçalho do token do usuário foi delegado ao executor da Task e escolhido por ele em 2026-11-10.
 
@@ -149,7 +149,7 @@ A implementação nos serviços fica na [TASK-USER-034 — Proteger as rotas int
 - [TASK-USER-034 — Proteger as rotas internas com a autenticação entre serviços](../../09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md)
 - [README dos contratos OpenAPI](../../04-contratos/openapi/README.md) (status: em revisão), seção "Responsabilidades entre serviços"
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seção 5.4
-- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md)
 - [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md)
 - [ADR-012 — Versionamento em `/api/v1`](ADR-012-versionamento-publico-api-v1.md)

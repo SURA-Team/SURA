@@ -22,7 +22,7 @@ Dar ao ambiente de desenvolvimento local um ponto de entrada HTTP único, que en
 
 ## Contexto
 
-Área de Infraestrutura. A [seção 5.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada) faz do gateway de API o ponto único de entrada dos clientes, e a [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md) o provisiona na nuvem. O [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) define o ambiente local e a [TASK-INFRA-003](task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) o entregou, mas nenhum dos dois prevê um equivalente local do gateway.
+Área de Infraestrutura. A [seção 5.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada) faz do gateway de API o ponto único de entrada dos clientes, e a [TASK-INFRA-009](task-infra-009-provisionar-gateway-de-api-e-waf.md) o provisiona na nuvem. O [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) define o ambiente local e a [TASK-INFRA-003](task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) o entregou, mas nenhum dos dois prevê um equivalente local do gateway.
 
 A consequência é que cada serviço responde em uma porta própria e o cliente só conhece uma URL base. No `SURA`, o `auth-api` responde na porta `8000`, o `org-api` roda fora da composição na porta `8010`, e Usuários e Arquivos existem apenas como mocks do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), atrás do Toxiproxy. O aplicativo usa uma única URL base para login, propriedades e arquivos, e por isso só pode ser testado de ponta a ponta no próprio modo mock.
 
@@ -39,7 +39,7 @@ Há ainda uma dependência de autorização: pelo [ADR-007](../../02-arquitetura
 
 ## Fora do escopo
 
-- Gateway de API, WAF, TLS e domínio nos ambientes na nuvem, tratados na [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md);
+- Gateway de API, WAF, TLS e domínio nos ambientes na nuvem, tratados na [TASK-INFRA-009](task-infra-009-provisionar-gateway-de-api-e-waf.md);
 - limites de requisição por origem, tratados na [TASK-AUTH-022](../backend/task-auth-022-dividir-limite-de-requisicoes.md);
 - migração do `auth-api` para `/api/v1`, tratada na [TASK-AUTH-023](../backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
 - implementação de `/auth/me/permissions` no `auth-api`, tratada na TASK-AUTH-018;

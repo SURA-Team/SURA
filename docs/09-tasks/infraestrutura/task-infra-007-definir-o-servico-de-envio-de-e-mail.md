@@ -43,7 +43,7 @@ No ambiente local, os dois e-mails do convite usam o mesmo mecanismo do e-mail d
 - registrar a escolha e a justificativa;
 - contratar ou habilitar o serviço escolhido;
 - definir o domínio e o endereço remetente e autenticá-los com SPF, DKIM e DMARC;
-- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), com credenciais no gerenciador de segredos para a Auth API e para o Serviço de Usuários;
+- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md), com credenciais no gerenciador de segredos para a Auth API e para o Serviço de Usuários;
 - definir como o ambiente local representa o envio sem conexão e sem credencial, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), mantendo para os e-mails do convite o envio SMTP para o Mailpit do ADR-026.
 
 ## Fora do escopo
@@ -52,12 +52,12 @@ No ambiente local, os dois e-mails do convite usam o mesmo mecanismo do e-mail d
 - geração da senha temporária e envio de cada e-mail do convite, decididos no ADR-026 e implementados nas Tasks do convite;
 - texto e modelo da mensagem, definidos no Conteúdo e Mensagens — E-mails do Convite, elaborado na subtask 041.7 da TASK-DOC-041;
 - envio por SMS, que o ADR-014 coloca fora do escopo do SURA;
-- contratação do provedor de nuvem, tratada na [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md).
+- contratação do provedor de nuvem, tratada na [TASK-INFRA-005](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md).
 
 ## Regras e referências
 
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
-- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - ADR-026 — Convite e credencial temporária, no PR #42;
