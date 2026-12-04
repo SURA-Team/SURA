@@ -49,6 +49,14 @@ class ConversationOwnerSuccessorRequiredError(Exception):
     """O dono saiu sem indicar um participante vigente como novo dono (HTTP 409)."""
 
 
+class OwnerPromotionFailedError(Exception):
+    """A promocao do novo dono nao encontrou o periodo vigente dele (FR-010b).
+
+    Nao deve acontecer: a escolha e a promocao ficam sob a trava da conversa. Se
+    acontecer, a transacao inteira e desfeita, para o grupo nunca ficar sem dono.
+    """
+
+
 class InvalidFieldError(Exception):
     """Regra de entrada que o esquema nao expressa (HTTP 400 `VALIDATION_ERROR`).
 
