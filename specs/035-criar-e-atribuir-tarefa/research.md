@@ -13,7 +13,7 @@ As decisões D1 a D14 são técnicas, do Tech Lead (ADR-039, item 4). As de mão
 | Nome do cargo e foto | `lookupJobTitlesByIds` (Estrutura Organizacional) e `issueFileReadUrl` (Arquivos), ambas com o consumidor `chat` na branch da SPEC-022 | Não aceitam o consumidor `gerenciamento-de-tarefas` |
 | Gestor organizacional | `RN-ORG-113` a `RN-ORG-115`. `getPropertySectorManagers` é rota de cliente e está `APROVADO_NAO_IMPLEMENTADO`. O `org-api` da `dev` guarda só o responsável da propriedade (`managerId`) | Nenhuma rota interna resolve o gestor. O responsável do setor chega com a SPEC-009 (#145) e a SPEC-013 (#150) |
 | Aviso de inativação e transferência | Só à Auth API (revogação de sessões e cache de autorização). A SPEC-022 propõe `syncChatMember` mais uma reconciliação periódica | Nada avisa outros serviços |
-| Identidade de quem chama | `auth_api_permission_resolver.py` do `org-api` confere o token em `GET /auth/me/permissions` e lê o `sub` | — |
+| Identidade e permissões de quem chama | `auth_api_permission_resolver.py` do `org-api` confere o token em `GET /auth/me/permissions` e lê o `sub`. O catálogo de cada serviço é registrado em `PUT /permission-catalogs/{service}`, do Serviço de Usuários (`org_api/register_permission_catalog.py`) | Não há forma de conceder uma permissão a todos os perfis de uma vez: cada perfil recebe as dele em Vínculos → Perfis, e só o `admin` recebe todas sozinho (ADR-030) |
 | Auditoria | `StructuredLogAuditTrail`, do `org-api`, sobre `sura_common.logging` | — |
 | Histórico funcional | `user_official_link_history`, do `users-api`, gravado na mesma transação | Nenhum serviço aplica a permissão só de inclusão e leitura do ADR-029 |
 | Idempotência | `Idempotency-Key` nas operações internas da Auth API, com `UniqueConstraint("user_id", "idempotency_key")` | — |
@@ -41,21 +41,44 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 
 **Alternativas descartadas:** o aplicativo consultar Usuários direto para a escolha do responsável, porque `listUserDirectory` é interna (ADR-031) e porque a regra "mesma propriedade" ficaria no cliente (constituição, VIII); uma rota de histórico só de leitura, porque nenhuma tela a usa no MVP.
 
-## D3. Identidade de quem chama, sem permissão própria
+## D3. Permissões próprias, concedidas a todos os perfis
 
-**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): as três operações exigem só autenticação. O `tasks-api` confere o token como o `org-api` (`GET /auth/me/permissions`, *fail closed* com 503) e lê o `sub`. O serviço não declara permissões nem registra catálogo no MVP. O lembrete não consulta Usuários: a sessão do inativado já é revogada na inativação (ADR-005). A atribuição confere quem cria e o responsável em `lookupUserDirectory` (D5).
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045):
 
-**Motivo:** a DEC-023 q1 abre a criação e a atribuição a todo colaborador. Uma permissão concedida a todos os perfis só acrescentaria catálogo, carga e manutenção sem mudar quem pode. O precedente é `x-sura-permissao: nenhuma; exige apenas autenticação`, já usado no perfil próprio, no contrato de Usuários.
+- **Catálogo:** o `tasks-api` declara e registra duas permissões, sem escopo, no catálogo `tasks` (ADR-007):
+  - `tasks.tasks.create`: criar lembrete, atribuir tarefa e listar os colegas para a escolha (`createTask` e `listAssigneeOptions`);
+  - `tasks.tasks.read`: consultar as próprias tarefas (`getTask`).
 
-**Alternativas descartadas:** a permissão `tasks.tasks.create` concedida a todos os perfis, que só vale se a DEC-023 mudar. Restringir depois toca permissões e exige ADR novo, conforme o teste de mão única.
+  O registro é o comando de implantação `python -m tasks_api.register_permission_catalog`, como no `org-api`.
+- **Conferência:** o `tasks-api` confere o token e as permissões como o `org-api`, em `GET /auth/me/permissions`, com *fail closed* em 503, e lê o `sub`.
+  - Sem a permissão, a resposta é HTTP 403 `FORBIDDEN`, com `details.requiredPermission` (ADR-019).
+  - A permissão não amplia nada: a regra da mesma propriedade (D5) e a de quem vê (D4) continuam valendo para todos, inclusive para o `admin`.
+- **Concessão a todos (DEC-023 q1):**
+  - um comando do `users-api`, `python -m users_api.grant_permissions_to_all_roles`, acrescenta as duas permissões a todos os perfis existentes, sem retirar nada. É idempotente, gera um evento de auditoria por perfil alterado e roda uma vez em cada ambiente, na implantação desta spec, depois do registro do catálogo;
+  - os perfis criados depois recebem as permissões na tela Vínculos → Perfis, por quem cria o perfil;
+  - no ambiente local, a carga do `users-api` (`seed_local.py`) concede as duas permissões aos perfis locais;
+  - o `admin` já as recebe pelo ADR-030.
+- **Consultas a Usuários:** o lembrete não consulta Usuários, porque a sessão do inativado é revogada na inativação (ADR-005). A atribuição confere quem cria e o responsável em `lookupUserDirectory` (D5).
 
-**Efeito na SPEC-030:** o cenário 4 da história 5 dela ("Quem não tem permissão de criar tarefa é recusado") não acontece no MVP, como a premissa da spec já diz.
+**Motivo:**
+
+- O princípio IV da constituição exige que toda operação seja autorizada pela permissão do ADR-007.
+- Com a permissão, restringir um perfil depois, como um perfil de terceirizado, é configuração, sem código nem ADR novo.
+- A conferência não custa chamada a mais: a identidade já vem de `GET /auth/me/permissions`.
+
+**Alternativas descartadas:**
+
+- **Só autenticação, sem permissão:** contraria o princípio IV da constituição. Foi a primeira versão deste plano, trocada por decisão do Tech Lead em 2026-12-04.
+- **Uma marca de "permissão padrão" no catálogo, que o Serviço de Usuários aplicaria a todo perfil, inclusive aos criados depois:** muda o modelo de autorização do ADR-007 e pede ADR próprio, para um caso que o comando único resolve.
+- **Escopo `property` na permissão:** a regra da mesma propriedade é fixa pela DEC-023 q1, e não muda de perfil para perfil.
+
+**Efeito na SPEC-030:** o cenário 4 da história 5 dela ("Quem não tem permissão de criar tarefa é recusado") passa a acontecer para o perfil sem `tasks.tasks.create`.
 
 ## D4. Quem vê e como o servidor recusa
 
-**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): `getTask` devolve a tarefa só para quem criou e para o responsável. Para qualquer outra pessoa, para a tarefa inexistente e para o lembrete excluído, a resposta é a mesma: HTTP 404 `TASK_NOT_FOUND`. Quando a tarefa existe e quem pede não a vê, o serviço registra o evento de segurança `TaskAccessDenied` (ADR-008). A leitura pelo gestor organizacional fica para a SPEC-038, pelo Painel da equipe, como diz o FR-008.
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): primeiro vem a permissão: sem `tasks.tasks.read`, a resposta é 403 (D3). Com ela, `getTask` devolve a tarefa só para quem criou e para o responsável. Para qualquer outra pessoa, para a tarefa inexistente e para o lembrete excluído, a resposta é a mesma: HTTP 404 `TASK_NOT_FOUND`. Quando a tarefa existe e quem pede não a vê, o serviço registra o evento de segurança `TaskAccessDenied` (ADR-008). A leitura pelo gestor organizacional fica para a SPEC-038, pelo Painel da equipe, como diz o FR-008.
 
-**Motivo:** o 404 não revela que o lembrete ou a tarefa de outra pessoa existe. O 403 do ADR-019 é para permissão ausente e exige `details.requiredPermission`, que não se aplica aqui. O cenário 3 da história 2 ("um terceiro que não é o gestor organizacional do responsável não a vê") continua atendido, porque nenhuma rota desta spec abre a tarefa ao gestor.
+**Motivo:** o 404 não revela que o lembrete ou a tarefa de outra pessoa existe. O 403 do ADR-019 é para permissão ausente e exige `details.requiredPermission`: quem chega à regra de quem vê já tem a permissão. O cenário 3 da história 2 ("um terceiro que não é o gestor organizacional do responsável não a vê") continua atendido, porque nenhuma rota desta spec abre a tarefa ao gestor.
 
 **Alternativas descartadas:** 403 `FORBIDDEN`, porque confirma a existência e não tem permissão a informar; resolver o gestor em `getTask` já nesta spec, porque o FR-008 manda o gestor pelo Painel da equipe, e a resolução depende da SPEC-009 e da SPEC-013.
 

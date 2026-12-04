@@ -3,7 +3,7 @@
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
 # atualizado_em: 2026-12-04
-# Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-045 e ADR-046) e pelas decisões técnicas do plano da spec.
+# Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-045 e ADR-046) e pelas decisões técnicas do plano da spec.
 
 openapi: 3.0.3
 
@@ -32,11 +32,20 @@ info:
     O campo `x-sura-consumidor` lista os módulos que consomem uma operação de consumo
     interno, marcada também com a tag `Interno`.
 
-    **Permissões.** Nenhuma operação deste contrato exige permissão: todo colaborador
-    autenticado cria lembrete para si e atribui tarefa a colegas ativos da mesma
-    propriedade (DEC-023 q1 e ADR-045). O serviço não declara catálogo de permissões no
-    MVP. A identidade vem do access token, conferido na Autenticação e Acessos; sem a
-    conferência, a operação é recusada com HTTP 503 (*fail closed*, ADR-007).
+    Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, e o serviço
+    declara e registra as próprias permissões no catálogo `tasks`, conforme o ADR-007.
+    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-045, as duas são concedidas a todos
+    os perfis, porque todo colaborador cria lembrete para si e atribui tarefa a colegas
+    ativos da mesma propriedade:
+
+      - `tasks.tasks.create` — criar lembrete e tarefa e listar os colegas para a escolha
+        do responsável;
+      - `tasks.tasks.read` — consultar as próprias tarefas.
+
+    A permissão não amplia as regras: a mesma propriedade e quem vê a tarefa valem para
+    todos, inclusive para o `admin`. A identidade e as permissões vêm do access token,
+    conferido na Autenticação e Acessos; sem a conferência, a operação é recusada com
+    HTTP 503 (*fail closed*, ADR-007).
 
     **Quem vê.** A tarefa é vista só por quem a criou e pelo responsável. O lembrete,
     tarefa em que quem criou é o responsável, só por quem o criou. O gestor organizacional
@@ -68,9 +77,11 @@ paths:
       summary: Criar tarefa ou lembrete
       operationId: createTask
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-023 q1, ADR-045)
-      x-sura-adrs: [ADR-008, ADR-011, ADR-029, ADR-045]
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-045)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-045]
       description: |
+        Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`, e nada é criado.
+
         Cria uma tarefa com status `todo`. Sem `assigneeId`, ou com o `id` de quem cria,
         a tarefa é um lembrete (`reminder: true`).
 
@@ -151,6 +162,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -160,10 +173,11 @@ paths:
       summary: Consultar tarefa
       operationId: getTask
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-023 q2, ADR-045)
-      x-sura-adrs: [ADR-008, ADR-045]
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-045)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-045]
       description: |
-        Devolve a tarefa a quem a criou e ao responsável. Para qualquer outra pessoa,
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Com ela, devolve a tarefa a quem
+        a criou e ao responsável. Para qualquer outra pessoa,
         para a tarefa inexistente e para o lembrete excluído na inativação, devolve
         HTTP 404 `TASK_NOT_FOUND`, sem distinguir os casos. Quando a tarefa existe e
         quem pede não a vê, o serviço registra o evento de segurança da recusa (ADR-008).
@@ -180,6 +194,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/TaskNotFound'
         '503':
@@ -191,9 +207,11 @@ paths:
       summary: Listar colegas para a escolha do responsável
       operationId: listAssigneeOptions
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-023 q1, ADR-045)
-      x-sura-adrs: [ADR-015, ADR-045]
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-045)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-045]
       description: |
+        Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`.
+
         Colegas ativos da mesma propriedade do vínculo oficial de quem pede, ordenados
         pelo nome. Quem pede não aparece na lista: o aplicativo mostra a opção do
         lembrete à parte. Sem vínculo oficial, a lista vem vazia.
@@ -257,6 +275,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -563,6 +583,22 @@ components:
             error:
               code: AUTH_ACCESS_TOKEN_FAILED
               message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — o usuário autenticado não possui a permissão exigida.
+        `details.requiredPermission` informa qual permissão bloqueou a operação (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: tasks.tasks.create
 
     TaskNotFound:
       description: |

@@ -12,6 +12,8 @@ Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../
 | `getTask` | `GET /tasks/{taskId}` | Quem vê (D4): 404 `TASK_NOT_FOUND` para os demais |
 | `listAssigneeOptions` | `GET /tasks/assignee-options` | Escolha do responsável (D5) |
 
+Permissões do catálogo `tasks`, sem escopo e concedidas a todos os perfis (D3 e ADR-045): `tasks.tasks.create`, em `createTask` e `listAssigneeOptions`, e `tasks.tasks.read`, em `getTask`.
+
 Junto vão o código `TASK_NOT_FOUND` no catálogo do [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e no [README dos contratos](../../../docs/04-contratos/openapi/README.md).
 
 ## Acréscimos nos outros contratos
@@ -83,6 +85,9 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 
 | Origem | Caso | Camadas |
 | --- | --- | --- |
+| Permissões (D3) | Sem `tasks.tasks.create`, `createTask` e `listAssigneeOptions` dão 403 `FORBIDDEN` com `details.requiredPermission`, e nada é criado; sem `tasks.tasks.read`, `getTask` dá 403; a Auth API indisponível dá 503 | U, C |
+| Permissões (D3) | O registro do catálogo envia as duas permissões, sem escopo; o comando de concessão acrescenta as duas a todos os perfis, não retira nada, gera um evento por perfil alterado e não muda nada na segunda execução | U, I (`users-api`) |
+| Permissões (D3) | O aplicativo esconde a criação sem `tasks.tasks.create` e mostra o aviso de acesso negado no 403 | A |
 | FR-014, toque duplo | Dois `createTask` com a mesma `Idempotency-Key`: 201 e depois 200 com a mesma tarefa; uma linha, um item de histórico e um evento. Também em pedidos simultâneos | C, I |
 | Sem conexão e erro do servidor | O formulário mantém o que foi digitado; a nova tentativa usa a mesma chave | A |
 | Colega inativado com o formulário aberto | 400 `assignee_not_eligible`; o formulário mantém o resto e reabre a escolha | C, A |

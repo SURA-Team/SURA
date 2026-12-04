@@ -132,6 +132,7 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 - **Colega inativado ou transferido enquanto o formulário está aberto**: ao salvar, o servidor recusa, como no cenário 4 da história 2, e o colaborador escolhe outro responsável sem perder o resto do formulário.
 - **Quem criou é inativado**: a tarefa continua com o responsável. O que muda no bloco Enviadas é da spec Minhas tarefas.
 - **Título com espaços só**: conta como título vazio e é recusado.
+- **Perfil sem a permissão de criar ou de ver tarefas** (ADR-045): a entrada de criação não aparece. Uma tentativa direta é recusada com aviso de acesso negado, e nada é criado.
 - **Fora desta spec, por ser de outras specs do módulo**: a tela Minhas tarefas, a edição, a mudança de status e a conclusão; os avisos de prazo, de atribuição e de conclusão; o Painel da equipe; a busca.
 - **Fora do MVP (DEC-022 e recorte da PO)**: chamados por setor, tarefas recorrentes, lembrete com dia e hora personalizados, subtarefas e checklists, vários responsáveis, quadro kanban, etiquetas, prioridades, comentários e anexos na tarefa, relatórios e exportação.
 
@@ -148,6 +149,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 | Criar tarefa | Sucesso | Aviso flutuante e volta para Minhas tarefas ou para a conversa | UX/UI |
 | Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | UX/UI |
 | Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | UX/UI |
+| Criar tarefa | Sem permissão | A entrada de criação não aparece; uma tentativa direta mostra o aviso de acesso negado | UX/UI |
 | Escolha do responsável | Carregamento | Indicação enquanto a lista carrega | UX/UI |
 | Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | UX/UI |
 | Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | UX/UI |
@@ -217,7 +219,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
   O prazo no passado (FR-015) e a sigla `TAR` são de mão dupla e já valem.
 - A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
 - O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
-- Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. A recusa por falta de permissão do cenário 4 da história 5 da SPEC-030 não acontece no MVP (ADR-045).
+- Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. As permissões de criar e de ver tarefas são concedidas a todos os perfis (ADR-045). A recusa por falta de permissão, como no cenário 4 da história 5 da SPEC-030, só acontece com um perfil que ficou sem elas.
 - Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
 - O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
 - A história 3 depende do Chat: da SPEC-030, para a ação e o comando, e da SPEC-031, para os avisos. Até lá, as histórias 1, 2 e 4 podem seguir.

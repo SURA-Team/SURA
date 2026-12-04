@@ -14,7 +14,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - **Serviço:** o `tasks-api`, novo, previsto no HLD, com banco `sura_tarefas` e contrato próprio, de três operações: `createTask`, `getTask` e `listAssigneeOptions` (D1 e D2).
 - **Acesso:**
-  - sem permissão própria: todo colaborador autenticado cria e atribui (D3);
+  - duas permissões próprias, `tasks.tasks.create` e `tasks.tasks.read`, concedidas a todos os perfis na implantação, porque todo colaborador cria e atribui (D3);
   - a tarefa é vista só por quem criou e pelo responsável; os demais recebem 404 `TASK_NOT_FOUND`;
   - o gestor entra pelo Painel da equipe, na SPEC-038 (D4).
 - **Colegas:**
@@ -50,14 +50,15 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - `services/tasks-api`, novo;
 - `services/org-api`: operação interna `resolveOrganizationalManager` e o consumidor novo em `lookupJobTitlesByIds`;
-- `services/users-api`: filtro `propertyId`, campo `sectorId` e o consumidor novo no diretório;
+- `services/users-api`: filtro `propertyId`, campo `sectorId` e o consumidor novo no diretório; comando que concede as duas permissões a todos os perfis; carga local com as permissões;
 - `services/files-api`: o consumidor novo em `issueFileReadUrl`;
 - `apps/mobile`: formulário de criação, escolha do responsável e componente da origem;
-- `infra/compose`: contêineres do `tasks-api`, papéis de banco, rota no gateway e mock pelo Prism;
+- `infra/compose`: contêineres do `tasks-api` (serviço, migrações, registro do catálogo e reconciliação), papéis de banco, rota no gateway e mock pelo Prism;
 - no acervo: o contrato novo, os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos, o README dos contratos, o `redocly.yaml`, o ADR-019, o ADR-045 e o ADR-046.
 
 **Metas de desempenho**:
 
+- A conferência das permissões não acrescenta chamada: a identidade já vem de `GET /auth/me/permissions`, com o cache de autorização da Auth API (ADR-009).
 - `createTask` com responsável faz uma consulta a Usuários; o lembrete não faz nenhuma.
 - `listAssigneeOptions` atende o SC-006 com uma consulta filtrada por propriedade, uma consulta de cargos em lote e a emissão das fotos, como o `chat-api` faz em `searchChatDirectory`. A página padrão tem 50 itens.
 - A reconciliação faz uma consulta a cada 100 responsáveis.
@@ -75,7 +76,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 **Escala e escopo**:
 
 - até 300 colaboradores ativos por propriedade (SC-006);
-- 3 operações públicas e 1 interna nova;
+- 3 operações públicas, 1 interna nova e 2 permissões;
 - 6 acréscimos em operações internas existentes;
 - 2 tabelas, 1 processo em laço e 1 rotina;
 - no aplicativo, 1 tela (formulário), 1 folha (escolha do responsável) e 1 componente (origem).
@@ -89,25 +90,27 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 | I. Spec primeiro | Passa | O `spec.md` foi esclarecido em 2026-12-02, sem `[NEEDS CLARIFICATION]`, e as premissas da DEC-023 e da DEC-024 foram confirmadas em 2026-12-04. Spec, plano, contrato e ADRs ficam na branch da spec, antes do código. A história 3 depende de specs do Chat sem planejamento (veja Ordem de entrega) |
 | II. Contrato primeiro e compatível | Passa, com ressalva | O contrato novo de Gerenciamento de Tarefas está nesta branch. Os acréscimos em Usuários, Estrutura Organizacional e Arquivos são feitos aqui antes de qualquer código, logo depois de a SPEC-022 entrar na branch (D13), porque alteram operações que só existem nela. Tudo é acréscimo e segue o ADR-010, o ADR-011, o ADR-012 e o ADR-019 (revisto neste PR). Mocks de dependência e de cliente pelo ADR-021 |
 | III. Serviços donos dos próprios dados | Passa | Serviço previsto no HLD, seção 5.3, com banco próprio. Usuários, cargos, fotos e gestor são consultados por API. A propriedade e o setor do responsável ficam guardados como referência, com origem e atualização descritas (D10) |
-| IV. Segurança, autorização e LGPD | Passa | As decisões de mão única estão no ADR-045 (quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token é conferido como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
+| IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-045 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
 | V. Auditoria, histórico e observabilidade | Passa | Item no histórico na mesma transação e evento `registration_changes` a cada criação e troca; `TaskAccessDenied` na leitura recusada (D12). Logs JSON com o `X-Correlation-ID` propagado nas chamadas e guardado no histórico |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem caso em [contracts/README.md](contracts/README.md). Os cenários 3.5 a 3.7 dependem do Chat e terão verificação no aplicativo e manual. O teste de integração confere a imutabilidade do histórico com o papel do serviço |
 | VII. Telas e estados | Passa, com pendência da UX/UI | Os estados estão na spec. Não há frames, e a entrada do módulo no aplicativo é pedido à UX/UI registrado na spec. O código usa os componentes do Design System já existentes (`TextField`, `OptionSheet`, `SearchField`, `PersonRow`, `StateCard`, `InlineNotice` e `Button`) e se ajusta aos frames quando chegarem |
-| VIII. Clientes sem regra de negócio | Passa | Propriedade, responsável, lembrete, atraso e visibilidade são decididos no servidor. O aplicativo só corta o texto do Chat no título e mostra "Eu (lembrete)", que é apresentação |
+| VIII. Clientes sem regra de negócio | Passa | Permissão, propriedade, responsável, lembrete, atraso e visibilidade são decididos no servidor. O aplicativo esconde a criação sem `tasks.tasks.create`, como nas outras áreas (`useUserPermissions`), mas o 403 continua tratado. Também corta o texto do Chat no título e mostra "Eu (lembrete)", que é apresentação |
 | IX. Simplicidade | Passa, com justificativas | Serviço novo previsto no HLD. O processo de reconciliação, a rotina de guarda e os papéis de banco a mais estão justificados em "Acompanhamento de complexidade". Nenhuma dependência nova, nenhuma fila e nenhuma mudança no fluxo de inativação do `users-api` |
 
 **Depois do desenho da Fase 1**: a verificação continua igual. O desenho acrescentou a operação interna `resolveOrganizationalManager` (princípio III) e o código `TASK_NOT_FOUND` no ADR-019 (princípio II).
 
+**Revisão de 2026-12-04**: a primeira versão deste plano dispensava permissão e só exigia login, o que contrariava o princípio IV. Por decisão do Tech Lead, as operações passam a exigir `tasks.tasks.create` e `tasks.tasks.read`, concedidas a todos os perfis (D3 e ADR-045).
+
 ## Contratos e decisões do acervo
 
 - **Contratos:**
-  - **Novo, neste PR:** [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), com `createTask`, `getTask` e `listAssigneeOptions`, registrado no `redocly.yaml` e no [README dos contratos](../../docs/04-contratos/openapi/README.md), junto com o código `TASK_NOT_FOUND`.
+  - **Novo, neste PR:** [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, registrado no `redocly.yaml` e no [README dos contratos](../../docs/04-contratos/openapi/README.md), junto com o código `TASK_NOT_FOUND`.
   - **Acréscimos depois da SPEC-022 entrar na branch, antes do código (D13):** [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml). A lista está em [contracts/README.md](contracts/README.md).
   - A pasta `contracts/` desta spec traz só esse resumo e os casos de teste.
 - **ADRs:**
-  - **Novos, neste PR:** [ADR-045 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) (DEC-023) e [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) (DEC-024). Os números 040 a 043 estão reservados em branches abertas, e o 044 está na `dev`.
+  - **Novos, neste PR:** [ADR-045 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) (DEC-023 e as permissões) e [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) (DEC-024). Os números 040 a 043 estão reservados em branches abertas, e o 044 está na `dev`.
   - **Revisto, neste PR:** [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), com a classe Gerenciamento de Tarefas no catálogo.
-  - **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-005, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-015, ADR-021, ADR-022, ADR-029, ADR-031, ADR-039 e ADR-044.
+  - **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-005, ADR-007, ADR-008, ADR-009, ADR-010, ADR-011, ADR-012, ADR-015, ADR-021, ADR-022, ADR-029, ADR-030, ADR-031, ADR-039 e ADR-044.
 - **Decisões do Suricato:** DEC-022 (q1 a q3), DEC-023 (q1 e q2) e DEC-024 (q1 a q3), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
   - **#159, SPEC-022 (Conversas):**
@@ -120,7 +123,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#137, SPEC-004 (token de serviço):** o `ServiceIdentifier` ganha `gerenciamento-de-tarefas` na spec que receber merge depois. Até lá, `local` e `test` dispensam o token, como nas demais rotas internas.
   - **#167, SPEC-030 (comandos do Chat):**
     - a história 5 dela depende deste contrato;
-    - a recusa por permissão do cenário 4 dela não acontece no MVP (ADR-045);
+    - a recusa por permissão do cenário 4 dela acontece para o perfil sem `tasks.tasks.create` (ADR-045);
     - recomendação para o plano dela: o Chat publica o aviso "Fulano criou a tarefa X", confere a tarefa numa operação interna do `tasks-api` e define o link direto para a mensagem (D9).
   - **#168, SPEC-031 (exclusão de mensagens):** a situação apagada ou removida vem do Chat; esta spec só mostra o aviso dela.
   - **#178 a #181, SPEC-036 a SPEC-039:** usam o modelo desta spec. Pontos a levar a elas:
@@ -155,7 +158,9 @@ services/tasks-api/                              # novo (D1)
 ├── pyproject.toml                               # mesmas dependências do org-api
 ├── alembic/versions/                            # tasks, task_history e permissões dos papéis (D12)
 ├── src/tasks_api/
+│   ├── register_permission_catalog.py           # catálogo `tasks`, como no org-api (D3)
 │   ├── domain/
+│   │   ├── permissions.py                       # tasks.tasks.create e tasks.tasks.read (D3)
 │   │   ├── task.py                              # título, lembrete, prazo e atraso (D6 e D7)
 │   │   ├── history.py                           # item do histórico e mudanças
 │   │   └── reassignment.py                      # regra da inativação e da transferência (D10)
@@ -184,6 +189,8 @@ services/org-api/src/org_api/
 └── api/routes/                                     # resolveOrganizationalManager; consumidor em lookupJobTitlesByIds
 
 services/users-api/src/users_api/
+├── grant_permissions_to_all_roles.py               # novo: concede permissões a todos os perfis, uma vez (D3)
+├── seed_local.py                                   # perfis locais com tasks.tasks.create e tasks.tasks.read
 ├── api/routes/ e api/internal_auth.py              # propertyId, sectorId e consumidor no diretório
 └── infrastructure/                                 # filtro por propriedade na consulta do diretório
 
@@ -197,7 +204,8 @@ apps/mobile/src/
 └── services/tasks/                                 # fachada real e mock (docs/mocks.md)
 
 infra/
-├── compose/docker-compose.yml                      # tasks-api, -init, reconciliação, mock-tarefas (Prism)
+├── compose/docker-compose.yml                      # tasks-api, -init, -catalogo, reconciliação, mock-tarefas (Prism);
+│                                                   # o -catalogo entra no depends_on da users-api-carga
 ├── compose/postgres/init/                          # papéis sura_tarefas_app e sura_tarefas_expurgo
 ├── compose/gateway/nginx.conf                      # /api/v1/tasks
 ├── compose/mocks/toxiproxy.json                    # porta 8670 para o mock
@@ -217,7 +225,7 @@ infra/
 Tudo nesta branch e neste PR (ADR-039, item 3):
 
 1. **Base:** a SPEC-022 entra na branch, pela `dev` depois do merge dela ou por `git merge origin/feat/SPEC-022-conversas` (D13). Depois, os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos.
-2. **Histórias 1, 2 e 4 (P1 e P2):** `tasks-api` com as três operações, histórico, auditoria e papéis de banco; os acréscimos no `users-api`, no `org-api` e no `files-api`; o Compose; o formulário e a escolha do responsável no aplicativo. É o menor fluxo de ponta a ponta que gera valor (constituição, IX).
+2. **Histórias 1, 2 e 4 (P1 e P2):** `tasks-api` com as três operações, as permissões e o registro do catálogo, histórico, auditoria e papéis de banco; o comando de concessão das permissões a todos os perfis; os acréscimos no `users-api`, no `org-api` e no `files-api`; o Compose; o formulário e a escolha do responsável no aplicativo. É o menor fluxo de ponta a ponta que gera valor (constituição, IX).
 3. **FR-016 a FR-018:** `resolveOrganizationalManager`, a reconciliação e a rotina de guarda.
 4. **História 3 (P2):**
    - nesta spec: a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`;
@@ -233,6 +241,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
   - O comportamento atual não perde dado, e o caso é raro.
 - **PO:** os limites de 200 caracteres no título e de 4.000 na descrição são técnicos (D2 e data-model). A descrição cabe a mensagem inteira do Chat. A PO pode pedir outro limite de título sem impacto no desenho.
 - **Jurídico ou DPO (externo):** o prazo de 5 anos da guarda, como na DEC-007. Muda por configuração (`TASKS_RETENTION_YEARS`).
+- **Implantação, em cada ambiente:** registrar o catálogo `tasks` e rodar uma vez o comando que concede `tasks.tasks.create` e `tasks.tasks.read` a todos os perfis. Sem isso, só o `admin` cria tarefas. Os perfis criados depois recebem as permissões em Vínculos → Perfis.
 - **Infraestrutura:** o agendamento diário da rotina de guarda e o processo da reconciliação no ambiente de nuvem chegam com a escolha do provedor (ADR-044). A primeira exclusão real só acontece em 2031.
 
 ## Acompanhamento de complexidade

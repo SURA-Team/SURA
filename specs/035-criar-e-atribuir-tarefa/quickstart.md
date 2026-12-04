@@ -29,7 +29,7 @@ Resultado esperado:
 
 ## 2. Ponta a ponta no ambiente local
 
-Suba o ambiente com `docker compose up` e entre com dois colaboradores da mesma propriedade (A e B) e um de outra (C). Chame pelo gateway (`http://127.0.0.1:8080/api/v1`), com o access token de cada um.
+Suba o ambiente com `docker compose up`. O `tasks-api-catalogo` registra as permissões, e a carga do `users-api` as concede aos perfis locais. Entre com dois colaboradores da mesma propriedade (A e B) e um de outra (C). Chame pelo gateway (`http://127.0.0.1:8080/api/v1`), com o access token de cada um.
 
 1. **Lembrete:** A faz `POST /tasks` com `Idempotency-Key: k1` e só `title`.
    - Esperado: 201, `reminder: true`.
@@ -59,7 +59,10 @@ Suba o ambiente com `docker compose up` e entre com dois colaboradores da mesma 
 8. **Transferência:** transfira um responsável para outra propriedade e repita o passo 7.
    - Esperado: as tarefas que outras pessoas atribuíram a ele voltam a quem criou, com o motivo `assignee_transferred`.
    - Os lembretes dele continuam com ele.
-9. **Guarda:** marque uma tarefa como concluída há mais de 5 anos direto no banco, como dono, e rode:
+9. **Permissões:**
+   - tire `tasks.tasks.create` do perfil de A em Vínculos → Perfis. Esperado: `POST /tasks` e `GET /tasks/assignee-options` dão 403 `FORBIDDEN` com `details.requiredPermission: tasks.tasks.create`;
+   - devolva a permissão e rode `docker compose run --rm users-api python -m users_api.grant_permissions_to_all_roles` duas vezes. Esperado: todos os perfis com as duas permissões, e a segunda execução não muda nada.
+10. **Guarda:** marque uma tarefa como concluída há mais de 5 anos direto no banco, como dono, e rode:
 
    ```bash
    docker compose run --rm tasks-api python -m tasks_api.jobs.purge_expired
