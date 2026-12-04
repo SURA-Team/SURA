@@ -151,7 +151,7 @@ paths:
         e-mail a quem não recebeu o convite. Decisão de Eduardo Kipper de 2026-10-07.
 
         **Bloqueio por tentativas inválidas (ADR-041; `RF-AUTH-06`, `RN-AUTH-14` e
-        `RN-AUTH-15`).** Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003).
+        `RN-AUTH-15`).** Status de implementação: IMPLEMENTADO (SPEC-003).
         Cinco recusas `AUTH_LOGIN_FAILED` consecutivas para o mesmo `email`, vindas de
         qualquer origem, bloqueiam o login desse `email` por 5 minutos. Durante o bloqueio,
         toda tentativa recebe a resposta 429, mesmo com a senha correta, sem conferir a
@@ -394,7 +394,7 @@ paths:
 
         No sucesso, o bloqueio de login por tentativas inválidas da conta, se houver,
         termina na hora, e a contagem de tentativas é zerada (ADR-041, `RN-AUTH-18`).
-        Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003).
+        Status de implementação: IMPLEMENTADO (SPEC-003).
       requestBody:
         required: true
         content:
