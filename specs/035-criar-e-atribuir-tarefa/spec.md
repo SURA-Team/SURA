@@ -16,7 +16,7 @@
   - **DEC-022 q1**: o MVP tem tarefas entre pessoas e lembretes pessoais; chamados por setor ficam para depois.
   - **DEC-022 q2**: quem atribuiu acompanha pelo bloco "Enviadas" de Minhas tarefas.
   - **DEC-022 q3**: os blocos de Minhas tarefas são Lembretes, Recebidas e Enviadas. "Lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
-- **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em reunião em 2026-12-04; registrada no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md):
+- **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em reunião em 2026-12-04; registrada no [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md):
   - **q1**: qualquer colaborador cria lembrete para si e atribui tarefa a colegas ativos da mesma propriedade.
   - **q2**: o gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes.
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md):
@@ -133,7 +133,7 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 - **Colega inativado ou transferido enquanto o formulário está aberto**: ao salvar, o servidor recusa, como no cenário 4 da história 2, e o colaborador escolhe outro responsável sem perder o resto do formulário.
 - **Quem criou é inativado**: a tarefa continua com o responsável. O que muda no bloco Enviadas é da spec Minhas tarefas.
 - **Título com espaços só**: conta como título vazio e é recusado.
-- **Perfil sem a permissão de criar ou de ver tarefas** (ADR-045): a entrada de criação não aparece. Uma tentativa direta é recusada com aviso de acesso negado, e nada é criado.
+- **Perfil sem a permissão de criar ou de ver tarefas** (ADR-047): a entrada de criação não aparece. Uma tentativa direta é recusada com aviso de acesso negado, e nada é criado.
 - **Fora desta spec, por ser de outras specs do módulo**: a tela Minhas tarefas, a edição, a mudança de status e a conclusão; os avisos de prazo, de atribuição e de conclusão; o Painel da equipe; a busca.
 - **Fora do MVP (DEC-022 e recorte da PO)**: chamados por setor, tarefas recorrentes, lembrete com dia e hora personalizados, subtarefas e checklists, vários responsáveis, quadro kanban, etiquetas, prioridades, comentários e anexos na tarefa, relatórios e exportação.
 
@@ -212,7 +212,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 
 ## Premissas
 
-- As regras de quem atribui e quem vê (FR-005 a FR-008) seguem a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-045.
+- As regras de quem atribui e quem vê (FR-005 a FR-008) seguem a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-047.
 - Três decisões da PO de 2026-12-02 passam no teste de mão única. Elas estão na **DEC-024** (q1 a q3), decidida pelo Tech Lead com as respostas da PO, confirmada em 2026-12-04 e registrada no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md):
   - o tempo de guarda (FR-016), porque exclui dados e toca LGPD; o prazo de 5 anos do Chat também depende do jurídico ou do DPO (DEC-007);
   - a passagem das tarefas do inativado ao gestor e a exclusão dos lembretes dele (FR-017), porque mudam quem vê a tarefa e excluem dados;
@@ -221,7 +221,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
   O prazo no passado (FR-015) e a sigla `TAR` são de mão dupla e já valem.
 - A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
 - O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
-- Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. As permissões de criar e de ver tarefas são concedidas a todos os perfis (ADR-045). A recusa por falta de permissão, como no cenário 4 da história 5 da SPEC-030, só acontece com um perfil que ficou sem elas.
+- Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. As permissões de criar e de ver tarefas são concedidas a todos os perfis (ADR-047). A recusa por falta de permissão, como no cenário 4 da história 5 da SPEC-030, só acontece com um perfil que ficou sem elas.
 - Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
 - O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
 - A história 3 depende do Chat: da SPEC-030, para a ação e o comando, e da SPEC-031, para os avisos. Até lá, as histórias 1, 2 e 4 podem seguir.

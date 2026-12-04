@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
 
-As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). As de mão única estão no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) e no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), que registram a DEC-023 e a DEC-024 do Suricato, confirmadas em reunião em 2026-12-04.
+As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). As de mão única estão no [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), que registram a DEC-023 e a DEC-024 do Suricato, confirmadas em reunião em 2026-12-04.
 
 ## Situação atual do código
 
@@ -43,7 +43,7 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 
 ## D3. Permissões próprias, concedidas a todos os perfis
 
-**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045):
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-047):
 
 - **Catálogo:** o `tasks-api` declara e registra duas permissões, sem escopo, no catálogo `tasks` (ADR-007):
   - `tasks.tasks.create`: criar lembrete, atribuir tarefa e listar os colegas para a escolha (`createTask` e `listAssigneeOptions`);
@@ -76,7 +76,7 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 
 ## D4. Quem vê e como o servidor recusa
 
-**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): primeiro vem a permissão: sem `tasks.tasks.read`, a resposta é 403 (D3). Com ela, `getTask` devolve a tarefa só para quem criou e para o responsável. Para qualquer outra pessoa, para a tarefa inexistente e para o lembrete excluído, a resposta é a mesma: HTTP 404 `TASK_NOT_FOUND`. Quando a tarefa existe e quem pede não a vê, o serviço registra o evento de segurança `TaskAccessDenied` (ADR-008). A leitura pelo gestor organizacional fica para a SPEC-038, pelo Painel da equipe, como diz o FR-008.
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-047): primeiro vem a permissão: sem `tasks.tasks.read`, a resposta é 403 (D3). Com ela, `getTask` devolve a tarefa só para quem criou e para o responsável. Para qualquer outra pessoa, para a tarefa inexistente e para o lembrete excluído, a resposta é a mesma: HTTP 404 `TASK_NOT_FOUND`. Quando a tarefa existe e quem pede não a vê, o serviço registra o evento de segurança `TaskAccessDenied` (ADR-008). A leitura pelo gestor organizacional fica para a SPEC-038, pelo Painel da equipe, como diz o FR-008.
 
 **Motivo:** o 404 não revela que o lembrete ou a tarefa de outra pessoa existe. O 403 do ADR-019 é para permissão ausente e exige `details.requiredPermission`: quem chega à regra de quem vê já tem a permissão. O cenário 3 da história 2 ("um terceiro que não é o gestor organizacional do responsável não a vê") continua atendido, porque nenhuma rota desta spec abre a tarefa ao gestor.
 

@@ -10,7 +10,7 @@
 
 ## Resumo
 
-O colaborador cria um lembrete para si ou atribui uma tarefa a um colega ativo da mesma propriedade, inclusive a partir de uma mensagem do Chat. Toda criação e toda troca de responsável ficam no histórico e na auditoria. Quem vê a tarefa e o que acontece na inativação, na transferência e no fim da guarda seguem a DEC-023 e a DEC-024 do Suricato, confirmadas em 2026-12-04 e registradas no ADR-045 e no ADR-046, criados neste PR.
+O colaborador cria um lembrete para si ou atribui uma tarefa a um colega ativo da mesma propriedade, inclusive a partir de uma mensagem do Chat. Toda criação e toda troca de responsável ficam no histórico e na auditoria. Quem vê a tarefa e o que acontece na inativação, na transferência e no fim da guarda seguem a DEC-023 e a DEC-024 do Suricato, confirmadas em 2026-12-04 e registradas no ADR-047 e no ADR-046, criados neste PR.
 
 A abordagem técnica, detalhada na [pesquisa](research.md):
 
@@ -56,7 +56,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 - `services/files-api`: o consumidor novo em `issueFileReadUrl`;
 - `apps/mobile`: formulário de criação, escolha do responsável e componente da origem;
 - `infra/compose`: contêineres do `tasks-api` (serviço, migrações, registro do catálogo e reconciliação), papéis de banco, rota no gateway e mock pelo Prism;
-- no acervo: o contrato novo, os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos, o README dos contratos, o `redocly.yaml`, o ADR-019, o ADR-045 e o ADR-046.
+- no acervo: o contrato novo, os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos, o README dos contratos, o `redocly.yaml`, o ADR-019, o ADR-047 e o ADR-046.
 
 **Metas de desempenho**:
 
@@ -92,7 +92,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 | I. Spec primeiro | Passa | O `spec.md` foi esclarecido em 2026-12-02, sem `[NEEDS CLARIFICATION]`, e as premissas da DEC-023 e da DEC-024 foram confirmadas em 2026-12-04. Spec, plano, contrato e ADRs ficam na branch da spec, antes do código. A história 3 depende de specs do Chat sem planejamento (veja Ordem de entrega) |
 | II. Contrato primeiro e compatível | Passa | O contrato novo de Gerenciamento de Tarefas e os acréscimos em Usuários, Estrutura Organizacional e Arquivos estão nesta branch desde 2026-12-04, antes de qualquer código e do `/speckit-tasks`, feitos sobre a SPEC-022 empilhada (D13), porque alteram operações que só existem nela. Falta só o valor `gerenciamento-de-tarefas` em `ServiceIdentifier`, de Autenticação e Acessos, que entra com a SPEC-004 (contracts/README.md). Tudo é acréscimo e segue o ADR-010, o ADR-011, o ADR-012 e o ADR-019 (revisto neste PR). Mocks de dependência e de cliente pelo ADR-021 |
 | III. Serviços donos dos próprios dados | Passa | Serviço previsto no HLD, seção 5.3, com banco próprio. Usuários, cargos, fotos e gestor são consultados por API. A propriedade e o setor do responsável ficam guardados como referência, com origem e atualização descritas (D10) |
-| IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-045 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
+| IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-047 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
 | V. Auditoria, histórico e observabilidade | Passa | Item no histórico na mesma transação e evento `registration_changes` a cada criação e troca; `TaskAccessDenied` na leitura recusada (D12). Logs JSON com o `X-Correlation-ID` propagado nas chamadas e guardado no histórico |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem caso em [contracts/README.md](contracts/README.md). Os cenários 3.5 a 3.7 dependem do Chat e terão verificação no aplicativo e manual. O teste de integração confere a imutabilidade do histórico com o papel do serviço |
 | VII. Telas e estados | Passa, com pendência da UX/UI | Os estados e os frames 35.01 a 35.21 estão na spec desde 2026-12-04. Falta a entrada do módulo no aplicativo, pedido à UX/UI registrado na spec. O código usa os componentes que o aplicativo já tem (`TextField`, `OptionSheet`, `SearchField`, `PersonRow`, `StateCard`, `InlineNotice` e `Button`). Os componentes do módulo citados na spec (`Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`) usam o equivalente existente (`PersonRow` e o aviso do Chat); o que não tiver equivalente nasce em `features/tasks/components/` |
@@ -101,7 +101,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 **Depois do desenho da Fase 1**: a verificação continua igual. O desenho acrescentou a operação interna `resolveOrganizationalManager` (princípio III) e o código `TASK_NOT_FOUND` no ADR-019 (princípio II).
 
-**Revisão de 2026-12-04**: a primeira versão deste plano dispensava permissão e só exigia login, o que contrariava o princípio IV. Por decisão do Tech Lead, as operações passam a exigir `tasks.tasks.create` e `tasks.tasks.read`, concedidas a todos os perfis (D3 e ADR-045).
+**Revisão de 2026-12-04**: a primeira versão deste plano dispensava permissão e só exigia login, o que contrariava o princípio IV. Por decisão do Tech Lead, as operações passam a exigir `tasks.tasks.create` e `tasks.tasks.read`, concedidas a todos os perfis (D3 e ADR-047).
 
 ## Contratos e decisões do acervo
 
@@ -110,7 +110,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **Acréscimos feitos em 2026-12-04, sobre a SPEC-022 empilhada, antes do código (D13):** [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml). A lista está em [contracts/README.md](contracts/README.md).
   - A pasta `contracts/` desta spec traz só esse resumo e os casos de teste.
 - **ADRs:**
-  - **Novos, neste PR:** [ADR-045 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) (DEC-023 e as permissões) e [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) (DEC-024). Os números 040 a 043 estão reservados em branches abertas, e o 044 está na `dev`.
+  - **Novos, neste PR:** [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) (DEC-023 e as permissões) e [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) (DEC-024). Os números 040 a 043 e o 045, este na SPEC-023, estão reservados em branches abertas, e o 044 está na `dev`. Este ADR era o 045 e passou a 047 em 2026-12-04, porque a SPEC-023 já tinha reservado o número.
   - **Revisto, neste PR:** [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), com a classe Gerenciamento de Tarefas no catálogo.
   - **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-005, ADR-007, ADR-008, ADR-009, ADR-010, ADR-011, ADR-012, ADR-015, ADR-021, ADR-022, ADR-029, ADR-030, ADR-031, ADR-039 e ADR-044.
 - **Decisões do Suricato:** DEC-022 (q1 a q3), DEC-023 (q1 e q2) e DEC-024 (q1 a q3), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
@@ -125,7 +125,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#137, SPEC-004 (token de serviço):** o `ServiceIdentifier` ganha `gerenciamento-de-tarefas` na spec que receber merge depois. Até lá, `local` e `test` dispensam o token, como nas demais rotas internas.
   - **#167, SPEC-030 (comandos do Chat):**
     - a história 5 dela depende deste contrato;
-    - a recusa por permissão do cenário 4 dela acontece para o perfil sem `tasks.tasks.create` (ADR-045);
+    - a recusa por permissão do cenário 4 dela acontece para o perfil sem `tasks.tasks.create` (ADR-047);
     - recomendação para o plano dela: o Chat publica o aviso "Fulano criou a tarefa X", confere a tarefa numa operação interna do `tasks-api` e define o link direto para a mensagem (D9).
   - **#168, SPEC-031 (exclusão de mensagens):** a situação apagada ou removida vem do Chat; esta spec só mostra o aviso dela.
   - **#178 a #181, SPEC-036 a SPEC-039:** usam o modelo desta spec. Pontos a levar a elas:

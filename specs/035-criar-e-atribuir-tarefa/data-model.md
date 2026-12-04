@@ -46,7 +46,7 @@ Derivados, não gravados:
 | `reminder` | `created_by = assignee_id` (D6) |
 | `overdue` | `status <> 'done'` e prazo vencido no fuso `TASKS_TIME_ZONE`: sem hora, a partir do dia seguinte; com hora, a partir do minuto seguinte (D7) |
 
-Visível a: quem criou e o responsável, com `deleted_at` nulo (D4 e ADR-045). O gestor organizacional entra pela SPEC-038.
+Visível a: quem criou e o responsável, com `deleted_at` nulo (D4 e ADR-047). O gestor organizacional entra pela SPEC-038.
 
 ## Tabela `task_history`
 

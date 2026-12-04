@@ -12,7 +12,7 @@ Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../
 | `getTask` | `GET /tasks/{taskId}` | Quem vê (D4): 404 `TASK_NOT_FOUND` para os demais |
 | `listAssigneeOptions` | `GET /tasks/assignee-options` | Escolha do responsável (D5) |
 
-Permissões do catálogo `tasks`, sem escopo e concedidas a todos os perfis (D3 e ADR-045): `tasks.tasks.create`, em `createTask` e `listAssigneeOptions`, e `tasks.tasks.read`, em `getTask`.
+Permissões do catálogo `tasks`, sem escopo e concedidas a todos os perfis (D3 e ADR-047): `tasks.tasks.create`, em `createTask` e `listAssigneeOptions`, e `tasks.tasks.read`, em `getTask`.
 
 Junto vão o código `TASK_NOT_FOUND` no catálogo do [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e no [README dos contratos](../../../docs/04-contratos/openapi/README.md).
 

@@ -27,7 +27,7 @@
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
 - [x] Estados das telas e frames do Figma registrados (constituição, princípio VII): cada linha da tabela "Estados das telas" tem o link do frame, na página SPEC 035 do arquivo WIREFRAME (2026-12-04). Os pedidos para a UX/UI têm proposta nos frames e esperam a validação da UX/UI
-- [x] Permissões decididas: FR-005 a FR-008 seguem a DEC-023, de mão única, confirmada em 2026-12-04 e registrada no ADR-045
+- [x] Permissões decididas: FR-005 a FR-008 seguem a DEC-023, de mão única, confirmada em 2026-12-04 e registrada no ADR-047
 - [x] Sem detalhe de implementação na spec
 
 ## Notas

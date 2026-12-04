@@ -85,7 +85,7 @@ Na classe Estrutura Organizacional, os códigos de cargo e de setor acrescentado
 
 > **PENDENTE:** decidir entre o desenho provisório de `SECTOR_ALREADY_INACTIVE` também para recusar o vínculo de cargos a setor inativo e a alternativa de um código próprio, como `SECTOR_INACTIVE`.
 
-`TASK_NOT_FOUND` responde da mesma forma à tarefa inexistente, à que quem pede não vê e ao lembrete excluído, para não revelar que a tarefa de outra pessoa existe, conforme o [ADR-045 — Quem atribui e quem vê tarefas](ADR-045-quem-atribui-e-quem-ve-tarefas.md). Acrescentado em 2026-12-04, pela SPEC-035.
+`TASK_NOT_FOUND` responde da mesma forma à tarefa inexistente, à que quem pede não vê e ao lembrete excluído, para não revelar que a tarefa de outra pessoa existe, conforme o [ADR-047 — Quem atribui e quem vê tarefas](ADR-047-quem-atribui-e-quem-ve-tarefas.md). Acrescentado em 2026-12-04, pela SPEC-035.
 
 Os códigos de Usuários seguem a regra de crescimento acima. Validações de entrada do Serviço de Usuários, inclusive vínculo oficial incompleto, inexistente ou incompatível, usam `VALIDATION_ERROR`, como a referência inválida a arquivo ou a setor em Estrutura Organizacional. Os três códigos próprios existem porque o cliente precisa agir de forma diferente em cada caso:
 

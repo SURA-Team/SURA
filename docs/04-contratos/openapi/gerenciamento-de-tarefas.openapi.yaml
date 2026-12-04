@@ -3,7 +3,7 @@
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
 # atualizado_em: 2026-12-04
-# Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-045 e ADR-046) e pelas decisões técnicas do plano da spec.
+# Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
 
 openapi: 3.0.3
 
@@ -16,7 +16,7 @@ info:
     tarefa e escolha do responsável entre os colegas ativos da mesma propriedade.
 
     Elaborado na SPEC-035, a partir da DEC-023 e da DEC-024 do Suricato, registradas no
-    ADR-045 e no ADR-046. As especificações do módulo ficam em `specs/`, e as decisões
+    ADR-047 e no ADR-046. As especificações do módulo ficam em `specs/`, e as decisões
     técnicas, no `plan.md` de cada spec.
 
     Documentos relacionados:
@@ -24,7 +24,7 @@ info:
       - Spec: `specs/035-criar-e-atribuir-tarefa/spec.md`
       - Plano e decisões técnicas: `specs/035-criar-e-atribuir-tarefa/plan.md` e `research.md`
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3 e 5.4
-      - ADR-045 — Quem atribui e quem vê tarefas
+      - ADR-047 — Quem atribui e quem vê tarefas
       - ADR-046 — Guarda e troca automática de responsável das tarefas
 
     O campo `x-sura-status` de cada operação indica sua situação de implementação.
@@ -34,7 +34,7 @@ info:
 
     Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, e o serviço
     declara e registra as próprias permissões no catálogo `tasks`, conforme o ADR-007.
-    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-045, as duas são concedidas a todos
+    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-047, as duas são concedidas a todos
     os perfis, porque todo colaborador cria lembrete para si e atribui tarefa a colegas
     ativos da mesma propriedade:
 
@@ -77,8 +77,8 @@ paths:
       summary: Criar tarefa ou lembrete
       operationId: createTask
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-045)
-      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-045]
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-047]
       description: |
         Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`, e nada é criado.
 
@@ -173,8 +173,8 @@ paths:
       summary: Consultar tarefa
       operationId: getTask
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-045)
-      x-sura-adrs: [ADR-007, ADR-008, ADR-045]
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-047]
       description: |
         Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Com ela, devolve a tarefa a quem
         a criou e ao responsável. Para qualquer outra pessoa,
@@ -207,8 +207,8 @@ paths:
       summary: Listar colegas para a escolha do responsável
       operationId: listAssigneeOptions
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-045)
-      x-sura-adrs: [ADR-007, ADR-015, ADR-045]
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-047]
       description: |
         Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`.
 

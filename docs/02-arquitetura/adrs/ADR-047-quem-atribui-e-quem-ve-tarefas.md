@@ -1,7 +1,7 @@
 ---
 tipo: adr
 status: aprovado
-identificador: ADR-045
+identificador: ADR-047
 decisao: aceito
 modulo: gerenciamento-de-tarefas
 area: arquitetura
@@ -14,7 +14,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-045 — Quem atribui e quem vê tarefas
+# ADR-047 — Quem atribui e quem vê tarefas
 
 | Campo | Valor |
 | --- | --- |

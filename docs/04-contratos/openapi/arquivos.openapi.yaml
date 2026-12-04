@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-04
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022 e SPEC-035
-# Origem da alteração: SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-045 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-047 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -442,7 +442,7 @@ paths:
         próprio recurso antes de chamar, como `structures.properties.read` para a foto da
         propriedade, a autenticação do colaborador no Chat para a foto de perfil dos
         colegas (DEC-003 q3), ou `tasks.tasks.create` para a foto dos colegas na escolha do
-        responsável da tarefa (ADR-045). A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        responsável da tarefa (ADR-047). A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Até a
         implementação pela TASK-USER-034, a operação não declara essa credencial.
       description: |
