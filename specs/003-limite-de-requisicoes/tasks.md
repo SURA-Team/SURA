@@ -67,7 +67,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - `clear` informando se havia bloqueio;
   - `reserve` devolve a marca de desbloqueio só depois do fim do bloqueio, uma única vez;
   - `claim_notice` uma vez por 3.600 s (US1-C11).
-- [ ] T007 [P] [US1] Testes de integração dos scripts Lua contra Redis real, em `services/auth-api/tests/integration/test_RedisLoginLockout.py`:
+- [X] T007 [P] [US1] Testes de integração dos scripts Lua contra Redis real, em `services/auth-api/tests/integration/test_RedisLoginLockout.py`:
   - duas instâncias de `RedisLoginLockout` com clientes distintos alternando falhas: o bloqueio começa na quinta (US1-C3, SC-002);
   - 20 reservas simultâneas em threads: no máximo 5 recebem permissão, e a contagem gravada nunca passa de 5;
   - com a contagem em 5, novas reservas não renovam a expiração de 900 s, e a contagem some ao fim dela;
