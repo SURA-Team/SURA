@@ -56,7 +56,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 
 > Escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação.
 
-- [ ] T006 [P] [US1] Testes de unidade da política do bloqueio sobre a implementação em memória, em `services/auth-api/tests/unit/test_InMemoryLoginLockout.py`, com relógio controlado:
+- [X] T006 [P] [US1] Testes de unidade da política do bloqueio sobre a implementação em memória, em `services/auth-api/tests/unit/test_InMemoryLoginLockout.py`, com relógio controlado:
   - reservas abaixo de 5 (US1-C1);
   - bloqueio na quinta falha, com os segundos restantes (US1-C2);
   - fim após 300 s com contagem zerada (US1-C4);
@@ -103,10 +103,10 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 
 ### Implementação da história de usuário 1
 
-- [ ] T013 [P] [US1] Criar os resultados da política em `services/auth-api/src/auth_api/domain/login_lockout.py`, como `dataclass(frozen=True, slots=True)`: resultado de `reserve` (permitido, bloqueado ou excedido, com `retry_after_seconds`), resultado de `register_failure` (bloqueou ou não, com `blocked_until`) e marca de desbloqueio pendente (`user_id` opcional e `blocked_until`), conforme as [chaves do data-model.md](data-model.md#chaves-no-redis).
-- [ ] T014 [US1] Criar a porta `LoginLockout` e a exceção `LoginLockoutUnavailableError` em `services/auth-api/src/auth_api/application/ports/login_lockout.py`, com as operações da seção "Desenho" do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4). Depende de T013.
-- [ ] T015 [P] [US1] Implementar `InMemoryLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/in_memory_login_lockout.py`, com relógio injetável e `RLock`, seguindo as regras de transição de [Estados da identidade no login](data-model.md#estados-da-identidade-no-login). Depende de T014.
-- [ ] T016 [P] [US1] Implementar `RedisLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/redis_login_lockout.py`:
+- [X] T013 [P] [US1] Criar os resultados da política em `services/auth-api/src/auth_api/domain/login_lockout.py`, como `dataclass(frozen=True, slots=True)`: resultado de `reserve` (permitido, bloqueado ou excedido, com `retry_after_seconds`), resultado de `register_failure` (bloqueou ou não, com `blocked_until`) e marca de desbloqueio pendente (`user_id` opcional e `blocked_until`), conforme as [chaves do data-model.md](data-model.md#chaves-no-redis).
+- [X] T014 [US1] Criar a porta `LoginLockout` e a exceção `LoginLockoutUnavailableError` em `services/auth-api/src/auth_api/application/ports/login_lockout.py`, com as operações da seção "Desenho" do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4). Depende de T013.
+- [X] T015 [P] [US1] Implementar `InMemoryLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/in_memory_login_lockout.py`, com relógio injetável e `RLock`, seguindo as regras de transição de [Estados da identidade no login](data-model.md#estados-da-identidade-no-login). Depende de T014.
+- [X] T016 [P] [US1] Implementar `RedisLoginLockout` em `services/auth-api/src/auth_api/infrastructure/repositories/redis_login_lockout.py`:
   - scripts Lua atômicos para `reserve`, que também devolve e apaga a marca de desbloqueio vencida (R2, R6), e para `register_failure`;
   - `DEL` em `register_success` e `clear`;
   - `SET NX EX` em `claim_notice`;
