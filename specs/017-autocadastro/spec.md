@@ -18,7 +18,7 @@ O comportamento do autocadastro já está descrito e, em boa parte, entregue. Es
 - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode`. Esta spec não pede mudança de contrato nem de backend.
 - [ADR-015](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) (fotos pelo Serviço de Arquivos), [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) (verificação de conteúdo), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (convite e credencial temporária) e [ADR-027](../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) (consulta de CEP).
 - Já entregue, fora desta spec: [TASK-USER-021](../../docs/09-tasks/backend/task-user-021-perfil-proprio-e-autocadastro.md) (backend do autocadastro) e [TASK-USER-022](../../docs/09-tasks/frontend/task-user-022-autocadastro-na-api-real.md) (autocadastro na API real, com os serviços, o mock de cliente e os componentes que esta spec reaproveita).
-- Decisões relacionadas ainda abertas em outras Tasks: [TASK-DOC-062](../../docs/09-tasks/documentacao/task-doc-062-formato-e-validacao-de-cnpj-cep-e-telefone.md) (formato do telefone) e [TASK-DOC-063](../../docs/09-tasks/documentacao/task-doc-063-formatos-de-imagem-aceitos.md) (formatos de imagem).
+- Decisões relacionadas: [TASK-DOC-062](../../docs/09-tasks/documentacao/task-doc-062-formato-e-validacao-de-cnpj-cep-e-telefone.md) (formato do telefone, decidido na DOC-062) e [TASK-DOC-063](../../docs/09-tasks/documentacao/task-doc-063-formatos-de-imagem-aceitos.md) (formatos de imagem).
 - Substitui a [TASK-USER-029](../../docs/09-tasks/frontend/task-user-029-atualizar-o-autocadastro-no-primeiro-acesso.md).
 
 ### Telas e frames do Figma
@@ -49,6 +49,19 @@ Página REVIEW TELAS, [seção USUÁRIOS → Mobile](https://www.figma.com/desig
 Componentes do Design System: o indicador de etapas (stepper), campos de texto com máscara e mensagem de erro, botão de ação fixa no rodapé, alerta, pop-up e miniatura de foto, pelos nomes dos componentes já usados nas telas de Usuários.
 
 **Estados que não se aplicam a esta tela:** vazio de lista (não há lista) e sem permissão (a tela exige só autenticação, e o usuário está em cadastro pendente). O estado offline é tratado como "Falha ao criar conta" (USR 03.11) no envio. Os frames não mostram o estado offline nas etapas anteriores ao envio nem o indisponível da consulta de CEP, que cai no preenchimento manual (USR 03.3).
+
+## Esclarecimentos
+
+### Sessão 2026-12-04
+
+Decisões já registradas, aplicadas sem nova pergunta:
+
+- Q: Qual a validação do telefone? → A: só Brasil: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), guardado só com números; o erro é o padrão de validação, com o campo e o motivo (DOC-062 q4, q5 e q6, Eduardo Kipper, 2026-11-06).
+- Q: Quais formatos de foto a tela oferece? → A: os do ADR-015: JPEG, PNG, WebP e HEIC, até 10 MB, com HEIC convertido para JPEG na entrada; os frames passam a seguir o ADR-015, a mesma lista de imagens confirmada no esclarecimento de 2026-12-04 da SPEC-001.
+
+Pergunta desta sessão:
+
+- Q: Quando e onde aparece o aviso de foto recusada depois da conclusão do autocadastro? → A: ao abrir o aplicativo ou voltar a ele, se a foto de perfil foi recusada e o aviso ainda não foi visto, o pop-up USR 03.16 aparece uma vez; não depende das notificações (SPEC-028), e, quando elas existirem, também chega uma notificação.
 
 ## Cenários de usuário e testes
 
@@ -146,11 +159,12 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 
 **Por que esta prioridade**: não impede o cadastro, mas fecha o ciclo da foto em verificação (USR 03.9 promete "avisaremos quando terminar").
 
-**Teste independente**: recusar uma foto depois da conclusão e conferir o pop-up contra o USR 03.16. O momento e o local do aviso dependem da decisão marcada em FR-010.
+**Teste independente**: recusar uma foto depois da conclusão e conferir o pop-up contra o USR 03.16. O aviso aparece ao abrir o aplicativo ou voltar a ele (FR-010).
 
 **Cenários de aceite**:
 
 1. **Dado** uma foto recusada depois da conclusão, **quando** o aviso é exibido, **então** o pop-up "Sua foto foi recusada" mostra "Enviar nova foto", que abre a escolha de foto, e "Agora não", que o fecha (USR 03.16).
+2. **Dado** uma foto de perfil recusada depois da conclusão e ainda sem aviso visto, **quando** o usuário abre o aplicativo ou volta a ele, **então** o pop-up do USR 03.16 aparece uma vez e não volta depois de "Agora não" para a mesma foto (FR-010).
 
 ---
 
@@ -176,9 +190,9 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-007**: A ação DEVE aparecer como concluída só depois da resposta de sucesso; em falha, o aplicativo DEVE informar que ela não foi concluída e permitir repetir.
 - **FR-008**: A tela de conclusão DEVE mostrar "Ir para o início" (USR 03.17), e o aplicativo só libera as demais funções depois dela.
 - **FR-009**: A mensagem de falta de permissão NÃO DEVE mostrar o nome técnico da permissão.
-- **FR-010**: O pop-up de foto recusada depois da conclusão DEVE oferecer "Enviar nova foto" e "Agora não" (USR 03.16); o momento e o local em que ele aparece são: [NEEDS CLARIFICATION: quando e onde o aviso de resultado da foto aparece (USR 03.9 e 03.16), já que não há canal de notificação definido?]
-- **FR-011**: A tela DEVE oferecer só os formatos de foto que a decisão confirmar, e o servidor valida de novo: [NEEDS CLARIFICATION: quais formatos de foto a tela oferece? Os frames dizem "JPG ou PNG de até 10 MB", e o ADR-015 aceita JPEG, PNG, WebP e HEIC, com HEIC convertido para JPEG (TASK-DOC-063)]
-- **FR-012**: O telefone DEVE ser validado conforme a regra confirmada: [NEEDS CLARIFICATION: qual a validação do telefone (DDD obrigatório, celular ou fixo, quantidade de dígitos)? O frame USR 03.13 pede "telefone com DDD" e mostra a máscara "(12) 34567-8901"; a FEAT-USER-013 e a TASK-DOC-062 deixam a regra pendente]
+- **FR-010**: Quando a foto de perfil for recusada depois da conclusão, o aplicativo DEVE mostrar o pop-up do USR 03.16, com "Enviar nova foto" e "Agora não", ao ser aberto ou ao voltar ao primeiro plano, uma única vez por foto recusada; "Agora não" fecha o pop-up, e ele não volta para a mesma foto. O aviso NÃO DEVE depender das notificações do aplicativo; quando elas existirem (SPEC-028), a recusa também gera uma notificação. A situação da foto vem do servidor, e o aplicativo só guarda que o aviso já foi visto.
+- **FR-011**: A tela DEVE oferecer os formatos de foto do ADR-015 (JPEG, PNG, WebP e HEIC, até 10 MB, com HEIC convertido para JPEG na entrada), e o servidor valida de novo. Os textos dos frames que dizem "JPG ou PNG de até 10 MB" DEVEM passar a citar essa lista; a UX/UI ajusta os frames.
+- **FR-012**: O telefone DEVE ser só do Brasil, com DDD obrigatório: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), e DEVE ser guardado só com números, sem máscara; a máscara "(12) 34567-8901" é só de exibição. Fora da regra, o campo DEVE mostrar "Informe um telefone com DDD." (USR 03.13), e o servidor DEVE recusar com o erro padrão de validação, com o campo e o motivo (DOC-062 q4, q5 e q6).
 - **FR-013**: A barra de ação DEVE ficar fixa no rodapé enquanto a tela rola, onde o frame a mostra, e textos, cores, espaçamentos e componentes DEVEM seguir os frames e o Design System.
 - **FR-014**: O aplicativo DEVE reaproveitar os serviços, o mock de cliente e os componentes criados na TASK-USER-022, sem regra de negócio no cliente além da validação de resposta rápida (a regra vale no servidor).
 
