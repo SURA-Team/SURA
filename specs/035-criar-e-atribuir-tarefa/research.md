@@ -1,0 +1,244 @@
+# Pesquisa: Criar e atribuir tarefa
+
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
+
+As decisões D1 a D14 são técnicas, do Tech Lead (ADR-039, item 4). As de mão única estão no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) e no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), que registram a DEC-023 e a DEC-024 do Suricato, confirmadas em reunião em 2026-12-04.
+
+## Situação atual do código
+
+| Parte | O que existe | Lacuna |
+| --- | --- | --- |
+| Serviço de Tarefas | Previsto no [HLD geral do SURA](../../docs/02-arquitetura/hld/hld-geral-sura.md), seção 5.3. O banco `sura_tarefas` e `TAREFAS_DB_PASSWORD` já estão em `infra/compose/postgres/init/01-bancos-por-servico.sh:7` e `infra/compose/.env.example:18` | Não há serviço, contrato, contêiner nem rota no gateway |
+| Colegas da propriedade | `listUserDirectory` e `lookupUserDirectory`, internas de Usuários, com `name`, `status`, `photoFileId`, `propertyId` e `jobTitleId`. Estão só na branch da SPEC-022 (#159), com o consumidor `chat` | Não aceitam `propertyId` como filtro, não trazem `sectorId` e não aceitam o consumidor `gerenciamento-de-tarefas`. Na `dev`, nenhuma rota lista colegas ativos com foto |
+| Nome do cargo e foto | `lookupJobTitlesByIds` (Estrutura Organizacional) e `issueFileReadUrl` (Arquivos), ambas com o consumidor `chat` na branch da SPEC-022 | Não aceitam o consumidor `gerenciamento-de-tarefas` |
+| Gestor organizacional | `RN-ORG-113` a `RN-ORG-115`. `getPropertySectorManagers` é rota de cliente e está `APROVADO_NAO_IMPLEMENTADO`. O `org-api` da `dev` guarda só o responsável da propriedade (`managerId`) | Nenhuma rota interna resolve o gestor. O responsável do setor chega com a SPEC-009 (#145) e a SPEC-013 (#150) |
+| Aviso de inativação e transferência | Só à Auth API (revogação de sessões e cache de autorização). A SPEC-022 propõe `syncChatMember` mais uma reconciliação periódica | Nada avisa outros serviços |
+| Identidade de quem chama | `auth_api_permission_resolver.py` do `org-api` confere o token em `GET /auth/me/permissions` e lê o `sub` | — |
+| Auditoria | `StructuredLogAuditTrail`, do `org-api`, sobre `sura_common.logging` | — |
+| Histórico funcional | `user_official_link_history`, do `users-api`, gravado na mesma transação | Nenhum serviço aplica a permissão só de inclusão e leitura do ADR-029 |
+| Idempotência | `Idempotency-Key` nas operações internas da Auth API, com `UniqueConstraint("user_id", "idempotency_key")` | — |
+| Rotina | `files_api.jobs.*`: uma passagem por execução, com resumo em JSON. O `files-quarantine` roda em laço no Compose | — |
+
+## D1. Serviço novo `tasks-api`
+
+**Decisão** (Tech Lead, 2026-12-04): o módulo ganha o serviço `services/tasks-api`, com o pacote `tasks_api`, a porta interna 8050 (a 8040 é do `chat-api`, na SPEC-022) e o banco lógico `sura_tarefas`. O identificador nas rotas internas (`x-sura-consumidor` e `ServiceIdentifier`) é `gerenciamento-de-tarefas`, seguindo os nomes de módulo já usados. O serviço segue as camadas do padrão dos serviços Python e copia do `org-api` os clientes HTTP, o circuit breaker e a resolução da identidade.
+
+**Motivo:** o serviço já está previsto no HLD (constituição, III), e o banco, no Compose. Tarefas tem dados próprios, com histórico e guarda, e não cabe em outro serviço.
+
+**Alternativas descartadas:** guardar as tarefas no `chat-api`, porque mistura dois domínios e prende o módulo ao Chat; um nome em português (`tarefas-api`), porque os serviços existentes usam nomes em inglês.
+
+## D2. Contrato `gerenciamento-de-tarefas.openapi.yaml`
+
+**Decisão** (Tech Lead, 2026-12-04): contrato novo em `docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml`, versão 0.1.0, com três operações:
+
+- `createTask` (`POST /tasks`);
+- `getTask` (`GET /tasks/{taskId}`);
+- `listAssigneeOptions` (`GET /tasks/assignee-options`).
+
+Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). Não há rota de histórico: no MVP, nenhuma tela o mostra (FR-013), e a ausência de rota é o que impede alterar ou apagar um item pela API (cenário 2 da história 4).
+
+**Motivo:** cada serviço publica o próprio contrato (README dos contratos). As três operações são o mínimo para as histórias 1, 2 e 3: criar, conferir quem vê e escolher o responsável.
+
+**Alternativas descartadas:** o aplicativo consultar Usuários direto para a escolha do responsável, porque `listUserDirectory` é interna (ADR-031) e porque a regra "mesma propriedade" ficaria no cliente (constituição, VIII); uma rota de histórico só de leitura, porque nenhuma tela a usa no MVP.
+
+## D3. Identidade de quem chama, sem permissão própria
+
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): as três operações exigem só autenticação. O `tasks-api` confere o token como o `org-api` (`GET /auth/me/permissions`, *fail closed* com 503) e lê o `sub`. O serviço não declara permissões nem registra catálogo no MVP. O lembrete não consulta Usuários: a sessão do inativado já é revogada na inativação (ADR-005). A atribuição confere quem cria e o responsável em `lookupUserDirectory` (D5).
+
+**Motivo:** a DEC-023 q1 abre a criação e a atribuição a todo colaborador. Uma permissão concedida a todos os perfis só acrescentaria catálogo, carga e manutenção sem mudar quem pode. O precedente é `x-sura-permissao: nenhuma; exige apenas autenticação`, já usado no perfil próprio, no contrato de Usuários.
+
+**Alternativas descartadas:** a permissão `tasks.tasks.create` concedida a todos os perfis, que só vale se a DEC-023 mudar. Restringir depois toca permissões e exige ADR novo, conforme o teste de mão única.
+
+**Efeito na SPEC-030:** o cenário 4 da história 5 dela ("Quem não tem permissão de criar tarefa é recusado") não acontece no MVP, como a premissa da spec já diz.
+
+## D4. Quem vê e como o servidor recusa
+
+**Decisão** (Tech Lead, 2026-12-04; registrada no ADR-045): `getTask` devolve a tarefa só para quem criou e para o responsável. Para qualquer outra pessoa, para a tarefa inexistente e para o lembrete excluído, a resposta é a mesma: HTTP 404 `TASK_NOT_FOUND`. Quando a tarefa existe e quem pede não a vê, o serviço registra o evento de segurança `TaskAccessDenied` (ADR-008). A leitura pelo gestor organizacional fica para a SPEC-038, pelo Painel da equipe, como diz o FR-008.
+
+**Motivo:** o 404 não revela que o lembrete ou a tarefa de outra pessoa existe. O 403 do ADR-019 é para permissão ausente e exige `details.requiredPermission`, que não se aplica aqui. O cenário 3 da história 2 ("um terceiro que não é o gestor organizacional do responsável não a vê") continua atendido, porque nenhuma rota desta spec abre a tarefa ao gestor.
+
+**Alternativas descartadas:** 403 `FORBIDDEN`, porque confirma a existência e não tem permissão a informar; resolver o gestor em `getTask` já nesta spec, porque o FR-008 manda o gestor pelo Painel da equipe, e a resolução depende da SPEC-009 e da SPEC-013.
+
+**Código novo:** `TASK_NOT_FOUND` (404) entra no catálogo do [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e no README dos contratos, na classe Gerenciamento de Tarefas.
+
+## D5. Colegas da propriedade e validação do responsável
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Propriedade de quem cria:** `lookupUserDirectory` com o `sub`. Só `status = active` conta. Sem `propertyId`, a lista de colegas vem vazia, e só o lembrete é possível.
+- **Escolha do responsável (`listAssigneeOptions`):**
+  - `listUserDirectory` com o parâmetro novo `propertyId`, a `search` (2 a 100 caracteres) e a paginação de Usuários;
+  - quem pede fica fora da lista: o aplicativo mostra "Eu (lembrete)" no topo, porque conhece o próprio `id`;
+  - o nome do cargo vem de `lookupJobTitlesByIds`, e a foto, de `issueFileReadUrl`, como o `chat-api` faz em `searchChatDirectory`;
+  - sem Arquivos ou sem Estrutura Organizacional, o item vem sem `photoUrl` ou sem `jobTitleName`, e a lista continua (ADR-015, "Resiliência").
+- **Validação em `createTask`:**
+  - uma chamada a `lookupUserDirectory` com quem cria e o responsável;
+  - o responsável precisa existir, estar `active` e ter o mesmo `propertyId` de quem cria (FR-007);
+  - fora disso, HTTP 400 `VALIDATION_ERROR` com `details.field = assigneeId` e `details.reason = assignee_not_eligible`, a mesma razão para inexistente, inativo e de outra propriedade, para não revelar qual é o caso;
+  - Usuários indisponível dá 503, e nada é criado.
+
+**Motivo:** reaproveita as operações de diretório da SPEC-022, que já devolvem só os ativos, sem e-mail nem telefone, com busca sem diferença de acentos. Com o filtro por propriedade, a lista de uma propriedade com 300 colaboradores sai em uma página por consulta, dentro do SC-006.
+
+**Alternativas descartadas:**
+
+- Paginar todo o diretório e filtrar no `tasks-api`, porque varre todos os colaboradores a cada busca.
+- Uma rota nova só para Tarefas em Usuários, porque duplica o diretório.
+- Um código próprio (`TASK_ASSIGNEE_NOT_ELIGIBLE`), porque o cliente trata como erro de campo, como o ADR-019 prevê para vínculo incompatível.
+
+**Dependência:** as operações vêm da SPEC-022, ainda sem merge (veja D13).
+
+## D6. Lembrete derivado, sem coluna de tipo
+
+**Decisão** (Tech Lead, 2026-12-04): o lembrete é a tarefa em que `createdById = assigneeId`, como define a spec. Não há coluna de tipo. A resposta traz `reminder` (booleano), calculado. Sem `assigneeId` no pedido, o responsável é quem cria (FR-004).
+
+**Motivo:** a SPEC-036 transforma lembrete em tarefa e o contrário pela troca do responsável. Uma coluna de tipo teria de acompanhar cada troca.
+
+**Consequência a acompanhar:** quando a tarefa volta a quem criou, na inativação ou na transferência (D10), ela passa a ser lembrete pela regra e só quem criou a vê. É o que a spec pede ("volta para quem criou"). Mostrá-la em Enviadas ou em Lembretes é decisão da SPEC-036.
+
+## D7. Prazo, fuso e atraso
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Formato:** o prazo é gravado como data (`due_date`) e hora opcional (`due_time`), no horário local, sem fuso na coluna. No contrato, `dueDate` (`YYYY-MM-DD`) e `dueTime` (`HH:MM`); `dueTime` sem `dueDate` é recusado com 400.
+- **Atraso (`overdue`):** calculado na leitura, no fuso `TASKS_TIME_ZONE`, com padrão `America/Sao_Paulo`.
+  - sem hora, a tarefa fica atrasada a partir do dia seguinte ao prazo;
+  - com hora, a partir do minuto seguinte;
+  - a tarefa concluída nunca está atrasada.
+- **Prazo no passado:** aceito (FR-015). A tarefa já nasce com `overdue = true` (cenário 8 da história 2).
+
+**Motivo:** a spec trata o prazo como data com hora opcional, e a SPEC-037 (#179) pede o fuso da propriedade do responsável, que a Estrutura Organizacional ainda não guarda. Gravar o horário local e calcular na leitura deixa a SPEC-037 trocar a origem do fuso sem migrar dados.
+
+**Alternativas descartadas:** gravar o prazo em UTC, porque um prazo "só data" não tem instante, e a troca de fuso deslocaria o dia; gravar o fuso em cada tarefa, porque a SPEC-037 liga o fuso à propriedade do responsável, que muda na transferência.
+
+## D8. Toque duplo: `Idempotency-Key`
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Cabeçalho:** `createTask` exige `Idempotency-Key` (1 a 255 caracteres), como as operações internas da Auth API.
+- **Gravação:** a chave fica na tarefa, com unicidade por `(created_by, idempotency_key)`.
+- **Repetição:** um pedido repetido com a mesma chave devolve HTTP 200 com a tarefa já criada, sem histórico nem auditoria novos. O corpo do pedido repetido é ignorado.
+- **Aplicativo:** gera uma chave (UUID v4) ao abrir o formulário e a mantém nas novas tentativas depois de erro ou de falta de conexão.
+
+**Motivo:** o FR-014 pede uma tarefa só, mesmo com a resposta perdida. A trava do botão (estado "Salvando") não cobre a nova tentativa depois de um timeout.
+
+**Alternativas descartadas:** detectar duplicata por título e tempo, porque recusaria duas tarefas legítimas iguais; recusar com 409 a chave repetida, porque o aplicativo precisaria de uma segunda chamada para saber o que foi criado.
+
+## D9. Origem no Chat: só a referência
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **O que se grava:** `source` (`type = chatMessage`, `conversationId` e `messageId`, identificadores opacos de até 64 caracteres). Nenhum texto da conversa é gravado além do que quem cria deixou no título e na descrição (cenário 4 da história 4).
+- **O que se valida:** só o formato. O `tasks-api` não consulta o Chat.
+- **Quem vê a referência:** os identificadores voltam a quem vê a tarefa.
+- **Quem abre a mensagem:** o aplicativo pede a mensagem ao Chat, e é o Chat que decide se a mostra. Quem não participa recebe a recusa do Chat, e o aplicativo mostra o estado "Sem acesso", sem conteúdo. A mensagem apagada ou removida mostra o aviso da SPEC-031.
+
+**Motivo:** o identificador não é conteúdo, e a autorização de leitura da conversa já é do Chat (ADR-042). Uma referência forjada não abre nada que a pessoa não poderia abrir. Validar a participação na criação exigiria uma rota interna que o Chat não tem.
+
+**Alternativas descartadas:** o `tasks-api` perguntar ao Chat a participação de quem pede a cada leitura, porque acopla toda leitura de tarefa ao Chat; copiar o texto da mensagem para a origem, porque contraria o FR-010 e o cenário 4 da história 4.
+
+**O que fica para a SPEC-030 e a SPEC-031:**
+
+- a leitura de uma mensagem pelo identificador;
+- a situação apagada ou removida;
+- o link direto do aplicativo para a mensagem;
+- quem publica na conversa o aviso "Fulano criou a tarefa X".
+
+A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedido vem do aplicativo depois do `createTask`, com o `taskId`, e o Chat confere a tarefa numa operação interna do `tasks-api` (consumidor `chat`), acrescentada ao contrato desta spec quando aquele plano a definir.
+
+## D10. Inativação e transferência: reconciliação no `tasks-api`
+
+**Decisão** (Tech Lead, 2026-12-04; regra de negócio na DEC-024 q2 e q3 e no ADR-046):
+
+- **Processo:** `tasks-assignee-reconciliation`, em laço como o `files-quarantine`, a cada `TASKS_RECONCILIATION_INTERVAL_SECONDS` (padrão 900).
+- **Leitura:** percorre os responsáveis distintos das tarefas abertas, de 100 em 100, em `lookupUserDirectory`.
+- **Responsável com `status = inactive`:**
+  - **Lembrete dele:** é excluído. A linha fica, com `deleted_at` e `deletion_reason = assignee_inactivated`, e sai de toda leitura.
+  - **Tarefa de outra pessoa:** passa ao gestor organizacional, resolvido pela operação interna nova `resolveOrganizationalManager`, de Estrutura Organizacional, com a propriedade e o setor guardados na tarefa.
+    - Sem gestor ativo, ou com o gestor sendo o próprio inativado, volta a quem criou.
+    - Se quem criou também estiver inativo, a tarefa fica como está, e o processo registra `task_without_active_owner` no log. É uma pendência para a PO (veja o plano).
+- **Responsável ativo com `propertyId` diferente do guardado:**
+  - **Tarefa de outra pessoa:** volta a quem criou.
+  - **Lembrete:** continua com ele.
+  - Em ambos os casos, a propriedade guardada é atualizada.
+- **Responsável ativo na mesma propriedade:** o setor guardado é atualizado, sem histórico, porque não é dado mostrado ao colaborador.
+- **Registro de cada troca:**
+  - transação própria, com `SELECT ... FOR UPDATE`;
+  - item no histórico com `actor_type = system`, o motivo (`assignee_inactivated` ou `assignee_transferred`), o responsável anterior e o novo;
+  - evento de auditoria.
+- **Falha de Usuários ou de Estrutura Organizacional:** a passagem termina sem mudar nada e tenta de novo no próximo ciclo.
+
+**Motivo:**
+
+- Não há mensageria (HLD, seção 5.4), e nenhum serviço avisa Tarefas.
+- A reconciliação não muda o `users-api`, que já está sendo alterado na inativação e na transferência por quatro PRs abertos (#150, #152, #154 e #159).
+- O atraso de até 15 minutos não abre dado a quem não deveria vê-lo: o inativado perde as sessões na hora (ADR-005), e o transferido já via essas tarefas.
+- A propriedade e o setor guardados existem porque o `lookupUserDirectory` não traz o vínculo de quem já foi inativado.
+
+**Alternativas descartadas:**
+
+- **Aviso do `users-api` mais reconciliação, como o `syncChatMember` da SPEC-022:** entrega na hora, mas acrescenta uma terceira chamada ao fim da inativação e da transferência e uma operação interna nova. Fica como evolução se o atraso de 15 minutos não bastar.
+- **Chamada antes do commit, com 503 se Tarefas falhar, como o `check`/`apply` da SPEC-013:** uma falha de Tarefas impediria o RH de inativar alguém.
+- **Fila gerenciada:** exige ADR novo (HLD, seção 5.4).
+
+## D11. Gestor organizacional: operação interna nova em Estrutura Organizacional
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Operação:** `resolveOrganizationalManager` (`GET /organizational-managers/resolve?propertyId=&sectorId=`), interna, com o consumidor `gerenciamento-de-tarefas`.
+- **Resposta:** `managerId` e `source` (`sector`, `property` ou `null`), pela ordem do `RN-ORG-114` e do `RN-ORG-115`.
+- **Na `dev`:** o `org-api` resolve só pelo responsável da propriedade (`managerId`), porque o responsável principal do setor ainda não existe.
+- **Depois:** a SPEC-009 e a SPEC-013, ao entrarem, passam a responder primeiro com o setor. A que receber merge depois desta acrescenta a fonte `sector` à mesma operação.
+
+**Motivo:** a regra do gestor é de Estrutura Organizacional (`RN-ORG-113`), e o `tasks-api` não pode reproduzi-la (constituição, III). `getPropertySectorManagers` é rota de cliente e exige `structures.properties.read`, que o colaborador comum não tem.
+
+**Alternativas descartadas:**
+
+- Usar o `User.manager` do `getUser` de Usuários, porque ignora o responsável do setor e exige permissão de leitura de usuários.
+- Esperar a SPEC-013, porque prende o FR-017 a uma spec sem planejamento concluído.
+
+## D12. Histórico, auditoria e permissões de banco
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Tabela do histórico:** `task_history`, só com inclusão. O item é gravado na mesma transação da criação ou da troca (ADR-029). Leva a ação, quem fez (usuário ou sistema), a data e hora, as mudanças (campo, valor anterior e novo), o motivo e o identificador de correlação.
+- **Auditoria:** a mesma alteração emite o evento da categoria `registration_changes` por `StructuredLogAuditTrail` (ADR-008). As ações são `TaskCreated`, `TaskAssigneeChangedBySystem`, `ReminderDeletedBySystem` e `TasksPurged`; a leitura recusada é `TaskAccessDenied`, na categoria `security`. Os eventos não levam título nem descrição.
+- **Usuários de banco:** três papéis.
+  - `sura_tarefas`, dono do banco, usado só pelas migrações (`tasks-api-init`);
+  - `sura_tarefas_app`, do serviço e da reconciliação: `SELECT`, `INSERT` e `UPDATE` em `tasks`, e só `SELECT` e `INSERT` em `task_history`;
+  - `sura_tarefas_expurgo`, da rotina de guarda: `SELECT` e `DELETE` nas duas tabelas.
+
+  Os papéis são criados no init do Compose. As permissões são dadas pela migração e conferidas por um teste de integração que tenta `UPDATE` e `DELETE` no histórico com o papel do serviço.
+
+**Motivo:** o ADR-029 manda que o usuário da aplicação tenha só inclusão e leitura no histórico, e nenhum serviço ainda aplica a regra: o histórico do `users-api` é imutável só por convenção. O FR-012 ("NINGUÉM DEVE poder alterar nem apagar") pede a garantia no banco. A rotina de guarda precisa apagar, por isso tem papel próprio.
+
+**Alternativas descartadas:** um *trigger* que recusa `UPDATE` e `DELETE`, com uma variável de sessão liberando a rotina de guarda, porque qualquer código poderia ligar a variável; manter o dono do banco como usuário da aplicação, porque o dono ignora as permissões.
+
+## D13. Dependência da SPEC-022: branch empilhada
+
+**Decisão** (Tech Lead, 2026-12-04):
+
+- **Onde está a base:** as operações de diretório de Usuários, a `lookupJobTitlesByIds` e o consumidor do Chat em `issueFileReadUrl` estão na branch da SPEC-022 (#159), já com o planejamento concluído, o código e a revisão do QA em andamento.
+- **Se a SPEC-022 receber merge antes do `/speckit-implement`:** o dev dono traz a `dev` para esta branch.
+- **Se não:** esta spec se empilha na SPEC-022 por `git merge origin/feat/SPEC-022-conversas`, conforme o item 3 do ADR-039, com o PR em rascunho até o merge da base.
+- **Em qualquer caso:** os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos (resumo em [contracts/README.md](contracts/README.md)) são feitos nesta branch logo depois da base entrar e antes de qualquer código, como primeira fase do `tasks.md`.
+
+**Motivo:** os acréscimos são em operações que só existem na branch da SPEC-022. Escrevê-los agora, sobre a versão da `dev`, criaria cópias divergentes dessas operações.
+
+**Alternativas descartadas:** duplicar as operações de diretório para Tarefas, porque cria duas rotas para o mesmo dado; esperar o merge da SPEC-022 sem empilhar, porque prende esta spec ao calendário da revisão dela sem necessidade.
+
+## D14. Guarda de 5 anos: rotina de expurgo
+
+**Decisão** (Tech Lead, 2026-12-04; regra na DEC-024 q1 e no ADR-046):
+
+- **Rotina:** `python -m tasks_api.jobs.purge_expired`, uma passagem por execução, como as rotinas do `files-api`, com o papel `sura_tarefas_expurgo` (`TASKS_PURGE_DATABASE_URL`).
+- **O que apaga:** as tarefas com `coalesce(completed_at, deleted_at)` anterior a `TASKS_RETENTION_YEARS` (padrão 5) anos. Primeiro o histórico delas, depois a tarefa, em lotes de 500, cada lote numa transação.
+- **Registro:** um evento `TasksPurged` por lote, só com a quantidade.
+- **O que nunca entra:** a tarefa aberta.
+- **Base do lembrete excluído na inativação:** a data da exclusão.
+- **Agendamento:** diário, pelo ambiente que executa o serviço, e chega com a escolha do provedor (ADR-044). No ambiente local, a rotina roda à mão.
+
+**Motivo:** a primeira tarefa só completa 5 anos em 2031. Implementar e testar a rotina agora cumpre o FR-016, sem infraestrutura nova antes da escolha do provedor.
+
+**Alternativas descartadas:** apagar a tarefa e manter o histórico, porque a DEC-024 q1 inclui o histórico na guarda; um laço permanente, como a reconciliação, porque uma execução diária basta.
+
+**Pendência externa:** o prazo de 5 anos depende do jurídico ou do DPO, como na DEC-007. A troca do prazo é só de configuração.

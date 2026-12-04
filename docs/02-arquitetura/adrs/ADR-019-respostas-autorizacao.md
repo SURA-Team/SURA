@@ -5,7 +5,7 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -74,6 +74,7 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409), `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409), `JOB_TITLE_IN_USE` (409) |
 | Usuários | `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409), `USER_IS_LAST_PROPERTY_MANAGER` (409) |
 | Arquivos | `FILE_NOT_FOUND` (404), `FILE_IN_QUARANTINE` (409) |
+| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404) |
 
 Na classe Estrutura Organizacional, os códigos de cargo e de setor acrescentados em 2026-10-06 seguem os padrões já existentes para a propriedade — `*_NOT_FOUND`, `*_ALREADY_EXISTS`, `*_ALREADY_INACTIVE` e `*_HAS_LINKED_USERS` —, e `JOB_TITLE_IN_USE` distingue a exclusão recusada de um cargo que consta da lista de algum setor ou tem ocupantes, caso em que o cliente orienta a inativação em vez da exclusão.
 
@@ -82,6 +83,8 @@ Na classe Estrutura Organizacional, os códigos de cargo e de setor acrescentado
 > **PENDENTE:** decidir entre o desenho provisório de `JOB_TITLE_HAS_LINKED_USERS`, usado na inativação de cargo com ocupantes ativos ou convites pendentes e na retirada do cargo da lista de um setor, e a alternativa de reutilizar `JOB_TITLE_IN_USE` nesses casos.
 
 > **PENDENTE:** decidir entre o desenho provisório de `SECTOR_ALREADY_INACTIVE` também para recusar o vínculo de cargos a setor inativo e a alternativa de um código próprio, como `SECTOR_INACTIVE`.
+
+`TASK_NOT_FOUND` responde da mesma forma à tarefa inexistente, à que quem pede não vê e ao lembrete excluído, para não revelar que a tarefa de outra pessoa existe, conforme o [ADR-045 — Quem atribui e quem vê tarefas](ADR-045-quem-atribui-e-quem-ve-tarefas.md). Acrescentado em 2026-12-04, pela SPEC-035.
 
 Os códigos de Usuários seguem a regra de crescimento acima. Validações de entrada do Serviço de Usuários, inclusive vínculo oficial incompleto, inexistente ou incompatível, usam `VALIDATION_ERROR`, como a referência inválida a arquivo ou a setor em Estrutura Organizacional. Os três códigos próprios existem porque o cliente precisa agir de forma diferente em cada caso:
 

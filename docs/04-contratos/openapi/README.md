@@ -30,6 +30,7 @@ contrato OpenAPI por serviço.
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
+| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) (sem Overview) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
@@ -42,7 +43,11 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
 das Feature Specs de Arquivos.
 
-Os contratos dos serviços de Chat e Gerenciamento de Tarefas ainda não existem.
+O contrato de Gerenciamento de Tarefas foi elaborado na SPEC-035 (`specs/035-criar-e-atribuir-tarefa/`), a partir do
+[ADR-045](../../02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) e do
+[ADR-046](../../02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md).
+
+O contrato do serviço de Chat ainda não existe.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
@@ -138,6 +143,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041) |
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
+| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404) | ADR-019 e [ADR-045](../../02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento

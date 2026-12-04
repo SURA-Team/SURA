@@ -16,7 +16,7 @@
   - **DEC-022 q1**: o MVP tem tarefas entre pessoas e lembretes pessoais; chamados por setor ficam para depois.
   - **DEC-022 q2**: quem atribuiu acompanha pelo bloco "Enviadas" de Minhas tarefas.
   - **DEC-022 q3**: os blocos de Minhas tarefas são Lembretes, Recebidas e Enviadas. "Lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
-- **DEC-023**, mão única, pendente do Tech Lead. Esta spec usa as sugestões da PO, que podem mudar com a resposta (veja Premissas):
+- **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em reunião em 2026-12-04; registrada no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md):
   - **q1**: qualquer colaborador cria lembrete para si e atribui tarefa a colegas ativos da mesma propriedade.
   - **q2**: o gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes.
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md):
@@ -165,10 +165,10 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 - **FR-002**: O servidor DEVE recusar a criação sem título, ou com título só de espaços.
 - **FR-003**: Toda tarefa DEVE nascer com status A fazer. Os status do módulo são A fazer, Em andamento e Concluída.
 - **FR-004**: O responsável DEVE ser uma pessoa só. Sem escolha, o responsável é quem cria.
-- **FR-005**: A tarefa em que quem criou é o responsável DEVE ser tratada como lembrete e DEVE ficar visível só para quem criou (DEC-022 q1 e q3; sugestão da DEC-023 q2).
-- **FR-006**: A escolha do responsável DEVE mostrar só os colegas ativos da mesma propriedade de quem cria, com nome, foto e cargo (sugestão da DEC-023 q1).
+- **FR-005**: A tarefa em que quem criou é o responsável DEVE ser tratada como lembrete e DEVE ficar visível só para quem criou (DEC-022 q1 e q3; DEC-023 q2).
+- **FR-006**: A escolha do responsável DEVE mostrar só os colegas ativos da mesma propriedade de quem cria, com nome, foto e cargo (DEC-023 q1).
 - **FR-007**: O servidor DEVE recusar a atribuição a pessoa de outra propriedade, inativa ou inexistente.
-- **FR-008**: A tarefa atribuída DEVE ficar visível só para quem criou, para o responsável e para o gestor organizacional do responsável, este pelo Painel da equipe (sugestão da DEC-023 q2). O servidor DEVE aplicar essa regra.
+- **FR-008**: A tarefa atribuída DEVE ficar visível só para quem criou, para o responsável e para o gestor organizacional do responsável, este pelo Painel da equipe (DEC-023 q2). O servidor DEVE aplicar essa regra.
 - **FR-009**: O sistema DEVE abrir a criação a partir do Chat com o texto da mensagem e a origem preenchidos, guardando na tarefa a referência à mensagem.
 - **FR-010**: O link da origem DEVE abrir a conversa só para quem participa dela. Quem não participa NÃO DEVE ver o conteúdo da conversa.
 - **FR-011**: A tarefa DEVE continuar quando a mensagem de origem é apagada ou removida, e o link DEVE mostrar o aviso da SPEC-031.
@@ -208,8 +208,8 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
 
 ## Premissas
 
-- As regras de quem atribui e quem vê (FR-005 a FR-008) seguem as sugestões da PO na DEC-023, que é de mão única e espera a resposta do Tech Lead. Se a resposta mudar, o `spec.md` muda nesta branch antes do `plan.md`. O código espera a DEC-023 decidida e o ADR.
-- Três decisões da PO de 2026-12-02 passam no teste de mão única e precisam da confirmação do Eduardo e de ADR antes do código. Elas estão na **DEC-024** (q1 a q3), com as respostas da PO como sugestão:
+- As regras de quem atribui e quem vê (FR-005 a FR-008) seguem a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-045.
+- Três decisões da PO de 2026-12-02 passam no teste de mão única. Elas estão na **DEC-024** (q1 a q3), decidida pelo Tech Lead com as respostas da PO, confirmada em 2026-12-04 e registrada no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md):
   - o tempo de guarda (FR-016), porque exclui dados e toca LGPD; o prazo de 5 anos do Chat também depende do jurídico ou do DPO (DEC-007);
   - a passagem das tarefas do inativado ao gestor e a exclusão dos lembretes dele (FR-017), porque mudam quem vê a tarefa e excluem dados;
   - a devolução das tarefas do transferido a quem criou (FR-018), porque muda quem vê a tarefa.
@@ -217,7 +217,7 @@ Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI
   O prazo no passado (FR-015) e a sigla `TAR` são de mão dupla e já valem.
 - A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
 - O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
-- Com a sugestão da DEC-023 q1, todo colaborador ativo pode criar tarefa. A recusa por falta de permissão do cenário 4 da história 5 da SPEC-030 não acontece no MVP, salvo se a resposta do Tech Lead mudar a regra.
+- Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. A recusa por falta de permissão do cenário 4 da história 5 da SPEC-030 não acontece no MVP (ADR-045).
 - Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
 - O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
 - A história 3 depende do Chat: da SPEC-030, para a ação e o comando, e da SPEC-031, para os avisos. Até lá, as histórias 1, 2 e 4 podem seguir.
