@@ -28,7 +28,7 @@ Não há tabela, coluna, migração, serviço, rota, campo nem dependência nova
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `org-api`, com o dublê do Serviço de Usuários que os testes de setores já usam; Jest no aplicativo, nos modos de mock e API, com os casos de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md).
 
-**Plataforma alvo**: `org-api` no ECS com Fargate (ADR-002); aplicativo Android e iOS.
+**Plataforma alvo**: `org-api` em contêineres gerenciados (ADR-002); aplicativo Android e iOS.
 
 **Partes afetadas**: `services/org-api`, `apps/mobile` e o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) (só texto e `x-sura-status`).
 
