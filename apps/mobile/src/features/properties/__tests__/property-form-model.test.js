@@ -30,7 +30,7 @@ const VALID_VALUES = Object.freeze({
   ...INITIAL_PROPERTY_FORM_VALUES,
   name: "Rede Andrade Curitiba",
   type: "hotel",
-  document: "10.039.558/0001-64",
+  document: "10.039.558/0001-34",
   status: "active",
   zipCode: "80420-100",
   stateCode: "PR",
@@ -55,11 +55,16 @@ describe("máscaras", () => {
   it("formata o CNPJ conforme o usuário digita", () => {
     expect(maskDocument("10")).toBe("10");
     expect(maskDocument("100395")).toBe("10.039.5");
-    expect(maskDocument("10039558000164")).toBe("10.039.558/0001-64");
+    expect(maskDocument("10039558000134")).toBe("10.039.558/0001-34");
   });
 
-  it("descarta o que passar de 14 dígitos no CNPJ", () => {
-    expect(maskDocument("100395580001649999")).toBe("10.039.558/0001-64");
+  it("descarta o que passar de 14 caracteres no CNPJ", () => {
+    expect(maskDocument("100395580001349999")).toBe("10.039.558/0001-34");
+  });
+
+  it("mantém as letras do CNPJ, em maiúsculas (SPEC-021)", () => {
+    expect(maskDocument("12abc34501de35")).toBe("12.ABC.345/01DE-35");
+    expect(maskDocument("12ABC3")).toBe("12.ABC.3");
   });
 
   it("formata o CEP", () => {
@@ -73,9 +78,23 @@ describe("máscaras", () => {
     expect(maskPhone("41999990000")).toBe("(41) 99999-0000");
   });
 
-  it("ignora o que não for dígito", () => {
-    expect(maskDocument("abc10def039")).toBe("10.039");
+  it("ignora o que não for dígito, exceto as letras do CNPJ", () => {
+    expect(maskDocument("1#0.0-3/9 ç")).toBe("10.039");
     expect(maskPhone("(41) 9")).toBe("(41) 9");
+  });
+
+  it("aceita o telefone com o prefixo +55, colado ou digitado (SPEC-021, US2)", () => {
+    expect(maskPhone("+55 41 99999-8888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+5541999998888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+55 (41) 3333-4444")).toBe("(41) 3333-4444");
+    expect(maskPhone("+")).toBe("+");
+    expect(maskPhone("+5")).toBe("+5");
+    expect(maskPhone("+55")).toBe("+55");
+    expect(maskPhone("+554")).toBe("(4");
+  });
+
+  it("trata o 55 sem o + como DDD", () => {
+    expect(maskPhone("55999998888")).toBe("(55) 99999-8888");
   });
 });
 
@@ -92,10 +111,62 @@ describe("validatePropertyFormStep", () => {
     expect(Object.keys(errors).sort()).toEqual(["document", "name", "type"]);
   });
 
+  // SPEC-021, história 1, cenários 1 e 5.
+  it.each([
+    "10.039.558/0001-35",
+    "00.000.000/0000-00",
+    "11.111.111/1111-11",
+    "12.ABC.345/01DE-36",
+    "10.039.558/0001-3",
+  ])("recusa o CNPJ %p e bloqueia o avanço", (document) => {
+    const errors = validatePropertyFormStep(0, { ...VALID_VALUES, document });
+
+    expect(errors).toEqual({ document: "Informe um CNPJ válido." });
+    expect(findFirstInvalidStep({ ...VALID_VALUES, document })).toBe(0);
+  });
+
+  it("aceita o CNPJ com letras, digitado em minúsculas", () => {
+    const values = { ...VALID_VALUES, document: "12.abc.345/01de-35" };
+
+    expect(validatePropertyFormStep(0, values)).toEqual({});
+    expect(toPropertyInput(values).document).toBe("12ABC34501DE35");
+  });
+
   it("não reclama de telefone e e-mail vazios, que são opcionais", () => {
     const errors = validatePropertyFormStep(2, VALID_VALUES);
 
     expect(errors).toEqual({});
+  });
+
+  // SPEC-021, história 2, cenários 1 e 4.
+  it.each(["(20) 99999-8888", "(41) 89999-8888", "(01) 3333-4444"])(
+    "recusa o telefone %p",
+    (phone) => {
+      expect(validatePropertyFormStep(2, { ...VALID_VALUES, phone })).toEqual({
+        phone: "Informe um telefone válido.",
+      });
+    },
+  );
+
+  it("envia o telefone válido só com os dígitos", () => {
+    const values = { ...VALID_VALUES, phone: "(41) 99999-8888" };
+
+    expect(validatePropertyFormStep(2, values)).toEqual({});
+    expect(toPropertyInput(values).phone).toBe("41999998888");
+  });
+
+  // SPEC-021, história 3, cenários 1 e 5.
+  it.each(["8001-000", "8001A-000", "80010-0000"])("recusa o CEP %p", (zipCode) => {
+    expect(validatePropertyFormStep(1, { ...VALID_VALUES, zipCode })).toEqual({
+      zipCode: "Informe um CEP válido.",
+    });
+  });
+
+  it("aceita o CEP de formato válido que o ViaCEP não encontra e envia os 8 dígitos", () => {
+    const values = { ...VALID_VALUES, zipCode: "00000-000" };
+
+    expect(validatePropertyFormStep(1, values)).toEqual({});
+    expect(toPropertyInput(values).zipCode).toBe("00000000");
   });
 
   describe("responsável", () => {
@@ -253,7 +324,7 @@ describe("conversão para o contrato", () => {
     expect(toPropertyInput(WITH_OPTIONALS)).toEqual({
       type: "hotel",
       name: "Rede Andrade Curitiba",
-      document: "10039558000164",
+      document: "10039558000134",
       status: "active",
       zipCode: "80420100",
       stateCode: "PR",

@@ -25,7 +25,7 @@ import {
 } from "@/features/properties/property-presentation";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import useUserPermissions from "@/hooks/useUserPermissions";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   activateProperty,
@@ -50,8 +50,9 @@ export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
-  const permissions = useUserPermissions();
-  const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
+  // A ação é conferida com a propriedade do detalhe como alvo (SPEC-020, D11).
+  const { can } = useUserPermissionsState();
+  const canUpdate = can(PERMISSIONS.PROPERTIES_UPDATE, { propertyId });
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [dialog, setDialog] = useState(null);
@@ -59,9 +60,10 @@ export default function PropertyDetailsScreen() {
   // Pop-up da reativação, com o campo "Responsável" (seção 5.8): `null` quando
   // fechado.
   const [activation, setActivation] = useState(null);
+  // Na reativação, os candidatos são os desta propriedade (SPEC-020, D7).
   const searchManagers = useCallback(
-    (query) => listPropertyManagers({ query }).then((result) => result.items),
-    [],
+    (query) => listPropertyManagers({ query, propertyId }).then((result) => result.items),
+    [propertyId],
   );
 
   const leaveDetails = useCallback(() => {

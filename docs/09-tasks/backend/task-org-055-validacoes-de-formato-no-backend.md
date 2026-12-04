@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-055
 modulo:
   - estrutura-organizacional
@@ -9,13 +9,15 @@ area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-ORG-055 — Validar CNPJ, CEP e telefone no backend
+
+Substituída pela spec specs/021-validacao-de-cnpj-cep-e-telefone/ (ADR-039).
 
 ## Objetivo
 
