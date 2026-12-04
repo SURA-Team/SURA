@@ -32,6 +32,10 @@ from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.invitation_email_sender import InvitationEmailSender
+from auth_api.application.ports.login_lockout import LoginLockout
+from auth_api.application.ports.login_lockout_email_sender import (
+    LoginLockoutEmailSender,
+)
 from auth_api.application.ports.password_change_unit import (
     PasswordChangeUnit,
 )
@@ -63,8 +67,10 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.email_senders import (
     NoOpInvitationEmailSender,
+    NoOpLoginLockoutEmailSender,
     NoOpPasswordResetEmailSender,
     SmtpInvitationEmailSender,
+    SmtpLoginLockoutEmailSender,
     SmtpMailer,
     SmtpPasswordResetEmailSender,
 )
@@ -93,6 +99,10 @@ from auth_api.infrastructure.repositories import (
     StdoutAuditRepository,
     build_session_refresh_unit,
 )
+from auth_api.infrastructure.repositories.in_memory_login_lockout import (
+    InMemoryLoginLockout,
+)
+from auth_api.infrastructure.repositories.redis_login_lockout import RedisLoginLockout
 from auth_api.settings import AuthSettings, load_auth_settings
 
 # A chave do access token e lida uma vez por configuracao, e nao a cada requisicao
@@ -122,6 +132,9 @@ _user_repository_lock = RLock()
 _password_code_failure_counter: PasswordCodeFailureCounter | None = None
 _password_code_failure_counter_config: tuple[str, str] | None = None
 _password_code_failure_counter_lock = RLock()
+_login_lockout: LoginLockout | None = None
+_login_lockout_config: tuple[object, ...] | None = None
+_login_lockout_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
@@ -215,7 +228,34 @@ def get_auth_service() -> AuthService:
         roles_resolver=get_authorization_service(),
         temporary_password_repository=temporary_password_repository,
         password_code_failure_counter=_get_or_create_password_code_failure_counter(settings),
+        # Bloqueio por identidade no login (SPEC-003, ADR-041).
+        login_lockout=_get_or_create_login_lockout(settings),
+        login_lockout_email_sender=_build_login_lockout_email_sender(settings),
     )
+
+
+def _get_or_create_login_lockout(settings: AuthSettings) -> LoginLockout:
+    """Mesmo backend e mesmo Redis do rate limit: o bloqueio vale entre instancias (FR-002)."""
+
+    global _login_lockout, _login_lockout_config
+
+    policy = {
+        "max_failures": settings.login_lockout_max_failures,
+        "duration_seconds": settings.login_lockout_duration_seconds,
+        "failure_window_seconds": settings.login_lockout_failure_window_seconds,
+        "notice_interval_seconds": settings.login_lockout_notice_interval_seconds,
+    }
+    config = (settings.rate_limit_backend, settings.redis_url, *policy.values())
+
+    with _login_lockout_lock:
+        if _login_lockout is None or _login_lockout_config != config:
+            if settings.rate_limit_backend == "redis":
+                _login_lockout = RedisLoginLockout.from_url(settings.redis_url, **policy)
+            else:
+                _login_lockout = InMemoryLoginLockout(**policy)
+            _login_lockout_config = config
+
+        return _login_lockout
 
 
 def _get_or_create_password_code_failure_counter(
@@ -386,6 +426,35 @@ def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetE
         raise ValueError("PASSWORD_RESET_EMAIL_SENDER_BACKEND deve ser 'noop' ou 'smtp'.")
 
     return SmtpPasswordResetEmailSender(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        sender_address=settings.password_reset_email_from,
+        username=settings.smtp_username,
+        password=settings.smtp_password,
+        use_tls=settings.smtp_use_tls,
+        starttls=settings.smtp_starttls,
+        timeout_seconds=settings.smtp_timeout_seconds,
+    )
+
+
+def _build_login_lockout_email_sender(settings: AuthSettings) -> LoginLockoutEmailSender:
+    """Aviso de bloqueio pelo mesmo backend dos demais e-mails (SPEC-003, R7)."""
+
+    backend = settings.password_reset_email_sender_backend
+
+    if backend == "noop":
+        if settings.sura_env == "production":
+            raise ValueError(
+                "NoOpLoginLockoutEmailSender nao e permitido em SURA_ENV=production. "
+                "Configure PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp antes de habilitar producao."
+            )
+
+        return NoOpLoginLockoutEmailSender()
+
+    if backend != "smtp":
+        raise ValueError("PASSWORD_RESET_EMAIL_SENDER_BACKEND deve ser 'noop' ou 'smtp'.")
+
+    return SmtpLoginLockoutEmailSender(
         host=settings.smtp_host,
         port=settings.smtp_port,
         sender_address=settings.password_reset_email_from,

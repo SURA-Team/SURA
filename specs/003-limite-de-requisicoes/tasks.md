@@ -73,30 +73,30 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - com a contagem em 5, novas reservas não renovam a expiração de 900 s, e a contagem some ao fim dela;
   - as expirações das chaves seguem o [data-model.md](data-model.md#chaves-no-redis) (`Contador de limite` com 900 s renovados, `Bloqueio por identidade` com 300 s, `Marca de desbloqueio` com 86.400 s, `Trava do e-mail` com 3.600 s);
   - nenhuma chave contém o e-mail.
-- [ ] T008 [P] [US1] Testes de unidade do caso de uso em `services/auth-api/tests/unit/test_AuthServiceLoginLockout.py`:
+- [X] T008 [P] [US1] Testes de unidade do caso de uso em `services/auth-api/tests/unit/test_AuthServiceLoginLockout.py`:
   - só as recusas `AUTH_LOGIN_FAILED` contam (R3), inclusive e-mail inexistente, usuário inativo e senha errada;
   - `AUTH_TEMPORARY_PASSWORD_EXPIRED` e as exceções `UserDirectoryUnavailableError` e `AuthorizationUnavailableError` devolvem a reserva;
   - a quinta falha grava `loginBlocked` com `userId` só quando a identidade existe e com `blockedUntil`;
   - a primeira tentativa depois do fim grava `loginUnblocked` com `reason: expired` (R6);
   - o `loginFailed` continua em toda recusa, e a tentativa recusada com 429 pelo bloqueio ou pela reserva excedida grava `loginFailed` com `reason: blocked` (RN-AUTH-16);
   - nenhum evento leva o e-mail.
-- [ ] T009 [P] [US1] Testes de contrato do login em `services/auth-api/tests/contract/test_auth_login_lockout_contract.py`, conferidos contra o [contrato de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml):
+- [X] T009 [P] [US1] Testes de contrato do login em `services/auth-api/tests/contract/test_auth_login_lockout_contract.py`, conferidos contra o [contrato de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml):
   - 4 recusas seguem 401 `AUTH_LOGIN_FAILED` (US1-C1);
   - a sexta tentativa, com a senha correta, é 429 `AUTH_RATE_LIMIT_EXCEEDED` com `Retry-After` entre 1 e 300 e sem chamar a verificação de senha (US1-C2, FR-003);
   - a mesma sequência com e-mail inexistente tem status, corpo e `Retry-After` iguais (US1-C5, FR-004);
   - sucesso, fim do bloqueio e janela de 15 minutos (US1-C4, C6, C7), com relógio controlado;
   - variações de maiúsculas e espaços contam como a mesma identidade (caso de borda);
   - `LoginLockoutUnavailableError` vira 503 `AUTH_RATE_LIMIT_UNAVAILABLE` sem tentar a credencial (FR-006).
-- [ ] T010 [P] [US1] Testes de contrato do e-mail de aviso em `services/auth-api/tests/contract/test_auth_login_lockout_notice_contract.py`, com um remetente falso:
+- [X] T010 [P] [US1] Testes de contrato do e-mail de aviso em `services/auth-api/tests/contract/test_auth_login_lockout_notice_contract.py`, com um remetente falso:
   - o primeiro bloqueio de identidade existente agenda 1 envio, executado depois da resposta (US1-C10);
   - um novo bloqueio em menos de 1 hora não envia, e depois de 1 hora envia (US1-C11);
   - e-mail inexistente e usuário com convite expirado ou cancelado não recebem envio (US1-C12), mas a trava do aviso é tomada igual, para conta existente ou não (R7);
   - uma falha do remetente não muda a resposta 401 da quinta tentativa nem desfaz o bloqueio.
-- [ ] T011 [P] [US1] Testes de contrato da redefinição em `services/auth-api/tests/contract/test_auth_password_reset_unlock_contract.py`:
+- [X] T011 [P] [US1] Testes de contrato da redefinição em `services/auth-api/tests/contract/test_auth_password_reset_unlock_contract.py`:
   - com a conta bloqueada, concluir `resetPassword` faz o login seguinte com a nova senha voltar 200, zera a contagem e grava `loginUnblocked` com `reason: passwordReset` (US1-C8, FR-015);
   - só solicitar (`forgotPassword`) ou errar o código (`verifyPasswordCode`) mantém o 429 (US1-C9);
   - uma falha do `LoginLockout` no `clear` mantém a resposta 200 da redefinição (R5).
-- [ ] T012 [P] [US1] Testes de unidade do remetente e do modelo do aviso em `services/auth-api/tests/unit/test_SmtpLoginLockoutEmailSender.py`:
+- [X] T012 [P] [US1] Testes de unidade do remetente e do modelo do aviso em `services/auth-api/tests/unit/test_SmtpLoginLockoutEmailSender.py`:
   - o corpo tem o aviso do bloqueio e a orientação para redefinir a senha;
   - o corpo não tem senha, token nem código (FR-016);
   - o *noop* é recusado com `SURA_ENV=production`.
@@ -114,21 +114,21 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - toda exceção do cliente vira `LoginLockoutUnavailableError`, no padrão de `redis_password_code_failure_counter.py`.
 
   Depende de T014.
-- [ ] T017 [P] [US1] Criar a porta `LoginLockoutEmailSender` em `services/auth-api/src/auth_api/application/ports/login_lockout_email_sender.py`, e as implementações:
+- [X] T017 [P] [US1] Criar a porta `LoginLockoutEmailSender` em `services/auth-api/src/auth_api/application/ports/login_lockout_email_sender.py`, e as implementações:
   - `services/auth-api/src/auth_api/infrastructure/email_senders/noop_login_lockout_email_sender.py`;
   - `services/auth-api/src/auth_api/infrastructure/email_senders/smtp_login_lockout_email_sender.py`, sobre `smtp_mailer.py`;
   - `services/auth-api/src/auth_api/infrastructure/email_senders/login_lockout_email_templates.py`, sobre `email_layout.py`.
 
   O texto é provisório e marcado com `# TEXTO PROVISÓRIO: aguardando a UX/UI (SPEC-003, T021)`. Exportar as implementações em `services/auth-api/src/auth_api/infrastructure/email_senders/__init__.py`.
-- [ ] T018 [US1] Montar o `LoginLockout`, pelo `RATE_LIMIT_BACKEND` (`memory` ou `redis`, compartilhando o cliente de `REDIS_URL`), e o `LoginLockoutEmailSender`, pelo `PASSWORD_RESET_EMAIL_SENDER_BACKEND` (com *noop* proibido em produção), em `services/auth-api/src/auth_api/api/dependencies.py`, e injetar os dois no `AuthService`. Depende de T015, T016 e T017.
-- [ ] T019 [US1] Integrar o bloqueio ao `AuthService.login` em `services/auth-api/src/auth_api/application/auth_service.py`, na ordem do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4):
+- [X] T018 [US1] Montar o `LoginLockout`, pelo `RATE_LIMIT_BACKEND` (`memory` ou `redis`, compartilhando o cliente de `REDIS_URL`), e o `LoginLockoutEmailSender`, pelo `PASSWORD_RESET_EMAIL_SENDER_BACKEND` (com *noop* proibido em produção), em `services/auth-api/src/auth_api/api/dependencies.py`, e injetar os dois no `AuthService`. Depende de T015, T016 e T017.
+- [X] T019 [US1] Integrar o bloqueio ao `AuthService.login` em `services/auth-api/src/auth_api/application/auth_service.py`, na ordem do [plan.md](plan.md#bloqueio-por-identidade-histórias-1-e-4):
   1. impressão digital (T004);
   2. `reserve`, gravando `loginUnblocked` se ele devolver a marca, e `loginFailed` com `reason: blocked` se recusar;
   3. fluxo atual;
   4. `register_failure` em `_deny_login`, `register_success` no sucesso e `release` nas saídas do R3.
 
   Na quinta falha, gravar `loginBlocked` e chamar `claim_notice` sempre (R7); se a trava foi tomada e o usuário está em situação que permite iniciar sessão (RN-AUTH-01), devolver no resultado um pedido de aviso, sem enviar. Depende de T005 e T018.
-- [ ] T020 [US1] Na rota `login` de `services/auth-api/src/auth_api/api/routes/auth.py`, depois do limite por rota atual:
+- [X] T020 [US1] Na rota `login` de `services/auth-api/src/auth_api/api/routes/auth.py`, depois do limite por rota atual:
   - converter `LoginLockoutUnavailableError` em 503 `AUTH_RATE_LIMIT_UNAVAILABLE`, por `_rate_limit_unavailable_response`;
   - converter o resultado de bloqueio em 429 com `Retry-After` (R4);
   - agendar o pedido de aviso em `BackgroundTasks`, com a falha registrada só pelo tipo do erro (R7).

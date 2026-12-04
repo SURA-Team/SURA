@@ -50,6 +50,9 @@ from auth_api.infrastructure.repositories import (
     StdoutAuditRepository,
     build_session_refresh_unit,
 )
+from auth_api.infrastructure.repositories.in_memory_login_lockout import (
+    InMemoryLoginLockout,
+)
 from auth_api.settings import AuthSettings
 
 CORRELATION_ID = "corr-amostra-021"
@@ -172,6 +175,13 @@ def sample() -> Sample:
         roles_resolver=FixedRoles(),
         temporary_password_repository=temporary_passwords,
         password_code_failure_counter=InMemoryPasswordCodeFailureCounter(clock=clock),
+        login_lockout=InMemoryLoginLockout(
+            max_failures=settings.login_lockout_max_failures,
+            duration_seconds=settings.login_lockout_duration_seconds,
+            failure_window_seconds=settings.login_lockout_failure_window_seconds,
+            notice_interval_seconds=settings.login_lockout_notice_interval_seconds,
+            clock=clock,
+        ),
     )
     temporary = TemporaryPasswordService(
         directory=directory,
@@ -232,6 +242,10 @@ def sample() -> Sample:
     assert auth.revoke_device(ACTIVE_ID, "aparelho-1", reason="manual", **corr).found is True
     auth.revoke_user_on_inactivation(ACTIVE_ID, idempotency_key="inativacao-1", **corr)
     auth.record_access_token_validation_failure("invalid_access_token", path=PROTECTED_PATH, **corr)
+
+    # Bloqueio do login na quinta falha, encerrado pela redefinicao abaixo (SPEC-003).
+    for _ in range(settings.login_lockout_max_failures):
+        auth.login(ACTIVE_EMAIL, WRONG_PASSWORD, device_identifier="aparelho-1", **corr)
 
     # Recuperacao de senha: pedido aceito, pedido negado, codigo errado, codigo certo e troca.
     auth.request_password_reset(ACTIVE_EMAIL, **corr)
@@ -305,16 +319,8 @@ def sample() -> Sample:
     return Sample(audit.memory.list_events(), audit.json_lines(), secrets, code)
 
 
-# Tipos ja no catalogo que nenhum fluxo grava ainda. O bloqueio do login entra no catalogo na
-# T005 da SPEC-003 e passa a ser gravado na T019 e na T020: remover os dois daqui e
-# acrescentar o bloqueio a amostra nessas tarefas.
-TIPOS_AINDA_NAO_GRAVADOS = frozenset({AuditEventType.LOGIN_BLOCKED, AuditEventType.LOGIN_UNBLOCKED})
-
-
 def test_AmostraCobreTodosOsTiposDeEventoDoCatalogo(sample: Sample) -> None:
-    assert {event.event_type for event in sample.events} == (
-        set(AuditEventType) - TIPOS_AINDA_NAO_GRAVADOS
-    )
+    assert {event.event_type for event in sample.events} == set(AuditEventType)
     assert len(sample.lines) == len(sample.events)
 
 
