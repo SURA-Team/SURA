@@ -18,7 +18,7 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-006 q2**: o push do Chat não mostra o conteúdo da mensagem. O push depende de ADR (FCM/APNs). Esta spec segue a mesma linha.
   - **DEC-022 q3**: "lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
-  - **DEC-023**: pendente do Tech Lead. Quem vê cada tarefa segue as sugestões da PO, como na SPEC-035.
+  - **DEC-023**: decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-045). Quem vê cada tarefa segue essa decisão, como na SPEC-035.
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): indicador "tempo de ciclo das demandas". A operação funciona 24 horas, e as equipes usam o celular.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 14,6% citam demora ou falta de retorno.
 
