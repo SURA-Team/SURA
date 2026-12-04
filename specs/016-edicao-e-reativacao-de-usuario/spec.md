@@ -28,7 +28,17 @@ Esta spec não repete o que o acervo já descreve; ela cobre só o que falta ent
 - **Edição de outro usuário: não entra.** Por ADR-034, nenhum usuário edita os dados de outro no MVP. Por isso o objeto da TASK-USER-027 (telas USR 05, USR 05.1 e USR 07.2) e a parte de edição da TASK-USER-031 e da TASK-USER-038 não geram entrega. Esta spec registra isso para que ninguém implemente a edição por engano. Cada pessoa continua alterando os próprios dados pela FEAT-USER-014.
 - **Reativação de usuário inativo: é o que falta fazer.** Não existe operação no contrato, no serviço nem no aplicativo, e o ponto de entrada não tem frame.
 - **Já entregue, não repetir:** inativação com motivo e revogação de sessões (FEAT-USER-006), edição do próprio perfil, convite que recusa o e-mail de usuário inativo e a transferência de usuário.
-- **Fora desta spec:** o formato da máscara do CPF de outro usuário (pendência da FEAT-USER-004), a lista restritiva como funcionalidade (só o efeito dela sobre a reativação entra, ver Q2), a edição do próprio perfil e a transferência.
+- **Fora desta spec:** o formato da máscara do CPF de outro usuário (pendência da FEAT-USER-004), a lista restritiva como funcionalidade (no MVP ela não impede a reativação, FR-013), a edição do próprio perfil e a transferência.
+
+## Esclarecimentos
+
+### Sessão 2026-12-04
+
+As respostas da Q1 e da Q2 completam a DOC-072 e são de mão única: ficam registradas como proposta, a confirmar pelo Eduardo Kipper na aba Decisões, com ADR, antes do plano.
+
+- Q: Em que situação o usuário volta depois da reativação, e como recupera o acesso? (Q1) → A: volta ativo, com os perfis do novo cargo (ADR-030), e recebe nova credencial temporária por e-mail (ADR-026), com troca obrigatória no primeiro acesso; a senha anterior deixa de valer.
+- Q: Qual permissão reativa, com que alcance, e a lista restritiva impede a reativação? (Q2) → A: permissão própria `users.users.reactivate`, com o mesmo alcance de `users.users.transfer`: escopos `property` ou `sector`, ou nenhum; com escopo, o cargo do novo vínculo é inferior ao de quem reativa e o novo vínculo fica dentro do alcance (ADR-030). A lista restritiva não impede a reativação no MVP, porque ainda não existe; quando for definida, a regra é revista.
+- Q: De onde a reativação é iniciada e como é a tela? (Q3) → A: botão "Reativar usuário" no fim do detalhe do usuário inativo (USR 04.4), como o bloco "Inativar usuário" do ativo; no USR 02.10, quem tem a permissão vê "Reativar usuário", que leva a esse detalhe; formulário de etapa única com propriedade, setor e cargo, como o convite, com os campos travados pelo escopo, e confirmação antes de enviar. Decisão de tela da Bianca Volpato: registrada como pedido à UX/UI, que desenha os frames e escreve os textos.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -45,7 +55,7 @@ Um colaborador com a permissão de reativação abre um usuário inativo, inform
 1. **Dado** um usuário inativo e um colaborador com a permissão de reativação, **quando** ele reativa o usuário com um novo vínculo válido, **então** o usuário deixa de estar inativo e passa a ter só o novo vínculo oficial.
 2. **Dado** um usuário reativado, **quando** se consultam o vínculo e as responsabilidades, **então** o vínculo e as responsabilidades encerrados na inativação não foram restaurados (`RN-USER-86` e `RN-ORG-112`), mesmo que o novo vínculo coincida com o anterior (`RN-USER-87`).
 3. **Dado** uma reativação concluída, **quando** se abre o histórico do usuário, **então** ela aparece com a situação anterior e a nova (`RN-ORG-148` e `RN-ORG-150`), e o evento de auditoria guarda o valor anterior e o novo sem CPF nem endereço em texto claro.
-4. **Dado** um usuário reativado, **quando** ele tenta entrar no aplicativo, **então** o acesso segue a regra definida na Q1.
+4. **Dado** um usuário reativado, **quando** ele tenta entrar no aplicativo, **então** entra só com a nova credencial temporária enviada por e-mail, troca a senha no primeiro acesso e tem os perfis do novo cargo; a senha anterior não funciona (FR-014).
 
 ---
 
@@ -71,36 +81,36 @@ A reativação não altera nada quando as condições não são atendidas, e que
 
 Quem tenta convidar o e-mail de um usuário inativo, ou abre o detalhe de um usuário inativo, encontra o caminho para reativá-lo.
 
-**Por que esta prioridade**: sem o ponto de entrada, a operação existe mas não é usada. Depende da decisão de tela (Q3).
+**Por que esta prioridade**: sem o ponto de entrada, a operação existe mas não é usada. Os frames dependem da UX/UI (FR-016).
 
 **Teste independente**: no aplicativo, partir do convite com e-mail de inativo (USR 02.10) e do detalhe de usuário inativo (USR 04.4) e chegar ao fluxo de reativação.
 
 **Cenários de aceite**:
 
-1. **Dado** um convite para o e-mail de um usuário inativo, **quando** o convite é recusado (USR 02.10), **então** quem convidou é orientado a reativar o usuário e, se tiver a permissão, chega ao fluxo de reativação conforme a Q3.
-2. **Dado** o detalhe de um usuário inativo (USR 04.4), **quando** o colaborador tem a permissão, **então** a ação de reativar é oferecida conforme a Q3; sem a permissão, ela não aparece.
+1. **Dado** um convite para o e-mail de um usuário inativo, **quando** o convite é recusado (USR 02.10), **então** quem convidou é orientado a reativar o usuário e, se tiver a permissão, vê "Reativar usuário", que leva ao detalhe do usuário inativo (FR-016).
+2. **Dado** o detalhe de um usuário inativo (USR 04.4), **quando** o colaborador tem a permissão, **então** o botão "Reativar usuário" aparece no fim do detalhe e abre o formulário do novo vínculo (FR-016); sem a permissão, ele não aparece.
 3. **Dado** o detalhe de qualquer usuário, **quando** o colaborador o abre, **então** não há ação "Editar" (ADR-034); "Transferir" e "Inativar" continuam sendo as ações próprias de lotação e situação (ADR-016).
 
 ---
 
 ### Estados das telas
 
-Frames do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, página REVIEW TELAS, seção USUÁRIOS → Mobile): [USR 04.4 · Usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3125) e [USR 02.10 · E-mail de usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5831) existem, mas **não têm a ação de reativar**; a tela de reativação **não tem frame** (ver Q3). Os frames USR 05, USR 05.1 e USR 07.2 (edição) ficam fora do MVP. O frame da reativação será apontado aqui quando a UX/UI o criar.
+Frames do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, página REVIEW TELAS, seção USUÁRIOS → Mobile): [USR 04.4 · Usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3125) e [USR 02.10 · E-mail de usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5831) existem, mas **não têm a ação de reativar**; a tela de reativação **não tem frame**. A UX/UI acrescenta "Reativar usuário" a esses dois frames e desenha o formulário e a confirmação (FR-016). Os frames USR 05, USR 05.1 e USR 07.2 (edição) ficam fora do MVP. O frame da reativação será apontado aqui quando a UX/UI o criar.
 
 | Tela | Estado | Comportamento esperado | Frame |
 | --- | --- | --- | --- |
 | Detalhe de usuário inativo | Preenchido | Mostra o usuário inativo; a ação de reativar aparece só com a permissão | USR 04.4 (sem a ação) |
 | Detalhe de usuário inativo | Sem permissão | A ação de reativar não é oferecida | USR 04.4 |
 | Convite com e-mail de inativo | Erro | Aviso "Este e-mail pertence a um usuário inativo." e orientação a reativar | USR 02.10 |
-| Reativação (formulário do novo vínculo) | Inicial | Pede propriedade, setor e cargo | sem frame (Q3) |
-| Reativação | Carregamento | Indica envio em andamento e impede repetir o toque | sem frame (Q3) |
-| Reativação | Confirmação | Pede confirmação antes de devolver o acesso; cancelar com dados preenchidos pede "Descartar alterações?" (padrão proposto da especificação de UX/UI) | sem frame (Q3) |
-| Reativação | Sucesso | O usuário aparece como reativado, com o novo vínculo, só depois da resposta de sucesso | sem frame (Q3) |
-| Reativação | Erro de validação | Vínculo ausente ou inválido: mensagem junto ao campo, usuário continua inativo | sem frame (Q3) |
-| Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada | sem frame (Q3) |
-| Reativação | Indisponível | "Não foi possível concluir agora", sem apresentar como concluída, com opção de repetir | sem frame (Q3) |
-| Reativação | Sem permissão | Mensagem de ação não disponível, sem mostrar o nome técnico da permissão (padrão USR 07 e USR 07.1) | sem frame (Q3) |
-| Reativação | Offline | Informa que é preciso conexão; não registra a ação | sem frame (Q3) |
+| Reativação (formulário do novo vínculo) | Inicial | Pede propriedade, setor e cargo | sem frame (FR-016) |
+| Reativação | Carregamento | Indica envio em andamento e impede repetir o toque | sem frame (FR-016) |
+| Reativação | Confirmação | Pede confirmação antes de devolver o acesso; cancelar com dados preenchidos pede "Descartar alterações?" (padrão proposto da especificação de UX/UI) | sem frame (FR-016) |
+| Reativação | Sucesso | O usuário aparece como reativado, com o novo vínculo, só depois da resposta de sucesso | sem frame (FR-016) |
+| Reativação | Erro de validação | Vínculo ausente ou inválido: mensagem junto ao campo, usuário continua inativo | sem frame (FR-016) |
+| Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada | sem frame (FR-016) |
+| Reativação | Indisponível | "Não foi possível concluir agora", sem apresentar como concluída, com opção de repetir | sem frame (FR-016) |
+| Reativação | Sem permissão | Mensagem de ação não disponível, sem mostrar o nome técnico da permissão (padrão USR 07 e USR 07.1) | sem frame (FR-016) |
+| Reativação | Offline | Informa que é preciso conexão; não registra a ação | sem frame (FR-016) |
 | Reativação | Vazio | Não se aplica: a tela parte sempre de um usuário inativo selecionado | — |
 
 ### Casos de borda
@@ -119,22 +129,22 @@ Frames do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, página REVIEW TELAS, seção
 - **FR-002**: O sistema DEVE recusar a reativação de usuário que não está inativo, sem alterar nada.
 - **FR-003**: O sistema DEVE recusar a reativação sem novo vínculo válido, mantendo o usuário inativo, e aplicar as regras de compatibilidade do vínculo oficial (`RN-USER-88` a `RN-USER-95`).
 - **FR-004**: O sistema NÃO DEVE restaurar o vínculo nem as responsabilidades encerrados na inativação (`RN-USER-86` e `RN-ORG-112`).
-- **FR-005**: O sistema DEVE oferecer a reativação só a quem tem a permissão de reativação, dentro do escopo dela, e recusar o pedido de quem não tem, conforme o ADR-019 (nome da permissão e alcance: Q2).
-- **FR-006**: O sistema DEVE definir a situação do usuário reativado e a forma como ele recupera o acesso (Q1) e só dar a reativação por concluída depois que o acesso estiver consistente na Auth API (ADR-025).
+- **FR-005**: O sistema DEVE oferecer a reativação só a quem tem a permissão de reativação, dentro do escopo dela, e recusar o pedido de quem não tem, conforme o ADR-019 (FR-015).
+- **FR-006**: O sistema DEVE devolver o usuário reativado à situação ativo, com acesso pela nova credencial temporária (FR-014), e só dar a reativação por concluída depois que o acesso estiver consistente na Auth API (ADR-025).
 - **FR-007**: O sistema DEVE tornar a repetição da reativação segura: sem efeito, histórico ou evento duplicados.
 - **FR-008**: O sistema DEVE registrar a reativação no histórico funcional do usuário, com a situação anterior e a nova (ADR-029), e gerar evento de auditoria com valor anterior e novo, sem CPF nem endereço em texto claro (ADR-008).
 - **FR-009**: O sistema DEVE manter recusado o convite para o e-mail de usuário inativo e orientar a reativar (FEAT-USER-012 e `RN-AUTH-02`).
 - **FR-010**: O contrato oficial DEVE ganhar a operação de reativação, com permissão, erros e evento de auditoria, no PR da spec e do plano, antes da implementação (constituição, princípio II).
-- **FR-011**: O aplicativo DEVE oferecer o ponto de entrada, o formulário do novo vínculo e os estados da seção "Estados das telas", sem regra de negócio no cliente (Q3).
+- **FR-011**: O aplicativo DEVE oferecer o ponto de entrada, o formulário do novo vínculo e os estados da seção "Estados das telas", sem regra de negócio no cliente (FR-016).
 - **FR-012**: O sistema NÃO DEVE oferecer nem aceitar a edição dos dados de outro usuário no MVP (ADR-034), mantendo "Transferir" e "Inativar" como as ações próprias de lotação e situação.
-- **FR-013**: A reativação DEVE seguir a regra definida para a lista restritiva e para os perfis do usuário reativado (Q1 e Q2).
-- **FR-014**: [NEEDS CLARIFICATION: Q1 — em que situação o usuário volta e como recupera o acesso (com a senha anterior ou com nova senha temporária, pelo ADR-026), e como os perfis dele são definidos (por exemplo, os perfis do novo cargo, conforme o ADR-030)?]
-- **FR-015**: [NEEDS CLARIFICATION: Q2 — qual é a permissão de reativação, quem pode reativar (alcance e travas do ADR-030), e a lista restritiva da FEAT-USER-006 impede a reativação?]
-- **FR-016**: [NEEDS CLARIFICATION: Q3 — de onde a reativação é iniciada (o USR 04.4 não tem ação e o USR 02.10 só orienta) e quais são as telas e os textos dela? Decisão de tela, de Bianca Volpato]
+- **FR-013**: A lista restritiva NÃO DEVE impedir a reativação no MVP, porque ainda não existe (FEAT-USER-006); quando ela for definida, esta regra é revista. O usuário reativado DEVE ter os perfis do novo cargo (FR-014).
+- **FR-014**: O usuário reativado DEVE voltar à situação ativo, com os perfis do novo cargo (ADR-030), e DEVE receber por e-mail uma nova credencial temporária (ADR-026), com troca obrigatória da senha no primeiro acesso; a senha anterior à inativação NÃO DEVE voltar a valer. Proposta a confirmar pelo Eduardo Kipper (DOC-072), com ADR.
+- **FR-015**: A reativação DEVE exigir a permissão própria `users.users.reactivate`, com o mesmo alcance de `users.users.transfer`: escopos `property` ou `sector`, ou nenhum. Com escopo, o cargo do novo vínculo DEVE ser inferior ao cargo de quem reativa na árvore de cargos, e o último vínculo do usuário e o novo vínculo DEVEM estar no alcance (com `property`, na propriedade de quem reativa; com `sector`, na propriedade e no setor). Sem escopo, o novo vínculo pode ser qualquer cargo (ADR-030). Proposta a confirmar pelo Eduardo Kipper (DOC-072), com ADR.
+- **FR-016**: A reativação DEVE ser iniciada pelo botão "Reativar usuário" no fim do detalhe do usuário inativo (USR 04.4), no lugar do bloco "Inativar usuário" do ativo, e pelo USR 02.10, que mostra "Reativar usuário" a quem tem `users.users.reactivate` e leva ao detalhe do usuário. O formulário DEVE ser de etapa única, com propriedade, setor e cargo, como o convite, com os campos fixados pelo escopo travados e preenchidos, e DEVE pedir confirmação antes de enviar. Os frames e os textos são da UX/UI (Bianca Volpato), a pedir na aba Decisões.
 
 ### Entidades principais
 
-- **Usuário**: pessoa com situação (ativo, inativo, convite pendente), vínculo oficial e perfis; a reativação muda a situação de inativo para a situação definida na Q1.
+- **Usuário**: pessoa com situação (ativo, inativo, convite pendente), vínculo oficial e perfis; a reativação muda a situação de inativo para ativo (FR-014).
 - **Vínculo oficial**: propriedade, setor e cargo; na reativação é sempre novo.
 - **Histórico funcional**: registro mostrado ao usuário, com a situação anterior e a nova, separado da auditoria.
 - **Evento de auditoria**: registro de segurança da reativação, com valor anterior e novo, sem dados pessoais em texto claro.
@@ -156,7 +166,7 @@ Frames do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, página REVIEW TELAS, seção
 - As TASK-USER-027, TASK-USER-031 e TASK-USER-038 passam a ser substituídas por esta spec; o que sobra delas é só a reativação.
 - A reativação é executada pelo Serviço de Usuários, e a Auth API trata de sessões e acesso (ADR-016 e ADR-025).
 - O novo vínculo segue as mesmas regras de compatibilidade do vínculo oficial usadas no convite e na transferência.
-- A reativação é restrita a quem tem a permissão e o escopo definidos na Q2; sem eles, vale a resposta de autorização do ADR-019.
+- A reativação é restrita a quem tem `users.users.reactivate` no escopo do FR-015; sem eles, vale a resposta de autorização do ADR-019.
 - A máscara do CPF de outro usuário (FEAT-USER-004) é pendência separada e não bloqueia esta spec.
 - O contrato muda no PR da spec e do plano; o contrato atual continua sem a operação até lá.
-- Dependências: decisão de mão única que completa a DOC-072, a registrar na aba Decisões do Suricato (Eduardo Kipper, Q1 e Q2), e decisão de tela da reativação (Bianca Volpato, Q3).
+- Dependências: decisão de mão única que completa a DOC-072, a registrar na aba Decisões do Suricato (Eduardo Kipper, Q1 e Q2), e frames e textos da reativação pela UX/UI (Bianca Volpato, FR-016).

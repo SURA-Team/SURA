@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto: Q1, Q2 e Q3; dependem de decisão de Produto e de UX)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto: Q1, Q2 e Q3; dependem de decisão de Produto e de UX)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhes de tecnologia
