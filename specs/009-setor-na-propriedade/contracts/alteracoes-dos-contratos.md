@@ -19,20 +19,20 @@ Todas as mudanças são acréscimos opcionais ou descrição de comportamento j�
 | `listPropertyLinkedUsers` | Parâmetro opcional `search`; sai a pendência do filtro por setor (D5) | Continua `AJUSTE_APROVADO` |
 | `LinkedUser` | `jobTitle` opcional, `{id, name}` (D5) | — |
 | `getPropertySector` | Saem as pendências da contagem de convites (já em `countSectorUserLinks`), da contagem de colaboradores e de `Property.sectors`; nomes por `lookupUsersByIds` (D4) | Continua `APROVADO_NAO_IMPLEMENTADO` |
-| `replacePropertySectorManagers` | Saem as duas pendências antigas; quem entra é conferido em `lookupUsersByIds` com `sectorId` (D4); a saída é aplicada pelas operações internas da SPEC-013 (D3), registrada como pendência nova até o merge dela | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `replacePropertySectorManagers` | Saem as duas pendências antigas; quem entra é conferido em `lookupUsersByIds` com `sectorId` (D4); a saída é aplicada pelas operações internas da SPEC-013 (D3); a pendência registrada até o empilhamento saiu em 2026-12-04 | Continua `APROVADO_NAO_IMPLEMENTADO` |
 | `getProperty` e `Property.sectors` | Itens passam a `PropertySectorRef`, com `linkStatus` opcional (D6) | Continua `AJUSTE_APROVADO` |
 | `inactivateProperty` | Descrição do encerramento dos responsáveis dos setores (D7) | Continua `AJUSTE_APROVADO` |
 | `replacePropertyTypeSectors` | Descrição do encerramento dos responsáveis do setor retirado (D7) | Continua `AJUSTE_APROVADO` |
 
-### Depois do merge da SPEC-013
+### Operações internas da SPEC-013
 
-Na mesma branch, antes do código da D3:
+Aplicadas em 2026-12-04, com esta branch empilhada na da SPEC-013 (ADR-039, item 3), antes do código da D3:
 
 | Operação ou schema | Mudança |
 | --- | --- |
 | `UserPropertyManagerChangeInput` | `destinationSectorId` opcional, aceito só em `transfer` (D3) |
 | `UserPropertyManagerChangeResult` | `sectorEffects` opcional: `{propertyId, sectorId, change: ended, newPrimaryUserId?}` (D3) |
-| `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` | Descrição do efeito no responsável do setor, sem bloqueio; sai a pendência registrada em `replacePropertySectorManagers` |
+| `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` | Descrição do efeito no responsável do setor, sem bloqueio, e `destinationSectorId` recusado em `inactivation`; sai a pendência registrada em `replacePropertySectorManagers`. `IMPLEMENTADO` → `AJUSTE_APROVADO` |
 
 Com a implementação, na mesma branch, as operações entregues passam a `IMPLEMENTADO`, conferidas contra o código antes de o PR sair do rascunho.
 

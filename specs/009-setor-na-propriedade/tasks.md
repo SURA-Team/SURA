@@ -15,7 +15,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 **Fora desta lista**: o histórico do setor na propriedade (PROP 05.2, exportação e `managersChanged`), que passou para a SPEC-012 pela [DEC-020](https://suricatotask.lovable.app/decisoes), e a foto nas listas de pessoas, decidida à parte pela [DEC-021](https://suricatotask.lovable.app/decisoes).
 
-**Organização**: as tarefas são agrupadas por história de usuário. Dentro de cada história, a ordem é `users-api`, `org-api` e aplicativo. As tarefas T045 a T049 (D3) esperam o merge da SPEC-013 (PR #150).
+**Organização**: as tarefas são agrupadas por história de usuário. Dentro de cada história, a ordem é `users-api`, `org-api` e aplicativo. As tarefas T045 a T049 (D3) usam o código da SPEC-013 (PR #150), em que esta branch está empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3).
 
 ## Formato: `[ID] [P?] [História] Descrição`
 
@@ -30,7 +30,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 **Objetivo**: linha de base registrada e dependências conferidas antes do código
 
 - [ ] T001 Rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`) e registrar no PR #145 a linha de base, com as falhas de lint já conhecidas do aplicativo
-- [ ] T002 Conferir se a SPEC-013, a SPEC-012, a SPEC-010 ou a SPEC-018 já entraram na `dev`. Se a SPEC-013 entrou, trazer a `dev` para a branch e seguir T045 a T049 junto com a US2. Se a SPEC-012 entrou, conferir com o Tech Lead como ela grava `managersChanged` na troca e no encerramento (DEC-020) e se "Ver histórico" já pode aparecer no modo API
+- [ ] T002 Trazer de novo a branch da SPEC-013 (`docs/SPEC-013-responsaveis-de-propriedade-e-setor`), com merge, se ela tiver mudado desde o empilhamento de 2026-12-04, e de novo depois do merge dela na `dev`. Conferir se a SPEC-012, a SPEC-010 ou a SPEC-018 já entraram na `dev`. Se a SPEC-012 entrou, conferir com o Tech Lead como ela grava `managersChanged` na troca e no encerramento (DEC-020) e se "Ver histórico" já pode aparecer no modo API
 - [ ] T003 [P] Confirmar com a UX/UI que os estados sem frame do PROP 05 e do PROP 05.1 e a lista "Ver todos" estão desenhados (spec, "Estados de cada tela"); as tarefas de tela (T030 a T033 e T044) esperam essa resposta, e o resto segue
 
 ---
@@ -60,7 +60,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [ ] T015 [P] Testes do cliente de `lookupUsersByIds` em `org-tests/contract/test_users_api_user_lookup_contract.py`, com `httpx.MockTransport`: parâmetros `id` repetidos, `propertyId` e `sectorId`, divisão acima de 100, 5xx, rede e circuito aberto viram indisponibilidade, correlação propagada e chamada sem credencial de usuário
 - [ ] T016 Criar a porta `org/application/ports/user_lookup.py`, o cliente `org/infrastructure/clients/users_api_user_lookup_client.py` (com o circuit breaker do `users-api`) e o stub `org-tests/support/users_api_user_lookup_stub.py` para os testes de contrato
 - [ ] T017 [P] Acrescentar `PropertySectorManagersReplaced` e `PropertySectorManagersEnded` a `AuditAction` em `org/domain/audit.py`, com os campos da pesquisa, D10, e o teste em `org-tests/unit/test_StructuredLogAuditTrail.py` de que o evento não traz nome, e-mail, telefone nem CPF
-- [ ] T018 Criar a porta `org/application/ports/property_manager_reference.py`, que devolve o responsável da propriedade a partir de `properties.manager_id` (pesquisa, D7, "Referência da propriedade"), e ligá-la em `org/api/dependencies.py`
+- [ ] T018 Criar a porta `org/application/ports/property_manager_reference.py`, que devolve o principal da propriedade a partir de `property_managers`, da SPEC-013 (pesquisa, D7, "Referência da propriedade"), e ligá-la em `org/api/dependencies.py`
 
 ### Aplicativo
 
@@ -125,15 +125,15 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [ ] T043 [US2] Criar `mobile/features/properties/property-sector-managers-model.js` com o rascunho `{userId, name, jobTitleName, primary}` e as regras de tela do T036, só para resposta rápida (FR-010)
 - [ ] T044 [US2] Reescrever o PROP 05.1 em `mobile/app/properties/[id]/sectors/[sectorId]/edit.jsx`: principal destacado com "Tornar principal", busca de 10 em 10 em `listPropertyLinkedUsers` com `sectorId` e `search`, limite de 5, `If-Match`, 412 e 428 no padrão de `mobile/app/links/sectors/[id].jsx`, diálogos de `mobile/features/properties/property-dialogs.js` para 403, 409 e 503, volta ao detalhe da propriedade com a mensagem no 404 do setor, `details.field` no erro de validação e a guarda de saída de `mobile/features/links/use-leave-guard.js` (FR-012 e pesquisa, D9)
 
-### Saída do responsável pela transferência e pela inativação (D3, espera o merge da SPEC-013)
+### Saída do responsável pela transferência e pela inativação (D3, sobre a SPEC-013 empilhada)
 
-- [ ] T045 [US2] Depois do merge da SPEC-013 na `dev`, trazer a `dev` para a branch e alterar o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) conforme a seção "Depois do merge da SPEC-013" de [contracts/alteracoes-dos-contratos.md](contracts/alteracoes-dos-contratos.md), retirando a pendência de `replacePropertySectorManagers`, antes do código de T046 a T049
+- [x] T045 [US2] Alterar o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) conforme a seção "Operações internas da SPEC-013" de [contracts/alteracoes-dos-contratos.md](contracts/alteracoes-dos-contratos.md), retirando a pendência de `replacePropertySectorManagers`, antes do código de T046 a T049. Feita no planejamento, em 2026-12-04, sobre a SPEC-013 empilhada, com o lint do Redocly sem erro
 - [ ] T046 [P] [US2] Testes do efeito no setor: unitários em `org-tests/unit/test_PropertySectorManagers.py` (tabela "Efeito da transferência e da inativação") e de contrato e integração de `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` nos arquivos de teste que a SPEC-013 criar para elas: US2-9 (as três linhas), `sectorEffects`, sem bloqueio, mesma transação e idempotência pela chave
 - [ ] T047 [US2] Acrescentar o efeito no responsável do setor ao caso de uso de `check` e `apply` da SPEC-013 no `org-api`, com a retirada por usuário do T014, as regras do `data-model.md` e `PropertySectorManagersEnded` com `userTransferred` ou `userInactivated`, o `requestedBy` e o `operationId` (pesquisa, D3 e D10)
 - [ ] T048 [US2] Enviar `destinationSectorId` em `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` na transferência, em `users/application/user_transfer_service.py` e no cliente do `org-api` que a SPEC-013 criar, com o teste de contrato no `users-api` (caso US2-9)
-- [ ] T049 [US2] Trocar a implementação da porta do T018 para ler o principal de `property_managers` da SPEC-013, se ela entrou depois do T018, e rodar de novo T021 e T034
+- [x] T049 [US2] Trocar a implementação da porta do T018 para ler o principal de `property_managers` da SPEC-013, se ela entrou depois do T018, e rodar de novo T021 e T034. Dispensada pelo empilhamento de 2026-12-04: o T018 já nasce lendo `property_managers`
 
-**Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente; sem a SPEC-013, tudo menos T045 a T049
+**Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
 
 ---
 
@@ -156,7 +156,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - **Preparação (Fase 1)**: sem dependências
 - **Base (Fase 2)**: depende da Preparação; BLOQUEIA as histórias
 - **US1 (Fase 3) e US2 (Fase 4)**: dependem da Base; podem seguir em paralelo, com uma exceção: a tela de edição da US2 (T044) usa a busca de `listPropertyLinkedUsers` do T028, da US1. O backend da US2 (T034 a T042) não depende da US1
-- **T045 a T049**: dependem do merge da SPEC-013 e de T014
+- **T046 a T048**: dependem de T014
 - **Acabamento (Fase 5)**: depende das histórias; T054, passo 6, depende de T045 a T049
 
 ### Dentro da Base
@@ -216,9 +216,9 @@ Tarefa: "T036 Testes do modelo da edição em mobile/features/properties/__tests
 1. Base → contrato de Usuários e tabelas prontos
 2. História 1 → detalhe, "Ver todos" e detalhe da propriedade
 3. História 2 → troca dos responsáveis e efeitos na inativação da propriedade e na retirada do setor
-4. Depois do merge da SPEC-013 → T045 a T049 (saída pela transferência e pela inativação)
+4. T046 a T048 (saída pela transferência e pela inativação)
 
-Se a SPEC-013 atrasar, o PR pode ir para revisão sem T045 a T049, com o cenário 9 da história 2 levado a uma spec de continuação, aprovada pela PO num comentário (plano, Pendências).
+O PR fica em rascunho até o merge da SPEC-013, em que esta branch está empilhada (plano, Pendências).
 
 ## Observações
 

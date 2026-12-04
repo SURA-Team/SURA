@@ -39,7 +39,7 @@ Decisão do Tech Lead de 2026-12-01, na sessão de planejamento, revista no mesm
 
 **Decisão.** A saída do responsável do setor usa o mecanismo da SPEC-013 (pesquisa da SPEC-013, D5 e D6). Lá, o `users-api` chama `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, do `org-api`, na transferência e na inativação, e o corpo dessas operações foi feito genérico para receber o efeito do responsável do setor. A SPEC-009 acrescenta esse efeito:
 
-1. **Contrato** (depois do merge da SPEC-013): `UserPropertyManagerChangeInput` ganha `destinationSectorId`, opcional e aceito só em `transfer`; `UserPropertyManagerChangeResult` ganha `sectorEffects`, opcional, com `{propertyId, sectorId, change: ended, newPrimaryUserId?}`.
+1. **Contrato** (aplicado em 2026-12-04, sobre a SPEC-013 empilhada): `UserPropertyManagerChangeInput` ganha `destinationSectorId`, opcional e aceito só em `transfer`; `UserPropertyManagerChangeResult` ganha `sectorEffects`, opcional, com `{propertyId, sectorId, change: ended, newPrimaryUserId?}`.
 2. **Efeito**:
    - na `inactivation`, o usuário sai de todas as listas de responsáveis de setor (`RN-ORG-111`);
    - na `transfer`, ele sai de todas, menos a do par de destino (`destinationPropertyId` e `destinationSectorId`), se já estiver nela (ADR-036, item 4). Sem `destinationSectorId`, sai de todas.
@@ -59,6 +59,7 @@ A busca das listas em que o usuário está usa o índice por `user_id` do [model
 **Consequências.**
 
 - **Dependência**: o FR-004 e o cenário 9 da história 2 esperam o merge da SPEC-013, que cria as duas operações (AGENTS.md, Spec-Driven Development, regra 4). O detalhe, a troca e o resto da spec não dependem dela.
+  - *Revisão de 2026-12-04*: esta branch se empilhou na da SPEC-013 (ADR-039, item 3), com o planejamento dela concluído e o código das duas operações já feito. O contrato recebeu os campos acima no mesmo dia, e o FR-004 e o cenário 9 não esperam mais o merge para ser implementados; o PR fica em rascunho até ele.
 - **Risco residual**: é o mesmo da SPEC-013: o commit do `users-api` falha depois do `apply`. A chave da operação fica no evento de auditoria, para a correção manual.
 - **Token de serviço**: vale a exceção da SPEC-013 até a TASK-USER-034.
 
@@ -121,7 +122,7 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 - **`inactivateProperty`**: apaga os responsáveis de todos os setores da propriedade na mesma transação, incrementa as versões e grava `PropertySectorManagersEnded` com o motivo `propertyInactivated` (`RN-ORG-21`). A reativação não devolve os responsáveis.
 - **`replacePropertyTypeSectors`**: ao retirar um setor do tipo, apaga os responsáveis desse setor em todas as propriedades do tipo, na mesma transação, com o motivo `sectorRemovedFromType`. Se o setor voltar ao tipo, começa sem responsável.
 - A inativação do setor não precisa de efeito: o setor vinculado a um tipo não pode ser inativado, e a retirada do tipo já encerra.
-- **Referência da propriedade** (`reference.manager`): o caso de uso lê o responsável da propriedade por uma porta própria. Antes do merge da SPEC-013, ela lê `properties.manager_id`; depois, o principal de `property_managers`. Quem implementar por último ajusta a porta, sem mudar o contrato.
+- **Referência da propriedade** (`reference.manager`): o caso de uso lê o responsável da propriedade por uma porta própria. Antes do merge da SPEC-013, ela lê `properties.manager_id`; depois, o principal de `property_managers`. Quem implementar por último ajusta a porta, sem mudar o contrato. Com o empilhamento de 2026-12-04, a porta já nasce lendo `property_managers`.
 
 **Motivo.** O contrato já diz que a inativação encerra as responsabilidades dos setores na propriedade (`RN-ORG-21`), e o setor fora do tipo deixa de existir na propriedade (ADR-017).
 

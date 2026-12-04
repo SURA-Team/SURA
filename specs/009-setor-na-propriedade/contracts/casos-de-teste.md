@@ -30,7 +30,7 @@ Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTr
 | US2-6 | `If-Match` antigo dá 412; sem `If-Match`, 428; duas trocas simultâneas: uma passa e a outra recebe 412; a tela relê e avisa | C, I, A |
 | US2-7 | Sem `structures.propertySectorManagers.update` (com `structures.properties.read`), a ação não aparece e o `PUT` dá 403 | C, A |
 | US2-8 | Propriedade inativa dá 409 `PROPERTY_ALREADY_INACTIVE`, e a tela informa | C, A |
-| US2-9 | `applyUserPropertyManagerChange` com `transfer` para outro setor ou outra propriedade retira o usuário da lista de origem e mantém a do par de destino; com `inactivation`, retira de todas; as regras do principal da tabela de encerramento automático se aplicam; `sectorEffects` e `PropertySectorManagersEnded` com o `operationId`. Depende do merge da SPEC-013 | U, C, I |
+| US2-9 | `applyUserPropertyManagerChange` com `transfer` para outro setor ou outra propriedade retira o usuário da lista de origem e mantém a do par de destino; com `inactivation`, retira de todas; as regras do principal da tabela de encerramento automático se aplicam; `sectorEffects` e `PropertySectorManagersEnded` com o `operationId`. Usa o código da SPEC-013, empilhada | U, C, I |
 | US2-9 | `checkUserPropertyManagerChange` devolve `sectorEffects` sem gravar e sem bloquear; repetir o `apply` com a mesma chave não aplica de novo | C, I |
 | US2-9 | O `users-api` envia `destinationSectorId` na transferência | C (`users-api`) |
 

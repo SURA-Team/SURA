@@ -13,7 +13,7 @@ O colaborador abre um setor dentro de uma propriedade e vê, com dados reais, a 
 A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - **Armazenamento:** duas tabelas novas no `org-api`, a lista de responsáveis por par propriedade e setor e a versão dessa lista, no padrão de `property_type_sectors` (D1). O `ETag` é a versão (D2).
-- **Saída do responsável:** usa o mecanismo da SPEC-013. Lá, o `users-api` chama `applyUserPropertyManagerChange` antes do commit da transferência e da inativação, e a SPEC-009 acrescenta a essa operação o efeito no responsável do setor (D3, decisão do Tech Lead de 2026-12-01). Esta parte espera o merge da SPEC-013.
+- **Saída do responsável:** usa o mecanismo da SPEC-013. Lá, o `users-api` chama `applyUserPropertyManagerChange` antes do commit da transferência e da inativação, e a SPEC-009 acrescenta a essa operação o efeito no responsável do setor (D3, decisão do Tech Lead de 2026-12-01). Esta branch está empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3), e o contrato dessas operações já recebeu os campos da D3.
 - **Contrato de Usuários:** `lookupUsersByIds` é implementado e ganha `sectorId`, `sectorCollaborator` e `status`, para conferir quem entra na lista e para os nomes; `listPropertyUserLinks` ganha `sectorId` e `search`. A contagem de convites pendentes por setor e propriedade já existe em `countSectorUserLinks` (D4 e D5).
 - **Detalhe da propriedade:** `Property.sectors` ganha a situação opcional de cada setor, para ocultar os setores sem colaboradores (D6).
 - **Efeitos em outras operações:** a inativação da propriedade e a retirada do setor do tipo encerram os responsáveis do setor (D7).
@@ -36,7 +36,7 @@ Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas 
 
 **Partes afetadas**: `services/org-api`, `services/users-api` e `apps/mobile`. Também mudam o Contrato OpenAPI de Estrutura Organizacional, o de Usuários e a seção de consequências do ADR-036.
 
-**Dependência**: a SPEC-013 (PR #150) cria as operações internas que a D3 estende e muda o responsável da propriedade, que serve de referência ao setor. A D3 e o cenário 9 da história 2 esperam o merge dela; o resto não (veja [Pendências](#pendências)).
+**Dependência**: a SPEC-013 (PR #150) cria as operações internas que a D3 estende e muda o responsável da propriedade, que serve de referência ao setor. Esta branch está empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3): a D3 e o cenário 9 da história 2 usam o código dela, e o PR fica em rascunho até o merge dela (veja [Pendências](#pendências)).
 
 **Metas de desempenho**: o detalhe do setor faz no máximo 3 chamadas ao `users-api` (`countSectorUserLinks`, `lookupUsersByIds` com até 5 identificadores e a primeira página de `listPropertyUserLinks`), as duas primeiras em paralelo. `getProperty` ganha 1 chamada a `countSectorUserLinks` para todos os setores do tipo. A troca de responsáveis faz 1 chamada a `lookupUsersByIds`, só com quem entra. A lista por setor usa o índice novo. O efeito da transferência e da inativação é uma consulta por `user_id` na transação de `applyUserPropertyManagerChange`.
 
@@ -60,7 +60,7 @@ Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas 
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo valida o limite de 5 e o principal só para resposta rápida; o servidor decide e o aplicativo trata os erros do contrato (D9) |
 | IX. Simplicidade | Passa | Sem serviço, fila, cache ou dependência nova. A saída do responsável reaproveita as operações internas da SPEC-013, em vez de criar um segundo mecanismo (D3). Duas tabelas e dois índices |
 
-**Depois do desenho da Fase 1**: a verificação continua igual. O desenho acrescentou os campos opcionais dos contratos, os efeitos em `inactivateProperty` e `replacePropertyTypeSectors` e, depois do merge da SPEC-013, os campos opcionais das operações internas dela, cobertos nos princípios II, III e V.
+**Depois do desenho da Fase 1**: a verificação continua igual. O desenho acrescentou os campos opcionais dos contratos, os efeitos em `inactivateProperty` e `replacePropertyTypeSectors` e os campos opcionais das operações internas da SPEC-013, cobertos nos princípios II, III e V.
 
 ## Contratos e decisões do acervo
 
@@ -70,12 +70,12 @@ Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas 
     - `lookupUsersByIds`: `sectorId` opcional, que exige `propertyId`; `UserLookupItem` ganha `status` e, com `sectorId`, `sectorCollaborator`; continua `APROVADO_NAO_IMPLEMENTADO` até a implementação desta spec.
   - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
     - `listPropertyLinkedUsers`: `search` opcional e `LinkedUser.jobTitle` opcional; sai a pendência do filtro por setor;
-    - `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`: pendências resolvidas, menos a de `reference.manager` (TASK-DOC-083); nomes e conferência de quem entra por `lookupUsersByIds`; saída pelo efeito da transferência e da inativação da SPEC-013;
+    - `getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`: pendências resolvidas (a de `reference.manager` saiu com a SPEC-013); nomes e conferência de quem entra por `lookupUsersByIds`; saída pelo efeito da transferência e da inativação da SPEC-013;
     - `getProperty`: `Property.sectors` passa a `PropertySectorRef`, com `linkStatus` opcional;
     - `inactivateProperty` e `replacePropertyTypeSectors`: o encerramento dos responsáveis do setor descrito.
-  - **Depois do merge da SPEC-013**, na mesma branch e antes do código da D3: `UserPropertyManagerChangeInput.destinationSectorId` e `UserPropertyManagerChangeResult.sectorEffects`, opcionais, em `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`.
+    - `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, da SPEC-013: `UserPropertyManagerChangeInput.destinationSectorId` e `UserPropertyManagerChangeResult.sectorEffects`, opcionais, e o efeito no responsável do setor; passam a `AJUSTE_APROVADO`. Aplicados em 2026-12-04, sobre a SPEC-013 empilhada, antes do código da D3.
   - O que muda em cada operação está em [contracts/alteracoes-dos-contratos.md](contracts/alteracoes-dos-contratos.md).
-- **ADRs** seguidos: ADR-001, ADR-007 (com a DEC-016), ADR-008, ADR-011, ADR-017, ADR-019, ADR-029, ADR-031, ADR-036 e, depois do merge da SPEC-013, ADR-040. O ADR-036 tem a seção "Consequências" atualizada neste PR: o item "Dependências do Serviço de Usuários" passa a apontar a D3. A decisão do ADR-036 não muda.
+- **ADRs** seguidos: ADR-001, ADR-007 (com a DEC-016), ADR-008, ADR-011, ADR-017, ADR-019, ADR-029, ADR-031, ADR-036 e ADR-040. O ADR-036 tem a seção "Consequências" atualizada neste PR: o item "Dependências do Serviço de Usuários" passa a apontar a D3. A decisão do ADR-036 não muda.
 - **Decisões do Suricato**: DOC-068 (q1 a q19), DEC-016 (q1 e q7).
 
 ## Estrutura do projeto
@@ -111,7 +111,7 @@ services/org-api/
 │   │   ├── property_sector_service.py        # novo: detalhe, consulta, troca e conferência
 │   │   ├── property_service.py               # Property.sectors com linkStatus; inativação encerra
 │   │   ├── property_type_sector_service.py   # retirada do setor encerra
-│   │   ├── (caso de uso de check/apply da SPEC-013)  # depois do merge: efeito no setor (D3)
+│   │   ├── (caso de uso de check/apply da SPEC-013)  # efeito no setor (D3)
 │   │   └── ports/                            # PropertySectorManagerRepository, UserLookup, PropertyManagerReference
 │   ├── domain/
 │   │   ├── property_sector_managers.py       # novo: regras da lista (0 a 5, principal, RN-ORG-44/47)
@@ -127,7 +127,7 @@ services/users-api/
 ├── src/users_api/
 │   ├── api/routes.py, api/schemas.py, api/internal_auth.py   # lookupUsersByIds; sectorId e search
 │   ├── application/user_link_queries.py, user_lookup_queries.py (novo)
-│   ├── application/user_transfer_service.py   # depois do merge da SPEC-013: envia destinationSectorId
+│   ├── application/user_transfer_service.py   # envia destinationSectorId (D3)
 │   └── infrastructure/postgres_user_link_repository.py
 └── tests/{unit,contract,integration}/
 
@@ -149,7 +149,7 @@ apps/mobile/src/
 
 ## Pendências
 
-**Dependência técnica.** A D3 e o cenário 9 da história 2 esperam o merge da SPEC-013 (PR #150), que cria `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`. Depois dele, esta branch traz a `dev`, altera o contrato dessas operações (veja [Contratos e decisões do acervo](#contratos-e-decisões-do-acervo)) e implementa o efeito. Se a SPEC-009 ficar pronta antes, o PR pode seguir para revisão sem a D3, com o cenário 9 levado a uma spec de continuação, aprovada pela PO num comentário (AGENTS.md, critério travado). Alternativa para o Tech Lead: acrescentar já os dois campos opcionais ao contrato na branch da SPEC-013, que ainda não tem código.
+**Dependência técnica.** A D3 e o cenário 9 da história 2 usam `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, da SPEC-013 (PR #150). Esta branch está empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3), e o contrato dessas operações recebeu os campos da D3 no mesmo dia (veja [Contratos e decisões do acervo](#contratos-e-decisões-do-acervo)). O `/speckit-implement` não espera o merge da SPEC-013: o PR fica em rascunho até esse merge, e a branch recebe de novo a da SPEC-013 quando a revisão dela trouxer mudanças.
 
 Decisões de escopo e de tela, que não são do Tech Lead (ADR-032).
 
@@ -162,4 +162,4 @@ Decisões de escopo e de tela, que não são do Tech Lead (ADR-032).
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| As chamadas do `org-api` ao `users-api` saem sem o token de serviço que o princípio IV exige (ADR-031): `lookupUsersByIds` sem credencial, como `listPropertyManagerCandidates` hoje, e `listPropertyUserLinks` e `countSectorUserLinks` com o token do usuário, como já fazem. O mesmo vale, depois do merge da SPEC-013, para as chamadas do `users-api` a `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` com `destinationSectorId` (D3). | Nenhum serviço do SURA obtém o token de serviço hoje: o `ServiceTokenIssuer` do `sura-common` só existe para testes, e a obtenção do token é da TASK-USER-034. Até lá, a rota interna nova do `users-api` (`lookupUsersByIds`) segue o padrão das existentes: entra em `INTERNAL_OPERATION_CONSUMERS`, verifica o token com `sura_common.service_auth` fora de `local` e `test`, nunca é exposta no gateway de API e só é alcançada pela rede interna. O contrato já registra a pendência em `lookupUsersByIds`. É a mesma exceção da SPEC-013 (C3 da análise dela). A exceção cai quando a TASK-USER-034 for entregue, sem mudança nesta spec. | Esperar a TASK-USER-034 travaria o detalhe e a troca de responsáveis por uma lacuna que já vale para todas as rotas internas. Exigir o token também em `local` e `test` quebraria o ambiente local, porque nenhum serviço o emite. |
+| As chamadas do `org-api` ao `users-api` saem sem o token de serviço que o princípio IV exige (ADR-031): `lookupUsersByIds` sem credencial, como `listPropertyManagerCandidates` hoje, e `listPropertyUserLinks` e `countSectorUserLinks` com o token do usuário, como já fazem. O mesmo vale para as chamadas do `users-api` a `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` com `destinationSectorId` (D3). | Nenhum serviço do SURA obtém o token de serviço hoje: o `ServiceTokenIssuer` do `sura-common` só existe para testes, e a obtenção do token é da TASK-USER-034. Até lá, a rota interna nova do `users-api` (`lookupUsersByIds`) segue o padrão das existentes: entra em `INTERNAL_OPERATION_CONSUMERS`, verifica o token com `sura_common.service_auth` fora de `local` e `test`, nunca é exposta no gateway de API e só é alcançada pela rede interna. O contrato já registra a pendência em `lookupUsersByIds`. É a mesma exceção da SPEC-013 (C3 da análise dela). A exceção cai quando a TASK-USER-034 for entregue, sem mudança nesta spec. | Esperar a TASK-USER-034 travaria o detalhe e a troca de responsáveis por uma lacuna que já vale para todas as rotas internas. Exigir o token também em `local` e `test` quebraria o ambiente local, porque nenhum serviço o emite. |
