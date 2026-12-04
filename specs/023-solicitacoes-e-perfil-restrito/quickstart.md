@@ -67,6 +67,7 @@ Configure os perfis em Vínculos → Perfis.
 | Passa a ser restrita | Com conversa aceita entre **A** e **B**, dê `chat.restrictedProfile.apply` ao perfil de **B** | Para **A**: histórico visível, `canPublish` falso, `publishRestriction: restrictedCounterpart`, envio 403. Para **B**: `canAuthorizeContinuation: true` | 4.3 |
 | Autorizar | **B** chama `POST /chat/conversations/{id}/continuation` | 204; **A** volta a enviar | 4.4 |
 | Escrever autoriza | Repita o passo anterior em outra conversa, e **B** envia uma mensagem em vez de autorizar | **A** volta a enviar | 4.5 |
+| Aceitar autoriza | **G** envia uma solicitação a **R**; **R** aceita sem responder; tire `chat.restrictedProfiles.contact` do perfil de **G** | **G** continua enviando nessa conversa | 4.6 |
 | Filtro e busca | Com solicitações de **A** (hotel) e **B** (Sede) para **R**, chame `GET /chat/conversation-requests?propertyType=headquarters` e `?search=<parte do nome de A>` | Só **B** no filtro; só **A** na busca; combinados sem resultado, lista vazia | 3.1 a 3.3 |
 | Remetente inativo | Inative **A** com uma solicitação pendente para **R** | A solicitação continua, com `sender.status: inactive`; **R** aceita, mas não escreve (`readOnly`) | Casos de borda |
 

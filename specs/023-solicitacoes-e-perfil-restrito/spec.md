@@ -96,6 +96,7 @@ Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um gru
 3. **Dado** uma conversa 1 pra 1 entre A e B, **quando** o perfil de B passa a ser restrito e A não tem a permissão, **então** A continua vendo o histórico, mas não consegue enviar mensagem.
 4. **Dado** essa conversa só leitura, **quando** B autoriza a continuação, **então** A volta a enviar mensagens nela.
 5. **Dado** essa conversa só leitura, **quando** B envia uma mensagem a A, **então** escrever já conta como autorizar a continuação, e A volta a enviar mensagens, como diz a DEC-015 q1 para a conversa iniciada pela pessoa restrita (decisão da PO de 2026-11-26).
+6. **Dado** uma solicitação de quem tem a permissão, aceita pela pessoa restrita sem responder, **quando** quem enviou perde a permissão, **então** continua enviando mensagens nessa conversa, porque aceitar também conta como autorizar a continuação (decisão da PO de 2026-12-04).
 
 ---
 
@@ -155,7 +156,7 @@ Frames no Figma (arquivo WIREFRAME, página **SPEC 023 — SOLICITAÇÕES E PERF
 - **FR-007**: O servidor DEVE recusar conversa nova com uma pessoa de perfil restrito vinda de quem não tem a permissão, sem nenhuma autorização automática por lotação (DEC-015 q1 e q2).
 - **FR-008**: A pessoa de perfil restrito DEVE poder iniciar conversa com qualquer colaborador ativo (DEC-015 q1).
 - **FR-009**: O servidor DEVE permitir adicionar uma pessoa de perfil restrito a um grupo só a quem tem a permissão (DEC-015 q4).
-- **FR-010**: Quando uma pessoa passa a ter perfil restrito, o sistema DEVE deixar só leitura, para quem não tem a permissão, as conversas 1 pra 1 que já existiam, até a pessoa restrita autorizar a continuação (DEC-015 q5).
+- **FR-010**: Quando uma pessoa passa a ter perfil restrito, o sistema DEVE deixar só leitura, para quem não tem a permissão, as conversas 1 pra 1 que já existiam, até a pessoa restrita autorizar a continuação (DEC-015 q5). Escrever na conversa ou aceitar a solicitação, com o perfil restrito, também conta como autorizar (decisões da PO de 2026-11-26 e de 2026-12-04).
 - **FR-011**: Solicitações DEVE ter busca pelo nome de quem enviou e filtro pelo tipo de propriedade da lotação de quem enviou, com os valores Sede e Hotel (DEC-015 q7).
 - **FR-012**: Enquanto a conversa está em Solicitações, o sistema DEVE enviar um push só, sem o texto, e mostrar a quem enviou só "entregue" (DEC-015 q6).
 - **FR-013**: A mudança das permissões DEVE valer na requisição seguinte, como as demais permissões do perfil ([FEAT-USER-010](../../docs/03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md)).
@@ -164,7 +165,7 @@ Frames no Figma (arquivo WIREFRAME, página **SPEC 023 — SOLICITAÇÕES E PERF
 
 - **Solicitação**: estado da conversa 1 pra 1 para quem recebe: pendente, aceita, excluída ou arquivada. O estado é de quem recebe; para quem enviou, a conversa existe normalmente.
 - **Remetente arquivado**: o registro de que a pessoa arquivou as conversas de um remetente, para mandar as próximas a Solicitações Arquivadas.
-- **Autorização de continuação**: o registro de que a pessoa restrita liberou uma conversa que tinha ficado só leitura.
+- **Autorização de continuação**: o registro de que a pessoa restrita liberou o outro lado a escrever na conversa, explicitamente, ao escrever ou ao aceitar a solicitação.
 - **Permissões do perfil restrito**: as duas permissões da FR-006, registradas pelo Serviço de Chat e vinculadas pelos perfis de acesso.
 
 ## Critérios de sucesso *(obrigatório)*
