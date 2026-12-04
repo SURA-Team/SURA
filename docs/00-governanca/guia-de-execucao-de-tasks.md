@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-12-01
+atualizado_em: 2026-12-04
 tags:
   - tipo/governanca
   - status/aprovado
@@ -63,11 +63,21 @@ flowchart TB
     S5b --> S6["Merge na dev e status no Suricato"]
 ```
 
-Tudo acontece numa branch e num PR, sem revisão nem merge intermediários, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na branch da spec, o `spec.md` e o `plan.md` já guiam a implementação. Outra spec que dependa do contrato ou da regra desta espera o merge.
+Tudo acontece numa branch e num PR, sem revisão nem merge intermediários, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na branch da spec, o `spec.md` e o `plan.md` já guiam a implementação. Outra spec que dependa do contrato ou da regra desta espera o merge ou se empilha na branch dela, como mostra o passo a passo abaixo.
 
 - A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
 - Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra na branch (`feat/SPEC-005-propriedades`).
 - O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
+
+### Branch empilhada
+
+Quando a spec depende de outra que ainda não recebeu merge, ela pode começar sobre a branch da outra, conforme o item 3 do ADR-039:
+
+1. **Confira as duas condições.** O planejamento da spec de base está concluído, com o `plan.md` e a alteração do contrato na branch dela, e a base não está empilhada sobre outra spec sem merge.
+2. **Traga a base para a sua branch:** `git fetch origin` e, na branch da sua spec, `git merge origin/<branch da base>`. Nunca use rebase.
+3. **Mantenha o PR em rascunho, mirando a `dev`.** Até o merge da base, o diff mostra também os commits dela.
+4. **Repita o merge da base sempre que ela mudar**, inclusive depois da revisão do QA. Se o QA mudar o contrato ou o plano da base, ajuste a sua spec na sua branch.
+5. **Depois do merge da base**, traga a `dev` (`git merge origin/dev`) e siga o fluxo normal: o PR passa a pronto para revisão quando a implementação termina.
 
 ## 5. Task em andamento
 
