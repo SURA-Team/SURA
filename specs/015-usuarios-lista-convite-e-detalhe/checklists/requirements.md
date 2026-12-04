@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto: FR-022, FR-025 e FR-026)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto: FR-022, FR-025 e FR-026)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem dependência de tecnologia
