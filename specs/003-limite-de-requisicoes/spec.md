@@ -19,7 +19,7 @@ Esta spec descreve só o que ainda falta. O comportamento já entregue está nos
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): o esgotamento das tentativas do código (HTTP 400, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`) é distinto do excesso de requisições (HTTP 429).
 - [Requisitos não funcionais de Autenticação e Acessos](../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md): `RNF-SEG-08`, `RNF-SEG-10` e `RNF-LGPD-01`.
 - [Contrato OpenAPI de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): respostas `RateLimitExceeded` e `RateLimiterUnavailable` já registradas.
-- [TASK-AUTH-022](../../docs/09-tasks/backend/task-auth-022-dividir-limite-de-requisicoes.md), substituída por esta spec, e as Tasks de infraestrutura que esta spec consome: [TASK-INFRA-002](../../docs/09-tasks/infraestrutura/task-infra-002-provisionar-elasticache-serverless.md), [TASK-INFRA-003](../../docs/09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) e [TASK-INFRA-009](../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md).
+- [TASK-AUTH-022](../../docs/09-tasks/backend/task-auth-022-dividir-limite-de-requisicoes.md), substituída por esta spec, e as Tasks de infraestrutura que esta spec consome: [TASK-INFRA-002](../../docs/09-tasks/infraestrutura/task-infra-002-provisionar-redis-gerenciado.md), [TASK-INFRA-003](../../docs/09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) e [TASK-INFRA-009](../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md).
 
 ## Esclarecimentos
 
@@ -67,7 +67,7 @@ Quem administra a segurança do SURA precisa que uma conta não possa ser alvo d
 
 ### História de usuário 2 - Respeitar a origem real e proteger dado pessoal nos contadores (Prioridade: P2)
 
-Quem opera o SURA precisa que o limite por origem funcione atrás do API Gateway e que os contadores guardados no armazenamento compartilhado não contenham dado pessoal em claro. Hoje a Auth API considera como origem apenas o endereço que a conecta diretamente, o que, atrás do gateway, faria todas as requisições parecerem vir da mesma origem, e a chave do limite de login contém o e-mail em claro.
+Quem opera o SURA precisa que o limite por origem funcione atrás do gateway de API e que os contadores guardados no armazenamento compartilhado não contenham dado pessoal em claro. Hoje a Auth API considera como origem apenas o endereço que a conecta diretamente, o que, atrás do gateway, faria todas as requisições parecerem vir da mesma origem, e a chave do limite de login contém o e-mail em claro.
 
 **Por que esta prioridade**: sem isso, o limite por origem na Auth API vira um limite global assim que o gateway entra na frente, e o e-mail em claro no armazenamento compartilhado contraria `RNF-LGPD-01`. Corrige os ajustes 1 e 2 que o FEAT-AUTH-007 já registra.
 
@@ -81,11 +81,11 @@ Quem opera o SURA precisa que o limite por origem funcione atrás do API Gateway
 
 ---
 
-### História de usuário 3 - Limitar por origem no API Gateway (Prioridade: P3)
+### História de usuário 3 - Limitar por origem no gateway de API (Prioridade: P3)
 
 Quem opera o SURA precisa que o volume bruto por origem seja recusado no gateway, antes de alcançar a Auth API, como o ADR-009 determina. A Auth API deixa de ser a primeira barreira contra volume e passa a limitar só por identidade e por operação sensível.
 
-**Por que esta prioridade**: depende do API Gateway e do WAF de cada ambiente (TASK-INFRA-009) e do armazenamento dos contadores de cada ambiente (TASK-INFRA-002); só pode ser entregue e verificada nos ambientes AWS quando eles existirem.
+**Por que esta prioridade**: depende do gateway de API e do WAF de cada ambiente (TASK-INFRA-009) e do armazenamento dos contadores de cada ambiente (TASK-INFRA-002); só pode ser entregue e verificada nos ambientes na nuvem quando eles existirem.
 
 **Teste independente**: pode ser testada, em cada ambiente com gateway, gerando volume acima do limite de uma única origem e conferindo que as requisições excedentes são recusadas no gateway e não chegam à Auth API.
 
@@ -99,7 +99,7 @@ Quem opera o SURA precisa que o volume bruto por origem seja recusado no gateway
 
 ### História de usuário 4 - Confirmar o comportamento com várias instâncias e com o armazenamento dos contadores indisponível (Prioridade: P3)
 
-Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento dos contadores e a Auth API existem, de que os contadores são compartilhados entre instâncias e de que a indisponibilidade desse armazenamento impede a operação em vez de liberá-la. O comportamento já foi entregue e está descrito no FEAT-AUTH-007; falta a verificação ponta a ponta com duas instâncias e a conferência nos ambientes AWS.
+Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento dos contadores e a Auth API existem, de que os contadores são compartilhados entre instâncias e de que a indisponibilidade desse armazenamento impede a operação em vez de liberá-la. O comportamento já foi entregue e está descrito no FEAT-AUTH-007; falta a verificação ponta a ponta com duas instâncias e a conferência nos ambientes na nuvem.
 
 **Por que esta prioridade**: o comportamento existe; falta provar que continua válido com o bloqueio por identidade e com o gateway à frente.
 
@@ -135,7 +135,7 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento 
 - **FR-006**: Quando o armazenamento dos contadores estiver indisponível, o sistema DEVE impedir a operação protegida com HTTP 503 e `AUTH_RATE_LIMIT_UNAVAILABLE`, e NUNCA permiti-la sem contagem, inclusive no bloqueio por identidade.
 - **FR-007**: Nenhuma chave de contador DEVE conter e-mail, token ou senha em claro, e a chave do login DEVE passar a seguir o mesmo tratamento já dado à solicitação de redefinição de senha (`RNF-LGPD-01`).
 - **FR-008**: A Auth API DEVE identificar a origem da requisição pelo endereço do cliente informado pelo gateway quando a requisição passar por ele, e NÃO DEVE aceitar origem declarada por um cliente que não passou pelo gateway.
-- **FR-009**: O API Gateway de cada ambiente DEVE aplicar o limite de volume por origem, agregado pelo endereço IP, sem depender de identidade, e DEVE recusar o excesso antes de alcançar a Auth API. A agregação também pelo cliente, prevista no ADR-009, entra quando o contrato tiver um cabeçalho que identifique o cliente.
+- **FR-009**: O gateway de API de cada ambiente DEVE aplicar o limite de volume por origem, agregado pelo endereço IP, sem depender de identidade, e DEVE recusar o excesso antes de alcançar a Auth API. A agregação também pelo cliente, prevista no ADR-009, entra quando o contrato tiver um cabeçalho que identifique o cliente.
 - **FR-010**: Os limites e as janelas de cada rota protegida da Auth API (login, renovação, solicitação, verificação e conclusão da redefinição de senha) e do limite por origem do gateway DEVEM ser aprovados e registrados no acervo, e DEVEM continuar configuráveis por ambiente sem alteração de código.
 - **FR-011**: Os valores aprovados em FR-010 para a Auth API são os padrões atuais da implementação, que passam a valer como aprovados:
   - login: 5 requisições em 60 segundos por origem e identidade, sem prejuízo do bloqueio por identidade de FR-001;
@@ -172,7 +172,7 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento 
 
 ## Premissas
 
-- O Redis de cada ambiente (TASK-INFRA-002), o ambiente local com Redis (TASK-INFRA-003) e o API Gateway com WAF de cada ambiente (TASK-INFRA-009) são entregues por essas Tasks; esta spec os consome. Os cenários que dependem dos ambientes AWS só são verificáveis depois delas.
+- O Redis de cada ambiente (TASK-INFRA-002), o ambiente local com Redis (TASK-INFRA-003) e o gateway de API com WAF de cada ambiente (TASK-INFRA-009) são entregues por essas Tasks; esta spec os consome. Os cenários que dependem dos ambientes na nuvem só são verificáveis depois delas.
 - A divisão de responsabilidades (gateway por origem; Auth API por identidade e operação sensível), o modo *fail closed*, o HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` e o HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` já estão decididos no ADR-009 e no contrato e não são rediscutidos aqui.
 - O bloqueio por identidade usa a mesma resposta HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` dos demais limites; se for preciso um código distinto, isso é decisão do plano e do contrato.
 - O que o FEAT-AUTH-007 já entrega (limite por rota, `Retry-After`, limite avaliado antes da credencial, limites configuráveis por ambiente) não é refeito: esta spec só o preserva e o verifica com o bloqueio por identidade e com o gateway.

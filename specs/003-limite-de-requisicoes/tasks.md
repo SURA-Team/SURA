@@ -175,22 +175,22 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 
 ---
 
-## Fase 5: História de usuário 3 — Limitar por origem no API Gateway (Prioridade: P3)
+## Fase 5: História de usuário 3 — Limitar por origem no gateway de API (Prioridade: P3)
 
 **Objetivo**: o WAF de cada ambiente recusa o volume excessivo de uma origem nas rotas públicas da Auth API antes de alcançá-la.
 
 **Teste independente**: em homologação, gerar volume acima do limite a partir de um IP e conferir o 429 do gateway sem registro na Auth API (bloco 3 do [quickstart.md](quickstart.md)).
 
-**Dependência externa**: bloqueada até a TASK-INFRA-009 entregar o API Gateway e o WAF em Terraform. As fases 3, 4 e 6 não esperam por ela.
+**Dependência externa**: bloqueada até a TASK-INFRA-009 entregar o gateway de API e o WAF em Terraform. As fases 3, 4 e 6 não esperam por ela.
 
-### Testes da história de usuário 3 (verificação manual nos ambientes AWS) ⚠️
+### Testes da história de usuário 3 (verificação manual nos ambientes na nuvem) ⚠️
 
 - [ ] T029 [US3] **Verificação manual** de US3-C1 e SC-006 em homologação, pelo bloco 3 de `specs/003-limite-de-requisicoes/quickstart.md`: com a regra em `block`, gerar a partir de um IP mais requisições que `auth_rate_limit_per_ip` em 5 minutos contra `/api/v1/auth/login`. Conferir o 429 com o corpo de `RateLimitExceeded` e `Retry-After: 300`, e conferir que o registro de acesso da Auth API não tem as excedentes. Registrar o resultado na descrição do PR.
 - [ ] T030 [US3] **Verificação manual** de US3-C2 e US3-C3: conferir no código Terraform de `infra/terraform/` que a regra agrega só por IP, sem cabeçalho de identidade, corpo ou token; mudar `auth_rate_limit_per_ip` só em homologação e mostrar, pelo `terraform plan` de desenvolvimento e de produção, que eles não mudam. Registrar na descrição do PR.
 
 ### Implementação da história de usuário 3
 
-- [ ] T031 [US3] No módulo Terraform do API Gateway e do WAF criado pela TASK-INFRA-009 (em `infra/terraform/`), criar a regra *rate-based* agregada por IP. Ela vale para `/api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`, usa as variáveis por ambiente `auth_rate_limit_per_ip` (padrão 1.000 em 5 minutos) e `auth_rate_limit_action` (`count` ou `block`), e tem a resposta personalizada 429 com `Retry-After: 300` e o corpo de `RateLimitExceeded` do [contrato](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) (R9).
+- [ ] T031 [US3] No módulo Terraform do gateway de API e do WAF criado pela TASK-INFRA-009 (em `infra/terraform/`), criar a regra de limite por taxa agregada por IP. Ela vale para `/api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`, usa as variáveis por ambiente `auth_rate_limit_per_ip` (padrão 1.000 em 5 minutos) e `auth_rate_limit_action` (`count` ou `block`), e tem a resposta personalizada 429 com `Retry-After: 300` e o corpo de `RateLimitExceeded` do [contrato](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) (R9).
 - [ ] T032 [US3] Aplicar a regra em `count` em homologação, medir por pelo menos uma semana o pico de requisições por IP, incluindo as redes dos hotéis, e registrar no PR o valor observado e o valor final de `auth_rate_limit_per_ip`. Só então passar a `block` em homologação e, depois, em produção. Se o valor final diferir de 1.000, atualizar R9 em `specs/003-limite-de-requisicoes/research.md`. Depende de T031.
 
 **Ponto de verificação**: as três primeiras histórias funcionam de forma independente.
@@ -208,7 +208,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [ ] T033 [P] [US4] Teste de integração em `services/auth-api/tests/integration/test_RedisRateLimiterSharedCounters.py`: duas instâncias de `RedisRateLimiter`, com clientes distintos sobre o mesmo Redis, alternam as requisições de uma chave de renovação; o limite é atingido no mesmo número que com uma instância e não reinicia ao trocar (US4-C1).
 - [ ] T034 [P] [US4] Estender `services/auth-api/tests/contract/test_auth_rate_limit_contract.py`: com o limitador e o `LoginLockout` falhando, login, renovação, `forgotPassword`, `verifyPasswordCode` e `resetPassword` respondem 503 `AUTH_RATE_LIMIT_UNAVAILABLE` e não chamam o caso de uso. Incluir o login de uma identidade cujo bloqueio já teria vencido (US4-C2, FR-006, SC-003, caso de borda).
 - [ ] T035 [P] [US4] Em `services/auth-api/tests/contract/test_auth_password_verify_code_contract.py`, confirmar, e acrescentar se faltar, o teste em que a sexta tentativa errada do código é 400 `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, e não 429, com o limite da rota ainda livre (US4-C3, FR-013).
-- [ ] T036 [US4] **Verificação manual** em homologação AWS, por `specs/003-limite-de-requisicoes/quickstart.md`: com duas tarefas da Auth API no ECS, repetir o passo 8 do bloco 1 e o bloco 4 do quickstart, derrubando o acesso ao ElastiCache por regra de grupo de segurança e restaurando em seguida. Registrar o resultado na descrição do PR. Depende de T020 e da TASK-INFRA-002.
+- [ ] T036 [US4] **Verificação manual** em homologação na nuvem, por `specs/003-limite-de-requisicoes/quickstart.md`: com duas instâncias da Auth API, repetir o passo 8 do bloco 1 e o bloco 4 do quickstart, derrubando o acesso ao Redis gerenciado por regra de rede e restaurando em seguida. Registrar o resultado na descrição do PR. Depende de T020 e da TASK-INFRA-002.
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente.
 
@@ -292,7 +292,7 @@ Tarefa: "T016 RedisLoginLockout em auth-api/infrastructure/repositories/redis_lo
 1. Preparação + Base.
 2. US1: o bloqueio por identidade (MVP).
 3. US2: a origem real e as chaves sem dado pessoal. Isso fecha os ajustes da FEAT-AUTH-007 e vale antes do gateway existir.
-4. US4: evidência de várias instâncias e do Redis indisponível (testes locais; a verificação na AWS quando houver homologação).
+4. US4: evidência de várias instâncias e do Redis indisponível (testes locais; a verificação na nuvem quando houver homologação).
 5. US3: quando a TASK-INFRA-009 entregar o gateway.
 6. Acabamento: acervo, contrato com o status `IMPLEMENTADO` e o quickstart.
 

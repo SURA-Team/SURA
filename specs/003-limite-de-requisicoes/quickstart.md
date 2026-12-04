@@ -9,7 +9,7 @@ Roteiro para provar, de ponta a ponta, os cenários de aceite. Cada bloco aponta
 - O ambiente local do [README da raiz](../../README.md), com o Docker Compose de `infra/compose/` (ADR-022): `postgres`, `redis`, `mailpit`, `toxiproxy`, `auth-api` e `gateway`.
 - Um usuário ativo de teste com senha conhecida. Use o administrador inicial ou um convite concluído, conforme o README da `auth-api`.
 - `curl` e acesso ao Mailpit (`http://localhost:8025`).
-- Para a história 3 e a conferência na AWS: o ambiente de homologação com o API Gateway e o WAF da TASK-INFRA-009 e o Redis da TASK-INFRA-002.
+- Para a história 3 e a conferência na nuvem: o ambiente de homologação com o gateway de API e o WAF da TASK-INFRA-009 e o Redis da TASK-INFRA-002.
 
 Nos exemplos, `GW=http://localhost:8080/api/v1` é o gateway local, e `API=http://localhost:8000/api/v1` é a Auth API direta. Confira as portas no `docker-compose.yml`.
 
@@ -41,7 +41,7 @@ Resultado esperado: tudo verde; os testes de integração rodam, sem ser pulados
 2. **Cabeçalho forjado (cenário 2):** chame `$API/auth/login` direto, com `X-Forwarded-For: 203.0.113.9`, várias vezes. O limite conta pelo endereço da conexão, e a auditoria registra esse endereço, não o `203.0.113.9`.
 3. **Chaves sem dado pessoal (cenário 3):** depois dos testes, rode `redis-cli --scan --pattern 'auth-api:*'`. Nenhuma chave contém `@`, e-mail, token ou senha (SC-004).
 
-## 3. Limite por origem no gateway (história 3, só na AWS)
+## 3. Limite por origem no gateway (história 3, só na nuvem)
 
 1. **Excesso recusado no gateway (cenário 1):** em homologação, com a regra do WAF em modo de bloqueio, gere a partir de um IP só mais requisições que o limite por origem em 5 minutos. As excedentes recebem 429 com o corpo de `RateLimitExceeded`, e o registro de acesso da Auth API não mostra essas requisições (SC-006).
 2. **Sem identidade (cenário 2):** confira no Terraform que a regra agrega só pelo IP, sem e-mail, token ou corpo.
@@ -55,4 +55,4 @@ Resultado esperado: tudo verde; os testes de integração rodam, sem ser pulados
 
 ## O que vai na descrição do PR
 
-O resultado dos blocos 3 e 4 na homologação AWS e a confirmação visual do e-mail no Mailpit, conforme o princípio VI da constituição e a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`.
+O resultado dos blocos 3 e 4 na homologação na nuvem e a confirmação visual do e-mail no Mailpit, conforme o princípio VI da constituição e a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`.
