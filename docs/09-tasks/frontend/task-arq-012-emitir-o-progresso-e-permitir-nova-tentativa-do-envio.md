@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ARQ-012
 modulo: arquivos
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -52,7 +52,7 @@ Categoria: frontend (não visual). Módulo: Arquivos. Origem: levantamento de im
 - [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../../docs/03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md);
 - [Especificação de UX/UI — Arquivos](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-arquivos.md), seção 5;
 - [Contrato OpenAPI de Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md).
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md).
 
 ## Requisitos técnicos
 

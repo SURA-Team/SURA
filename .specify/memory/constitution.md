@@ -1,17 +1,17 @@
 <!--
 Relatório de impacto da sincronização
-- Versão: 6.0.0 → 6.1.0 (MINOR): o princípio II e o fluxo são ampliados pela branch empilhada do item 3 revisto do ADR-039: a spec que depende do contrato de outra ainda sem merge pode se empilhar na branch dela, em vez de esperar o merge. Decisão de Eduardo Kipper de 2026-12-04.
-- Versões anteriores: 5.0.0 → 6.0.0 (MAJOR): o princípio I é redefinido pelo item 3 revisto do ADR-039. A passagem de bastão deixa de ser etapa obrigatória: o dev dono começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento. Decisão de Eduardo Kipper de 2026-12-01. 4.0.0 → 5.0.0 (MAJOR): o princípio VI é redefinido pelo item 4 revisto do ADR-039. A revisão de código do PR da spec passa do Tech Lead ao QA, que a faz junto com a homologação; o merge espera a aprovação do QA. Decisão de Eduardo Kipper de 2026-11-27. 3.0.0 → 4.0.0 (MAJOR): o Tech Lead faz o planejamento completo (`plan.md`, `tasks.md` e `/speckit-analyze`) e passa a spec ao dev dono numa passagem de bastão, e a validação deixa de ser a revisão cruzada de outro dev. 2.1.0 → 3.0.0 (MAJOR): a spec inteira fica numa única branch e num único PR, com o `spec.md`, o `plan.md` e o contrato antes do código. 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica como exceção, além do Retoque. 1.0.0 → 2.0.0 (MAJOR): a constituição passa a ser a fonte dos princípios de engenharia do SURA, e os temas de processo vão para "Fluxo de desenvolvimento".
+- Versão: 6.1.0 → 6.2.0 (MINOR): as restrições técnicas passam a descrever a infraestrutura pela capacidade, e não pelo produto de um provedor de nuvem, que ainda está em avaliação (ADR-044 — Provedor de nuvem em avaliação). Decisão de Eduardo Kipper de 2026-12-04.
+- Versões anteriores: 6.0.0 → 6.1.0 (MINOR): o princípio II e o fluxo são ampliados pela branch empilhada do item 3 revisto do ADR-039: a spec que depende do contrato de outra ainda sem merge pode se empilhar na branch dela, em vez de esperar o merge. Decisão de Eduardo Kipper de 2026-12-04. 5.0.0 → 6.0.0 (MAJOR): o princípio I é redefinido pelo item 3 revisto do ADR-039. A passagem de bastão deixa de ser etapa obrigatória: o dev dono começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento. Decisão de Eduardo Kipper de 2026-12-01. 4.0.0 → 5.0.0 (MAJOR): o princípio VI é redefinido pelo item 4 revisto do ADR-039. A revisão de código do PR da spec passa do Tech Lead ao QA, que a faz junto com a homologação; o merge espera a aprovação do QA. Decisão de Eduardo Kipper de 2026-11-27. 3.0.0 → 4.0.0 (MAJOR): o Tech Lead faz o planejamento completo (`plan.md`, `tasks.md` e `/speckit-analyze`) e passa a spec ao dev dono numa passagem de bastão, e a validação deixa de ser a revisão cruzada de outro dev. 2.1.0 → 3.0.0 (MAJOR): a spec inteira fica numa única branch e num único PR, com o `spec.md`, o `plan.md` e o contrato antes do código. 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica como exceção, além do Retoque. 1.0.0 → 2.0.0 (MAJOR): a constituição passa a ser a fonte dos princípios de engenharia do SURA, e os temas de processo vão para "Fluxo de desenvolvimento".
 - Princípios: I. Spec primeiro; II. Contrato primeiro e compatível; III. Serviços donos dos próprios dados; IV. Segurança, autorização e LGPD (NÃO NEGOCIÁVEL); V. Auditoria, histórico e observabilidade; VI. Testes em camadas; VII. Telas e estados; VIII. Clientes sem regra de negócio; IX. Simplicidade.
-- Seções alteradas: justificativa do princípio II; "Fluxo de desenvolvimento" (fonte de verdade).
-- Modelos afetados: nenhum.
-- Documentos afetados: ADR-039 (item 3, consequências e alternativas), AGENTS.md (fonte de verdade e regra 4 de Spec-Driven Development) e Guia de execução de tasks (branch empilhada).
-- Pendências: o `plan.md` da SPEC-024 diz que a implementação só começa depois do merge da SPEC-022; a linha muda na branch da spec, se ela for empilhada.
+- Seções alteradas: abertura e "Restrições técnicas".
+- Modelos afetados: `.specify/templates/overrides/plan-template.md` (exemplos de armazenamento e de plataforma alvo).
+- Documentos afetados: ADR-044, os ADRs revistos por ele, o HLD geral do SURA e o restante do acervo que nomeava o provedor.
+- Pendências: as specs em branches abertas que nomeiam o provedor são ajustadas na própria branch. O `plan.md` e o ADR-043 da SPEC-024 assumem a API WebSocket de um provedor específico e são revistos pelo Tech Lead antes do `/speckit-implement`. Continua valendo a pendência da 6.1.0: o `plan.md` da SPEC-024 diz que a implementação só começa depois do merge da SPEC-022, e a linha muda na branch da spec, se ela for empilhada.
 -->
 
 # Constituição do SURA
 
-O SURA — Sistema Unificado Rede Andrade — é o sistema interno da Rede Andrade para pessoas, estrutura organizacional, arquivos, comunicação e tarefas. É usado pela internet, mediante autenticação, por um aplicativo React Native, e o backend é feito de microsserviços Python atrás de um API Gateway, na AWS. Trata dados pessoais de colaboradores, com criticidade alta para a LGPD, e funciona 24 horas. A arquitetura está no [HLD geral do SURA](../../docs/02-arquitetura/hld/hld-geral-sura.md).
+O SURA — Sistema Unificado Rede Andrade — é o sistema interno da Rede Andrade para pessoas, estrutura organizacional, arquivos, comunicação e tarefas. É usado pela internet, mediante autenticação, por um aplicativo React Native, e o backend é feito de microsserviços Python atrás de um gateway de API, na nuvem. Trata dados pessoais de colaboradores, com criticidade alta para a LGPD, e funciona 24 horas. A arquitetura está no [HLD geral do SURA](../../docs/02-arquitetura/hld/hld-geral-sura.md).
 
 Esta constituição é a fonte dos **princípios de engenharia** do SURA. As regras de **processo** — quem decide, como se aprova, tarefas, branches e pull requests — ficam no [AGENTS.md](../../AGENTS.md) e no [ADR-032 — Quem decide e como se aprova](../../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Os termos MUST, MUST NOT, SHOULD e MAY marcam o que é obrigatório, proibido, recomendado e permitido.
 
@@ -52,8 +52,8 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 - Senha MUST seguir o [ADR-006](../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) e MUST NOT ser gravada, registrada em log nem devolvida em texto claro.
 - A resposta pública MUST NOT expor detalhe técnico, e as mensagens de login e de recuperação de senha MUST NOT revelar se a conta existe.
 - Logs e mensagens de erro MUST NOT conter senha, token completo, chave ou segredo. Segredos MUST NOT ser versionados.
-- Arquivos MUST ficar em buckets privados, com URL assinada de validade curta e quarentena antes da leitura, conforme o [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
-- Produção MUST ficar isolada dos demais ambientes, conforme o [ADR-004](../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md).
+- Arquivos MUST ficar em buckets privados, com URL assinada de validade curta e quarentena antes da leitura, conforme o [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) e o [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
+- Produção MUST ficar isolada dos demais ambientes, conforme o [ADR-004](../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md).
 - Toda decisão que toca segurança, autenticação, permissões ou LGPD é de mão única e MUST ter ADR.
 
 **Justificativa:** o SURA é interno, mas acessado pela internet, e guarda dados pessoais de colaboradores. Um vazamento tem impacto legal pela LGPD e expõe pessoas da Rede Andrade.
@@ -102,12 +102,12 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 
 ## Restrições técnicas
 
-As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma delas é decisão de mão única.
+As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma delas é decisão de mão única. O provedor de nuvem ainda está em avaliação, e por isso a infraestrutura é descrita pela capacidade, e não pelo produto ([ADR-044](../../docs/02-arquitetura/adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md)).
 
 - **Backend:** microsserviços em Python 3.12 com FastAPI, um por diretório em `services/`, e migrações com Alembic.
-- **Dados:** PostgreSQL no Amazon RDS, com um banco lógico por serviço (ADR-001); Redis no Amazon ElastiCache para limite de requisições e cache de autorização ([ADR-009](../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)); arquivos no Amazon S3 (ADR-003).
-- **Entrada:** Amazon API Gateway com AWS WAF, com API REST e API WebSocket para o Chat, ambas sob `/api/v1` (ADR-012).
-- **Execução:** contêineres no Amazon ECS com AWS Fargate ([ADR-002](../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md)), em contas AWS separadas para produção e não produção (ADR-004), com a infraestrutura descrita em Terraform ([ADR-024](../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md)).
+- **Dados:** PostgreSQL gerenciado, com um banco lógico por serviço (ADR-001); Redis gerenciado para limite de requisições e cache de autorização ([ADR-009](../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)); arquivos em buckets privados de armazenamento de objetos (ADR-003).
+- **Entrada:** gateway de API com WAF, com API REST e API WebSocket para o Chat, ambas sob `/api/v1` (ADR-012).
+- **Execução:** contêineres gerenciados ([ADR-002](../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md)), em contas separadas para produção e não produção (ADR-004), com a infraestrutura descrita em Terraform ([ADR-024](../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md)).
 - **Aplicativo:** React Native com Expo, em `apps/mobile/`.
 - **Ambiente local:** o backend roda na máquina de quem desenvolve, com as dependências em contêiner pelo Docker Compose ([ADR-022](../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md)).
 - **Observabilidade:** logs JSON estruturados, com identificador de correlação, sem dados sensíveis.
@@ -128,4 +128,4 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 - **Versão:** MAJOR quando um princípio é retirado ou redefinido de forma incompatível; MINOR quando um princípio ou uma seção é acrescentado ou ampliado; PATCH quando só o texto é esclarecido. Cada alteração atualiza o relatório de impacto no topo e a linha de versão.
 - **Conferência:** toda revisão de spec, plano, tarefas e código MUST verificar a conformidade com estes princípios.
 
-**Versão**: 6.1.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-12-04
+**Versão**: 6.2.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-12-04

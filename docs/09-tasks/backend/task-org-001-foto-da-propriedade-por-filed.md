@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-001
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -38,7 +38,7 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../02-arquitetura/adrs/ADR-0
 ## Regras e referências
 
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), esquemas `Property` e `PropertyInput`.
 
