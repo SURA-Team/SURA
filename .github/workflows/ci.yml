@@ -299,7 +299,8 @@ jobs:
 
       - name: Esperar os mocks
         run: |
-          for porta in 8666 8667 8668; do
+          # 8666 org, 8667 usuarios, 8668 arquivos, 8669 auth e 8670 chat (toxiproxy.json).
+          for porta in 8666 8667 8668 8669 8670; do
             for tentativa in $(seq 1 60); do
               if curl -s -o /dev/null "http://127.0.0.1:${porta}/"; then
                 break
@@ -307,7 +308,7 @@ jobs:
               if [ "${tentativa}" = "60" ]; then
                 echo "Mock na porta ${porta} nao respondeu."
                 docker ps -a
-                for nome in mock-org mock-usuarios mock-arquivos toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
+                for nome in mock-org mock-usuarios mock-arquivos mock-auth mock-chat toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
                 exit 1
               fi
               sleep 2

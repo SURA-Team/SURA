@@ -97,7 +97,8 @@ function PublisherRow({ name, detail, value, onChange, locked = false, isLast = 
  *
  * O canal (`?kind=channel`) só é criado com `chat.channels.create`, lida de
  * `getCurrentUserPermissions` (cenário 4.2, CHAT 22.06); sem ela, a tela cria o
- * grupo, e o servidor recusa o canal com 403. No canal, quem publica é ligado
+ * grupo, e o servidor recusa o canal com 403. Enquanto as permissões carregam,
+ * o canal pedido não é criado como grupo: "Criar" espera. No canal, quem publica é ligado
  * entre os participantes (`publisherIds`); quem cria sempre publica.
  *
  * A falta de nome ou de participante aparece antes do envio; o servidor confere
@@ -108,11 +109,12 @@ function PublisherRow({ name, detail, value, onChange, locked = false, isLast = 
  */
 export default function CreateConversationScreen() {
   const { kind: kindParam } = useLocalSearchParams();
-  const { can } = usePermissionsState();
+  const { can, isLoading: isLoadingPermissions } = usePermissionsState();
   const canCreateChannel = can(PERMISSIONS.CHAT_CHANNELS_CREATE);
   const wantsChannel = (Array.isArray(kindParam) ? kindParam[0] : kindParam) === CREATE_KIND.CHANNEL;
-  // Sem a permissão (ou enquanto ela carrega), só o grupo.
+  // Sem a permissão, só o grupo. Enquanto ela carrega, a criação do canal pedido espera.
   const kind = wantsChannel && canCreateChannel ? CREATE_KIND.CHANNEL : CREATE_KIND.GROUP;
+  const isWaitingPermissions = wantsChannel && isLoadingPermissions;
   const config = KIND_CONFIG[kind];
   const isChannel = kind === CREATE_KIND.CHANNEL;
   const context = useServiceContext();
@@ -127,9 +129,15 @@ export default function CreateConversationScreen() {
 
   // Sem conexão quando a busca não chega ao servidor. Depois de uma criação que
   // não chegou, a busca é refeita: enquanto ela não responde, a criação espera.
+  // Uma busca nova, digitada depois, já não é essa sondagem e não bloqueia.
   const isSearchOffline = loadFailureOf(picker.results.error) === LOAD_FAILURE.OFFLINE;
   const isBlocked = isSearchOffline || (isProbingConnection && picker.results.isLoading);
   const hasFormErrors = Boolean(errors.name || errors.participants || errors.publishers);
+
+  function handleSearchChange(value) {
+    setIsProbingConnection(false);
+    picker.setSearch(value);
+  }
 
   function handleNameChange(value) {
     setName(value);
@@ -149,7 +157,7 @@ export default function CreateConversationScreen() {
   }
 
   async function submit() {
-    if (isSubmitting || isBlocked) return;
+    if (isSubmitting || isBlocked || isWaitingPermissions) return;
 
     const formErrors = validateGroupForm({
       name,
@@ -267,10 +275,10 @@ export default function CreateConversationScreen() {
           <SelectedColleagues
             disabled={isSubmitting}
             error={errors.participants}
-            picker={{ ...picker, toggle: handleToggle }}
+            picker={{ ...picker, toggle: handleToggle, setSearch: handleSearchChange }}
           />
         </View>
-        <ColleagueResults disabled={isSubmitting} picker={{ ...picker, toggle: handleToggle }} />
+        <ColleagueResults disabled={isSubmitting} picker={{ ...picker, toggle: handleToggle, setSearch: handleSearchChange }} />
         {isChannel ? (
           <View style={styles.publishers}>
             <SectionLabel>QUEM PODE PUBLICAR</SectionLabel>
@@ -299,7 +307,7 @@ export default function CreateConversationScreen() {
       </KeyboardAwareScrollView>
       <ActionBar
         action={{
-          disabled: isBlocked,
+          disabled: isBlocked || isWaitingPermissions,
           label: config.submitLabel,
           loading: isSubmitting,
           loadingLabel: "Criando…",

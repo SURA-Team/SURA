@@ -91,6 +91,10 @@ class ConversationRepository(Protocol):
 
     def count_current(self, conversation_id: str) -> int: ...
 
+    def get_current_owner(self, conversation_id: str) -> Participation | None:
+        """Periodo vigente do dono do grupo ou do canal manual; None nos demais."""
+        ...
+
     def lock_conversation(self, conversation_id: str) -> None:
         """Serializa as mudancas de participacao da conversa ate o fim da transacao."""
         ...

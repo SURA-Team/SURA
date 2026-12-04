@@ -25,7 +25,7 @@ from chat_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from chat_api.application.ports.repositories import UnitOfWork
-from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -215,9 +215,10 @@ def get_conversation_queries(
 def get_direct_conversation_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     queries: Annotated[ConversationQueries, Depends(get_conversation_queries)],
 ) -> DirectConversationService:
-    return DirectConversationService(unit_of_work, users, queries)
+    return DirectConversationService(unit_of_work, FreshUserLookup(users, profiles), queries)
 
 
 def get_directory_queries(
@@ -230,9 +231,10 @@ def get_directory_queries(
 def get_group_and_channel_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> GroupAndChannelService:
-    return GroupAndChannelService(unit_of_work, users, audit_trail)
+    return GroupAndChannelService(unit_of_work, FreshUserLookup(users, profiles), audit_trail)
 
 
 def get_conversation_details_queries(

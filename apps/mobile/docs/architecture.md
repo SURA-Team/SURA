@@ -104,7 +104,8 @@ Fachada dos serviços (escolhe a implementação)
   formulário continua preenchível, e a criação fica bloqueada. Com
   `?kind=channel` e `chat.channels.create` (`usePermissionsState`), a tela cria
   o canal manual (`CREATE_KIND`), com o interruptor de quem publica para cada
-  participante (`publisherIds`).
+  participante (`publisherIds`); enquanto as permissões carregam, "Criar" fica
+  desabilitado, para o canal pedido não virar grupo.
 - `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
   participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
   "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com

@@ -257,6 +257,35 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     expect(forCarlos.viewer.canPublish).toBe(true);
   });
 
+  it("com `?kind=channel`, \"Criar\" espera as permissões, para o canal não virar grupo", async () => {
+    let release;
+    jest.spyOn(permissionsService, "getUserGrants").mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const createGroup = jest.spyOn(chatService, "createGroup");
+
+    await render(CreateConversationScreen, ADMIN, undefined, "channel");
+    await act(async () => {
+      renderer.root.findByType(TextField).props.onChangeText("Recepção");
+    });
+    await search("Rafael");
+    await pick(RAFAEL_ID);
+
+    // Enquanto as permissões carregam, o toque não cria nada.
+    expect(buttonWithLabel("Criar grupo").props.disabled).toBe(true);
+    await press(buttonWithLabel("Criar grupo"));
+    expect(createGroup).not.toHaveBeenCalled();
+
+    await act(async () => {
+      release([{ code: PERMISSIONS.CHAT_CHANNELS_CREATE }]);
+    });
+    await settle();
+
+    expect(buttonWithLabel("Criar canal").props.disabled).toBe(false);
+  });
+
   it("a recusa 403 do servidor vira aviso, sem criar o canal", async () => {
     // A sessão diz que pode, mas o servidor (pelos papéis) recusa.
     jest

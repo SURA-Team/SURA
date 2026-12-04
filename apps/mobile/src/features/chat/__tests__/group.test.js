@@ -560,6 +560,30 @@ describe("criar grupo", () => {
     expect(buttonWithLabel("Criar grupo").props.disabled).toBe(false);
   });
 
+  it("com a conexão de volta, a busca seguinte carregando não bloqueia de novo a criação", async () => {
+    jest
+      .spyOn(chatService, "createGroup")
+      .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
+
+    await render(CreateConversationScreen, CARLOS);
+    await typeName("Recepção");
+    await search("Rafael");
+    await pick(RAFAEL_ID);
+    jest
+      .spyOn(chatService, "searchChatDirectory")
+      .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
+    await press(buttonWithLabel("Criar grupo"));
+    await press(buttonWithLabel("Tentar novamente"));
+    expect(buttonWithLabel("Criar grupo").props.disabled).toBe(false);
+
+    // Uma busca nova que ainda não respondeu não é falta de conexão.
+    jest.spyOn(chatService, "searchChatDirectory").mockReturnValueOnce(new Promise(() => {}));
+    await search("Fernanda");
+
+    expect(texts()).not.toContain("Criar grupo fica disponível quando a conexão voltar.");
+    expect(buttonWithLabel("Criar grupo").props.disabled).toBe(false);
+  });
+
   it("sem conexão na busca de colegas, a criação também fica bloqueada", async () => {
     await render(CreateConversationScreen, CARLOS);
     jest
@@ -597,6 +621,41 @@ describe("adicionar participantes (cenário 3.2, CHAT 22.23)", () => {
 
     expect(add).not.toHaveBeenCalled();
     expect(texts()).toContain("Escolha pelo menos um participante");
+  });
+
+  it("se a conversa não carregar, mostra a falha com \"Tentar novamente\", sem a busca", async () => {
+    jest
+      .spyOn(chatService, "getConversation")
+      .mockRejectedValueOnce(new ApiRequestError("Falha", { status: 500, code: "INTERNAL_ERROR" }));
+
+    await render(AddParticipantsScreen, ADMIN, IDS.group);
+
+    expect(texts()).toContain("Não foi possível carregar a conversa");
+    expect(renderer.root.findAllByType(SearchField)).toHaveLength(0);
+    expect(buttonWithLabel("Adicionar ao grupo")).toBeUndefined();
+
+    await press(buttonWithLabel("Tentar novamente"));
+
+    expect(buttonWithLabel("Adicionar ao grupo")).toBeDefined();
+  });
+
+  it("409 sem a lista de recusados avisa sem dizer que retirou alguém da seleção", async () => {
+    jest.spyOn(chatService, "addConversationParticipants").mockRejectedValueOnce(
+      new ApiRequestError("Indisponível", {
+        status: 409,
+        code: CHAT_ERROR_CODES.CONVERSATION_USER_UNAVAILABLE,
+      }),
+    );
+
+    await render(AddParticipantsScreen, ADMIN, IDS.group);
+    await search("Rafael");
+    const rafael = colleagueRows().find((row) => row.props.profile.id === RAFAEL_ID);
+    await press(rafael, rafael.props.profile);
+    await press(buttonWithLabel("Adicionar ao grupo"));
+
+    expect(alerts()[0].props.title).toBe("Colegas indisponíveis");
+    expect(alerts()[0].props.description).not.toMatch(/Retiramos/);
+    expect(colleagueRows().find((row) => row.props.profile.id === RAFAEL_ID).props.selected).toBe(true);
   });
 
   it("quem já participa aparece apagado, com \"Já participa do grupo\", e não é escolhido", async () => {

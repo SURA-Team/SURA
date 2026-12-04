@@ -277,6 +277,23 @@ class PostgresConversationRepository:
             ).scalar_one()
         )
 
+    def get_current_owner(self, conversation_id: str) -> Participation | None:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return None
+        model = (
+            self._session.execute(
+                select(ConversationParticipantModel).where(
+                    ConversationParticipantModel.conversation_id == parsed,
+                    ConversationParticipantModel.role == ParticipantRole.OWNER.value,
+                    ConversationParticipantModel.left_at.is_(None),
+                )
+            )
+            .scalars()
+            .first()
+        )
+        return _to_participation(model) if model is not None else None
+
     def lock_conversation(self, conversation_id: str) -> None:
         """Serializa, ate o fim da transacao, as mudancas de participacao da conversa."""
 

@@ -127,8 +127,20 @@ export function joinNames(names) {
   return `${list.slice(0, -1).join(", ")} e ${list[list.length - 1]}`;
 }
 
-/** Aviso dos colegas recusados, já retirados da seleção. */
+/**
+ * Aviso dos colegas recusados. `names` são os nomes dos que saíram da seleção;
+ * vazio quando o 409 não informa `unavailableUserIds` ou não traz nenhum dos
+ * escolhidos, e aí o aviso não diz que alguém foi retirado.
+ */
 export function unavailableNoticeOf(names) {
+  if (names.length === 0) {
+    return {
+      title: "Colegas indisponíveis",
+      description:
+        "Alguns colegas não estão disponíveis para o Chat; o cadastro pode ter sido inativado. Confira os participantes e tente de novo.",
+    };
+  }
+
   const known = names.filter(Boolean);
   const isSingle = known.length === 1;
   const subject = known.length > 0 ? joinNames(known) : "Alguns colegas";
