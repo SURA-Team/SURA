@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
@@ -36,7 +37,12 @@ function ChecklistOption({ item, checked, disabled, single, onToggle }) {
  *
  * @param {{ id: string, name: string }[]} choices itens oferecidos.
  * @param {string[]} selectedIds itens marcados.
- * @param {React.ReactNode} [headerRight] o "+ Adicionar", quando a pessoa pode cadastrar.
+ * @param {React.ReactNode} [headerRight] ação no cabeçalho do bloco.
+ * @param {React.ReactNode} [footer] mostrado depois das caixas, como o
+ *   "+ Adicionar setor" dos VINC 03.2 e 04.2 (D5 da SPEC-008).
+ * @param {() => void} [onClear] mostra "Limpar seleção" ao lado do contador,
+ *   desabilitado com 0 marcados ou com `disabled` (FR-005 da SPEC-008; DEC-033
+ *   q2). A tela só o passa a quem pode editar.
  * @param {boolean} [single] escolha de um só item, com botões de opção e sem o
  *   contador, como os perfis do cargo.
  * @param {React.ReactNode} [children] avisos do bloco, acima das caixas.
@@ -51,15 +57,32 @@ export default function LinkChecklist({
   single = false,
   error,
   headerRight,
+  footer,
+  onClear,
   children,
 }) {
+  const counter = (
+    <Text accessibilityLiveRegion="polite" style={styles.counter}>
+      {formatSelectionCounter(selectedIds.length, choices.length)}
+    </Text>
+  );
+
   return (
     <Card description={description} headerRight={headerRight} title={title} variant={CARD_VARIANTS.WARM}>
       {children}
-      {single ? null : (
-        <Text accessibilityLiveRegion="polite" style={styles.counter}>
-          {formatSelectionCounter(selectedIds.length, choices.length)}
-        </Text>
+      {single ? null : onClear ? (
+        <View style={styles.counterRow}>
+          {counter}
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={disabled || selectedIds.length === 0}
+            label="Limpar seleção"
+            onPress={onClear}
+            size={BUTTON_SIZES.SMALL}
+          />
+        </View>
+      ) : (
+        counter
       )}
       {error ? <FieldError message={error} /> : null}
       <View
@@ -78,6 +101,7 @@ export default function LinkChecklist({
           />
         ))}
       </View>
+      {footer}
     </Card>
   );
 }
@@ -87,6 +111,12 @@ const styles = StyleSheet.create({
     ...typography.small,
     ...fontVariants.inter.semiBold,
     color: colors.text.primary,
+  },
+  counterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
   },
   options: { gap: 4 },
   option: {

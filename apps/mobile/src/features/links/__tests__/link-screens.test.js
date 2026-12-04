@@ -1,5 +1,8 @@
 // Telas do menu Vínculos sobre o mock de cliente (TASK-ORG-018), pelos
 // critérios de aceite da Task e da seção 10 da Especificação de UX/UI — Vínculos.
+// A seleção com a barra fixa, as retiradas bloqueadas, o conflito e o cargo
+// superior da SPEC-008 estão em link-property-type-sectors.test.js,
+// link-sector-job-titles.test.js e link-job-title-parent.test.js.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -45,19 +48,9 @@ const {
   getRole,
   resetJobTitleRoles,
 } = require("@/services/job-title-roles/job-title-roles-service.mock");
-const {
-  getJobTitle,
-  updateJobTitleParent,
-} = require("@/services/job-titles/job-titles-service");
 const { resetJobTitles } = require("@/services/mocks/job-titles-store");
 const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
-const {
-  getPropertyTypeSectors,
-  getSectorJobTitles,
-  replacePropertyTypeSectors,
-  replaceSectorJobTitles,
-} = require("@/services/sectors/sectors-service");
 const LinksScreen = require("../../../app/links/index").default;
 const TypeSectorsScreen = require("../../../app/links/properties/[type]").default;
 const SectorJobTitlesScreen = require("../../../app/links/sectors/[id]").default;
@@ -129,12 +122,6 @@ function select(label) {
   return renderer.root.findAll(
     (node) => node.type === SelectField && node.props.label === label,
   );
-}
-
-async function choose(label, value) {
-  await act(async () => {
-    select(label)[0].props.onChange(value);
-  });
 }
 
 const ADMIN = { roles: ["admin"] };
@@ -381,152 +368,24 @@ describe("aviso de administrador único", () => {
 describe("Propriedades → setores do tipo", () => {
   const hotel = { params: { type: "hotel" } };
 
-  it("só grava depois do aviso de alcance, com a lista completa", async () => {
-    const before = await getPropertyTypeSectors("hotel");
-    await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
-    await pressButton("Salvar");
-
-    // O aviso de alcance aparece, e nada foi gravado ainda.
-    expect(texts()).toContain("Alterar o tipo Hotéis?");
-    await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({ etag: before.etag });
-
-    await pressButton("Aplicar a todas");
-
-    expect(texts()).toContain("Alterações salvas");
-    const after = await getPropertyTypeSectors("hotel");
-    expect(after.sectors.map((sector) => sector.id).sort()).toEqual(
-      [...before.sectors.map((sector) => sector.id), "sector-qualidade"].sort(),
-    );
-  });
-
-  it("não envia a lista sem nenhum setor", async () => {
-    const before = await getPropertyTypeSectors("hotel");
-    await render(TypeSectorsScreen, hotel);
-    for (const sector of before.sectors) await toggle(sector.name);
-    await pressButton("Salvar");
-
-    expect(texts()).toContain("Selecione ao menos um setor para o tipo.");
-    expect(texts()).not.toContain("Alterar o tipo Hotéis?");
-  });
-
-  it("bloqueia a retirada de setor com usuários e mostra as propriedades, sem mudar a lista", async () => {
-    const before = await getPropertyTypeSectors("hotel");
-    await render(TypeSectorsScreen, hotel);
-    await toggle("Recepção");
-    await pressButton("Salvar");
-    await pressButton("Aplicar a todas");
-
-    expect(texts()).toContain("Não é possível remover");
-    expect(texts().some((text) => text.includes("Propriedades que impediram a retirada:"))).toBe(true);
-    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual(before);
-  });
-
-  it("com versão desatualizada, avisa, troca \"Salvar\" por \"Recarregar\" e não sobrescreve", async () => {
-    const before = await getPropertyTypeSectors("hotel");
-    await render(TypeSectorsScreen, hotel);
-
-    // Outra pessoa inclui Qualidade enquanto a tela está aberta.
-    const ids = before.sectors.map((sector) => sector.id);
-    await replacePropertyTypeSectors(
-      "hotel",
-      { sectorIds: [...ids, "sector-qualidade"] },
-      { etag: before.etag, roles: ["admin"] },
-    );
-
-    await toggle("Tecnologia");
-    await pressButton("Salvar");
-    await pressButton("Aplicar a todas");
-
-    expect(texts()).toContain("Esta lista foi alterada");
-    expect(hasButton("Recarregar")).toBe(true);
-    expect(hasButton("Salvar")).toBe(false);
-    const current = await getPropertyTypeSectors("hotel");
-    expect(current.sectors.map((sector) => sector.id)).not.toContain("sector-tecnologia");
-
-    await pressButton("Recarregar");
-
-    expect(texts()).toContain(
-      "Setores incluídos: Qualidade. A lista já mostra a versão mais recente.",
-    );
-    expect(checkbox("Qualidade").props.accessibilityState.checked).toBe(true);
-    expect(hasButton("Salvar")).toBe(true);
-  });
-
   it("abre só para consulta a quem não pode editar", async () => {
     await render(TypeSectorsScreen, { ...hotel, roles: ["manager"] });
 
     expect(texts()).toContain("Setores do tipo");
     expect(checkbox("Recepção").props.accessibilityState.disabled).toBe(true);
-    expect(hasButton("Salvar")).toBe(false);
+    expect(hasButton("Salvar alterações")).toBe(false);
     expect(hasButton("Adicionar setor")).toBe(false);
-  });
-
-  it("abre o cadastro de setor pelo \"Adicionar setor\"", async () => {
-    await render(TypeSectorsScreen, hotel);
-    await pressButton("Adicionar setor");
-
-    expect(router.push).toHaveBeenCalledWith("/sectors/new");
   });
 });
 
 describe("Setores → cargos do setor", () => {
   const reception = { params: { id: "sector-recepcao" } };
 
-  it("bloqueia a retirada de cargo com ocupantes e mostra o cargo, sem mudar a lista", async () => {
-    const before = await getSectorJobTitles("sector-recepcao");
-    await render(SectorJobTitlesScreen, reception);
-    await toggle("Recepcionista");
-    await pressButton("Salvar");
-
-    expect(texts()).toContain("Não é possível retirar o cargo");
-    expect(texts()).toContain(
-      "Recepcionista tem 6 ocupantes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.",
-    );
-    await expect(getSectorJobTitles("sector-recepcao")).resolves.toEqual(before);
-  });
-
-  it("inclui um cargo do catálogo e grava a lista completa", async () => {
-    const before = await getSectorJobTitles("sector-recepcao");
-    await render(SectorJobTitlesScreen, reception);
-    await toggle("Analista Financeiro");
-    await pressButton("Salvar");
-
-    expect(texts()).toContain("Alterações salvas");
-    const after = await getSectorJobTitles("sector-recepcao");
-    expect(after.jobTitles.map((jobTitle) => jobTitle.id).sort()).toEqual(
-      [...before.jobTitles.map((jobTitle) => jobTitle.id), "job-title-financial-analyst"].sort(),
-    );
-  });
-
-  it("com versão desatualizada, avisa e não sobrescreve", async () => {
-    const before = await getSectorJobTitles("sector-recepcao");
-    await render(SectorJobTitlesScreen, reception);
-
-    await replaceSectorJobTitles(
-      "sector-recepcao",
-      { jobTitleIds: [...before.jobTitles.map((jobTitle) => jobTitle.id), "job-title-it-support"] },
-      { etag: before.etag, roles: ["admin"] },
-    );
-
-    await toggle("Analista Financeiro");
-    await pressButton("Salvar");
-
-    expect(texts()).toContain("Esta lista foi alterada");
-    expect(texts()).toContain(
-      "Outra pessoa alterou os cargos do setor enquanto você editava. Recarregue para ver a versão mais recente.",
-    );
-    const current = await getSectorJobTitles("sector-recepcao");
-    expect(current.jobTitles.map((jobTitle) => jobTitle.id)).not.toContain(
-      "job-title-financial-analyst",
-    );
-  });
-
   it("abre só para consulta a quem não pode editar", async () => {
     await render(SectorJobTitlesScreen, { ...reception, roles: ["manager"] });
 
     expect(texts()).toContain("Cargos do setor");
-    expect(hasButton("Salvar")).toBe(false);
+    expect(hasButton("Salvar alterações")).toBe(false);
   });
 });
 
@@ -631,62 +490,6 @@ describe("Cargos → perfis e cargo superior", () => {
     expect(values).not.toContain("job-title-concierge");
   });
 
-  it("recusa o cargo superior que passou a formar ciclo, sem mudar nada", async () => {
-    // A árvore muda depois que a tela carregou: o Analista Financeiro passa a
-    // ficar abaixo do Concierge, mas ainda aparece nas opções.
-    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
-    await updateJobTitleParent(
-      "job-title-financial-analyst",
-      { parentJobTitleId: "job-title-concierge" },
-      ADMIN,
-    );
-
-    await choose("Cargo superior", "job-title-financial-analyst");
-    await pressButton("Salvar cargo superior");
-
-    const [field] = select("Cargo superior");
-    expect(field.props.error).toBe(
-      "Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.",
-    );
-    // O cargo superior exibido continua o anterior, e o cargo recusado sai das opções.
-    expect(field.props.value).toBe("job-title-reception-manager");
-    expect(parentOptionValues()).not.toContain("job-title-financial-analyst");
-    expect(texts()).not.toContain("O cargo superior foi salvo e registrado.");
-    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toMatchObject({
-      parentJobTitleId: "job-title-reception-manager",
-    });
-  });
-
-  it("recusa o próprio cargo sem enviar nada", async () => {
-    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
-    await choose("Cargo superior", "job-title-concierge");
-    await pressButton("Salvar cargo superior");
-
-    expect(select("Cargo superior")[0].props.error).toBe(
-      "Um cargo não pode ficar acima dele mesmo. Escolha outro cargo.",
-    );
-  });
-
-  it("salva perfil e cargo superior separadamente, sem um alterar o outro", async () => {
-    const before = await getJobTitle("job-title-concierge", ADMIN);
-    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
-
-    await chooseRadio("Colaborador");
-    await pressButton("Salvar perfil");
-    expect(texts()).toContain("O perfil do cargo foi salvo e registrado.");
-    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual(before);
-
-    await choose("Cargo superior", "job-title-hotel-manager");
-    await pressButton("Salvar cargo superior");
-    expect(texts()).toContain("O cargo superior foi salvo e registrado.");
-    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual({
-      ...before,
-      parentJobTitleId: "job-title-hotel-manager",
-    });
-    const { roles } = await getJobTitleRoles("job-title-concierge", ADMIN);
-    expect(roles.map((role) => role.code)).toEqual(["colaborador"]);
-  });
-
   it("avisa que o cargo sem perfil não recebe convites", async () => {
     await render(JobTitleScreen, { params: { id: "job-title-reservations-agent" } });
 
@@ -695,16 +498,6 @@ describe("Cargos → perfis e cargo superior", () => {
     );
   });
 
-  it("mostra o perfil do cargo só ao admin", async () => {
-    // O RH tem as permissões de perfis, mas não o papel `admin`: vê só o cargo
-    // superior. O código interno nunca aparece.
-    await render(JobTitleScreen, { params: { id: "job-title-concierge" }, roles: ["hr"] });
-
-    expect(texts()).not.toContain("Perfil do cargo");
-    expect(hasButton("Salvar perfil")).toBe(false);
-    expect(hasButton("Salvar cargo superior")).toBe(true);
-    expect(texts().some((text) => /CAR-\d{4}/.test(text))).toBe(false);
-  });
 });
 
 describe("Perfis → permissões do perfil", () => {

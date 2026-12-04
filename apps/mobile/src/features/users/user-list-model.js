@@ -51,6 +51,28 @@ export function toServiceFilters(draft) {
   return { filters };
 }
 
+// Filtros que outra tela pode aplicar pela rota (`/users?sectorId=…`).
+const ROUTE_FILTER_KEYS = Object.freeze(["propertyId", "sectorId", "jobTitleId"]);
+
+/**
+ * Rascunho inicial da lista a partir dos parâmetros da rota: só
+ * `propertyId`, `sectorId` e `jobTitleId`, como texto não vazio. Função única
+ * para quem abre a lista filtrada, como o "Ver colaboradores" das retiradas
+ * bloqueadas de Vínculos (DOC-066 b6 a b8; SPEC-008) e as telas da SPEC-005, da
+ * SPEC-006 e da SPEC-007 (conflito 7 do plano da SPEC-007).
+ */
+export function userFiltersFromRouteParams(params = {}) {
+  const draft = { ...EMPTY_USER_FILTERS };
+
+  for (const key of ROUTE_FILTER_KEYS) {
+    const raw = Array.isArray(params?.[key]) ? params[key][0] : params?.[key];
+    const value = typeof raw === "string" ? raw.trim() : "";
+    if (value) draft[key] = value;
+  }
+
+  return draft;
+}
+
 const OPTION_CHIPS = [
   ["sectorId", "Setor", "sectors"],
   ["jobTitleId", "Cargo", "jobTitles"],

@@ -353,10 +353,16 @@ lista completa:
 | Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
 
 - HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
-  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar" vira
-  "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
-- `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
-  contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar
+  alterações" vira "Recarregar e revisar", que lê a lista e o `ETag` atuais; o
+  app não repete o envio.
+- `SECTOR_HAS_LINKED_USERS` e `JOB_TITLE_HAS_LINKED_USERS` listam as
+  propriedades ou os cargos de `details`, com as contagens de usuários ativos;
+  os convites pendentes não impedem e só entram no complemento, com o total de
+  `details.effects.pendingInvitationsCount`. "Ver colaboradores" abre `/users`
+  filtrada pelo primeiro setor (`sectorId`) ou cargo (`jobTitleId`) bloqueado.
+  Esse formato de `details` é o do contrato; no modo API, depende do `org-api`
+  da SPEC-010; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
 - O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
   dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
 - `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`

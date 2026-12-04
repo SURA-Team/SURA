@@ -13,6 +13,7 @@ import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-p
 import LinkCard from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeParent } from "@/features/links/link-messages";
+import { canCreateJobTitle } from "@/features/links/link-permissions";
 import { WITHOUT_ROLES_BADGE } from "@/features/links/link-presentation";
 import { findPageOutOfRange } from "@/features/properties/property-list-filters";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -103,12 +104,14 @@ export default function LinkJobTitlesScreen() {
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    sessionPermissions,
     serviceContext,
   } = useLinkPermissionsState();
   const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.JOB_TITLES_READ);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
-  const canCreate = permissions.includes(PERMISSIONS.JOB_TITLES_CREATE);
+  // Só oferece o cadastro a quem consegue concluí-lo (D13 da SPEC-008).
+  const canCreate = canCreateJobTitle(sessionPermissions);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
@@ -314,22 +317,28 @@ export default function LinkJobTitlesScreen() {
               onClear={() => applyFilters(EMPTY_FILTERS)}
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />
-            {/* No estado vazio o botão fica dentro do cartão (seção 5.1). */}
-            {canCreate && !isEmpty ? (
-              <Button
-                iconLeft="plus"
-                iconSize={16}
-                label="Adicionar cargo"
-                onPress={() => router.push("/job-titles/new")}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.addButton}
-                textStyle={styles.addButtonText}
-              />
-            ) : null}
             {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (VINC 05.1; D9 da SPEC-008),
+          como em `app/properties/index.jsx`. Não aparece no vazio, que traz o
+          botão no cartão (seção 5.1), nem sem permissão de leitura. Abre o
+          mesmo cadastro da tela de cargos, sem `origin` (FR-012). */}
+      {canCreate && !isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="plus"
+            iconSize={20}
+            label="Adicionar cargo"
+            onPress={() => router.push("/job-titles/new")}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.addButton}
+            textStyle={styles.addButtonText}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -345,6 +354,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
-  addButton: { borderRadius: 8 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
 });

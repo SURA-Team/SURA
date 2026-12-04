@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-16
+atualizado_em: 2026-12-04
 tags:
   - tipo/ux
   - status/aprovado
@@ -67,14 +67,15 @@ Conforme a seção 6 da Matriz de permissões (em revisão):
 | Tipo | Aparece com | Ações de edição exigem | "Adicionar" exige |
 | --- | --- | --- | --- |
 | Propriedades | `structures.sectors.read` | Salvar os setores do tipo: `structures.propertyTypes.sectors.update` | Setor: `structures.sectors.create` |
-| Setores | `structures.sectors.read` | Salvar os cargos do setor: `structures.sectors.jobTitles.update` | Setor, na lista: `structures.sectors.create`; cargo, na seleção: `structures.jobTitles.create` |
-| Cargos | `structures.jobTitles.read` ou `users.roles.read` (ver pendência) | Salvar os perfis: `users.jobTitleRoles.update`; salvar o cargo superior: `structures.jobTitles.update` | Cargo, na lista: `structures.jobTitles.create`; perfil, na seleção: `users.roles.create` |
+| Setores | `structures.sectors.read` | Salvar os cargos do setor: `structures.sectors.jobTitles.update` | Setor, na lista: `structures.sectors.create`; cargo, na seleção: as permissões do cadastro de cargo (ver abaixo) |
+| Cargos | `structures.jobTitles.read` ou `users.roles.read` (ver pendência) | Salvar os perfis: `users.jobTitleRoles.update`; salvar o cargo superior: `structures.jobTitles.update` | Cargo, na lista e no estado "Nenhum cargo disponível": as permissões do cadastro de cargo (ver abaixo); perfil, na seleção: `users.roles.create` |
 | Perfis | `users.roles.read` | Salvar as permissões: `users.roles.update` | Perfil: `users.roles.create` |
 
 - O item **Vínculos** do menu só aparece com ao menos uma das permissões de leitura da tabela.
 - O cartão do tipo mostra "Pode editar" quando a pessoa tem ao menos uma ação de edição do tipo, e "Só consulta" quando não tem nenhuma (VINC 02).
 - Sem a permissão de uma ação de edição, a seleção abre só para consulta: as caixas de seleção e os campos ficam desabilitados, e o "Salvar" e o "Cancelar" correspondentes não aparecem. Em Cargos, quem tem só uma das duas permissões de edição vê só o "Salvar" dela.
 - O botão "adicionar" não aparece sem a permissão de cadastro correspondente.
+- O "adicionar" de cargo exige todas as permissões do cadastro de cargo, que grava o cargo e o perfil dele: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`. Sem uma delas, o botão não aparece ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md), D13 do plano).
 - Se o servidor recusar com `FORBIDDEN`, nada muda, e a tela mostra a mensagem da seção 3.1 das Mensagens, sem o nome técnico da permissão (ADR-019).
 
 > **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`. A decisão é de Produto e deve ser registrada na seção 6 da Matriz de permissões e na FEAT-ORG-008, onde a pendência já está. Sem `structures.jobTitles.read`, a lista de cargos (`listJobTitles`) não carrega; sem `users.roles.read`, os perfis do cargo (`getJobTitleRoles`) não carregam.
@@ -107,10 +108,12 @@ Regras comuns das listas de setores, cargos e perfis, como nas listas de Estrutu
 
 1. A seleção abre com os itens vinculados já marcados e o contador "<n> de <total> selecionados".
 2. Só itens ativos podem ser marcados: setores, cargos e cargos superiores inativos não são oferecidos (FEAT-ORG-008).
-3. "Salvar" envia a lista completa. Enquanto a gravação está em andamento, o botão mostra "Enviando…" e fica bloqueado, como nas telas de Estrutura Organizacional.
+3. "Cancelar" e "Salvar alterações (<n>)" ficam numa barra fixa no rodapé, fora da rolagem, com <n> igual à quantidade de mudanças em relação à lista carregada; sem mudanças, o rótulo é "Salvar alterações" e o botão fica desabilitado. Salvar envia a lista completa. Enquanto a gravação está em andamento, o botão mostra "Enviando…" e fica bloqueado, como nas telas de Estrutura Organizacional.
 4. Com sucesso, aparece o pop-up "Alterações salvas" / "As alterações foram salvas e registradas.", com "Fechar" (VINC 09.1 a 09.4).
-5. "Cancelar", "Voltar" ou a saída da tela com alterações não salvas pedem confirmação: "Descartar alterações?" / "Você tem alterações não salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (VINC 10.1 a 10.4). Sem alterações, a tela fecha sem perguntar.
+5. "Cancelar", "Voltar" ou a saída da tela com alterações não salvas pedem confirmação: "Descartar alterações?" / "Você tem alterações não salvas. Se sair agora, elas serão perdidas.", com "Sim, descartar" e "Continuar editando" (VINC 10.1 a 10.4). Sem alterações, a tela fecha sem perguntar.
 6. Falha do serviço na gravação: nada é dado como salvo, a seleção continua na tela, e o aviso de erro de gravação do tipo aparece acima dela, com nova tentativa pelo mesmo "Salvar" (seção 3.3 das Mensagens).
+
+> **Decisão:** pela UX/UI em 2026-12-04, na decisão [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1), valem os rótulos dos frames revisados: a barra fixa com "Salvar alterações (<n>)", o "Sim, descartar" do descarte e o "Recarregar e revisar" do conflito (5.4). As Mensagens foram alinhadas a eles.
 
 ### 5.3 Botão "adicionar"
 
@@ -123,11 +126,11 @@ Regras comuns das listas de setores, cargos e perfis, como nas listas de Estrutu
 | Cargos → perfis do cargo | "+ Adicionar perfil" | VINC 17 |
 | Perfis → lista | "+ Adicionar perfil" | VINC 06.1 |
 
-Nas listas, o botão abre o cadastro de setor, de cargo ou de perfil, como define a FEAT-ORG-008.
+Nas listas, o botão abre o cadastro de setor, de cargo ou de perfil, como define a FEAT-ORG-008. Nas listas de setores e de cargos, o botão fica numa barra fixa no rodapé; no estado vazio, só no bloco do vazio (5.1).
 
-> **PENDENTE (conflito):** nas seleções, a FEAT-ORG-008 e o Fluxo do Usuário — Vínculos dizem que o botão leva ao cadastro. Os frames VINC 15, 16 e 17 desenham outra tela: "Adicionar setor", "Adicionar cargo" ou "Adicionar perfil", com "Todos os <entidade>", busca, os itens já vinculados marcados e desabilitados com "· já vinculado", o contador "<n> novos selecionados", o botão "+ Cadastrar novo <entidade>" e as ações "Cancelar" e "Adicionar (<n>)". O VINC 16.1 mostra a busca sem resultado: "Nenhum resultado" / "Nenhum cargo encontrado para "<termo>". Confira a escrita ou cadastre um novo cargo." Definir com Produto qual comportamento vale e atualizar a FEAT-ORG-008 ou os frames. Esta especificação não escolhe entre os dois.
+Nas seleções, "+ Adicionar setor" e "+ Adicionar cargo" ficam no fim da lista, como botão de contorno, e abrem o mesmo cadastro das listas, em duas etapas. Ao concluir, a pessoa volta à seleção com o item recém-cadastrado já marcado, sem desfazer a seleção em andamento, e a gravação continua exigindo "Salvar alterações (<n>)". Ao cancelar o cadastro, volta à seleção sem nada novo marcado.
 
-> **PENDENTE:** definir para onde a pessoa volta ao concluir ou cancelar o cadastro aberto pelo botão "adicionar", e se o item recém-cadastrado volta marcado, conforme a pendência do Fluxo do Usuário — Vínculos.
+> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q4), o botão das seleções leva ao cadastro, como na FEAT-ORG-008, e as telas de lista completa dos frames VINC 15, 16, 16.1 e 17 saem. A volta com o item marcado é da sessão de clarificação de 2026-11-27 da [SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md) (FR-018). As duas decisões resolvem o conflito entre a FEAT-ORG-008 e esses frames e a pendência da volta do cadastro, antes registrados aqui.
 
 ### 5.4 Conflito de edição
 
@@ -135,8 +138,8 @@ Aplica-se aos setores do tipo e aos cargos do setor, que exigem `If-Match` (ADR-
 
 1. O aplicativo guarda o `ETag` da leitura e o envia em `If-Match` ao salvar.
 2. Com HTTP 412 (`PRECONDITION_FAILED`), nada é salvo.
-3. A tela mantém a seleção da pessoa e mostra, acima da lista, o aviso "Esta lista foi alterada" / "Outra pessoa alterou <os setores do tipo ou os cargos do setor> enquanto você editava. Recarregue para ver a versão mais recente." O "Salvar" vira "Recarregar" (VINC 11.1 e 11.2).
-4. "Recarregar" busca a lista atual e o novo `ETag`, e a pessoa refaz a seleção sobre ela. O aplicativo não repete o envio nem sobrescreve a alteração da outra pessoa.
+3. A tela mantém a seleção da pessoa e mostra, acima da lista, o aviso "Esta lista foi alterada" / "Outra pessoa alterou <os setores do tipo ou os cargos do setor> enquanto você editava. Recarregue para ver a versão mais recente." O "Salvar alterações" vira "Recarregar e revisar" (VINC 11.1 e 11.2).
+4. "Recarregar e revisar" busca a lista atual e o novo `ETag`, e a pessoa refaz a seleção sobre ela. O aplicativo não repete o envio nem sobrescreve a alteração da outra pessoa.
 
 ## 6. Telas
 
@@ -168,22 +171,26 @@ Aplica-se aos setores do tipo e aos cargos do setor, que exigem `If-Match` (ADR-
 
 **Lista:** "Propriedades" ("Escolha o tipo para ver os setores vinculados."), com os cartões "Sede" e "Hotéis", cada um com "<n> propriedade(s)", "Pode editar" ou "Só consulta" e "<n> setores".
 
-**Seleção:** "Setores — <tipo>" ("Marque os setores usados nas propriedades deste tipo."), com o bloco "Setores do tipo" ("Os setores marcados ficam disponíveis nas propriedades do tipo <tipo>."), o contador, as caixas de seleção dos setores ativos, "+ Adicionar setor", "Cancelar" e "Salvar".
+**Seleção:** "Setores — <tipo>" ("Marque os setores usados nas propriedades deste tipo."), com o bloco "Setores do tipo" ("Os setores marcados ficam disponíveis nas propriedades do tipo <tipo>."), o contador com "Limpar seleção", as caixas de seleção dos setores ativos, "+ Adicionar setor" no fim da lista e a barra fixa de 5.2.
+
+Esta é a fonte única da edição dos setores do tipo: a tela de propriedade não edita setores, e os frames PROP 06.x não valem. Pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q5), e pela [SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md) (FR-019).
+
+"Limpar seleção" é um botão de texto ao lado do contador "<n> de <total> selecionados". Desmarca todos os setores, e as desmarcações entram na contagem do "Salvar alterações (<n>)". Fica desabilitado com nenhum setor marcado e não aparece para quem só consulta, pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q2).
 
 O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Organizacional, que esta tela passa a abrigar (FEAT-ORG-002 e ADR-017):
 
 - a lista enviada é sempre a completa (`replacePropertyTypeSectors`, com `If-Match`);
 - ao menos um setor marcado: com nenhum, a gravação não é enviada e aparece a mensagem da seção 4 das Mensagens;
-- antes de gravar, o aviso de alcance pede confirmação, porque a lista vale para todas as propriedades do tipo;
-- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
+- antes de gravar, o aviso de alcance (VINC 14) pede confirmação, porque a lista vale para todas as propriedades do tipo: "Esta troca vale para todo o tipo" / "Os setores marcados passam a valer em todas as propriedades do tipo <tipo>. Setores desmarcados deixam de ser oferecidos nelas.", com "Salvar troca" e "Voltar". "Voltar" fecha o aviso sem gravar e mantém a seleção;
+- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`, e tem "Ver colaboradores", que abre a lista de usuários filtrada pelo setor, e "Entendi" (decisão DOC-066 do Suricato, b6 e b8, do Tech Lead, de 2026-11-05). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Quando há convites em `details.effects`, o pop-up acrescenta quantos serão cancelados, sem dizer que quem enviou será avisado, até o aviso existir (SPEC-028), pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q4);
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
 O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, exigida pela FEAT-ORG-008, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
-> **PENDENTE (conflito):** o frame VINC 14 tem texto diferente do frame PROP 06.1, transcrito na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional. A TASK-UX-016 manda reaproveitar a seção 4.5, e as Mensagens seguem a 4.5. Alinhar o VINC 14 à 4.5 ou rever a 4.5, por decisão da UX/UI.
+> **Decisão:** pela UX/UI em 2026-12-04, na decisão [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1), o aviso de alcance segue o frame VINC 14, com o texto sem a quantidade de propriedades, e a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional passou a trazê-lo no lugar do texto do frame PROP 06.1. A decisão resolve o conflito entre o VINC 14 e o PROP 06.1, antes registrado aqui.
 
-> **PENDENTE:** definir de onde vem a quantidade de propriedades do tipo ("8 propriedades", no VINC 03.1 e no aviso de alcance do VINC 14). O contrato não a devolve em `getPropertyTypeSectors`, e `listProperties` exige `structures.properties.read`, que não está entre as permissões do tipo Propriedades.
+> **PENDENTE:** definir de onde vem a quantidade de propriedades do tipo ("8 propriedades", no VINC 03.1 e no aviso de alcance do VINC 14), ainda sem fonte (SPEC-011). Até lá, nem o cartão nem o aviso mostram a quantidade (FR-017 da SPEC-008). O contrato não a devolve em `getPropertyTypeSectors`, e `listProperties` exige `structures.properties.read`, que não está entre as permissões do tipo Propriedades.
 
 ### 6.3 Setores
 
@@ -191,13 +198,13 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 **Lista:** "Setores" ("Escolha um setor para ver e editar os cargos."), com "Buscar setor", "Filtros", "Setores cadastrados" e cartões com nome, "Setor do tipo <Hotéis, Sede ou Hotéis e Sede>", situação e "<n> cargos" (`listSectors`).
 
-**Seleção:** "Cargos — <setor>" ("Marque os cargos que existem neste setor."), com o bloco "Cargos do setor" ("Os cargos marcados ficam disponíveis para as pessoas deste setor."), o contador, os cargos ativos do catálogo, "+ Adicionar cargo", "Cancelar" e "Salvar" (`getSectorJobTitles` e `replaceSectorJobTitles`, com `If-Match`). Um mesmo cargo pode constar de vários setores (`RN-ORG-201`, em revisão).
+**Seleção:** "Cargos — <setor>" ("Marque os cargos que existem neste setor."), com o bloco "Cargos do setor" ("Os cargos marcados ficam disponíveis para as pessoas deste setor."), o contador, os cargos ativos do catálogo, "+ Adicionar cargo" no fim da lista (com as permissões do cadastro de cargo, seção 4) e a barra fixa de 5.2 (`getSectorJobTitles` e `replaceSectorJobTitles`, com `If-Match`). Um mesmo cargo pode constar de vários setores (`RN-ORG-201`, em revisão).
 
 | Resultado | Comportamento |
 | --- | --- |
 | Sucesso | O setor passa a ter exatamente os cargos marcados; pop-up de 5.2 |
 | Nenhum cargo marcado | Permitido: o contrato aceita a lista vazia |
-| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31). Texto em 5.1 das Mensagens |
+| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Ver colaboradores", que abre a lista de usuários filtrada pelo cargo, e "Entendi" (VINC 12.2; DOC-066 b7 e b8, do Tech Lead, de 2026-11-05). Com vários cargos, o título é "Não é possível retirar os cargos". Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31); o pop-up diz quantos serão cancelados, sem o aviso a quem enviou ([DEC-033](https://suricatotask.lovable.app/decisoes) q4). Texto em 5.1 das Mensagens |
 | Cargo inexistente ou inativo (HTTP 400) | Nada é alterado; texto em 5.1 das Mensagens |
 | Setor inativo (`SECTOR_ALREADY_INACTIVE`) | Nada é alterado; o setor inativo não recebe cargos; texto em 5.1 das Mensagens |
 | Versão desatualizada | Seção 5.4 |
@@ -213,22 +220,24 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 **Lista:** "Cargos", com "Buscar cargo", "Filtros", "Cargos cadastrados" e cartões com nome, "Cargo superior: <cargo>" ou "Sem cargo superior", situação e a quantidade de perfis ("1 perfil", "<n> perfis") (`listJobTitles`). Um cargo sem perfil, por falha na segunda etapa do cadastro, mostra "Sem perfil" no lugar da quantidade.
 
-**Seleção:** "<cargo>", com dois blocos independentes:
+**Seleção:** "Cargo superior — <cargo>" ("Defina quem fica acima deste cargo."), com dois blocos independentes, nesta ordem:
 
 | Bloco | Conteúdo | Gravação |
 | --- | --- | --- |
-| Perfis do cargo | Os perfis cadastrados, com os do cargo marcados, o contador e "+ Adicionar perfil". O `admin` não é oferecido. A nota "Os perfis valem para os próximos convites e transferências. Quem já ocupa o cargo mantém os perfis que tem." fica no bloco | "Salvar perfis": `replaceJobTitleRoles`, no Serviço de Usuários. Exige ao menos um perfil |
-| Árvore de cargos | "Cargo superior" ("Quem fica acima deste cargo na árvore de cargos."), um seletor com os cargos ativos, sem o próprio cargo e os cargos abaixo dele (`listJobTitles` com `descendantOf`), e a opção "Sem cargo superior", que deixa o cargo no topo | "Salvar cargo superior": `updateJobTitleParent`, em Estrutura Organizacional, com `parentJobTitleId` igual ao cargo escolhido ou `null` |
+| Árvore de cargos | "Cargo superior" ("Quem fica acima deste cargo na árvore de cargos."), um seletor com os cargos ativos, sem o próprio cargo e os cargos abaixo dele (`listJobTitles` com `descendantOf`), e a opção "Sem cargo superior", que deixa o cargo no topo | A barra fixa de 5.2, com "Cancelar" e "Salvar alterações (1)": `updateJobTitleParent`, em Estrutura Organizacional, com `parentJobTitleId` igual ao cargo escolhido ou `null` |
+| Perfis do cargo | Os perfis cadastrados, com os do cargo marcados, o contador e "+ Adicionar perfil". O `admin` não é oferecido. A nota "Os perfis valem para os próximos convites e transferências. Quem já ocupa o cargo mantém os perfis que tem." fica no bloco | "Cancelar" e "Salvar perfil" dentro do bloco: `replaceJobTitleRoles`, no Serviço de Usuários. Exige ao menos um perfil |
 
-- Cada bloco tem o próprio "Salvar" e o próprio "Cancelar". Os rótulos "Salvar perfis" e "Salvar cargo superior" são proposta, porque o VINC 05.2 tem um único "Salvar". Salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo (FEAT-ORG-008 e TASK-ORG-018).
+- A barra fixa é só do cargo superior; o bloco de perfis fica abaixo da "Árvore de cargos", com os próprios "Cancelar" e "Salvar perfil". Salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo (FEAT-ORG-008 e TASK-ORG-018).
 - A falha de uma gravação não desfaz a outra. O pop-up de sucesso e o aviso de erro dizem qual das duas foi afetada.
 - A confirmação de descartar considera os dois blocos: ela aparece ao sair da tela com alteração não salva em qualquer um deles.
+
+> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q1), os perfis continuam em Vínculos, e o VINC 05.2 ganha o bloco de perfis. Pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q3), o bloco de perfis fica abaixo da "Árvore de cargos", com "Cancelar" e "Salvar perfil" dentro dele, e a barra fixa fica só para o cargo superior. A decisão substitui a proposta anterior de "Salvar perfis" e "Salvar cargo superior", um por bloco.
 
 **Perfis do cargo:**
 
 | Situação | Comportamento |
 | --- | --- |
-| Nenhum perfil marcado | "Salvar perfis" não envia a gravação, e a tela mostra a mensagem de cargo sem perfil, em 6.1 das Mensagens |
+| Nenhum perfil marcado | "Salvar perfil" não envia a gravação, e a tela mostra a mensagem de cargo sem perfil, em 6.1 das Mensagens |
 | Cargo que ainda não tem perfil | O bloco abre com o aviso de 6.1 das Mensagens, que explica que o cargo não recebe convites enquanto não tiver perfil (`JOB_TITLE_WITHOUT_ROLES`, ADR-030) |
 | `admin` recusado (`ROLE_IS_PROTECTED`) | Não ocorre pela tela, que não oferece o `admin`. Se o servidor recusar, vale a falha genérica de gravação |
 | Cargo inexistente ou inativo (`VALIDATION_ERROR` em `jobTitleId`) | Nada muda; texto em 6.1 das Mensagens |
@@ -238,10 +247,10 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 | Situação | Comportamento | Frame |
 | --- | --- | --- |
-| O próprio cargo (`VALIDATION_ERROR` em `parentJobTitleId`) | Nada muda; mensagem no campo | VINC 13.1 |
-| Cargo que está abaixo deste na árvore (`JOB_TITLE_HIERARCHY_CYCLE`) | Nada muda; mensagem no campo | VINC 13.1 |
-| Cargo inativo (`VALIDATION_ERROR` em `parentJobTitleId`) | Nada muda; mensagem no campo. Como o seletor só oferece cargos ativos, ocorre quando o cargo foi inativado depois que a tela abriu | VINC 13.2 |
-| Nenhum outro cargo cadastrado | Bloco "Nenhum cargo disponível" / "Cadastre um cargo para escolher o cargo superior.", com "Adicionar cargo" | VINC 05.2.2 |
+| O próprio cargo (`VALIDATION_ERROR` em `parentJobTitleId`) | Nada muda; a escolha fica no campo, com a mensagem, e o salvar fica desabilitado até outra escolha | VINC 13.1 |
+| Cargo que está abaixo deste na árvore (`JOB_TITLE_HIERARCHY_CYCLE`) | Nada muda; a escolha fica no campo, com a mensagem, e o salvar fica desabilitado até outra escolha | VINC 13.1 |
+| Cargo inativo (`VALIDATION_ERROR` em `parentJobTitleId`) | Nada muda; a escolha fica no campo, com a mensagem, e o salvar fica desabilitado até outra escolha. Como o seletor só oferece cargos ativos, ocorre quando o cargo foi inativado depois que a tela abriu | VINC 13.2 |
+| Nenhum outro cargo cadastrado | Bloco "Nenhum cargo disponível" / "Cadastre um cargo para escolher o cargo superior.", com "Adicionar cargo" (com as permissões do cadastro de cargo, seção 4), sem a barra fixa | VINC 05.2.2 |
 | Serviço indisponível | Nada muda; texto em 3.3 das Mensagens | — |
 
 > O VINC 13.1 mostra um único texto, "Escolha outro cargo. Este já está acima do cargo que você está editando.", com o próprio cargo escolhido. O texto descreve a situação ao contrário: a recusa por ciclo ocorre quando o cargo escolhido está **abaixo** do cargo editado. As Mensagens propõem um texto para cada recusa, na seção 6.2.
@@ -304,13 +313,15 @@ Além dos ajustes já registrados na TASK-UX-016 (VINC 02, 02.1, 05.2, 07.3 e 07
 | VINC 05.2 | Faltam o bloco de perfis do cargo, a opção "Sem cargo superior" e um "Salvar" por bloco |
 | VINC 06.2 e 06.2.2 | Falta o seletor de alcance; falta o estado do `admin` sem edição; o texto do 06.2.2 fala do perfil, e não do catálogo |
 | VINC 12.1 | Deve passar a usar o texto da seção 4.5 das Mensagens de Estrutura Organizacional e listar as propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30 (6.2) |
-| VINC 14 | Texto diferente do frame PROP 06.1 (6.2) |
+| VINC 14 | Texto diferente do frame PROP 06.1. Resolvido: vale o texto do VINC 14, sem a quantidade de propriedades ([DEC-033](https://suricatotask.lovable.app/decisoes) q1; 6.2) |
 | VINC 12.2 | Mostra um só cargo; falta a variação com vários cargos |
 | VINC 13.1 | O texto descreve o ciclo ao contrário e mistura o próprio cargo com o ciclo (6.4) |
 | VINC 17 | Oferece "Administrador" ao cargo, contra o ADR-030 |
 | Sem frame | Erro de gravação de cada seleção, "Enviando…", cargo sem perfil, cargo superior "Sem cargo superior" escolhido, setor inativo e os erros 400 dos cargos do setor |
 
 > **PENDENTE:** fazer os ajustes acima, como complemento da TASK-UX-015, pela UX/UI.
+
+> **Decisão:** pela UX/UI em 2026-12-04, na decisão [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q5), os frames são ajustados assim: VINC 12.1 e 12.2 sem convites como impedimento, com a lista das propriedades (12.1) ou dos cargos com os ocupantes (12.2) e com "Ver colaboradores" e "Entendi" (DOC-066 a16, a17 e b8); VINC 07.3 com o campo de perfis (FR-020 da SPEC-008); VINC 13.1 com o texto do ciclo da seção 6.2 das Mensagens; VINC 05.2 com o bloco de perfis (6.4). Até o ajuste, o aplicativo segue as Mensagens e as decisões, e não esses frames. "Limpar seleção" (6.2) também ainda não tem frame na família VINC 03.x.
 
 ## 8. Acessibilidade e responsividade
 
@@ -348,8 +359,8 @@ A correspondência é feita pelo papel do elemento, como na seção 10 da Especi
 - [ ] Cada lista e seleção apresenta os estados carregando, vazio, nenhum resultado, erro e sem permissão que se aplicam a ela, conforme 5.1.
 - [ ] Em Propriedades, a gravação só ocorre depois do aviso de alcance, e com nenhum setor marcado não é enviada.
 - [ ] Uma retirada bloqueada de setor ou de cargo não altera a lista e mostra as propriedades ou os cargos que a impediram.
-- [ ] Um HTTP 412 nos setores do tipo ou nos cargos do setor mantém a seleção, mostra o aviso "Esta lista foi alterada" e troca "Salvar" por "Recarregar".
-- [ ] Em Cargos, "Salvar perfis" com nenhum perfil não é enviado, e o `admin` não é oferecido.
+- [ ] Um HTTP 412 nos setores do tipo ou nos cargos do setor mantém a seleção, mostra o aviso "Esta lista foi alterada" e troca "Salvar alterações" por "Recarregar e revisar".
+- [ ] Em Cargos, "Salvar perfil" com nenhum perfil não é enviado, e o `admin` não é oferecido.
 - [ ] Em Cargos, cada recusa do cargo superior — o próprio cargo, ciclo e cargo inativo — mostra a própria mensagem no campo, e nada muda.
 - [ ] Em Cargos, salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome.
 - [ ] Em Perfis, cada permissão aparece pela descrição, só oferece os escopos que aceita, e o `admin` aparece sem edição.

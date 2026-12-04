@@ -358,12 +358,75 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
             id: expect.any(String),
             name: expect.any(String),
             linkedUsersCount: expect.any(Number),
-            pendingInvitationsCount: 0,
+            effects: { pendingInvitationsCount: expect.any(Number) },
           }),
         ]),
       }),
     ]);
+    // O total dos convites que seriam cancelados, à parte (TASK-DOC-066).
+    expect(error.details.effects).toEqual({ pendingInvitationsCount: 3 });
     await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({ type: "hotel", sectors, etag });
+  });
+
+  // SPEC-008 (D8): convites pendentes não impedem a retirada.
+  it("grava a retirada de setor só com convites pendentes", async () => {
+    const first = await getPropertyTypeSectors("hotel");
+    const ids = first.sectors.map((sector) => sector.id);
+    const added = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...ids, "sector-qualidade"] },
+      { etag: first.etag, roles: HR.roles },
+    );
+
+    // Qualidade tem 2 convites pendentes em Hotéis e nenhum usuário ativo.
+    const removed = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: ids },
+      { etag: added.etag, roles: HR.roles },
+    );
+
+    expect(removed.sectors.map((sector) => sector.id)).toEqual(ids);
+  });
+
+  it("soma no 409 os convites dos setores retirados sem usuários ativos", async () => {
+    const first = await getPropertyTypeSectors("hotel");
+    const ids = first.sectors.map((sector) => sector.id);
+    const added = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...ids, "sector-qualidade"] },
+      { etag: first.etag, roles: HR.roles },
+    );
+
+    const error = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: ids.filter((id) => id !== "sector-recepcao") },
+      { etag: added.etag, roles: HR.roles },
+    ).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 409, code: "SECTOR_HAS_LINKED_USERS" });
+    // Só Recepção bloqueia; o total conta os 3 dela e os 2 de Qualidade.
+    expect(error.details.sectors.map((sector) => sector.id)).toEqual(["sector-recepcao"]);
+    expect(error.details.effects).toEqual({ pendingInvitationsCount: 5 });
+    await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({ etag: added.etag });
+  });
+
+  it("recusa com 503 a retirada com o Serviço de Usuários indisponível, sem aplicar nada", async () => {
+    const { etag, sectors } = await getPropertyTypeSectors("headquarters");
+    const ids = sectors.map((sector) => sector.id);
+    expect(ids).toContain("sector-juridico");
+
+    await expect(
+      replacePropertyTypeSectors(
+        "headquarters",
+        { sectorIds: ids.filter((id) => id !== "sector-juridico") },
+        { etag, roles: HR.roles },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
+    await expect(getPropertyTypeSectors("headquarters")).resolves.toEqual({
+      type: "headquarters",
+      sectors,
+      etag,
+    });
   });
 
   it("recusa id inexistente com 400, sem aplicar nada", async () => {

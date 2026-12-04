@@ -1,24 +1,45 @@
 import { StyleSheet, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import { colors } from "@/theme";
+
+/** "Salvar alterações (2)", ou "Salvar alterações" sem mudanças (FR-003 da SPEC-008). */
+export function saveChangesLabel(changesCount) {
+  return changesCount > 0 ? `Salvar alterações (${changesCount})` : "Salvar alterações";
+}
+
+export const RELOAD_AND_REVIEW_LABEL = "Recarregar e revisar";
 
 /**
- * "Cancelar" e "Salvar" de uma seleção de Vínculos (seção 5.2 da
- * especificação). Durante a gravação, "Salvar" mostra "Enviando…" e fica
- * bloqueado. Depois de um HTTP 412, "Salvar" vira "Recarregar" (seção 5.4).
+ * "Cancelar" e o salvar de uma seleção de Vínculos (seção 5.2 da
+ * Especificação de UX/UI — Vínculos). Durante a gravação, o salvar mostra
+ * "Enviando…" e fica bloqueado. Depois de um HTTP 412, vira "Recarregar e
+ * revisar" (seção 5.4; DEC-033 q1).
+ *
+ * Com `fixed`, é a barra de ação fixa das seleções (VINC 03.2, 04.2, 05.2 e
+ * 11.1; D2 da pesquisa da SPEC-008): a tela a renderiza fora da área de
+ * rolagem, "Cancelar" é um botão de texto e, com `changesCount`, o salvar
+ * mostra "Salvar alterações (N)" e fica desabilitado com N = 0. Sem `fixed`,
+ * fica dentro de um bloco, como o "Salvar perfil" do bloco de perfis.
  */
 export default function SelectionActions({
-  saveLabel = "Salvar",
+  saveLabel,
+  changesCount,
   onCancel,
   onSave,
   onReload,
   isSaving = false,
   isConflict = false,
   saveDisabled = false,
+  fixed = false,
 }) {
-  return (
+  const hasCount = typeof changesCount === "number";
+  const label = saveLabel ?? (hasCount ? saveChangesLabel(changesCount) : "Salvar");
+  const disabled = saveDisabled || isSaving || (hasCount && changesCount === 0);
+
+  const actions = (
     <View style={styles.actions}>
       <Button
-        buttonStyle={BUTTON_STYLES.OUTLINE}
+        buttonStyle={fixed ? BUTTON_STYLES.CLEAR : BUTTON_STYLES.OUTLINE}
         disabled={isSaving}
         label="Cancelar"
         onPress={onCancel}
@@ -27,15 +48,15 @@ export default function SelectionActions({
       />
       {isConflict ? (
         <Button
-          label="Recarregar"
+          label={RELOAD_AND_REVIEW_LABEL}
           onPress={onReload}
           size={BUTTON_SIZES.LARGE}
           style={styles.button}
         />
       ) : (
         <Button
-          disabled={saveDisabled || isSaving}
-          label={saveLabel}
+          disabled={disabled}
+          label={label}
           loading={isSaving}
           loadingLabel="Enviando…"
           onPress={onSave}
@@ -45,9 +66,31 @@ export default function SelectionActions({
       )}
     </View>
   );
+
+  if (!fixed) return actions;
+
+  // A área segura inferior fica com o layout, como na barra de `app/properties/index.jsx`.
+  return (
+    <View style={styles.actionBar} testID="selection-action-bar">
+      <View style={styles.actionBarContent}>{actions}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 12 },
   button: { flex: 1, borderRadius: 8 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center" },
 });

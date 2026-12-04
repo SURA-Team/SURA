@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -19,6 +19,7 @@ import {
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
+  userFiltersFromRouteParams,
 } from "@/features/users/user-list-model";
 import useBackTo from "@/hooks/useBackTo";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -41,17 +42,24 @@ export default function UsersScreen() {
   const canRead = permissions.includes(PERMISSIONS.USERS_READ);
   const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
 
+  // Filtros vindos da rota, como o "Ver colaboradores" de Vínculos (SPEC-008),
+  // aplicados só ao abrir.
+  const params = useLocalSearchParams();
+  const [routeDraft] = useState(() => userFiltersFromRouteParams(params));
+
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   // A busca só vai ao serviço quando a pessoa para de digitar.
   const debouncedSearch = useDebouncedValue(search);
   const [filtersVisible, setFiltersVisible] = useState(false);
   // As opções do filtro só são buscadas quando o painel é aberto.
-  const [filtersRequested, setFiltersRequested] = useState(false);
-  const [draftFilters, setDraftFilters] = useState(EMPTY_USER_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState({});
+  // Com filtro vindo da rota, as opções são buscadas para os chips mostrarem os nomes.
+  const hasRouteFilter = Object.keys(toServiceFilters(routeDraft).filters ?? {}).length > 0;
+  const [filtersRequested, setFiltersRequested] = useState(hasRouteFilter);
+  const [draftFilters, setDraftFilters] = useState(routeDraft);
+  const [appliedFilters, setAppliedFilters] = useState(() => toServiceFilters(routeDraft).filters ?? {});
   // O rascunho que foi aplicado: é dele que saem os chips.
-  const [appliedDraft, setAppliedDraft] = useState(EMPTY_USER_FILTERS);
+  const [appliedDraft, setAppliedDraft] = useState(routeDraft);
   const [dateError, setDateError] = useState("");
 
   // Recarrega a cada foco: ao voltar de uma inativação ou de um convite a

@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/ux
   - status/aprovado
@@ -72,9 +72,11 @@ Proposto: não há frame de Vínculos para este estado.
 | Situação | Título | Texto | Ações | Frames |
 | --- | --- | --- | --- | --- |
 | Alterações salvas | **Alterações salvas** | **As alterações foram salvas e registradas.** | **Fechar** | VINC 09.1 a 09.4 |
-| Descartar alterações | **Descartar alterações?** | **Você tem alterações não salvas. Se sair agora, elas serão perdidas.** | **Descartar** e **Continuar editando** | VINC 10.1 a 10.4 |
-| Conflito, setores do tipo | **Esta lista foi alterada** | **Outra pessoa alterou os setores do tipo enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar** | VINC 11.1 |
-| Conflito, cargos do setor | **Esta lista foi alterada** | **Outra pessoa alterou os cargos do setor enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar** | VINC 11.2 |
+| Descartar alterações | **Descartar alterações?** | **Você tem alterações não salvas. Se sair agora, elas serão perdidas.** | **Sim, descartar** e **Continuar editando** | VINC 10.1 a 10.4 |
+| Conflito, setores do tipo | **Esta lista foi alterada** | **Outra pessoa alterou os setores do tipo enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar e revisar**, no lugar de **Salvar alterações** | VINC 11.1 |
+| Conflito, cargos do setor | **Esta lista foi alterada** | **Outra pessoa alterou os cargos do setor enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar e revisar**, no lugar de **Salvar alterações** | VINC 11.2 |
+
+Os rótulos **Sim, descartar** e **Recarregar e revisar**, e o **Salvar alterações ({n})** da barra fixa das seleções, com {n} igual à quantidade de mudanças, seguem os frames revisados, por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). Opção não escolhida: **Descartar** e **Recarregar**, da versão anterior desta seção.
 
 Nas telas de Vínculos, estes textos substituem, para os setores do tipo, o texto adaptado do conflito da seção 3.5 e o "Setores atualizados." da seção 3.3 do Conteúdo e Mensagens — Estrutura Organizacional, que não tinham frame.
 
@@ -98,7 +100,9 @@ Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mens
 
 O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**) deve ser alinhado à seção 4.5, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
-> **PENDENTE (conflito):** o frame VINC 14 traz outro texto para o aviso de alcance: **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.**, com **Salvar troca** e **Voltar**, em vez do PROP 06.1. Decidir, pela UX/UI, se o VINC 14 se alinha à seção 4.5 ou se a seção 4.5 é revista.
+O aviso de alcance segue o frame VINC 14, sem a quantidade de propriedades, que ainda não tem fonte (SPEC-011): **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer em todas as propriedades do tipo {tipo}. Setores desmarcados deixam de ser oferecidos nelas.**, com **Salvar troca** e **Voltar**. A seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional passou a trazer esse texto no lugar do PROP 06.1, por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). Opção não escolhida: o VINC 14 se alinhar ao texto do PROP 06.1.
+
+A retirada bloqueada de setor do tipo tem **Ver colaboradores**, que abre a lista de usuários filtrada pelo setor, e **Entendi**, e o complemento dos convites segue a seção 4.5, conforme a seção 5.1 abaixo.
 
 ## 5. Setores
 
@@ -111,15 +115,17 @@ O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pe
 | Um cargo bloqueado | **Não é possível retirar o cargo** | **{cargo} tem {n} ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
 | Vários cargos bloqueados | **Não é possível retirar os cargos** | **Alguns cargos têm ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
 | Lista, com vários cargos | — | Um item por cargo de `details.jobTitles`: **{cargo}: {n} ocupantes** |
-| Complemento, com convites pendentes | — | **Ao retirar, {m} convites pendentes para os cargos retirados neste setor serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao retirar, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
+| Complemento, com convites pendentes | — | **Ao retirar, {m} convites pendentes para os cargos retirados neste setor serão cancelados.** Com um convite: **Ao retirar, 1 convite pendente será cancelado.** |
 
 A recusa segue a `RN-ORG-203` (em revisão): só os ocupantes ativos do setor, em qualquer propriedade em que ele está presente, impedem a retirada, e `details.jobTitles` traz a quantidade de ocupantes por cargo, sem separá-la por propriedade. Os convites pendentes para o cargo no setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O código é `JOB_TITLE_HAS_LINKED_USERS`. Fonte: decisões do Tech Lead e do responsável pela Task de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes também impedirem a retirada; quantidades por cargo e por propriedade; `JOB_TITLE_IN_USE` ou um código próprio na retirada.
 
 Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando `details.effects.pendingInvitationsCount` é maior que zero. O valor de `{m}` é esse total, que conta os convites pendentes de todos os cargos retirados no setor, inclusive dos que não têm ocupantes e por isso não aparecem em `details.jobTitles`, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites dos cargos que bloquearam.
 
+O complemento não diz que quem enviou cada convite será avisado, até o aviso existir (SPEC-028), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q4), como na DEC-031 q4 para a inativação de cargo. O trecho ", e quem enviou cada um será avisado" volta quando o aviso for entregue.
+
 > **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
 
-A ação é **Entendi**. O texto de um cargo é o do VINC 12.2, com "neste setor" e "Nenhuma alteração foi feita." acrescentados conforme o princípio 3; o texto de vários cargos e a lista são propostos. Exemplos de plural e de singular: **Concierge tem 4 ocupantes neste setor.**; **Recepcionista tem 1 ocupante neste setor.** O nome do cargo e as contagens vêm de `details.jobTitles`.
+As ações são **Ver colaboradores**, que abre a lista de usuários filtrada pelo primeiro cargo bloqueado, e **Entendi**, por decisão do Tech Lead de 2026-11-05, na DOC-066 do Suricato (b7 e b8). Opção não escolhida: só **Entendi**. O texto de um cargo é o do VINC 12.2, com "neste setor" e "Nenhuma alteração foi feita." acrescentados conforme o princípio 3; o texto de vários cargos e a lista são propostos. Exemplos de plural e de singular: **Concierge tem 4 ocupantes neste setor.**; **Recepcionista tem 1 ocupante neste setor.** O nome do cargo e as contagens vêm de `details.jobTitles`.
 
 **Outras recusas** (propostas)
 
@@ -212,11 +218,9 @@ O aviso não tem ação de fechar.
 
 ## 9. Textos que o Figma ainda não desenha
 
-Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso separado de perfis e de cargo superior (3.2), erros de gravação de cargos do setor, perfis, cargo superior e permissões (3.3), retirada bloqueada de vários cargos e recusas dos cargos do setor (5.1), todas as mensagens de perfis do cargo (6.1), recusa pelo próprio cargo e por ciclo e a opção "Sem cargo superior" (6.2), grupos, alcances e mensagens das permissões do perfil (7.1).
+Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso separado de perfis e de cargo superior (3.2), erros de gravação de cargos do setor, perfis, cargo superior e permissões (3.3), retirada bloqueada de vários cargos e recusas dos cargos do setor (5.1), todas as mensagens de perfis do cargo (6.1), recusa pelo próprio cargo e por ciclo e a opção "Sem cargo superior" (6.2), grupos, alcances e mensagens das permissões do perfil (7.1) e **Limpar seleção**, botão de texto ao lado do contador dos setores do tipo, pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q2).
 
 ## 10. Pendências
-
-> **PENDENTE (conflito):** texto do VINC 14 diferente da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional (seção 4). O conflito do VINC 12.1 foi decidido pela UX/UI em 2026-10-30.
 
 > **PENDENTE:** o texto do VINC 06.2.2, "Este perfil ainda não tem permissões para marcar.", descreve o perfil, mas o estado vazio é o do catálogo sem permissões registradas. Proposta, a confirmar no frame: **Nenhum serviço registrou permissões ainda.**
 

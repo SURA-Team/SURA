@@ -1,7 +1,9 @@
 import { BUTTON_STYLES } from "@/components/ui/Button";
 
 // Pop-ups do menu Vínculos, com os textos do Conteúdo e Mensagens — Vínculos
-// (seções 3 e 5.1). Cada função devolve as props do `AppModal`.
+// (seções 3 e 5.1) e os rótulos dos frames revisados, adotados pela UX/UI na
+// DEC-033 q1, de 2026-12-04 (SPEC-008). Cada função devolve as props do
+// `AppModal`.
 
 /**
  * Alterações salvas (VINC 09.1 a 09.4). Em Cargos, `description` diz qual das
@@ -16,14 +18,14 @@ export function savedDialog(description = "As alterações foram salvas e regist
   };
 }
 
-/** Descartar alterações (VINC 10.1 a 10.4). */
+/** Descartar alterações (VINC 10.1 a 10.4), com "Sim, descartar" (DEC-033 q1). */
 export function discardChangesDialog(onDiscard) {
   return {
     iconName: "alert",
     title: "Descartar alterações?",
     description: "Você tem alterações não salvas. Se sair agora, elas serão perdidas.",
     primaryAction: {
-      label: "Descartar",
+      label: "Sim, descartar",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onDiscard,
     },
@@ -59,12 +61,37 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
   };
 }
 
-/** Retirada bloqueada de cargo do setor (VINC 12.2): `{ title, description }`. */
-export function blockedRemovalDialog({ title, description }) {
+/**
+ * Aviso de alcance antes de gravar os setores do tipo (VINC 14), com o texto
+ * sem a quantidade de propriedades (FR-017), pela DEC-033 q1. Não se fecha
+ * sozinho: `onSave` decide entre fechar e trocar pelo pop-up da recusa.
+ * "Voltar" fecha sem gravar e mantém a seleção.
+ */
+export function typeSectorsReachDialog(typeLabel, onSave) {
+  return {
+    iconName: "alert",
+    title: "Esta troca vale para todo o tipo",
+    description: `Os setores marcados passam a valer em todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
+    primaryAction: { label: "Salvar troca", onPress: onSave, closeOnPress: false },
+    secondaryAction: { label: "Voltar" },
+  };
+}
+
+/**
+ * Retirada bloqueada por usuários vinculados (VINC 12.1 e 12.2): o texto de
+ * `link-blocked-removal.js`, com "Ver colaboradores" e "Entendi" (DOC-066 b8 e
+ * DEC-033 q5). Sem `onShowCollaborators`, só "Entendi".
+ */
+export function blockedRemovalWithCollaboratorsDialog({ title, description, onShowCollaborators }) {
   return {
     iconName: "alert",
     title,
     description,
-    primaryAction: { label: "Entendi" },
+    ...(onShowCollaborators
+      ? {
+          primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+          secondaryAction: { label: "Entendi" },
+        }
+      : { primaryAction: { label: "Entendi" } }),
   };
 }
