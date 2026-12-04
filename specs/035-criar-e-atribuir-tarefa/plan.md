@@ -210,7 +210,7 @@ infra/
 │                                                   # o -catalogo entra no depends_on da users-api-carga
 ├── compose/postgres/init/                          # papéis sura_tarefas_app e sura_tarefas_expurgo
 ├── compose/gateway/nginx.conf                      # /api/v1/tasks
-├── compose/mocks/toxiproxy.json                    # porta 8670 para o mock
+├── compose/mocks/toxiproxy.json                    # porta 8671 para o mock (a 8670 é do mock-chat)
 └── docker/                                         # Dockerfile do tasks-api
 ```
 
