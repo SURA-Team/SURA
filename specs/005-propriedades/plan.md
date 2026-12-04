@@ -29,7 +29,7 @@ Não há coluna nova, serviço novo nem dependência nova.
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `org-api`, com dublê do transporte HTTP do ViaCEP; Jest no aplicativo, nos modos de mock e API.
 
-**Plataforma alvo**: `org-api` no ECS com Fargate (ADR-002); aplicativo Android e iOS.
+**Plataforma alvo**: `org-api` em contêineres gerenciados (ADR-002); aplicativo Android e iOS.
 
 **Partes afetadas**: `services/org-api`, `apps/mobile` e o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
