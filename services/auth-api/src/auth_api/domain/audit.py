@@ -22,6 +22,8 @@ SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
         "cookie",
         "cookies",
         "database_url",
+        # Nenhum evento leva o e-mail (SPEC-003, data-model.md; `RNF-LGPD-01`).
+        "email",
         "headers",
         "jwt_secret",
         "jwt_private_key",
@@ -101,6 +103,20 @@ class AuditEventType(str, Enum):
     # Sessao restrita numa rota que ela nao pode usar: o 403 `AUTH_PASSWORD_CHANGE_REQUIRED`,
     # distinto do 401 `accessTokenValidationFailed` (`RN-AUTH-29`, TASK-AUTH-021).
     ACCESS_FORBIDDEN = "accessForbidden"
+    # Bloqueio do login por tentativas invalidas e o fim dele (SPEC-003, ADR-041;
+    # RF-AUTH-11, RF-AUTH-12, RN-AUTH-17 e RN-AUTH-18).
+    LOGIN_BLOCKED = "loginBlocked"
+    LOGIN_UNBLOCKED = "loginUnblocked"
+
+
+# Motivos do bloqueio do login (SPEC-003, data-model.md, "Eventos de auditoria novos", e R4).
+# `loginFailed` com `blocked`: a tentativa recusada com 429 pelo bloqueio ou pela reserva.
+LOGIN_FAILED_REASON_BLOCKED = "blocked"
+LOGIN_BLOCKED_REASON_INVALID_ATTEMPTS = "invalidAttempts"
+LOGIN_UNBLOCKED_REASON_PASSWORD_RESET = "passwordReset"
+LOGIN_UNBLOCKED_REASON_EXPIRED = "expired"
+# Metadado com o fim do bloqueio, em ISO 8601, nos dois eventos.
+LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY = "blockedUntil"
 
 
 class AuditResourceType(str, Enum):
@@ -150,6 +166,9 @@ AUDIT_EVENT_RESOURCE_TYPES: dict[AuditEventType, AuditResourceType] = {
     AuditEventType.FIRST_ACCESS_PASSWORD_CHANGED: AuditResourceType.USER,
     AuditEventType.PASSWORD_CHANGED: AuditResourceType.USER,
     AuditEventType.ACCESS_FORBIDDEN: AuditResourceType.ROUTE,
+    # O bloqueio e da identidade; sem identidade existente, o recurso fica vazio.
+    AuditEventType.LOGIN_BLOCKED: AuditResourceType.USER,
+    AuditEventType.LOGIN_UNBLOCKED: AuditResourceType.USER,
 }
 
 # Todo evento do auth-api e de seguranca (ADR-008, TASK-AUTH-021): login, sessao, renovacao,

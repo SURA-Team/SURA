@@ -305,8 +305,16 @@ def sample() -> Sample:
     return Sample(audit.memory.list_events(), audit.json_lines(), secrets, code)
 
 
+# Tipos ja no catalogo que nenhum fluxo grava ainda. O bloqueio do login entra no catalogo na
+# T005 da SPEC-003 e passa a ser gravado na T019 e na T020: remover os dois daqui e
+# acrescentar o bloqueio a amostra nessas tarefas.
+TIPOS_AINDA_NAO_GRAVADOS = frozenset({AuditEventType.LOGIN_BLOCKED, AuditEventType.LOGIN_UNBLOCKED})
+
+
 def test_AmostraCobreTodosOsTiposDeEventoDoCatalogo(sample: Sample) -> None:
-    assert {event.event_type for event in sample.events} == set(AuditEventType)
+    assert {event.event_type for event in sample.events} == (
+        set(AuditEventType) - TIPOS_AINDA_NAO_GRAVADOS
+    )
     assert len(sample.lines) == len(sample.events)
 
 

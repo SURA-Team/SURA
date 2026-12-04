@@ -76,6 +76,7 @@ from auth_api.application.temporary_password_service import (
     TemporaryPasswordService,
     TemporaryPasswordUserNotFoundError,
 )
+from auth_api.domain.email_fingerprint import email_fingerprint
 from auth_api.domain.password_reset_request import CODE_RESEND_INTERVAL_SECONDS
 from auth_api.settings import AuthSettings
 
@@ -203,7 +204,7 @@ def verify_password_code(
     if rate_limit_response is None:
         rate_limit_response = _enforce_rate_limit(
             rate_limiter,
-            key=f"password_verify_code_email:{_safe_email_fingerprint(request.email)}",
+            key=f"password_verify_code_email:{email_fingerprint(request.email)}",
             max_requests=settings.password_verify_code_rate_limit_max_requests,
             window_seconds=settings.password_verify_code_rate_limit_window_seconds,
         )
@@ -807,7 +808,7 @@ def _password_forgot_email_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_email:{email_fingerprint(normalized_email)}"
 
 
 def _password_forgot_resend_rate_limit_key(email: str) -> str:
@@ -815,13 +816,8 @@ def _password_forgot_resend_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_resend:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_resend:{email_fingerprint(normalized_email)}"
 
-
-def _safe_email_fingerprint(email: str) -> str:
-    """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
-
-    return hashlib.sha256(email.encode("utf-8")).hexdigest()
 
 
 def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:

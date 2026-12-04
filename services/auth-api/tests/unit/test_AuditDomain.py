@@ -73,3 +73,57 @@ def test_AuditEventReprEStrNaoExpoemMetadataSensivel() -> None:
     assert "refresh-token-bruto" not in str(event)
     assert "hash-sensivel" not in str(event)
 
+
+
+# --- SPEC-003, T005: bloqueio e desbloqueio do login -----------------------------------
+
+
+def test_EventosDeBloqueioEDesbloqueioDoLogin() -> None:
+    from auth_api.domain.audit import (
+        LOGIN_BLOCKED_REASON_INVALID_ATTEMPTS,
+        LOGIN_FAILED_REASON_BLOCKED,
+        LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY,
+        LOGIN_UNBLOCKED_REASON_EXPIRED,
+        LOGIN_UNBLOCKED_REASON_PASSWORD_RESET,
+        AuditCategory,
+        audit_category,
+    )
+
+    assert AuditEventType.LOGIN_BLOCKED.value == "loginBlocked"
+    assert AuditEventType.LOGIN_UNBLOCKED.value == "loginUnblocked"
+    # O bloqueio e da identidade: o recurso e o usuario, vazio quando a identidade nao existe.
+    assert audit_resource_type(AuditEventType.LOGIN_BLOCKED) == AuditResourceType.USER
+    assert audit_resource_type(AuditEventType.LOGIN_UNBLOCKED) == AuditResourceType.USER
+    assert audit_category(AuditEventType.LOGIN_BLOCKED) == AuditCategory.SECURITY
+    assert audit_category(AuditEventType.LOGIN_UNBLOCKED) == AuditCategory.SECURITY
+    # Valores do data-model.md da SPEC-003 (secao "Eventos de auditoria novos") e do R4.
+    assert LOGIN_FAILED_REASON_BLOCKED == "blocked"
+    assert LOGIN_BLOCKED_REASON_INVALID_ATTEMPTS == "invalidAttempts"
+    assert LOGIN_UNBLOCKED_REASON_PASSWORD_RESET == "passwordReset"
+    assert LOGIN_UNBLOCKED_REASON_EXPIRED == "expired"
+    assert LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY == "blockedUntil"
+
+
+def test_EventosDeBloqueioNaoAceitamEmail() -> None:
+    from dataclasses import fields
+
+    from auth_api.domain.audit import SENSITIVE_AUDIT_METADATA_KEYS
+
+    # Nenhum campo do evento guarda e-mail, e o e-mail e descartado dos metadados.
+    assert not any("email" in campo.name for campo in fields(AuditEvent))
+    assert "email" in SENSITIVE_AUDIT_METADATA_KEYS
+
+
+def test_BloqueioSemIdentidadeExistenteFicaSemUsuario() -> None:
+    event = AuditEvent(
+        event_id="audit-003",
+        event_type=AuditEventType.LOGIN_BLOCKED,
+        reason="invalidAttempts",
+        success=False,
+        metadata={"blockedUntil": "2026-12-04T12:05:00+00:00"},
+        resource_type=AuditResourceType.USER,
+    )
+
+    assert event.user_id is None
+    assert event.resource_id is None
+    assert "blockedUntil" not in repr(event)
