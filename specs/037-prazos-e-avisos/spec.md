@@ -116,15 +116,17 @@ Os avisos chegam por push no celular e por notificação dentro do app. A notifi
 
 ### Estados das telas
 
-Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 037 — PRAZOS E AVISOS**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Push | Preenchido | Tipo do aviso e quem fez a ação, sem título; toque abre o detalhe | UX/UI |
-| Entrada de Minhas tarefas | Preenchido e vazio | Contador de novidades; sem contador quando não há novidade | UX/UI |
-| Item da lista | Preenchido | Marca de novo até o detalhe ser aberto | UX/UI |
-| Detalhe aberto pelo push | Indisponível | "Esta tarefa não está mais disponível" quando a pessoa não pode mais vê-la | UX/UI |
-| Detalhe aberto pelo push | Offline | Abre com os dados já carregados, ou avisa que precisa de conexão | UX/UI |
+| Push | Preenchido | Tipo do aviso e quem fez a ação, sem título; toque abre o detalhe | [37.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [37.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [37.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) |
+| Entrada de Minhas tarefas | Preenchido e vazio | Contador de novidades; sem contador quando não há novidade | [37.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [37.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015) |
+| Item da lista | Preenchido | Marca de novo até o detalhe ser aberto | [37.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091) |
+| Detalhe aberto pelo push | Indisponível | "Esta tarefa não está mais disponível" quando a pessoa não pode mais vê-la | [37.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832) |
+| Detalhe aberto pelo push | Offline | Abre com os dados já carregados, ou avisa que precisa de conexão | [37.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) |
+| Detalhe aberto pelo push | Preenchido | Abre o detalhe da tarefa, e a marca de novo some | [37.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707) |
+| Textos dos avisos | Referência | Título e texto de cada tipo de push e a proposta de agrupamento | [37.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) |
 
 **Pedido para a UX/UI**: definir o texto de cada tipo de push, o agrupamento de vários pushes e a marca de novo.
 
