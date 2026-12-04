@@ -1,0 +1,297 @@
+---
+
+description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargos do setor e cargo superior"
+---
+
+# Tarefas: Vínculos — setores do tipo, cargos do setor e cargo superior
+
+**Entrada**: documentos de desenho em `specs/008-vinculos/`
+
+**Tarefa no Suricato**: SPEC-008. Esta lista é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/` (ADR-039, item 5).
+
+**Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md) (decisões D1 a D13), [data-model.md](data-model.md), [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md) e [quickstart.md](quickstart.md)
+
+**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado. Quando o cenário não pode ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR (princípio VI da constituição). Os testes rodam no modo de mock do aplicativo (ADR-021), com Jest e `react-test-renderer`, como em `apps/mobile/src/features/links/__tests__/link-screens.test.js`.
+
+**Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente. Só o aplicativo muda (D1): não há tarefa de `org-api`, de contrato nem de migração.
+
+**Textos provisórios**: onde a tarefa cita "PENDENTE item N", o texto ou o desenho segue a recomendação da pendência N do plano, registrada na DEC-033, e o código leva o comentário `// PENDENTE: DEC-033 qN (item N do plano da SPEC-008)` até a resposta da UX/UI.
+
+## Formato: `[ID] [P?] [História] Descrição`
+
+- **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
+- **[História]**: história de usuário a que a tarefa pertence (US1 a US5)
+- Os caminhos são relativos à raiz do repositório
+
+## Convenções de caminho
+
+- **Aplicativo**: `apps/mobile/src/`
+- **Testes das telas de Vínculos**: um arquivo por história em `apps/mobile/src/features/links/__tests__/`, cada um com o próprio cabeçalho de `jest.mock` (`expo-router`, `react-native-safe-area-context`, `KeyboardAwareScrollView`, `useHardwareBack`, `useDebouncedValue`, `useAuth`) e os auxiliares `render`, `texts`, `pressButton` e `toggle`, como em `link-screens.test.js`
+- **Acervo**: `docs/`
+
+---
+
+## Fase 1: Preparação
+
+**Objetivo**: confirmar o ponto de partida antes de mudar o código
+
+- [ ] T001 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/` sobre a branch atual e registrar no PR as falhas que já existiam, para não atribuí-las a esta spec
+- [ ] T002 Conferir que o `spec.md` recebeu os ajustes da pendência 6 do plano (feitos pela PO) antes de começar a Fase 3; se ainda não, seguir só com a Fase 2 e avisar o Tech Lead, em `specs/008-vinculos/spec.md`
+
+---
+
+## Fase 2: Base (pré-requisitos que bloqueiam)
+
+**Objetivo**: mock pelo contrato, funções puras, componentes comuns e a reorganização dos módulos, que as histórias 1 a 4 usam
+
+**⚠️ CRÍTICO**: nenhuma história de usuário começa antes de esta fase terminar
+
+### Reorganização, sem mudança de comportamento (princípio IX: separada da regra)
+
+- [ ] T003 Mover `apps/mobile/src/features/properties/property-type-sectors-model.js` para `apps/mobile/src/features/links/link-blocked-removal.js`, com todas as exportações (`BLOCKED_PROPERTIES_PREVIEW`, `describeBlockedRemoval`, `typeSectorsErrorMessage` e `EMPTY_SELECTION_MESSAGE`), e mover para ele `describeBlockedJobTitles` e o auxiliar `occupantsOf` de `apps/mobile/src/features/links/link-messages.js`; mover o teste `apps/mobile/src/features/properties/__tests__/property-type-sectors-model.test.js` para `apps/mobile/src/features/links/__tests__/link-blocked-removal.test.js`; atualizar os imports em `apps/mobile/src/app/links/properties/[type].jsx` e `apps/mobile/src/app/links/sectors/[id].jsx`; sem mudar texto nem regra (D8)
+- [ ] T004 Mover `typeSectorsReachDialog` e `sectorRemovalBlockedDialog` de `apps/mobile/src/features/properties/property-dialogs.js` para `apps/mobile/src/features/links/link-dialogs.js` e atualizar o import em `apps/mobile/src/app/links/properties/[type].jsx`; sem mudar texto (D3 e D8; depende de T003)
+
+### Mock de cliente pelo contrato (D8)
+
+- [ ] T005 [P] Em `apps/mobile/src/services/sectors/sectors-service.mock.js`, fazer `replacePropertyTypeSectors` e `replaceSectorJobTitles` seguirem o contrato: convite pendente não bloqueia a retirada (inclusive o `linkedUsersCount > 0 || pendingInvitationsCount > 0` da retirada de cargo), o 409 traz `details.effects.pendingInvitationsCount` com o total da operação e as contagens zeradas presentes, e a retirada só com convites é gravada; acrescentar em `apps/mobile/src/services/mocks/fixtures/property-sector-fixtures.js` e `apps/mobile/src/services/mocks/fixtures/sectors-fixtures.js` um setor e um cargo só com convites e um caso de 503 `SERVICE_UNAVAILABLE` na retirada (data-model.md §2)
+- [ ] T006 [P] Testes do mock em `apps/mobile/src/services/__tests__/sectors-service.test.js`: retirada só com convites aceita; 409 com `details.effects.pendingInvitationsCount` nas duas substituições; 503 sem aplicar nada; ajustar os testes que esperavam bloqueio por convite (depende de T005)
+
+### Funções puras e componentes comuns
+
+- [ ] T007 [P] Criar `countSelectionChanges(savedIds, selectedIds)` em `apps/mobile/src/features/links/link-messages.js`, pelo data-model.md §3 (`changesCount`, `isDirty`), e os testes da seção 1 de contracts/regras-do-aplicativo.md em `apps/mobile/src/features/links/__tests__/link-model.test.js` (D2)
+- [ ] T008 [P] Criar `apps/mobile/src/features/links/created-item-handoff.js` com `startCreatedItemHandoff(kind)`, `offerCreatedItem(kind, item)` e `takeCreatedItem(kind)`, pelo data-model.md §5 (`awaiting`, `item`), e os testes unitários em `apps/mobile/src/features/links/__tests__/created-item-handoff.test.js`: entrega única, `offer` ignorado sem espera do mesmo tipo, limpeza ao `take` (D6)
+- [ ] T009 Transformar `apps/mobile/src/features/links/components/SelectionActions/index.jsx` na barra de ação fixa (D2): renderizada fora do `ScrollView` pela tela, no estilo `actionBar` de `apps/mobile/src/app/properties/index.jsx`; **Cancelar** como `BUTTON_STYLES.CLEAR`; propriedade `changesCount` que forma **Salvar alterações (N)** ou **Salvar alterações** com 0, desabilitado com 0; "Enviando…" durante a gravação; **Recarregar e revisar** no conflito (PENDENTE item 1); testes em `apps/mobile/src/features/links/__tests__/selection-actions.test.js` (depende de T007)
+- [ ] T010 [P] Em `apps/mobile/src/features/links/components/LinkChecklist/index.jsx`, acrescentar a propriedade `footer`, mostrada depois das caixas de seleção (D5), e a propriedade `onClear`, que mostra **Limpar seleção** como botão de texto ao lado do contador, desabilitado com 0 marcados e ausente com `disabled` (D4, PENDENTE item 2); testes em `apps/mobile/src/features/links/__tests__/link-card.test.js`
+- [ ] T011 [P] Em `apps/mobile/src/features/links/link-dialogs.js`, trocar a ação de `discardChangesDialog` para **Sim, descartar** (PENDENTE item 1) e criar `blockedRemovalWithCollaboratorsDialog({ title, description, onShowCollaborators })` com **Ver colaboradores** e **Entendi** (DOC-066 b8); testes em `apps/mobile/src/features/links/__tests__/link-model.test.js` (depende de T004)
+- [ ] T012 [P] Leitura dos filtros da lista de usuários pela rota (`propertyId`, `sectorId` e `jobTitleId`) numa função única em `apps/mobile/src/features/users/user-list-model.js`, usada por `apps/mobile/src/app/users/index.jsx` ao abrir; se a SPEC-005, a SPEC-006 ou a SPEC-007 já a tiverem entregue na `dev`, só reutilizá-la (conflito 7 do plano); testes em `apps/mobile/src/features/users/__tests__/user-list-and-inactivation.test.js` (D8)
+- [ ] T013 [P] Aplicar `JOB_TITLE_FORM_PERMISSIONS` (`apps/mobile/src/services/permissions/permissions-service.js`) a um auxiliar `canCreateJobTitle(permissions)` em `apps/mobile/src/features/links/link-permissions.js`, com testes em `apps/mobile/src/features/links/__tests__/link-model.test.js` (D13)
+
+**Ponto de verificação**: `npm test` verde em `apps/mobile/`; as telas ainda com o comportamento antigo, exceto os rótulos de T009 e T011, cujos testes antigos em `link-screens.test.js` são ajustados em cada história
+
+---
+
+## Fase 3: História de usuário 1 - Editar os setores de um tipo de propriedade (Prioridade: P1) 🎯 MVP
+
+**Objetivo**: Vínculos → Propriedades no desenho de VINC 03.1, 03.2, 09.1, 10.1, 11.1, 12.1 e 14, com barra fixa, contagem de mudanças, aviso de alcance revisado, **Limpar seleção** e bloqueio sem convites
+
+**Teste independente**: com um tipo que tenha setores, marcar um setor novo, salvar pelo aviso de alcance e ver "Alterações salvas" e a lista atualizada
+
+### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
+
+> Em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js` (arquivo novo, com o cabeçalho de mocks das Convenções). Escreva-os primeiro e confirme que falham.
+
+- [ ] T014 [US1] Cenário 1: Propriedades mostra Sede e Hotéis com "N setores" e "Pode editar", sem quantidade de propriedades (FR-017); quem só consulta vê "Só consulta" (`apps/mobile/src/app/links/properties/index.jsx`)
+- [ ] T015 [US1] Cenário 2: marcar um setor e desmarcar outro mostra **Salvar alterações (2)** habilitado e **Cancelar**; desfazer volta a **Salvar alterações** desabilitado (seção 1 e 2 de contracts/regras-do-aplicativo.md), em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T016 [US1] Cenário 3: salvar abre **Esta troca vale para todo o tipo** com **Salvar troca** e **Voltar**; `replacePropertyTypeSectors` só é chamado depois de **Salvar troca**, com a lista completa e o `ETag`; **Voltar** fecha sem gravar e mantém a seleção; o texto não tem dígitos de quantidade, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T017 [US1] Cenário 4: gravação com sucesso mostra "Alterações salvas" com **Fechar**, e o botão volta a **Salvar alterações** desabilitado, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T018 [US1] Cenário 5: com mudanças, **Cancelar** e o voltar do cabeçalho abrem **Descartar alterações?** com **Sim, descartar** e **Continuar editando**; sem mudanças, a tela fecha sem perguntar, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T019 [US1] Cenário 6: com 412, nada é gravado, aparece "Esta lista foi alterada" e o botão vira **Recarregar e revisar**, que relê a lista e o `ETag` sem reenviar, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T020 [US1] Cenário 7: retirada de setor com usuários ativos mostra o bloqueio com as propriedades e os usuários ativos, **Ver colaboradores** e **Entendi**, sem convites como impedimento; o complemento dos convites aparece só com `details.effects.pendingInvitationsCount` > 0, sem "e quem enviou cada um será avisado" (PENDENTE item 4); **Ver colaboradores** abre `/users` com `sectorId` do primeiro setor de `details.sectors`; retirada só com convites é gravada, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T021 [US1] Cenário 8: com nenhum setor marcado, salvar mostra "Selecione ao menos um setor para o tipo." e não chama `replacePropertyTypeSectors`, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T022 [US1] Cenário 9: **Limpar seleção** desmarca todos, o contador vai a "0 de Y selecionados" e o botão mostra **Salvar alterações (Y)**; **Limpar seleção** fica desabilitado com 0 marcados, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T023 [US1] Casos de borda: só consulta (caixas desabilitadas, sem barra, sem **Limpar seleção** e sem "+ Adicionar setor"); sem permissão de leitura (estado "sem permissão"); 503 e falha de rede na gravação (aviso de erro, seleção mantida, nova tentativa pelo mesmo botão); 400 e 403 (mensagens da seção 4.5 das Mensagens de Estrutura Organizacional), em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+
+### Implementação da história de usuário 1
+
+- [ ] T024 [P] [US1] Em `apps/mobile/src/features/links/link-dialogs.js`, trocar `typeSectorsReachDialog` para **Esta troca vale para todo o tipo**, com o texto sem quantidade de propriedades e as ações **Salvar troca** (não fecha sozinha) e **Voltar** (D3, PENDENTE item 1)
+- [ ] T025 [P] [US1] Em `apps/mobile/src/features/links/link-blocked-removal.js`, reescrever `describeBlockedRemoval` com o texto da seção 4.5 das Mensagens de Estrutura Organizacional: sem convites como impedimento, lista "Propriedades que impediram a retirada" só com usuários ativos, e o complemento dos convites a partir de `details.effects.pendingInvitationsCount` (D8, PENDENTE item 4); ajustar `apps/mobile/src/features/links/__tests__/link-blocked-removal.test.js`
+- [ ] T026 [US1] Em `apps/mobile/src/app/links/properties/[type].jsx`: barra fixa fora do `ScrollView` com `changesCount` (T009); "+ Adicionar setor" pelo `footer` do `LinkChecklist`, `BUTTON_STYLES.OUTLINE` de largura total (D5); **Limpar seleção** por `onClear` (D4); o bloqueio pelo `blockedRemovalWithCollaboratorsDialog`, com **Ver colaboradores** levando a `/users?sectorId=<id>` (D8); **Recarregar e revisar** no conflito; data-model.md §3 (`changesCount`, `isDirty`, `isConflict`) (depende de T009 a T012, T024 e T025)
+- [ ] T027 [US1] Ajustar em `apps/mobile/src/features/links/__tests__/link-screens.test.js` os testes de "Propriedades → setores do tipo" que esperavam **Aplicar a todas**, **Recarregar**, **Descartar** ou o "+ Adicionar setor" no cabeçalho do bloco, ou movê-los para `link-property-type-sectors.test.js` sem duplicar (depende de T026)
+
+**Ponto de verificação**: a história 1 funciona e é testada sozinha; T014 a T023 verdes
+
+---
+
+## Fase 4: História de usuário 2 - Editar os cargos de um setor (Prioridade: P1)
+
+**Objetivo**: Vínculos → Setores no desenho de VINC 04.1, 04.2, 09.2, 10.2, 11.2 e 12.2, com o botão fixo de adicionar setor, a barra fixa da seleção e o bloqueio de cargo com **Ver colaboradores**
+
+**Teste independente**: abrir um setor, marcar um cargo e salvar; o cargo passa a constar do setor
+
+### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
+
+> Em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js` (arquivo novo, com o cabeçalho de mocks das Convenções).
+
+- [ ] T028 [US2] Cenário 1: a lista de setores mostra busca, **Filtros**, cards com nome, tipos de propriedade, situação e quantidade de cargos, paginação e **Adicionar setor** na barra fixa, só com `structures.sectors.create` e fora dos estados vazio e sem permissão (`apps/mobile/src/app/links/sectors/index.jsx`)
+- [ ] T029 [US2] Cenário 2: busca sem resultado mostra o estado "sem resultados" com **Limpar busca**, que limpa a busca e os filtros, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T030 [US2] Cenário 3: na seleção "Cargos do setor", contador, **Salvar alterações (N)**, **Cancelar**, "Alterações salvas" e **Sim, descartar**, como em T015, T017 e T018, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T031 [US2] Cenário 4: desmarcar todos os cargos e salvar envia `jobTitleIds: []` e mostra "Alterações salvas", em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T032 [US2] Cenário 5: retirada de cargo com ocupantes mostra "Não é possível retirar o cargo" (um) ou "Não é possível retirar os cargos" (vários), com "{cargo}: {n} ocupantes", **Ver colaboradores** e **Entendi**, sem convites como impedimento; complemento dos convites como em T020; **Ver colaboradores** abre `/users` com `jobTitleId` do primeiro cargo de `details.jobTitles`; retirada só com convites é gravada, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T033 [US2] Cenário 6: com 412, "Esta lista foi alterada" e **Recarregar e revisar**, sem sobrescrever, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T034 [US2] Cenário 7: com `SECTOR_ALREADY_INACTIVE`, aparece a mensagem de setor inativo e nada muda, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T035 [US2] Casos de borda e D13: "+ Adicionar cargo" só com todas as `JOB_TITLE_FORM_PERMISSIONS` (usuário só com `structures.jobTitles.create` não o vê); só consulta sem barra; 503 com o Serviço de Usuários indisponível mantém a seleção, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+
+### Implementação da história de usuário 2
+
+- [ ] T036 [P] [US2] Em `apps/mobile/src/features/links/link-blocked-removal.js`, reescrever `describeBlockedJobTitles` com os textos da seção 5.1 do Conteúdo e Mensagens — Vínculos, sem convites como impedimento e com o complemento a partir de `details.effects.pendingInvitationsCount` (D8, PENDENTE item 4); ajustar `apps/mobile/src/features/links/__tests__/link-blocked-removal.test.js`
+- [ ] T037 [P] [US2] Em `apps/mobile/src/app/links/sectors/index.jsx`, mover **Adicionar setor** do topo para a barra fixa no rodapé, no padrão de `apps/mobile/src/app/properties/index.jsx`, fora dos estados vazio e sem permissão (D9)
+- [ ] T038 [US2] Em `apps/mobile/src/app/links/sectors/[id].jsx`: barra fixa com `changesCount`; "+ Adicionar cargo" pelo `footer`, só com `canCreateJobTitle` (D5 e D13); o bloqueio pelo `blockedRemovalWithCollaboratorsDialog`, com **Ver colaboradores** levando a `/users?jobTitleId=<id>` (D8); **Recarregar e revisar**; data-model.md §3 (`changesCount`, `isDirty`, `isConflict`) (depende de T009 a T013 e T036)
+- [ ] T039 [US2] Ajustar em `apps/mobile/src/features/links/__tests__/link-screens.test.js` os testes de "Setores → cargos do setor" afetados pelos novos rótulos e pela barra fixa, ou movê-los para `link-sector-job-titles.test.js` sem duplicar (depende de T038)
+
+**Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
+
+---
+
+## Fase 5: História de usuário 3 - Definir o cargo superior de um cargo (Prioridade: P1)
+
+**Objetivo**: Vínculos → Cargos no desenho de VINC 05.1, 05.2, 05.2.2, 13.1 e 13.2, com a barra fixa do cargo superior, a recusa mantida no campo e o bloco de perfis preservado
+
+**Teste independente**: abrir um cargo, escolher outro cargo ativo como superior e salvar; a lista mostra o novo cargo superior
+
+### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
+
+> Em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js` (arquivo novo, com o cabeçalho de mocks das Convenções).
+
+- [ ] T040 [US3] Cenário 1: a lista de cargos mostra cards com nome, "Cargo superior: {cargo}" ou "Sem cargo superior", situação e quantidade de perfis, busca, **Filtros**, paginação e **Adicionar cargo** na barra fixa, só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D9 e D13; `apps/mobile/src/app/links/job-titles/index.jsx`)
+- [ ] T041 [US3] Cenário 2: a tela abre com "Cargo superior — {cargo}", "Defina quem fica acima deste cargo.", o bloco "Árvore de cargos", o seletor sem o próprio cargo e os de baixo (DEC-014) e a opção "Sem cargo superior", em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+- [ ] T042 [US3] Cenário 3: mudar a escolha mostra **Salvar alterações (1)**; salvar chama só `updateJobTitleParent` com `{ parentJobTitleId }` ("Sem cargo superior" como `null`), sem chamar `replaceJobTitleRoles` nem enviar o nome, em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+- [ ] T043 [US3] Cenário 4: com a árvore alterada no mock depois da carga, `JOB_TITLE_HIERARCHY_CYCLE` mostra a mensagem no campo, mantém a escolha e desabilita o salvar; escolher outro cargo o reabilita, em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+- [ ] T044 [US3] Cenário 5: com o cargo escolhido inativado no mock depois da carga, a mensagem de cargo inativo aparece no campo e o salvar fica desabilitado, em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+- [ ] T045 [US3] Cenário 6: com um único cargo cadastrado, aparece "Nenhum cargo disponível" com **Adicionar cargo**, só com todas as `JOB_TITLE_FORM_PERMISSIONS`, em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+- [ ] T046 [US3] Bloco de perfis preservado (D7): continua com **Cancelar** e "Salvar perfil" dentro do bloco, grava só os perfis, e sair com mudança só nos perfis pede o descarte, em `apps/mobile/src/features/links/__tests__/link-job-title-parent.test.js`
+
+### Implementação da história de usuário 3
+
+- [ ] T047 [P] [US3] Em `apps/mobile/src/app/links/job-titles/index.jsx`, mover **Adicionar cargo** para a barra fixa no rodapé e condicioná-lo a `canCreateJobTitle` (D9 e D13)
+- [ ] T048 [US3] Em `apps/mobile/src/app/links/job-titles/[id].jsx`: título "Cargo superior — {cargo}" e subtítulo; bloco "Árvore de cargos" com o campo "Cargo superior" e a ajuda; barra fixa só do cargo superior, com `changesCount` 0 ou 1; recusa que mantém a escolha e acrescenta o cargo a `rejectedParentIds`, com salvar desabilitado enquanto a escolha estiver nele; **Adicionar cargo** do estado vazio com `canCreateJobTitle`; bloco de perfis abaixo, com os próprios **Cancelar** e "Salvar perfil" (PENDENTE item 3); data-model.md §4 (`selectedParent`, `rejectedParentIds`, `parentFieldError`, `changesCount`, salvar habilitado) (D7; depende de T009 e T013)
+- [ ] T049 [US3] Ajustar em `apps/mobile/src/features/links/__tests__/link-screens.test.js` os testes de "Cargos → perfis e cargo superior" afetados (título, rótulos, a recusa que antes tirava a opção e voltava à escolha gravada), ou movê-los para `link-job-title-parent.test.js` sem duplicar (depende de T048)
+
+**Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente
+
+---
+
+## Fase 6: História de usuário 4 - Cadastros de setor e de cargo abertos pelos botões de adicionar (Prioridade: P2)
+
+**Objetivo**: os botões de adicionar de Vínculos abrem os mesmos cadastros das telas de setores e de cargos, e, nas seleções, a volta traz o item novo já marcado (FR-018, DOC-071 q4)
+
+**Teste independente**: tocar em "+ Adicionar setor" numa seleção, concluir o cadastro e ver o setor novo marcado, sem gravação até **Salvar alterações**
+
+### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
+
+> Em `apps/mobile/src/features/links/__tests__/link-created-item.test.js` (arquivo novo, com o cabeçalho de mocks das Convenções), salvo indicação.
+
+- [ ] T050 [US4] Cenários 1 e 2 (dependência da SPEC-006, da SPEC-007 e da SPEC-014): depois do merge delas na `dev` e de um novo merge nesta branch, rodar os testes de cadastro delas (`apps/mobile/src/features/sectors/__tests__/sector-screens.test.js` e `apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js`) e conferir "Etapa X de 2", "Rascunho salvo", barra fixa, setor sem cargos e cargo com ao menos um perfil e sem setor; registrar o resultado no PR. Antes do merge delas, registrar no PR que os cenários seguem pendentes dessa dependência (D11)
+- [ ] T051 [US4] Cenário 3: **Adicionar setor** e **Adicionar cargo** das listas de Vínculos e **Adicionar cargo** do estado vazio do cargo superior abrem `/sectors/new` e `/job-titles/new` sem `origin`; "+ Adicionar setor" e "+ Adicionar cargo" das seleções abrem com `origin=links`, em `apps/mobile/src/features/links/__tests__/link-created-item.test.js`
+- [ ] T052 [US4] Cenário 4: com um setor já marcado na seleção, abrir o cadastro, concluir e voltar: o setor novo aparece marcado, a marca anterior continua, o botão mostra **Salvar alterações (2)** e nenhuma substituição foi chamada; o mesmo para o cargo nos cargos do setor; cancelar o cadastro volta sem marcar nada, em `apps/mobile/src/features/links/__tests__/link-created-item.test.js`
+- [ ] T053 [US4] Cadastro com `origin=links`: em `apps/mobile/src/features/sectors/__tests__/sector-screens.test.js` e `apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js`, concluir chama `offerCreatedItem` e `router.back()`, sem a confirmação de três ações; sem `origin`, a confirmação continua; cargo com falha em `replaceJobTitleRoles` mostra "Perfis não gravados" e, ao fechar, oferece o cargo e volta
+
+### Implementação da história de usuário 4
+
+- [ ] T054 [P] [US4] Em `apps/mobile/src/app/sectors/new.jsx`, ler `origin` da rota e, com `origin=links`, ao concluir chamar `offerCreatedItem("sector", { id, name })` e `router.back()` em vez da confirmação de conclusão; sem o parâmetro, nada muda (D6)
+- [ ] T055 [P] [US4] Em `apps/mobile/src/app/job-titles/new.jsx`, o mesmo com `offerCreatedItem("jobTitle", …)`, inclusive depois do pop-up "Perfis não gravados", ao ser fechado (D6)
+- [ ] T056 [US4] Em `apps/mobile/src/app/links/properties/[type].jsx` e `apps/mobile/src/app/links/sectors/[id].jsx`, chamar `startCreatedItemHandoff` antes de abrir o cadastro com `origin=links` e, no `useFocusEffect` que relê os itens ativos, chamar `takeCreatedItem` e marcar o item se ele estiver entre as opções, mantendo a seleção em andamento; data-model.md §5 (`awaiting`, `item`) (D6; depende de T008, T026, T038, T054 e T055)
+
+**Ponto de verificação**: as histórias 1 a 4 funcionam de forma independente
+
+---
+
+## Fase 7: História de usuário 5 - Registrar as decisões sobre as divergências dos frames (Prioridade: P2)
+
+**Objetivo**: as decisões já tomadas (DOC-071, DOC-066 b8, DEC-014, sessão de clarificação de 2026-11-27) e as respostas da DEC-033 ficam registradas no acervo, para que as telas tenham uma única fonte (D12)
+
+**Teste independente**: cada divergência da lista do cenário 1 da história 5 tem decisão, quem decidiu e a data na Especificação de UX/UI — Vínculos, na FEAT-ORG-008 e no Conteúdo e Mensagens — Vínculos
+
+> As tarefas T058 a T061 esperam a resposta da DEC-033. Os documentos são alterados no próprio arquivo, nesta branch (`AGENTS.md`, "Documentos"), sem `aprovado_por` nem `aprovado_em`.
+
+- [ ] T057 [US5] Conferir na aba Decisões do Suricato a resposta da DEC-033 (q1 a q5) e, se alguma resposta diferir da recomendação, ajustar o código das tarefas marcadas "PENDENTE item N" e os testes correspondentes antes de seguir; registrar no PR (depende das Fases 3 a 6), em `specs/008-vinculos/tasks.md` (tarefas PENDENTE)
+- [ ] T058 [P] [US5] Em `docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md`: seção 4 (o "Adicionar" de cargo exige as permissões do cadastro de cargo, D13), 5.2 (barra fixa e **Salvar alterações (N)**, **Sim, descartar**), 5.3 (os dois PENDENTE resolvidos pela DOC-071 q4 e pelo FR-018), 5.4 (**Recarregar e revisar**), 6.2 (fonte única VINC 03.x pela DOC-071 q5, PROP 06.x não vale, **Limpar seleção**, VINC 14, bloqueio com **Ver colaboradores**), 6.3 (bloqueio com **Ver colaboradores**), 6.4 (VINC 05.2 revisado e o bloco de perfis) e 7.1 (ajustes de frame da DEC-033 q5), citando quem decidiu, a data e o id
+- [ ] T059 [P] [US5] Em `docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md`: o "Adicionar" das seleções abre o cadastro e volta com o item marcado (DOC-071 q4 e FR-018), a edição dos setores do tipo só em Vínculos → Propriedades (DOC-071 q5) e **Ver colaboradores** nas retiradas bloqueadas (DOC-066 b8)
+- [ ] T060 [P] [US5] Em `docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md`: rótulos da seção 3.2 (descartar e conflito) e do VINC 14 conforme a DEC-033 q1, o PENDENTE (conflito) do VINC 14 resolvido, e na seção 5.1 a ação **Ver colaboradores** e o complemento dos convites conforme a DEC-033 q4
+- [ ] T061 [P] [US5] Em `docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md`, seção 4.5: **Ver colaboradores** na retirada bloqueada (DOC-066 b8), o complemento dos convites conforme a DEC-033 q4 e o aviso de alcance do VINC 14 no lugar do PROP 06.1, conforme a DEC-033 q1
+- [ ] T062 [US5] Verificação manual do teste independente: conferir, em T058 a T061, que cada divergência do cenário 1 da história 5 (fonte única da edição dos setores do tipo; card de cargo e "Sem cargo superior"; fluxo do "Adicionar"; textos de VINC 12.1, 12.2 e 14) tem decisão, quem decidiu e a data; listar no PR os documentos que citam os arquivos alterados (`AGENTS.md`, "Documentos", item 6) (depende de T058 a T061), na descrição do PR, a partir de `specs/008-vinculos/spec.md`
+
+**Ponto de verificação**: acervo alinhado às telas; nenhum PENDENTE da DEC-033 restante no código
+
+---
+
+## Fase 8: Acabamento e assuntos transversais
+
+**Objetivo**: documentação técnica, verificação completa e validação manual
+
+- [ ] T063 [P] Atualizar `apps/mobile/docs/product-status.md` (situação de Vínculos: barra fixa, volta com o item marcado, bloqueios pelo contrato, modo API das retiradas dependente da SPEC-010) e, se o roteiro manual mudar, `apps/mobile/docs/testing.md`
+- [ ] T064 Procurar em `apps/mobile/src/` comentários que ainda citem PROP 06.x, TASK-ORG-012 ou "Aplicar a todas" como fonte de Vínculos e trocá-los pelas referências do VINC 03.x e da SPEC-008, sem mudar comportamento
+- [ ] T065 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/` e registrar o resultado no PR, comparado com T001
+- [ ] T066 Verificação manual dos detalhes visuais pelo roteiro das seções 2 e 4 de [quickstart.md](quickstart.md) no Android e no iOS (barra fixa sobre a área segura, botão de contorno no fim da lista, posição de **Limpar seleção**, erro no campo do VINC 13.1, bloco de perfis), com prints e o resultado na descrição do PR (SC-002)
+- [ ] T067 Medir o SC-001 no roteiro manual (abrir Hotéis, alterar os setores e chegar a "Alterações salvas" em até 1 minuto) e registrar no PR, pelo roteiro de `specs/008-vinculos/quickstart.md`
+- [ ] T068 Depois do merge da SPEC-010 na `dev` e de um novo merge nesta branch: roteiro da seção 3 de [quickstart.md](quickstart.md) no modo API (retirada só com convites gravada, complemento dos convites, 503 com o `users-api` parado), com o resultado no PR (SC-003 e SC-004 no modo API); antes disso, registrar no PR que essa verificação está pendente da SPEC-010
+- [ ] T069 Conferir no `plan.md` e no PR que nenhum `x-sura-status` do contrato de Estrutura Organizacional mudou nesta spec (D1) e que o PR lista as dependências (SPEC-010, SPEC-006, SPEC-007, SPEC-014) e a DEC-033, em `docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`
+
+---
+
+## Dependências e ordem de execução
+
+### Dependências entre fases
+
+- **Preparação (Fase 1)**: sem dependências; T002 depende da PO (pendência 6 do plano)
+- **Base (Fase 2)**: depende da Preparação; BLOQUEIA as histórias 1 a 4. T003 → T004 → T011; T005 → T006; T007 → T009; as demais em paralelo
+- **História 1 (Fase 3)**, **História 2 (Fase 4)** e **História 3 (Fase 5)**: dependem só da Base; podem seguir em paralelo, porque cada uma tem o próprio arquivo de teste e as próprias telas. O único arquivo comum é `link-blocked-removal.js`, tocado por T025 (US1) e T036 (US2) em funções diferentes: fazer um depois do outro ou combinar o commit
+- **História 4 (Fase 6)**: depende da Base e das telas de seleção das histórias 1 e 2 (T026 e T038), porque T056 altera as mesmas telas; os cenários 1 e 2 dependem do merge da SPEC-006, da SPEC-007 e da SPEC-014
+- **História 5 (Fase 7)**: depende da resposta da DEC-033 e, para descrever o comportamento entregue, das Fases 3 a 6
+- **Acabamento (Fase 8)**: depende das histórias desejadas; T068 depende do merge da SPEC-010
+
+### Dependências entre histórias de usuário
+
+- **US1 (P1)**: começa depois da Base; não depende de outras histórias
+- **US2 (P1)**: começa depois da Base; não depende de outras histórias (partilha `link-blocked-removal.js` com a US1, em funções diferentes)
+- **US3 (P1)**: começa depois da Base; não depende de outras histórias
+- **US4 (P2)**: depende das telas de seleção da US1 e da US2 (T056); o cadastro (T054 e T055) pode ser feito em paralelo
+- **US5 (P2)**: depende da DEC-033; documenta o que as US1 a US4 entregaram
+
+### Dentro de cada história de usuário
+
+- Os testes DEVEM ser escritos e FALHAR antes da implementação
+- Textos e funções puras antes das telas
+- Telas antes do ajuste dos testes antigos de `link-screens.test.js`
+- História concluída antes de passar para a próxima prioridade, se houver uma só pessoa
+
+### Oportunidades de paralelismo
+
+- Base: T005, T007, T008, T010, T012 e T013 em paralelo; T011 depois de T004
+- Terminada a Base, as histórias 1, 2 e 3 podem começar em paralelo
+- Dentro de cada história, os textos ([P]) e a tela de lista ([P]) podem andar junto com os testes, que ficam num arquivo só e por isso não são [P] entre si
+- US4: T054 e T055 em paralelo
+- US5: T058 a T061 em paralelo
+
+---
+
+## Exemplo de paralelismo: história de usuário 1
+
+```bash
+# Depois de escrever T014 a T023 em link-property-type-sectors.test.js:
+Tarefa: "T024 Aviso de alcance revisado em apps/mobile/src/features/links/link-dialogs.js"
+Tarefa: "T025 Texto do bloqueio de setor em apps/mobile/src/features/links/link-blocked-removal.js"
+
+# Em paralelo com a US1, outras pessoas:
+Tarefa: "T037 Adicionar setor na barra fixa em apps/mobile/src/app/links/sectors/index.jsx" (US2)
+Tarefa: "T047 Adicionar cargo na barra fixa em apps/mobile/src/app/links/job-titles/index.jsx" (US3)
+```
+
+---
+
+## Estratégia de implementação
+
+### MVP primeiro (só a história de usuário 1)
+
+1. Concluir a Fase 1: Preparação
+2. Concluir a Fase 2: Base (CRÍTICO, bloqueia todas as histórias)
+3. Concluir a Fase 3: História de usuário 1
+4. **PARAR E VALIDAR**: testar a história 1 sozinha, pelos passos 1 a 8 do roteiro de [quickstart.md](quickstart.md)
+5. Demonstrar, se estiver pronta
+
+### Entrega incremental
+
+1. Preparação + Base → base pronta
+2. História 1 → testar sozinha → demonstrar (MVP)
+3. História 2 → testar sozinha → demonstrar
+4. História 3 → testar sozinha → demonstrar
+5. História 4 → testar sozinha (cenários 3 e 4; 1 e 2 depois das specs de cadastro)
+6. História 5 → depois da resposta da DEC-033
+7. Acabamento → PR pronto para revisão, com a homologação do QA (ADR-039, item 3)
+
+## Observações
+
+- Tarefas [P] = arquivos diferentes, sem dependências
+- O rótulo [História] liga a tarefa à história de usuário, para rastreabilidade
+- Confirme que os testes falham antes de implementar
+- Cada etapa do `/speckit-implement` termina com o commit do gancho `sura.commit`
+- O PR só passa a pronto para revisão com a DEC-033 respondida ou com o provisório aceito pela UX/UI (plano, "Dependências")
