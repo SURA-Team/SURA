@@ -4,7 +4,7 @@ status: obsoleto
 identificador: TASK-AUTH-044
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-11-18
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/obsoleto
@@ -58,8 +58,8 @@ Sem a emissão, os serviços chamadores não têm como obter a credencial que o 
 - A proteção das rotas internas do `users-api` e do `files-api`, já entregue na primeira parte da [TASK-USER-034](task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), e o envio do token pelos serviços chamadores, inclusive quando o chamador é o `auth-api`, que fica no que falta dela;
 - o `getJwks`, que continua sem token de serviço (ver Requisitos técnicos);
 - a regra de negócio de `invalidateAuthorizationCache`, tratada na [TASK-AUTH-018 — Resolver permissões no Serviço de Usuários com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md); aqui entra só a proteção da rota;
-- a criação dos segredos no AWS Secrets Manager e a conta AWS, que dependem da [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
-- a exposição de rotas no API Gateway: pelo ADR-031, as rotas internas nunca são expostas nele.
+- a criação dos segredos no gerenciador de segredos e a conta na nuvem, que dependem da [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
+- a exposição de rotas no gateway de API: pelo ADR-031, as rotas internas nunca são expostas nele.
 
 ## Regras e referências
 
@@ -76,11 +76,11 @@ Sem a emissão, os serviços chamadores não têm como obter a credencial que o 
 - A rotação do par de chaves de serviço segue a regra do ADR-005: o par novo é publicado, e as duas chaves públicas valem até que todo token assinado com a anterior tenha expirado. Girar a chave de serviço não afeta o access token.
 - As quatro rotas internas não conferem permissão de usuário: o contrato registra em `x-sura-permissao` que o Serviço de Usuários faz essa conferência antes de chamar. Por isso, elas não leem `X-Forwarded-Authorization`.
 - Segredos e chaves privadas nunca aparecem em logs nem em respostas. Os logs estruturados registram o serviço chamador e o motivo da recusa, sem o token completo.
-- `getJwks` continua sem token de serviço, embora tenha a tag `Interno`: o `ServiceTokenVerifier` busca o JWK Set para validar o token de serviço, e exigir token para buscar a chave que valida o token criaria uma dependência circular. A rota publica só chaves públicas e continua fora do API Gateway, como as demais rotas internas. Decisão do autor desta Task em 2026-11-18, registrada no `SURA-Team/docs-sura#261`.
+- `getJwks` continua sem token de serviço, embora tenha a tag `Interno`: o `ServiceTokenVerifier` busca o JWK Set para validar o token de serviço, e exigir token para buscar a chave que valida o token criaria uma dependência circular. A rota publica só chaves públicas e continua fora do gateway de API, como as demais rotas internas. Decisão do autor desta Task em 2026-11-18, registrada no `SURA-Team/docs-sura#261`.
 
 ## Dependências
 
-Bloqueada por: nenhuma para o desenvolvimento em `local` e `test`. A implantação fora deles depende da TASK-INFRA-005, para os segredos no AWS Secrets Manager.
+Bloqueada por: nenhuma para o desenvolvimento em `local` e `test`. A implantação fora deles depende da TASK-INFRA-005, para os segredos no gerenciador de segredos.
 
 Desbloqueia: os critérios 2 e 3 da [TASK-USER-034](task-user-034-autenticacao-entre-servicos-e-rotas-internas.md), que ficaram abertos no `SURA-Team/SURA#126` porque os serviços chamadores precisam obter o token de serviço na Auth API.
 

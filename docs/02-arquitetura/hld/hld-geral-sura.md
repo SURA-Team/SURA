@@ -2,7 +2,7 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/hld
   - status/aprovado
@@ -33,17 +33,17 @@ O HLD não descreve regras de negócio, payloads de API, modelos completos de da
 
 * Aplicativo mobile desenvolvido em React Native;
 * Futuro aplicativo desktop;
-* Entrada centralizada por API Gateway;
+* Entrada centralizada por gateway de API;
 * Backend organizado em microsserviços Python;
 * Comunicação REST síncrona;
 * Comunicação em tempo real do Chat por WebSocket;
 * Autenticação própria baseada em JWT;
 * Persistência em PostgreSQL;
-* Redis, em Amazon ElastiCache Serverless, para limite de requisições e cache de autorização, conforme o [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-* Armazenamento de arquivos em Amazon S3;
-* Execução dos serviços em contêineres no Amazon ECS com AWS Fargate;
+* Redis gerenciado, para limite de requisições e cache de autorização, conforme o [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
+* Armazenamento de arquivos em buckets privados de armazenamento de objetos;
+* Execução dos serviços em contêineres gerenciados;
 * Ambiente de desenvolvimento local, na máquina de quem desenvolve, com as dependências em contêiner, conforme o [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
-* Ambientes hospedados na AWS para desenvolvimento, homologação e produção;
+* Ambientes hospedados num provedor de nuvem, ainda em avaliação, para desenvolvimento, homologação e produção, conforme o [ADR-044](../adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md);
 * Segurança, auditoria, observabilidade, disponibilidade e escalabilidade em alto nível.
 
 ### Fora do escopo
@@ -71,15 +71,15 @@ O HLD não descreve regras de negócio, payloads de API, modelos completos de da
 
 ## 4. Visão de contexto
 
-O aplicativo React Native e o futuro aplicativo desktop acessam o SURA pela internet. O tráfego passa por proteção de borda e pelo API Gateway, responsável por disponibilizar as interfaces REST e WebSocket. Os serviços de backend executam em rede privada e não são expostos diretamente aos clientes.
+O aplicativo React Native e o futuro aplicativo desktop acessam o SURA pela internet. O tráfego passa por proteção de borda e pelo gateway de API, responsável por disponibilizar as interfaces REST e WebSocket. Os serviços de backend executam em rede privada e não são expostos diretamente aos clientes.
 
 ```mermaid
 flowchart TB
     Mobile[Aplicativo React Native]
     Desktop[Futuro aplicativo desktop]
-    Edge[WAF e API Gateway]
+    Edge[WAF e gateway de API]
     Services[Microsserviços SURA]
-    Data[(PostgreSQL, Redis e S3)]
+    Data[(PostgreSQL, Redis e armazenamento de objetos)]
 
     Mobile --> Edge
     Desktop --> Edge
@@ -100,7 +100,7 @@ Os clientes não devem acessar bancos, buckets ou microsserviços diretamente. O
 
 ### 5.2 Camada de entrada
 
-O Amazon API Gateway será o ponto público central de entrada e disponibilizará:
+O gateway de API será o ponto público central de entrada e disponibilizará:
 
 * API REST para operações síncronas;
 * API WebSocket para comunicação em tempo real do Chat;
@@ -109,9 +109,9 @@ O Amazon API Gateway será o ponto público central de entrada e disponibilizar�
 * Integração com a validação de autenticação;
 * Propagação de identificador de correlação para rastreamento.
 
-O AWS WAF deverá proteger os endpoints públicos contra padrões conhecidos de ataque e tráfego indevido.
+Um WAF deverá proteger os endpoints públicos contra padrões conhecidos de ataque e tráfego indevido.
 
-O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) divide os limites: o API Gateway limita o volume por origem, e a Auth API limita por identidade e por operação sensível — login, renovação e recuperação de senha —, com contadores compartilhados no Redis, conforme a [seção 6.3](#63-cache-e-limite-de-requisições).
+O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) divide os limites: o gateway de API limita o volume por origem, e a Auth API limita por identidade e por operação sensível — login, renovação e recuperação de senha —, com contadores compartilhados no Redis, conforme a [seção 6.3](#63-cache-e-limite-de-requisições).
 
 O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` como prefixo único das rotas públicas, das APIs REST internas e da API WebSocket, sem reescrita de caminho no gateway. A API WebSocket do Chat usa o mesmo prefixo no caminho da conexão, que evolui junto com as rotas REST.
 
@@ -177,7 +177,7 @@ Limites de uso:
 
 ### 5.5 Comunicação em tempo real
 
-O Chat utilizará WebSocket por meio do API Gateway. O Serviço de Chat será responsável por autorizar a conexão, manter o vínculo entre usuário e sessão e distribuir novas mensagens aos participantes.
+O Chat utilizará WebSocket por meio do gateway de API. O Serviço de Chat será responsável por autorizar a conexão, manter o vínculo entre usuário e sessão e distribuir novas mensagens aos participantes.
 
 O contrato WebSocket deverá definir separadamente eventos, autenticação da conexão, confirmação de entrega, reconexão e tratamento de mensagens não entregues.
 
@@ -185,7 +185,7 @@ O contrato WebSocket deverá definir separadamente eventos, autenticação da co
 
 ### 6.1 Dados relacionais
 
-O PostgreSQL será disponibilizado por Amazon RDS. Cada microsserviço possuirá um banco lógico próprio dentro da instância ou cluster correspondente ao ambiente, além de credenciais exclusivas.
+O PostgreSQL será disponibilizado como serviço gerenciado. Cada microsserviço possuirá um banco lógico próprio dentro da instância ou cluster correspondente ao ambiente, além de credenciais exclusivas.
 
 Regras de propriedade dos dados:
 
@@ -195,17 +195,17 @@ Regras de propriedade dos dados:
 * cada serviço controla suas migrações;
 * dados replicados devem possuir origem e estratégia de atualização documentadas.
 
-Em produção, o RDS deverá utilizar Multi-AZ, criptografia em repouso, backups automatizados e restauração para um ponto no tempo. Retenção e RPO/RTO serão definidos operacionalmente antes da entrada em produção.
+Em produção, o banco deverá utilizar alta disponibilidade entre zonas, criptografia em repouso, backups automatizados e restauração para um ponto no tempo. Retenção e RPO/RTO serão definidos operacionalmente antes da entrada em produção.
 
 ### 6.2 Arquivos
 
-Os arquivos serão armazenados em buckets privados do Amazon S3. O Serviço de Arquivos manterá os metadados e autorizações no PostgreSQL e emitirá URLs assinadas com validade curta para upload ou download.
+Os arquivos serão armazenados em buckets privados de um serviço gerenciado de armazenamento de objetos. O Serviço de Arquivos manterá os metadados e autorizações no PostgreSQL e emitirá URLs assinadas com validade curta para upload ou download.
 
 Os buckets deverão utilizar criptografia, versionamento quando aplicável, bloqueio de acesso público e políticas de ciclo de vida. Tipos permitidos, tamanho máximo, retenção e verificação antimalware deverão ser definidos no contrato do módulo.
 
 ### 6.3 Cache e limite de requisições
 
-O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o Redis como armazenamento compartilhado da Auth API, em **Amazon ElastiCache Serverless for Redis, uma instância por ambiente**, para:
+O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o Redis como armazenamento compartilhado da Auth API, em **Redis gerenciado, ou serviço compatível com o protocolo do Redis, uma instância por ambiente**, para:
 
 * contadores de limite de requisições, incluindo o da renovação de tokens e o bloqueio por tentativas inválidas;
 * cache dos dados de autorização resolvidos pela Auth API, conforme o [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md).
@@ -213,7 +213,7 @@ O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o
 Regras de uso:
 
 * o Redis **não é fonte de verdade**: sessões, tokens e bloqueios persistentes permanecem no PostgreSQL, conforme o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md); a auditoria segue a [seção 9](#9-observabilidade-e-auditoria), conforme o [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-* instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+* instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 * a indisponibilidade do Redis segue o modo *fail closed*: a operação protegida por limite ou dependente de autorização é impedida com HTTP 503, e nunca resulta em acesso concedido por omissão;
 * mudança de papel, permissão ou vínculo invalida imediatamente a entrada de cache de todos os usuários afetados.
 
@@ -223,9 +223,9 @@ Indisponível, o Redis interrompe o login e toda operação autorizada. Por isso
 
 * Todo tráfego externo e interno deve utilizar TLS;
 * O serviço próprio de autenticação emitirá access tokens JWT de curta duração e refresh tokens controlados pelo servidor;
-* O access token é assinado em RS256: somente a Auth API detém a chave privada, mantida no AWS Secrets Manager, e publica a chave pública para que os demais serviços verifiquem o token sem segredo compartilhado. A rotação publica um novo par, com as duas chaves públicas válidas durante a transição, conforme o [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+* O access token é assinado em RS256: somente a Auth API detém a chave privada, mantida no gerenciador de segredos, e publica a chave pública para que os demais serviços verifiquem o token sem segredo compartilhado. A rotação publica um novo par, com as duas chaves públicas válidas durante a transição, conforme o [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
 * A autorização deverá considerar perfis, permissões e escopo da operação;
-* Segredos e credenciais deverão permanecer no AWS Secrets Manager, com rotação planejada a cada 90 dias;
+* Segredos e credenciais deverão permanecer no gerenciador de segredos, com rotação planejada a cada 90 dias;
 * Dados e backups deverão utilizar criptografia em repouso;
 * Serviços e pessoas receberão somente as permissões necessárias;
 * Dados pessoais não devem ser gravados desnecessariamente em logs;
@@ -237,33 +237,35 @@ A validação do JWT na entrada não elimina a validação de autorização dent
 
 ## 8. Arquitetura de implantação
 
-### 8.1 Organização na AWS
+### 8.1 Organização na nuvem
+
+O provedor de nuvem ainda está em avaliação, conforme o [ADR-044 — Provedor de nuvem em avaliação](../adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md). Esta seção descreve as capacidades exigidas, e não os produtos.
 
 * **Conta de produção:** exclusiva para recursos e dados produtivos;
-* **Conta de não produção:** contém desenvolvimento e homologação, com VPCs, bancos, buckets, segredos e permissões separados;
-* **Região principal:** AWS `sa-east-1`;
+* **Conta de não produção:** contém desenvolvimento e homologação, com redes privadas, bancos, buckets, segredos e permissões separados;
+* **Região principal:** no Brasil, definida com o provedor;
 * **Rede:** componentes públicos limitados à borda; microsserviços e bancos em sub-redes privadas;
-* **Imagens:** armazenadas no Amazon ECR;
-* **Execução:** um serviço Amazon ECS com AWS Fargate para cada microsserviço;
-* **Entrada privada:** integração do API Gateway com balanceamento interno e serviços ECS;
-* **Banco:** Amazon RDS for PostgreSQL por ambiente;
-* **Cache e limite de requisições:** Amazon ElastiCache Serverless for Redis, uma instância por ambiente, conforme a [seção 6.3](#63-cache-e-limite-de-requisições);
-* **Arquivos:** buckets S3 independentes por ambiente.
+* **Imagens:** armazenadas num registro privado de imagens;
+* **Execução:** um serviço de contêineres gerenciados para cada microsserviço;
+* **Entrada privada:** integração do gateway de API com balanceamento interno e com os serviços;
+* **Banco:** PostgreSQL gerenciado por ambiente;
+* **Cache e limite de requisições:** Redis gerenciado, uma instância por ambiente, conforme a [seção 6.3](#63-cache-e-limite-de-requisições);
+* **Arquivos:** buckets independentes por ambiente.
 
 ```mermaid
 flowchart TB
     Internet[Clientes na internet]
-    Gateway[WAF e API Gateway]
+    Gateway[WAF e gateway de API]
     LB[Integração privada e balanceamento]
-    ECS[Serviços ECS Fargate]
-    Storage[(RDS PostgreSQL e S3)]
-    Cache[(ElastiCache Serverless for Redis)]
+    Run[Serviços em contêineres gerenciados]
+    Storage[(PostgreSQL gerenciado e armazenamento de objetos)]
+    Cache[(Redis gerenciado)]
 
     Internet --> Gateway
     Gateway --> LB
-    LB --> ECS
-    ECS --> Storage
-    ECS --> Cache
+    LB --> Run
+    Run --> Storage
+    Run --> Cache
 ```
 
 ### 8.2 Entrega
@@ -272,7 +274,7 @@ Cada serviço deverá possuir pipeline independente para:
 
 1. executar análise estática e testes;
 2. construir uma imagem Docker versionada;
-3. publicar a imagem no ECR;
+3. publicar a imagem no registro privado de imagens;
 4. implantar no ambiente autorizado;
 5. executar verificações de saúde;
 6. permitir rollback para uma versão estável.
@@ -281,37 +283,37 @@ A promoção entre desenvolvimento, homologação e produção deverá utilizar 
 
 ### 8.3 Ambiente de desenvolvimento local
 
-Além dos ambientes hospedados na AWS, o SURA possui um ambiente de desenvolvimento local, definido pelo [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md). O backend é executado na máquina de quem desenvolve, e todas as suas dependências sobem em contêiner na mesma máquina:
+Além dos ambientes hospedados na nuvem, o SURA possui um ambiente de desenvolvimento local, definido pelo [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md). O backend é executado na máquina de quem desenvolve, e todas as suas dependências sobem em contêiner na mesma máquina:
 
 | Dependência | Ambiente local |
 | --- | --- |
 | PostgreSQL | Contêiner com uma instância, um banco lógico por serviço e credenciais distintas, espelhando o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md) |
-| Redis | Contêiner, no lugar do ElastiCache Serverless |
+| Redis | Contêiner, no lugar do Redis gerenciado |
 | Armazenamento de objetos | Contêiner compatível com a API do S3 |
 | Segredos | Arquivo local de configuração não versionado, acompanhado de arquivo de exemplo versionado sem valores reais |
 | Dependências entre serviços | Prism e Toxiproxy, conforme a [seção 5.4](#54-comunicação-entre-serviços) e o [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) |
 
-O ambiente funciona sem conexão. Nenhuma estação de trabalho recebe credencial da AWS nem acessa recursos das contas de produção ou de não produção, e dado pessoal de produção não entra no ambiente local.
+O ambiente funciona sem conexão. Nenhuma estação de trabalho recebe credencial do provedor de nuvem nem acessa recursos das contas de produção ou de não produção, e dado pessoal de produção não entra no ambiente local.
 
-O ambiente local é fiel na topologia de dados, nos contratos, no envelope de resposta e no comportamento de falha, mas não é idêntico à AWS. Ele **não reproduz**:
+O ambiente local é fiel na topologia de dados, nos contratos, no envelope de resposta e no comportamento de falha, mas não é idêntico ao ambiente na nuvem. Ele **não reproduz**:
 
 | Componente | O que não é reproduzido localmente |
 | --- | --- |
-| Armazenamento de objetos | Object Lock e políticas de ciclo de vida do S3 |
-| Segredos | Rotação de segredos do AWS Secrets Manager |
-| Rede | Política de rede: VPC, sub-redes privadas e IAM |
-| Cache | Escala do ElastiCache Serverless |
+| Armazenamento de objetos | Retenção imutável e políticas de ciclo de vida |
+| Segredos | Rotação de segredos do gerenciador de segredos |
+| Rede | Política de rede: rede privada, sub-redes privadas e controle de acesso do provedor |
+| Cache | Escala do Redis gerenciado |
 
-O que depende desses itens, como o Object Lock do [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md), é verificado no ambiente de desenvolvimento da AWS, e não localmente.
+O que depende desses itens, como a retenção imutável do [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md), é verificado no ambiente de desenvolvimento na nuvem, e não localmente.
 
 ## 9. Observabilidade e auditoria
 
 ### Logs
 
 * Logs estruturados em JSON;
-* Centralização no Amazon CloudWatch Logs;
+* Centralização num serviço de logs gerenciado;
 * Identificador de correlação em requisições e integrações;
-* Arquivamento no S3 conforme as categorias de retenção abaixo;
+* Arquivamento em armazenamento de objetos conforme as categorias de retenção abaixo;
 * Proibição de senhas, tokens completos e dados pessoais desnecessários.
 
 ### Retenção e integridade
@@ -320,12 +322,12 @@ O [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define três
 
 | Categoria | Conteúdo | Retenção | Destino |
 | --- | --- | --- | --- |
-| Segurança | Login, falha de autenticação, sessão, renovação, autorização negada | 5 anos | CloudWatch Logs para consulta operacional e arquivamento no S3 com Object Lock |
-| Alterações de cadastro | Criação, edição, movimentação e inativação de registros | 5 anos | CloudWatch Logs para consulta operacional e arquivamento no S3 com Object Lock |
-| Log técnico | Registro de aplicação e infraestrutura sem valor probatório | 90 dias | Somente CloudWatch Logs, sem arquivamento |
+| Segurança | Login, falha de autenticação, sessão, renovação, autorização negada | 5 anos | Serviço de logs para consulta operacional e arquivamento com retenção imutável |
+| Alterações de cadastro | Criação, edição, movimentação e inativação de registros | 5 anos | Serviço de logs para consulta operacional e arquivamento com retenção imutável |
+| Log técnico | Registro de aplicação e infraestrutura sem valor probatório | 90 dias | Somente o serviço de logs, sem arquivamento |
 
-* O arquivamento de longo prazo usa Amazon S3 com **Object Lock em modo *compliance***: nenhum principal, inclusive a conta raiz, pode apagar ou sobrescrever o objeto antes do término do prazo. Versionamento sozinho não atende a essa exigência;
-* uma rotina exporta os registros do CloudWatch Logs para o S3 e verifica a gravação do objeto antes de a retenção curta expirar;
+* O arquivamento de longo prazo usa armazenamento de objetos com **retenção imutável (WORM)**: nenhuma identidade, inclusive a conta administrativa, pode apagar ou sobrescrever o objeto antes do término do prazo. Versionamento sozinho não atende a essa exigência;
+* uma rotina exporta os registros do serviço de logs para o armazenamento de objetos e verifica a gravação do objeto antes de a retenção curta expirar;
 * completado o prazo, os registros são eliminados, salvo preservação formal, registrada e com responsável identificado, determinada por investigação em curso ou por obrigação legal;
 * o prazo de cinco anos fica sujeito à validação jurídica e à política corporativa da Rede Andrade, que podem ajustá-lo;
 * a consulta à auditoria exige permissão específica, distinta das permissões de operação, e toda consulta ou exportação de auditoria gera, ela própria, um evento de auditoria;
@@ -338,7 +340,7 @@ Deverão ser monitorados, no mínimo:
 * disponibilidade e latência das APIs;
 * taxas de respostas HTTP 4xx e 5xx;
 * uso de CPU e memória dos serviços;
-* quantidade de tarefas em execução no ECS;
+* quantidade de instâncias em execução de cada serviço;
 * conexões e utilização do PostgreSQL;
 * disponibilidade do Redis, dependência crítica da Auth API conforme o ADR-009;
 * falhas de autenticação;
@@ -353,9 +355,9 @@ Cada domínio é responsável por gerar seus eventos funcionais de auditoria. A 
 ## 10. Disponibilidade, continuidade e escalabilidade
 
 * A aplicação deverá operar 24 horas por dia;
-* Serviços ECS produtivos críticos deverão executar com mais de uma tarefa distribuída entre zonas de disponibilidade;
-* O ECS poderá escalar horizontalmente conforme métricas de carga;
-* O RDS produtivo deverá utilizar Multi-AZ;
+* Serviços produtivos críticos deverão executar com mais de uma instância distribuída entre zonas de disponibilidade;
+* Os serviços poderão escalar horizontalmente conforme métricas de carga;
+* O banco produtivo deverá utilizar alta disponibilidade entre zonas;
 * Health checks deverão remover instâncias não saudáveis do tráfego;
 * Backups e restaurações deverão ser testados periodicamente;
 * A arquitetura deverá suportar inicialmente 500 usuários sem alteração estrutural;
@@ -367,10 +369,10 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 
 | ADR                                                              | Assunto                                                                          | Status   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
-| [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em Amazon RDS for PostgreSQL | Aceito |
-| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Aceito |
-| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Aceito |
-| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Aceito |
+| [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em PostgreSQL gerenciado | Aceito |
+| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
+| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) | Armazenamento de arquivos em buckets privados | Aceito |
+| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md)       | Isolamento de produção em conta exclusiva | Aceito |
 | [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Aceito |
 | [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Aceito |
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Aceito |
@@ -389,6 +391,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Aceito |
 | [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) | Mocks de dependências entre serviços gerados a partir do contrato OpenAPI | Aceito |
 | [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md) | Ambiente de desenvolvimento local com dependências em contêiner | Aceito |
+| [ADR-044](../adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md) | Provedor de nuvem em avaliação; infraestrutura descrita por capacidade | Aceito |
 
 Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 

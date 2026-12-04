@@ -7,7 +7,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-22
+atualizado_em: 2026-12-04
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-22
 tags:
@@ -56,7 +56,7 @@ A operação está no [Contrato OpenAPI de Usuários](../../04-contratos/openapi
 - O consumo da operação por Estrutura Organizacional, feito na [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md);
 - a declaração e o registro de `structures.properties.manage` no catálogo de permissões de Estrutura Organizacional, também da TASK-ORG-020;
 - a autenticação do serviço chamador, que o contrato de Usuários deixa para o ADR de autenticação entre serviços, ainda não criado; a rota segue sem credencial, como `getUserIdentity` e `getUserAuthorization`;
-- expor a rota no API Gateway;
+- expor a rota no gateway de API;
 - a listagem pública de usuários (`listUsers`), da [TASK-USER-006](task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md).
 
 ## Regras e referências

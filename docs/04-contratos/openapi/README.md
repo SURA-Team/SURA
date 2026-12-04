@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-04
 tags:
   - tipo/contrato
   - status/aprovado
@@ -81,7 +81,7 @@ suas APIs sob licença pública.
 
 ## Base pública e versionamento
 
-Todas as rotas públicas são expostas sob `/api/v1` pelo API Gateway, conforme o
+Todas as rotas públicas são expostas sob `/api/v1` pelo gateway de API, conforme o
 [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). Os caminhos
 internos dos microsserviços podem diferir, desde que o gateway preserve o contrato
 público. Por isso, cada arquivo declara `servers: /api/v1` e os caminhos são relativos a

@@ -3,7 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-004
 area: infraestrutura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -18,15 +18,15 @@ Estabelecer a base de Terraform do SURA — estado remoto, organização por amb
 
 ## Contexto
 
-Área de Infraestrutura. O [ADR-024](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) escolhe Terraform e o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige infraestrutura reproduzível por código.
+Área de Infraestrutura. O [ADR-024](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) escolhe Terraform e o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) exige infraestrutura reproduzível por código.
 
-Esta task depende da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que contrata a AWS e cria as contas onde o estado remoto vive.
+Esta task depende da [TASK-INFRA-005](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), que contrata o provedor de nuvem e cria as contas onde o estado remoto vive.
 
-Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) contém uma operação irreversível — o Object Lock em modo *compliance* — e exige validar em não produção antes de criar o bucket de produção. Essa validação só é confiável se o ambiente for reproduzível.
+Esta task vem **antes** das demais tasks que provisionam recursos na nuvem. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) contém uma operação irreversível — a retenção imutável (WORM) — e exige validar em não produção antes de criar o bucket de produção. Essa validação só é confiável se o ambiente for reproduzível.
 
 ## Escopo
 
-- Estado remoto em bucket S3 com bloqueio de concorrência, um por conta;
+- Estado remoto em bucket privado com bloqueio de concorrência, um por conta;
 - estado versionado, criptografado e com acesso restrito;
 - um conjunto de configuração por ambiente: desenvolvimento, homologação e produção;
 - módulos compartilhados entre ambientes, com valores distintos por ambiente;
@@ -42,8 +42,8 @@ Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TAS
 ## Regras e referências
 
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao recurso irreversível;
 - [HLD geral do SURA, seção 8](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação).
 
@@ -51,12 +51,12 @@ Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TAS
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), onde o estado remoto vive;
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), onde o estado remoto vive;
 - [TASK-INFRA-013 — Definir e contratar a plataforma de repositórios e CI/CD](task-infra-013-definir-repositorio-e-ci-cd.md), onde o fluxo de revisão do plano é integrado ao processo de entrega.
 
 Desbloqueia:
 
-- [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md), [TASK-INFRA-008](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md) e [TASK-INFRA-010](task-infra-010-provisionar-buckets-de-arquivos.md), que provisionam recursos por código.
+- [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md), [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md), [TASK-INFRA-008](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009](task-infra-009-provisionar-gateway-de-api-e-waf.md) e [TASK-INFRA-010](task-infra-010-provisionar-buckets-de-arquivos.md), que provisionam recursos por código.
 
 ## Requisitos técnicos
 

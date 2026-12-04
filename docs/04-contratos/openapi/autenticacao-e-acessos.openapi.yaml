@@ -750,8 +750,8 @@ paths:
         **Consumo interno.** Publica as chaves públicas com que os demais serviços
         verificam a assinatura RS256 do access token e do token de serviço, sem segredo
         compartilhado, conforme a seção "Assinatura e chaves" do ADR-005 e a seção
-        "Chave de assinatura" do ADR-031. Não é exposta no API Gateway, e os clientes não
-        chamam esta operação.
+        "Chave de assinatura" do ADR-031. Não é exposta no gateway de API, e os clientes
+        não chamam esta operação.
 
         A resposta é o JWK Set da RFC 7517, sem o envelope `success`/`data` das demais
         operações, porque é o formato que as bibliotecas de verificação de JWT esperam.
@@ -801,12 +801,12 @@ paths:
       description: |
         **Consumo interno.** Emite o token de serviço do ADR-031, com que um serviço do
         SURA prova a sua identidade ao chamar a operação interna de outro. Não é exposta
-        no API Gateway, e os clientes não chamam esta operação.
+        no gateway de API, e os clientes não chamam esta operação.
 
         **Cadastro dos serviços.** Só os serviços de `ServiceIdentifier` pedem token, e só
         eles são aceitos como destino (`audience`). O cadastro fica na configuração da Auth
         API e muda só por implantação, sem operação de cadastro. A Auth API guarda só o
-        hash de cada segredo; o valor fica no AWS Secrets Manager do serviço chamador.
+        hash de cada segredo; o valor fica no gerenciador de segredos do serviço chamador.
         Durante a troca do segredo, cada serviço tem até dois segredos válidos.
 
         **Token.** JWT RS256 assinado com o par de chaves próprio do token de serviço,
@@ -1316,7 +1316,7 @@ components:
           minLength: 32
           maxLength: 256
           description: |
-            Segredo do serviço chamador, lido do AWS Secrets Manager dele. Nunca é
+            Segredo do serviço chamador, lido do gerenciador de segredos dele. Nunca é
             devolvido, registrado em log nem ecoado em erro.
           example: 3q2-7wEXAMPLE-segredo-de-exemplo-com-43-caracteres
         audience:

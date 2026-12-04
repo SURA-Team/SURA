@@ -8,7 +8,7 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-04
 tags:
   - tipo/produto
   - status/aprovado
@@ -73,7 +73,7 @@ As alternativas abaixo servem de insumo para a decisão técnica, que ainda não
 | Índice de busca compartilhado | Um motor de busca guarda uma cópia resumida dos dados de todos os módulos | Resultado rápido, relevância real, tolerância a erros de digitação e paginação única | Dado replicado; atualização exige eventos, e a mensageria está fora da arquitetura inicial, ou varredura periódica, com defasagem; reaplicar as permissões condicionais; dados pessoais em mais um lugar; mais um serviço para operar |
 | Modelo de leitura próprio | Um serviço mantém tabelas de leitura com os dados combinados dos módulos | Consulta simples num único lugar | Mesmos custos de replicação, atualização e permissão do índice, sem os ganhos de um motor de busca |
 
-Na busca distribuída, ainda seria preciso decidir onde fica o agregador: no API Gateway ou num serviço próprio. O aplicativo está descartado pela restrição do ADR-016.
+Na busca distribuída, ainda seria preciso decidir onde fica o agregador: no gateway de API ou num serviço próprio. O aplicativo está descartado pela restrição do ADR-016.
 
 ## 7. Perguntas em aberto
 
