@@ -10,7 +10,7 @@
 
 A Auth API passa a emitir o token de serviço do ADR-031 pelo fluxo de *client credentials* (`issueServiceToken`), assinado com um par de chaves próprio publicado no mesmo JWK Set de `getJwks`. As quatro rotas internas dela (`invalidateAuthorizationCache`, `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`) deixam de responder HTTP 404 fora de `local` e `test` e passam a exigir o token, conferido pelo `ServiceTokenVerifier` do `sura-common`, com a lista de `x-sura-consumidor`.
 
-A abordagem reaproveita o que já existe: a carga e a rotação de chaves do access token (`application/signing_keys.py`) montam um segundo conjunto de chaves, e a proteção das rotas internas copia o desenho do `files-api` e do `users-api` (TASK-USER-034). O cadastro dos serviços é uma constante do código, igual ao enum `ServiceIdentifier` do contrato, com os hashes SHA-256 dos segredos lidos do AWS Secrets Manager ou de arquivo não versionado. Não há tabela nova. As decisões e as alternativas estão na [pesquisa](research.md).
+A abordagem reaproveita o que já existe: a carga e a rotação de chaves do access token (`application/signing_keys.py`) montam um segundo conjunto de chaves, e a proteção das rotas internas copia o desenho do `files-api` e do `users-api` (TASK-USER-034). O cadastro dos serviços é uma constante do código, igual ao enum `ServiceIdentifier` do contrato, com os hashes SHA-256 dos segredos lidos do gerenciador de segredos ou de arquivo não versionado. Não há tabela nova. As decisões e as alternativas estão na [pesquisa](research.md).
 
 ## Contexto técnico
 
@@ -18,11 +18,11 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 
 **Dependências principais**: FastAPI, `cryptography` (já usada para o RS256 do access token), `sura-common` (`ServiceTokenVerifier`, envelopes, logs). Nenhuma dependência nova.
 
-**Armazenamento**: nenhum novo. Cadastro e hashes na configuração da Auth API, chaves no AWS Secrets Manager ou em arquivo não versionado (ADR-022), auditoria no destino atual do `auth-api` (ADR-008). Sem migração.
+**Armazenamento**: nenhum novo. Cadastro e hashes na configuração da Auth API, chaves no gerenciador de segredos ou em arquivo não versionado (ADR-022), auditoria no destino atual do `auth-api` (ADR-008). Sem migração.
 
 **Testes**: pytest em `services/auth-api/tests/unit` e `tests/contract`. Não há teste de integração: a funcionalidade não usa banco nem integração externa nova, e a verificação ponta a ponta (token emitido aceito pelo `ServiceTokenVerifier` com o JWK Set servido por `getJwks`) roda no teste de contrato, pelo cliente HTTP de teste.
 
-**Plataforma alvo**: serviço `auth-api` no ECS com Fargate (ADR-002).
+**Plataforma alvo**: serviço `auth-api` em contêineres gerenciados (ADR-002).
 
 **Partes afetadas**: `services/auth-api`; `.env.example` da raiz; `docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`; ADR-031 e ADR-019. O `sura-common` não muda.
 
@@ -43,7 +43,7 @@ A abordagem reaproveita o que já existe: a carga e a rotação de chaves do acc
 | I. Spec primeiro | Atende | `spec.md` esclarecido; este plano, o contrato e as revisões de ADR entram na mesma branch antes do código |
 | II. Contrato primeiro | Atende | Contrato de Autenticação e Acessos alterado nesta branch: `issueServiceToken`, `serviceToken`, `ServiceIdentifier` e respostas 401 e 403 das rotas internas. Segue ADR-010, ADR-011, ADR-012 e ADR-019. Nenhuma rota ou campo usado por outro serviço é removido: as rotas internas só passam a exigir o token previsto no ADR-031 |
 | III. Dados por serviço | Atende | Sem banco novo e sem acesso a banco de outro serviço. O `sura-common` não recebe regra de negócio |
-| IV. Segurança e LGPD | Atende | Decisões de autenticação registradas na revisão do ADR-031 e do ADR-019 nesta branch, inclusive o hash SHA-256 do segredo, a emissão sem limite de requisições e o 403 de serviço sem `requiredPermission`. Segredo só como hash, chaves no Secrets Manager em `production`, nada sensível em log ou resposta, recusa sem revelar se o serviço existe |
+| IV. Segurança e LGPD | Atende | Decisões de autenticação registradas na revisão do ADR-031 e do ADR-019 nesta branch, inclusive o hash SHA-256 do segredo, a emissão sem limite de requisições e o 403 de serviço sem `requiredPermission`. Segredo só como hash, chaves no gerenciador de segredos em `production`, nada sensível em log ou resposta, recusa sem revelar se o serviço existe |
 | V. Auditoria e logs | Atende | Evento `serviceTokenDenied` (ADR-008); logs JSON com correlação, sem segredo |
 | VI. Testes em camadas | Atende | Unitários (emissão, cadastro, chaves, auditoria) e de contrato (emissão, rotas internas, `x-sura-consumidor`, `ServiceIdentifier`, `getJwks` e o verificador do `sura-common` contra o JWK Set servido). Sem banco nem integração externa nova, não há teste de integração a escrever |
 | VII. Telas e estados | Não se aplica | Sem tela |

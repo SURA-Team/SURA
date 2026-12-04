@@ -194,7 +194,7 @@ SHA-256 de cada segredo, num JSON `{"<serviceId>": ["<hash>"]}`. As variáveis e
 **Rotação da chave do token de serviço.** O access token não muda em nenhum passo.
 
 1. Gere um par RSA novo, de pelo menos 2048 bits, diferente do par do access token.
-2. Publique a chave pública anterior: com o AWS Secrets Manager, grave o par novo em
+2. Publique a chave pública anterior: no gerenciador de segredos, grave o par novo em
    `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, e a versão anterior (`AWSPREVIOUS`) continua
    publicada; com arquivo (`local`, `test` e `development`), troque o PEM de
    `SERVICE_TOKEN_PRIVATE_KEY_FILE` e acrescente a chave pública anterior em
@@ -210,7 +210,7 @@ SHA-256 de cada segredo, num JSON `{"<serviceId>": ["<hash>"]}`. As variáveis e
    `python -c "import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())" <segredo>`.
 2. Acrescente o hash novo ao lado do atual, no máximo dois por serviço, e reimplante a
    Auth API.
-3. Troque o segredo no AWS Secrets Manager do serviço chamador e reimplante-o.
+3. Troque o segredo no gerenciador de segredos do serviço chamador e reimplante-o.
 4. Retire o hash antigo e reimplante a Auth API. A partir daí, o segredo antigo recebe
    HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`.
 

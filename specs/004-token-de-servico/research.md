@@ -13,7 +13,7 @@ As decisões de produto já estão na spec (seção Esclarecimentos) e no [ADR-0
 
 ## R2. Par de chaves do token de serviço
 
-- **Decisão:** um segundo `SigningKeySet`, montado pela mesma função de carga do access token (`application/signing_keys.py`), com configuração própria: `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE` e `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`. As regras de origem são as do access token: AWS Secrets Manager obrigatório em `production`, arquivo não versionado aceito em `local`, `test` e `development`, e chave temporária do processo só em `local` e `test`. A rotação usa a versão anterior do segredo (`AWSPREVIOUS`), como o access token (ADR-005).
+- **Decisão:** um segundo `SigningKeySet`, montado pela mesma função de carga do access token (`application/signing_keys.py`), com configuração própria: `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, `SERVICE_TOKEN_PRIVATE_KEY_FILE` e `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`. As regras de origem são as do access token: gerenciador de segredos obrigatório em `production`, arquivo não versionado aceito em `local`, `test` e `development`, e chave temporária do processo só em `local` e `test`. A rotação usa a versão anterior do segredo (`AWSPREVIOUS`), como o access token (ADR-005).
 - **`getJwks`:** devolve a união das chaves públicas dos dois conjuntos.
 - **Separação das chaves:** a Auth API não inicia se o `kid` vigente do token de serviço coincidir com algum `kid` do access token (a mesma chave configurada nos dois). A verificação do access token na própria Auth API continua usando só o conjunto do access token.
 - **Access token × token de serviço:** os demais serviços verificam o access token com `aud` igual a `sura`. Como a emissão só aceita `audience` em `ServiceIdentifier`, que não inclui `sura`, nenhum token de serviço tem o `aud` do access token. O `ServiceTokenVerifier` exige `tokenUse: service`, o que impede o caminho inverso (decisão 1 do `SURA-Team/SURA#126`).
@@ -25,13 +25,13 @@ Decisão de mão única (segurança): o hash do segredo está registrado na seç
 
 - **Decisão:**
   - os identificadores cadastrados ficam numa constante do código (`REGISTERED_SERVICES`), igual ao enum `ServiceIdentifier` do contrato, e um teste de contrato confere os dois;
-  - os hashes ficam num objeto JSON `{"<serviceId>": ["<hash>", "<hash>"]}`, lido na inicialização de `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` (AWS Secrets Manager, obrigatório em `production`) ou de `SERVICE_CLIENT_SECRET_HASHES_FILE` (arquivo não versionado, aceito em `local`, `test` e `development`);
+  - os hashes ficam num objeto JSON `{"<serviceId>": ["<hash>", "<hash>"]}`, lido na inicialização de `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` (gerenciador de segredos, obrigatório em `production`) ou de `SERVICE_CLIENT_SECRET_HASHES_FILE` (arquivo não versionado, aceito em `local`, `test` e `development`);
   - a Auth API não inicia com identificador fora de `REGISTERED_SERVICES`, com mais de dois hashes por serviço ou com hash em formato inválido. Um serviço cadastrado sem hash existe, mas toda emissão para ele é recusada;
   - o hash é SHA-256 do segredo, em hexadecimal, comparado com `hmac.compare_digest` contra todos os hashes do serviço. Para serviço não cadastrado, a comparação é feita contra um hash fixo, para que o tempo de resposta não revele se o serviço existe;
   - o segredo é gerado aleatoriamente com pelo menos 32 bytes (por exemplo, `secrets.token_urlsafe(32)`), o que o contrato reforça com `minLength: 32`.
 - **Motivo:** o segredo é aleatório, com 256 bits, e não uma senha escolhida por pessoa. Um hash lento, como o do [ADR-006](../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), protege senhas fracas contra tentativa por força bruta, o que não se aplica aqui, e custaria centenas de milissegundos de CPU a cada emissão. O ADR-006 trata das senhas de usuários, não dos segredos de serviço.
 - **Troca do segredo:** (1) o hash novo entra no segredo da Auth API, ao lado do atual, e a Auth API é reimplantada; (2) o serviço chamador passa a usar o segredo novo e é reimplantado; (3) o hash antigo sai, e a Auth API é reimplantada. A partir daí, o segredo antigo recebe `AUTH_SERVICE_TOKEN_FAILED`.
-- **Alternativas:** os identificadores também no segredo, recusado porque o cadastro sairia da revisão do PR e do teste de contrato; bcrypt ou Argon2, recusados pelo custo sem ganho; ler os segredos dos chamadores direto do Secrets Manager, recusado na clarificação (FR-011).
+- **Alternativas:** os identificadores também no segredo, recusado porque o cadastro sairia da revisão do PR e do teste de contrato; bcrypt ou Argon2, recusados pelo custo sem ganho; ler os segredos dos chamadores direto do gerenciador de segredos, recusado na clarificação (FR-011).
 
 ## R4. Proteção das rotas internas
 
@@ -53,7 +53,7 @@ Decisão de mão única (segurança): o hash do segredo está registrado na seç
 Decisão de mão única (segurança): registrada na seção "Emissão do token e cadastro dos serviços" do ADR-031.
 
 - **Decisão:** sem limite de requisições na emissão nesta spec.
-- **Motivo:** a rota é interna, fora do API Gateway e acessível só pela rede interna (ADR-031); o segredo tem 256 bits, o que torna a tentativa por força bruta inviável; e toda recusa é auditada. Um limite exigiria o Redis no caminho de toda chamada interna, uma dependência nova para algo que o ADR-031 já protege.
+- **Motivo:** a rota é interna, fora do gateway de API e acessível só pela rede interna (ADR-031); o segredo tem 256 bits, o que torna a tentativa por força bruta inviável; e toda recusa é auditada. Um limite exigiria o Redis no caminho de toda chamada interna, uma dependência nova para algo que o ADR-031 já protege.
 - **Como desfazer:** acrescentar um limite por origem com o limitador que já existe (`RateLimiter`, [ADR-009](../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)), com `AUTH_RATE_LIMIT_EXCEEDED`, numa spec própria. Não muda dado salvo nem contrato já usado.
 
 ## R7. Fora do escopo, registrado para a TASK-USER-034

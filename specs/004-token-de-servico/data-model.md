@@ -11,13 +11,13 @@ Configuração lida na inicialização da Auth API. Muda só por implantação (
 | Campo | Tipo | Origem | Regras |
 | --- | --- | --- | --- |
 | `serviceId` | texto | constante `REGISTERED_SERVICES` no código | Um dos valores de `ServiceIdentifier` no contrato: `autenticacao-e-acessos`, `usuarios`, `estrutura-organizacional`, `arquivos`. Formato `^[a-z][a-z0-9-]*$`, até 64 caracteres. Nunca `sura`, que é o `aud` do access token |
-| `secretHashes` | lista de 0 a 2 textos | `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` (Secrets Manager) ou `SERVICE_CLIENT_SECRET_HASHES_FILE` (arquivo não versionado) | SHA-256 do segredo, em 64 caracteres hexadecimais minúsculos. Dois hashes só durante a troca do segredo |
+| `secretHashes` | lista de 0 a 2 textos | `SERVICE_CLIENT_SECRET_HASHES_SECRET_ID` (gerenciador de segredos) ou `SERVICE_CLIENT_SECRET_HASHES_FILE` (arquivo não versionado) | SHA-256 do segredo, em 64 caracteres hexadecimais minúsculos. Dois hashes só durante a troca do segredo |
 
 Validações na inicialização (a Auth API não inicia se falharem):
 
 - identificador no JSON de hashes que não está em `REGISTERED_SERVICES`;
 - mais de dois hashes para o mesmo serviço, ou hash fora do formato;
-- em `production`, hashes fora do AWS Secrets Manager.
+- em `production`, hashes fora do gerenciador de segredos.
 
 Um serviço cadastrado sem hash é aceito como destino (`audience`), mas não consegue pedir token.
 

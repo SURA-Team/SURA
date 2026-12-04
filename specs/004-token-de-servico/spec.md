@@ -18,7 +18,7 @@
 - [README dos contratos OpenAPI](../../docs/04-contratos/openapi/README.md), seção "Responsabilidades entre serviços".
 - [TASK-USER-034](../../docs/09-tasks/backend/task-user-034-autenticacao-entre-servicos-e-rotas-internas.md): já entregou o verificador do token de serviço no `sura-common` e a proteção das rotas internas do `users-api` e do `files-api`. Esses itens estão fora desta spec, que desbloqueia os critérios 2 e 3 dela.
 - [TASK-AUTH-018](../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md): regra de negócio de `invalidateAuthorizationCache`, fora desta spec.
-- [TASK-INFRA-005](../../docs/09-tasks/infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md): conta AWS e segredos no AWS Secrets Manager, fora desta spec.
+- [TASK-INFRA-005](../../docs/09-tasks/infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md): conta no provedor de nuvem e segredos no gerenciador de segredos, fora desta spec.
 - Decisão de 2026-11-18 (`SURA-Team/docs-sura#261`): `getJwks` continua sem token de serviço, para não criar dependência circular com o verificador.
 
 ## Esclarecimentos
@@ -27,7 +27,7 @@
 
 - P: Quando um serviço pede o token, a Auth API deve conferir se ele pode chamar aquele destino, ou só se o destino existe? → R: Só confere que o destino (`aud`) é um serviço cadastrado; quem confere se o chamador pode chamar é o destino, pelo `x-sura-consumidor`, como no ADR-031. Destino não cadastrado é recusado com HTTP 400 `VALIDATION_ERROR`.
 - P: Quando a Auth API recusa a emissão do token (segredo errado ou serviço não cadastrado), que status HTTP e que código de erro ela devolve? → R: HTTP 401 com o código novo `AUTH_SERVICE_TOKEN_FAILED`, igual para os dois casos, com revisão do catálogo do ADR-019. Não reaproveita `AUTH_ACCESS_TOKEN_FAILED`, que manda o chamador renovar o token, nem `AUTH_LOGIN_FAILED`, que é do login de pessoas.
-- P: Como um serviço entra no cadastro da Auth API, e como o segredo dele é trocado sem derrubar as chamadas internas? → R: Cadastro fixo na configuração da Auth API, alterado só por implantação e sem rota de cadastro; a Auth API guarda só o hash de cada segredo, cujo valor fica no AWS Secrets Manager do serviço chamador; na troca, cada serviço tem até dois segredos válidos ao mesmo tempo, e o antigo é retirado depois que o novo estiver em uso. No contrato, o cadastro é a lista dos identificadores aceitos na emissão.
+- P: Como um serviço entra no cadastro da Auth API, e como o segredo dele é trocado sem derrubar as chamadas internas? → R: Cadastro fixo na configuração da Auth API, alterado só por implantação e sem rota de cadastro; a Auth API guarda só o hash de cada segredo, cujo valor fica no gerenciador de segredos do serviço chamador; na troca, cada serviço tem até dois segredos válidos ao mesmo tempo, e o antigo é retirado depois que o novo estiver em uso. No contrato, o cadastro é a lista dos identificadores aceitos na emissão.
 - P: As emissões do token de serviço devem gerar evento de auditoria, além do log estruturado? → R: Só as recusas da emissão (`AUTH_SERVICE_TOKEN_FAILED`) geram evento de auditoria (ADR-008), com o identificador informado e a origem, sem o segredo; as emissões aceitas ficam só no log estruturado.
 
 **O que já existe e não é refeito aqui:** o `ServiceTokenVerifier` do `sura-common` (exige `iss` igual ao do access token, `sub` com o serviço chamador, `aud` do serviço de destino e `tokenUse: service`); o JWK Set de `getJwks`, que já publica a chave do access token; a proteção das rotas internas do `users-api` e do `files-api`.
@@ -59,7 +59,7 @@ Um serviço do SURA (por exemplo, o Serviço de Usuários) precisa chamar a rota
 
 As quatro rotas internas da Auth API (`invalidateAuthorizationCache`, `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`) deixam de responder como inexistentes fora de `local` e `test` e passam a aceitar só chamadas com token de serviço válido, de um serviço listado em `x-sura-consumidor` da operação.
 
-**Por que esta prioridade**: é o objetivo do ADR-031 para a Auth API. Hoje essas operações ficam inacessíveis em desenvolvimento (AWS), homologação e produção.
+**Por que esta prioridade**: é o objetivo do ADR-031 para a Auth API. Hoje essas operações ficam inacessíveis em desenvolvimento (na nuvem), homologação e produção.
 
 **Teste independente**: com `SURA_ENV` fora de `local` e `test`, chamar cada rota sem token, com token inválido e com token válido de serviço autorizado e de serviço não autorizado, e conferir as respostas.
 
@@ -110,13 +110,13 @@ Quem opera a Auth API precisa girar ou revogar o par de chaves de serviço sem a
 - **FR-005**: As quatro rotas internas da Auth API DEVEM exigir o token de serviço em `Authorization`, conferido pelo `ServiceTokenVerifier` do `sura-common`, e NÃO DEVEM mais responder HTTP 404 para esconder a rota.
 - **FR-006**: Cada rota interna DEVE aceitar só os serviços listados em `x-sura-consumidor` da operação no contrato, que é a única fonte da lista.
 - **FR-007**: A Auth API DEVE emitir o token só quando o serviço de destino informado é um serviço cadastrado, e DEVE recusar com HTTP 400 `VALIDATION_ERROR` o destino não cadastrado. A emissão NÃO DEVE conferir se o chamador pode chamar o destino: essa conferência é do serviço de destino, pelo `x-sura-consumidor` (FR-006), e a Auth API não guarda as políticas dos outros serviços (ADR-031, alternativa "Escopos na Auth API").
-- **FR-008**: O token de serviço DEVE ser dispensado só quando o ambiente é `local` ou `test`, por configuração; desenvolvimento (AWS), homologação e produção o exigem.
+- **FR-008**: O token de serviço DEVE ser dispensado só quando o ambiente é `local` ou `test`, por configuração; desenvolvimento (na nuvem), homologação e produção o exigem.
 - **FR-009**: Nas rotas internas, as respostas de erro DEVEM ser HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` para token ausente, inválido, expirado ou com `aud` de outro serviço, e HTTP 403 `FORBIDDEN` para serviço fora de `x-sura-consumidor`, sem código novo no catálogo. O código novo da emissão do token fica no FR-010.
 - **FR-010**: A recusa da emissão por segredo incorreto ou serviço não cadastrado DEVE responder HTTP 401 com o código `AUTH_SERVICE_TOKEN_FAILED`, com a mesma resposta nos dois casos, para não revelar se o serviço existe. O código é novo no catálogo da classe Autenticação do ADR-019, que DEVE ser revisto no PR da spec, e é diferente de `AUTH_ACCESS_TOKEN_FAILED` porque a recusa é erro de configuração do chamador, que não deve repetir o pedido.
-- **FR-011**: A Auth API DEVE manter o cadastro dos serviços na própria configuração, alterado só por implantação, sem rota de cadastro. A Auth API DEVE guardar só o hash de cada segredo, e NÃO DEVE guardar o segredo em texto claro; o valor do segredo fica no AWS Secrets Manager do serviço chamador (ADR-031). Para a troca do segredo, cada serviço DEVE poder ter até dois segredos válidos ao mesmo tempo, e o segredo antigo, depois de retirado do cadastro, DEVE ser recusado como segredo incorreto (FR-010).
+- **FR-011**: A Auth API DEVE manter o cadastro dos serviços na própria configuração, alterado só por implantação, sem rota de cadastro. A Auth API DEVE guardar só o hash de cada segredo, e NÃO DEVE guardar o segredo em texto claro; o valor do segredo fica no gerenciador de segredos do serviço chamador (ADR-031). Para a troca do segredo, cada serviço DEVE poder ter até dois segredos válidos ao mesmo tempo, e o segredo antigo, depois de retirado do cadastro, DEVE ser recusado como segredo incorreto (FR-010).
 - **FR-012**: Segredos, chaves privadas e o token completo NÃO DEVEM aparecer em logs nem em respostas; os logs estruturados DEVEM registrar o serviço chamador e o motivo da recusa, com o identificador de correlação.
 - **FR-013**: As quatro rotas internas NÃO DEVEM ler `X-Forwarded-Authorization`, porque a conferência de permissão do usuário é feita antes pelo Serviço de Usuários.
-- **FR-014**: `getJwks` DEVE continuar sem token de serviço e fora do API Gateway; nenhuma rota interna é exposta no API Gateway.
+- **FR-014**: `getJwks` DEVE continuar sem token de serviço e fora do gateway de API; nenhuma rota interna é exposta no gateway de API.
 - **FR-015**: O contrato OpenAPI de Autenticação e Acessos DEVE descrever a operação de emissão do token e o cadastro dos serviços, como a lista dos identificadores de serviço aceitos na emissão, e DEVE ser alterado na branch da spec, junto com o `plan.md`, antes do código (constituição, princípio II; ADR-039, item 3).
 - **FR-016**: Cada recusa da emissão com `AUTH_SERVICE_TOKEN_FAILED` DEVE gerar um evento de auditoria, conforme o ADR-008, com o identificador de serviço informado, a origem e o identificador de correlação, sem o segredo. As emissões aceitas NÃO DEVEM gerar evento de auditoria e ficam só no log estruturado (FR-012).
 
@@ -141,7 +141,7 @@ Quem opera a Auth API precisa girar ou revogar o par de chaves de serviço sem a
 
 - A validade de 15 minutos, a chave própria no mesmo JWK Set, os cabeçalhos e as respostas de erro já estão decididos no ADR-031 e não são rediscutidos aqui.
 - O envio do token pelos serviços chamadores (inclusive quando o chamador é o `auth-api`) e a proteção do `users-api` e do `files-api` ficam na TASK-USER-034.
-- O desenvolvimento em `local` e `test` não depende da conta AWS; a implantação fora deles depende da TASK-INFRA-005 para os segredos no AWS Secrets Manager.
+- O desenvolvimento em `local` e `test` não depende da conta no provedor de nuvem; a implantação fora deles depende da TASK-INFRA-005 para os segredos no gerenciador de segredos.
 - A regra de negócio de `invalidateAuthorizationCache` fica na TASK-AUTH-018; aqui entra só a proteção da rota.
 - A decisão é de mão única por tocar autenticação: a revisão do ADR-031 e do ADR-019 e a alteração do contrato entram nesta branch, junto com o `plan.md` e antes do código, e recebem merge no mesmo PR da spec (ADR-039, item 3).
 - A auditoria da emissão está decidida no FR-016. O limite de requisições na emissão do token não foi decidido no acervo e fica para o plano, se necessário.

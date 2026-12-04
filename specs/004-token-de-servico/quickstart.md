@@ -7,7 +7,7 @@ Roteiro para conferir a entrega de ponta a ponta. Os campos e as respostas estã
 ## Pré-requisitos
 
 - Python 3.12 e as dependências do `auth-api` instaladas (`README.md` da raiz).
-- Nenhuma conta AWS: em `local`, `test` e `development` as chaves e os hashes vêm de arquivo não versionado.
+- Nenhuma conta no provedor de nuvem: em `local`, `test` e `development` as chaves e os hashes vêm de arquivo não versionado.
 
 ## 1. Testes automatizados
 
