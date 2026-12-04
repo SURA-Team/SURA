@@ -169,7 +169,7 @@ O aviso da quantidade de convites que serão cancelados, na confirmação, não 
 - [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): rótulos de 3.2 (descartar e conflito) e do VINC 14, o PENDENTE (conflito) do VINC 14 resolvido, e na seção 5.1 a ação **Ver colaboradores** (DOC-066 b8) e o complemento dos convites conforme a pendência 4;
 - seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md): a ação **Ver colaboradores** na retirada bloqueada (DOC-066 b8), o complemento dos convites conforme a pendência 4 e, conforme a pendência 1, o aviso de alcance do VINC 14 no lugar do PROP 06.1.
 
-Cada decisão registrada cita quem decidiu, a data e o id da decisão no Suricato (DOC-071, DOC-066 e a decisão das pendências 1 a 5), além da sessão de clarificação de 2026-11-27 do `spec.md` quando for o caso. O cenário 2 da história 5 e o FR-016, que mandam a nova versão para `rascunhos/`, contrariam o `AGENTS.md` (pasta descontinuada) e precisam de ajuste no `spec.md` (pendência 6).
+Cada decisão registrada cita quem decidiu, a data e o id da decisão no Suricato (DOC-071, DOC-066 e a decisão das pendências 1 a 5), além da sessão de clarificação de 2026-11-27 do `spec.md` quando for o caso. Os documentos aprovados são alterados no próprio arquivo, nesta branch, conforme o FR-016 e o cenário 2 da história 5.
 
 **Motivo**: FR-016 e história 5; regra de documentos do `AGENTS.md`.
 
@@ -180,6 +180,8 @@ Cada decisão registrada cita quem decidiu, a data e o id da decisão no Suricat
 - **Adicionar cargo** da lista de cargos (`app/links/job-titles/index.jsx`, hoje `canCreate` só com `JOB_TITLES_CREATE`);
 - "+ Adicionar cargo" dos cargos do setor (`app/links/sectors/[id].jsx`, hoje `canCreateJobTitle` só com `JOB_TITLES_CREATE`);
 - **Adicionar cargo** do estado "Nenhum cargo disponível" do cargo superior (`app/links/job-titles/[id].jsx`, VINC 05.2.2).
+
+A constante é avaliada sobre as permissões da sessão, como em `app/job-titles/index.jsx`, e não sobre a lista de `linkPermissionsOf`, que tira `users.roles.read` e `users.jobTitleRoles.update` de quem não tem o papel `admin`: com ela, ninguém sem `admin` veria o botão, embora possa concluir o cadastro.
 
 Os botões de setor continuam com `structures.sectors.create`, que é tudo o que o cadastro de setor exige.
 

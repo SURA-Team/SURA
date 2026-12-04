@@ -35,13 +35,13 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 
 **Plataforma alvo**: aplicativo Android e iOS.
 
-**Partes afetadas**: `apps/mobile` e, na documentação, a [Especificação de UX/UI — Vínculos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md), a [FEAT-ORG-008 — Vínculos](../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e o [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md) (D12).
+**Partes afetadas**: `apps/mobile` e, na documentação, a [Especificação de UX/UI — Vínculos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md), a [FEAT-ORG-008 — Vínculos](../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) o [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md) e a seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) (D12).
 
 **Metas de desempenho**: SC-001 (alterar os setores de um tipo em até 1 minuto). Nenhuma requisição nova: a volta do cadastro reaproveita a releitura dos itens ativos que a seleção já faz ao ganhar o foco.
 
 **Restrições**: o aplicativo não decide bloqueio, ciclo nem situação; só apresenta as recusas do servidor (princípio VIII). Nenhuma tela mostra código de permissão nem código interno de cargo (ADR-019, RN-ORG-109 e RN-ORG-110). Sem quantidade de propriedades do tipo (FR-017).
 
-**Escala e escopo**: 6 telas em `app/links/` (2 de Propriedades, 2 de Setores, 2 de Cargos), 2 cadastros (`app/sectors/new.jsx` e `app/job-titles/new.jsx`, só o parâmetro de origem), os módulos de `features/links/`, o mock de setores e 3 documentos do acervo.
+**Escala e escopo**: 6 telas em `app/links/` (2 de Propriedades, 2 de Setores, 2 de Cargos), 2 cadastros (`app/sectors/new.jsx` e `app/job-titles/new.jsx`, só o parâmetro de origem), os módulos de `features/links/`, o mock de setores e 4 documentos do acervo.
 
 ## Verificação da constituição
 
@@ -49,7 +49,7 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ajustes da spec | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec e plano nesta branch, antes do código. A pendência 6 corrige no `spec.md` a contradição sobre os textos e a referência a `rascunhos/`, antes do `/speckit-implement` da parte afetada |
+| I. Spec primeiro | Passa, com ajustes da spec | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec e plano nesta branch, antes do código. A pendência 6 corrige no `spec.md` a contradição sobre os textos, antes do `/speckit-implement` da parte afetada |
 | II. Contrato primeiro e compatível | Passa | Nenhuma rota, campo ou evento novo ou alterado (D1). As telas usam só operações do contrato oficial. Enquanto a SPEC-010 não entrega o ajuste das retiradas, o aplicativo segue o contrato pelos mocks (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | Nenhum acesso a banco; o aplicativo lê Estrutura Organizacional e Usuários só pelas APIs |
 | IV. Segurança, autorização e LGPD | Passa | Sem permissão nova, token ou escopo: `structures.sectors.read`, `structures.propertyTypeSectors.update`, `structures.sectorJobTitles.update`, `structures.jobTitles.read` e `.update`, `structures.sectors.create`; os botões de adicionar cargo passam a exigir as permissões do cadastro de cargo (`JOB_TITLE_FORM_PERMISSIONS`, da SPEC-020: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`) (D13). Nenhuma das permissões de Vínculos aceita escopo (SPEC-020). O servidor continua quem decide. O item recém-cadastrado em memória é só `{ id, name }` de setor ou cargo, sem dado pessoal |
@@ -74,7 +74,7 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 2. **SPEC-007, perfis em Vínculos → Cargos.** O pop-up "Perfis não gravados" da SPEC-007 leva a `app/links/job-titles/[id].jsx`. **Resolução**: o bloco de perfis continua nessa tela (D7), como a SPEC-007 pede.
 3. **SPEC-010 (PR #146), retiradas.** Entrega no `org-api` o que esta spec apresenta: é dependência (abaixo). As duas specs mexem nos textos de bloqueio: a SPEC-010 revisa as Mensagens (FR-021 dela) e os frames (FR-020); esta altera o código do aplicativo e o mock (D8). A história 3 da SPEC-010 pede ainda, na confirmação de retirada, a quantidade de convites que serão cancelados e uma confirmação nova para a retirada de cargo do setor, sem frame. **Resolução recomendada**: esta spec entrega os textos de bloqueio do aplicativo e o mock pelo contrato; a confirmação com a quantidade de convites fica com a SPEC-010, depois da consulta prévia da TASK-UX-022, e entra sobre o aviso de alcance e a barra desta spec. Quem escreve o plano da SPEC-010 registra que o aplicativo das retiradas é desta spec.
 4. **SPEC-011 (PR #147), quantidade de propriedades do tipo.** A Q1 da SPEC-011 decide se o VINC 03.1 e o VINC 14 mostram a quantidade. **Resolução**: esta spec segue o FR-017 (sem a quantidade); se a SPEC-011 a aprovar, ela a acrescenta no card e no aviso de alcance.
-5. **SPEC-020 (já na `dev`), permissão de cadastrar cargo.** A SPEC-020 fez o botão "Cadastrar cargo" de `app/job-titles/index.jsx` exigir `JOB_TITLE_FORM_PERMISSIONS`, mas os botões de adicionar cargo de Vínculos continuam só com `structures.jobTitles.create`. **Resolução**: esta spec os alinha à mesma constante (D13), e a tabela da seção 4 da Especificação de UX/UI — Vínculos é atualizada (D12).
+5. **SPEC-020 (já na `dev`), permissão de cadastrar cargo.** A SPEC-020 fez o botão "Cadastrar cargo" de `app/job-titles/index.jsx` exigir `JOB_TITLE_FORM_PERMISSIONS`, mas os botões de adicionar cargo de Vínculos continuam só com `structures.jobTitles.create`. **Resolução**: esta spec os alinha à mesma constante (D13), avaliada sobre as permissões da sessão, e não sobre a lista de `linkPermissionsOf`, que tira as de perfis de quem não tem o papel `admin`, como em `app/job-titles/index.jsx`; e a tabela da seção 4 da Especificação de UX/UI — Vínculos é atualizada (D12).
 6. **Mensagens × DOC-066 b8.** A seção 5.1 do Conteúdo e Mensagens — Vínculos e a seção 4.5 de Estrutura Organizacional dão só **Entendi** às retiradas bloqueadas; a DOC-066 b8, de 2026-11-05, acrescenta **Ver colaboradores** a todo bloqueio causado por usuários vinculados. **Resolução**: vale a decisão (D8); as duas seções das Mensagens são alinhadas nesta branch (D12), e o frame, pela UX/UI (pendência 5).
 7. **SPEC-005, SPEC-006 e SPEC-007, filtro da lista de usuários pela rota.** **Ver colaboradores** abre `app/users/index.jsx` filtrada por `sectorId` ou `jobTitleId`, a mesma leitura de parâmetro que aquelas specs acrescentam. **Resolução**: a função única combinada no conflito 7 do plano da SPEC-007; o primeiro PR a receber merge a cria com as três chaves, e os seguintes a usam.
 8. **Código atual × FR-019.** O aviso de alcance e o bloqueio dos setores do tipo moram em `features/properties/` com comentários do PROP 06.x, que não vale. **Resolução**: saem para `features/links/` (D3 e D8); nenhuma tela de propriedade os usa.
@@ -107,11 +107,11 @@ apps/mobile/src/
 │   │   │   ├── SelectionActions/index.jsx      # barra fixa, Cancelar de texto, Salvar alterações (N), Recarregar e revisar (D2 e D3)
 │   │   │   └── LinkChecklist/index.jsx         # onClear (Limpar seleção) e footer (+ Adicionar) (D4 e D5)
 │   │   ├── created-item-handoff.js             # novo: item recém-cadastrado para a seleção (D6)
-│   │   ├── link-blocked-removal.js             # movido de features/properties/property-type-sectors-model.js; textos sem convites (D8)
+│   │   ├── link-blocked-removal.js             # movido de features/properties/property-type-sectors-model.js; recebe describeBlockedJobTitles; textos sem convites (D8)
 │   │   ├── link-dialogs.js                     # Sim, descartar; aviso de alcance; bloqueios com Ver colaboradores (D3 e D8)
-│   │   ├── link-messages.js                    # countSelectionChanges; bloqueio de cargo sem convites (D2 e D8)
+│   │   ├── link-messages.js                    # countSelectionChanges (D2); describeBlockedJobTitles sai para link-blocked-removal.js (D8)
 │   │   ├── use-leave-guard.js                  # sem mudança de regra; usa o novo descarte
-│   │   └── __tests__/                          # link-model.test.js e link-screens.test.js ampliados
+│   │   └── __tests__/                          # um arquivo por história (link-property-type-sectors, link-sector-job-titles, link-job-title-parent, link-created-item), unitários novos (selection-actions, created-item-handoff, link-blocked-removal); link-model.test.js e link-screens.test.js ajustados
 │   └── properties/
 │       ├── property-dialogs.js                 # sai typeSectorsReachDialog e sectorRemovalBlockedDialog (D3 e D8)
 │       └── property-type-sectors-model.js      # sai para features/links/link-blocked-removal.js (D8)
@@ -174,7 +174,7 @@ Já decidido e fora desta lista: o "+ Adicionar" abre o cadastro (DOC-071 q4), a
 
 **Ajustes do `spec.md` (PO)**
 
-6. **Contradições, referências e decisões já tomadas.** (a) O FR-016 e o cenário 2 da história 5 mandam a nova versão de documento aprovado para `rascunhos/`, pasta descontinuada pelo `AGENTS.md`: trocar por "alterado no próprio arquivo, nesta branch". (b) A frase final de "Telas e estados" ("onde o frame diverge do texto aprovado, vale o texto aprovado") e o FR-017 ("vale o texto da seção 4.5") contradizem os cenários 3 e 5 da história 1 e o FR-007, que usam os rótulos dos frames: alinhar à resposta do item 1. (c) A premissa sobre os bloqueios cita a TASK-ORG-060 "ainda sem Task de backend": trocar pela SPEC-010. (d) O FR-018 e o FR-019 passam a citar a DOC-071 q4 e q5, além da sessão de clarificação. (e) O cenário 5 da história 2 e o cenário 7 da história 1 passam a citar **Ver colaboradores** (DOC-066 b8).
+6. **Contradições, referências e decisões já tomadas.** (a) Feito em 2026-12-04: o FR-016 e o cenário 2 da história 5 deixaram de citar `rascunhos/` e passaram a dizer "alterado no próprio arquivo, nesta branch". (b) A frase final de "Telas e estados" ("onde o frame diverge do texto aprovado, vale o texto aprovado") e o FR-017 ("vale o texto da seção 4.5") contradizem os cenários 3 e 5 da história 1 e o FR-007, que usam os rótulos dos frames: alinhar à resposta do item 1. (c) A premissa sobre os bloqueios cita a TASK-ORG-060 "ainda sem Task de backend": trocar pela SPEC-010. (d) O FR-018 e o FR-019 passam a citar a DOC-071 q4 e q5, além da sessão de clarificação. (e) O cenário 5 da história 2 e o cenário 7 da história 1 passam a citar **Ver colaboradores** (DOC-066 b8).
 
 ## Acompanhamento de complexidade
 

@@ -128,7 +128,7 @@ UX e Produto decidem cada divergência entre os frames revisados e as fontes apr
 **Cenários de aceite**:
 
 1. **Dado** a lista de divergências, **quando** UX e Produto decidem, **então** ficam registrados: a fonte única da edição dos setores do tipo; o conteúdo do card de cargo e a opção "Sem cargo superior"; o fluxo de "Adicionar" nas seleções; e o texto dos avisos VINC 12.1, VINC 12.2 e VINC 14.
-2. **Dado** que um documento aprovado mude, **quando** a alteração é feita, **então** a nova versão vai para `rascunhos/`, no caminho espelhado, para aprovação do autor.
+2. **Dado** que um documento aprovado mude, **quando** a alteração é feita, **então** ela é feita no próprio arquivo, nesta branch, e aprovada pelo merge do PR.
 
 ---
 
@@ -177,7 +177,7 @@ Os textos seguem o Conteúdo e Mensagens — Vínculos e a seção 4.5 de Estrut
 - **FR-013**: Quem não tem a permissão de edição do tipo DEVE ver a seleção só para consulta; quem não tem a de leitura DEVE ver o estado "sem permissão", sem o nome técnico da permissão.
 - **FR-014**: As telas DEVEM consumir só as operações do contrato oficial e tratar o cargo como `jobTitle`, sem regra de negócio no cliente além da validação de resposta rápida.
 - **FR-015**: A TASK-ORG-033 e a TASK-ORG-046 deixam de existir como Tasks separadas, substituídas por esta spec; a edição dos setores do tipo tem uma única tela de origem, definida no FR-019.
-- **FR-016**: As decisões sobre as divergências dos frames DEVEM ser registradas na especificação de UX/UI — Vínculos, na FEAT-ORG-008 e no Conteúdo e Mensagens — Vínculos, com quem decidiu e a data; documentos aprovados recebem nova versão em `rascunhos/`.
+- **FR-016**: As decisões sobre as divergências dos frames DEVEM ser registradas na especificação de UX/UI — Vínculos, na FEAT-ORG-008 e no Conteúdo e Mensagens — Vínculos, com quem decidiu e a data; documentos aprovados são alterados no próprio arquivo, nesta branch.
 - **FR-017**: Enquanto a fonte da quantidade de propriedades do tipo (VINC 03.1 e VINC 14) e o texto do aviso de alcance (VINC 14 contra a seção 4.5) não forem decididos, o card não mostra a quantidade e vale o texto da seção 4.5, como na TASK-ORG-018.
 - **FR-018**: O "+ Adicionar setor" e o "+ Adicionar cargo" nas seleções (setores do tipo e cargos do setor) DEVEM abrir o cadastro, como diz a FEAT-ORG-008, e NÃO DEVEM abrir a tela de lista completa dos frames VINC 15, 16 e 16.1. Ao concluir o cadastro, a pessoa DEVE voltar à seleção com o item recém-cadastrado já marcado, e a gravação continua exigindo **Salvar alterações** (sessão de clarificação de 2026-11-27).
 - **FR-019**: A edição dos setores do tipo DEVE ter como fonte única a tela de Vínculos → Propriedades (VINC 03.2 e VINC 14), sem edição de setores na tela de propriedade, como a TASK-ORG-018 entregou. A tela PROP 06.x NÃO DEVE ser implementada (sessão de clarificação de 2026-11-27).

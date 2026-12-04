@@ -4,7 +4,7 @@
 
 Regras de apresentação e de montagem de requisições das telas de Vínculos desta spec, com os casos de teste Jest que as provam. O contrato oficial continua em [`docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml); este arquivo não o substitui. Nenhuma regra abaixo decide o que o servidor decide: bloqueios, ciclo, situação dos itens e permissões vêm sempre do `org-api`.
 
-Os testes ficam em `apps/mobile/src/features/links/__tests__/` (`link-model.test.js` para as funções puras e `link-screens.test.js` para as telas, no modo de mock), salvo indicação.
+Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicação: as funções puras em `link-model.test.js`, `link-blocked-removal.test.js`, `created-item-handoff.test.js` e `selection-actions.test.js`; as telas, no modo de mock, em um arquivo por história (`link-property-type-sectors.test.js`, `link-sector-job-titles.test.js`, `link-job-title-parent.test.js` e `link-created-item.test.js`), com os ajustes de `link-screens.test.js`.
 
 ## 1. Barra de ação fixa (D2 e D3)
 

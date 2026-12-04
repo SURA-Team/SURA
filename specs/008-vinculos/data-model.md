@@ -35,7 +35,7 @@ Estado local de cada tela, sem persistência.
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `choices` | lista de `{ id, name }` | Itens ativos oferecidos mais os já vinculados, por nome (`buildChoices`, já existente) |
+| `choices` | lista de `{ id, name }` | Itens ativos oferecidos mais os já vinculados, por nome (`buildChoices`, já existente). Item inativo fora da lista não é oferecido; item já vinculado que ficou inativo aparece marcado, para poder ser desmarcado |
 | `saved` | `{ ids, etag }` | O que veio da última leitura ou gravação com sucesso |
 | `selectedIds` | lista de ids | Seleção em andamento |
 | `changesCount` | número | `countSelectionChanges(saved.ids, selectedIds)`: tamanho da diferença simétrica (D2) |
