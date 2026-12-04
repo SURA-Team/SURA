@@ -6,6 +6,8 @@
 
 **Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste.
 
+**Dev dono**: Eduardo Kipper, também Tech Lead desta spec. Por decisão dele, de 2026-12-04, o `tasks.md` é detalhado para um dev júnior: tarefas pequenas, cada uma com os arquivos que altera e os testes que escreve. Motivo: o plano envolve um serviço novo, três serviços existentes e o aplicativo; tarefas pequenas facilitam a revisão do QA e permitem dividir o trabalho depois.
+
 ## Resumo
 
 O colaborador cria um lembrete para si ou atribui uma tarefa a um colega ativo da mesma propriedade, inclusive a partir de uma mensagem do Chat. Toda criação e toda troca de responsável ficam no histórico e na auditoria. Quem vê a tarefa e o que acontece na inativação, na transferência e no fim da guarda seguem a DEC-023 e a DEC-024 do Suricato, confirmadas em 2026-12-04 e registradas no ADR-045 e no ADR-046, criados neste PR.
