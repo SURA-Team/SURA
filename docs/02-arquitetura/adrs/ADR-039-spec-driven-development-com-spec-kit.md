@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-039
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-12-01
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -37,9 +37,10 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
    - **Planejamento completo pelo Tech Lead:** o Tech Lead escreve o `plan.md`, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas apontadas no próprio `plan.md` antes de passar a spec ao dev.
    - **Início da implementação:** o dev dono começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento. Uma dúvida do dev durante a implementação vai ao Tech Lead como proposta de ajuste do `plan.md`, e ajustes descobertos na implementação alteram o `spec.md` ou o `plan.md` na mesma branch.
    - **Revisão no fim:** o PR passa a pronto para revisão quando a implementação termina. A revisão de código e a homologação são do QA, conforme a validação do item 4.
-   - **Fonte de verdade:** na branch da própria spec, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge. Para as demais specs, só valem depois do merge na `dev`, e uma spec que dependa do contrato ou da regra de outra espera o merge dela.
+   - **Fonte de verdade:** na branch da própria spec, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge. Para as demais specs, só valem depois do merge na `dev`, e uma spec que dependa do contrato ou da regra de outra espera o merge dela ou se empilha na branch dela.
+   - **Branch empilhada:** uma spec que depende de outra ainda sem merge pode começar sobre a branch dela, desde que o planejamento da spec de base esteja concluído, com o `plan.md` e a alteração do contrato na branch, e que a base não dependa, por sua vez, de outra spec sem merge: no máximo um nível fica sem merge. A branch de base entra na dependente por `git merge`, nunca por rebase, sempre que mudar. O PR da dependente continua mirando a `dev` e fica em rascunho até o merge da base; depois dele, o dev dono traz a `dev`. Na branch da dependente, o `plan.md` e o contrato da base guiam a implementação, e, se a revisão do QA mudar a base, a dependente se ajusta.
 
-   Revisto em 2026-11-24, por decisão de Eduardo Kipper: antes, o `spec.md` e o `plan.md` entravam por PR próprio, com revisão e merge, antes do PR de implementação. Revisto de novo em 2026-11-27, por decisão de Eduardo Kipper: antes, o dev dono gerava o `tasks.md`, rodava o `/speckit-analyze` e levava as brechas ao Tech Lead, e a validação era a revisão cruzada de outro dev. Revisto mais uma vez em 2026-11-27, por decisão de Eduardo Kipper: a revisão de código passa do Tech Lead ao QA, que a faz junto com a homologação (veja "Alternativas consideradas"). Revisto em 2026-12-01, por decisão de Eduardo Kipper: a passagem de bastão do Tech Lead ao dev dono deixa de ser etapa obrigatória (veja "Alternativas consideradas").
+   Revisto em 2026-11-24, por decisão de Eduardo Kipper: antes, o `spec.md` e o `plan.md` entravam por PR próprio, com revisão e merge, antes do PR de implementação. Revisto de novo em 2026-11-27, por decisão de Eduardo Kipper: antes, o dev dono gerava o `tasks.md`, rodava o `/speckit-analyze` e levava as brechas ao Tech Lead, e a validação era a revisão cruzada de outro dev. Revisto mais uma vez em 2026-11-27, por decisão de Eduardo Kipper: a revisão de código passa do Tech Lead ao QA, que a faz junto com a homologação (veja "Alternativas consideradas"). Revisto em 2026-12-01, por decisão de Eduardo Kipper: a passagem de bastão do Tech Lead ao dev dono deixa de ser etapa obrigatória (veja "Alternativas consideradas"). Revisto em 2026-12-04, por decisão de Eduardo Kipper: a spec dependente pode se empilhar na branch da spec de base, em vez de esperar o merge dela (veja "Alternativas consideradas").
 4. **Quem escreve cada arquivo:**
 
    | Arquivo ou etapa | Quem faz | Conteúdo |
@@ -68,8 +69,9 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 - O Tech Lead passa a ser etapa obrigatória de toda funcionalidade nova no planejamento (`plan.md`, `tasks.md` e `/speckit-analyze`). Se isso atrasar as entregas, deve aparecer no lead time.
 - O QA passa a revisar o código e homologar toda spec antes do merge e a revisar rapidamente o `spec.md` quando o Tech Lead não o fizer.
 - O dev dono deixa de planejar e passa a executar um `tasks.md` já conferido; o aprendizado do plano acontece no par do planejamento.
-- O contrato alterado por uma spec só chega à `dev` no merge do PR dela. Outra spec que dependa dele espera esse merge; dentro da própria spec, frontend e backend trabalham em paralelo com os mocks do contrato da branch (ADR-021).
+- O contrato alterado por uma spec só chega à `dev` no merge do PR dela. Outra spec que dependa dele espera esse merge ou se empilha na branch da spec, conforme o item 3; dentro da própria spec, frontend e backend trabalham em paralelo com os mocks do contrato da branch (ADR-021).
 - A branch de uma spec vive mais tempo, e duas specs podem alterar o mesmo contrato. O dev dono traz a `dev` para a branch com frequência, e quem fizer o merge depois resolve os conflitos.
+- A spec empilhada carrega o risco da base, ainda sem aprovação: se a revisão do QA mudar o contrato ou o plano da base, a dependente se ajusta na própria branch. Por isso só se empilha sobre planejamento concluído, com no máximo um nível sem merge.
 
 ## Alternativas consideradas
 
@@ -83,6 +85,8 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 - **Revisão de código pelo Tech Lead, antes da homologação do QA:** adotada em 2026-11-27, no PR #172, e substituída no mesmo dia, por decisão de Eduardo Kipper: na prática, a revisão de código é feita pelo QA, junto com a homologação. O Tech Lead continua no planejamento.
 - **Passagem de bastão obrigatória:** adotada em 2026-11-27, como etapa entre o planejamento e a implementação em que o Tech Lead explicava ao dev dono, em cerca de 15 minutos, o `plan.md` e o `tasks.md`, e retirada em 2026-12-01, por decisão de Eduardo Kipper: na prática, essa conversa acontece só em alguns momentos, como organização do Tech Lead, e não como etapa do fluxo. O que se perde é a garantia de que o dev ouviu a explicação do plano antes de implementar; as dúvidas continuam indo ao Tech Lead como proposta de ajuste do `plan.md`.
 - **Dois PRs por spec, o da spec e do plano antes do de implementação:** adotada na primeira versão deste ADR e substituída em 2026-11-24. A revisão e o merge intermediários atrasavam o início da implementação: em 2026-11-24 havia 19 PRs de spec abertos esperando revisão. Eles também acrescentavam etapas para um time que ainda se adapta ao Spec Kit. O que se perde é a revisão da spec e do plano por outra pessoa antes do código, compensada pela revisão rápida da spec e pela conferência do plano com o `/speckit-analyze` (item 3), e o contrato na `dev` antes do código, que só faz falta quando outra spec depende dele.
+- **Spec dependente sempre espera o merge da base:** adotada em 2026-11-24 e substituída em 2026-12-04, por decisão de Eduardo Kipper. Com o PR de base parado na homologação do QA, os devs ficavam sem spec para começar, como a SPEC-003 atrás da SPEC-004 e a SPEC-024 atrás da SPEC-022. O que se perde é a garantia de que a dependente só usa contrato e plano já aprovados; o risco fica com a dependente, que se ajusta se a base mudar.
+- **PR só do contrato, com merge antecipado, para a dependente usar os mocks:** considerada em 2026-12-04 e preterida. Traria de volta o segundo PR por spec, retirado em 2026-11-24, e não resolve a dependência de código no mesmo serviço, como a do Chat, em que a SPEC-024 cresce sobre o `chat-api` criado pela SPEC-022.
 
 ## Referências
 

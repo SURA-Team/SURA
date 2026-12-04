@@ -77,7 +77,7 @@ tags:
 
 x-sura-adrs:
   - ADR-001 — Persistência por microsserviço
-  - ADR-003 — Armazenamento de arquivos no Amazon S3
+  - ADR-003 — Armazenamento de arquivos em buckets privados
   - ADR-007 — Modelo de autorização
   - ADR-010 — camelCase nos contratos públicos
   - ADR-011 — Validação HTTP 400 segura e estrita

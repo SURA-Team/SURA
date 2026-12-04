@@ -5,7 +5,7 @@ identificador: ADR-015
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -26,7 +26,7 @@ tags:
 
 O mock do aplicativo mantém a URI local da foto da propriedade, que não pode ser usada por outro dispositivo. Enviar a imagem junto do cadastro acoplaria Estrutura Organizacional ao armazenamento binário, contra a separação de responsabilidades do [ADR-001](ADR-001-persistencia-por-microsservico.md).
 
-O [ADR-003](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já definiu buckets privados no S3 com URLs assinadas, e atribuiu ao Serviço de Arquivos a autorização e os metadados.
+O [ADR-003](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) já definiu buckets privados com URLs assinadas, e atribuiu ao Serviço de Arquivos a autorização e os metadados.
 
 ## Decisão
 
@@ -37,7 +37,7 @@ A foto é enviada ao Serviço de Arquivos. O contrato de propriedade recebe e ar
 ### Fluxo de envio em duas etapas
 
 1. Uma chamada ao Serviço de Arquivos cria o registro do arquivo e devolve uma URL assinada de escrita e o `fileId`;
-2. o aplicativo envia o binário direto ao S3, usando a URL assinada;
+2. o aplicativo envia o binário direto ao armazenamento de objetos, usando a URL assinada;
 3. o `fileId` é informado no cadastro ou na edição da propriedade.
 
 O binário não passa pelos contêineres dos serviços, o que preserva a economia de banda e de processamento que motivou as URLs assinadas.
@@ -92,7 +92,7 @@ Sobre tipos e validade:
 Sobre HEIC:
 
 - **Guardar o original e gerar derivadas:** preterida por multiplicar objetos por foto sem necessidade, já que o original não tem valor próprio aqui;
-- **Converter sob demanda na leitura:** rejeitada por colocar processamento de imagem no caminho de cada visualização, contra a ideia de servir direto do S3;
+- **Converter sob demanda na leitura:** rejeitada por colocar processamento de imagem no caminho de cada visualização, contra a ideia de servir direto do armazenamento de objetos;
 - **Exigir que o aplicativo converta antes de enviar:** rejeitada por replicar a responsabilidade em cada cliente, incluindo o futuro desktop.
 
 ## Critérios de revisão
@@ -101,7 +101,7 @@ Reavaliar o teto de 10 MB e a validade de 15 minutos quando houver medição de 
 
 ## Referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
 - [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.4 e 6.2;

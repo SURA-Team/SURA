@@ -32,7 +32,7 @@ Levantamento do código na branch `docs/SPEC-020-escopo-de-permissoes` (base `de
   - `users-api`: o `in_scope` sai de `domain/transfer.py` para `domain/scope.py`, com um tipo `Reach` montado a partir dos escopos concedidos (`Principal.scopes_of`) e do vínculo de quem chama: sem escopo, irrestrito; só com escopo e sem vínculo, recusa; com `property`, a propriedade; com `sector`, o par propriedade e setor. Os escopos concedidos por perfis diferentes se somam. A transferência passa a usar o mesmo módulo, sem mudar de comportamento.
   - `org-api`: `Principal.scopes_of` e uma função de alcance só para `property`, o único escopo das permissões `structures.*`.
 - **Motivo**: a regra é pequena, e cada serviço aceita escopos diferentes. Um pacote comum seria uma abstração nova sem necessidade (constituição, IX), e o `sura-common` não recebe regra de serviço (III).
-- **Alternativas descartadas**: módulo de alcance no `sura-common`; avaliação no API Gateway (contra o ADR-007).
+- **Alternativas descartadas**: módulo de alcance no `sura-common`; avaliação no gateway de API (contra o ADR-007).
 
 ## D3. Consulta de um recurso
 

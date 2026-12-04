@@ -114,7 +114,7 @@ info:
 servers:
   - url: /api/v1
     description: |
-      Base pública exposta pelo API Gateway e prefixo das APIs internas entre serviços,
+      Base pública exposta pelo gateway de API e prefixo das APIs internas entre serviços,
       conforme ADR-012.
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
 
@@ -1321,7 +1321,7 @@ paths:
         serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
         para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
         usuários a quem não tem permissão.
@@ -1444,7 +1444,7 @@ paths:
         A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque devolveria o nome de qualquer usuário a
         partir do identificador.
@@ -1713,7 +1713,7 @@ paths:
         sessão. A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
         `id` e `status`.
@@ -1775,7 +1775,7 @@ paths:
         chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
         serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
         `id` e `status`.
@@ -1833,7 +1833,7 @@ paths:
         serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
         para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna, porque revelaria a propriedade, o setor e o
         cargo de qualquer usuário a partir do identificador.
