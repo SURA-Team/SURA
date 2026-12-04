@@ -241,6 +241,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
   - O comportamento atual não perde dado, e o caso é raro.
 - **PO:** os limites de 200 caracteres no título e de 4.000 na descrição são técnicos (D2 e data-model). A descrição cabe a mensagem inteira do Chat. A PO pode pedir outro limite de título sem impacto no desenho.
 - **Jurídico ou DPO (externo):** o prazo de 5 anos da guarda, como na DEC-007. Muda por configuração (`TASKS_RETENTION_YEARS`).
+- **Aviso ao time, na descrição do PR:** os dois usuários de banco novos de Tarefas exigem recriar o banco local uma vez (`docker compose down -v`), o que apaga os dados locais de todos os serviços (D12).
 - **Implantação, em cada ambiente:** registrar o catálogo `tasks` e rodar uma vez o comando que concede `tasks.tasks.create` e `tasks.tasks.read` a todos os perfis. Sem isso, só o `admin` cria tarefas. Os perfis criados depois recebem as permissões em Vínculos → Perfis.
 - **Infraestrutura:** o agendamento diário da rotina de guarda e o processo da reconciliação no ambiente de nuvem chegam com a escolha do provedor (ADR-044). A primeira exclusão real só acontece em 2031.
 

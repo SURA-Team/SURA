@@ -221,7 +221,7 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 
 ## D12. Histórico, auditoria e permissões de banco
 
-**Decisão** (Tech Lead, 2026-12-04):
+**Decisão** (Tech Lead, 2026-12-04, com os três usuários de banco confirmados por ele no mesmo dia contra o *trigger*):
 
 - **Tabela do histórico:** `task_history`, só com inclusão. O item é gravado na mesma transação da criação ou da troca (ADR-029). Leva a ação, quem fez (usuário ou sistema), a data e hora, as mudanças (campo, valor anterior e novo), o motivo e o identificador de correlação.
 - **Auditoria:** a mesma alteração emite o evento da categoria `registration_changes` por `StructuredLogAuditTrail` (ADR-008). As ações são `TaskCreated`, `TaskAssigneeChangedBySystem`, `ReminderDeletedBySystem` e `TasksPurged`; a leitura recusada é `TaskAccessDenied`, na categoria `security`. Os eventos não levam título nem descrição.
@@ -230,7 +230,7 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
   - `sura_tarefas_app`, do serviço e da reconciliação: `SELECT`, `INSERT` e `UPDATE` em `tasks`, e só `SELECT` e `INSERT` em `task_history`;
   - `sura_tarefas_expurgo`, da rotina de guarda: `SELECT` e `DELETE` nas duas tabelas.
 
-  Os papéis são criados no init do Compose. As permissões são dadas pela migração e conferidas por um teste de integração que tenta `UPDATE` e `DELETE` no histórico com o papel do serviço.
+  Os papéis são criados no init do Compose, com as senhas `TAREFAS_APP_DB_PASSWORD` e `TAREFAS_EXPURGO_DB_PASSWORD` no `.env`. Como o init só roda com o volume vazio, cada dev recria o banco local uma vez (`docker compose down -v`, que apaga os dados locais de todos os serviços), e a descrição do PR avisa o time. As permissões são dadas pela migração e conferidas por um teste de integração que tenta `UPDATE` e `DELETE` no histórico com o papel do serviço.
 
 **Motivo:** o ADR-029 manda que o usuário da aplicação tenha só inclusão e leitura no histórico, e nenhum serviço ainda aplica a regra: o histórico do `users-api` é imutável só por convenção. O FR-012 ("NINGUÉM DEVE poder alterar nem apagar") pede a garantia no banco. A rotina de guarda precisa apagar, por isso tem papel próprio.
 
