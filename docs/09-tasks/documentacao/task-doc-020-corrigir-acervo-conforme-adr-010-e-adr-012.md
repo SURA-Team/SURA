@@ -5,7 +5,7 @@ identificador: TASK-DOC-020
 modulo: autenticacao-e-acessos
 area: documentacao
 execucao: concluida
-atualizado_em: 2026-10-05
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-05
 tags:
@@ -40,7 +40,7 @@ Enquanto isso não for corrigido, o acervo orienta a escrever eventos e caminhos
 - reescrever a seção 10 do HLD do módulo de Autenticação e Acessos, incluindo a lista de eventos;
 - reescrever a seção 5.4 do HLD geral para o prefixo único `/api/v1`;
 - registrar na seção 5.2 do HLD geral que o WebSocket também usa o prefixo;
-- registrar na seção 9 do HLD geral as categorias, os prazos e o arquivamento com Object Lock do ADR-008;
+- registrar na seção 9 do HLD geral as categorias, os prazos e o arquivamento com retenção imutável do ADR-008;
 - registrar o Redis na arquitetura do HLD geral, hoje ausente, conforme o ADR-009;
 - acrescentar ADR-008 a ADR-012 à tabela da seção 11 do HLD geral, com situação `Aceito`, e remover da seção 12 as pendências que eles resolvem.
 
@@ -69,7 +69,7 @@ Versões atualizadas dos requisitos não funcionais e dos dois HLDs, em `rascunh
 - [x] A seção 10 do HLD do módulo lista os eventos em `camelCase`.
 - [x] A seção 5.4 do HLD geral não menciona `/v1` interno e registra o prefixo único `/api/v1`.
 - [x] A seção 5.2 do HLD geral registra o prefixo na API WebSocket.
-- [x] A seção 9 do HLD geral registra as três categorias de retenção e o arquivamento com Object Lock.
+- [x] A seção 9 do HLD geral registra as três categorias de retenção e o arquivamento com retenção imutável.
 - [x] O Redis consta da arquitetura descrita no HLD geral.
 - [x] A tabela da seção 11 do HLD geral lista ADR-008 a ADR-012 como `Aceito`.
 - [x] A seção 12 do HLD geral não contém mais as pendências sobre retenção, imutabilidade e versionamento.

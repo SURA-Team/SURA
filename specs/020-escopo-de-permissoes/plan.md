@@ -36,7 +36,7 @@ Não há tabela, coluna, migração, serviço nem dependência nova. A regra fic
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` dos dois serviços; Jest no aplicativo. Os casos estão em [contracts/casos-de-teste-do-escopo.md](contracts/casos-de-teste-do-escopo.md).
 
-**Plataforma alvo**: serviços no ECS com Fargate (ADR-002); aplicativo Android e iOS.
+**Plataforma alvo**: serviços em contêineres gerenciados (ADR-002); aplicativo Android e iOS.
 
 **Partes afetadas**: `services/users-api`, `services/org-api` e `apps/mobile`. O `files-api` não muda (FR-010). Também mudam os contratos de Usuários e de Estrutura Organizacional, o ADR-007 e os documentos do FR-014 ao FR-016.
 
