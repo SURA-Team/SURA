@@ -693,7 +693,7 @@ paths:
         segue o ADR-031: token de serviço em `Authorization`, aceito só para os serviços
         de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna.
       description: |
@@ -2940,7 +2940,7 @@ paths:
         autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Até a implementação pela
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
         TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
         ser alcançada pela rede interna.
       description: |

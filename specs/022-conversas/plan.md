@@ -28,7 +28,7 @@ O Chat não guarda nome, foto, cargo nem propriedade: resolve-os na consulta, po
 
 **Testes**: pytest em `services/chat-api/tests/unit`, `tests/contract` e `tests/integration`, com o banco do Compose, como no `org-api`. No `users-api`, testes unitários e de contrato do aviso ao Chat e das operações de diretório. No `org-api`, testes de contrato das consultas novas. No aplicativo, Jest e React Native Testing Library, como em `features/users`.
 
-**Plataforma alvo**: `chat-api` e a rotina `chat-member-reconciliation` no ECS com Fargate (ADR-002), no mesmo modelo do `files-api` e do `files-quarantine`; aplicativo Android, iOS e web.
+**Plataforma alvo**: `chat-api` e a rotina `chat-member-reconciliation` em contêineres gerenciados (ADR-002), no mesmo modelo do `files-api` e do `files-quarantine`; aplicativo Android, iOS e web.
 
 **Partes afetadas**:
 
@@ -193,4 +193,4 @@ apps/mobile/src/
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| Rotina nova `chat-member-reconciliation`: um processo a mais no ECS, além do `chat-api` | O aviso `syncChatMember` é melhor esforço depois do commit no `users-api` (pesquisa, R3). Sem a rotina, um aviso perdido deixa o colaborador no canal da propriedade antiga até ele mesmo acessar o Chat, e os demais participantes o veem lá. A rotina também faz a carga inicial dos colaboradores já cadastrados quando o Chat entra no ar | Só a correção no acesso: não corrige o que os outros participantes veem. Tabela de saída (*outbox*) no `users-api`: exige um processo novo no `users-api` para o mesmo resultado. Fila (SQS ou EventBridge): mensageria exige ADR próprio (HLD, seção 5.4) |
+| Rotina nova `chat-member-reconciliation`: um processo a mais em contêiner, além do `chat-api` | O aviso `syncChatMember` é melhor esforço depois do commit no `users-api` (pesquisa, R3). Sem a rotina, um aviso perdido deixa o colaborador no canal da propriedade antiga até ele mesmo acessar o Chat, e os demais participantes o veem lá. A rotina também faz a carga inicial dos colaboradores já cadastrados quando o Chat entra no ar | Só a correção no acesso: não corrige o que os outros participantes veem. Tabela de saída (*outbox*) no `users-api`: exige um processo novo no `users-api` para o mesmo resultado. Fila gerenciada: mensageria exige ADR próprio (HLD, seção 5.4) |
