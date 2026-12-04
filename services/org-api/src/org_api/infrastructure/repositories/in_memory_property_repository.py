@@ -34,6 +34,15 @@ class InMemoryPropertyRepository:
 
         return None
 
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel (SPEC-013, research D6)."""
+
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if any(manager.user_id == user_id for manager in prop.data.managers)
+        )
+
     def list_page(self, query: PropertyQuery) -> PropertyPage:
         matching = [prop for prop in self._properties.values() if _matches(prop, query)]
         matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)

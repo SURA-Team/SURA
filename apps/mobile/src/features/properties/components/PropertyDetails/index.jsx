@@ -5,6 +5,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import LabeledValue from "@/components/ui/LabeledValue";
+import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   PROPERTY_PHOTO_CACHE_POLICY,
@@ -13,9 +14,11 @@ import {
 import {
   formatDate,
   formatDocument,
+  formatManagerName,
   formatPhone,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
+  sortManagersForDisplay,
 } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
@@ -30,6 +33,33 @@ function SummaryTile({ label, value }) {
       <Text style={styles.tileValue}>{value}</Text>
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
+  );
+}
+
+/**
+ * Responsáveis da propriedade nas "Informações cadastrais" (SPEC-013, FR-005):
+ * todos, com o principal primeiro e o selo "Principal", no modelo de lista do
+ * PROP 05 até a UX/UI desenhar o PROP 03 com vários responsáveis. Sem o nome
+ * (Serviço de Usuários fora do ar), a linha aparece com o aviso, sem impedir a
+ * tela. A propriedade inativa não tem responsáveis (RN-ORG-40).
+ */
+function PropertyManagersValue({ managers }) {
+  const sorted = sortManagersForDisplay(managers);
+
+  return (
+    <LabeledValue label={sorted.length > 1 ? "Responsáveis" : "Responsável"} value="">
+      {sorted.length > 0 ? (
+        <View style={styles.managers}>
+          {sorted.map((manager) => (
+            <PersonRow
+              badge={manager.primary ? <Chip label="Principal" /> : null}
+              key={manager.id}
+              name={formatManagerName(manager)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </LabeledValue>
   );
 }
 
@@ -84,12 +114,13 @@ export default function PropertyDetails({
   const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
-  const details = [
+  const detailsBeforeManagers = [
     ["CNPJ", formatDocument(property.document)],
     ["Tipo de propriedade", typeLabel],
     ["Endereço completo", property.addressLine],
     ["Cidade e estado", location],
-    ["Responsável", property.managerName],
+  ];
+  const detailsAfterManagers = [
     ["Telefone de contato", property.phone ? formatPhone(property.phone) : ""],
     ["E-mail", property.email],
   ];
@@ -167,7 +198,11 @@ export default function PropertyDetails({
       <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
         <View style={styles.divider} />
         <View style={styles.details}>
-          {details.map(([label, value]) => (
+          {detailsBeforeManagers.map(([label, value]) => (
+            <LabeledValue key={label} label={label} value={value} />
+          ))}
+          <PropertyManagersValue managers={property.managers} />
+          {detailsAfterManagers.map(([label, value]) => (
             <LabeledValue key={label} label={label} value={value} />
           ))}
         </View>
@@ -280,6 +315,7 @@ const styles = StyleSheet.create({
   inactivateText: { color: colors.palette.red[900] },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   details: { gap: 2 },
+  managers: { gap: 4 },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   emptyText: {

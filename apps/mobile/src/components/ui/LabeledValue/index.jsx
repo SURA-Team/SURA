@@ -6,19 +6,24 @@ import { colors, fontVariants, typography } from "@/theme";
  * do PROP 03: rótulo em caixa alta e o valor abaixo.
  *
  * @param {string} [emptyLabel] texto quando o valor está vazio.
+ * @param {import("react").ReactNode} [children] conteúdo no lugar do texto do
+ *   valor, como a lista de responsáveis da propriedade (SPEC-013).
  */
 export default function LabeledValue({
   label,
   value,
   emptyLabel = "Não informado",
   style,
+  children,
 }) {
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
-      <Text selectable style={styles.value}>
-        {value || emptyLabel}
-      </Text>
+      {children ?? (
+        <Text selectable style={styles.value}>
+          {value || emptyLabel}
+        </Text>
+      )}
     </View>
   );
 }

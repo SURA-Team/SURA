@@ -18,7 +18,7 @@ def _post(api: ContractContext, body: dict) -> object:
     return api.client.post("/api/v1/properties", json=body, headers=api.headers())
 
 
-@pytest.mark.parametrize("field", ["managerId", "status"])
+@pytest.mark.parametrize("field", ["managers", "status"])
 def test_CadastroSemCampoObrigatorioRetorna400(api: ContractContext, field: str) -> None:
     body = property_body()
     del body[field]

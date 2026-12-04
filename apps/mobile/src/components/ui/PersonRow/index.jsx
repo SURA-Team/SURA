@@ -9,6 +9,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * - Com `bordered`, é o cartão do responsável na edição (PROP 05.1), que
  *   costuma levar a ação "Remover".
  *
+ * @param {import("react").ReactNode} [badge] selo depois do nome, como o
+ *   "Principal" dos responsáveis da propriedade (SPEC-013).
+ * @param {{ label: string, onPress: () => void }} [secondaryAction] ação de
+ *   texto neutra, antes da de risco, como "Tornar principal".
  * @param {{ label: string, onPress: () => void }} [action] ação de risco à
  *   direita, em vermelho.
  */
@@ -17,6 +21,8 @@ export default function PersonRow({
   subtitle,
   uri,
   bordered = false,
+  badge,
+  secondaryAction,
   action,
   style,
 }) {
@@ -33,6 +39,17 @@ export default function PersonRow({
           </Text>
         ) : null}
       </View>
+      {badge ?? null}
+      {secondaryAction ? (
+        <Pressable
+          accessibilityLabel={`${secondaryAction.label} ${name}`}
+          accessibilityRole="button"
+          hitSlop={10}
+          onPress={secondaryAction.onPress}
+        >
+          <Text style={styles.secondaryAction}>{secondaryAction.label}</Text>
+        </Pressable>
+      ) : null}
       {action ? (
         <Pressable
           accessibilityLabel={`${action.label} ${name}`}
@@ -67,6 +84,11 @@ const styles = StyleSheet.create({
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
+  },
+  secondaryAction: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.brand.primary,
   },
   action: {
     ...typography.small,

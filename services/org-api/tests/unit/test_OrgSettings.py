@@ -181,3 +181,9 @@ def test_DatabaseUrlNaoApareceNoRepr() -> None:
     )
 
     assert "segredo" not in repr(settings)
+
+
+def test_LoadOrgSettingsLeOEmissorDoTokenDeServico() -> None:
+    # Token de servico das rotas internas (ADR-031; SPEC-013, T055).
+    assert load_org_settings({}).jwt_issuer == "sura-auth-api"
+    assert load_org_settings({"JWT_ISSUER": "outro"}).jwt_issuer == "outro"

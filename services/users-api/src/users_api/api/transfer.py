@@ -2,16 +2,19 @@
 
 Fica num modulo proprio, com o schema, as dependencias e o tratamento do
 `USER_WITHOUT_ROLES` e do `TRANSFER_SAME_DESTINATION`, para nao misturar a transferencia com as rotas existentes.
+
+Com a SPEC-013 (ADR-040), o corpo aceita `primaryManagers`, e a resposta passa a
+`TransferEnvelope`: `warnings`, no nivel de topo, ao lado de `data`, so quando ha aviso.
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Path, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
-from sura_common.responses import SuccessResponse, build_success_response
+from sura_common.responses import build_success_response
 
 from users_api.api.dependencies import (
     get_access_token,
@@ -20,13 +23,21 @@ from users_api.api.dependencies import (
     get_correlation_id,
     get_job_title_hierarchy,
     get_principal,
+    get_property_managers,
     get_session_factory,
     get_structure_directory,
     get_user_directory,
+    get_user_repository,
+    get_users_settings,
 )
 from users_api.api.errors import error_response
-from users_api.api.routes import _present_user, _validate_query
-from users_api.api.schemas import ROLE_CODE_PATTERN, NoQuery
+from users_api.api.routes import _present_user, _validate_query, primary_manager_choices
+from users_api.api.schemas import (
+    ROLE_CODE_PATTERN,
+    NoQuery,
+    PrimaryManagers,
+    refuse_null_primary_managers,
+)
 from users_api.application.errors import (
     TransferSameDestinationError,
     UserWithoutRolesError,
@@ -36,10 +47,13 @@ from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
 from users_api.application.ports.invitation import StructureDirectory
+from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
+from users_api.application.ports.user_repository import UserRepository
 from users_api.application.user_transfer_service import UserTransferService
 from users_api.domain.permissions import Principal
+from users_api.domain.property_managers import PropertyManagerWarning
 from users_api.domain.transfer import TransferRequest
 from users_api.infrastructure.postgres_transfer_repository import (
     PostgresTransferRepository,
@@ -60,7 +74,8 @@ class TransferInput(BaseModel):
     """`TransferInput` do contrato: destino completo e, na troca de cargo, `roles`.
 
     Campos desconhecidos e `roles: null` sao recusados (ADR-011). Se o cargo muda, o
-    servico decide, porque depende do vinculo atual.
+    servico decide, porque depende do vinculo atual. `primaryManagers` e o novo principal
+    de cada propriedade em que o usuario e o principal (SPEC-013, FR-013).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -69,6 +84,12 @@ class TransferInput(BaseModel):
     sectorId: LinkId
     jobTitleId: LinkId
     roles: list[RoleCode] | None = None
+    primaryManagers: PrimaryManagers | None = None
+
+    @field_validator("primaryManagers", mode="before")
+    @classmethod
+    def _primary_managers_sem_nulo(cls, value: object) -> object:
+        return refuse_null_primary_managers(value)
 
     @field_validator("roles", mode="before")
     @classmethod
@@ -99,8 +120,20 @@ def get_user_transfer_service(
         AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
     ],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
+    names: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> UserTransferService:
-    return UserTransferService(repository, users, structure, hierarchy, invalidator, audit_trail)
+    return UserTransferService(
+        repository,
+        users,
+        structure,
+        hierarchy,
+        invalidator,
+        audit_trail,
+        property_managers=property_managers,
+        names=names,
+        env=get_users_settings().sura_env,
+    )
 
 
 @transfer_router.post("/{id}/transfer", operation_id="transferUser")
@@ -112,11 +145,13 @@ def transfer_user(
     access_token: Annotated[str, Depends(get_access_token)],
     service: Annotated[UserTransferService, Depends(get_user_transfer_service)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
-) -> SuccessResponse:
-    """Transferencia imediata; devolve o usuario com o novo vinculo oficial (ADR-016)."""
+) -> dict[str, Any]:
+    """Transferencia imediata; devolve o usuario com o novo vinculo oficial (ADR-016) e,
+    se houver, os avisos sobre os responsaveis da propriedade (`TransferEnvelope`,
+    SPEC-013)."""
 
     _validate_query(NoQuery, request)
-    view = service.transfer(
+    outcome = service.transfer(
         principal,
         user_id,
         TransferRequest(
@@ -124,12 +159,30 @@ def transfer_user(
             sector_id=body.sectorId,
             job_title_id=body.jobTitleId,
             roles=tuple(body.roles) if body.roles is not None else None,
+            primary_managers=primary_manager_choices(body.primaryManagers),
         ),
         access_token,
         correlation_id,
     )
 
-    return build_success_response(_present_user(view, with_manager=True))
+    envelope: dict[str, Any] = dict(
+        build_success_response(_present_user(outcome.view, with_manager=True))
+    )
+    # `warnings` e omitido quando nao ha aviso (`TransferEnvelope`).
+    if outcome.warnings:
+        envelope["warnings"] = [_present_warning(warning) for warning in outcome.warnings]
+
+    return envelope
+
+
+def _present_warning(warning: PropertyManagerWarning) -> dict[str, str]:
+    """Item de `TransferEnvelope.warnings`; `propertyName` so quando o org-api o informa."""
+
+    item = {"code": warning.code, "propertyId": warning.property_id}
+    if warning.property_name is not None:
+        item["propertyName"] = warning.property_name
+
+    return item
 
 
 def register_transfer_error_handlers(app: FastAPI) -> None:

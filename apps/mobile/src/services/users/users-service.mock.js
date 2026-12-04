@@ -13,7 +13,6 @@ import {
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
-  MOCK_LAST_MANAGER_EMAIL,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -36,6 +35,11 @@ import {
   todayIsoDate,
 } from "./user-input";
 import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
+import { propertyManagerIdOf } from "../mocks/fixtures/property-form-fixtures";
+import {
+  applyUserPropertyManagerChange,
+  checkUserPropertyManagerChange,
+} from "../properties/properties-service.mock";
 
 // Implementação local do Serviço de Usuários (contrato de Usuários). Guarda as
 // alterações em memória: recarregar o aplicativo volta ao estado inicial.
@@ -239,20 +243,28 @@ export async function getUser(id, context = {}) {
   return present(findVisibleUser(id), context);
 }
 
-/** Propriedades em que o usuário é o único responsável. */
-function propertiesManagedOnlyBy(user) {
-  if (!user.name) return [];
-
-  return MOCK_STRUCTURE.filter((property) => property.managerName === user.name).map(
-    (property) => property.id,
-  );
+/**
+ * Mudança de vínculo para as operações internas de Estrutura Organizacional
+ * (SPEC-013, research D5). No mock, o usuário é responsável pelo nome: as
+ * fixtures de propriedades usam o mesmo identificador para a mesma pessoa.
+ * Sem nome, como no convite pendente, ele não responde por nenhuma.
+ */
+function managerChangeOf(user, change) {
+  return { userId: user.name ? propertyManagerIdOf(user.name) : "", ...change };
 }
 
 /**
  * `inactivateUser`: encerra o vínculo com o motivo obrigatório. Só responde
  * sucesso depois da "revogação" das sessões (ADR-025).
+ *
+ * Antes de iniciar, confere o efeito sobre os responsáveis da propriedade
+ * (`checkUserPropertyManagerChange`): o único responsável é bloqueado com
+ * `USER_IS_LAST_PROPERTY_MANAGER`, e o principal sem o novo principal em
+ * `primaryManagers`, com `USER_IS_PRIMARY_PROPERTY_MANAGER`, sem alterar a
+ * situação (SPEC-013, RN-USER-85 e RN-ORG-38). Depois, aplica o efeito, que
+ * encerra as responsabilidades (RN-ORG-111).
  */
-export async function inactivateUser(id, { reason } = {}, context = {}) {
+export async function inactivateUser(id, { reason, primaryManagers } = {}, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_INACTIVATE);
 
@@ -265,18 +277,12 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário já está inativo.");
   }
 
-  const managedProperties = propertiesManagedOnlyBy(user);
-  if (user.email === MOCK_LAST_MANAGER_EMAIL && managedProperties.length > 0) {
-    throw error(
-      409,
-      "USER_IS_LAST_PROPERTY_MANAGER",
-      "O usuário é o último responsável de uma propriedade.",
-      { propertyIds: managedProperties },
-    );
-  }
+  const change = managerChangeOf(user, { kind: "inactivation", primaryManagers });
+  checkUserPropertyManagerChange(change);
 
   if (user.email === MOCK_INACTIVATION_UNAVAILABLE_EMAIL) throw serviceUnavailable();
 
+  applyUserPropertyManagerChange(change);
   user.status = USER_STATUS.INACTIVE;
   user.inactivationReason = trimmedReason;
   delete user.officialLink;
@@ -292,6 +298,12 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
  * `USER_WITHOUT_ROLES`, exceto para quem tem o `admin`. O usuário de
  * `MOCK_INACTIVATION_UNAVAILABLE_EMAIL` simula a Auth API indisponível (503).
  * O mock não guarda os perfis do usuário, então `roles` só é validado.
+ *
+ * Responsáveis da propriedade (SPEC-013): na troca de propriedade, a
+ * responsabilidade pela origem passa ao destino, como adicional. Os 409
+ * `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` não
+ * mudam nada; o destino com 5 responsáveis vira aviso. Devolve
+ * `{ user, warnings }`, como o `TransferEnvelope`.
  */
 export async function transferUser(id, input = {}, context = {}) {
   await mockLatency();
@@ -329,15 +341,24 @@ export async function transferUser(id, input = {}, context = {}) {
     throw error(409, "TRANSFER_SAME_DESTINATION", "O destino é igual ao vínculo atual.");
   }
 
+  const change = managerChangeOf(user, {
+    kind: "transfer",
+    originPropertyId: current?.property?.id,
+    destinationPropertyId: property.id,
+    primaryManagers: input.primaryManagers,
+  });
+  checkUserPropertyManagerChange(change);
+
   if (user.email === MOCK_INACTIVATION_UNAVAILABLE_EMAIL) throw serviceUnavailable();
 
+  const { warnings } = applyUserPropertyManagerChange(change);
   user.officialLink = {
     property: { id: property.id, name: property.name },
     sector: { id: sector.id, name: sector.name },
     jobTitle: { id: jobTitle.id, name: jobTitle.name },
   };
 
-  return present(user, context);
+  return { user: present(user, context), warnings };
 }
 
 /**

@@ -15,6 +15,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
 | `listRoles` | `GET /api/v1/roles?page=&pageSize=` | aplicativo |
 | `getRole` | `GET /api/v1/roles/{code}` | aplicativo |
 | `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
@@ -24,6 +25,10 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `completeMyRegistration` | `POST /api/v1/users/me/registration` | aplicativo, pelo gateway |
 | `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
+
+`lookupUsersByIds` devolve `id`, `name` e `managerCandidate` de cada identificador encontrado, em qualquer situação, com o mesmo critério de candidato de `listPropertyManagerCandidates`, inclusive o `propertyId` (SPEC-013, SPEC-020).
+
+Na transferência para outra propriedade e na inativação, o serviço consulta `checkUserPropertyManagerChange` em Estrutura Organizacional antes de gravar e chama `applyUserPropertyManagerChange` antes do commit, com o identificador da transferência ou o `inactivationId` como chave (SPEC-013, ADR-040). Os bloqueios voltam como 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER`, e o aviso de limite, em `warnings` da transferência. Se o commit falhar depois do `apply`, o log JSON `property_managers_applied_without_commit` traz a chave, para a correção manual.
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
 

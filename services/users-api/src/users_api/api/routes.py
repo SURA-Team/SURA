@@ -5,7 +5,8 @@ tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao 
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). A busca de
 candidatos a responsavel de propriedade, de Estrutura Organizacional, tambem nao tem
-credencial (TASK-USER-011). As de vinculos,
+credencial (TASK-USER-011), nem a consulta de usuarios por identificador (`lookupUsersByIds`,
+SPEC-013). As de vinculos,
 consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
 propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002), e o
@@ -39,6 +40,7 @@ from users_api.api.dependencies import (
     get_role_service,
     get_user_inactivation_service,
     get_user_link_queries,
+    get_user_lookup_queries,
     get_user_queries,
     get_user_roles_service,
 )
@@ -57,6 +59,7 @@ from users_api.api.schemas import (
     NoQuery,
     PermissionCatalogInput,
     PermissionListQuery,
+    PrimaryManagerReplacementInput,
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
     RoleCodesInput,
@@ -68,6 +71,7 @@ from users_api.api.schemas import (
     UserLinkCountsQuery,
     UserLinksQuery,
     UserListQuery,
+    UserLookupQuery,
 )
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
@@ -82,6 +86,7 @@ from users_api.application.property_manager_candidate_queries import (
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries, UserView
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.address import normalize_postal_code
@@ -96,11 +101,13 @@ from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import PERSONAL_DATA_READ, Principal
+from users_api.domain.property_managers import PrimaryManagerChoice
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
     UserIdentity,
     UserLink,
+    UserLookupItem,
     UserStatus,
 )
 from users_api.domain.user_query import INVITATION_STATUSES, UserSearch, UserSortField
@@ -130,6 +137,7 @@ UserQueriesDep = Annotated[UserQueries, Depends(get_user_queries)]
 CandidateQueriesDep = Annotated[
     PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
 ]
+LookupQueriesDep = Annotated[UserLookupQueries, Depends(get_user_lookup_queries)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
@@ -556,6 +564,29 @@ def list_property_manager_candidates(
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 
 
+# Tambem antes de qualquer `/{id}`, para `lookup` nao virar identificador.
+@router.get(
+    "/lookup",
+    operation_id="lookupUsersByIds",
+    dependencies=[Depends(require_internal_consumer("lookupUsersByIds"))],
+)
+def lookup_users_by_ids(
+    request: Request,
+    queries: LookupQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Usuarios por identificador, em qualquer situacao, para Estrutura Organizacional.
+
+    Somente leitura e idempotente (SPEC-013, T006; TASK-DOC-084). `managerCandidate` segue
+    o criterio de `listPropertyManagerCandidates`, com o escopo por `propertyId` (SPEC-020).
+    """
+
+    query = _validate_list_query(UserLookupQuery, request)
+    items = queries.lookup(query.id, query.propertyId, correlation_id)
+
+    return build_success_response({"items": [_present_lookup_item(item) for item in items]})
+
+
 @router.get(
     "/{id}/identity",
     operation_id="getUserIdentity",
@@ -701,12 +732,32 @@ def inactivate_user(
     service: InactivationServiceDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025)."""
+    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025).
+
+    Encerra as responsabilidades pela propriedade antes da revogacao (SPEC-013, ADR-040).
+    """
 
     _validate_query(NoQuery, request)
-    user = service.inactivate(principal, user_id, body.reason, correlation_id)
+    user = service.inactivate(
+        principal,
+        user_id,
+        body.reason,
+        correlation_id,
+        primary_managers=primary_manager_choices(body.primaryManagers),
+    )
 
     return build_success_response(_present_inactivated(user))
+
+
+def primary_manager_choices(
+    items: list[PrimaryManagerReplacementInput] | None,
+) -> tuple[PrimaryManagerChoice, ...] | None:
+    """`primaryManagers` do corpo; nulo quando nao veio (SPEC-013, FR-013)."""
+
+    if items is None:
+        return None
+
+    return tuple(PrimaryManagerChoice(item.propertyId, item.userId) for item in items)
 
 
 @router.get("", operation_id="listUsers")
@@ -755,8 +806,8 @@ def list_users(
 
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
-# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles` e
-# `property-manager-candidates`.
+# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
+# `property-manager-candidates` e `lookup`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -972,6 +1023,16 @@ def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | N
     """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
 
     return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+
+
+def _present_lookup_item(item: UserLookupItem) -> dict[str, Any]:
+    """`UserLookupItem` do contrato; sem `name` enquanto o autocadastro nao e concluido."""
+
+    data: dict[str, Any] = {"id": item.user_id}
+    if item.name is not None:
+        data["name"] = item.name
+
+    return data | {"managerCandidate": item.manager_candidate}
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

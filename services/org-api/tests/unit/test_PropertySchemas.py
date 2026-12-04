@@ -19,6 +19,7 @@ from org_api.domain.property import (
     PropertyType,
     PropertyUpdate,
 )
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import PropertyModel
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -34,7 +35,7 @@ def _body(**overrides: Any) -> dict[str, Any]:
         "stateCode": "pr",
         "city": "Curitiba",
         "addressLine": "Avenida Central, 120 — Centro",
-        "managerId": "user-10",
+        "managers": [{"id": "user-10", "primary": True}],
     }
     body.update(overrides)
     return body
@@ -47,7 +48,7 @@ def test_PropertyInputConverteParaODominioComASituacaoInformada(status: Property
     assert data.type is PropertyType.HOTEL
     assert data.status is status
     assert data.state_code == "PR"
-    assert data.manager_id == "user-10"
+    assert data.managers == (PropertyManagerAssignment("user-10", primary=True),)
 
 
 @pytest.mark.parametrize(
@@ -61,7 +62,7 @@ def test_PropertyInputConverteParaODominioComASituacaoInformada(status: Property
         "stateCode",
         "city",
         "addressLine",
-        "managerId",
+        "managers",
     ],
 )
 def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
@@ -85,12 +86,13 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
         ("type", "hostel"),
         ("status", "suspended"),
         ("status", "inactive"),
-        ("managerId", ""),
+        ("managers", [{"id": ""}]),
+        ("managers", [{"id": "user-10", "extra": 1}]),
         ("email", "sem-arroba"),
         ("name", "   "),
     ],
 )
-def test_PropertyInputRecusaValorInvalido(field: str, value: str) -> None:
+def test_PropertyInputRecusaValorInvalido(field: str, value: object) -> None:
     with pytest.raises(ValidationError):
         PropertyInput.model_validate(_body(**{field: value}))
 
@@ -243,7 +245,6 @@ def test_CepInvalidoERecusadoPorFormato(schema: type[PropertyUpdateInput], zip_c
         ("name", 255),
         ("city", 255),
         ("addressLine", 500),
-        ("managerId", 64),
         ("photoFileId", 64),
         ("photoDescription", 500),
     ],
@@ -270,7 +271,6 @@ def test_LimitesDoSchemaAcompanhamAsColunasDaTabela() -> None:
         "zipCode": "zip_code",
         "city": "city",
         "addressLine": "address_line",
-        "managerId": "manager_id",
         "phone": "phone",
         "email": "email",
         "photoFileId": "photo_file_id",
@@ -377,6 +377,7 @@ def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
         "zipCode": "80000100",
         "addressLine": "Avenida Central, 120 — Centro",
         "managerId": "user-10",
+        "managers": [{"id": "user-10", "primary": True}],
     }
 
 
@@ -390,3 +391,76 @@ def test_PresentPropertyIncluiAContagemQuandoConhecida() -> None:
     )
 
     assert present_property(view)["collaboratorsCount"] == 3
+
+
+# Responsaveis da propriedade (SPEC-013, T016; research D1)
+
+
+def test_PropertyInputRecusaOManagerIdAntigo() -> None:
+    with pytest.raises(ValidationError) as error:
+        PropertyInput.model_validate(_body(managerId="user-10"))
+
+    assert [item["loc"] for item in error.value.errors()] == [("managerId",)]
+
+
+@pytest.mark.parametrize("schema", [PropertyInput, PropertyUpdateInput])
+def test_ManagersConverteParaODominioNaOrdemInformada(schema: type) -> None:
+    body = _body(managers=[{"id": "user-20"}, {"id": "user-10", "primary": True}])
+    if schema is PropertyUpdateInput:
+        del body["type"]
+
+    data = schema.model_validate(body).to_domain()
+
+    assert data.managers == (
+        PropertyManagerAssignment("user-20", primary=False),
+        PropertyManagerAssignment("user-10", primary=True),
+    )
+
+
+def test_PropertyUpdateInputSemManagersViraListaVazia() -> None:
+    body = _body()
+    del body["type"], body["managers"]
+
+    assert PropertyUpdateInput.model_validate(body).to_domain().managers == ()
+
+
+def test_IdDoResponsavelAceitaAte64Caracteres() -> None:
+    PropertyInput.model_validate(_body(managers=[{"id": "a" * 64}]))
+
+    with pytest.raises(ValidationError):
+        PropertyInput.model_validate(_body(managers=[{"id": "a" * 65}]))
+
+
+def test_PresentPropertyTrazOsNomesDosResponsaveisEOPrincipalNoManagerName() -> None:
+    data = PropertyInput.model_validate(
+        _body(managers=[{"id": "user-10", "primary": True}, {"id": "user-20"}])
+    ).to_domain()
+    view = PropertyView(
+        property=Property(
+            property_id="p-1", code="PRO-0001", data=data, created_at=NOW, updated_at=NOW
+        ),
+        collaborators_count=None,
+        manager_names={"user-10": "Ana Prado"},
+    )
+
+    body = present_property(view)
+
+    assert body["managers"] == [
+        {"id": "user-10", "name": "Ana Prado", "primary": True},
+        {"id": "user-20", "primary": False},
+    ]
+    assert body["managerId"] == "user-10"
+    assert body["managerName"] == "Ana Prado"
+
+
+def test_PresentPropertyInativaNaoTrazResponsaveis() -> None:
+    data = PropertyInput.model_validate(_body(managers=[{"id": "user-10"}])).to_domain()
+    inactive = Property(
+        property_id="p-1", code="PRO-0001", data=data, created_at=NOW, updated_at=NOW
+    ).inactivate(updated_at=NOW)
+
+    body = present_property(PropertyView(property=inactive, collaborators_count=0))
+
+    assert "managers" not in body
+    assert "managerId" not in body
+    assert "managerName" not in body

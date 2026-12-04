@@ -1,7 +1,9 @@
 """`transferUser` do contrato de Usuarios (TASK-USER-017, FEAT-USER-005, ADR-016, ADR-030).
 
 Banco SQLite em memoria com o repositorio real; Estrutura Organizacional, a arvore de
-cargos, a Auth API e a auditoria sao dubles.
+cargos, a Auth API e a auditoria sao dubles. Os responsaveis de propriedade (SPEC-013,
+ADR-040) passam pelo cliente real, com o org-api substituido por um duble
+(`org_api_property_managers_double`).
 """
 
 from __future__ import annotations
@@ -11,6 +13,14 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from org_api_property_managers_double import (
+    OrgApiDouble,
+    invalid_primary_managers,
+    last_manager,
+    primary_manager,
+    result,
+    unavailable,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -20,9 +30,11 @@ from users_api.api.dependencies import (
     get_authorization_cache_invalidator,
     get_official_link_repository,
     get_permission_resolver,
+    get_property_managers,
     get_structure_directory,
     get_user_directory,
     get_user_link_repository,
+    get_user_repository,
 )
 from users_api.api.transfer import get_job_title_hierarchy, get_transfer_repository
 from users_api.application.errors import (
@@ -62,6 +74,7 @@ from users_api.infrastructure.postgres_user_directory import PostgresUserDirecto
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
+from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.main import app
 
 # Arvore de cargos: cargo -> superior imediato.
@@ -189,6 +202,7 @@ class Api:
     hierarchy: FakeHierarchy
     invalidator: FakeInvalidator
     audit: InMemoryAuditTrail
+    org: OrgApiDouble
 
     def transfer(self, user_id: str, body: dict, token: str = "admin", query: str = ""):
         return self.client.post(
@@ -273,9 +287,12 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_job_title_hierarchy] = lambda: hierarchy
     app.dependency_overrides[get_authorization_cache_invalidator] = lambda: invalidator
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    org = OrgApiDouble()
+    app.dependency_overrides[get_property_managers] = org.client
+    app.dependency_overrides[get_user_repository] = lambda: PostgresUserRepository(factory)
 
     try:
-        yield Api(TestClient(app), factory, structure, hierarchy, invalidator, audit)
+        yield Api(TestClient(app), factory, structure, hierarchy, invalidator, audit, org)
     finally:
         app.dependency_overrides.clear()
 
@@ -727,3 +744,277 @@ def test_contagem_por_setor_mostra_o_colaborador_transferido(api: Api) -> None:
     assert count() == 1
     api.transfer("recep", SAME_JOB)
     assert count() == 2
+
+
+# SPEC-013, historia 5: responsaveis de propriedade na transferencia (ADR-040) -----------
+#
+# recep e transferido da property-1 (origem) para a property-2 (destino) com SAME_JOB. O
+# org-api e um duble com as respostas de cada cenario; o users-api so orquestra (pesquisa
+# D5) e repassa os bloqueios com os nomes dos responsaveis que ficam (pesquisa D9).
+
+PRIMARY_CHOICE = [{"propertyId": "property-1", "userId": "user-14"}]
+
+
+def _add_managers(api: Api) -> None:
+    """Responsaveis que ficam na origem: user-14 com nome e user-15 sem nome."""
+
+    with api.factory.begin() as session:
+        session.add_all(
+            [
+                UserModel(
+                    id="user-14",
+                    email="user-14@exemplo.com",
+                    status="active",
+                    first_name="Bruna",
+                    last_name="Souza",
+                ),
+                UserModel(id="user-15", email="user-15@exemplo.com", status="registration_pending"),
+            ]
+        )
+
+
+def _unchanged(api: Api) -> None:
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+    assert api.history("recep") == []
+    assert api.roles("recep") == {"recepcao"}
+
+
+def test_cenario_5_2_adicional_transferido_sai_da_origem_e_entra_no_destino(api: Api) -> None:
+    api.org.check_responses = [
+        result(
+            "transfer",
+            effects=[
+                {"propertyId": "property-1", "propertyName": "Sede Curitiba", "change": "ended"},
+                {"propertyId": "property-2", "propertyName": "Hotel Rede Andrade Centro", "change": "added"},
+            ],
+        )
+    ]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 200
+    # Sem aviso, `warnings` e omitido (`TransferEnvelope`).
+    assert set(response.json()) == {"success", "data"}
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+    expected = {
+        "userId": "recep",
+        "kind": "transfer",
+        "originPropertyId": "property-1",
+        "destinationPropertyId": "property-2",
+        "requestedBy": "admin-1",
+    }
+    [check] = api.org.of("check")
+    [apply] = api.org.of("apply")
+    assert check.body == expected
+    assert apply.body == expected
+    # A chave do `apply` e o identificador da transferencia (pesquisa D5).
+    [event] = api.events()
+    assert apply.operation_id == event.metadata["transferId"]
+
+
+def test_cenario_5_3_unico_responsavel_da_origem_retorna_409_e_nada_muda(api: Api) -> None:
+    api.org.check_responses = [last_manager("property-1")]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 409
+    assert _error(response) == {
+        "code": "USER_IS_LAST_PROPERTY_MANAGER",
+        "message": "O usuário é o último responsável de uma propriedade.",
+        "details": {"propertyIds": ["property-1"]},
+    }
+    _unchanged(api)
+    assert api.org.of("apply") == []
+    assert api.invalidator.calls == []
+
+
+def test_cenario_5_5_principal_transferido_com_o_novo_principal_conclui(api: Api) -> None:
+    api.org.apply_responses = [
+        result(
+            "transfer",
+            effects=[
+                {
+                    "propertyId": "property-1",
+                    "propertyName": "Sede Curitiba",
+                    "change": "ended",
+                    "newPrimaryUserId": "user-14",
+                },
+                {"propertyId": "property-2", "propertyName": "Hotel Rede Andrade Centro", "change": "added"},
+            ],
+        )
+    ]
+
+    response = api.transfer("recep", {**SAME_JOB, "primaryManagers": PRIMARY_CHOICE})
+
+    assert response.status_code == 200
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+    assert [call.body["primaryManagers"] for call in api.org.calls] == [PRIMARY_CHOICE, PRIMARY_CHOICE]
+
+
+def test_cenario_5_6_principal_sem_o_novo_principal_retorna_409_com_os_que_ficam(api: Api) -> None:
+    _add_managers(api)
+    api.org.check_responses = [
+        primary_manager(("property-1", "Sede Curitiba", ["user-14", "user-15", "user-99"]))
+    ]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 409
+    assert _error(response) == {
+        "code": "USER_IS_PRIMARY_PROPERTY_MANAGER",
+        "message": "O usuário é o responsável principal de uma propriedade.",
+        "details": {
+            "properties": [
+                {
+                    "propertyId": "property-1",
+                    "propertyName": "Sede Curitiba",
+                    # Nome da base do users-api; sem nome, so o `id` (pesquisa D9).
+                    "remainingManagers": [
+                        {"id": "user-14", "name": "Bruna Souza"},
+                        {"id": "user-15"},
+                        {"id": "user-99"},
+                    ],
+                }
+            ]
+        },
+    }
+    _unchanged(api)
+    assert api.org.of("apply") == []
+
+
+def test_cenario_5_7_destino_com_5_responsaveis_conclui_com_aviso(api: Api) -> None:
+    warning = {
+        "code": "PROPERTY_MANAGERS_LIMIT_REACHED",
+        "propertyId": "property-2",
+        "propertyName": "Hotel Rede Andrade Centro",
+    }
+    api.org.apply_responses = [
+        result(
+            "transfer",
+            effects=[{"propertyId": "property-1", "propertyName": "Sede Curitiba", "change": "ended"}],
+            warnings=[warning],
+        )
+    ]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 200
+    body = response.json()
+    # `warnings` no nivel de topo, ao lado de `data` (`TransferEnvelope`).
+    assert set(body) == {"success", "data", "warnings"}
+    assert body["warnings"] == [warning]
+    assert body["data"]["officialLink"]["property"]["id"] == "property-2"
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+
+
+def test_cenario_5_7_aviso_sem_nome_da_propriedade_sai_sem_property_name(api: Api) -> None:
+    api.org.apply_responses = [
+        result("transfer", warnings=[{"code": "PROPERTY_MANAGERS_LIMIT_REACHED", "propertyId": "property-2"}])
+    ]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.json()["warnings"] == [
+        {"code": "PROPERTY_MANAGERS_LIMIT_REACHED", "propertyId": "property-2"}
+    ]
+
+
+def test_cenario_5_8_novo_principal_que_nao_fica_retorna_400(api: Api) -> None:
+    api.org.check_responses = [invalid_primary_managers()]
+    body = {**SAME_JOB, "primaryManagers": [{"propertyId": "property-1", "userId": "user-77"}]}
+
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response) == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "primaryManagers"},
+    }
+    _unchanged(api)
+    assert api.org.of("apply") == []
+
+
+@pytest.mark.parametrize(
+    "primary_managers",
+    [
+        [{"propertyId": "property-1", "userId": "user-14"}, {"propertyId": "property-1", "userId": "user-15"}],
+        [{"propertyId": "property-1"}],
+        [{"propertyId": "", "userId": "user-14"}],
+        [{"propertyId": "property-1", "userId": "user-14", "primary": True}],
+        None,
+        "user-14",
+    ],
+    ids=["propriedade-repetida", "sem-user-id", "property-id-vazio", "campo-desconhecido", "nulo", "nao-e-lista"],
+)
+def test_cenario_5_8_primary_managers_invalido_no_corpo_retorna_400_sem_chamar_ninguem(
+    api: Api, primary_managers
+) -> None:
+    response = api.transfer("recep", {**SAME_JOB, "primaryManagers": primary_managers})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "primaryManagers"}
+    assert api.structure.calls == []
+    assert api.org.calls == []
+
+
+def test_transferencia_na_mesma_propriedade_nao_consulta_os_responsaveis(api: Api) -> None:
+    # Troca de setor e de cargo na property-1 (pesquisa D6, FR-014).
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
+
+    assert response.status_code == 200
+    assert api.org.calls == []
+
+
+def test_primary_managers_na_mesma_propriedade_retorna_400(api: Api) -> None:
+    # Nenhuma responsabilidade e encerrada: o usuario nao e o principal encerrado de nenhuma.
+    body = {**NEW_JOB, "roles": ["cozinha"], "primaryManagers": PRIMARY_CHOICE}
+
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "primaryManagers"}
+    assert api.org.calls == []
+    _unchanged(api)
+
+
+def test_check_sem_resposta_retorna_503_e_nada_muda(api: Api) -> None:
+    api.org.check_responses = [unavailable()]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    _unchanged(api)
+    assert api.invalidator.calls == []
+
+
+def test_apply_sem_resposta_retorna_503_e_nada_muda_no_users_api(api: Api) -> None:
+    api.org.apply_responses = [unavailable()]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    _unchanged(api)
+    # A invalidacao da Auth API veio antes do `apply`; a segunda, depois do commit, nao.
+    assert api.invalidator.calls == [("recep",)]
+    [event] = api.events()
+    assert event.success is False
+
+
+def test_auth_api_indisponivel_nao_chama_apply(api: Api) -> None:
+    api.invalidator.failing = True
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 503
+    assert [call.operation for call in api.org.calls] == ["check"]
+    _unchanged(api)
+
+
+def test_chamadas_ao_org_api_levam_a_correlacao_e_nao_o_token_do_usuario(api: Api) -> None:
+    api.transfer("recep", SAME_JOB)
+
+    assert [call.headers["x-correlation-id"] for call in api.org.calls] == ["corr-1", "corr-1"]
+    assert all("authorization" not in call.headers for call in api.org.calls)

@@ -12,6 +12,7 @@ from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.database.base import Base
 
@@ -37,7 +38,6 @@ class PropertyModel(Base):
     city: Mapped[str] = mapped_column(String(255), nullable=False)
     zip_code: Mapped[str] = mapped_column(String(16), nullable=False)
     address_line: Mapped[str] = mapped_column(String(500), nullable=False)
-    manager_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -65,7 +65,6 @@ class PropertyModel(Base):
         self.city = data.city
         self.zip_code = data.zip_code
         self.address_line = data.address_line
-        self.manager_id = data.manager_id
         self.phone = data.phone
         self.email = data.email
         self.notes = data.notes
@@ -74,7 +73,8 @@ class PropertyModel(Base):
         self.version = prop.version
         self.updated_at = prop.updated_at
 
-    def to_domain(self) -> Property:
+    def to_domain(self, managers: tuple[PropertyManagerAssignment, ...] = ()) -> Property:
+        # Os responsaveis ficam em `property_managers` e chegam do repositorio (SPEC-013).
         return Property(
             property_id=self.id,
             code=self.code,
@@ -87,7 +87,7 @@ class PropertyModel(Base):
                 city=self.city,
                 zip_code=self.zip_code,
                 address_line=self.address_line,
-                manager_id=self.manager_id,
+                managers=managers,
                 phone=self.phone,
                 email=self.email,
                 notes=self.notes,

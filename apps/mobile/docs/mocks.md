@@ -152,7 +152,17 @@ deriva as permissões do access token.
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
 | `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
-| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`. |
+| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). |
+| `activateProperty(id, { managers }, { etag, roles })` | `{ property, etag }` com `status: "active"` e os responsáveis escolhidos. |
+
+Responsáveis (SPEC-013): a propriedade ativa traz `managers`, de 1 a 5, com o
+principal primeiro; a resposta do mock repete o principal em `managerId` e
+`managerName`, obsoletos, como o servidor, e a fachada
+(`properties-service.js`) os tira, deixando só `managers` para as telas. A
+inativa vem sem os três. A escrita aceita só `managers` (`{ id, primary }`);
+`managerId` no corpo é recusado como campo desconhecido. Na edição, só os
+responsáveis novos precisam estar em `listPropertyManagers`, e a troca da lista
+muda a versão.
 
 Recusas, iguais às do contrato:
 
@@ -168,7 +178,10 @@ Recusas, iguais às do contrato:
 | Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
 | Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
 | Reativar a que não está inativa | 409 `PROPERTY_NOT_INACTIVE` |
-| Reativar sem responsável ou com responsável fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
+| `managers` ausente ou vazio (na propriedade ativa e na reativação), com mais de 5 ou, com dois ou mais itens, sem exatamente um principal | 400 `VALIDATION_ERROR`, `details.field: "managers"` |
+| `id` repetido em `managers`, ou responsável novo fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managers[<posição>].id"` |
+| `managers` com itens na edição da propriedade inativa | 400 `VALIDATION_ERROR`, `details.field: "managers"` |
+| `managerId` no corpo (deixou de ser aceito) | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
 
 Cenários determinísticos:
 
@@ -177,6 +190,17 @@ Cenários determinísticos:
 | Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 | Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
 | `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+| `property-1` (Sede Curitiba), P1 da SPEC-013 | Uma responsável, Ana Prado, a principal |
+| `property-5` (Rede Andrade Belém), P2 | Carla Meneses principal e Eduarda Nogueira adicional |
+| `property-21` (Rede Andrade Belo Horizonte), P5 | Cinco responsáveis: "Adicionar responsável" fica desativado |
+| `property-6` (Porto Velho), PI | Inativa, sem responsáveis; as demais inativas também |
+| `property-8` e `property-9` | Gabriel Assunção (R) como adicional nos dois hotéis |
+| `manager-andre-bittencourt` e `manager-cassio-ferreira` (C1 e C2) | Candidatos que não respondem por nenhuma propriedade |
+| `user-nao-candidato` (NC) | Recusado em `managers[<posição>].id` |
+
+As situações ficam em `MOCK_MANAGER_CASES` (`properties-fixtures.js`).
+`resetPropertiesMock()`, em `properties-service.mock.js`, volta as
+propriedades ao estado das fixtures; é só para os testes automatizados.
 
 Toda propriedade de um tipo tem exatamente os setores vigentes desse tipo, como
 no ADR-017. Os iniciais estão em `sectorsOfType` (`properties-fixtures.js`), e
@@ -489,7 +513,11 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
   da transferência (TASK-USER-018); exige `users.users.transfer`.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
-propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
+propriedades e setores das outras fixtures, convites e um cadastro pendente.
+Na inativação e na transferência, o mock consulta e aplica o efeito sobre os
+responsáveis da propriedade no mock de propriedades, como o Serviço de Usuários
+faz com as operações internas de Estrutura Organizacional (SPEC-013). O usuário
+é ligado às responsabilidades pelo nome. Os
 convites são datados a partir do início da execução, então "pendente" está
 sempre dentro do prazo e "expirado" sempre fora dele.
 
@@ -498,10 +526,15 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
 | CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
-| Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
+| Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
+| Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
+| `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |
+| Responsável adicional | Inativar **Eduarda Nogueira** | Concluída; ela deixa de responder pela Rede Andrade Belém |
+| Destino com 5 responsáveis | Transferir **Eduarda Nogueira** para a Rede Andrade Belo Horizonte | Concluída, com `warnings` `PROPERTY_MANAGERS_LIMIT_REACHED`; ela sai da Rede Andrade Belém e não entra no destino |
+| Responsável por outras propriedades | Transferir **Gabriel Assunção** | Os dois hotéis continuam com ele (FR-014) |
 | Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
 | Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
-| Transferência | Transferir **Ana Prado** para outra propriedade ou setor (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas |
+| Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |

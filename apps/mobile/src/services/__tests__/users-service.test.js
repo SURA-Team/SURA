@@ -10,9 +10,13 @@ const {
   listInvitations,
   listUsers,
   resendInvitation,
+  transferUser,
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
+const { getProperty } = require("../properties/properties-service");
+const { resetPropertiesMock } = require("../properties/properties-service.mock");
+const { MOCK_MANAGER_CASES } = require("../mocks/fixtures/properties-fixtures");
 const { MOCK_ACCOUNTS } = require("../mocks/fixtures/auth-fixtures");
 const { ROLES } = require("../permissions/roles");
 
@@ -397,5 +401,195 @@ describe("listInvitations, resendInvitation e cancelInvitation", () => {
     });
     const emails = (await listInvitations({}, ADMIN)).items.map((item) => item.email);
     expect(emails).not.toContain("ja.aceito@gmail.com");
+  });
+});
+
+// SPEC-013, história 5: o mock de Usuários consulta e aplica o efeito sobre os
+// responsáveis da propriedade no mock de propriedades, como o `users-api` faz
+// com `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` do
+// `org-api` (research D5, D6 e D9). Os usuários das fixtures: Ana Prado (A de
+// P1), Carla Meneses (A de P2), Eduarda Nogueira (B de P2) e Gabriel Assunção
+// (R, adicional em dois hotéis).
+describe("SPEC-013 — responsáveis da propriedade na inativação e na transferência (mock)", () => {
+  beforeEach(() => {
+    resetPropertiesMock();
+  });
+
+  afterAll(() => {
+    resetPropertiesMock();
+  });
+
+  async function userNamed(name) {
+    const { items } = await listUsers({ search: name, pageSize: 50 }, ADMIN);
+    return items.find((user) => user.name === name);
+  }
+
+  async function managersOf(propertyId) {
+    const { property } = await getProperty(propertyId);
+    return (property.managers ?? []).map(({ name, primary }) => [name, primary]);
+  }
+
+  // A sede não tem Recepção: para P1, o destino é Atendimento, com troca de
+  // cargo e, por isso, com `roles`.
+  function destinationOf(propertyId) {
+    return propertyId === MOCK_MANAGER_CASES.P1
+      ? { propertyId, sectorId: "sector-atendimento", jobTitleId: "job-title-atendente", roles: ["recepcao"] }
+      : { propertyId, sectorId: "sector-recepcao", jobTitleId: "job-title-supervisor-de-recepcao" };
+  }
+
+  it("inativar B de P2 segue e encerra a responsabilidade dele (cenário 5.1)", async () => {
+    const eduarda = await userNamed("Eduarda Nogueira");
+
+    await expect(inactivateUser(eduarda.id, { reason: "Desligamento" }, ADMIN)).resolves.toMatchObject({
+      status: USER_STATUS.INACTIVE,
+    });
+    expect(await managersOf(MOCK_MANAGER_CASES.P2)).toEqual([["Carla Meneses", true]]);
+  });
+
+  it("transferir B de P2 para P1: sai de P2 e entra em P1 como adicional (cenário 5.2)", async () => {
+    const eduarda = await userNamed("Eduarda Nogueira");
+
+    const result = await transferUser(eduarda.id, destinationOf(MOCK_MANAGER_CASES.P1), ADMIN);
+
+    expect(result.user.officialLink.property.id).toBe(MOCK_MANAGER_CASES.P1);
+    expect(result.warnings).toEqual([]);
+    expect(await managersOf(MOCK_MANAGER_CASES.P2)).toEqual([["Carla Meneses", true]]);
+    expect(await managersOf(MOCK_MANAGER_CASES.P1)).toEqual([
+      ["Ana Prado", true],
+      ["Eduarda Nogueira", false],
+    ]);
+  });
+
+  it("transferir a única responsável de P1 é bloqueado, e nada muda (cenário 5.3)", async () => {
+    const ana = await userNamed("Ana Prado");
+
+    await expect(
+      transferUser(
+        ana.id,
+        { propertyId: "property-2", sectorId: "sector-financeiro", jobTitleId: "job-title-gerente-financeiro" },
+        ADMIN,
+      ),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "USER_IS_LAST_PROPERTY_MANAGER",
+      details: { propertyIds: [MOCK_MANAGER_CASES.P1] },
+    });
+    expect((await getUser(ana.id, ADMIN)).officialLink.property.id).toBe(MOCK_MANAGER_CASES.P1);
+    expect(await managersOf(MOCK_MANAGER_CASES.P1)).toEqual([["Ana Prado", true]]);
+  });
+
+  it("transferir na mesma propriedade não muda os responsáveis (research D6)", async () => {
+    const ana = await userNamed("Ana Prado");
+
+    const result = await transferUser(
+      ana.id,
+      { propertyId: MOCK_MANAGER_CASES.P1, sectorId: "sector-atendimento", jobTitleId: "job-title-atendente", roles: ["recepcao"] },
+      ADMIN,
+    );
+
+    expect(result.user.officialLink.sector.id).toBe("sector-atendimento");
+    expect(await managersOf(MOCK_MANAGER_CASES.P1)).toEqual([["Ana Prado", true]]);
+  });
+
+  it("transferir R mantém os dois hotéis pelos quais responde (cenário 5.4, FR-014)", async () => {
+    const gabriel = await userNamed("Gabriel Assunção");
+
+    const result = await transferUser(
+      gabriel.id,
+      { propertyId: "property-2", sectorId: "sector-operacoes", jobTitleId: "job-title-coordenador-de-operacoes" },
+      ADMIN,
+    );
+
+    expect(result.warnings).toEqual([]);
+    expect(await managersOf("property-8")).toEqual([
+      ["Bruno Salgado", true],
+      ["Gabriel Assunção", false],
+    ]);
+    expect(await managersOf("property-9")).toEqual([
+      ["Camila Antunes", true],
+      ["Gabriel Assunção", false],
+    ]);
+  });
+
+  it("com o novo principal escolhido, a inativação de A de P2 conclui e B passa a principal (cenário 5.5)", async () => {
+    const carla = await userNamed("Carla Meneses");
+
+    await inactivateUser(
+      carla.id,
+      {
+        reason: "Desligamento",
+        primaryManagers: [{ propertyId: MOCK_MANAGER_CASES.P2, userId: "manager-eduarda-nogueira" }],
+      },
+      ADMIN,
+    );
+
+    expect(await managersOf(MOCK_MANAGER_CASES.P2)).toEqual([["Eduarda Nogueira", true]]);
+  });
+
+  it("sem o novo principal, recusa com os responsáveis que ficam, e nada muda (cenário 5.6)", async () => {
+    const carla = await userNamed("Carla Meneses");
+
+    await expect(inactivateUser(carla.id, { reason: "Desligamento" }, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "USER_IS_PRIMARY_PROPERTY_MANAGER",
+      details: {
+        properties: [
+          {
+            propertyId: MOCK_MANAGER_CASES.P2,
+            propertyName: "Rede Andrade Belém",
+            remainingManagers: [{ id: "manager-eduarda-nogueira", name: "Eduarda Nogueira" }],
+          },
+        ],
+      },
+    });
+    await expect(
+      transferUser(carla.id, destinationOf(MOCK_MANAGER_CASES.P1), ADMIN),
+    ).rejects.toMatchObject({ status: 409, code: "USER_IS_PRIMARY_PROPERTY_MANAGER" });
+    expect((await getUser(carla.id, ADMIN)).status).toBe(USER_STATUS.ACTIVE);
+    expect(await managersOf(MOCK_MANAGER_CASES.P2)).toEqual([
+      ["Carla Meneses", true],
+      ["Eduarda Nogueira", false],
+    ]);
+  });
+
+  it("transferir B de P2 para P5 conclui sem entrar em P5 e avisa (cenário 5.7)", async () => {
+    const eduarda = await userNamed("Eduarda Nogueira");
+
+    const result = await transferUser(eduarda.id, destinationOf(MOCK_MANAGER_CASES.P5), ADMIN);
+
+    expect(result.warnings).toEqual([
+      {
+        code: "PROPERTY_MANAGERS_LIMIT_REACHED",
+        propertyId: MOCK_MANAGER_CASES.P5,
+        propertyName: "Rede Andrade Belo Horizonte",
+      },
+    ]);
+    expect(await managersOf(MOCK_MANAGER_CASES.P2)).toEqual([["Carla Meneses", true]]);
+    expect((await managersOf(MOCK_MANAGER_CASES.P5)).map(([name]) => name)).not.toContain(
+      "Eduarda Nogueira",
+    );
+  });
+
+  it.each([
+    ["usuário que não fica", [{ propertyId: "property-5", userId: "manager-andre-bittencourt" }]],
+    ["propriedade em que ela não é a principal", [{ propertyId: "property-1", userId: "manager-ana-prado" }]],
+    [
+      "propriedade repetida",
+      [
+        { propertyId: "property-5", userId: "manager-eduarda-nogueira" },
+        { propertyId: "property-5", userId: "manager-eduarda-nogueira" },
+      ],
+    ],
+  ])("recusa `primaryManagers` com %s, e nada muda (cenário 5.8)", async (_case, primaryManagers) => {
+    const carla = await userNamed("Carla Meneses");
+
+    await expect(
+      inactivateUser(carla.id, { reason: "Desligamento", primaryManagers }, ADMIN),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "primaryManagers" },
+    });
+    expect((await getUser(carla.id, ADMIN)).status).toBe(USER_STATUS.ACTIVE);
   });
 });

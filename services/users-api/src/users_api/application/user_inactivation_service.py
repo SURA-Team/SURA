@@ -4,6 +4,19 @@ A situacao inativa e persistida antes da chamada a Auth API, como pede o contrat
 `revokeUserSessions`: login e renovacao ja sao negados desde esse momento. O sucesso so e
 devolvido depois da confirmacao da revogacao. Sem ela, a inativacao fica pendente e uma
 nova chamada a retoma com a mesma chave idempotente (ADR-016 e ADR-025).
+
+Responsaveis de propriedade (SPEC-013, ADR-040; `RN-ORG-111` e `RN-USER-85`), na ordem da
+pesquisa D5:
+
+1. as recusas locais (usuario, situacao e minimo de administradores), sem alterar nada;
+2. `checkUserPropertyManagerChange` em Estrutura Organizacional, antes de iniciar: o
+   bloqueio (`USER_IS_LAST_PROPERTY_MANAGER` ou `USER_IS_PRIMARY_PROPERTY_MANAGER`), o 400
+   em `primaryManagers` e a indisponibilidade respondem sem alterar a situacao e sem
+   revogar as sessoes;
+3. inicio da inativacao, que persiste a situacao inativa;
+4. `applyUserPropertyManagerChange` com o `inactivationId` como chave, antes da revogacao.
+   Sem ele, a inativacao fica pendente (503), e a retomada repete o `apply` com a mesma
+   chave, sem novo `check`: o org-api devolve o resultado ja gravado, ou aplica agora.
 """
 
 from __future__ import annotations
@@ -21,9 +34,17 @@ from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
 )
+from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.user_repository import UserRepository
+from users_api.application.property_manager_changes import PropertyManagerChanges
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.permissions import USERS_INACTIVATE, Principal
+from users_api.domain.property_managers import (
+    ManagerChangeKind,
+    PrimaryManagerChoice,
+    PropertyManagerChange,
+)
 
 
 class UserInactivationService:
@@ -33,11 +54,15 @@ class UserInactivationService:
         revoker: SessionRevoker,
         audit_trail: AuditTrail,
         clock: Callable[[], datetime] | None = None,
+        *,
+        property_managers: PropertyManagers,
+        names: UserRepository,
     ) -> None:
         self._repository = repository
         self._revoker = revoker
         self._audit_trail = audit_trail
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._managers = PropertyManagerChanges(property_managers, names)
 
     def inactivate(
         self,
@@ -45,13 +70,31 @@ class UserInactivationService:
         user_id: str,
         reason: str,
         correlation_id: str | None,
+        primary_managers: tuple[PrimaryManagerChoice, ...] | None = None,
     ) -> InactivatedUser:
         if not principal.has_unrestricted(USERS_INACTIVATE):
             raise PermissionDeniedError(USERS_INACTIVATE)
+        # `requestedBy` e o autor no historico da propriedade (pesquisa D8): sem saber quem
+        # pede, a inativacao nao e feita.
+        if principal.user_id is None:
+            raise PermissionDeniedError(USERS_INACTIVATE)
+
+        resuming = self._repository.check(user_id)
+        change = PropertyManagerChange(
+            user_id=user_id,
+            kind=ManagerChangeKind.INACTIVATION,
+            requested_by=principal.user_id,
+            primary_managers=primary_managers,
+        )
+        if not resuming:
+            self._managers.check(change, correlation_id)
 
         user = self._repository.start(user_id, reason, self._clock())
         if not user.resumed:
             self._record(AuditAction.USER_INACTIVATED, user, correlation_id, reason=reason)
+
+        # Encerra as responsabilidades antes da revogacao (RN-ORG-111, pesquisa D5).
+        self._managers.apply(user.inactivation_id, change, correlation_id)
 
         try:
             self._revoker.revoke_all(user.user_id, user.inactivation_id, correlation_id)

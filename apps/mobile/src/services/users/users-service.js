@@ -22,14 +22,21 @@ export async function getUser(id, context = {}) {
   return implementation().getUser(id, context);
 }
 
-/** Devolve o usuário inativado, com `inactivationReason`. */
-export async function inactivateUser(id, { reason } = {}, context = {}) {
-  return implementation().inactivateUser(id, { reason }, context);
+/**
+ * Devolve o usuário inativado, com `inactivationReason`. `primaryManagers` é
+ * opcional (SPEC-013): o novo principal de cada propriedade em que o usuário é
+ * o principal, `{ propertyId, userId }`.
+ */
+export async function inactivateUser(id, { reason, primaryManagers } = {}, context = {}) {
+  return implementation().inactivateUser(id, { reason, primaryManagers }, context);
 }
 
 /**
- * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles? }`.
- * `roles` só vai quando o cargo muda. Devolve o usuário com o novo vínculo.
+ * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles?,
+ * primaryManagers? }`. `roles` só vai quando o cargo muda; `primaryManagers`,
+ * opcional, é o novo principal da origem (SPEC-013). Devolve `{ user, warnings }`:
+ * o usuário com o novo vínculo e os avisos sobre os responsáveis da propriedade,
+ * como `PROPERTY_MANAGERS_LIMIT_REACHED`.
  */
 export async function transferUser(id, input, context = {}) {
   return implementation().transferUser(id, input, context);

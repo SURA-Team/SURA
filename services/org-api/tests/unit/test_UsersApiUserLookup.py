@@ -1,0 +1,144 @@
+"""Cliente de `lookupUsersByIds` do Servico de Usuarios (SPEC-013, T015; research D3 e D4)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+import pytest
+
+from org_api.application.ports.user_lookup import (
+    UserLookupItem,
+    UserLookupUnavailableError,
+)
+from org_api.infrastructure.clients import CircuitBreaker, UsersApiUserLookupClient
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+def _client(handler: Handler, breaker: CircuitBreaker | None = None) -> UsersApiUserLookupClient:
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url="http://users-api/api/v1", transport=httpx.MockTransport(handler)
+        ),
+        circuit_breaker=breaker or CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30),
+    )
+
+
+def _ok(*items: dict[str, Any]) -> httpx.Response:
+    return httpx.Response(200, json={"success": True, "data": {"items": list(items)}})
+
+
+def test_ConsultaPelosIdsSemTokenComCorrelacaoEPropertyId() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok(
+            {"id": "user-10", "name": "Ana Prado", "managerCandidate": True},
+            {"id": "user-20", "managerCandidate": False},
+        )
+
+    found = _client(handler).for_request("corr-1").lookup(
+        ["user-10", "user-20", "user-99"], "property-1"
+    )
+
+    assert found == {
+        "user-10": UserLookupItem("user-10", "Ana Prado", True),
+        "user-20": UserLookupItem("user-20", None, False),
+    }
+    [request] = seen
+    assert request.method == "GET"
+    assert request.url.path == "/api/v1/users/lookup"
+    assert request.url.params.multi_items() == [
+        ("id", "user-10"),
+        ("id", "user-20"),
+        ("id", "user-99"),
+        ("propertyId", "property-1"),
+    ]
+    assert "Authorization" not in request.headers
+    assert request.headers["X-Correlation-ID"] == "corr-1"
+
+
+def test_SemPropertyIdNaoEnviaOParametro() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok()
+
+    assert _client(handler).for_request(None).lookup(["user-10"]) == {}
+    assert seen[0].url.params.multi_items() == [("id", "user-10")]
+    assert "X-Correlation-ID" not in seen[0].headers
+
+
+def test_ListaVaziaNaoChamaOServico() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("nao deveria chamar")
+
+    assert _client(handler).for_request("corr-1").lookup([]) == {}
+
+
+def test_DivideEmLotesDe100IdentificadoresSemRepetir() -> None:
+    seen: list[list[str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        ids = request.url.params.get_list("id")
+        seen.append(ids)
+        return _ok(*({"id": user_id, "managerCandidate": False} for user_id in ids))
+
+    ids = [f"user-{n}" for n in range(1, 151)] + ["user-1"]
+    found = _client(handler).for_request("corr-1").lookup(ids)
+
+    assert [len(batch) for batch in seen] == [100, 50]
+    assert len(found) == 150
+
+
+@pytest.mark.parametrize("status", [500, 503, 400, 401])
+def test_RespostaDeErroViraIndisponibilidade(status: int) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"success": False})
+
+    with pytest.raises(UserLookupUnavailableError):
+        _client(handler).for_request("corr-1").lookup(["user-10"])
+
+
+def test_FalhaDeRedeViraIndisponibilidadeDepoisDaRetentativa() -> None:
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        raise httpx.ConnectError("sem rede")
+
+    with pytest.raises(UserLookupUnavailableError):
+        _client(handler).for_request("corr-1").lookup(["user-10"])
+
+    assert len(calls) == 2
+
+
+def test_RespostaEmFormatoInvalidoViraIndisponibilidade() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"success": True, "data": {"items": [{"id": 10}]}})
+
+    with pytest.raises(UserLookupUnavailableError):
+        _client(handler).for_request("corr-1").lookup(["user-10"])
+
+
+def test_CircuitoAbertoNaoChamaOServico() -> None:
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30)
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(500)
+
+    client = _client(handler, breaker)
+    with pytest.raises(UserLookupUnavailableError):
+        client.for_request("corr-1").lookup(["user-10"])
+    calls.clear()
+
+    with pytest.raises(UserLookupUnavailableError):
+        client.for_request("corr-1").lookup(["user-10"])
+
+    assert calls == []

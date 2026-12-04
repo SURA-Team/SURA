@@ -387,7 +387,7 @@ def test_EdicaoSemSituacaoDePropriedadeInativaMantemAInativa(api: ContractContex
     body = property_update_body(name="Hotel Centro")
     body.pop("status")
     # A propriedade inativa nao recebe responsavel pela edicao (decisao de 2026-11-06).
-    body.pop("managerId")
+    body.pop("managers")
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}", json=body, headers=api.headers()

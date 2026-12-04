@@ -164,10 +164,13 @@ export function createdDialog(name, { onLinkSectors, onShowProperty, onCreateAno
 }
 
 /**
- * Confirmação da reativação (seção 4.6 das Mensagens; TASK-ORG-024). O campo
- * "Responsável" é da tela, que o passa ao `AppModal` como `children`;
- * "Reativar" fica desabilitado até a escolha (`canConfirm`). Não se fecha
- * sozinha: `onConfirm` decide o pop-up seguinte.
+ * Confirmação da reativação (seção 4.6 das Mensagens; TASK-ORG-024). A lista de
+ * responsáveis (SPEC-013) é da tela, que a passa ao `AppModal` como
+ * `children`; "Reativar" fica desabilitado até a escolha de ao menos um
+ * (`canConfirm`). Não se fecha sozinha: `onConfirm` decide o pop-up seguinte.
+ *
+ * O texto ainda fala de um responsável, como a seção 4.6: a UX/UI não desenhou
+ * o pop-up com vários (plan.md da SPEC-013, Pendências).
  */
 export function activationConfirmDialog({ onConfirm, canConfirm }) {
   return {
@@ -194,6 +197,6 @@ export const NOT_INACTIVE_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/** `VALIDATION_ERROR` em `managerId`, no campo Responsável (seção 4.6). */
-export const INVALID_ACTIVATION_MANAGER_MESSAGE =
-  "Escolha um responsável válido para a propriedade.";
+// O `VALIDATION_ERROR` dos responsáveis na reativação usa as mensagens da lista
+// (`getManagersFieldMessage`, em `property-form-model.js`), as mesmas do
+// cadastro e da edição.

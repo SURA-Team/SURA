@@ -7,13 +7,24 @@ Na ordem, para nada mudar numa recusa:
 3. trava do `admin`, local (403);
 4. destino igual ao vinculo atual (409 `TRANSFER_SAME_DESTINATION`);
 5. corpo, local: `roles` na troca de cargo, `admin` e perfil inexistente (400) e lista
-   vazia de quem nao tem o `admin` (409 `USER_WITHOUT_ROLES`);
+   vazia de quem nao tem o `admin` (409 `USER_WITHOUT_ROLES`); `primaryManagers` com
+   itens quando nenhuma responsabilidade e encerrada (400, SPEC-013);
 6. destino em Estrutura Organizacional, pela mesma consulta do convite (400 ou 503);
 7. alcance do escopo e trava do cargo inferior, pela arvore de cargos (403 ou 503);
-8. gravacao numa so transacao. Em toda transferencia, a invalidacao do cache de
+8. responsaveis de propriedade, so na transferencia para outra propriedade de quem tem
+   vinculo de origem: `checkUserPropertyManagerChange` em Estrutura Organizacional (409
+   `USER_IS_LAST_PROPERTY_MANAGER` ou `USER_IS_PRIMARY_PROPERTY_MANAGER`, 400 em
+   `primaryManagers` ou 503), conforme a pesquisa D5 e D6 da SPEC-013 e o ADR-040;
+9. gravacao numa so transacao. Em toda transferencia, a invalidacao do cache de
    autorizacao do usuario na Auth API roda antes da confirmacao (ADR-030); sem ela, 503
-   e nada muda. Depois do commit, a invalidacao e repetida como melhor esforco, como em
+   e nada muda. Depois dela e antes da confirmacao, `applyUserPropertyManagerChange`, com
+   o identificador da transferencia como chave; sem ele, 503 e nada muda no Servico de
+   Usuarios. Depois do commit, a invalidacao e repetida como melhor esforco, como em
    `replaceRolePermissions` e no registro do catalogo.
+
+Se a confirmacao falhar depois do `apply`, a responsabilidade ja mudou em Estrutura e o
+vinculo nao: o erro fica no log estruturado com a chave da operacao, que a auditoria do
+org-api tambem guarda, para a correcao manual (risco residual aceito no ADR-040, D5).
 
 As travas seguem o ADR-030: o cargo atual do transferido precisa ser inferior ao de quem
 transfere, exceto para quem tem o `admin`, e um usuario com o `admin` so e transferido por
@@ -24,11 +35,15 @@ ser inferior ao de quem transfere. Regras decididas por Eduardo Kipper em 2026-1
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+
+from sura_common.logging import build_log_record
 
 from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
@@ -45,12 +60,22 @@ from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
 from users_api.application.ports.invitation import StructureDirectory
+from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
+from users_api.application.ports.user_repository import UserRepository
+from users_api.application.property_manager_candidate_queries import _json_stdout_logger
+from users_api.application.property_manager_changes import PropertyManagerChanges
 from users_api.application.user_queries import UserView
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.permissions import USERS_TRANSFER, Principal
+from users_api.domain.property_managers import (
+    ManagerChangeKind,
+    PropertyManagerChange,
+    PropertyManagerChangeResult,
+    PropertyManagerWarning,
+)
 from users_api.domain.scope import in_scope
 from users_api.domain.transfer import (
     TRANSFER_SCOPES,
@@ -64,6 +89,16 @@ from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds
 
 logger = logging.getLogger(__name__)
+# Log do risco residual do ADR-040 (pesquisa D5), uma linha JSON por registro.
+PROPERTY_MANAGERS_LOGGER_NAME = "users_api.property_managers"
+
+
+@dataclass(frozen=True, slots=True)
+class TransferOutcome:
+    """O usuario com o novo vinculo e os avisos sobre os responsaveis (`TransferEnvelope`)."""
+
+    view: UserView
+    warnings: tuple[PropertyManagerWarning, ...] = ()
 
 
 class UserTransferService:
@@ -76,6 +111,11 @@ class UserTransferService:
         invalidator: AuthorizationCacheInvalidator,
         audit_trail: AuditTrail,
         clock: Callable[[], datetime] | None = None,
+        *,
+        property_managers: PropertyManagers,
+        names: UserRepository,
+        env: str = "local",
+        logger: logging.Logger | None = None,
     ) -> None:
         self._repository = repository
         self._users = users
@@ -84,6 +124,9 @@ class UserTransferService:
         self._invalidator = invalidator
         self._audit_trail = audit_trail
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._managers = PropertyManagerChanges(property_managers, names)
+        self._env = env
+        self._logger = logger or _json_stdout_logger(PROPERTY_MANAGERS_LOGGER_NAME)
 
     def transfer(
         self,
@@ -92,7 +135,7 @@ class UserTransferService:
         request: TransferRequest,
         access_token: str,
         correlation_id: str | None,
-    ) -> UserView:
+    ) -> TransferOutcome:
         scopes = principal.scopes_of(USERS_TRANSFER)
         if None not in scopes and not scopes & TRANSFER_SCOPES:
             raise PermissionDeniedError(USERS_TRANSFER)
@@ -114,6 +157,11 @@ class UserTransferService:
             raise TransferSameDestinationError
 
         final_roles = self._final_roles(subject, request)
+        moves_property = subject.link is not None and subject.link.property_id != request.property_id
+        # Sem origem ou na mesma propriedade, nenhuma responsabilidade e encerrada: nao ha
+        # principal encerrado para `primaryManagers` (pesquisa D6, FR-014).
+        if not moves_property and request.primary_managers:
+            raise InvalidFieldError("primaryManagers")
 
         # Valida o destino; sem Estrutura, StructureUnavailableError sobe: HTTP 503.
         link = self._structure.resolve_link(
@@ -124,26 +172,43 @@ class UserTransferService:
             correlation_id,
         )
         self._authorize(scopes, requester, subject, request.target, access_token, correlation_id)
-        # O gestor vem do responsavel da propriedade de destino (RN-ORG-118), lido antes de
-        # gravar: sem Estrutura, nada muda.
+
+        # Responsaveis de propriedade (SPEC-013, ADR-040): so a origem muda, e so quando
+        # o usuario sai dela (pesquisa D6). O bloqueio responde antes de gravar (D5).
+        change = self._manager_change(principal, subject, request) if moves_property else None
+        if change is not None:
+            self._managers.check(change, correlation_id)
+
+        # O gestor vem do responsavel principal da propriedade de destino (RN-ORG-118), lido
+        # antes de gravar: sem Estrutura, nada muda.
         manager = self._structure.names(
             [request.property_id], [], [], access_token, correlation_id
         ).managers.get(request.property_id)
 
         transfer_id = str(uuid.uuid4())
+        applied: list[PropertyManagerChangeResult] = []
 
         # Toda transferencia invalida o cache do usuario (ADR-030): o alcance das
-        # permissoes com escopo depende do vinculo, e nao so dos perfis.
-        def invalidate(result: TransferResult) -> None:
+        # permissoes com escopo depende do vinculo, e nao so dos perfis. Depois, e antes da
+        # confirmacao, o efeito sobre os responsaveis, com a chave da transferencia (D5).
+        # Falha na Auth API nao chama o `apply`; falha no `apply` desfaz a transacao.
+        def before_commit(result: TransferResult) -> None:
             try:
                 self._invalidator.invalidate_users([user_id], correlation_id)
-            except AuthorizationCacheUnavailableError:
+                if change is not None:
+                    applied.append(self._managers.apply(transfer_id, change, correlation_id))
+            except Exception:
                 self._record(principal, user_id, request, result, transfer_id, correlation_id, success=False)
                 raise
 
-        result = self._repository.transfer(
-            subject, request.target, final_roles, principal.user_id, self._clock(), invalidate
-        )
+        try:
+            result = self._repository.transfer(
+                subject, request.target, final_roles, principal.user_id, self._clock(), before_commit
+            )
+        except Exception:
+            if applied:
+                self._log_applied_without_commit(transfer_id, correlation_id)
+            raise
         # Entre a primeira invalidacao e o commit, a Auth API pode ter recarregado o cache
         # com o vinculo e os perfis anteriores. A segunda, depois do commit, fecha essa
         # janela; e de melhor esforco, porque a transferencia ja foi gravada.
@@ -160,7 +225,45 @@ class UserTransferService:
         if record is None:  # pragma: no cover - o usuario acabou de ser gravado
             raise UserNotFoundError
 
-        return UserView(record, link, manager)
+        warnings = applied[0].warnings if applied else ()
+
+        return TransferOutcome(UserView(record, link, manager), warnings)
+
+    def _manager_change(
+        self, principal: Principal, subject: TransferSubject, request: TransferRequest
+    ) -> PropertyManagerChange:
+        """`UserPropertyManagerChangeInput` da transferencia para outra propriedade.
+
+        `requestedBy` e quem transfere (pesquisa D8); as travas ja recusaram quem nao e
+        identificado nem tem vinculo, entao a recusa abaixo nao deve ocorrer.
+        """
+
+        if subject.link is None or principal.user_id is None:  # pragma: no cover - travas
+            raise PermissionDeniedError(USERS_TRANSFER)
+
+        return PropertyManagerChange(
+            user_id=subject.user_id,
+            kind=ManagerChangeKind.TRANSFER,
+            requested_by=principal.user_id,
+            origin_property_id=subject.link.property_id,
+            destination_property_id=request.property_id,
+            primary_managers=request.primary_managers,
+        )
+
+    def _log_applied_without_commit(self, transfer_id: str, correlation_id: str | None) -> None:
+        """Risco residual do ADR-040 (pesquisa D5): Estrutura aplicou, e o Servico de
+        Usuarios nao confirmou. A chave permite a correcao manual pela auditoria do org-api."""
+
+        record = build_log_record(
+            level="ERROR",
+            service="users-api",
+            env=self._env,
+            message="Transferencia nao confirmada depois de aplicar os responsaveis de propriedade",
+            eventType="property_managers_applied_without_commit",
+            operationId=transfer_id,
+            correlationId=correlation_id,
+        )
+        self._logger.error(json.dumps(record, ensure_ascii=False))
 
     def _final_roles(
         self, subject: TransferSubject, request: TransferRequest
@@ -277,3 +380,4 @@ def _link(link: OfficialLinkIds | None) -> dict[str, str] | None:
         "sectorId": link.sector_id,
         "jobTitleId": link.job_title_id,
     }
+

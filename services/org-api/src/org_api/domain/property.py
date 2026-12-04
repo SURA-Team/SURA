@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, fields, replace
 from datetime import UTC, datetime
 from enum import Enum
 
 from org_api.domain.brazilian_states import find_state
+from org_api.domain.property_managers import (
+    PropertyManagerAssignment,
+    primary_manager,
+)
 
 PROPERTY_CODE_PREFIX = "PRO"
 
@@ -47,7 +51,11 @@ class PropertyNotInactiveError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class PropertyData:
-    """Dados editaveis da propriedade, informados no cadastro e na edicao."""
+    """Dados editaveis da propriedade, informados no cadastro e na edicao.
+
+    `managers` e a lista de responsaveis: de 1 a 5, com um principal, na propriedade ativa,
+    e vazia na inativa (SPEC-013, ADR-040). As regras ficam em `property_managers`.
+    """
 
     name: str
     document: str
@@ -57,12 +65,19 @@ class PropertyData:
     city: str
     zip_code: str
     address_line: str
-    manager_id: str | None = None
+    managers: tuple[PropertyManagerAssignment, ...] = ()
     phone: str | None = None
     email: str | None = None
     notes: str | None = None
     photo_file_id: str | None = None
     photo_description: str | None = None
+
+    @property
+    def primary_manager_id(self) -> str | None:
+        """Identificador do responsavel principal, ou None sem responsaveis."""
+
+        primary = primary_manager(self.managers)
+        return primary.user_id if primary is not None else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +92,8 @@ class PropertyUpdate:
     city: str
     zip_code: str
     address_line: str
-    manager_id: str | None = None
+    # Lista final de responsaveis; vazia quando o corpo veio sem `managers` (SPEC-013).
+    managers: tuple[PropertyManagerAssignment, ...] = ()
     phone: str | None = None
     email: str | None = None
     notes: str | None = None
@@ -87,7 +103,9 @@ class PropertyUpdate:
     def apply_to(self, current: PropertyData) -> PropertyData:
         """Retorna os dados editados, preservando o tipo e, se omitida, a situacao atuais."""
 
-        values = asdict(self)
+        # Campo a campo, e nao com `asdict`, para a lista de responsaveis continuar como
+        # objetos de dominio.
+        values = {field.name: getattr(self, field.name) for field in fields(self)}
         if self.status is None:
             values["status"] = current.status
 
@@ -150,26 +168,31 @@ class Property:
         )
 
     def inactivate(self, updated_at: datetime | None = None) -> Property:
-        """Retorna a propriedade inativa e sem responsavel; recusa quando ela ja esta inativa.
+        """Retorna a propriedade inativa e sem responsaveis; recusa quando ja esta inativa.
 
-        A inativacao encerra a responsabilidade da propriedade (`RN-ORG-21`): o
-        `manager_id` deixa de existir no cadastro, e o historico do encerramento fica na
-        auditoria (`RN-ORG-23`). A reativacao exige um responsavel novo (`RN-ORG-31`).
+        A inativacao encerra todos os responsaveis da propriedade (`RN-ORG-21` e
+        `RN-ORG-40`): a lista fica vazia, e o encerramento fica na auditoria (`RN-ORG-23`).
+        A reativacao exige responsaveis novos (`RN-ORG-31`).
         """
 
         if self.is_inactive:
             raise PropertyAlreadyInactiveError
 
         return self.with_data(
-            replace(self.data, status=PropertyStatus.INACTIVE, manager_id=None),
+            replace(self.data, status=PropertyStatus.INACTIVE, managers=()),
             updated_at=updated_at,
         )
 
-    def activate(self, manager_id: str, updated_at: datetime | None = None) -> Property:
-        """Retorna a propriedade reativada, sempre `active`, com o responsavel informado.
+    def activate(
+        self,
+        managers: tuple[PropertyManagerAssignment, ...],
+        updated_at: datetime | None = None,
+    ) -> Property:
+        """Retorna a propriedade reativada, sempre `active`, com os responsaveis informados.
 
-        Recusa a propriedade que nao esta inativa. O responsavel vem da reativacao
-        (`RN-ORG-31`): o anterior nao e restaurado (`RN-ORG-21` e `RN-ORG-27`). Os demais
+        Recusa a propriedade que nao esta inativa. Os responsaveis vem da reativacao, ja
+        validados (`RN-ORG-31`): os anteriores nao voltam (`RN-ORG-21`, `RN-ORG-27` e
+        `RN-ORG-40`). Os demais
         dados ficam como estavam; vinculos, responsabilidades e convites encerrados na
         inativacao nao pertencem a este cadastro e nao voltam (`RN-ORG-27` a `RN-ORG-29`).
         """
@@ -178,6 +201,6 @@ class Property:
             raise PropertyNotInactiveError
 
         return self.with_data(
-            replace(self.data, status=PropertyStatus.ACTIVE, manager_id=manager_id),
+            replace(self.data, status=PropertyStatus.ACTIVE, managers=managers),
             updated_at=updated_at,
         )

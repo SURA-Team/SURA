@@ -3,6 +3,10 @@
 // aqui só se evita oferecer o que seria recusado e se traduz a resposta. Os
 // textos marcados como propostos na especificação estão como lá.
 
+import {
+  describeLastManagerBlock,
+  describePrimaryManagerBlock,
+} from "@/features/users/property-manager-blocks";
 import { ROLES } from "@/services/permissions/permissions-service";
 import { TRANSFERABLE_USER_STATUSES } from "@/services/users/users-service";
 
@@ -170,6 +174,23 @@ export function getTransferOutcome(error, user, destination = {}) {
         action: "details",
         actionLabel: "Voltar aos detalhes",
       });
+    // SPEC-013 (cenários 5.3 e 5.6): a responsabilidade pela origem impede a
+    // troca de propriedade. Nada foi alterado, e o formulário continua. A
+    // escolha do novo principal espera o frame da UX/UI.
+    case "USER_IS_LAST_PROPERTY_MANAGER": {
+      const origin = user?.officialLink?.property;
+      const isOrigin = Boolean(origin?.name) && (error.details?.propertyIds ?? []).includes(origin.id);
+
+      return dialog(
+        "Não é possível transferir",
+        describeLastManagerBlock(name, isOrigin ? [origin.name] : [], "transferir"),
+      );
+    }
+    case "USER_IS_PRIMARY_PROPERTY_MANAGER":
+      return dialog(
+        "Não é possível transferir",
+        describePrimaryManagerBlock(name, error.details?.properties, "transferir"),
+      );
     case "USER_NOT_FOUND":
       return dialog(
         "Usuário não encontrado ou sem acesso",
@@ -185,4 +206,21 @@ export function getTransferOutcome(error, user, destination = {}) {
         ? { type: TRANSFER_OUTCOME.CONNECTION }
         : UNAVAILABLE_DIALOG;
   }
+}
+
+/**
+ * Avisos da transferência concluída (`TransferEnvelope.warnings`, SPEC-013,
+ * cenário 5.7), num texto só, para o pop-up de conclusão. Texto proposto.
+ * Códigos desconhecidos ficam de fora; sem aviso, devolve "".
+ */
+export function describeTransferWarnings(warnings, user) {
+  const name = user?.name || "O colaborador";
+
+  return (warnings ?? [])
+    .filter((warning) => warning?.code === "PROPERTY_MANAGERS_LIMIT_REACHED")
+    .map(
+      (warning) =>
+        `A propriedade ${warning.propertyName ?? "de destino"} já tem 5 responsáveis, e ${name} não passou a responsável por ela.`,
+    )
+    .join(" ");
 }

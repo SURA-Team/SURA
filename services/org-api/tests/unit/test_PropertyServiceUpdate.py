@@ -14,7 +14,6 @@ from org_api.application.errors import (
     InvalidStatusChangeError,
     PermissionDeniedError,
     PropertyAlreadyExistsError,
-    PropertyManagerNotAllowedError,
     PropertyNotFoundError,
 )
 from org_api.domain.audit import AuditAction
@@ -24,6 +23,7 @@ from org_api.domain.permissions import (
     PROPERTIES_UPDATE,
 )
 from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagersInvalidError
 
 
 def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext) -> None:
@@ -105,7 +105,7 @@ def test_UpdateSemSituacaoEditaPropriedadeInativaSemReativar(ctx: ServiceContext
     view = update_current(ctx,
         ADMIN,
         inactive.property_id,
-        property_update(status=None, name="Hotel Centro", manager_id=None),
+        property_update(status=None, name="Hotel Centro", managers=()),
     )
 
     assert view.property.status is PropertyStatus.INACTIVE
@@ -119,11 +119,12 @@ def test_UpdateDePropriedadeInativaComResponsavelERecusado(ctx: ServiceContext) 
     inactive: Property = created.property.inactivate()
     ctx.repository.save(inactive)
 
-    with pytest.raises(PropertyManagerNotAllowedError):
+    with pytest.raises(PropertyManagersInvalidError) as exc:
         update_current(ctx,
             ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
         )
 
+    assert exc.value.field == "managers"
     assert ctx.repository.get_by_id(inactive.property_id).data.name == inactive.data.name
 
 
