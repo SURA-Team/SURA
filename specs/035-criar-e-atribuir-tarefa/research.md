@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
 
-As decisões D1 a D14 são técnicas, do Tech Lead (ADR-039, item 4). As de mão única estão no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) e no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), que registram a DEC-023 e a DEC-024 do Suricato, confirmadas em reunião em 2026-12-04.
+As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). As de mão única estão no [ADR-045](../../docs/02-arquitetura/adrs/ADR-045-quem-atribui-e-quem-ve-tarefas.md) e no [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), que registram a DEC-023 e a DEC-024 do Suricato, confirmadas em reunião em 2026-12-04.
 
 ## Situação atual do código
 
@@ -269,3 +269,13 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 **Alternativas descartadas:** apagar a tarefa e manter o histórico, porque a DEC-024 q1 inclui o histórico na guarda; um laço permanente, como a reconciliação, porque uma execução diária basta.
 
 **Pendência externa:** o prazo de 5 anos depende do jurídico ou do DPO, como na DEC-007. A troca do prazo é só de configuração.
+
+## D15. Campo de prazo no aplicativo: texto com máscara
+
+**Decisão** (Tech Lead, 2026-12-04): o prazo é digitado em `TextField`, com máscara `DD/MM/AAAA` para a data e `HH:MM` para a hora opcional. A validação no campo recusa data ou hora inexistente e hora sem data. O aplicativo converte para `dueDate` (`YYYY-MM-DD`) e `dueTime` (`HH:MM`) do contrato, e o servidor continua sendo quem decide (constituição, VIII).
+
+**Motivo:** o aplicativo não tem seletor de data nem de hora, e o plano não prevê dependência nova. O campo com máscara usa o que já existe, e a API não muda se a UX/UI pedir outro formato depois.
+
+**Alternativas descartadas:** a biblioteca `@react-native-community/datetimepicker`, porque acrescenta dependência ao aplicativo antes dos frames da UX/UI.
+
+**Como desfazer:** trocar o componente do campo de prazo quando os frames chegarem, sem mudar o contrato nem o modelo do formulário.

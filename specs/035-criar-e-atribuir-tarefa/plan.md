@@ -143,7 +143,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 specs/035-criar-e-atribuir-tarefa/
 ├── spec.md
 ├── plan.md               # Este arquivo
-├── research.md           # Fase 0: decisões técnicas D1 a D14
+├── research.md           # Fase 0: decisões técnicas D1 a D15
 ├── data-model.md         # Fase 1: tabelas, transições e papéis de banco
 ├── quickstart.md         # Fase 1: guia de validação
 ├── contracts/
@@ -237,7 +237,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI:** os frames do formulário, da escolha do responsável e da origem, e onde o módulo entra no aplicativo (pedido já registrado na spec). Até lá, o formulário é aberto pela rota `/tasks/new`. Depois de salvar, o aplicativo volta para a tela de onde veio, até a SPEC-036 criar Minhas tarefas.
+- **UX/UI:** os frames do formulário, da escolha do responsável e da origem, e onde o módulo entra no aplicativo (pedido já registrado na spec). Até lá, o formulário é aberto pela rota `/tasks/new`, e o prazo é digitado com máscara (D15). Depois de salvar, o aplicativo volta para a tela de onde veio, até a SPEC-036 criar Minhas tarefas.
 - **PO:** quando o responsável inativado não tem gestor ativo e quem criou também está inativo, a tarefa fica como está, e o caso vai para o log (D10).
   - Recomendação a registrar na aba Decisões do Suricato: passar a tarefa ao gestor organizacional de quem criou. Motivo: alguém da mesma estrutura passa a conduzir a demanda.
   - O comportamento atual não perde dado, e o caso é raro.
