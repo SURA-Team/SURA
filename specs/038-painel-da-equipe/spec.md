@@ -12,7 +12,7 @@
 
 ## Referências do acervo
 
-- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023 q2**, mão única e pendente do Tech Lead. Pela sugestão da PO, o gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes. Esta spec usa a sugestão, que pode mudar com a resposta.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023 q2**, mão única, decidida pelo Tech Lead com a resposta sugerida pela PO e confirmada em 2026-12-04 (ADR-045). O gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes.
 - [Regras de negócio da Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão:
   - `RN-ORG-113`: o gestor é derivado da estrutura.
   - `RN-ORG-114`: o gestor é o responsável principal do setor na propriedade.
@@ -151,7 +151,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 
 ### Requisitos funcionais
 
-- **FR-001**: O painel DEVE estar disponível só para quem é gestor organizacional de ao menos uma pessoa (`RN-ORG-113` a `RN-ORG-115`; sugestão da DEC-023 q2). O servidor DEVE recusar os outros.
+- **FR-001**: O painel DEVE estar disponível só para quem é gestor organizacional de ao menos uma pessoa (`RN-ORG-113` a `RN-ORG-115`; DEC-023 q2). O servidor DEVE recusar os outros.
 - **FR-002**: A equipe DEVE ser formada pelas pessoas ativas cujo gestor organizacional é quem abre o painel, sem o próprio gestor.
 - **FR-003**: Os indicadores DEVEM considerar só as tarefas cujo responsável é da equipe, e NUNCA os lembretes. As definições são as do cenário 2 da história 1.
 - **FR-004**: "Concluídas no prazo (%)" DEVE excluir as tarefas sem prazo e mostrar "sem dado" quando não houver tarefa com prazo concluída no período (decisão da PO de 2026-12-02).
@@ -177,7 +177,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 
 ## Premissas
 
-- Quem é gestor e o que ele vê seguem as sugestões da DEC-023 q2, de mão única e pendente do Tech Lead. Se a resposta mudar, esta spec muda nesta branch antes do `plan.md`. Como as regras de gestor (`RN-ORG-113` a `RN-ORG-115`) estão em revisão, o painel também depende delas.
+- Quem é gestor e o que ele vê seguem a DEC-023 q2, decidida pelo Tech Lead com a resposta sugerida pela PO, confirmada em 2026-12-04 e registrada no ADR-045. Como as regras de gestor (`RN-ORG-113` a `RN-ORG-115`) estão em revisão, o painel também depende delas.
 - As decisões da PO desta spec não ampliam permissões: o gestor só vê, e a atribuição segue a regra da SPEC-035. Por isso não precisam de decisão nova do Eduardo além da DEC-023.
 - A equipe é derivada da Estrutura Organizacional, que é dona dessa informação. Como obtê-la fica no `plan.md`.
 - Duas regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
