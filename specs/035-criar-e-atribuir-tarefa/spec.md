@@ -138,24 +138,25 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 
 ### Estados das telas
 
-Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A UX/UI fez um esboço com as telas Minhas tarefas e Painel da equipe. O formulário de criação não está no esboço. A coluna Frame fica para a UX/UI preencher.
+Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 035 — CRIAR E ATRIBUIR TAREFA**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Criar tarefa | Inicial | Título, descrição, responsável (padrão: quem cria) e prazo com hora opcional | UX/UI |
-| Criar tarefa | Preenchido a partir do Chat | Título e descrição com o texto da mensagem e a origem visível | UX/UI |
-| Criar tarefa | Erro de validação | Aviso no campo título; os outros campos mantêm o que foi digitado | UX/UI |
-| Criar tarefa | Salvando | Botão salvar indisponível enquanto salva, para não criar em dobro | UX/UI |
-| Criar tarefa | Sucesso | Aviso flutuante e volta para Minhas tarefas ou para a conversa | UX/UI |
-| Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | UX/UI |
-| Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | UX/UI |
+| Criar tarefa | Inicial | Título, descrição, responsável (padrão: quem cria) e prazo com hora opcional | [35.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4608), [35.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4718), [35.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4810) |
+| Criar tarefa | Preenchido a partir do Chat | Título e descrição com o texto da mensagem e a origem visível | [35.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5495) |
+| Criar tarefa | Erro de validação | Aviso no campo título; os outros campos mantêm o que foi digitado | [35.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5159) |
+| Criar tarefa | Salvando | Botão salvar indisponível enquanto salva, para não criar em dobro | [35.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5255) |
+| Criar tarefa | Sucesso | Aviso flutuante e volta para Minhas tarefas ou para a conversa | [35.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4997), [35.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2980-4590) |
+| Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | [35.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5355) |
+| Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | [35.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5452) |
 | Criar tarefa | Sem permissão | A entrada de criação não aparece; uma tentativa direta mostra o aviso de acesso negado | UX/UI |
-| Escolha do responsável | Carregamento | Indicação enquanto a lista carrega | UX/UI |
-| Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | UX/UI |
-| Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | UX/UI |
-| Escolha do responsável | Erro | Falha ao carregar, com tentar de novo | UX/UI |
-| Origem da tarefa | Sem acesso | "Mensagem do Chat" sem link e sem conteúdo da conversa | UX/UI |
-| Origem da tarefa | Mensagem apagada | Aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031 | UX/UI |
+| Escolha do responsável | Carregamento | Indicação enquanto a lista carrega | [35.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5083) |
+| Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | [35.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5164), [35.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5291) |
+| Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | [35.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5359) |
+| Escolha do responsável | Erro | Falha ao carregar, com tentar de novo | [35.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5428) |
+| Origem da tarefa | Sem acesso | "Mensagem do Chat" sem link e sem conteúdo da conversa | [35.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5598) |
+| Origem da tarefa | Mensagem apagada | Aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031 | [35.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5717), [35.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5829) |
+| Criar tarefa | Prazo no passado | Aviso de que a tarefa vai nascer atrasada (cenário 8 da história 2) | [35.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4902) |
 
 **Pedido para a UX/UI**: decidir onde o módulo entra no app, se numa aba própria ou num item do menu. Esta spec não decide.
 
