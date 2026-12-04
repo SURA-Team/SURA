@@ -5,7 +5,7 @@ identificador: ADR-005
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -56,7 +56,7 @@ O teto de 12 horas cobre um turno longo inteiro sem interromper o trabalho, e a 
 
 O access token é um JWT assinado em **RS256**. Somente a Auth API detém a chave privada; qualquer serviço verifica o token com a chave pública, sem compartilhar segredo.
 
-A chave pública é publicada pela Auth API para consumo dos demais serviços. A rotação ocorre pela publicação de um novo par, com as duas chaves públicas válidas durante a janela de transição, até que todo token assinado com a chave anterior tenha expirado. A chave privada permanece no AWS Secrets Manager, com a rotação de 90 dias prevista na [seção 7 do HLD geral do SURA](../hld/hld-geral-sura.md#7-segurança-e-lgpd).
+A chave pública é publicada pela Auth API para consumo dos demais serviços. A rotação ocorre pela publicação de um novo par, com as duas chaves públicas válidas durante a janela de transição, até que todo token assinado com a chave anterior tenha expirado. A chave privada permanece no gerenciador de segredos, com a rotação de 90 dias prevista na [seção 7 do HLD geral do SURA](../hld/hld-geral-sura.md#7-segurança-e-lgpd).
 
 ### Access token
 

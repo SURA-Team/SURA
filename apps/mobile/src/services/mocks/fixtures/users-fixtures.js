@@ -2,6 +2,9 @@ import { MOCK_ACCOUNTS } from "./auth-fixtures";
 import { MOCK_PROPERTIES } from "./properties-fixtures";
 import { MOCK_SECTORS, SECTOR_STATUS } from "./sectors-fixtures";
 import { USER_STATUS } from "../../users/user-status";
+import { AREA_CODES } from "../../validation/brazilian-formats";
+
+const DDD_CODES = [...AREA_CODES];
 
 // Dados do Serviço de Usuários no modo mock, no formato do schema `User` do
 // contrato de Usuários. Os vínculos usam as propriedades e os setores das
@@ -211,7 +214,8 @@ function buildActiveOrInactiveUser(seed, index) {
   const [firstName, lastName, propertyIndex, sectorName, jobTitleName, status, createdOn] = seed;
   const property = MOCK_PROPERTIES[propertyIndex];
   const name = `${firstName} ${lastName}`;
-  const ddd = 41 + (index % 50);
+  // DDD da lista da Anatel e a forma gravada da SPEC-021: só os dígitos, sem o +55.
+  const ddd = DDD_CODES[index % DDD_CODES.length];
   const user = {
     id: `user-${index + 1}`,
     name,
@@ -219,7 +223,7 @@ function buildActiveOrInactiveUser(seed, index) {
     lastName,
     email: emailOf(firstName, lastName),
     status,
-    phone: `+55${ddd}9${String(80000000 + index * 1373).slice(-8)}`,
+    phone: `${ddd}9${String(80000000 + index * 1373).slice(-8)}`,
     cpf: buildCpf(index + 1),
     address: {
       postalCode: `${String(80010000 + index * 1021).slice(0, 8)}`,

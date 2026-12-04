@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-26
 tags:
   - tipo/referencia
   - status/aprovado
@@ -38,7 +38,7 @@ Conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador i
 - **convite e cargo de destino da transferência:** com escopo `property` ou `sector`, só alcançam cargos inferiores ao de quem executa, na árvore de cargos de Estrutura Organizacional, dentro da própria propriedade ou do próprio setor. Sem escopo, alcançam qualquer cargo, em qualquer propriedade e setor;
 - **transferência e inativação:** valem duas travas, mesmo para a permissão sem escopo. O cargo atual do usuário transferido ou inativado precisa ser inferior ao cargo de quem executa, e quem tem o `admin` está isento desta trava. Quem não tem vínculo oficial e não tem o `admin` não transfere nem inativa. Um usuário com o `admin` só é transferido ou inativado por quem também tem o `admin`, respeitando o mínimo de dois administradores.
 
-A regra de avaliação do escopo no backend e no aplicativo é definida na [TASK-DOC-075 — Definir a avaliação do escopo das permissões no backend e no aplicativo](../../09-tasks/documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md).
+A regra de avaliação do escopo no backend e no aplicativo está na [seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
 O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e as permissões dele não são editáveis (ADR-030).
 
@@ -113,7 +113,7 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 
 As decisões de 2026-10-28 resolvem a pendência de escopos da TASK-USER-014.
 
-> **PENDENTE:** registrar os escopos aceitos da seção 6 no Contrato OpenAPI de Usuários e no catálogo do `users-api`, que hoje registra `users.users.read` e `users.links.read` sem escopo. Destino: TASK-DOC-081.
+O catálogo do `users-api` e o Contrato OpenAPI de Usuários registram os escopos acima desde a [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../specs/020-escopo-de-permissoes/spec.md).
 
 ## Referências
 

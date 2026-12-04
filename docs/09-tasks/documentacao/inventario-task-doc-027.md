@@ -2,7 +2,7 @@
 tipo: referencia
 status: aprovado
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/referencia
   - status/aprovado
@@ -44,7 +44,7 @@ As 18 anotações obsoletas deixaram de aparecer como `PENDENTE`. Das 26 restant
 | INV-004 | Requisitos não funcionais de Autenticação e Acessos — aprovar validade, tentativas e reenvio do código | ADR-014 | `obsoleta` | Substituída pelos limites aprovados no ADR-014. |
 | INV-005 | Requisitos não funcionais de Autenticação e Acessos — definir convenção dos eventos | ADR-010 | `obsoleta` | Substituída pela decisão de usar `camelCase` nos nomes e campos dos eventos. |
 | INV-006 | [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) — resolver propriedade de perfis e permissões | ADR-007 | `obsoleta` | Substituída pela atribuição de propriedade a Estrutura Organizacional. |
-| INV-007 | HLD do módulo de Autenticação e Acessos — confirmar arquitetura de entrada e execução | ADR-002 | `obsoleta` | Substituída pela arquitetura aceita de API Gateway e ECS com Fargate. |
+| INV-007 | HLD do módulo de Autenticação e Acessos — confirmar arquitetura de entrada e execução | ADR-002 | `obsoleta` | Substituída pela arquitetura aceita de gateway de API e contêineres gerenciados. |
 | INV-008 | HLD do módulo de Autenticação e Acessos — definir persistência final | ADR-001 | `trabalho de implementação` | Reescrita para exigir a migração do repositório em memória para PostgreSQL com banco lógico, credenciais e migrations próprios. |
 | INV-009 | HLD do módulo de Autenticação e Acessos — decidir consulta ou cópia local de `User` | ADR-001 e ADR-016 | `conflito residual` | Mantida a escolha em aberto, preservando o Serviço de Usuários como proprietário e exigindo estratégia explícita caso exista cópia local. |
 | INV-010 | HLD do módulo de Autenticação e Acessos — revisar `PasswordResetRequest` | ADR-014 | `trabalho documental` | Reescrita com as duas credenciais decididas e encaminhada para `TASK-DOC-021`. |

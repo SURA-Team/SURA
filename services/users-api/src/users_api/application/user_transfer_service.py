@@ -51,6 +51,7 @@ from users_api.application.user_queries import UserView
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.permissions import USERS_TRANSFER, Principal
+from users_api.domain.scope import in_scope
 from users_api.domain.transfer import (
     TRANSFER_SCOPES,
     TRANSFERABLE_STATUSES,
@@ -58,7 +59,6 @@ from users_api.domain.transfer import (
     TransferRequest,
     TransferResult,
     TransferSubject,
-    in_scope,
 )
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds

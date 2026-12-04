@@ -1,17 +1,36 @@
 // Falha ao consultar as permissões é erro com nova tentativa, e não falta de
-// permissão (TASK-ORG-012).
-// O mesmo objeto a cada renderização, como no `AuthProvider`; o último teste
-// troca o `user` para simular a retomada da sessão.
+// permissão (TASK-ORG-012). Concessões com escopo valem só no alcance do
+// vínculo da própria pessoa (SPEC-020, pesquisa D11; DEC-016, q6).
+// O mesmo objeto a cada renderização, como no `AuthProvider`; alguns testes
+// trocam o `user` para simular a retomada da sessão.
 const mockAuth = { user: { roles: ["hr"] } };
 jest.mock("../useAuth", () => ({ __esModule: true, default: () => mockAuth }));
 jest.mock("../../services/permissions/permissions-service", () => ({
-  getUserPermissions: jest.fn(),
+  getUserGrants: jest.fn(),
+}));
+jest.mock("../../services/users/users-service", () => ({
+  getMyProfile: jest.fn(),
 }));
 
 const { act, create } = require("react-test-renderer");
 const React = require("react");
-const { useUserPermissionsState } = require("../useUserPermissions");
-const { getUserPermissions } = require("../../services/permissions/permissions-service");
+const { grantCovers, useUserPermissionsState } = require("../useUserPermissions");
+const { getUserGrants } = require("../../services/permissions/permissions-service");
+const { getMyProfile } = require("../../services/users/users-service");
+
+const OWN_PROFILE = {
+  id: "user-1",
+  officialLink: {
+    property: { id: "property-1", name: "Sede" },
+    sector: { id: "sector-reception", name: "Recepção" },
+    jobTitle: { id: "jt-1", name: "Recepcionista" },
+  },
+};
+const OWN_LINK = { propertyId: "property-1", sectorId: "sector-reception" };
+
+function codes(...list) {
+  return list.map((code) => ({ code }));
+}
 
 function renderHook() {
   const result = { current: null, rerender: null };
@@ -35,13 +54,14 @@ async function flushPromises() {
 }
 
 beforeEach(() => {
-  getUserPermissions.mockReset();
+  getUserGrants.mockReset();
+  getMyProfile.mockReset();
   mockAuth.user = { roles: ["hr"] };
 });
 
 describe("useUserPermissionsState", () => {
   it("marca a falha da consulta como erro, sem confundir com falta de permissão", async () => {
-    getUserPermissions.mockRejectedValue(new Error("indisponível"));
+    getUserGrants.mockRejectedValue(new Error("indisponível"));
 
     const result = renderHook();
     await flushPromises();
@@ -51,12 +71,13 @@ describe("useUserPermissionsState", () => {
       isLoaded: true,
       hasError: true,
     });
+    expect(result.current.can("users.users.read")).toBe(false);
   });
 
   it("`reload` consulta de novo e limpa o erro", async () => {
-    getUserPermissions
+    getUserGrants
       .mockRejectedValueOnce(new Error("indisponível"))
-      .mockResolvedValueOnce(["structures.properties.read"]);
+      .mockResolvedValueOnce(codes("structures.properties.read"));
 
     const result = renderHook();
     await flushPromises();
@@ -66,7 +87,7 @@ describe("useUserPermissionsState", () => {
 
     await flushPromises();
 
-    expect(getUserPermissions).toHaveBeenCalledTimes(2);
+    expect(getUserGrants).toHaveBeenCalledTimes(2);
     expect(result.current).toMatchObject({
       permissions: ["structures.properties.read"],
       isLoaded: true,
@@ -77,7 +98,7 @@ describe("useUserPermissionsState", () => {
   // Revisão do sura-app#39: a retomada da sessão traz um `user` novo, com os
   // mesmos papéis, e as telas não podem recarregar nem perder uma edição.
   it("não consulta de novo nem troca a lista quando o `user` muda com os mesmos papéis", async () => {
-    getUserPermissions.mockResolvedValue(["structures.sectors.read"]);
+    getUserGrants.mockResolvedValue(codes("structures.sectors.read"));
 
     const result = renderHook();
     await flushPromises();
@@ -87,7 +108,7 @@ describe("useUserPermissionsState", () => {
     result.rerender();
     await flushPromises();
 
-    expect(getUserPermissions).toHaveBeenCalledTimes(1);
+    expect(getUserGrants).toHaveBeenCalledTimes(1);
     expect(result.current.isLoaded).toBe(true);
     expect(result.current.permissions).toBe(loaded);
   });
@@ -95,7 +116,7 @@ describe("useUserPermissionsState", () => {
   // TASK-AUTH-040: com os mocks desligados, a consulta é `GET /auth/me/permissions`.
   // Sem sessão, ela iria sem token e dispararia a recuperação do HTTP 401.
   it("no logout, limpa a lista na hora e não consulta sem sessão", async () => {
-    getUserPermissions.mockResolvedValue(["users.users.read"]);
+    getUserGrants.mockResolvedValue(codes("users.users.read"));
 
     const result = renderHook();
     await flushPromises();
@@ -105,14 +126,14 @@ describe("useUserPermissionsState", () => {
     result.rerender();
     await flushPromises();
 
-    expect(getUserPermissions).toHaveBeenCalledTimes(1);
+    expect(getUserGrants).toHaveBeenCalledTimes(1);
     expect(result.current).toMatchObject({ permissions: [], isLoaded: true, hasError: false });
   });
 
   it("consulta de novo quando entra outro usuário com os mesmos papéis", async () => {
-    getUserPermissions
-      .mockResolvedValueOnce(["users.users.read"])
-      .mockResolvedValueOnce(["structures.sectors.read"]);
+    getUserGrants
+      .mockResolvedValueOnce(codes("users.users.read"))
+      .mockResolvedValueOnce(codes("structures.sectors.read"));
     mockAuth.user = { id: "user-a", roles: ["hr"] };
 
     const result = renderHook();
@@ -124,7 +145,106 @@ describe("useUserPermissionsState", () => {
 
     await flushPromises();
 
-    expect(getUserPermissions).toHaveBeenCalledTimes(2);
+    expect(getUserGrants).toHaveBeenCalledTimes(2);
     expect(result.current.permissions).toEqual(["structures.sectors.read"]);
+  });
+
+  it("sem concessão com escopo, não lê o vínculo e concede para qualquer alvo", async () => {
+    getUserGrants.mockResolvedValue(codes("structures.properties.update"));
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(getMyProfile).not.toHaveBeenCalled();
+    expect(result.current.can("structures.properties.update", { propertyId: "property-9" })).toBe(
+      true,
+    );
+  });
+
+  it("com escopo, lê o próprio vínculo e concede só dentro do alcance", async () => {
+    getUserGrants.mockResolvedValue([
+      { code: "users.users.read", scope: "property" },
+      { code: "users.users.transfer", scope: "sector" },
+    ]);
+    getMyProfile.mockResolvedValue(OWN_PROFILE);
+    mockAuth.user = { id: "user-1", roles: ["gerente"], email: "eu@exemplo.com" };
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(getMyProfile).toHaveBeenCalledWith({
+      roles: ["gerente"],
+      userId: "user-1",
+      email: "eu@exemplo.com",
+    });
+    const { can } = result.current;
+    // Sem alvo, o servidor limita o resultado.
+    expect(can("users.users.read")).toBe(true);
+    expect(can("users.users.read", { propertyId: "property-1", sectorId: "sector-kitchen" })).toBe(
+      true,
+    );
+    expect(can("users.users.read", { propertyId: "property-2" })).toBe(false);
+    expect(can("users.users.transfer", OWN_LINK)).toBe(true);
+    // O mesmo setor em outra propriedade fica fora (ADR-017).
+    expect(
+      can("users.users.transfer", { propertyId: "property-2", sectorId: "sector-reception" }),
+    ).toBe(false);
+    expect(result.current.permissions).toEqual(["users.users.read", "users.users.transfer"]);
+  });
+
+  it("a concessão sem escopo, de outro perfil, prevalece", async () => {
+    getUserGrants.mockResolvedValue([
+      { code: "users.users.read", scope: "property" },
+      { code: "users.users.read" },
+    ]);
+    getMyProfile.mockResolvedValue(OWN_PROFILE);
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(result.current.can("users.users.read", { propertyId: "property-2" })).toBe(true);
+  });
+
+  it("com escopo e sem vínculo oficial, a concessão com escopo não vale", async () => {
+    getUserGrants.mockResolvedValue([{ code: "users.users.read", scope: "property" }]);
+    getMyProfile.mockResolvedValue({ id: "user-1" });
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(result.current).toMatchObject({ permissions: [], hasError: false });
+    expect(result.current.can("users.users.read")).toBe(false);
+  });
+
+  // DEC-016, q6: as concessões com escopo deixam de valer, as sem escopo
+  // continuam, e a tela mostra o estado de erro.
+  it("se a leitura do vínculo falhar, só as concessões sem escopo valem e o erro é exposto", async () => {
+    getUserGrants.mockResolvedValue([
+      { code: "users.users.read", scope: "property" },
+      { code: "files.files.read" },
+    ]);
+    getMyProfile.mockRejectedValue(new Error("indisponível"));
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(result.current).toMatchObject({
+      permissions: ["files.files.read"],
+      isLoaded: true,
+      hasError: true,
+    });
+    expect(result.current.can("users.users.read")).toBe(false);
+    expect(result.current.can("files.files.read")).toBe(true);
+  });
+});
+
+describe("grantCovers", () => {
+  it("escopo que a interface não avalia não vale", () => {
+    expect(grantCovers({ code: "x", scope: "team" }, OWN_LINK, OWN_LINK)).toBe(false);
+    expect(grantCovers({ code: "x", scope: "team" }, OWN_LINK)).toBe(false);
+  });
+
+  it("alvo sem propriedade não é alcançado por escopo", () => {
+    expect(grantCovers({ code: "x", scope: "property" }, OWN_LINK, {})).toBe(false);
   });
 });

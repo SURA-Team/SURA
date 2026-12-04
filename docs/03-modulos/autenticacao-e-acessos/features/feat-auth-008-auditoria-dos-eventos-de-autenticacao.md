@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-008
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/feature
   - status/aprovado
@@ -113,7 +113,7 @@ Nenhum evento contém senha, token bruto, hash de token, cabeçalho de autoriza�
 
 > **PENDENTE:** publicar o contrato de eventos de auditoria e unificar a nomenclatura, conforme a pendência da [seção 10 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#10-auditoria-e-observabilidade).
 
-O [ADR-008](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de cinco anos para eventos de segurança e alterações de cadastro, 90 dias para logs técnicos e arquivamento de longo prazo no Amazon S3 com Object Lock em modo *compliance*.
+O [ADR-008](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de cinco anos para eventos de segurança e alterações de cadastro, 90 dias para logs técnicos e arquivamento de longo prazo em armazenamento de objetos com retenção imutável (WORM).
 
 > **PENDENTE:** confirmar o canal, os destinatários e o conteúdo mínimo das notificações ao suporte exigidas por `RF-AUTH-13` e `RF-AUTH-22`.
 

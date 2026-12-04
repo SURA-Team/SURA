@@ -24,7 +24,7 @@ from org_api.infrastructure.clients import BrasilApiCompanyProvider, CircuitBrea
 from org_api.main import app
 
 PATH = "/api/v1/properties/company-lookup"
-CNPJ = "12345678000190"
+CNPJ = "12345678000195"
 
 EMPRESA: dict[str, Any] = {
     "cnpj": CNPJ,
@@ -103,7 +103,7 @@ def _assert_company_not_found(response: httpx.Response) -> None:
 # CNPJ encontrado
 
 
-@pytest.mark.parametrize("document", [CNPJ, "12.345.678/0001-90"])
+@pytest.mark.parametrize("document", [CNPJ, "12.345.678/0001-95"])
 def test_CnpjEncontradoDevolveONomeSugerido(
     api: ContractContext, brasilapi: BrasilApiStub, document: str
 ) -> None:
@@ -206,6 +206,47 @@ def test_CnpjInvalidoOuParametroDesconhecidoEValidationError(
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert brasilapi.requests == []
+
+
+# Digito verificador e CNPJ com letras (SPEC-021, FR-003; pesquisa D7)
+
+
+@pytest.mark.parametrize(
+    ("document", "reason"),
+    [
+        ("12345678000190", "invalid_check_digit"),
+        ("12.345.678/0001-90", "invalid_check_digit"),
+        ("00000000000000", "invalid_check_digit"),
+        ("12ABC34501DEA5", "invalid_format"),
+    ],
+)
+def test_CnpjInvalidoTrazOMotivoENaoConsultaABrasilApi(
+    api: ContractContext, brasilapi: BrasilApiStub, document: str, reason: str
+) -> None:
+    response = _lookup(api, document=document)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "document", "reason": reason}
+    assert document not in response.text
+    assert brasilapi.requests == []
+
+
+@pytest.mark.parametrize("document", ["12ABC34501DE35", "12.abc.345/01de-35"])
+def test_CnpjComLetrasVaiABrasilApiEmMaiusculas(
+    api: ContractContext, brasilapi: BrasilApiStub, document: str
+) -> None:
+    brasilapi.companies["12ABC34501DE35"] = {**EMPRESA, "cnpj": "12ABC34501DE35"}
+
+    response = _lookup(api, document=document)
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {"document": "12ABC34501DE35", "suggestedName": "Hotel Exemplo"}
+    [request] = brasilapi.requests
+    assert request.url.path == "/api/cnpj/v1/12ABC34501DE35"
+
+
+def test_CnpjComLetrasQueABrasilApiNaoReconheceECompanyNotFound(api: ContractContext) -> None:
+    _assert_company_not_found(_lookup(api, document="12ABC34501DE35"))
 
 
 # Autenticacao e permissao
