@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante (4 em aberto: prazo do acesso de emergência, acesso diferente por arquivo, exclusão de pasta e frames do Figma)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (4 em aberto: prazo do acesso de emergência, acesso diferente por arquivo, exclusão de pasta e frames do Figma)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem dependência de tecnologia
