@@ -19,7 +19,7 @@
   - **DEC-007 q1** — anexos ficam guardados por 5 anos, como as mensagens.
 - [ADR-023 — Verificação de conteúdo e antimalware](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md): reprocessamento das imagens e quarentena antes da leitura.
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md): teto de tamanho das imagens.
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e a [constituição do SURA](../../.specify/memory/constitution.md), princípios IV e VIII: arquivos em bucket privado, lidos e enviados por URL assinada emitida pelo Serviço de Arquivos.
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) e a [constituição do SURA](../../.specify/memory/constitution.md), princípios IV e VIII: arquivos em bucket privado, lidos e enviados por URL assinada emitida pelo Serviço de Arquivos.
 - [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml): o envio de arquivo que o Chat reaproveita.
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): o anexo é enviado como mensagem da conversa.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.7: 56,3% pedem anexos para confiar no Chat.
