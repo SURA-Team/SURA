@@ -33,6 +33,19 @@ Esta spec descreve só o que falta. O comportamento atual e as decisões já tom
 2. O contrato de Usuários ganhar as operações de opções do filtro da lista, do convite e da transferência, e o Serviço de Usuários implementá-las, com o escopo e as travas aplicados no servidor.
 3. O aplicativo passar a usar essas operações e o `status=all`, em vez de montar as opções no cliente com várias chamadas.
 
+## Esclarecimentos
+
+### Sessão 2026-12-04
+
+Decisão já registrada, aplicada sem nova pergunta:
+
+- Q: As opções de setor e cargo do filtro da lista de usuários respeitam o escopo de leitura do colaborador? → A: sim; as três consultas de opções (filtro de usuários, convite e transferência) devolvem a árvore propriedade → setor → cargo já cortada pelo escopo e pelas travas no servidor, com `fixed` para o que o escopo trava, e o servidor valida de novo ao gravar (DOC-073 q1, Eduardo Kipper, 2026-11-06).
+
+Perguntas desta sessão:
+
+- Q: As telas de detalhe do setor e de inativação de usuário entram nesta spec, com operação própria do servidor? → A: não; ficam para uma spec própria, que define as operações do servidor.
+- Q: O que o convite e a transferência mostram quando a Estrutura Organizacional está indisponível ao montar as opções? → A: os campos de propriedade, setor e cargo ficam bloqueados, o envio fica desabilitado e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", oferece "Tentar novamente"; os demais campos preenchidos são mantidos. Decisão de tela da UX/UI: registrada como pedido, que confirma o texto.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Lista com "Todas" mostra todas as situações, vinda do servidor (Prioridade: P1)
@@ -130,7 +143,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 
 ### Casos de borda
 
-- Estrutura Organizacional indisponível quando o Serviço de Usuários monta as opções: as opções não aparecem parciais; a tela mostra o estado de erro de carregamento com "Tentar novamente" (ver a terceira pergunta em aberto sobre o texto definitivo).
+- Estrutura Organizacional indisponível quando o Serviço de Usuários monta as opções: as opções não aparecem parciais; no convite e na transferência, os campos de propriedade, setor e cargo ficam bloqueados, com alerta e "Tentar novamente", e os demais campos são mantidos (FR-014).
 - Propriedade, setor ou cargo inativado entre a abertura da tela e o envio: o envio é recusado por validação e a tela indica o campo ("Esta opção não está mais disponível. Escolha outra.", proposto na especificação de Usuários).
 - Colaborador com escopo restrito sem nenhuma opção disponível (por exemplo, nenhum cargo inferior): a tela mostra o campo sem opções e o envio fica bloqueado pela validação de campo obrigatório; nenhuma opção fora do alcance é oferecida.
 - Lista de Estrutura Organizacional com `status=all` e mais de uma página: o total e a ordem alfabética por nome se mantêm entre as páginas.
@@ -161,13 +174,13 @@ Componentes do Design System: os já usados nas telas citadas (chips e campos de
 - **FR-005**: Cada operação de opções DEVE devolver o conjunto completo de opções em uma única chamada do cliente, sem exigir que o cliente percorra as páginas de propriedades, setores ou cargos.
 - **FR-006**: As opções do convite DEVEM trazer só o que está no alcance do escopo de quem convida e DEVEM indicar quais campos o escopo trava, com o valor travado.
 - **FR-007**: As opções da transferência DEVEM trazer só destinos dentro do alcance do escopo de quem transfere, com origem e destino válidos, cargos limitados pela hierarquia de cargos do ADR-030 e sem oferecer atribuição ou remoção do `admin`; sem escopo, qualquer cargo do setor.
-- **FR-008**: As opções do filtro da lista de usuários DEVEM trazer propriedades ativas dentro do escopo da permissão de leitura e, para setores e cargos, o conjunto definido na primeira pergunta em aberto [NEEDS CLARIFICATION: as opções de setor e cargo do filtro da lista de usuários devem respeitar o escopo de leitura do colaborador (só o que existe dentro do alcance dele) ou mostrar todos os setores e cargos ativos? A especificação de Usuários, seção 9, limita ao escopo só a propriedade].
+- **FR-008**: As opções do filtro da lista de usuários DEVEM trazer só as propriedades ativas, e os setores e cargos delas, dentro do escopo da permissão de leitura do colaborador, na árvore propriedade → setor → cargo já cortada no servidor (DOC-073 q1). A seção 9 da especificação de Usuários, que limita ao escopo só a propriedade, é corrigida.
 - **FR-009**: Cada operação de opções DEVE responder HTTP 403 a quem não tem a permissão correspondente (`users.users.read`, `users.invitations.create` e `users.users.transfer`) e DEVE recusar parâmetro desconhecido por validação (ADR-011), sem expor detalhe técnico.
 - **FR-010**: O servidor DEVE consultar Estrutura Organizacional por API (ADR-001) para montar as opções, e o cliente NÃO DEVE montá-las com chamadas por item.
-- **FR-011**: O aplicativo DEVE, no modo real, obter as opções do filtro, do convite e da transferência por uma única chamada cada, e NÃO DEVE percorrer todas as páginas de uma listagem nas telas do escopo. As telas de detalhe do setor e de inativação de usuário, que hoje também montam dados no cliente, entram só se houver operação do servidor que as substitua [NEEDS CLARIFICATION: essas duas telas entram nesta spec, com operação própria do servidor, ou ficam para outra spec? A TASK-USER-037 só as previa "quando houver operação do servidor que a substitua", e nenhuma operação está decidida].
+- **FR-011**: O aplicativo DEVE, no modo real, obter as opções do filtro, do convite e da transferência por uma única chamada cada, e NÃO DEVE percorrer todas as páginas de uma listagem nas telas do escopo. As telas de detalhe do setor e de inativação de usuário, que hoje também montam dados no cliente, ficam fora desta spec.
 - **FR-012**: O aplicativo DEVE enviar `status=all` quando a opção "Todas" estiver escolhida nas listas de Propriedades, Setores e Cargos, e uma situação por vez nas demais opções (DEC-012).
 - **FR-013**: O modo de dados simulados DEVE continuar funcionando, com o mesmo formato de resposta do contrato (ADR-021), coberto por testes automatizados.
-- **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme as especificações de UX/UI citadas, sem alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, o estado final da tela e o texto ficam em aberto [NEEDS CLARIFICATION: qual é o estado final da tela e o texto quando Estrutura Organizacional está indisponível ao montar as opções do convite e da transferência (formulário bloqueado com "Tentar novamente", como proposto para a transferência, ou outro)? A especificação de Usuários ainda tem essa pendência].
+- **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme as especificações de UX/UI citadas, sem alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, os campos de propriedade, setor e cargo DEVEM ficar bloqueados, o envio DEVE ficar desabilitado, e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", DEVE oferecer "Tentar novamente", mantendo os demais campos preenchidos; o texto final é da UX/UI.
 - **FR-015**: O contrato DEVE ser alterado no PR da spec e do plano, antes do PR de implementação, e as operações novas DEVEM entrar com a situação de implementação do contrato coerente com o código (`AJUSTE_APROVADO` até a entrega); a FEAT-USER-008 e a FEAT-USER-012 DEVEM citar as novas operações pelo identificador de operação do contrato.
 - **FR-016**: As opções do convite e da transferência DEVEM seguir a regra de avaliação de escopo da TASK-DOC-075 e a avaliação do escopo da TASK-USER-035; esta spec NÃO redefine essa regra e depende dela (ver Premissas).
 
@@ -179,6 +192,7 @@ Componentes do Design System: os já usados nas telas citadas (chips e campos de
 - A avaliação geral do escopo das permissões nos serviços (TASK-USER-035) e a regra definida na TASK-DOC-075.
 - Mudar telas, fluxo ou layout; desenhar os frames da transferência; novas opções de filtro.
 - Edição de dados de outro usuário e reativação (ADR-034).
+- As telas de detalhe do setor e de inativação de usuário, que também montam dados no cliente: ficam para uma spec própria, que define as operações do servidor (FR-011).
 
 ### Entidades principais
 
