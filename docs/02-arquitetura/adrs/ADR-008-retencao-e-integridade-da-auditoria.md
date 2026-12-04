@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-008
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 
 ## Contexto
 
-O [HLD geral do SURA](../hld/hld-geral-sura.md) prevê logs estruturados no Amazon CloudWatch Logs e arquivamento no Amazon S3 quando exigido pela política de retenção. A fonte legada exige retenção, controle de acesso, correlação e proteção contra alteração, sem definir prazos, categorias, mecanismo de imutabilidade, responsáveis ou processo de descarte. O HLD legado do módulo acrescenta preferência por política WORM quando exigida por conformidade.
+O [HLD geral do SURA](../hld/hld-geral-sura.md) prevê logs estruturados num serviço de logs centralizado e arquivamento em armazenamento de objetos quando exigido pela política de retenção. A fonte legada exige retenção, controle de acesso, correlação e proteção contra alteração, sem definir prazos, categorias, mecanismo de imutabilidade, responsáveis ou processo de descarte. O HLD legado do módulo acrescenta preferência por política WORM quando exigida por conformidade.
 
 Os eventos de autenticação contêm identificadores, endereço IP e outros dados pessoais. A solução precisa equilibrar investigação, auditoria, custo, minimização e obrigações legais.
 
@@ -44,12 +44,12 @@ Completado o prazo, os registros são eliminados, salvo preservação formal det
 
 | Período | Destino |
 |---|---|
-| Consulta operacional | Amazon CloudWatch Logs |
-| Retenção longa | Amazon S3 com Object Lock em modo *compliance* |
+| Consulta operacional | Serviço de logs centralizado |
+| Retenção longa | Armazenamento de objetos com retenção imutável (WORM) que nenhuma conta, nem a administrativa, remove antes do prazo |
 
 O modo *compliance* é o que caracteriza WORM de fato: nele, nenhum principal — inclusive a conta raiz — pode apagar ou sobrescrever o objeto antes do término do prazo. Um bucket com apenas versionamento não oferece essa garantia, porque a exclusão definitiva continua possível para quem tiver permissão suficiente.
 
-Os registros de log técnico permanecem somente no CloudWatch Logs, pelos 90 dias, e não são arquivados.
+Os registros de log técnico permanecem somente no serviço de logs, pelos 90 dias, e não são arquivados.
 
 ### Acesso e dados pessoais
 
@@ -59,10 +59,12 @@ Os registros de log técnico permanecem somente no CloudWatch Logs, pelos 90 dia
 - identificador de usuário e endereço IP são mantidos, por serem necessários à investigação, e são tratados como dado pessoal para efeito da LGPD;
 - o evento registra usuário, ação, recurso, resultado, data e hora e identificador de correlação, conforme a [seção 7 do HLD geral do SURA](../hld/hld-geral-sura.md#7-segurança-e-lgpd).
 
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
+
 ## Consequências
 
-- O SURA passa a precisar de uma rotina de exportação do CloudWatch Logs para o S3, com verificação de que o objeto foi gravado antes de a retenção curta expirar;
-- Object Lock em modo *compliance* é irreversível: um objeto gravado com prazo de cinco anos não pode ser apagado nesse período, nem por engano, nem por pedido de titular. Isso é o efeito pretendido e precisa ser considerado antes de gravar;
+- O SURA passa a precisar de uma rotina de exportação do serviço de logs para o armazenamento de objetos, com verificação de que o objeto foi gravado antes de a retenção curta expirar;
+- A retenção imutável é irreversível: um objeto gravado com prazo de cinco anos não pode ser apagado nesse período, nem por engano, nem por pedido de titular. Isso é o efeito pretendido e precisa ser considerado antes de gravar;
 - o direito de eliminação previsto na LGPD encontra, nesses registros, a exceção de cumprimento de obrigação legal e de exercício regular de direito. O tratamento de um pedido de titular deve ser avaliado caso a caso, e não por exclusão automática;
 - auditar a própria consulta aumenta o volume de eventos, e é o que permite responder quem leu o histórico de uma pessoa;
 - a permissão de auditoria entra no vocabulário de permissões do [ADR-007](ADR-007-modelo-de-autorizacao.md) e passa a ser resolvida como qualquer outra;
@@ -79,13 +81,13 @@ Sobre prazos:
 
 Sobre destino e imutabilidade:
 
-- **CloudWatch Logs com retenção longa, sem arquivamento:** rejeitado por custo por GB no longo prazo e por não oferecer imutabilidade contra quem tem permissão administrativa;
-- **Tabela de auditoria no PostgreSQL com cópia em S3:** rejeitado porque a trilha ficaria sujeita a `UPDATE` e `DELETE` de quem tivesse acesso ao banco;
-- **S3 apenas com versionamento:** rejeitado por permitir exclusão definitiva.
+- **Serviço de logs com retenção longa, sem arquivamento:** rejeitado por custo por GB no longo prazo e por não oferecer imutabilidade contra quem tem permissão administrativa;
+- **Tabela de auditoria no PostgreSQL com cópia em armazenamento de objetos:** rejeitado porque a trilha ficaria sujeita a `UPDATE` e `DELETE` de quem tivesse acesso ao banco;
+- **Armazenamento de objetos apenas com versionamento:** rejeitado por permitir exclusão definitiva.
 
 Sobre acesso:
 
-- **Acesso somente pelo console da AWS:** rejeitado por impedir qualquer apuração conduzida por RH ou suporte;
+- **Acesso somente pelo console do provedor de nuvem:** rejeitado por impedir qualquer apuração conduzida por RH ou suporte;
 - **Acesso aberto a `admin` e `hr`:** rejeitado por ampliar demais o número de pessoas com acesso a dado pessoal de toda a rede;
 - **Permissão própria sem auditar a consulta:** rejeitado por não responder quem leu o histórico de determinada pessoa.
 
@@ -99,7 +101,7 @@ Revisar o prazo de cinco anos quando houver validação jurídica ou definição
 - [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md), seção 10;
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md);
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-29`;
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-010 — camelCase nos contratos públicos](ADR-010-camel-case-contratos-publicos.md), quanto ao formato dos eventos;
 - [ADR-018 — Exportação CSV direta e localizada](ADR-018-exportacao-csv-direta-localizada.md).

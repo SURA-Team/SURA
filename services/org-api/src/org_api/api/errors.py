@@ -12,9 +12,11 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import build_error_response
 
 from org_api.api.access_audit import record_access_denied
+from org_api.api.internal_auth import ServiceNotAllowedError
 from org_api.application.errors import (
     CompanyNotFoundError,
     DependencyUnavailableError,
@@ -132,15 +134,17 @@ def error_response(
 
 
 def validation_error_response(errors: list[Any]) -> JSONResponse:
-    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor."""
+    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor.
 
-    field = _first_field(errors)
+    Nos campos da SPEC-021 (CNPJ, CEP e telefone), `details.reason` traz o motivo da
+    recusa (pesquisa D6 da spec; ADR-011).
+    """
 
     return error_response(
         status.HTTP_400_BAD_REQUEST,
         VALIDATION_ERROR_CODE,
         VALIDATION_ERROR_MESSAGE,
-        {"field": field} if field else None,
+        _first_field_details(errors) or None,
     )
 
 
@@ -441,6 +445,11 @@ def register_error_handlers(app: FastAPI) -> None:
             {"subordinatesCount": exc.subordinates_count},
         )
 
+    async def on_service_not_allowed(request: Request, exc: ServiceNotAllowedError) -> JSONResponse:
+        # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -494,13 +503,14 @@ def register_error_handlers(app: FastAPI) -> None:
         JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
     )
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
 
 
-def _first_field(errors: list[Any]) -> str | None:
+def _first_field_details(errors: list[Any]) -> dict[str, str]:
     for error in errors:
         location = list(error.get("loc", ()))
         # So o primeiro elemento indica onde o campo veio; um campo pode se chamar `query`,
@@ -509,6 +519,9 @@ def _first_field(errors: list[Any]) -> str | None:
             location = location[1:]
         names = [part for part in location if isinstance(part, str)]
         if names:
-            return names[-1]
+            details = {"field": names[-1]}
+            if error.get("type") in FORMAT_REASONS:
+                details["reason"] = error["type"]
+            return details
 
-    return None
+    return {}

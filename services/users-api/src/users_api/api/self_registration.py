@@ -23,11 +23,13 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
     get_access_token,
     get_audit_trail,
+    get_chat_member_sync,
     get_correlation_id,
     get_principal,
     get_session_factory,
@@ -40,6 +42,7 @@ from users_api.api.errors import (
     SERVICE_UNAVAILABLE_MESSAGE,
     error_response,
 )
+from users_api.api.formats import Phone, PostalCode
 from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import NoQuery
 from users_api.application.errors import (
@@ -48,6 +51,7 @@ from users_api.application.errors import (
     ProfilePhotoUnavailableError,
 )
 from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.self_registration import SelfProfileRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -58,7 +62,6 @@ from users_api.application.self_registration_service import (
 from users_api.domain.permissions import Principal
 from users_api.domain.registration import (
     CPF_PATTERN,
-    REGISTRATION_POSTAL_CODE_PATTERN,
     STATE_PATTERN,
     UNSET,
     PersonalAddress,
@@ -92,7 +95,9 @@ class AddressInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    postalCode: Annotated[str, StringConstraints(pattern=REGISTRATION_POSTAL_CODE_PATTERN)]
+    # Com ou sem mascara; gravado com os 8 digitos (SPEC-021). A consulta de endereco
+    # por CEP continua com o padrao do ADR-027.
+    postalCode: PostalCode
     street: Text
     number: Text | None = None
     complement: Text | None = None
@@ -115,8 +120,8 @@ class AddressInput(BaseModel):
 class RegistrationInput(BaseModel):
     """`RegistrationInput` do contrato. Campos desconhecidos sao recusados (ADR-011).
 
-    PENDENTE na FEAT-USER-013: a validacao do telefone (DDD, celular ou fixo e quantidade
-    de digitos). Ate a decisao, so e exigido que nao seja vazio, como no contrato.
+    O telefone segue a SPEC-021 (DOC-062, q4): com DDD, aceito com mascara e com `+55`,
+    e gravado so com os digitos, sem o codigo do pais.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -124,7 +129,7 @@ class RegistrationInput(BaseModel):
     firstName: Text
     lastName: Text
     cpf: Annotated[str, StringConstraints(pattern=CPF_PATTERN)]
-    phone: Text
+    phone: Phone
     address: AddressInput
     photoFileId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
@@ -166,7 +171,8 @@ class ProfileUpdateInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    phone: Text | None = None
+    # Mesma regra do autocadastro (SPEC-021); so validado quando enviado (FR-010).
+    phone: Phone | None = None
     address: AddressInput | None = None
     photoFileId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
     birthDate: date | None = None
@@ -222,8 +228,9 @@ def get_self_registration_service(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> SelfRegistrationService:
-    return SelfRegistrationService(repository, users, structure, audit_trail)
+    return SelfRegistrationService(repository, users, structure, audit_trail, chat_members)
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -304,7 +311,7 @@ def _validate_profile_update(body: dict[str, Any]) -> ProfileUpdateInput:
         field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
         if not field:
             raise RequestValidationError(exc.errors()) from exc
-        raise InvalidFieldError(field) from exc
+        raise InvalidFieldError(field, _format_reason(first)) from exc
 
 
 def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
@@ -316,7 +323,14 @@ def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
     except ValidationError as exc:
         [first, *_] = exc.errors()
         field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
-        raise InvalidFieldError(field) from exc
+        raise InvalidFieldError(field, _format_reason(first)) from exc
+
+
+def _format_reason(error: Any) -> str | None:
+    """Motivo da recusa nos campos da SPEC-021, para `details.reason` (pesquisa D6)."""
+
+    reason = error.get("type")
+    return reason if reason in FORMAT_REASONS else None
 
 
 def _present_self(profile: SelfProfileView) -> dict[str, Any]:

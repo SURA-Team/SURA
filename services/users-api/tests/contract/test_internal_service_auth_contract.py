@@ -12,6 +12,7 @@ from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from users_api.api.dependencies import (
+    get_official_link_repository,
     get_permission_resolver,
     get_user_link_repository,
     get_users_settings,
@@ -29,6 +30,9 @@ from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
+)
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
@@ -39,6 +43,7 @@ STRUCTURE = "estrutura-organizacional"
 AUTH = "autenticacao-e-acessos"
 USERS = "usuarios"
 FILES = "arquivos"
+CHAT = "chat"
 # O `users-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
 ISSUER = ServiceTokenIssuer()
@@ -68,7 +73,10 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         {"params": {"email": "adriana.almeida@exemplo.com"}},
     ),
     "getUserIdentity": ("GET", "/api/v1/users/user-1/identity", {}),
+    "getUserOfficialLink": ("GET", "/api/v1/users/user-1/official-link", {}),
     "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
+    "listUserDirectory": ("GET", "/api/v1/users/directory", {}),
+    "lookupUserDirectory": ("GET", "/api/v1/users/directory/lookup", {"params": {"id": "user-1"}}),
     "registerPermissionCatalog": (
         "PUT",
         "/api/v1/permission-catalogs/users",
@@ -113,6 +121,9 @@ def resolver(client: TestClient) -> RecordingResolver:
     links = PostgresUserLinkRepository(create_session_factory(engine))
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_user_link_repository] = lambda: links
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        create_session_factory(engine)
+    )
 
     return resolver
 
@@ -162,9 +173,12 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "countSectorUserLinks": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
+        "getUserOfficialLink": {STRUCTURE},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},
+        "listUserDirectory": {CHAT},
+        "lookupUserDirectory": {CHAT},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES},
     }
@@ -223,7 +237,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     _use_environment("production")
     outsider = next(
         service
-        for service in (FILES, AUTH, "chat")
+        for service in (FILES, AUTH, CHAT)
         if service not in INTERNAL_OPERATION_CONSUMERS[operation]
     )
 

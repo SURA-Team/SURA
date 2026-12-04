@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/contrato
   - status/aprovado
@@ -30,6 +30,7 @@ contrato OpenAPI por serviço.
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
+| [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
@@ -42,7 +43,9 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
 das Feature Specs de Arquivos.
 
-Os contratos dos serviços de Chat e Gerenciamento de Tarefas ainda não existem.
+O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; as
+mensagens e o contrato WebSocket entram pela SPEC-024. O contrato de Gerenciamento de
+Tarefas ainda não existe.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
@@ -81,7 +84,7 @@ suas APIs sob licença pública.
 
 ## Base pública e versionamento
 
-Todas as rotas públicas são expostas sob `/api/v1` pelo API Gateway, conforme o
+Todas as rotas públicas são expostas sob `/api/v1` pelo gateway de API, conforme o
 [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). Os caminhos
 internos dos microsserviços podem diferir, desde que o gateway preserve o contrato
 público. Por isso, cada arquivo declara `servers: /api/v1` e os caminhos são relativos a
@@ -138,6 +141,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041) |
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
+| Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -203,6 +207,7 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Usuários, movimentação e inativação de colaboradores | Usuários |
 | Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários | Usuários ([ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e ADR-030) |
 | Upload, armazenamento e entrega de fotos | Arquivos |
+| Conversas, participantes, canais automáticos e histórico das conversas | Chat ([ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
 contrato OpenAPI do serviço que as fornece, e não em contrato separado, conforme decisão de
@@ -237,9 +242,12 @@ reutilizado.
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
+| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
 
-O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
-apenas do contrato e desta tabela.
+As operações e os escopos aceitos de cada permissão estão na
+[Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
+[Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
+e na [Matriz de Permissões — Arquivos](../../03-modulos/arquivos/matriz-de-permissoes.md).
 
 ## Cargo e papel de autorização
 
@@ -267,10 +275,12 @@ correspondência para quem consumia aquele documento ou os mocks do frontend.
 
 ## Escopo das permissões
 
-Uma permissão pode ser irrestrita ou condicional a um escopo, conforme a
-[matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
-e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
-`GET /auth/me/permissions` retorna objetos com `code` e `scope` opcional.
+Uma permissão pode ser irrestrita ou condicional a um escopo, conforme as matrizes de
+permissões de cada módulo e o
+[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
+`GET /auth/me/permissions` retorna objetos com `code` e `scope` opcional. Como cada serviço
+avalia o escopo da operação que executa está na
+[seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
 O vocabulário de `scope` é a enumeração fechada do ADR-007: `self`, `team`, `sector`,
 `property` e `managementChain`. Acrescentar um valor exige alteração de contrato e novo

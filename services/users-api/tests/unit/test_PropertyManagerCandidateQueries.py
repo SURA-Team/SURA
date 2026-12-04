@@ -23,27 +23,35 @@ class FakeAuthorization:
         active_codes: tuple[str, ...],
         granting: tuple[str, ...],
         users_by_role: dict[str, list[PropertyManagerCandidate]],
+        scoped_granting: tuple[str, ...] = (),
+        property_of: dict[str, str] | None = None,
     ) -> None:
         self.active_codes = active_codes
         self.granting = granting
+        self.scoped_granting = scoped_granting
         self.users_by_role = users_by_role
+        self.property_of = property_of or {}
         self.requested_roles: list[str] | None = None
 
     def list_active_permission_codes(self) -> tuple[str, ...]:
         return self.active_codes
 
-    def list_roles_granting(self, permission_code: str) -> tuple[str, ...]:
+    def list_roles_granting(
+        self, permission_code: str, with_scope: bool | None = None
+    ) -> tuple[str, ...]:
         assert permission_code == PROPERTY_MANAGER_PERMISSION
-        return self.granting
+        return self.scoped_granting if with_scope else self.granting
 
     def list_active_users_with_roles(
-        self, role_codes: Sequence[str]
+        self, role_codes: Sequence[str], property_id: str | None = None
     ) -> list[PropertyManagerCandidate]:
-        self.requested_roles = list(role_codes)
+        if property_id is None:
+            self.requested_roles = list(role_codes)
         found = {
             user.user_id: user
             for role in role_codes
             for user in self.users_by_role.get(role, [])
+            if property_id is None or self.property_of.get(user.user_id) == property_id
         }
         return list(found.values())
 
@@ -115,3 +123,24 @@ def test_OrdenaPeloNomeSemAcentoEDesempataPorIdAntesDoCorte() -> None:
     result = _queries(authorization).search("", 3, "corr")
 
     assert [user.user_id for user in result] == ["user-4", "user-1", "user-2"]
+
+
+def test_ConcessaoComEscopoSoContaNaPropriedadeDoVinculo() -> None:
+    # SPEC-020, D7; DEC-016, q4.
+    gerente = _user("user-gerente", "Gil Souza")
+    local = _user("user-local", "Lia Prado")
+    authorization = FakeAuthorization(
+        active_codes=(PROPERTY_MANAGER_PERMISSION,),
+        granting=("gerente",),
+        scoped_granting=("gerente-local",),
+        users_by_role={"gerente": [gerente], "gerente-local": [local]},
+        property_of={"user-local": "property-1"},
+    )
+    queries = _queries(authorization)
+
+    assert [c.user_id for c in queries.search(None, 50, "corr")] == ["user-gerente"]
+    assert [c.user_id for c in queries.search(None, 50, "corr", "property-1")] == [
+        "user-gerente",
+        "user-local",
+    ]
+    assert [c.user_id for c in queries.search(None, 50, "corr", "property-2")] == ["user-gerente"]

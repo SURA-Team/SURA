@@ -28,10 +28,12 @@ from users_api.api.dependencies import (
     get_access_token,
     get_address_lookup_service,
     get_authorization_queries,
+    get_chat_directory_queries,
     get_correlation_id,
     get_identity_queries,
     get_invitation_service,
     get_job_title_roles_service,
+    get_official_link_queries,
     get_permission_catalog_service,
     get_principal,
     get_property_manager_candidate_queries,
@@ -64,15 +66,19 @@ from users_api.api.schemas import (
     RolePermissionsInput,
     RoleUpdateInput,
     SectorLinkCountsQuery,
+    UserDirectoryLookupQuery,
+    UserDirectoryQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
     UserListQuery,
 )
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
+from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
@@ -97,6 +103,7 @@ from users_api.domain.permissions import PERSONAL_DATA_READ, Principal
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
+    UserDirectoryEntry,
     UserIdentity,
     UserLink,
     UserStatus,
@@ -116,6 +123,7 @@ AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorizat
 CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
+OfficialLinkQueriesDep = Annotated[OfficialLinkQueries, Depends(get_official_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 InternalPrincipalDep = Annotated[Principal, Depends(get_internal_principal)]
 InactivationServiceDep = Annotated[
@@ -128,6 +136,7 @@ CandidateQueriesDep = Annotated[
     PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
 ]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
+ChatDirectoryQueriesDep = Annotated[ChatDirectoryQueries, Depends(get_chat_directory_queries)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
@@ -548,9 +557,49 @@ def list_property_manager_candidates(
     """Candidatos a responsavel de propriedade. Somente leitura e idempotente (TASK-USER-011)."""
 
     query = _validate_query(PropertyManagerCandidatesQuery, request)
-    candidates = queries.search(query.query, query.limit, correlation_id)
+    candidates = queries.search(query.query, query.limit, correlation_id, query.propertyId)
 
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
+
+
+# Antes de qualquer `/{id}`, para `directory` nao virar identificador.
+@router.get(
+    "/directory",
+    operation_id="listUserDirectory",
+    dependencies=[Depends(require_internal_consumer("listUserDirectory"))],
+)
+def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
+    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3)."""
+
+    query = _validate_query(UserDirectoryQuery, request)
+    result = queries.list_active(query.search, query.page, query.pageSize)
+
+    return build_success_response(
+        {
+            "items": [_present_directory_entry(entry) for entry in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
+
+
+@router.get(
+    "/directory/lookup",
+    operation_id="lookupUserDirectory",
+    dependencies=[Depends(require_internal_consumer("lookupUserDirectory"))],
+)
+def lookup_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
+    """Colaboradores do Chat por identificador, em qualquer situacao (SPEC-022)."""
+
+    query = _validate_list_query(UserDirectoryLookupQuery, request)
+
+    return build_success_response(
+        {"items": [_present_directory_entry(entry) for entry in queries.lookup(query.id)]}
+    )
 
 
 @router.get(
@@ -566,6 +615,34 @@ def get_user_identity(
     _validate_query(NoQuery, request)
 
     return build_success_response(_present(queries.get_by_id(user_id)))
+
+
+@router.get(
+    "/{id}/official-link",
+    operation_id="getUserOfficialLink",
+    dependencies=[Depends(require_internal_consumer("getUserOfficialLink"))],
+)
+def get_user_official_link(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    queries: OfficialLinkQueriesDep,
+) -> SuccessResponse:
+    """Identificadores do vinculo oficial, para Estrutura Organizacional avaliar o escopo.
+
+    Somente leitura e idempotente. Sem nomes e sem dados pessoais (SPEC-020, ADR-007).
+    """
+
+    _validate_query(NoQuery, request)
+    found = queries.get(user_id)
+    data: dict[str, Any] = {"id": found.user_id}
+    if found.link is not None:
+        data["officialLink"] = {
+            "propertyId": found.link.property_id,
+            "sectorId": found.link.sector_id,
+            "jobTitleId": found.link.job_title_id,
+        }
+
+    return build_success_response(data)
 
 
 @router.get(
@@ -724,8 +801,8 @@ def list_users(
 
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
-# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles` e
-# `property-manager-candidates`.
+# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
+# `property-manager-candidates` e `directory`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -941,6 +1018,23 @@ def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | N
     """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
 
     return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+
+
+def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
+    """`UserDirectoryEntry` do contrato: nunca e-mail, telefone, CPF ou endereco. Os campos
+    opcionais so aparecem quando preenchidos."""
+
+    item = {"id": entry.user_id}
+    if entry.name is not None:
+        item["name"] = entry.name
+    item["status"] = entry.status.value
+    optional = {
+        "photoFileId": entry.photo_file_id,
+        "propertyId": entry.property_id,
+        "jobTitleId": entry.job_title_id,
+    }
+
+    return item | {key: value for key, value in optional.items() if value is not None}
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

@@ -18,6 +18,7 @@ from users_api.domain.invitation import (
     PreparedInvitation,
     StartedCancellation,
 )
+from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
 
 
@@ -61,11 +62,17 @@ class InvitationRepository(Protocol):
         ...
 
     def list_pending(
-        self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
+        self,
+        inviter_id: str,
+        status: UserStatus | None,
+        offset: int,
+        limit: int,
+        reach: Reach | None = None,
     ) -> InvitationPage:
         """Convites do autor em `invited` ou `invitation_expired` (ou so em `status`), do
         envio mais recente para o mais antigo. Sem envio concluido, o convite fica de fora,
-        porque ainda nao foi apresentado como criado."""
+        porque ainda nao foi apresentado como criado. Com `reach` restrito, so os convites
+        cujo vinculo indicado esta no alcance (SPEC-020, D8)."""
         ...
 
     def check_resend(self, user_id: str, inviter_id: str | None) -> InvitationRecord:

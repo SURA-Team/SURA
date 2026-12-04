@@ -23,6 +23,7 @@ jobs:
       org_api: ${{ steps.filter.outputs.org_api }}
       users_api: ${{ steps.filter.outputs.users_api }}
       files_api: ${{ steps.filter.outputs.files_api }}
+      chat_api: ${{ steps.filter.outputs.chat_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
@@ -66,6 +67,7 @@ jobs:
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
           USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
           FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
+          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
           DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|services/users-api/|packages/python/sura-common/)')"
@@ -77,6 +79,7 @@ jobs:
             ORG_API="true"
             USERS_API="true"
             FILES_API="true"
+            CHAT_API="true"
             COMMON_PYTHON="true"
             CONTRACTS="true"
             DOCKER_IMAGES="true"
@@ -88,6 +91,7 @@ jobs:
             echo "org_api=$ORG_API"
             echo "users_api=$USERS_API"
             echo "files_api=$FILES_API"
+            echo "chat_api=$CHAT_API"
             echo "common_python=$COMMON_PYTHON"
             echo "contracts=$CONTRACTS"
             echo "docker_images=$DOCKER_IMAGES"
@@ -227,6 +231,95 @@ jobs:
 
       - name: Rodar testes
         run: python -m pytest services/users-api
+
+  python-chat-api:
+    name: Python lint/test chat-api
+    needs: changes
+    if: ${{ needs.changes.outputs.chat_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do chat-api usam PostgreSQL de verdade
+      # (indices unicos parciais e permissoes do usuario da aplicacao no historico).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Usuario da aplicacao, dono do banco e sem ser superusuario, como no Compose: o teste
+      # dos privilegios do historico (ADR-029) so vale assim.
+      CHAT_TEST_POSTGRES_URL: postgresql+psycopg://sura_chat:sura_chat@127.0.0.1:5432/chat_test
+      # Clientes do chat-api contra os mocks gerados dos contratos, com latencia e queda
+      # pelo Toxiproxy (ADR-021; T029 da SPEC-022), no mesmo layout de portas do Compose.
+      CHAT_TEST_TOXIPROXY_URL: http://127.0.0.1:8474
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/chat-api[dev]"
+
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_chat LOGIN PASSWORD 'sura_chat'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE chat_test OWNER sura_chat"
+
+      - name: Subir os mocks e o Toxiproxy
+        # Os mesmos mocks Prism e o mesmo toxiproxy.json do Compose (infra/compose), numa rede
+        # Docker propria. As portas 8474 (controle) e 8666 a 8670 ficam no host do runner.
+        run: |
+          docker network create sura-mocks
+          for mock in org:estrutura-organizacional usuarios:usuarios arquivos:arquivos auth:autenticacao-e-acessos chat:chat; do
+            nome="${mock%%:*}"
+            contrato="${mock#*:}"
+            docker run -d --name "mock-${nome}" --network sura-mocks \
+              -v "${GITHUB_WORKSPACE}/docs/04-contratos/openapi:/contratos:ro" \
+              stoplight/prism:5.14.2 mock --host 0.0.0.0 --port 4010 "/contratos/${contrato}.openapi.yaml"
+          done
+          docker run -d --name toxiproxy --network sura-mocks \
+            -p 8474:8474 -p 8666:8666 -p 8667:8667 -p 8668:8668 -p 8669:8669 -p 8670:8670 \
+            -v "${GITHUB_WORKSPACE}/infra/compose/mocks/toxiproxy.json:/config/toxiproxy.json:ro" \
+            ghcr.io/shopify/toxiproxy:2.12.0 -host 0.0.0.0 -config /config/toxiproxy.json
+
+      - name: Esperar os mocks
+        run: |
+          for porta in 8666 8667 8668; do
+            for tentativa in $(seq 1 60); do
+              if curl -s -o /dev/null "http://127.0.0.1:${porta}/"; then
+                break
+              fi
+              if [ "${tentativa}" = "60" ]; then
+                echo "Mock na porta ${porta} nao respondeu."
+                docker ps -a
+                for nome in mock-org mock-usuarios mock-arquivos toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
+                exit 1
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Rodar lint
+        working-directory: services/chat-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/chat-api
 
   python-files-api:
     name: Python lint/test files-api

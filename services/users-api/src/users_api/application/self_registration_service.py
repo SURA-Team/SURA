@@ -10,6 +10,9 @@ temporaria; a sessao restrita e negada antes, pela Auth API.
 Os nomes do vinculo oficial vem de Estrutura com o token do proprio usuario. Quando
 Estrutura recusa ou nao responde, o perfil sai sem `officialLink` e sem `manager`, para
 nao travar o primeiro acesso de quem ainda nao tem permissao de leitura de Estrutura.
+
+Depois do commit de `completeMyRegistration`, o Chat recebe a situacao e a lotacao do
+usuario (`syncChatMember`, SPEC-022), como melhor esforco.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.invitation import (
     StructureDirectory,
     StructureReadDeniedError,
@@ -58,12 +62,14 @@ class SelfRegistrationService:
         users: UserDirectory,
         structure: StructureDirectory,
         audit_trail: AuditTrail,
+        chat_members: ChatMemberSync,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._repository = repository
         self._users = users
         self._structure = structure
         self._audit_trail = audit_trail
+        self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def my_profile(
@@ -90,7 +96,8 @@ class SelfRegistrationService:
         """`completeMyRegistration`: grava os dados e passa o usuario a `active`.
 
         A foto, quando informada, e vinculada ao perfil no Servico de Arquivos antes da
-        confirmacao: se o vinculo falhar, nada e gravado.
+        confirmacao: se o vinculo falhar, nada e gravado. Depois do commit, o Chat recebe
+        o estado atual do usuario, lido depois do momento informado em `effectiveAt`.
         """
 
         user_id = _user_id(principal)
@@ -114,7 +121,15 @@ class SelfRegistrationService:
             )
         )
 
-        return self._view(user_id, access_token, correlation_id)
+        # O momento e tomado antes da leitura do estado: o estado enviado e sempre tao ou
+        # mais novo que o `effectiveAt`, e um aviso atrasado nao desfaz um mais novo.
+        effective_at = self._clock()
+        profile = self._view(user_id, access_token, correlation_id)
+        state = ChatMemberState.from_record(profile.view.record, effective_at)
+        if state is not None:
+            self._chat_members.sync(state, correlation_id)
+
+        return profile
 
     def update_profile(
         self,

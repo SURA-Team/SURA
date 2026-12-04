@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-INFRA-016
 modulo: arquivos
 area: infraestrutura
-atualizado_em: 2026-10-16
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-16
 tags:
@@ -46,7 +46,7 @@ A criação desta Task, separada da TASK-INFRA-015, e o agendamento da rotina co
 ## Fora do escopo
 
 - Agendamento da rotina de limpeza de órfãos (`remove_orphan_files`);
-- agendamento da rotina nos ambientes da AWS;
+- agendamento da rotina nos ambientes na nuvem;
 - integração com o serviço real de varredura, tratada fora da TASK-ARQ-002, conforme a pendência registrada nela;
 - inclusão da permissão `files.files.create` no exemplo de `GET /auth/me/permissions` do [contrato de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml);
 - alterações de código Python no `files-api` e no `org-api`.

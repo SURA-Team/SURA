@@ -21,6 +21,7 @@ from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.job_title_repository import JobTitleRepository
+from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -55,6 +56,7 @@ from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
+from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
@@ -64,6 +66,7 @@ from org_api.infrastructure.clients import (
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
+    UsersApiOfficialLinkClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
@@ -443,6 +446,7 @@ def get_property_service(
     ],
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -457,7 +461,35 @@ def get_property_service(
         type_sectors=type_sectors,
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
+        official_links=official_links,
     )
+
+
+@lru_cache
+def get_official_link_client() -> UsersApiOfficialLinkClient:
+    settings = get_org_settings()
+
+    return UsersApiOfficialLinkClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_official_link_reader(
+    client: Annotated[UsersApiOfficialLinkClient, Depends(get_official_link_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> OfficialLinkReader:
+    """Vinculo oficial de quem faz a requisicao, para o alcance do escopo (SPEC-020, D1).
+
+    So e consultado quando a permissao exigida veio apenas com escopo.
+    """
+
+    return client.for_request(correlation_id)
 
 
 def get_property_manager_directory(
@@ -516,8 +548,9 @@ def get_property_form_service(
     manager_directory: Annotated[
         PropertyManagerDirectory, Depends(get_property_manager_directory)
     ],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
 ) -> PropertyFormService:
-    return PropertyFormService(manager_directory=manager_directory)
+    return PropertyFormService(manager_directory=manager_directory, official_links=official_links)
 
 
 def get_job_title_service(
@@ -537,6 +570,15 @@ def get_job_title_service(
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
         sector_job_titles=sector_job_titles,
     )
+
+
+def get_structure_lookup_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+) -> StructureLookupQueries:
+    """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
+
+    return StructureLookupQueries(properties=properties, job_titles=job_titles)
 
 
 def get_sector_collaborator_counter(

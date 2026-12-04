@@ -27,6 +27,13 @@ class InMemoryPropertyRepository:
     def get_by_id(self, property_id: str) -> Property | None:
         return self._properties.get(property_id)
 
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        return {
+            property_id: self._properties[property_id]
+            for property_id in property_ids
+            if property_id in self._properties
+        }
+
     def get_by_document(self, document: str) -> Property | None:
         for prop in self._properties.values():
             if prop.document == document:
@@ -78,6 +85,9 @@ def _matches(prop: Property, query: PropertyQuery) -> bool:
         return False
 
     if query.property_type is not None and prop.data.type is not query.property_type:
+        return False
+
+    if query.property_ids is not None and prop.property_id not in query.property_ids:
         return False
 
     if query.state_codes is not None and prop.data.state_code not in query.state_codes:

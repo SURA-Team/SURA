@@ -1,0 +1,112 @@
+"""Cada rota do chat-api confere com o contrato de Chat (T076).
+
+Os valores esperados ficam escritos no teste: uma mudanca no contrato ou nas rotas que
+nao seja feita nos dois lados quebra este teste.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from chat_api.api.internal_auth import INTERNAL_OPERATION_CONSUMERS
+from chat_api.main import create_app
+
+CONTRACT = Path(__file__).resolve().parents[4] / "docs/04-contratos/openapi/chat.openapi.yaml"
+PREFIX = "/api/v1"
+
+# operationId -> (metodo, caminho, codigos de resposta)
+EXPECTED = {
+    "listConversations": ("get", "/chat/conversations", {"200", "400", "401", "403", "503"}),
+    "getConversation": (
+        "get", "/chat/conversations/{conversationId}", {"200", "401", "403", "404", "503"}
+    ),
+    "openDirectConversation": (
+        "post", "/chat/direct-conversations", {"200", "201", "400", "401", "403", "409", "503"}
+    ),
+    "createGroup": ("post", "/chat/groups", {"201", "400", "401", "403", "409", "503"}),
+    "createChannel": ("post", "/chat/channels", {"201", "400", "401", "403", "409", "503"}),
+    "listConversationParticipants": (
+        "get",
+        "/chat/conversations/{conversationId}/participants",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "addConversationParticipants": (
+        "post",
+        "/chat/conversations/{conversationId}/participants",
+        {"204", "400", "401", "403", "404", "409", "503"},
+    ),
+    "updateConversationParticipant": (
+        "patch",
+        "/chat/conversations/{conversationId}/participants/{userId}",
+        {"204", "400", "401", "403", "404", "409", "503"},
+    ),
+    "removeConversationParticipant": (
+        "delete",
+        "/chat/conversations/{conversationId}/participants/{userId}",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "leaveConversation": (
+        "post",
+        "/chat/conversations/{conversationId}/leave",
+        {"204", "400", "401", "403", "404", "409", "503"},
+    ),
+    "listConversationHistory": (
+        "get",
+        "/chat/conversations/{conversationId}/history",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401"}),
+}
+
+
+def _contract_operations() -> dict[str, tuple[str, str, set[str], dict]]:
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    operations = {}
+    for path, item in contract["paths"].items():
+        for method, operation in item.items():
+            if method == "parameters":
+                continue
+            operations[operation["operationId"]] = (
+                method,
+                path,
+                set(operation["responses"]),
+                operation,
+            )
+    return operations
+
+
+def _app_operations() -> dict[str, tuple[str, str]]:
+    schema = create_app().openapi()
+    operations = {}
+    for path, item in schema["paths"].items():
+        for method, operation in item.items():
+            if "operationId" in operation and path.startswith(f"{PREFIX}/chat"):
+                operations[operation["operationId"]] = (method, path.removeprefix(PREFIX))
+    return operations
+
+
+def test_o_contrato_tem_exatamente_as_operacoes_esperadas() -> None:
+    contract = _contract_operations()
+    assert set(contract) == set(EXPECTED)
+    for operation_id, (method, path, codes) in EXPECTED.items():
+        assert contract[operation_id][:3] == (method, path, codes), operation_id
+
+
+def test_cada_operacao_do_contrato_tem_rota_no_servico() -> None:
+    app = _app_operations()
+    assert set(app) == set(EXPECTED)
+    for operation_id, (method, path, _) in EXPECTED.items():
+        assert app[operation_id] == (method, path), operation_id
+
+
+def test_consumidores_da_rota_interna_conferem_com_o_contrato() -> None:
+    contract = _contract_operations()
+    internal = {
+        operation_id: frozenset(operation["x-sura-consumidor"])
+        for operation_id, (_, _, _, operation) in contract.items()
+        if "Interno" in operation.get("tags", [])
+    }
+    assert internal == INTERNAL_OPERATION_CONSUMERS == {"syncChatMember": frozenset({"usuarios"})}

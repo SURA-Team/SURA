@@ -43,6 +43,7 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
+_CHAT = frozenset({"chat"})
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
@@ -51,9 +52,13 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    "getUserOfficialLink": _STRUCTURE,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
     "getUserAuthorization": _AUTH,
+    # Diretorio de colaboradores do Chat (SPEC-022).
+    "listUserDirectory": _CHAT,
+    "lookupUserDirectory": _CHAT,
     "registerPermissionCatalog": frozenset(
         {"autenticacao-e-acessos", "usuarios", "estrutura-organizacional", "arquivos"}
     ),

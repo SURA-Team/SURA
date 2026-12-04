@@ -1,0 +1,500 @@
+"""Lista e detalhe das conversas do colaborador (`listConversations`, `getConversation`).
+
+- So entram os periodos vigentes; quem nao participa hoje recebe 404, a mesma resposta da
+  conversa inexistente (revisao de 2026-12-01 do ADR-019).
+- A lista e paginada por cursor opaco, que codifica `(last_activity_at, id)` e o `limit`
+  (pesquisa R10).
+- Antes da lista, a participacao do proprio colaborador e conferida no Servico de Usuarios
+  e corrigida se o aviso `syncChatMember` nao chegou (correcao no acesso; R3 e SC-002). O
+  colaborador que nao esta ativo recebe a lista vazia.
+- `viewer` e `readOnly` seguem as regras puras de `domain/conversation.py`; nome e
+  situacao do canal da propriedade e o perfil do colega vem do `ProfileResolver` (R4).
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+from dataclasses import dataclass
+from datetime import datetime
+
+from chat_api.application.errors import ConversationNotFoundError, InvalidCursorError
+from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.ports.directory import StructureRef
+from chat_api.application.ports.repositories import CurrentParticipation, UnitOfWork
+from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.domain.conversation import (
+    ChannelKind,
+    Conversation,
+    ConversationType,
+    ConversationViewer,
+    ParticipantRole,
+    ViewerContext,
+    build_viewer,
+    is_read_only,
+)
+from chat_api.domain.member import MemberStatus
+from chat_api.domain.participation import Participation
+from chat_api.domain.permissions import (
+    CHANNELS_MANAGE,
+    GENERAL_CHANNEL_PUBLISH,
+    Principal,
+)
+
+DEFAULT_LIMIT = 30
+MAX_LIMIT = 100
+ACTIVE = "active"
+INACTIVE = "inactive"
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyView:
+    """`PropertyRef` do contrato: nome e situacao ausentes sem Estrutura Organizacional."""
+
+    id: str
+    name: str | None = None
+    status: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationView:
+    """`ConversationSummary` e, com os campos do detalhe, `Conversation`."""
+
+    id: str
+    type: ConversationType
+    read_only: bool
+    last_activity_at: datetime
+    viewer: ConversationViewer
+    channel_kind: ChannelKind | None = None
+    name: str | None = None
+    counterpart: ChatProfile | None = None
+    property: PropertyView | None = None
+    created_at: datetime | None = None
+    participants_count: int | None = None
+    owner: ChatProfile | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationPage:
+    items: tuple[ConversationView, ...]
+    next_cursor: str | None
+
+
+class ConversationQueries:
+    def __init__(
+        self,
+        unit_of_work: UnitOfWork,
+        profiles: ProfileResolver,
+        member_sync: MemberSyncService,
+    ) -> None:
+        self._unit_of_work = unit_of_work
+        self._profiles = profiles
+        self._member_sync = member_sync
+
+    def list_conversations(
+        self,
+        principal: Principal,
+        *,
+        cursor: str | None,
+        limit: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> ConversationPage:
+        user_id = _user_id(principal)
+        after = decode_cursor(cursor, limit) if cursor is not None else None
+
+        if not self._self_heal(user_id, correlation_id):
+            return ConversationPage(items=(), next_cursor=None)
+
+        with self._unit_of_work() as repos:
+            rows = repos.conversations.list_visible_page(user_id, after, limit + 1)
+            page_rows = rows[:limit]
+            direct_ids = [
+                row.conversation.id
+                for row in page_rows
+                if row.conversation.shape.type is ConversationType.DIRECT
+            ]
+            participants = repos.conversations.current_participations_for(direct_ids)
+
+        items = self._views(
+            principal, page_rows, participants, access_token, correlation_id, detail=None
+        )
+        next_cursor = None
+        if len(rows) > limit and page_rows:
+            last = page_rows[-1].conversation
+            next_cursor = encode_cursor(last.last_activity_at, last.id, limit)
+        return ConversationPage(items=tuple(items), next_cursor=next_cursor)
+
+    def get_conversation(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        *,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> ConversationView:
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.get(conversation_id)
+            participation = (
+                repos.conversations.get_current_participation(conversation_id, user_id)
+                if conversation is not None
+                else None
+            )
+            if conversation is None or participation is None:
+                raise ConversationNotFoundError
+            current = repos.conversations.list_current_participations(conversation.id)
+
+        row = CurrentParticipation(conversation=conversation, participation=participation)
+        [view] = self._views(
+            principal,
+            [row],
+            {conversation.id: current},
+            access_token,
+            correlation_id,
+            detail=current,
+        )
+        return view
+
+    def _self_heal(self, user_id: str, correlation_id: str | None) -> bool:
+        """Confere o colaborador no Servico de Usuarios; devolve se ele esta ativo.
+
+        Sem o Servico de Usuarios, `DependencyUnavailableError` (HTTP 503). As situacoes
+        diferentes de `active` e `inactive` (convite, autocadastro pendente, bloqueado)
+        nao mudam a participacao (modelo de dados, `chat_members`).
+        """
+
+        snapshot = self._profiles.directory_snapshots([user_id], correlation_id).get(user_id)
+        if snapshot is None:
+            return False
+        entry, read_at = snapshot
+        if entry.status == ACTIVE:
+            self._member_sync.apply_if_changed(
+                user_id, MemberStatus.ACTIVE, entry.property_id, correlation_id, read_at
+            )
+            return True
+        if entry.status == INACTIVE:
+            self._member_sync.apply_if_changed(
+                user_id, MemberStatus.INACTIVE, None, correlation_id, read_at
+            )
+        return False
+
+    def _views(
+        self,
+        principal: Principal,
+        rows: list[CurrentParticipation],
+        participants: dict[str, list[Participation]],
+        access_token: str | None,
+        correlation_id: str | None,
+        detail: list[Participation] | None,
+    ) -> list[ConversationView]:
+        user_id = _user_id(principal)
+        counterparts = {
+            row.conversation.id: _counterpart_id(user_id, participants.get(row.conversation.id, []))
+            for row in rows
+            if row.conversation.shape.type is ConversationType.DIRECT
+        }
+        owner_id = None
+        if detail is not None:
+            owner_id = next((p.user_id for p in detail if p.role is ParticipantRole.OWNER), None)
+
+        profile_ids = [uid for uid in counterparts.values() if uid]
+        if owner_id:
+            profile_ids.append(owner_id)
+        profiles = (
+            self._profiles.resolve(
+                profile_ids, access_token=access_token, correlation_id=correlation_id
+            )
+            if profile_ids
+            else {}
+        )
+        property_ids = [
+            row.conversation.shape.property_id
+            for row in rows
+            if row.conversation.shape.channel_kind is ChannelKind.PROPERTY
+            and row.conversation.shape.property_id
+        ]
+        properties = self._profiles.properties(property_ids, correlation_id) if property_ids else {}
+
+        views = []
+        for row in rows:
+            conversation = row.conversation
+            counterpart = _profile_or_unavailable(counterparts.get(conversation.id), profiles)
+            property_view = _property_view(conversation, properties)
+            context = ViewerContext(
+                role=row.participation.role,
+                participant_can_publish=row.participation.can_publish,
+                has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+                has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
+                counterpart_inactive=counterpart is not None and counterpart.status != ACTIVE,
+                property_inactive=property_view is not None and property_view.status == INACTIVE,
+            )
+            views.append(
+                ConversationView(
+                    id=conversation.id,
+                    type=conversation.shape.type,
+                    channel_kind=conversation.shape.channel_kind,
+                    name=conversation.shape.name,
+                    counterpart=counterpart,
+                    property=property_view,
+                    read_only=is_read_only(conversation.shape, context),
+                    last_activity_at=conversation.last_activity_at,
+                    viewer=build_viewer(conversation.shape, context),
+                    created_at=conversation.created_at if detail is not None else None,
+                    participants_count=len(detail) if detail is not None else None,
+                    owner=_profile_or_unavailable(owner_id, profiles)
+                    if detail is not None and conversation.shape.is_managed
+                    else None,
+                )
+            )
+        return views
+
+
+def _user_id(principal: Principal) -> str:
+    # `get_principal` ja recusa o token sem `sub` com 401.
+    assert principal.user_id is not None
+    return principal.user_id
+
+
+def _counterpart_id(user_id: str, participations: list[Participation]) -> str | None:
+    return next((p.user_id for p in participations if p.user_id != user_id), None)
+
+
+def _profile_or_unavailable(
+    user_id: str | None, profiles: dict[str, ChatProfile]
+) -> ChatProfile | None:
+    """O colega sem cadastro no Servico de Usuarios aparece como inativo, sem nome."""
+
+    if user_id is None:
+        return None
+    return profiles.get(user_id) or ChatProfile(id=user_id, name="", status=INACTIVE)
+
+
+def _property_view(
+    conversation: Conversation, properties: dict[str, StructureRef]
+) -> PropertyView | None:
+    if conversation.shape.channel_kind is not ChannelKind.PROPERTY:
+        return None
+    property_id = conversation.shape.property_id or ""
+    ref = properties.get(property_id)
+    if ref is None:
+        return PropertyView(id=property_id)
+    return PropertyView(id=property_id, name=ref.name, status=ref.status)
+
+
+# Cursor
+
+
+def encode_cursor(last_activity_at: datetime, conversation_id: str, limit: int) -> str:
+    payload = json.dumps(
+        {"a": last_activity_at.isoformat(), "i": conversation_id, "l": limit},
+        separators=(",", ":"),
+    )
+    return base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
+
+
+def decode_cursor(cursor: str, limit: int) -> tuple[datetime, str]:
+    """Le o cursor; malformado ou de outro `limit` vira `InvalidCursorError` (HTTP 400)."""
+
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        data = json.loads(raw)
+        last_activity_at = datetime.fromisoformat(data["a"])
+        conversation_id = data["i"]
+        cursor_limit = data["l"]
+    except (binascii.Error, ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
+        raise InvalidCursorError from exc
+    if (
+        not isinstance(conversation_id, str)
+        or cursor_limit != limit
+        or last_activity_at.tzinfo is None
+    ):
+        raise InvalidCursorError
+    return last_activity_at, conversation_id
+
+
+# Participantes e historico (historia 3)
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantView:
+    """`Participant` do contrato."""
+
+    profile: ChatProfile
+    role: ParticipantRole
+    can_publish: bool
+    joined_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantPage:
+    items: tuple[ParticipantView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryItemView:
+    """`HistoryItem` do contrato."""
+
+    id: str
+    action: str
+    occurred_at: datetime
+    actor: ChatProfile | None = None
+    subject: ChatProfile | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryPage:
+    items: tuple[HistoryItemView, ...]
+    next_cursor: str | None
+
+
+class ConversationDetailsQueries:
+    """Participantes vigentes e historico da conversa, so para quem participa hoje."""
+
+    def __init__(self, unit_of_work: UnitOfWork, profiles: ProfileResolver) -> None:
+        self._unit_of_work = unit_of_work
+        self._profiles = profiles
+
+    def list_participants(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        *,
+        page: int,
+        page_size: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> ParticipantPage:
+        """O dono primeiro e os demais pela entrada; pagina alem da ultima vira a ultima."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.get(conversation_id)
+            if (
+                conversation is None
+                or repos.conversations.get_current_participation(conversation_id, user_id) is None
+            ):
+                raise ConversationNotFoundError
+            current = repos.conversations.list_current_participations(conversation.id)
+
+        ordered = sorted(
+            current,
+            key=lambda p: (p.role is not ParticipantRole.OWNER, p.joined_at, p.user_id),
+        )
+        total = len(ordered)
+        total_pages = -(-total // page_size) if total else 0
+        page = min(page, total_pages) if total_pages else 1
+        chunk = ordered[(page - 1) * page_size : page * page_size]
+        # Na 1 pra 1, o colega de cada participante tambem entra, para o `canPublish`.
+        profiles = self._profiles.resolve(
+            [p.user_id for p in (current if conversation.shape.type is ConversationType.DIRECT else chunk)],
+            access_token=access_token,
+            correlation_id=correlation_id,
+        )
+
+        property_inactive = False
+        if conversation.shape.channel_kind is ChannelKind.PROPERTY and conversation.shape.property_id:
+            ref = self._profiles.properties([conversation.shape.property_id], correlation_id).get(
+                conversation.shape.property_id
+            )
+            property_inactive = ref is not None and ref.status == INACTIVE
+
+        items = []
+        for participation in chunk:
+            profile = _profile_or_unavailable(participation.user_id, profiles)
+            assert profile is not None
+            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and any(
+                _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
+                for p in current
+                if p.user_id != participation.user_id
+            )
+            context = ViewerContext(
+                role=participation.role,
+                participant_can_publish=participation.can_publish,
+                # As permissoes dos outros participantes nao sao conhecidas aqui: no canal
+                # geral, so quem consulta sabe se publica (`viewer.canPublish`).
+                has_general_channel_publish=False,
+                has_channels_manage=False,
+                counterpart_inactive=counterpart_inactive,
+                property_inactive=property_inactive,
+            )
+            items.append(
+                ParticipantView(
+                    profile=profile,
+                    role=participation.role,
+                    can_publish=build_viewer(conversation.shape, context).can_publish,
+                    joined_at=participation.joined_at,
+                )
+            )
+        return ParticipantPage(
+            items=tuple(items),
+            page=page,
+            page_size=page_size,
+            total_items=total,
+            total_pages=total_pages,
+        )
+
+    def list_history(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        *,
+        cursor: str | None,
+        limit: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> HistoryPage:
+        """Itens dentro dos periodos de quem consulta (DEC-017 q3), do mais recente."""
+
+        user_id = _user_id(principal)
+        after = decode_cursor(cursor, limit) if cursor is not None else None
+        with self._unit_of_work() as repos:
+            conversation = repos.conversations.get(conversation_id)
+            if (
+                conversation is None
+                or repos.conversations.get_current_participation(conversation_id, user_id) is None
+            ):
+                raise ConversationNotFoundError
+            periods = [
+                (p.joined_at, p.left_at)
+                for p in repos.conversations.list_participations(conversation.id)
+                if p.user_id == user_id
+            ]
+            rows = list(repos.history.list_page(conversation.id, periods, after, limit + 1))
+
+        page_rows = rows[:limit]
+        people = {
+            uid
+            for row in page_rows
+            for uid in (row.entry.actor_user_id, row.entry.subject_user_id)
+            if uid
+        }
+        profiles = (
+            self._profiles.resolve(
+                list(people), access_token=access_token, correlation_id=correlation_id
+            )
+            if people
+            else {}
+        )
+        items = tuple(
+            HistoryItemView(
+                id=row.id,
+                action=row.entry.action.value,
+                occurred_at=row.entry.occurred_at,
+                actor=_profile_or_unavailable(row.entry.actor_user_id, profiles),
+                subject=_profile_or_unavailable(row.entry.subject_user_id, profiles),
+                reason=row.entry.reason.value if row.entry.reason else None,
+            )
+            for row in page_rows
+        )
+        next_cursor = None
+        if len(rows) > limit and page_rows:
+            last = page_rows[-1]
+            next_cursor = encode_cursor(last.entry.occurred_at, last.id, limit)
+        return HistoryPage(items=items, next_cursor=next_cursor)

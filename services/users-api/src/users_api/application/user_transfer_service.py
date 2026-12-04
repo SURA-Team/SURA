@@ -14,6 +14,9 @@ Na ordem, para nada mudar numa recusa:
    autorizacao do usuario na Auth API roda antes da confirmacao (ADR-030); sem ela, 503
    e nada muda. Depois do commit, a invalidacao e repetida como melhor esforco, como em
    `replaceRolePermissions` e no registro do catalogo.
+9. so quando a propriedade muda, o Chat recebe a situacao e a lotacao do usuario depois do
+   commit (`syncChatMember`, SPEC-022), como melhor esforco: a falha nao desfaz a
+   transferencia.
 
 As travas seguem o ADR-030: o cargo atual do transferido precisa ser inferior ao de quem
 transfere, exceto para quem tem o `admin`, e um usuario com o `admin` so e transferido por
@@ -44,6 +47,7 @@ from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
+from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -51,6 +55,7 @@ from users_api.application.user_queries import UserView
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.permissions import USERS_TRANSFER, Principal
+from users_api.domain.scope import in_scope
 from users_api.domain.transfer import (
     TRANSFER_SCOPES,
     TRANSFERABLE_STATUSES,
@@ -58,7 +63,6 @@ from users_api.domain.transfer import (
     TransferRequest,
     TransferResult,
     TransferSubject,
-    in_scope,
 )
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds
@@ -75,6 +79,7 @@ class UserTransferService:
         hierarchy: JobTitleHierarchy,
         invalidator: AuthorizationCacheInvalidator,
         audit_trail: AuditTrail,
+        chat_members: ChatMemberSync,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._repository = repository
@@ -83,6 +88,7 @@ class UserTransferService:
         self._hierarchy = hierarchy
         self._invalidator = invalidator
         self._audit_trail = audit_trail
+        self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def transfer(
@@ -156,9 +162,18 @@ class UserTransferService:
             )
         self._record(principal, user_id, request, result, transfer_id, correlation_id)
 
+        # O momento e tomado antes da leitura do estado: o estado enviado ao Chat e sempre
+        # tao ou mais novo que o `effectiveAt`, e um aviso atrasado nao desfaz um mais novo.
+        effective_at = self._clock()
         record = self._users.get(user_id)
         if record is None:  # pragma: no cover - o usuario acabou de ser gravado
             raise UserNotFoundError
+
+        previous_property = subject.link.property_id if subject.link is not None else None
+        if previous_property != request.property_id:
+            state = ChatMemberState.from_record(record, effective_at)
+            if state is not None:
+                self._chat_members.sync(state, correlation_id)
 
         return UserView(record, link, manager)
 

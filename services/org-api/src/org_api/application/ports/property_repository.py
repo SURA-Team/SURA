@@ -28,6 +28,9 @@ class PropertyQuery:
     descending: bool
     offset: int
     limit: int
+    # Alcance do escopo `property` de quem consulta (ADR-007, SPEC-020); nulo e irrestrito.
+    # E uma condicao da consulta, igual na pagina e no total (D4).
+    property_ids: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +54,10 @@ class PropertyRepository(Protocol):
         ...
 
     def get_by_id(self, property_id: str) -> Property | None: ...
+
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        """Propriedades encontradas, em qualquer situacao, indexadas pelo identificador."""
+        ...
 
     def get_by_document(self, document: str) -> Property | None: ...
 

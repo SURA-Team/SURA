@@ -59,8 +59,8 @@ def test_ListagemTrazAContagemDoServicoDeUsuariosEmUmaConsulta(
     api: ContractContext,
     users: UsersApiStub,
 ) -> None:
-    first = api.create(name="Hotel A", document="11111111000111")
-    second = api.create(name="Hotel B", document="22222222000122")
+    first = api.create(name="Hotel A", document="11111111000191")
+    second = api.create(name="Hotel B", document="22222222000191")
     users.counts[first["id"]] = 42
     users.requests.clear()
 

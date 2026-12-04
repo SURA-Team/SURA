@@ -247,15 +247,25 @@ propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
 
 `services/permissions/permissions-service.js` escolhe entre
 `permissions-service.api.js` e o mock por `selectServiceImplementation`
-(TASK-AUTH-040). Com os mocks desligados, `getUserPermissions()` chama
+(TASK-AUTH-040). Com os mocks desligados, `getUserGrants()` chama
 `getCurrentUserPermissions` (`GET /auth/me/permissions`, autenticado, do
-[contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
-e devolve os `code` de `data.permissions`, sem repetir; os papéis da sessão não
-são enviados nem usados. Uma permissão com `scope` entra pelo código, como a
-irrestrita: o app ainda não avalia o escopo (pendência da TASK-AUTH-040). O HTTP
-401 segue o tratamento de sessão do cliente HTTP; 403, 503, falha de rede ou
-resposta sem a lista rejeitam a consulta, e a tela mostra o estado de falha de
-carregamento, sem conceder nenhuma permissão. Com os mocks, as permissões saem da
+[contrato de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
+e devolve `{ code, scope? }` de `data.permissions`, sem repetir o par;
+`getUserPermissions()` devolve só os códigos. Os papéis da sessão não são
+enviados nem usados. O HTTP 401 segue o tratamento de sessão do cliente HTTP;
+403, 503, falha de rede ou resposta sem a lista rejeitam a consulta, e a tela
+mostra o estado de falha de carregamento, sem conceder nenhuma permissão.
+
+O escopo é avaliado em `useUserPermissionsState()` (`hooks/useUserPermissions.js`),
+conforme a [SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md) e a seção "Avaliação do escopo nas operações" do
+[ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Quando alguma concessão tem escopo, o hook lê o vínculo oficial da própria
+pessoa em `getMyProfile` (`GET /users/me`) e expõe `can(code, alvo)`, com o alvo
+`{ propertyId, sectorId }`. A interface usa o escopo só para não oferecer a
+ação; o servidor continua decidindo, e o 403 mostra o aviso de sem permissão.
+Se o vínculo não puder ser lido, as concessões com escopo não valem e `hasError`
+fica verdadeiro. `listPropertyManagers` envia `propertyId` na edição e na
+reativação da propriedade, e não no cadastro. Com os mocks, as permissões saem da
 tabela por papel de [mocks.md](mocks.md#getuserpermissions-roles-), sem rede.
 
 As permissões são strings no
@@ -357,7 +367,10 @@ lista completa:
   permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
   da seleção, e nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
-  `status=active` (`pagination.totalItems` igual a 1).
+  `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
+  topo da tela mostra "Não foi possível verificar os administradores.", com
+  "Tentar novamente", que repete só essa consulta (SPEC-020, FR-021; desenho
+  decidido na DEC-019).
 
 ## Usuários
 
@@ -519,6 +532,63 @@ Comportamento do app:
   real, essa função devolve lista vazia: o filtro oferece só "Todos os
   responsáveis", o cartão omite a linha e "Informações" mostra "Não
   identificado".
+
+## Chat
+
+`src/services/chat/chat-service.js` consome as 12 operações públicas do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
+(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listConversations` | `GET /chat/conversations`, com `cursor` e `limit` (padrão 30) |
+| `getConversation` | `GET /chat/conversations/{conversationId}` |
+| `openDirectConversation` | `POST /chat/direct-conversations` |
+| `createGroup` | `POST /chat/groups` |
+| `createChannel` | `POST /chat/channels` |
+| `listConversationParticipants` | `GET /chat/conversations/{conversationId}/participants`, com `page` e `pageSize` (padrão 20) |
+| `addConversationParticipants` | `POST /chat/conversations/{conversationId}/participants` |
+| `updateConversationParticipant` | `PATCH /chat/conversations/{conversationId}/participants/{userId}` |
+| `removeConversationParticipant` | `DELETE /chat/conversations/{conversationId}/participants/{userId}` |
+| `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
+| `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
+| `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+
+As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
+como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
+`CHAT_ERROR_CODES` de `chat-types.js`). As telas decidem o que mostrar por
+`viewer` (`canPublish`, `canManageParticipants`, `canLeave` e `role`) e
+`readOnly`, e a opção de criar canal, por `chat.channels.create` em
+`getCurrentUserPermissions`; as regras ficam no servidor.
+
+Quem usa cada operação:
+
+| Tela | Operações |
+| --- | --- |
+| Lista de conversas | `listConversations` |
+| Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
+| Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
+| Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
+| Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
+| Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
+
+Como as respostas viram tela:
+
+- O nome vai a `createGroup` e a `createChannel` sem os espaços das pontas, e
+  `publisherIds` vai sempre dentro de `participantIds`.
+- `details.unavailableUserIds` do 409 `CONVERSATION_USER_UNAVAILABLE` retira os
+  colegas recusados da seleção; na liberação da publicação, o mesmo 409 avisa
+  que a pessoa não participa mais.
+- O 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` leva à escolha do novo dono.
+- O 403 `FORBIDDEN` (`chat.channels.create` ou `chat.channels.manage`) e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED` viram aviso, e o detalhe recarrega.
+- Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
+  "Tentar novamente".
+
+O código não diverge do contrato nas operações do Chat. O envio de mensagens e
+o contrato WebSocket são da SPEC-024 e ainda não existem no app.
 
 ## Sessão e refresh
 

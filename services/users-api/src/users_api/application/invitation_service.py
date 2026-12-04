@@ -1,7 +1,7 @@
 """Convite de funcionario com vinculo oficial (TASK-USER-005, ADR-026).
 
-Toda operacao exige `users.invitations.create` sem escopo e, antes de tudo, detecta os
-convites vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
+Toda operacao exige `users.invitations.create` e, antes de tudo, detecta os convites
+vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
 
 `inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem
 perfil, locais; vinculo em Estrutura Organizacional; registro do convidado com o envio
@@ -13,9 +13,10 @@ mesma chave, sem duas senhas validas. Este servico nao envia e-mail.
 Lista, reenvio e cancelamento so alcancam os convites do solicitante; quem nao convidou
 recebe 403 (decisao de 2026-10-21, PENDENTE no contrato).
 
-PENDENTE: a avaliacao de escopo `property`/`sector` do ADR-007 e a trava da hierarquia
-de cargos (criterios 6 e 7) dependem de Task propria; sem ela, so a permissao sem escopo
-convida (fail closed).
+Com a permissao so com escopo (ADR-007, ADR-030; SPEC-020, D8): sem vinculo oficial, 403;
+no convite, o destino precisa estar no alcance e o cargo de destino precisa ser inferior
+ao de quem convida, na arvore de cargos; na lista, no reenvio e no cancelamento, o
+vinculo indicado no convite tambem precisa estar no alcance, mesmo para quem convidou.
 """
 
 from __future__ import annotations
@@ -29,10 +30,11 @@ from typing import Any
 
 from users_api.application.errors import (
     InvalidFieldError,
+    PermissionDeniedError,
     TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
 )
-from users_api.application.permission_checks import require_unrestricted
+from users_api.application.permission_checks import resolve_reach
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.invitation import (
     InvitationRepository,
@@ -40,6 +42,8 @@ from users_api.application.ports.invitation import (
     TemporaryPasswordIssuer,
     TemporaryPasswordRevoker,
 )
+from users_api.application.ports.official_link import OfficialLinkRepository
+from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.invitation import (
     MIN_ADMISSION_DATE,
@@ -51,7 +55,9 @@ from users_api.domain.invitation import (
     PreparedInvitation,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE, Principal
+from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
+from users_api.domain.user_query import OfficialLinkIds
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +93,8 @@ class InvitationService:
         issuer: TemporaryPasswordIssuer,
         revoker: TemporaryPasswordRevoker,
         audit_trail: AuditTrail,
+        links: OfficialLinkRepository,
+        hierarchy: JobTitleHierarchy,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._repository = repository
@@ -94,6 +102,8 @@ class InvitationService:
         self._issuer = issuer
         self._revoker = revoker
         self._audit_trail = audit_trail
+        self._links = links
+        self._hierarchy = hierarchy
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def invite(
@@ -103,12 +113,17 @@ class InvitationService:
         access_token: str,
         correlation_id: str | None,
     ) -> InvitedUser:
-        require_unrestricted(principal, INVITATIONS_CREATE)
+        reach = resolve_reach(principal, INVITATIONS_CREATE, self._links)
         self._expire(correlation_id)
 
         now = self._clock()
         if not MIN_ADMISSION_DATE <= request.admission_date <= now.date():
             raise InvalidFieldError("admissionDate")
+        # Destino fora do alcance: 403 antes de qualquer consulta, sem revelar se o e-mail
+        # esta em uso.
+        target = OfficialLinkIds(request.property_id, request.sector_id, request.job_title_id)
+        if not reach.covers(target):
+            raise PermissionDeniedError(INVITATIONS_CREATE)
 
         # E-mail em uso, local e barato, antes da chamada remota: nada muda numa recusa.
         # O cargo sem perfil so e conferido no `prepare`, depois da Estrutura: um cargo
@@ -121,6 +136,7 @@ class InvitationService:
             access_token,
             correlation_id,
         )
+        self._require_lower_job_title(reach, target, access_token, correlation_id)
 
         prepared = self._repository.prepare(request, principal.user_id, now)
         if not prepared.resumed:
@@ -163,10 +179,11 @@ class InvitationService:
         com a mesma chave, como no `inviteUser`.
         """
 
-        require_unrestricted(principal, INVITATIONS_CREATE)
+        reach = resolve_reach(principal, INVITATIONS_CREATE, self._links)
         self._expire(correlation_id)
 
         record = self._repository.check_resend(user_id, principal.user_id)
+        _require_in_reach(reach, record)
         [user] = self._present(principal, (record,), access_token, correlation_id)
 
         prepared = self._repository.prepare_resend(user_id, principal.user_id, self._clock())
@@ -199,10 +216,11 @@ class InvitationService:
         revogacao. Sem ela, 503, e a repeticao retoma com a mesma chave.
         """
 
-        require_unrestricted(principal, INVITATIONS_CREATE)
+        reach = resolve_reach(principal, INVITATIONS_CREATE, self._links)
         self._expire(correlation_id)
 
         record = self._repository.check_cancel(user_id, principal.user_id)
+        _require_in_reach(reach, record)
         [user] = self._present(principal, (record,), access_token, correlation_id)
 
         started = self._repository.start_cancellation(user_id, principal.user_id, self._clock())
@@ -293,7 +311,7 @@ class InvitationService:
         """Convites pendentes do solicitante. Pagina alem da ultima devolve a ultima, como
         o parametro `page` do contrato."""
 
-        require_unrestricted(principal, INVITATIONS_CREATE)
+        reach = resolve_reach(principal, INVITATIONS_CREATE, self._links)
         self._expire(correlation_id)
 
         # Sem usuario no token, nao ha convites dele.
@@ -302,13 +320,13 @@ class InvitationService:
 
         effective_page = page
         result = self._repository.list_pending(
-            principal.user_id, status, (page - 1) * page_size, page_size
+            principal.user_id, status, (page - 1) * page_size, page_size, reach
         )
         total_pages = math.ceil(result.total_items / page_size)
         if total_pages and page > total_pages:
             effective_page = total_pages
             result = self._repository.list_pending(
-                principal.user_id, status, (total_pages - 1) * page_size, page_size
+                principal.user_id, status, (total_pages - 1) * page_size, page_size, reach
             )
 
         return InvitationListResult(
@@ -356,6 +374,25 @@ class InvitationService:
             for record in records
         )
 
+    def _require_lower_job_title(
+        self,
+        reach: Reach,
+        target: OfficialLinkIds,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        """Com escopo, o cargo de destino precisa estar abaixo do de quem convida (ADR-030).
+
+        So consulta a arvore de cargos quando a permissao veio apenas com escopo.
+        """
+
+        if reach.unrestricted or reach.link is None:
+            return
+
+        ancestors = self._hierarchy.ancestors(target.job_title_id, access_token, correlation_id)
+        if reach.link.job_title_id not in ancestors:
+            raise PermissionDeniedError(INVITATIONS_CREATE)
+
     def _expire(self, correlation_id: str | None) -> None:
         expire_overdue(self._repository, self._audit_trail, self._clock(), correlation_id)
 
@@ -383,6 +420,14 @@ class InvitationService:
                 metadata=metadata,
             )
         )
+
+
+def _require_in_reach(reach: Reach, record: InvitationRecord) -> None:
+    """O convite fora do alcance responde 403, mesmo para quem convidou (SPEC-020, D8)."""
+
+    link = OfficialLinkIds(record.property_id, record.sector_id, record.job_title_id)
+    if not reach.covers(link):
+        raise PermissionDeniedError(INVITATIONS_CREATE)
 
 
 def expire_overdue(

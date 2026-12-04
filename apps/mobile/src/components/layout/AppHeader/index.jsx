@@ -79,6 +79,9 @@ const AVAILABLE_SCREENS = [
     path: "/files",
     permission: "files.files.read",
   },
+  // Sem permissão: a lista de conversas exige só a autenticação, e todo
+  // colaborador ativo participa ao menos do canal geral (SPEC-022).
+  { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
 ];
 
 /** A seção abre expandida quando contém a tela atual. */

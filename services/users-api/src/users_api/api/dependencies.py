@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, cast
 
 import httpx
 from fastapi import Depends, Header, Request
@@ -17,9 +17,11 @@ from sura_common.tracing import (
 
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
+from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
@@ -30,6 +32,8 @@ from users_api.application.ports.authorization_repository import (
     PermissionCatalogRepository,
     RoleRepository,
 )
+from users_api.application.ports.chat_directory import ChatDirectory
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
@@ -44,10 +48,12 @@ from users_api.application.ports.job_title_roles import (
     JobTitleDirectory,
     JobTitleRolesRepository,
 )
+from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
@@ -76,9 +82,13 @@ from users_api.infrastructure.clients.auth_api_temporary_password_issuer import 
 from users_api.infrastructure.clients.auth_api_temporary_password_revoker import (
     AuthApiTemporaryPasswordRevoker,
 )
+from users_api.infrastructure.clients.chat_api_member_sync import ChatApiMemberSync
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
+)
+from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
+    OrgApiJobTitleHierarchy,
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
@@ -93,6 +103,7 @@ from users_api.infrastructure.database import (
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
 )
+from users_api.infrastructure.postgres_chat_directory import PostgresChatDirectory
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
 )
@@ -101,6 +112,9 @@ from users_api.infrastructure.postgres_invitation_repository import (
 )
 from users_api.infrastructure.postgres_job_title_roles_repository import (
     PostgresJobTitleRolesRepository,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.infrastructure.postgres_user_link_repository import (
@@ -139,14 +153,25 @@ def get_identity_queries(
     return IdentityQueries(repository)
 
 
+def get_official_link_repository() -> OfficialLinkRepository:
+    return PostgresOfficialLinkRepository(get_session_factory())
+
+
+def get_official_link_queries(
+    repository: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> OfficialLinkQueries:
+    return OfficialLinkQueries(repository)
+
+
 def get_user_link_repository() -> UserLinkRepository:
     return PostgresUserLinkRepository(get_session_factory())
 
 
 def get_user_link_queries(
     repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserLinkQueries:
-    return UserLinkQueries(repository)
+    return UserLinkQueries(repository, links)
 
 
 def get_authorization_repository() -> PostgresAuthorizationRepository:
@@ -249,12 +274,33 @@ def get_session_revoker() -> SessionRevoker:
     )
 
 
+@lru_cache
+def get_chat_member_sync() -> ChatMemberSync:
+    """Aviso de situacao e lotacao ao Chat (`syncChatMember`, SPEC-022)."""
+
+    settings = get_users_settings()
+
+    return ChatApiMemberSync(
+        client=httpx.Client(
+            base_url=settings.chat_api_base_url,
+            timeout=settings.chat_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.chat_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.chat_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.chat_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
 def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> UserInactivationService:
-    return UserInactivationService(repository, revoker, audit_trail)
+    return UserInactivationService(repository, revoker, audit_trail, chat_members)
 
 
 def get_job_title_roles_repository() -> JobTitleRolesRepository:
@@ -337,18 +383,42 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
     )
 
 
+@lru_cache
+def get_job_title_hierarchy() -> JobTitleHierarchy:
+    """Arvore de cargos de Estrutura, da transferencia e do convite (ADR-030).
+
+    Mesmo cliente e circuit breaker da validacao do vinculo.
+    """
+
+    return OrgApiJobTitleHierarchy(cast(OrgApiStructureDirectory, get_structure_directory()))
+
+
 def get_invitation_service(
     repository: Annotated[InvitationRepository, Depends(get_invitation_repository)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
     revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+    hierarchy: Annotated[JobTitleHierarchy, Depends(get_job_title_hierarchy)],
 ) -> InvitationService:
-    return InvitationService(repository, structure, issuer, revoker, audit_trail)
+    return InvitationService(
+        repository, structure, issuer, revoker, audit_trail, links, hierarchy
+    )
 
 
 def get_user_directory() -> UserDirectory:
     return PostgresUserDirectory(get_session_factory())
+
+
+def get_chat_directory() -> ChatDirectory:
+    return PostgresChatDirectory(get_session_factory())
+
+
+def get_chat_directory_queries(
+    directory: Annotated[ChatDirectory, Depends(get_chat_directory)],
+) -> ChatDirectoryQueries:
+    return ChatDirectoryQueries(directory)
 
 
 def get_user_queries(
@@ -356,8 +426,9 @@ def get_user_queries(
     invitations: Annotated[InvitationRepository, Depends(get_invitation_repository)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserQueries:
-    return UserQueries(users, invitations, structure, audit_trail)
+    return UserQueries(users, invitations, structure, audit_trail, links)
 
 
 @lru_cache
