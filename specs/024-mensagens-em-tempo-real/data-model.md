@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-02
 
-Banco lógico `sura_chat`, do `chat-api` (ADR-001), criado pela SPEC-022. Esta spec acrescenta três tabelas e colunas em duas tabelas da SPEC-022, numa migração Alembic nova, depois da `chat001` da SPEC-022. Identificadores são UUID gerados pelo serviço e expostos como texto opaco; datas em `timestamptz`, UTC. As decisões estão na [pesquisa](research.md).
+Banco lógico `sura_chat`, do `chat-api` (ADR-001), criado pela SPEC-022. Esta spec acrescenta duas tabelas e colunas em duas tabelas da SPEC-022, numa migração Alembic nova, depois da `chat001` da SPEC-022. Identificadores são UUID gerados pelo serviço e expostos como texto opaco; datas em `timestamptz`, UTC. As decisões estão na [pesquisa](research.md).
 
 Nada aqui é cópia de outro serviço: autor e destinatários são identificadores de usuário, e o nome e a foto vêm do `ChatProfile` da SPEC-022, resolvido na consulta.
 
@@ -51,42 +51,49 @@ A migração preenche `last_read_seq` dos períodos que já existem com o `last_
 | `session_id` | texto | `sessionId` do access token (ADR-005) |
 | `connection_expires_at` | timestamptz | `exp` do access token que pediu o ticket; vira o prazo da conexão |
 | `expires_at` | timestamptz | Emissão mais 60 segundos |
-| `used_at` | timestamptz, nulo | Preenchido no `$connect`; ticket usado não serve de novo |
+| `used_at` | timestamptz, nulo | Preenchido na abertura da conexão; ticket usado não serve de novo |
 
 O uso é atômico: `UPDATE ... SET used_at = now() WHERE ticket_hash = ? AND used_at IS NULL AND expires_at > now() RETURNING ...`.
 
-## `realtime_connections` — conexão aberta
+## Conexão aberta — na memória da instância, não persistida
 
-| Coluna | Tipo | Regras |
-| --- | --- | --- |
-| `connection_id` | texto, PK | Identificador dado pelo API Gateway (ou pelo emulador local) |
-| `user_id` | texto | |
-| `session_id` | texto | Do ticket |
-| `connected_at` | timestamptz | |
-| `expires_at` | timestamptz | `connection_expires_at` do ticket. Depois dele, a conexão não recebe nada e é fechada |
+Cada instância do `chat-api` guarda as conexões que aceitou num registro em memória, por usuário ([pesquisa, R12](research.md#r12-registro-das-conexões-na-memória-da-instância)). Nada disso vai ao banco.
 
-Índice em `(user_id, expires_at)`.
+| Campo | Regras |
+| --- | --- |
+| `connection_id` | UUID gerado pela instância na abertura; só aparece truncado nos logs |
+| `user_id` | Do ticket |
+| `session_id` | Do ticket |
+| `expires_at` | `connection_expires_at` do ticket. Depois dele, a conexão não recebe nada e é fechada |
+| socket | A conexão WebSocket aberta |
 
 ### Transições da conexão
 
 ```text
-  ticket válido no $connect                distribuição, limpeza ou inativação
- ────────────────────────────▶ aberta ──────────────────────────────────────────▶ apagada
-                                 │                                                  ▲
-                                 └──── $disconnect · 410 Gone · expires_at vencido ─┘
+  ticket válido na abertura          socket fechado · falha no envio · prazo vencido · inativação
+ ──────────────────────────▶ aberta ──────────────────────────────────────────────────────────▶ fora do registro
 ```
 
 | Evento | Efeito |
 | --- | --- |
-| `$connect` com ticket válido de colaborador ativo | Grava a conexão |
-| `$disconnect` | Apaga a conexão |
-| `PostToConnection` responde `410 Gone` | Apaga a conexão |
-| `expires_at` vencido, encontrado na distribuição ou na limpeza | `DeleteConnection` e apaga |
-| `syncChatMember` com `status: inactive` | `DeleteConnection` de todas as conexões do colaborador e apaga (FR-008) |
+| Abertura com ticket válido de colaborador ativo | Aceita a conexão e a registra na instância |
+| Socket fechado pelo aparelho ou pela rede | Sai do registro |
+| Falha no envio do evento | Fecha a conexão e a tira do registro |
+| `expires_at` vencido, encontrado na verificação a cada 30 segundos ou na distribuição | `connection.closing` com `expired`, fecha e tira do registro |
+| Aviso `closeUser`, enviado por `syncChatMember` com `status: inactive` | Em cada instância, `connection.closing` com `userInactivated` a todas as conexões do colaborador, fecha e tira do registro (FR-008) |
+
+## Aviso entre instâncias — canal `chat_realtime`, não persistido
+
+Enviado com `pg_notify('chat_realtime', ...)` na transação que o origina. O PostgreSQL só o entrega às escutas depois do commit ([pesquisa, R2](research.md#r2-websocket-no-chat-api-com-aviso-entre-instâncias-pelo-postgresql)). O conteúdo é JSON, com até 8.000 bytes, e leva só identificadores:
+
+| Tipo | Campos | Origem |
+| --- | --- | --- |
+| `message` | `conversationId`, `messageId`, `correlationId` | Gravação de uma mensagem |
+| `closeUser` | `userId`, `reason` (`userInactivated`), `correlationId` | `syncChatMember` com `status: inactive` |
 
 ## Destinatários de uma mensagem — consulta, não tabela
 
-Conexões abertas e não vencidas cujo `user_id` tem período vigente (`left_at IS NULL`) na conversa, inclusive as do autor. A consulta junta `conversation_participants` e `realtime_connections` pelo `user_id`.
+Em cada instância que recebe o aviso `message`: os participantes com período vigente (`left_at IS NULL`) na conversa, entre os usuários que têm conexão aberta e não vencida no registro dela, inclusive o autor. A instância sem nenhuma conexão não consulta o banco.
 
 ## Mensagem exibida (`Message`) — não persistida
 

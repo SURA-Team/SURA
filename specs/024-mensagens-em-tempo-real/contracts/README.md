@@ -13,7 +13,7 @@ Todas as alterações no contrato REST são acréscimos: nenhuma rota ou campo d
 
 ### Cabeçalho
 
-- `Tasks`: acrescentar `SPEC-024`; `Origem da alteração`: mensagens, ticket da conexão em tempo real e rotas de integração do API Gateway.
+- `Tasks`: acrescentar `SPEC-024`; `Origem da alteração`: mensagens e ticket da conexão em tempo real.
 - `info.version`: `0.2.0`.
 - `info.description`: trocar "As mensagens, o envio em tempo real e o contrato WebSocket ficam para a SPEC-024" por um apontamento ao contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`).
 - `x-sura-adrs`: acrescentar `ADR-043 — Conexão em tempo real do Chat`.
@@ -27,23 +27,21 @@ Todas as alterações no contrato REST são acréscimos: nenhuma rota ou campo d
 | `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages` | Mensagens | Participação vigente | 200 `{ items: Message[], hasMore }`; 400; 401; 403 `PasswordChangeRequired`; 404; 503 |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read` | Mensagens | Participação vigente | 204; 400; 401; 403 `PasswordChangeRequired`; 404; 503 |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` | Mensagens | Só autenticação | 201 `{ ticket, url, expiresAt, connectionExpiresAt }`; 401; 403 `PasswordChangeRequired`; 409 `CONVERSATION_ACTION_NOT_ALLOWED` (colaborador não ativo no Chat); 503 |
-| `openRealtimeConnection` | `POST /chat/realtime/connections/{connectionId}` | Interno | `x-sura-consumidor: [api-gateway]`; cabeçalho `X-Sura-Realtime-Gateway-Secret` fora de `local` e `test` | 204; 401 `AUTH_ACCESS_TOKEN_FAILED` (ticket inválido, vencido ou usado, ou segredo ausente); 400 |
-| `closeRealtimeConnection` | `DELETE /chat/realtime/connections/{connectionId}` | Interno | Igual à anterior | 204 (também quando a conexão já não existe) |
 
 Detalhes:
 
 - **`sendMessage`** — corpo `SendMessageInput` `{ clientMessageId: uuid, body: string }`, `additionalProperties: false`. `body` de 1 a 4.000 caracteres, contados por ponto de código, não só espaços em branco, sem caracteres de controle além de quebra de linha e tabulação ([pesquisa, R10](../research.md#r10-validação-do-texto)). A descrição cita a regra de quem escreve (`ConversationViewer.canPublish`), que na conversa 1 pra 1 confere a situação do colega no Serviço de Usuários na hora do envio, com 503 se ele não responder ([R11](../research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish)), a idempotência por `clientMessageId` ([R4](../research.md#r4-uma-gravação-por-mensagem-clientmessageid)) e que o evento `message.created` do contrato WebSocket é enviado depois da gravação.
 - **`listConversationMessages`** — parâmetros `afterSeq` (inteiro, opcional, mínimo 0) e `limit` (1 a 100, padrão 50). Sem `afterSeq`, devolve as `limit` mensagens mais recentes; com `afterSeq`, as primeiras `limit` depois dele. Sempre em ordem crescente de `seq`. `hasMore` diz se há mais depois da última devolvida (com `afterSeq`) ou antes da primeira (sem `afterSeq`). Só mensagens do período de participação vigente, a partir do `joinedAt` (DEC-017 q3). A leitura das conversas de que a pessoa saiu e a carga das mais antigas ao rolar ficam com a SPEC-026, que acrescenta `beforeSeq`.
 - **`markConversationRead`** — corpo `{ lastReadSeq: integer }`. O aplicativo chama ao abrir a conversa e, para mensagens que chegam com ela aberta, só se houve interação dentro da janela de inatividade da sessão ([R9](../research.md#r9-indicação-de-não-lida-na-lista)). Só avança; valor menor que o gravado responde 204 sem mudança; valor maior que o `last_seq` da conversa é limitado a ele.
-- **`createRealtimeTicket`** — sem corpo. `ticket` é opaco, vale 60 segundos e um uso. `url` é o endereço completo da conexão, com o ticket. `connectionExpiresAt` é o `exp` do access token usado no pedido; nele a conexão vence, e o aparelho reconecta depois de renovar o token pelo fluxo do ADR-005 ([R6](../research.md#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade) e [R7](../research.md#r7-autenticação-da-conexão-ticket-de-uso-único)). A resposta tem `Cache-Control: no-store`.
-- **`openRealtimeConnection`** — corpo `{ ticket: string }`, mapeado pelo API Gateway a partir da *query string* do `$connect`. Em `x-sura-consumidor`, `api-gateway` não é um serviço com token do ADR-031: as duas rotas de integração são conferidas pelo segredo do item 6 do ADR-043, e a descrição delas diz isso. As duas rotas de integração nunca ficam expostas no API Gateway como REST público (ADR-031 e ADR-043).
+- **`createRealtimeTicket`** — sem corpo. `ticket` é opaco, vale 60 segundos e um uso. `url` é o endereço completo da conexão (`wss://<host>/api/v1/chat/realtime?ticket=<valor>`), aceita pelo próprio Serviço de Chat. `connectionExpiresAt` é o `exp` do access token usado no pedido; nele a conexão vence, e o aparelho reconecta depois de renovar o token pelo fluxo do ADR-005 ([R6](../research.md#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade) e [R7](../research.md#r7-autenticação-da-conexão-ticket-de-uso-único)). A resposta tem `Cache-Control: no-store`.
+- **Sem rotas de integração** — a conexão termina no Serviço de Chat, e o gateway não chama o serviço na abertura nem no fechamento ([pesquisa, R8](../research.md#r8-sem-rotas-de-integração)). As rotas `openRealtimeConnection` e `closeRealtimeConnection` do plano de 2026-12-02 não entram no contrato.
 
 ### Esquemas novos
 
 - `Message`: `id`, `conversationId`, `seq` (int64, mínimo 1), `author` (`ChatProfile`), `body`, `createdAt` (date-time) obrigatórios; `clientMessageId` (uuid) só para o autor. `additionalProperties: false`.
 - `MessagePreview`: `id`, `seq`, `authorId`, `authorName`, `body` (até 200 pontos de código, cortado pelo servidor), `createdAt`.
 - `MessageEnvelope`: `{ success: true, data: Message }`.
-- `SendMessageInput`, `MarkReadInput`, `RealtimeTicket`, `RealtimeConnectionInput`.
+- `SendMessageInput`, `MarkReadInput`, `RealtimeTicket`.
 
 ### Esquemas alterados
 

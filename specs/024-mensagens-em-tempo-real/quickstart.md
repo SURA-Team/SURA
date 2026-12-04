@@ -7,7 +7,7 @@ Roteiro para conferir a entrega de ponta a ponta no ambiente local (ADR-022). Os
 ## Pré-requisitos
 
 - SPEC-022 com merge na `dev`, e a `dev` nesta branch.
-- Ambiente local no ar, com o `chat-api` e o `realtime-gateway`: `docker compose -f infra/compose/docker-compose.yml up -d` (o `README.md` da raiz traz os comandos completos).
+- Ambiente local no ar, com o `chat-api` e o gateway local: `docker compose -f infra/compose/docker-compose.yml up -d` (o `README.md` da raiz traz os comandos completos).
 - Três colaboradores ativos, lotados na mesma propriedade: A e B sem permissão especial, e C com `chat.generalChannel.publish`. Um grupo com A e B.
 - Um cliente WebSocket de linha de comando (por exemplo, `npx wscat`) e o aplicativo em dois aparelhos ou emuladores.
 
@@ -20,7 +20,7 @@ npm --prefix apps/mobile run lint
 npm --prefix apps/mobile run test
 ```
 
-Esperado: tudo verde, inclusive os testes de contrato dos eventos contra o AsyncAPI e o teste de integração de ponta a ponta pelo emulador.
+Esperado: tudo verde, inclusive os testes de contrato dos eventos contra o AsyncAPI, o teste de integração com duas instâncias do `chat-api` e o de ponta a ponta pelo gateway local.
 
 ## Cenários manuais
 
@@ -42,6 +42,6 @@ Esperado: tudo verde, inclusive os testes de contrato dos eventos contra o Async
 | 14 | Pedir um ticket, conectar com `wscat` e conectar de novo com o mesmo ticket | A primeira conexão abre; a segunda é recusada | ADR-043, item 2 |
 | 15 | Deixar o aplicativo aberto sem tocar por 30 minutos, com A enviando mensagens | A conexão vence sem reconectar, e as mensagens recebidas não geram chamadas REST; ao tocar, o fluxo de sessão do ADR-005 volta e as mensagens do intervalo aparecem | ADR-043, itens 3 e 4 |
 | 15a | Com interação, esperar o `connectionExpiresAt` | `connection.closing` `expired`; o aparelho recebe 401 no ticket, renova o token, reconecta e recupera o intervalo, sem renovar o token antes do `exp` | ADR-043, item 3 |
-| 16 | Conferir os logs do `chat-api` e do `realtime-gateway` depois dos cenários | Nenhum texto de mensagem, ticket, access token ou segredo nos logs | Princípio IV |
+| 16 | Conferir os logs do `chat-api` e do gateway local depois dos cenários | Nenhum texto de mensagem, ticket, access token ou segredo nos logs | Princípio IV |
 
 Para o SC-001 e o SC-004, registre na descrição do PR o tempo medido em pelo menos 20 envios e numa recuperação depois de 10 minutos.

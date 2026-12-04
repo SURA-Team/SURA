@@ -11,20 +11,37 @@ A spec cresce sobre a [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-
 - **Decisão:** o aplicativo **envia** a mensagem por uma operação REST nova, `sendMessage` (`POST /chat/conversations/{conversationId}/messages`), e **recebe** as mensagens novas pela conexão WebSocket, que só leva eventos do servidor para o aparelho. A resposta HTTP 201 do envio é a confirmação do servidor: traz a mensagem gravada, com a data e hora e a posição (`seq`) definidas pelo servidor.
 - **Motivo:**
   - o envio reaproveita tudo o que o Chat já tem no REST: autenticação e permissões pela Auth API (ADR-005 e ADR-007), validação HTTP 400 (ADR-011), respostas de autorização (ADR-019), testes de contrato contra o OpenAPI e o mock de cliente;
-  - no API Gateway, uma mensagem enviada pelo WebSocket chegaria ao `chat-api` como uma chamada HTTP de integração, sem o access token do usuário (ele só existe no `$connect`). O servidor teria de confiar na conexão para autorizar cada envio;
+  - pelo WebSocket, a mensagem chegaria sem o access token do usuário, que só é conferido ao pedir o ticket. O servidor teria de confiar na conexão para autorizar cada envio, fora do modelo do ADR-007;
   - o envio sem conexão em tempo real continua funcionando (história 3): o aparelho que perdeu o WebSocket ainda envia pelo REST;
   - a confirmação e o erro do envio vêm na mesma resposta, com o status HTTP, sem correlacionar mensagens assíncronas.
-- **Alternativas:** enviar pelo WebSocket (rota `sendMessage` do API Gateway), recusado pelos motivos acima; os dois caminhos, recusado por duplicar regra e testes sem ganho para o usuário.
+- **Alternativas:** enviar pelo WebSocket, recusado pelos motivos acima; os dois caminhos, recusado por duplicar regra e testes sem ganho para o usuário.
 
-## R2. API WebSocket do API Gateway com a API de conexões
+## R2. WebSocket no `chat-api`, com aviso entre instâncias pelo PostgreSQL
 
-- **Decisão:** a conexão em tempo real é a API WebSocket do Amazon API Gateway, como já dizem o [HLD geral do SURA, seção 5.5](../../docs/02-arquitetura/hld/hld-geral-sura.md#55-comunicação-em-tempo-real), e as restrições técnicas da constituição. O API Gateway mantém os sockets abertos; o `chat-api` não guarda socket nenhum:
-  - `$connect` e `$disconnect` viram chamadas HTTP do API Gateway a duas rotas de integração do `chat-api`, pela integração privada (VPC Link);
-  - para entregar um evento, o `chat-api` chama a API de gerenciamento de conexões do API Gateway (`PostToConnection`, e `DeleteConnection` para fechar), com o `boto3`, que o `files-api` e o `auth-api` já usam;
-  - a rota `ping` do aparelho é respondida pelo próprio API Gateway (integração `MOCK`), sem chamar o `chat-api`.
-- **Motivo:** com o socket no API Gateway, qualquer tarefa do `chat-api` no ECS entrega a qualquer conexão. O serviço escala no Fargate sem afinidade de sessão e sem um barramento entre as tarefas (HLD, seção 5.4: sem mensageria). É serviço gerenciado (constituição, princípio IX).
-- **Limites do API Gateway que o desenho respeita:** a conexão dura no máximo 2 horas e cai depois de 10 minutos sem tráfego. O aparelho manda `ping` a cada 5 minutos, e a conexão vence antes das 2 horas, junto com o access token ([R6](#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade)). O `ping` não chega ao `chat-api` e não renova a sessão: não é a operação de ping que o ADR-005 exclui.
-- **Alternativas:** o `chat-api` manter os sockets (WebSocket do FastAPI atrás de um ALB), recusado porque contraria o HLD, exige afinidade ou um barramento entre as tarefas para entregar a quem está conectado em outra tarefa, e mensageria exige ADR; AWS AppSync ou IoT Core, recusados por serem outro produto, fora do HLD, e um contrato de terceiros no aplicativo.
+Revisto em 2026-12-04, por decisão de Eduardo Kipper, para não depender de um provedor de nuvem, que ainda está em avaliação ([ADR-044 — Provedor de nuvem em avaliação](../../docs/02-arquitetura/adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md)). O desenho de 2026-12-02, com a API WebSocket gerenciada do provedor, ficou nas alternativas.
+
+- **Decisão:** o `chat-api` aceita a conexão WebSocket em `/api/v1/chat/realtime`, pela rota WebSocket do FastAPI, servida pelo `uvicorn[standard]` que o serviço já usa. O gateway de API e o balanceador do provedor só repassam a conexão, com o *upgrade* de HTTP para WebSocket. Cada instância do `chat-api` mantém na memória as conexões que aceitou ([R12](#r12-registro-das-conexões-na-memória-da-instância)):
+  - **abertura:** o `chat-api` confere o ticket ([R7](#r7-autenticação-da-conexão-ticket-de-uso-único)) antes de aceitar a conexão. Recusado, responde HTTP 401 ao *handshake*, pela resposta de recusa do ASGI (`send_denial_response` do Starlette), sem aceitar a conexão;
+  - **aviso entre instâncias:** a gravação da mensagem executa `pg_notify('chat_realtime', ...)` na mesma transação, com os identificadores da conversa e da mensagem e o identificador de correlação. O PostgreSQL só entrega o aviso depois do commit e nunca o entrega se a transação for desfeita. Cada instância escuta o canal com `LISTEN`, numa conexão assíncrona própria do `psycopg` 3, fora do pool do SQLAlchemy. A instância que tem conexões de participantes da conversa lê a mensagem e entrega a elas ([R5](#r5-entrega-em-tempo-real-sem-perder-mensagem-confirmada));
+  - **fechamento das conexões de um usuário:** na inativação ([R6](#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade)), o aviso vai pelo mesmo canal, com o usuário e o motivo, e cada instância fecha as conexões dele que mantém;
+  - **`ping` do aparelho:** respondido com `pong` pelo próprio `chat-api`, sem consultar a Auth API nem o banco. Não renova a sessão: não é a operação de ping que o ADR-005 exclui. Além dele, o servidor manda o *ping* do protocolo WebSocket a cada 20 segundos, o padrão do `uvicorn`. O aparelho responde esse *ping* sozinho, e ele mantém a conexão viva nos balanceadores com tempo de ociosidade curto.
+- **Motivo:**
+  - funciona em qualquer provedor que repasse WebSocket, o que todos os provedores em avaliação fazem, e não prende o desenho a um produto (ADR-044);
+  - o [HLD geral do SURA, seção 5.5](../../docs/02-arquitetura/hld/hld-geral-sura.md#55-comunicação-em-tempo-real), já põe no Serviço de Chat a autorização da conexão, o vínculo entre usuário e sessão e a distribuição das mensagens novas;
+  - o ambiente local roda o mesmo código da nuvem, sem emulador ([R13](#r13-ambiente-local-o-mesmo-caminho-da-nuvem));
+  - não há rota de integração nem segredo de gateway, e o ADR-031 vale sem exceção ([R8](#r8-sem-rotas-de-integração));
+  - o aviso entre instâncias usa o banco que o Chat já tem (ADR-001). Não é mensageria entre serviços (HLD, seção 5.4), não traz infraestrutura nova (constituição, princípio IX) e não traz dependência nova.
+- **Limites que o desenho respeita:**
+  - o aviso do `NOTIFY` tem até 8.000 bytes. Por isso ele leva só identificadores, e cada instância lê a mensagem no banco: uma consulta por mensagem, só nas instâncias que têm destinatário conectado;
+  - a conexão do `LISTEN` precisa ser direta ao PostgreSQL. Um *pooler* em modo de transação não entrega os avisos;
+  - o gateway ou o balanceador precisa aceitar conexão WebSocket de pelo menos 15 minutos, o prazo máximo da conexão ([R6](#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade));
+  - a reimplantação ou a queda de uma instância fecha as conexões dela. Os aparelhos reconectam com espera crescente e recuperam pelo `seq` ([R5](#r5-entrega-em-tempo-real-sem-perder-mensagem-confirmada));
+  - se a conexão do `LISTEN` cair, a instância reconecta com espera crescente. O que chegou no intervalo volta pela recuperação do aparelho.
+- **Alternativas:**
+  - **API WebSocket gerenciada do provedor**, com duas rotas de integração chamadas pelo gateway na abertura e no fechamento e a API de gerenciamento de conexões para entregar: era a decisão de 2026-12-02. Foi recusada na revisão de 2026-12-04 porque só existe em parte dos provedores em avaliação (ADR-044). Também exigia um emulador local, um adaptador por provedor, uma tabela de conexões, duas rotas de integração e um segredo que abria exceção ao ADR-031;
+  - **Redis Pub/Sub entre as instâncias:** recusado porque o Redis do ADR-009 é da Auth API, e um Redis para o Chat seria infraestrutura nova (princípio IX);
+  - **afinidade de sessão no balanceador:** não resolve, porque os participantes de uma conversa ficam conectados em instâncias diferentes;
+  - **serviço de mensagens em tempo real de terceiros:** traria um contrato de terceiros para o aplicativo e fica fora do HLD.
 
 ## R3. Ordem e posição das mensagens: `seq` por conversa
 
@@ -45,22 +62,22 @@ A spec cresce sobre a [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-
 
 ## R5. Entrega em tempo real sem perder mensagem confirmada
 
-A entrega pelo API Gateway é de **no máximo uma vez**: um `PostToConnection` pode falhar, a tarefa pode cair no meio da distribuição e o aparelho pode estar trocando de conexão. O SC-002 ("nenhuma mensagem confirmada deixa de aparecer") é cumprido pela recuperação, e não pela entrega:
+A entrega é de **no máximo uma vez**: o envio a um socket pode falhar, a instância pode cair no meio da distribuição e o aparelho pode estar trocando de conexão. O SC-002 ("nenhuma mensagem confirmada deixa de aparecer") é cumprido pela recuperação, e não pela entrega:
 
-1. **Distribuição depois do commit.** Gravada a mensagem, o `chat-api` responde ao autor e, numa tarefa em segundo plano do mesmo processo, envia o evento `message.created` a todas as conexões abertas dos participantes vigentes da conversa, inclusive as outras conexões do autor (FR-009). As chamadas vão em paralelo, até `CHAT_REALTIME_FANOUT_CONCURRENCY` (padrão 50) ao mesmo tempo, com timeout de 2 segundos cada. Conexão que responde `410 Gone` é apagada do registro.
+1. **Distribuição depois do commit.** A gravação da mensagem dispara o aviso `pg_notify` na mesma transação ([R2](#r2-websocket-no-chat-api-com-aviso-entre-instâncias-pelo-postgresql)), e a resposta ao autor não espera a entrega. Cada instância que recebe o aviso e mantém conexões abertas e não vencidas de participantes vigentes da conversa, inclusive as outras conexões do autor (FR-009), lê a mensagem uma vez e envia o evento `message.created` a elas. Os envios vão em paralelo, até `CHAT_REALTIME_FANOUT_CONCURRENCY` (padrão 50) ao mesmo tempo, com timeout de 2 segundos cada. A conexão que falha no envio é fechada e sai do registro.
 2. **Lacuna detectada pelo `seq`.** O aparelho guarda, por conversa carregada na tela, o último `seq` que conhece. Recebido um evento com `seq` maior que o último mais 1, ele busca o intervalo com `listConversationMessages` e `afterSeq`.
 3. **Ao reconectar e ao voltar ao primeiro plano** (`AppState`), o aparelho busca de novo a lista de conversas (`listConversations`, que passa a trazer a última mensagem e a indicação de não lida, [R9](#r9-indicação-de-não-lida-na-lista)) e, na conversa aberta, as mensagens depois do último `seq` conhecido (FR-007, cenário 3.4, SC-004).
 
 As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se houve interação do colaborador dentro da janela de inatividade da sessão; sem interação, ficam para a próxima ([R6](#r6-vínculo-da-conexão-com-a-sessão-e-com-a-inatividade)). O passo 3 já acontece numa interação: a reconexão depois do prazo e a volta ao primeiro plano.
 
 - **Por que não confirmar a entrega pelo aparelho e reenviar:** o recibo por destinatário é da [SPEC-025](../025-status-de-entrega-e-leitura/spec.md), e reenviar exigiria fila e estado por conexão. A recuperação por `seq` dá a mesma garantia com uma consulta.
-- **Por que em segundo plano no processo, e não numa fila:** sem mensageria na arquitetura inicial (HLD, seção 5.4). Se o processo cair depois do commit e antes de distribuir, os aparelhos recuperam pelo passo 3 ou pelo passo 2 na mensagem seguinte. A perda é de tempo real, nunca da mensagem.
-- **Meta do SC-001 (2 segundos em 95% dos envios):** o caminho é o commit, a resposta ao autor e um `PostToConnection` por conexão, em paralelo. Com 50 chamadas simultâneas de cerca de 50 ms, mil conexões abertas num canal se resolvem em cerca de 1 segundo. O acervo não registra o número de colaboradores ([plano, escala](plan.md#contexto-técnico)); o paralelismo é configurável.
+- **Por que pelo aviso do PostgreSQL, e não numa fila:** sem mensageria na arquitetura inicial (HLD, seção 5.4). O aviso só sai no commit. Se uma instância cair antes de entregar, ou se a conexão do `LISTEN` cair, os aparelhos recuperam pelo passo 3 ou pelo passo 2 na mensagem seguinte. A perda é de tempo real, nunca da mensagem.
+- **Meta do SC-001 (2 segundos em 95% dos envios):** o caminho é o commit, o aviso entre instâncias e uma escrita em cada socket já aberto, em paralelo em cada instância, sem chamada a outro serviço por conexão. A medição fica no T066. O acervo não registra o número de colaboradores ([plano, escala](plan.md#contexto-técnico)); o paralelismo é configurável.
 
 ## R6. Vínculo da conexão com a sessão e com a inatividade
 
 - **Decisão (ADR-043, itens 3 a 5):**
-  - a conexão vale até o `exp` do access token usado para pedir o ticket ([R7](#r7-autenticação-da-conexão-ticket-de-uso-único)), no máximo 15 minutos (ADR-005). Vencida, o `chat-api` envia `connection.closing` com `expired`, deixa de entregar a ela e a fecha (`DeleteConnection`) na próxima distribuição ou na rotina de limpeza;
+  - a conexão vale até o `exp` do access token usado para pedir o ticket ([R7](#r7-autenticação-da-conexão-ticket-de-uso-único)), no máximo 15 minutos (ADR-005). Vencida, o `chat-api` envia `connection.closing` com `expired`, deixa de entregar a ela e a fecha. Cada instância confere o prazo das próprias conexões a cada 30 segundos e também ao distribuir ([R12](#r12-registro-das-conexões-na-memória-da-instância));
   - o aparelho **não** renova o access token antes do `exp`: o ADR-005 só permite a renovação depois da expiração ou de um HTTP 401, "nunca por temporizador". Com a conexão vencida, o aparelho pede o ticket, recebe o 401, renova o token pelo fluxo do ADR-005, pede o ticket de novo e reconecta. O intervalo sem conexão é o dessas três chamadas, e as mensagens dele voltam pela recuperação ([R5](#r5-entrega-em-tempo-real-sem-perder-mensagem-confirmada), passo 3);
   - o ticket pedido com o token perto do `exp` gera uma conexão curta, de segundos. É o comportamento esperado: quando ela vence, o aparelho segue o mesmo fluxo. O aparelho não espera o token vencer para pedir o ticket, porque a espera seria um intervalo maior sem conexão;
   - o aparelho só reconecta depois do prazo, e só faz as chamadas REST disparadas por mensagens que chegam (a marca de leitura de [R9](#r9-indicação-de-não-lida-na-lista) e a busca da lacuna de [R5](#r5-entrega-em-tempo-real-sem-perder-mensagem-confirmada), passo 2), se houve interação do colaborador dentro da janela de inatividade da sessão (`sessionInactivityTimeout`, 30 minutos, ADR-005). Sem interação, deixa a conexão vencer e adia essas chamadas. Na próxima interação, o fluxo normal de sessão do ADR-005 (renovação ou desbloqueio local) volta a abrir a conexão e recuperar as mensagens;
@@ -68,7 +85,7 @@ As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se ho
   - o logout fecha a conexão no aparelho. A sessão revogada em outro aparelho ou encerrada por inatividade deixa de receber ticket novo, e a conexão aberta acaba no `exp`, em até 15 minutos (FR-008).
 - **Motivo:** o ADR-005 diz que "não existe confirmação de atividade, nem operação de ping": cada requisição autenticada renova a janela de 30 minutos. Uma conexão que se renovasse sozinha, por temporizador, manteria a sessão viva até o teto de 12 horas num aparelho largado com o Chat aberto. O mesmo vale para as chamadas REST disparadas por mensagens que chegam. Com a reconexão e essas chamadas condicionadas à interação, a conexão em tempo real dura o mesmo que a sessão duraria sem ela. Com o aplicativo parado, o aviso de mensagem nova é o push da [SPEC-028](../028-notificacoes/spec.md).
 - **Limite registrado no ADR-043:** a sessão revogada (não a inativação) continua recebendo eventos pela conexão já aberta por até 15 minutos, o mesmo prazo em que o próprio access token ainda é aceito por assinatura. A Auth API não avisa os outros serviços da revogação, e acrescentar esse aviso fica fora desta spec.
-- **Alternativas:** conexão sem prazo até o limite de 2 horas do API Gateway, recusada porque a sessão revogada ou vencida por inatividade continuaria recebendo mensagens; renovar a conexão por temporizador, recusado pelo ADR-005; uma mensagem `renew` pelo próprio WebSocket, recusada porque precisa de outra rota de integração e tem o mesmo efeito na sessão que o ticket novo.
+- **Alternativas:** conexão sem prazo, até o limite do gateway ou do balanceador, recusada porque a sessão revogada ou vencida por inatividade continuaria recebendo mensagens; renovar a conexão por temporizador, recusado pelo ADR-005; uma mensagem `renew` pelo próprio WebSocket, recusada porque tem o mesmo efeito na sessão que o ticket novo e acrescentaria uma mensagem ao contrato.
 
 ## R7. Autenticação da conexão: ticket de uso único
 
@@ -77,18 +94,13 @@ As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se ho
   - vale 60 segundos e um uso só;
   - guarda o usuário, o `sessionId` e o `exp` do access token que o pediu, que viram o prazo da conexão.
 - **Motivo:** o aplicativo web não consegue mandar cabeçalho `Authorization` na abertura do WebSocket, e o access token na URL ficaria em logs de acesso por 15 minutos válidos (constituição, princípio IV: token completo não vai a log). O ticket na URL não serve para mais nada depois do primeiro uso nem depois de 60 segundos.
-- **Recusa no `$connect`:** ticket ausente, vencido, já usado ou de colaborador que não está ativo no Chat. O `chat-api` responde HTTP 401 ao API Gateway, que recusa o *handshake*; o aparelho pede um ticket novo, e, se o próprio pedido do ticket falhar com 401, segue o fluxo de sessão do ADR-005.
-- **Alternativas:** access token na URL, recusado pelos logs; access token no subprotocolo (`Sec-WebSocket-Protocol`), recusado porque também é registrado por proxies e o API Gateway exige ecoar o valor na resposta; autorizador Lambda no `$connect`, recusado por trazer outro componente para fazer o que a rota de integração já faz.
+- **Recusa na abertura:** ticket ausente, vencido, já usado ou de colaborador que não está ativo no Chat. O `chat-api` recusa o *handshake* com HTTP 401, sem aceitar a conexão ([R2](#r2-websocket-no-chat-api-com-aviso-entre-instâncias-pelo-postgresql)); o aparelho pede um ticket novo, e, se o próprio pedido do ticket falhar com 401, segue o fluxo de sessão do ADR-005.
+- **Alternativas:** access token na URL, recusado pelos logs; access token no subprotocolo (`Sec-WebSocket-Protocol`), recusado porque também é registrado por proxies e o servidor teria de ecoar o valor na resposta; autorizador externo na abertura da conexão, recusado por trazer outro componente para fazer o que o `chat-api` já faz.
 
-## R8. Rotas de integração do API Gateway
+## R8. Sem rotas de integração
 
-- **Decisão (ADR-043, item 6):** `$connect` e `$disconnect` chegam ao `chat-api` em duas rotas de integração, `POST /chat/realtime/connections/{connectionId}` e `DELETE /chat/realtime/connections/{connectionId}`, que:
-  - nunca são expostas no API Gateway como rotas REST públicas (ADR-031);
-  - recebem o ticket do `$connect` no corpo, mapeado pelo API Gateway a partir da *query string*;
-  - fora de `local` e `test`, exigem o cabeçalho `X-Sura-Realtime-Gateway-Secret`, com um segredo do AWS Secrets Manager que o API Gateway injeta na integração. Comparação em tempo constante; o valor nunca vai a log.
-- **Motivo:** quem chama é o API Gateway, que não obtém token de serviço da Auth API (ADR-031). A integração privada já isola a rede; o segredo impede que outra origem dentro da rede registre conexões em nome de alguém. É uma exceção ao ADR-031, registrada no ADR-043.
-- **Contrato:** as duas rotas ficam no [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), com a tag `Interno` e `x-sura-consumidor: [api-gateway]`, para que o mock e os testes de contrato as cubram como as demais.
-- **Alternativas:** token de serviço do ADR-031, impossível para o API Gateway; mTLS entre o API Gateway e o balanceador interno, recusado por exigir certificados próprios para o mesmo efeito.
+- **Decisão (ADR-043, item 6):** como a conexão termina no `chat-api` ([R2](#r2-websocket-no-chat-api-com-aviso-entre-instâncias-pelo-postgresql)), o gateway não chama o serviço na abertura nem no fechamento. Saem do plano de 2026-12-02 as rotas de integração `openRealtimeConnection` e `closeRealtimeConnection` e o cabeçalho `X-Sura-Realtime-Gateway-Secret`.
+- **Consequência:** o ADR-031 vale sem exceção, e a revisão dele que esta branch trazia foi desfeita. O Contrato OpenAPI de Chat ganha só as quatro operações públicas ([contracts/README.md](contracts/README.md)).
 
 ## R9. Indicação de não lida na lista
 
@@ -121,24 +133,24 @@ As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se ho
 - **Perfil restrito (DEC-015 q1):** a regra e os dados são da [SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md), ainda em PR. Ela entra na mesma função de `canPublish`, e o envio a herda sem mudança no `sendMessage`. A spec que receber merge depois liga as duas: se a SPEC-023 entrar antes, esta branch aplica a regra dela no envio; se entrar depois, a SPEC-023 a aplica.
 - **Sessão vencida durante o uso:** o envio recebe HTTP 401 `AUTH_ACCESS_TOKEN_FAILED`, e o aplicativo segue o fluxo do ADR-005 (caso de borda da spec). A mensagem fica como não enviada se a renovação falhar.
 
-## R12. Registro das conexões no banco do Chat
+## R12. Registro das conexões na memória da instância
 
-- **Decisão:** as conexões abertas ficam na tabela `realtime_connections` do banco `sura_chat` ([modelo de dados](data-model.md)), e os tickets em `realtime_tickets`. Sem Redis.
-- **Limpeza:** a cada distribuição, conexão vencida ou que respondeu `410 Gone` é apagada. A rotina `chat-member-reconciliation` da SPEC-022 ganha um passo: apagar tickets vencidos e fechar e apagar conexões vencidas, a cada volta.
-- **Motivo:** o volume é o de colaboradores conectados ao mesmo tempo, e a consulta de distribuição junta participantes vigentes e conexões num índice só. O Redis do ADR-009 é da Auth API, e acrescentar um Redis ao Chat é infraestrutura nova sem necessidade (princípio IX).
-- **Alternativas:** Redis, recusado pelo motivo acima; DynamoDB, recusado por ser outro banco, fora das restrições técnicas.
+- **Decisão:** cada instância do `chat-api` guarda as conexões que aceitou num registro em memória, por usuário, com o socket, o `sessionId` e o prazo da conexão ([modelo de dados](data-model.md)). Os tickets ficam na tabela `realtime_tickets` do banco `sura_chat`. Não há tabela de conexões nem Redis.
+- **Limpeza:**
+  - cada instância fecha as próprias conexões vencidas a cada 30 segundos (`CHAT_REALTIME_EXPIRY_CHECK_SECONDS`) e também ao distribuir, com `connection.closing` e o motivo `expired`;
+  - a conexão que falha no envio é fechada e sai do registro;
+  - a rotina `chat-member-reconciliation` da SPEC-022 ganha um passo: apagar os tickets vencidos, a cada volta.
+- **Motivo:** só a instância que mantém o socket consegue escrever nele. Uma tabela de conexões repetiria o que a memória já sabe e ficaria com linhas órfãs quando uma instância caísse. O Redis do ADR-009 é da Auth API, e acrescentar um Redis ao Chat é infraestrutura nova sem necessidade (princípio IX).
+- **Alternativas:**
+  - **tabela `realtime_connections` no banco:** era o desenho de 2026-12-02. Ela servia à API de gerenciamento de conexões do gateway, que saiu na revisão ([R2](#r2-websocket-no-chat-api-com-aviso-entre-instâncias-pelo-postgresql));
+  - **Redis:** recusado pelo motivo acima.
 
-## R13. Ambiente local: emulador do API Gateway WebSocket
+## R13. Ambiente local: o mesmo caminho da nuvem
 
-- **Decisão:** o ambiente local ganha o contêiner `realtime-gateway`, um emulador pequeno em Python (Starlette e `httpx`, com `uvicorn`) em `infra/compose/realtime-gateway/`, que faz no Compose o papel do API Gateway:
-  - aceita a conexão WebSocket em `/api/v1/chat/realtime`, chama a rota de integração do `$connect` do `chat-api` com um `connectionId` gerado e recusa o *handshake* se o `chat-api` recusar;
-  - responde o `ping` sem chamar o `chat-api` e chama a rota do `$disconnect` quando o socket fecha;
-  - expõe `POST` e `DELETE /@connections/{connectionId}`, no formato da API de gerenciamento de conexões, para o `chat-api` entregar e fechar;
-  - derruba a conexão depois de 10 minutos sem tráfego e de 2 horas abertas, como o API Gateway.
-- O `chat-api` usa o mesmo adaptador do `boto3` nos dois casos, com `CHAT_REALTIME_MANAGEMENT_ENDPOINT` apontando para o emulador no Compose. O gateway `nginx` local encaminha `/api/v1/chat/realtime` com *upgrade* para o emulador.
-- **Fora de homologação e produção:** a imagem do emulador só existe no `docker-compose.yml`, como os mocks de dependência (HLD, seção 5.4), e nenhum arquivo de infraestrutura da AWS a referencia.
-- **Motivo:** não há emulador gratuito do API Gateway WebSocket. Sem ele, o tempo real só seria testado na AWS, e o ADR-022 põe o backend na máquina de quem desenvolve.
-- **Alternativas:** LocalStack, recusado porque a API WebSocket do API Gateway é da versão paga; `serverless-offline`, recusado por trazer o Serverless Framework, que o SURA não usa; o `chat-api` aceitar o socket direto no ambiente local, recusado porque o caminho local seria diferente do da AWS e os testes não cobririam as rotas de integração.
+- **Decisão:** o gateway `nginx` local encaminha `/api/v1/chat/realtime` ao `chat-api` com o *upgrade* de WebSocket, antes da regra geral de `/api/v1/chat/`, como o gateway de API faz na nuvem. Não há emulador.
+- **Testes:** o teste de ponta a ponta usa o gateway local. O teste de integração da distribuição sobe duas instâncias do `chat-api` sobre o mesmo banco, para cobrir o aviso entre instâncias.
+- **Motivo:** o ADR-022 põe o backend na máquina de quem desenvolve, e o tempo real local roda o mesmo código que a nuvem.
+- **Alternativa:** um emulador do gateway no Compose, o contêiner `realtime-gateway` do plano de 2026-12-02. Ele só existia porque não havia emulador gratuito da API WebSocket gerenciada e saiu com ela.
 
 ## R14. Dependência da SPEC-022 e ordem do trabalho
 

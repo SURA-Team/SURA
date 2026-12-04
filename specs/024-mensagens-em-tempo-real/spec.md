@@ -12,7 +12,7 @@
 
 ## Referências do acervo
 
-- [HLD geral do SURA, seção 5.5](../../docs/02-arquitetura/hld/hld-geral-sura.md#55-comunicação-em-tempo-real): o Chat usa WebSocket pelo API Gateway, e o Serviço de Chat autoriza a conexão, mantém o vínculo entre usuário e sessão e distribui as mensagens novas aos participantes. O quadro chama esta funcionalidade de "Websocket"; esta spec descreve o comportamento para o usuário, e a tecnologia fica no `plan.md`.
+- [HLD geral do SURA, seção 5.5](../../docs/02-arquitetura/hld/hld-geral-sura.md#55-comunicação-em-tempo-real): o Chat usa WebSocket por meio do gateway de API, e o Serviço de Chat autoriza a conexão, mantém o vínculo entre usuário e sessão e distribui as mensagens novas aos participantes. O quadro chama esta funcionalidade de "Websocket"; esta spec descreve o comportamento para o usuário, e a tecnologia fica no `plan.md`.
 - [ADR-012 — Versionamento público da API em /api/v1](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md): a API WebSocket do Chat usa o mesmo prefixo das rotas REST.
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípio II: o contrato do WebSocket do Chat fica em `docs/04-contratos/websocket/`, que hoje está vazio.
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): quem participa de cada conversa e quem pode escrever nela.

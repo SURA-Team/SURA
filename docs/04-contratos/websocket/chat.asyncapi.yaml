@@ -45,9 +45,9 @@ info:
     chamadas REST disparadas por eventos recebidos (`markConversationRead` e a busca da
     lacuna), se houve interação do colaborador dentro da janela de inatividade da sessão
     (`sessionInactivityTimeout`); sem interação, deixa a conexão vencer e adia essas
-    chamadas para a próxima interação (ADR-043, itens 3 e 4). O API Gateway também
-    encerra a conexão depois de 2 horas abertas ou de 10 minutos sem tráfego; o aparelho
-    manda `ping` a cada 5 minutos.
+    chamadas para a próxima interação (ADR-043, itens 3 e 4). O aparelho manda `ping` a
+    cada 5 minutos, e o Serviço de Chat responde `pong`. O servidor também manda o *ping*
+    do protocolo WebSocket, que o aparelho responde sozinho.
 
     **Confirmação de entrega.** A confirmação de que o servidor recebeu e gravou a
     mensagem é a resposta HTTP 201 (ou 200, na repetição) de `sendMessage`, com a data e
@@ -75,8 +75,8 @@ info:
     Documentos relacionados:
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seção 5.5
       - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
-        (`sendMessage`, `listConversationMessages`, `markConversationRead`,
-        `createRealtimeTicket`, `openRealtimeConnection` e `closeRealtimeConnection`)
+        (`sendMessage`, `listConversationMessages`, `markConversationRead` e
+        `createRealtimeTicket`)
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
   x-sura-adrs:
     - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -88,9 +88,9 @@ info:
   x-sura-pendencias:
     - >-
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção, como no
-      Contrato OpenAPI de Chat. A forma de publicar o caminho `/api/v1/chat/realtime` no
-      domínio próprio do API Gateway fica com a infraestrutura da AWS, sem mudar este
-      contrato.
+      Contrato OpenAPI de Chat. O gateway de API ou o balanceador de cada ambiente
+      repassa o caminho `/api/v1/chat/realtime` ao Serviço de Chat, com o *upgrade* de
+      WebSocket, sem mudar este contrato.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -102,8 +102,8 @@ servers:
     pathname: /api/v1
     protocol: wss
     description: |
-      Prefixo único do SURA, conforme o ADR-012. No ambiente local, o emulador do API
-      Gateway (`realtime-gateway`) atende pelo gateway local, em `ws://`.
+      Prefixo único do SURA, conforme o ADR-012. O Serviço de Chat aceita a conexão; no
+      ambiente local, o gateway local a repassa a ele, em `ws://`.
     variables:
       host:
         description: PENDENTE — host de cada ambiente.
@@ -181,11 +181,11 @@ operations:
     channel:
       $ref: '#/channels/tempoReal'
     title: Ping
-    summary: Mantém a conexão com tráfego; respondido com `pong` pelo próprio API Gateway.
+    summary: Mantém a conexão com tráfego; respondido com `pong` pelo Serviço de Chat.
     description: |
-      Só evita que o API Gateway feche a conexão por ociosidade. Não chega ao Serviço de
-      Chat e não renova a sessão: não é a operação de ping que o ADR-005 exclui
-      (ADR-043, item 1).
+      Mantém tráfego na conexão, para o gateway e os balanceadores não a fecharem por
+      ociosidade. O Serviço de Chat responde sem consultar a Auth API, e a resposta não
+      renova a sessão: não é a operação de ping que o ADR-005 exclui (ADR-043, item 1).
     x-sura-status: APROVADO_NAO_IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
