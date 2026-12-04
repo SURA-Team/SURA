@@ -49,7 +49,7 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ajustes da spec | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec e plano nesta branch, antes do código. A pendência 6 corrige no `spec.md` a contradição sobre os textos, antes do `/speckit-implement` da parte afetada |
+| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`, e ajustado em 2026-12-04 (pendência 6); spec e plano nesta branch, antes do código |
 | II. Contrato primeiro e compatível | Passa | Nenhuma rota, campo ou evento novo ou alterado (D1). As telas usam só operações do contrato oficial. Enquanto a SPEC-010 não entrega o ajuste das retiradas, o aplicativo segue o contrato pelos mocks (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | Nenhum acesso a banco; o aplicativo lê Estrutura Organizacional e Usuários só pelas APIs |
 | IV. Segurança, autorização e LGPD | Passa | Sem permissão nova, token ou escopo: `structures.sectors.read`, `structures.propertyTypeSectors.update`, `structures.sectorJobTitles.update`, `structures.jobTitles.read` e `.update`, `structures.sectors.create`; os botões de adicionar cargo passam a exigir as permissões do cadastro de cargo (`JOB_TITLE_FORM_PERMISSIONS`, da SPEC-020: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`) (D13). Nenhuma das permissões de Vínculos aceita escopo (SPEC-020). O servidor continua quem decide. O item recém-cadastrado em memória é só `{ id, name }` de setor ou cargo, sem dado pessoal |
@@ -141,7 +141,7 @@ apps/mobile/docs/
 Tudo nesta branch e neste PR (ADR-039, item 3):
 
 1. Spec e plano (este commit).
-2. Ajustes do `spec.md` da pendência 6, pela PO, antes do `/speckit-implement`.
+2. Ajustes do `spec.md` da pendência 6 (feitos em 2026-12-04).
 3. Aplicativo, sobre os mocks (ADR-021):
    1. mock e fixtures (D8), que os testes das telas usam;
    2. funções puras e componentes comuns: `countSelectionChanges`, textos de bloqueio, `created-item-handoff`, `SelectionActions` e `LinkChecklist` (D2 a D6 e D8), e a permissão dos botões de adicionar cargo (D13);
@@ -160,7 +160,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-As pendências 1 a 5 são de texto, tela e layout, da UX/UI, e vão juntas para a [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes), na **DEC-033** ("SPEC-008 (Vínculos) — textos e telas pendentes", criada em 2026-12-04), com as perguntas q1 a q5 na ordem abaixo e a resposta recomendada. A pendência 6 é ajuste do `spec.md`, pela PO. Os comentários `PENDENTE` do código citam "item N" desta lista.
+As pendências 1 a 5 são de texto, tela e layout, da UX/UI, e vão juntas para a [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes), na **DEC-033** ("SPEC-008 (Vínculos) — textos e telas pendentes", criada em 2026-12-04), com as perguntas q1 a q5 na ordem abaixo e a resposta recomendada. A pendência 6 foi ajuste do `spec.md`, já feito. Os comentários `PENDENTE` do código citam "item N" desta lista.
 
 Já decidido e fora desta lista: o "+ Adicionar" abre o cadastro (DOC-071 q4), a edição dos setores do tipo fica em Vínculos → Propriedades (DOC-071 q5), os perfis continuam em Vínculos (DOC-071 q1), "Sem cargo superior" fica (DOC-071 q2), o seletor oculta o próprio cargo e os de baixo (DEC-014) e as retiradas bloqueadas têm **Ver colaboradores** e **Entendi** (DOC-066 b8).
 
@@ -172,9 +172,9 @@ Já decidido e fora desta lista: o "+ Adicionar" abre o cadastro (DOC-071 q4), a
 4. **Complemento dos convites nos bloqueios VINC 12.1 e 12.2.** As Mensagens (4.5 de Estrutura Organizacional e 5.1 de Vínculos) dizem "…serão cancelados, e quem enviou cada um será avisado". Recomendado: tirar "e quem enviou cada um será avisado" até o aviso existir (SPEC-028), como na DEC-031 q4 para a inativação de cargo; o trecho volta quando o aviso for entregue (D8).
 5. **Ajustes de frame.** Recomendado: VINC 12.1 e 12.2 sem convites como impedimento, com a lista das propriedades (12.1) ou dos cargos com os ocupantes (12.2) e com **Ver colaboradores** e **Entendi** (DOC-066 a16, a17 e b8); VINC 07.3 com o campo de perfis (FR-020); VINC 13.1 com o texto do ciclo da seção 6.2 das Mensagens — Vínculos; VINC 05.2 com o bloco de perfis (item 3). O código segue as Mensagens e as decisões, e não esses frames.
 
-**Ajustes do `spec.md` (PO)**
+**Ajustes do `spec.md` (feitos em 2026-12-04)**
 
-6. **Contradições, referências e decisões já tomadas.** (a) Feito em 2026-12-04: o FR-016 e o cenário 2 da história 5 deixaram de citar `rascunhos/` e passaram a dizer "alterado no próprio arquivo, nesta branch". (b) A frase final de "Telas e estados" ("onde o frame diverge do texto aprovado, vale o texto aprovado") e o FR-017 ("vale o texto da seção 4.5") contradizem os cenários 3 e 5 da história 1 e o FR-007, que usam os rótulos dos frames: alinhar à resposta do item 1. (c) A premissa sobre os bloqueios cita a TASK-ORG-060 "ainda sem Task de backend": trocar pela SPEC-010. (d) O FR-018 e o FR-019 passam a citar a DOC-071 q4 e q5, além da sessão de clarificação. (e) O cenário 5 da história 2 e o cenário 7 da história 1 passam a citar **Ver colaboradores** (DOC-066 b8).
+6. **Contradições, referências e decisões já tomadas.** Todos feitos em 2026-12-04: (a) o FR-016 e o cenário 2 da história 5 deixaram de citar `rascunhos/` e passaram a dizer "alterado no próprio arquivo, nesta branch"; (b) a frase final de "Telas e estados" e o FR-017 passaram a adotar os rótulos dos frames revisados que os cenários usam, até a resposta da DEC-033 q1, sem a quantidade de propriedades; (c) a premissa sobre os bloqueios e a lista de "já entregues ou decididas" citam a SPEC-010 no lugar da TASK-ORG-060; (d) o FR-018 e o FR-019 citam a DOC-071 q4 e q5; (e) o cenário 7 da história 1 e o cenário 5 da história 2 citam **Ver colaboradores** e **Entendi** (DOC-066 b8).
 
 ## Acompanhamento de complexidade
 

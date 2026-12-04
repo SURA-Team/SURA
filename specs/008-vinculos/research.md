@@ -73,7 +73,7 @@ O aviso de alcance passa a morar em `features/links/link-dialogs.js` (`typeSecto
 
 O texto provisório do VINC 14 sem a quantidade é: "Os setores marcados passam a valer em todas as propriedades do tipo {tipo}. Setores desmarcados deixam de ser oferecidos nelas." A quantidade entra quando a SPEC-011 decidir a fonte dela (Q1 da SPEC-011).
 
-**Motivo**: o `spec.md` desta branch guia a implementação (ADR-039, item 3), e os cenários 3 e 5 da história 1 e o FR-007 da spec citam esses rótulos. Há, porém, uma contradição no próprio `spec.md`: a seção "Telas e estados" e o FR-017 dizem que vale o texto aprovado até a decisão, e o Conteúdo e Mensagens — Vínculos ainda traz **Descartar** e **Recarregar**. A UX/UI decide os textos (pendência 1 do plano); como todos ficam em dois módulos, a troca, se a resposta for outra, não mexe nas telas.
+**Motivo**: o `spec.md` desta branch guia a implementação (ADR-039, item 3), e os cenários 3 e 5 da história 1 e o FR-007 da spec citam esses rótulos. A seção "Telas e estados" e o FR-017 adotam esses rótulos até a resposta da DEC-033 q1 (ajuste 6b do plano, de 2026-12-04), embora o Conteúdo e Mensagens — Vínculos ainda traga **Descartar** e **Recarregar**. A UX/UI decide os textos (pendência 1 do plano); como todos ficam em dois módulos, a troca, se a resposta for outra, não mexe nas telas.
 
 **Alternativas descartadas**: manter os textos aprovados das Mensagens (o QA homologaria contra cenários que não seriam atendidos); mostrar a quantidade "8 propriedades" (FR-017 e a pendência da seção 6.2 da Especificação de UX/UI — Vínculos: não há fonte no contrato com a permissão do tipo).
 

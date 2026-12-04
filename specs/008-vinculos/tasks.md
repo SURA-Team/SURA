@@ -36,7 +36,7 @@ description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargo
 **Objetivo**: confirmar o ponto de partida antes de mudar o código
 
 - [ ] T001 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/` sobre a branch atual e registrar no PR as falhas que já existiam, para não atribuí-las a esta spec
-- [ ] T002 Conferir que o `spec.md` recebeu os ajustes da pendência 6 do plano (feitos pela PO) antes de começar a Fase 3; se ainda não, seguir só com a Fase 2 e avisar o Tech Lead, em `specs/008-vinculos/spec.md`
+- [ ] T002 Conferir que o `spec.md` está com os ajustes da pendência 6 do plano (feitos em 2026-12-04) e que nenhum ajuste posterior do `spec.md` ficou sem reflexo no `plan.md` e neste arquivo; se houver, avisar o Tech Lead antes da Fase 3, em `specs/008-vinculos/spec.md`
 
 ---
 
@@ -209,7 +209,7 @@ description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargo
 **Objetivo**: documentação técnica, verificação completa e validação manual
 
 - [ ] T063 [P] Atualizar `apps/mobile/docs/product-status.md` (situação de Vínculos: barra fixa, volta com o item marcado, bloqueios pelo contrato, modo API das retiradas dependente da SPEC-010) e, se o roteiro manual mudar, `apps/mobile/docs/testing.md`
-- [ ] T064 Procurar em `apps/mobile/src/` comentários que ainda citem PROP 06.x, TASK-ORG-012 ou "Aplicar a todas" como fonte de Vínculos e trocá-los pelas referências do VINC 03.x e da SPEC-008, sem mudar comportamento
+- [ ] T064 Procurar em `apps/mobile/src/app/links/` e `apps/mobile/src/features/links/` comentários que ainda citem PROP 06.x, TASK-ORG-012 ou "Aplicar a todas" como fonte de Vínculos e trocá-los pelas referências do VINC 03.x e da SPEC-008, sem mudar comportamento
 - [ ] T065 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/` e registrar o resultado no PR, comparado com T001
 - [ ] T066 Verificação manual, tela a tela, de cada estado da tabela "Telas e estados" do `specs/008-vinculos/spec.md` contra o frame indicado (SC-002), e dos detalhes visuais pelo roteiro das seções 2 e 4 de [quickstart.md](quickstart.md) no Android e no iOS (barra fixa sobre a área segura, botão de contorno no fim da lista, posição de **Limpar seleção**, erro no campo do VINC 13.1, bloco de perfis), com prints e o resultado na descrição do PR (SC-002)
 - [ ] T067 Medir o SC-001 no roteiro manual (abrir Hotéis, alterar os setores e chegar a "Alterações salvas" em até 1 minuto) e registrar no PR, pelo roteiro de `specs/008-vinculos/quickstart.md`
@@ -222,7 +222,7 @@ description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargo
 
 ### Dependências entre fases
 
-- **Preparação (Fase 1)**: sem dependências; T002 depende da PO (pendência 6 do plano)
+- **Preparação (Fase 1)**: sem dependências
 - **Base (Fase 2)**: depende da Preparação; BLOQUEIA as histórias 1 a 4. T003 → T004 → T011; T003 → T007 → T009; T005 → T006; T007, T011 e T013 escrevem em `link-model.test.js`, uma depois da outra; as demais em paralelo
 - **História 1 (Fase 3)**, **História 2 (Fase 4)** e **História 3 (Fase 5)**: dependem só da Base; podem seguir em paralelo, porque cada uma tem o próprio arquivo de teste e as próprias telas. O único arquivo comum é `link-blocked-removal.js`, tocado por T025 (US1) e T036 (US2) em funções diferentes: fazer um depois do outro ou combinar o commit
 - **História 4 (Fase 6)**: depende da Base e das telas de seleção das histórias 1 e 2 (T026 e T038), porque T056 altera as mesmas telas; os cenários 1 e 2 dependem do merge da SPEC-006, da SPEC-007 e da SPEC-014
