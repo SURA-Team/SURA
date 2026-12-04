@@ -24,7 +24,7 @@
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md):
   - Módulo 4: "criação, atribuição, acompanhamento, atualização e conclusão de tarefas".
   - Objetivo 1 e os indicadores "taxa de rastreabilidade completa" (meta de 95%) e "tempo de ciclo das demandas".
-- [Regras de negócio da Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-113` a `RN-ORG-115` (em revisão): gestor organizacional derivado da estrutura. Esta spec não usa o gestor; ele entra no Painel da equipe.
+- [Regras de negócio da Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-113` a `RN-ORG-115` (em revisão): gestor organizacional derivado da estrutura. Esta spec usa o gestor na troca automática do FR-017. O que ele vê fica para o Painel da equipe.
 - [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md), história 5: criar tarefa pela ação na mensagem e pelo comando /tarefa, o aviso na conversa, o link para a mensagem de origem e a mensagem de origem apagada (DEC-034). Aquela história depende desta spec.
 - [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): os avisos "mensagem apagada" e "removida pela moderação", que a história 5 da SPEC-030 mostra na tarefa (DEC-034).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md):
@@ -183,7 +183,7 @@ Os estados da origem da tarefa (frames 35.17 a 35.19) passaram para a história 
 - **FR-014**: O sistema DEVE criar uma tarefa só quando o pedido de criação chega repetido, como no toque duplo em salvar.
 - **FR-015**: O sistema DEVE aceitar prazo no passado na criação, e a tarefa nasce atrasada (decisão da PO de 2026-12-02).
 - **FR-016**: O sistema DEVE guardar tarefas, lembretes e histórico por 5 anos contados da conclusão da tarefa, como as mensagens do Chat (DEC-007 q1), e excluí-los automaticamente depois (decisão da PO de 2026-12-02).
-- **FR-017**: Na inativação do responsável, o sistema DEVE passar as tarefas abertas dele ao gestor organizacional dele, ou a quem criou quando não há gestor ativo. O sistema DEVE excluir os lembretes do inativado e manter o histórico deles (decisão da PO de 2026-12-02).
+- **FR-017**: Na inativação do responsável, o sistema DEVE passar as tarefas abertas dele ao gestor organizacional dele, ou a quem criou quando não há gestor ativo. Se quem criou também estiver inativo, a tarefa passa ao gestor organizacional de quem criou; sem ele, fica como está (DEC-035). O sistema DEVE excluir os lembretes do inativado e manter o histórico deles (decisão da PO de 2026-12-02).
 - **FR-018**: Na transferência do responsável para outra propriedade, o sistema DEVE devolver as tarefas abertas atribuídas a ele a quem criou, e manter os lembretes dele (decisão da PO de 2026-12-02).
 
 ### Entidades principais
@@ -208,7 +208,7 @@ Os estados da origem da tarefa (frames 35.17 a 35.19) passaram para a história 
 - **SC-001**: O colaborador cria um lembrete só com título em menos de 15 segundos.
 - **SC-002**: O colaborador atribui uma tarefa a um colega, com título e prazo, em menos de 45 segundos.
 - **SC-003**: *Passou para a SPEC-030, onde é o SC-004 (DEC-034).*
-- **SC-004**: Nenhuma tarefa ou lembrete fica visível a quem não deveria vê-lo, nem a origem de uma tarefa a quem não participa da conversa. Verificado nos testes de contrato e de integração.
+- **SC-004**: Nenhuma tarefa ou lembrete fica visível a quem não deveria vê-lo, e nenhuma tarefa traz o conteúdo da conversa de origem. Verificado nos testes de contrato e de integração. Abrir a origem da tarefa é da SPEC-030 (DEC-034).
 - **SC-005**: 100% das tarefas criadas têm o registro da criação no histórico, o que sustenta a meta de 95% de rastreabilidade completa da Visão do Produto.
 - **SC-006**: A lista de colegas para a escolha do responsável abre em até 2 segundos numa propriedade com até 300 colaboradores ativos.
 
@@ -222,7 +222,7 @@ Os estados da origem da tarefa (frames 35.17 a 35.19) passaram para a história 
 
   O prazo no passado (FR-015) e a sigla `TAR` são de mão dupla e já valem.
 - A "mesma propriedade" é a do vínculo oficial ativo de quem cria e do responsável, do Serviço de Usuários. O colaborador com responsabilidades em outra propriedade não ganha colegas de lá por isso.
-- O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra só pela visibilidade do FR-008. A tela é a do Painel da equipe, em spec própria.
+- O gestor organizacional (`RN-ORG-113` a `RN-ORG-115`, em revisão) entra na visibilidade do FR-008, cuja tela é a do Painel da equipe, em spec própria, e na troca automática do FR-017.
 - Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. As permissões de criar e de ver tarefas são concedidas a todos os perfis (ADR-047). A recusa por falta de permissão, como no cenário 4 da história 5 da SPEC-030, só acontece com um perfil que ficou sem elas.
 - Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
 - O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
