@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-23
+atualizado_em: 2026-12-04
 tags:
   - tipo/indice
   - status/aprovado
@@ -151,20 +151,20 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-083](documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md) | Documentação | Definir os responsáveis de propriedade e de setor |
 | [TASK-DOC-084](documentacao/task-doc-084-consulta-de-usuario-por-identificador.md) | Documentação | Registrar a consulta de usuário por identificador para Estrutura Organizacional |
 | [TASK-DOC-086](documentacao/task-doc-086-cancelamento-de-convites-e-contagens-para-estrutura.md) | Documentação | Cancelamento de convites em lote e contagens por cargo para Estrutura Organizacional |
-| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock |
-| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente |
+| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria com retenção imutável |
+| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o Redis gerenciado por ambiente |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local |
 | [TASK-INFRA-004](infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Infraestrutura | Estruturar a infraestrutura em Terraform |
-| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar a AWS e configurar as contas do SURA |
+| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar o provedor de nuvem e configurar as contas do SURA |
 | [TASK-INFRA-006](infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Infraestrutura | Definir e contratar o serviço de varredura antimalware |
 | [TASK-INFRA-007](infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Infraestrutura | Definir e contratar o serviço de envio de e-mail |
-| [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes AWS |
-| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o API Gateway e o WAF por ambiente |
+| [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes na nuvem |
+| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o gateway de API e o WAF por ambiente |
 | [TASK-INFRA-010](infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md) | Infraestrutura | Provisionar os buckets de arquivos por ambiente |
 | [TASK-INFRA-011](infraestrutura/task-infra-011-definir-dominio-e-dns.md) | Infraestrutura | Definir e registrar o domínio público e o provedor de DNS |
 | [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo |
 | [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD |
-| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte da AWS |
+| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte do provedor de nuvem |
 | [TASK-INFRA-015](infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) | Infraestrutura | Ponto de entrada único no ambiente de desenvolvimento local |
 | [TASK-INFRA-016](infraestrutura/task-infra-016-servico-de-arquivos-no-ambiente-local.md) | Infraestrutura | Serviço de Arquivos e rotina da quarentena no ambiente local |
 | [TASK-INFRA-017](infraestrutura/task-infra-017-remover-o-frontend-web-desatualizado.md) | Infraestrutura | Remover do `SURA` o frontend web desatualizado |
@@ -320,14 +320,14 @@ A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e preci
 
 Em 2026-10-05, a `TASK-DOC-022` foi incorporada à `TASK-DOC-038`, que passou a reunir as decisões de 2026-09-23 e as operações exigidas pelas features do MVP no mesmo contrato. A `TASK-DOC-022` está obsoleta e é mantida por histórico.
 
-A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` usa uma varredura antimalware simulada no ambiente local, e a integração com o serviço real depende da `TASK-INFRA-006`, que o escolhe. A `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
+A `TASK-INFRA-005` contrata o provedor de nuvem e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na nuvem pode ser concluída. A `TASK-ARQ-002` usa uma varredura antimalware simulada no ambiente local, e a integração com o serviço real depende da `TASK-INFRA-006`, que o escolhe. A `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
 
 As Tasks `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-ORG-007`, `TASK-USER-003` e `TASK-INFRA-008` a `TASK-INFRA-014` foram criadas para resolver dependências de outras tasks. Cada task registra, na seção `Dependências`, o que a bloqueia e o que ela desbloqueia. As principais cadeias são:
 
 - **contratos:** a `TASK-DOC-033` (Arquivos) desbloqueia a `TASK-ARQ-001`, a `TASK-ARQ-002` e a `TASK-ORG-001`; a `TASK-DOC-030` (Usuários) desbloqueia a `TASK-USER-003` e a `TASK-ORG-005`; e desbloqueia também a `TASK-DOC-031` (perfis e permissões), que desbloqueia a `TASK-USER-004`, a `TASK-AUTH-018` e a `TASK-AUTH-021`;
 - **autorização:** a `TASK-AUTH-018` depende da `TASK-USER-004` e, por verificar permissões pela Auth API, bloqueia a `TASK-AUTH-021` e a `TASK-ORG-003`. A `TASK-ORG-002` e a `TASK-ORG-004` foram concluídas sem essa dependência: os critérios de permissão delas passaram para a `TASK-AUTH-018`;
-- **infraestrutura AWS:** a `TASK-INFRA-008` (rede) desbloqueia a `TASK-INFRA-002` e a `TASK-INFRA-009`; a `TASK-INFRA-009` (API Gateway) desbloqueia a `TASK-AUTH-022`; e a `TASK-INFRA-010` (buckets de arquivos) desbloqueia a `TASK-ARQ-001` e a `TASK-INFRA-006`;
-- **contratações ainda não pagas:** a `TASK-INFRA-011` (domínio e DNS) desbloqueia a `TASK-INFRA-009` e a `TASK-INFRA-007`; a `TASK-INFRA-013` (repositórios e CI/CD) desbloqueia a `TASK-INFRA-004`; a `TASK-INFRA-012` (lojas de aplicativo) e a `TASK-INFRA-014` (suporte da AWS) não bloqueiam nenhuma task existente.
+- **infraestrutura na nuvem:** a `TASK-INFRA-008` (rede) desbloqueia a `TASK-INFRA-002` e a `TASK-INFRA-009`; a `TASK-INFRA-009` (gateway de API) desbloqueia a `TASK-AUTH-022`; e a `TASK-INFRA-010` (buckets de arquivos) desbloqueia a `TASK-ARQ-001` e a `TASK-INFRA-006`;
+- **contratações ainda não pagas:** a `TASK-INFRA-011` (domínio e DNS) desbloqueia a `TASK-INFRA-009` e a `TASK-INFRA-007`; a `TASK-INFRA-013` (repositórios e CI/CD) desbloqueia a `TASK-INFRA-004`; a `TASK-INFRA-012` (lojas de aplicativo) e a `TASK-INFRA-014` (suporte do provedor de nuvem) não bloqueiam nenhuma task existente.
 
 Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013`, `TASK-DOC-001` a `TASK-DOC-014` e `TASK-UX-001` a `TASK-UX-008` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
 

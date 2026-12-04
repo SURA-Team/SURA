@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-AUTH-021
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-11-19
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -49,7 +49,7 @@ Bloqueada por:
 - [TASK-DOC-031 — Registrar papéis e permissões no contrato de Estrutura Organizacional](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), que registra o código da permissão de auditoria;
 - [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve essa permissão como as demais.
 
-Relacionada: [TASK-INFRA-001 — Arquivar a auditoria no S3 com Object Lock](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que arquiva os eventos emitidos aqui.
+Relacionada: [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que arquiva os eventos emitidos aqui.
 
 ## Requisitos técnicos
 

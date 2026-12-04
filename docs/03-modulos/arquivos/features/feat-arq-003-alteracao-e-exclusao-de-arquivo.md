@@ -77,7 +77,7 @@ Exclusão:
 
 ## Referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
 - [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 11.6 e 16 (status: em revisão)

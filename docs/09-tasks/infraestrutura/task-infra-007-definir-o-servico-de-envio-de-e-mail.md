@@ -6,7 +6,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: infraestrutura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -43,7 +43,7 @@ No ambiente local, os dois e-mails do convite usam o mesmo mecanismo do e-mail d
 - registrar a escolha e a justificativa;
 - contratar ou habilitar o serviço escolhido;
 - definir o domínio e o endereço remetente e autenticá-los com SPF, DKIM e DMARC;
-- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), com credenciais no AWS Secrets Manager para a Auth API e para o Serviço de Usuários;
+- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), com credenciais no gerenciador de segredos para a Auth API e para o Serviço de Usuários;
 - definir como o ambiente local representa o envio sem conexão e sem credencial, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), mantendo para os e-mails do convite o envio SMTP para o Mailpit do ADR-026.
 
 ## Fora do escopo
@@ -52,24 +52,24 @@ No ambiente local, os dois e-mails do convite usam o mesmo mecanismo do e-mail d
 - geração da senha temporária e envio de cada e-mail do convite, decididos no ADR-026 e implementados nas Tasks do convite;
 - texto e modelo da mensagem, definidos no Conteúdo e Mensagens — E-mails do Convite, elaborado na subtask 041.7 da TASK-DOC-041;
 - envio por SMS, que o ADR-014 coloca fora do escopo do SURA;
-- contratação da AWS, tratada na [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md).
+- contratação do provedor de nuvem, tratada na [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md).
 
 ## Regras e referências
 
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - ADR-026 — Convite e credencial temporária, no PR #42;
 - [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md) (status: aprovado);
 - FEAT-USER-012 — Convite de funcionário, aprovada pelo autor no PR #43;
-- [HLD geral do SURA, seção 7](../../02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd), quanto a segredos no Secrets Manager.
+- [HLD geral do SURA, seção 7](../../02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd), quanto a segredos no gerenciador de segredos.
 
 ## Candidatos
 
 | Candidato | Descrição |
 |---|---|
-| Amazon SES | Serviço de envio da AWS; a conta nova começa em modo *sandbox* e exige solicitação de acesso de produção |
+| Serviço de envio de e-mail do provedor de nuvem | Serviço gerenciado de envio do provedor; a conta nova pode começar em modo *sandbox* e exigir solicitação de acesso de produção |
 | SMTP do e-mail corporativo da Rede Andrade | Envio pela plataforma de e-mail já usada pela empresa |
 | Serviço transacional de terceiro | Envio por API de fornecedor externo |
 
@@ -87,8 +87,8 @@ No ambiente local, os dois e-mails do convite usam o mesmo mecanismo do e-mail d
 
 ## Dependências
 
-- Candidato da AWS: depende da TASK-INFRA-005, que cria as contas, e da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), para configurar por código;
-- qualquer candidato: as credenciais ficam no Secrets Manager, o que também depende da TASK-INFRA-005;
+- Candidato do provedor de nuvem: depende da TASK-INFRA-005, que cria as contas, e da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), para configurar por código;
+- qualquer candidato: as credenciais ficam no gerenciador de segredos, o que também depende da TASK-INFRA-005;
 - qualquer candidato: o domínio remetente é definido na [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](task-infra-011-definir-dominio-e-dns.md);
 - a TASK-AUTH-027 depende desta task;
 - o envio real dos e-mails do convite depende desta task e do merge do ADR-026.
@@ -112,12 +112,12 @@ Preenchido na execução da task.
 - [ ] O domínio remetente passa na verificação de SPF, DKIM e DMARC.
 - [ ] Uma mensagem de teste enviada em não produção chega à caixa de entrada de um e-mail corporativo da Rede Andrade, e não ao spam.
 - [ ] O tempo de entrega, medido em não produção, está registrado e é inferior a 60 segundos.
-- [ ] A credencial de envio de cada ambiente está no Secrets Manager e não aparece no repositório.
+- [ ] A credencial de envio de cada ambiente está no gerenciador de segredos e não aparece no repositório.
 - [ ] Desenvolvimento, homologação e produção usam credenciais distintas.
 - [ ] A Auth API e o Serviço de Usuários têm, cada um, acesso à credencial de envio do próprio ambiente.
 - [ ] O ambiente local tem forma definida de capturar o e-mail enviado, sem conexão e sem credencial.
 - [ ] No ambiente local, os dois e-mails do convite são capturados pelo Mailpit, sem conexão e sem credencial.
-- [ ] Quando o serviço é configurado na AWS, a configuração está em código.
+- [ ] Quando o serviço é configurado no provedor de nuvem, a configuração está em código.
 
 ## Pendências
 

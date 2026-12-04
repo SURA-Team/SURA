@@ -76,7 +76,7 @@ Mover e copiar:
 
 ## Referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
 - [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.3 e 9.4 (status: em revisão)
 - [TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca](../../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md), itens "Etiquetar arquivos", "Organizar arquivos em pastas" e "Mover, copiar e colar arquivos"

@@ -6,7 +6,7 @@ modulo:
   - arquivos
   - usuarios
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -77,7 +77,7 @@ Os documentos `aprovado` recebem nova versão em `rascunhos/`, no caminho espelh
 
 ## Regras e referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md), que dá ao Serviço de Arquivos a guarda das permissões;
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md), que dá ao Serviço de Arquivos a guarda das permissões;
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - ADR-008 e ADR-030;
 - [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);

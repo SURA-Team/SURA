@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-001
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - area/arquitetura
@@ -26,14 +26,16 @@ O SURA será organizado em microsserviços e utilizará PostgreSQL. A equipe pre
 
 ## Decisão
 
-Utilizar **Amazon RDS for PostgreSQL por ambiente**, com um banco lógico e credenciais exclusivos para cada microsserviço.
+Utilizar **PostgreSQL gerenciado por ambiente**, com um banco lógico e credenciais exclusivos para cada microsserviço.
 
 - Cada serviço será o único proprietário de seu banco;
 - Outro serviço não poderá consultar ou alterar esse banco diretamente;
 - Integrações ocorrerão por APIs;
 - Cada serviço controlará suas migrações;
 - Não haverá chaves estrangeiras ou consultas entre bancos de serviços;
-- Em produção, o RDS utilizará Multi-AZ, criptografia e backups automatizados.
+- Em produção, o banco utilizará alta disponibilidade entre zonas, criptografia e backups automatizados.
+
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
 
 ## Consequências
 
@@ -54,7 +56,7 @@ Utilizar **Amazon RDS for PostgreSQL por ambiente**, com um banco lógico e cred
 ## Alternativas consideradas
 
 - **Banco e schema únicos compartilhados:** rejeitado por elevar o acoplamento entre serviços;
-- **Instância RDS por serviço:** adiado devido ao custo e à complexidade operacional iniciais;
+- **Instância de banco por serviço:** adiado devido ao custo e à complexidade operacional iniciais;
 - **Banco não relacional como padrão:** rejeitado porque não há requisito atual que justifique abandonar PostgreSQL.
 
 ## Critérios de revisão
@@ -64,7 +66,7 @@ Reavaliar quando um serviço exigir escalabilidade, disponibilidade, segurança 
 ## Referências
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 

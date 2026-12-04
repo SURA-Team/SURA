@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-AUTH-034
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-16
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-16
 tags:
@@ -20,11 +20,11 @@ execucao: concluida
 
 ## Objetivo
 
-Retirar a gravação dos eventos de auditoria do PostgreSQL da Auth API e passar a emiti-los como registros JSON estruturados na saída padrão, de onde a infraestrutura os leva ao Amazon CloudWatch Logs e ao S3 com Object Lock.
+Retirar a gravação dos eventos de auditoria do PostgreSQL da Auth API e passar a emiti-los como registros JSON estruturados na saída padrão, de onde a infraestrutura os leva ao serviço de logs centralizado e ao armazenamento de objetos com retenção imutável (WORM).
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define o CloudWatch Logs como destino de consulta operacional e o S3 com Object Lock em modo *compliance* como destino de retenção longa. O mesmo ADR rejeita a tabela de auditoria no PostgreSQL, porque a trilha ficaria sujeita a `UPDATE` e `DELETE` de quem tivesse acesso ao banco.
+Módulo de Autenticação e Acessos. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define o serviço de logs centralizado como destino de consulta operacional e o armazenamento de objetos com retenção imutável (WORM), que nem a conta administrativa remove antes do prazo, como destino de retenção longa. O mesmo ADR rejeita a tabela de auditoria no PostgreSQL, porque a trilha ficaria sujeita a `UPDATE` e `DELETE` de quem tivesse acesso ao banco.
 
 O código atual da Auth API diverge dessa decisão: a porta `AuditRepository` tem a implementação `PostgresAuditRepository`, que grava na tabela criada pela migração `20260529_14g_create_audit_events`, selecionada por `AUDIT_REPOSITORY_BACKEND=postgres`. Esta task corrige a divergência.
 
@@ -34,9 +34,9 @@ A divisão de responsabilidades fica assim:
 | --- | --- |
 | Gerar o evento e escrevê-lo em JSON na saída padrão | Auth API, nesta task |
 | Conteúdo, categorias e consulta protegida dos eventos | [TASK-AUTH-021](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) |
-| Levar a saída ao CloudWatch Logs, reter e arquivar no S3 com Object Lock | [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) |
+| Levar a saída ao serviço de logs centralizado, reter e arquivar com retenção imutável | [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) |
 
-No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), não há CloudWatch Logs nem Object Lock: os eventos aparecem na saída do processo ou em `docker logs`. O código é o mesmo nos dois ambientes; muda apenas quem lê a saída.
+No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), não há serviço de logs centralizado nem retenção imutável: os eventos aparecem na saída do processo ou em `docker logs`. O código é o mesmo nos dois ambientes; muda apenas quem lê a saída.
 
 ## Repositório e branch
 
@@ -56,8 +56,8 @@ No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambien
 
 - Classificação dos eventos em categorias, campos obrigatórios e consulta protegida, tratados na [TASK-AUTH-021](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md);
 - nomes de campos em `camelCase`, tratados na [TASK-AUTH-023](task-auth-023-migrar-para-camelcase-e-api-v1.md);
-- configuração do CloudWatch Logs, dos grupos de log, da exportação e do bucket S3, tratada na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
-- reprodução local do CloudWatch Logs ou do Object Lock, que o ADR-022 exclui do ambiente local.
+- configuração do serviço de logs centralizado, dos grupos de log, da exportação e do bucket de arquivamento, tratada na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
+- reprodução local do serviço de logs centralizado ou da retenção imutável, que o ADR-022 exclui do ambiente local.
 
 ## Regras e referências
 
@@ -71,7 +71,7 @@ No ambiente local, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambien
 Relacionadas:
 
 - [TASK-AUTH-021 — Emitir os eventos de auditoria e proteger a consulta](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md), que define o conteúdo dos eventos gravados aqui;
-- [TASK-INFRA-001 — Arquivar a auditoria no S3 com Object Lock](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que recebe a saída emitida aqui.
+- [TASK-INFRA-001 — Arquivar a auditoria com retenção imutável](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que recebe a saída emitida aqui.
 
 ## Requisitos técnicos
 
@@ -94,8 +94,8 @@ Relacionadas:
 
 ## Pendências
 
-> **PENDENTE:** definir como a infraestrutura separa os eventos de auditoria do log técnico no CloudWatch Logs — por exemplo, grupos de log distintos ou filtro por campo —, já que as categorias têm retenções diferentes (5 anos e 90 dias). Impacta o formato exigido nesta task e a TASK-INFRA-001.
+> **PENDENTE:** definir como a infraestrutura separa os eventos de auditoria do log técnico no serviço de logs centralizado — por exemplo, grupos de log distintos ou filtro por campo —, já que as categorias têm retenções diferentes (5 anos e 90 dias). Impacta o formato exigido nesta task e a TASK-INFRA-001.
 
-> **PENDENTE:** definir de onde a consulta protegida da TASK-AUTH-021 lê a auditoria depois que ela sai do PostgreSQL, por exemplo, CloudWatch Logs Insights. O ADR-008 não define o mecanismo de leitura.
+> **PENDENTE:** definir de onde a consulta protegida da TASK-AUTH-021 lê a auditoria depois que ela sai do PostgreSQL, por exemplo, a consulta do próprio serviço de logs centralizado. O ADR-008 não define o mecanismo de leitura.
 
 > **RESOLVIDA (2026-10-16):** confirmar que nenhum ambiente hospedado guarda, na tabela de auditoria, eventos que precisem ser preservados antes da remoção. O responsável confirmou que a tabela só foi usada no ambiente local em Docker e que ainda não há ambiente hospedado.

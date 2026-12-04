@@ -5,7 +5,7 @@ identificador: TASK-DOC-025
 execucao: concluida
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-10-03
+atualizado_em: 2026-12-04
 aprovado_por: Henrique Gravi
 aprovado_em: 2026-10-03
 tags:
@@ -20,15 +20,15 @@ tags:
 
 ## Objetivo
 
-Eliminar a divergência de plataforma entre o HLD geral e o HLD do módulo de Autenticação e Acessos, confirmando ECS com Fargate.
+Eliminar a divergência de plataforma entre o HLD geral e o HLD do módulo de Autenticação e Acessos, confirmando contêineres gerenciados.
 
 ## Contexto
 
-Áreas de Arquitetura e Documentação. A [seção 12 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: o HLD geral descreve API Gateway e ECS com Fargate, e o HLD do módulo descreve ALB, Nginx e EC2.
+Áreas de Arquitetura e Documentação. A [seção 12 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: o HLD geral descreve gateway de API e contêineres gerenciados, e o HLD do módulo descreve ALB, Nginx e EC2.
 
 Enquanto os dois convivem, o acervo diz duas coisas contraditórias sobre onde o serviço roda, e o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) não pode ser aprovado sem que a contradição desapareça.
 
-A decisão está tomada: **vale ECS com Fargate**. A descrição do HLD do módulo é legada e foi superada.
+A decisão está tomada: **valem os contêineres gerenciados**. A descrição do HLD do módulo é legada e foi superada.
 
 ## Escopo
 
@@ -51,7 +51,7 @@ No [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
 
 ## Regras e referências
 
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 5.2, 8.1 e 12;
 - [Guia para agentes de IA, seção 4](../../00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).
@@ -62,7 +62,7 @@ HLD do módulo e HLD geral atualizados, em `rascunhos/`, espelhando o caminho de
 
 ## Critérios de aceite
 
-- [x] O HLD do módulo descreve ECS com Fargate como plataforma de execução.
+- [x] O HLD do módulo descreve contêineres gerenciados como plataforma de execução.
 - [x] Nenhuma seção do HLD do módulo cita Nginx ou EC2 como arquitetura vigente.
 - [x] A seção 12 do HLD geral não lista mais a divergência de plataforma.
 - [x] A menção aos clientes previstos na mesma pendência foi revisada.
@@ -75,7 +75,7 @@ Concluída em 2026-10-03 por Henrique Gravi, na branch `docs/task-doc-025-plataf
 
 - [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md): seção 3.1 com diagrama, componentes e subseção "Plataforma de execução" conforme o ADR-002; a descrição com ALB, Nginx e EC2 ficou registrada como histórico legado; seções 11, 13 e 15 revisadas; a pendência sobre os clientes foi encerrada;
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): a divergência de plataforma e a menção aos clientes previstos saíram da seção 12. Na revisão do PR #27, Eduardo Kipper confirmou que os clientes do SURA são o aplicativo React Native e o futuro aplicativo desktop;
-- [Overview do módulo](../../03-modulos/autenticacao-e-acessos/README.md): a dependência de API Gateway deixou de apontar a divergência como aberta.
+- [Overview do módulo](../../03-modulos/autenticacao-e-acessos/README.md): a dependência de gateway de API deixou de apontar a divergência como aberta.
 
 Os três documentos estavam aprovados e passaram por rascunho, aprovação do responsável e promoção na branch, conforme o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md). As ocorrências restantes de "EC2" no acervo aparecem como alternativa rejeitada nos ADRs, como histórico legado ou no texto das Tasks.
 

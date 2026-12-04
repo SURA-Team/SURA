@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/hld
   - status/aprovado
@@ -63,14 +63,14 @@ O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), na revi
 ```mermaid
 flowchart LR
     Cliente[Cliente autenticado]
-    Gateway[AWS WAF e API Gateway]
+    Gateway[WAF e gateway de API]
     Integracao[Integração privada e balanceamento]
-    Auth[Auth API - Python stateless<br/>ECS com Fargate]
+    Auth[Auth API - Python stateless<br/>contêiner gerenciado]
     PG[(PostgreSQL)]
     Redis[(Redis)]
     Perfis[Perfis e permissões]
     Email[Serviço de e-mail]
-    Logs[CloudWatch Logs]
+    Logs[Serviço de logs centralizado]
 
     Cliente --> Gateway --> Integracao --> Auth
     Auth --> PG
@@ -82,26 +82,26 @@ flowchart LR
 
 | Componente | Responsabilidade |
 | --- | --- |
-| AWS WAF e API Gateway | Entrada pública única do SURA, conforme a [seção 5.2 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada): proteção de borda, roteamento e limites de requisição. |
-| Integração privada e balanceamento | Encaminhamento do API Gateway às tarefas da Auth API em sub-redes privadas, sem exposição direta do serviço aos clientes. |
-| Auth API | Serviço Python sem estado local, responsável por autenticação, tokens, sessões, senha e auditoria. Executa como serviço próprio no Amazon ECS com AWS Fargate. |
+| WAF e gateway de API | Entrada pública única do SURA, conforme a [seção 5.2 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada): proteção de borda, roteamento e limites de requisição. |
+| Integração privada e balanceamento | Encaminhamento do gateway de API às instâncias da Auth API em sub-redes privadas, sem exposição direta do serviço aos clientes. |
+| Auth API | Serviço Python sem estado local, responsável por autenticação, tokens, sessões, senha e auditoria. Executa como serviço próprio em contêineres gerenciados. |
 | PostgreSQL | Persistência de sessões, refresh tokens, tentativas, bloqueios, solicitações de redefinição e auditoria. |
 | Redis | Contadores compartilhados de limite de requisições e cache de autorização, conforme [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito). |
 | Perfis e permissões | O Serviço de Usuários é a fonte de verdade de perfis, permissões registradas e vínculos de acesso, conforme o ADR-007. |
 | Serviço de e-mail | Entrega do código de redefinição de senha. |
-| CloudWatch Logs | Recebimento de logs estruturados e eventos de auditoria. |
+| Serviço de logs centralizado | Recebimento de logs estruturados e eventos de auditoria. |
 
 #### Plataforma de execução
 
-A Auth API segue o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) e a [seção 8.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws):
+A Auth API segue o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) e a [seção 8.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem):
 
-- **Entrada de tráfego:** AWS WAF e Amazon API Gateway; o gateway alcança o serviço por integração privada e balanceamento;
-- **Execução:** um serviço Amazon ECS com AWS Fargate dedicado à Auth API, em sub-redes privadas, com definição de tarefa, health check, configuração e escala próprias;
-- **Imagem:** imagem Docker versionada publicada no Amazon ECR;
-- **Logs:** enviados ao CloudWatch Logs;
+- **Entrada de tráfego:** WAF e gateway de API; o gateway alcança o serviço por integração privada e balanceamento;
+- **Execução:** um serviço de contêineres gerenciados dedicado à Auth API, em sub-redes privadas, com definição de execução, health check, configuração e escala próprias;
+- **Imagem:** imagem Docker versionada publicada no registro privado de imagens;
+- **Logs:** enviados ao serviço de logs centralizado;
 - **Infraestrutura:** descrita em Terraform, conforme o [ADR-024](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md).
 
-> **Histórico — descrição legada:** a fonte legada (`Protótipo de Alto Nível`, versão 1.0 de 05/03/2026) descrevia a entrada como AWS ALB, Nginx como proxy reverso e execução em instâncias EC2. Essa descrição foi superada pelo ADR-002, que rejeita EC2 gerenciada pela equipe, e **não representa a arquitetura vigente**. A divergência com o HLD geral foi encerrada pela [TASK-DOC-025](../../09-tasks/documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) em 2026-10-03. Eventual migração do que estiver em execução hoje é trabalho de infraestrutura, fora deste documento.
+> **Histórico — descrição legada:** a fonte legada (`Protótipo de Alto Nível`, versão 1.0 de 05/03/2026) descrevia a entrada como um balanceador de carga do provedor, Nginx como proxy reverso e execução em máquinas virtuais. Essa descrição foi superada pelo ADR-002, que rejeita máquinas virtuais gerenciadas pela equipe, e **não representa a arquitetura vigente**. A divergência com o HLD geral foi encerrada pela [TASK-DOC-025](../../09-tasks/documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) em 2026-10-03. Eventual migração do que estiver em execução hoje é trabalho de infraestrutura, fora deste documento.
 
 Os clientes do SURA são o aplicativo React Native e o futuro aplicativo desktop, conforme a [seção 5.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#51-clientes).
 
@@ -278,7 +278,7 @@ Os ADRs [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-auten
 | Trânsito | HTTPS com TLS 1.2 ou superior | `RNF-SEG-02` |
 | Força bruta | Limite de requisições e bloqueio aplicados de forma consistente entre instâncias | `RN-AUTH-14`, `RNF-SEG-08`, ADR-009 |
 | Enumeração de usuários | Respostas neutras no login e na redefinição; motivos detalhados somente na auditoria | `RNF-SEG-07` |
-| Segredos | Pepper e chaves em AWS Secrets Manager ou KMS | HLD geral |
+| Segredos | Pepper e chaves no gerenciador de segredos ou no serviço de chaves do provedor | HLD geral |
 
 ## 9. Autorização
 
@@ -298,7 +298,7 @@ O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define o
 
 ## 10. Auditoria e observabilidade
 
-Os eventos são enviados em JSON estruturado ao CloudWatch Logs e não podem conter senhas nem tokens completos (`RNF-LGPD-01`, `RNF-LGPD-04` e `RNF-AUD-06`). A retenção e a imutabilidade estão definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): os eventos de segurança, como login, falha de autenticação, sessão, renovação e autorização negada, são retidos por 5 anos e arquivados no Amazon S3 com Object Lock em modo *compliance*, conforme a [seção 9 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#9-observabilidade-e-auditoria).
+Os eventos são enviados em JSON estruturado ao serviço de logs centralizado e não podem conter senhas nem tokens completos (`RNF-LGPD-01`, `RNF-LGPD-04` e `RNF-AUD-06`). A retenção e a imutabilidade estão definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): os eventos de segurança, como login, falha de autenticação, sessão, renovação e autorização negada, são retidos por 5 anos e arquivados em armazenamento de objetos com retenção imutável (WORM), conforme a [seção 9 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#9-observabilidade-e-auditoria).
 
 Conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), os nomes e os campos dos eventos de auditoria usam `camelCase` (`RNF-AUD-09`). Nomenclatura da fonte legada convertida para essa convenção, a ser formalizada no contrato de eventos:
 
@@ -322,7 +322,7 @@ A conversão mantém o idioma de cada nome, como prevê o ADR-010 para os campos
 ## 11. Disponibilidade e desempenho
 
 - A Auth API não mantém estado local e pode escalar horizontalmente; PostgreSQL e Redis são dependências críticas.
-- A escala horizontal ocorre pelo número de tarefas do serviço no ECS com Fargate, e produção utiliza múltiplas tarefas, conforme o ADR-002. O dimensionamento depende de testes de carga, pendentes na [seção 12 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução).
+- A escala horizontal ocorre pelo número de instâncias do serviço, e produção utiliza múltiplas instâncias, conforme o ADR-002. O dimensionamento depende de testes de carga, pendentes na [seção 12 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução).
 - Metas de disponibilidade e tempo de resposta estão em `RNF-DISP-01`, `RNF-DESP-01` e `RNF-DESP-02`. A fonte legada propõe 99,5% mensais, login em até 2 segundos e validação de token em até 500 milissegundos, ainda não aprovados.
 
 Quando o limitador de requisições estiver indisponível, o contrato determina modo *fail closed*: a operação é impedida e a resposta é HTTP 503 com o código `AUTH_RATE_LIMIT_UNAVAILABLE`. O excesso de requisições retorna HTTP 429 com o header `Retry-After`.
@@ -334,7 +334,7 @@ O modo *fail closed* e a resposta HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` est
 | ADR | Assunto | Status |
 | --- | --- | --- |
 | [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Persistência por microsserviço | Aceito |
-| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no ECS com Fargate | Aceito |
+| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços em contêineres gerenciados | Aceito |
 | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida dos tokens e sessões | Aceito |
 | [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas | Aceito |
 | [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Aceito |
@@ -377,8 +377,8 @@ As pendências específicas estão registradas nas seções correspondentes. Pen
 
 > **PENDENTE:** a fonte legada cita os atores Usuário, Administrador e Visitante sem defini-los. Confirmar os perfis no Overview do módulo e nos documentos de Produto.
 
-A implantação segue a [seção 8 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação): serviço ECS com Fargate por ambiente e pipeline com imagem versionada no ECR.
+A implantação segue a [seção 8 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação): serviço de contêineres gerenciados por ambiente e pipeline com imagem versionada no registro privado de imagens.
 
-> **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral, o ADR-002 e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), descartando o que se refere a ALB, Nginx ou EC2, e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
+> **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral, o ADR-002 e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), descartando o que se refere ao balanceador de carga da fonte legada, ao Nginx ou às máquinas virtuais, e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada cita DER, diagrama de classes, diagramas de sequência e diagramas C4 que não estão neste repositório. Publicá-los em `docs/02-arquitetura/diagramas/` ou `assets/diagramas/` e referenciá-los aqui.

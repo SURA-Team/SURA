@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-002
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -12,7 +12,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-002 — Execução dos microsserviços no ECS com Fargate
+# ADR-002 — Execução dos microsserviços em contêineres gerenciados
 
 | Campo     | Valor          |
 | --------- | -------------- |
@@ -26,13 +26,15 @@ O backend terá vários serviços Python conteinerizados, deverá operar 24 hora
 
 ## Decisão
 
-Executar cada microsserviço como um serviço independente no **Amazon ECS com AWS Fargate**, utilizando imagens Docker armazenadas no Amazon ECR.
+Executar cada microsserviço como um serviço independente em **contêineres gerenciados, sem servidores operados pelo time**, utilizando imagens Docker armazenadas num registro privado de imagens.
 
 - Os serviços executarão em sub-redes privadas;
-- O API Gateway acessará os serviços por integração privada e balanceamento;
-- Cada serviço possuirá definição de tarefa, health check, configuração e escala próprias;
-- Produção utilizará múltiplas tarefas para os serviços críticos;
-- Logs serão enviados ao CloudWatch Logs.
+- O gateway de API acessará os serviços por integração privada e balanceamento;
+- Cada serviço possuirá definição de execução, health check, configuração e escala próprias;
+- Produção utilizará múltiplas instâncias para os serviços críticos;
+- Logs serão enviados ao serviço de logs centralizado.
+
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
 
 ## Consequências
 
@@ -41,20 +43,20 @@ Executar cada microsserviço como um serviço independente no **Amazon ECS com A
 - Dispensa gerenciamento de servidores e nós de cluster;
 - Oferece isolamento, implantação e escala independentes;
 - Tem complexidade operacional menor que Kubernetes;
-- Integra-se diretamente com ECR, CloudWatch, Secrets Manager e autoscaling.
+- Integra-se ao registro de imagens, aos logs, ao gerenciador de segredos e à escala automática do provedor.
 
 ### Negativas e riscos
 
-- Pode ter custo superior a EC2 bem otimizado em uso constante e elevado;
-- Exige domínio de redes, IAM, balanceamento e configuração do ECS;
-- Há dependência maior de serviços AWS;
+- Pode ter custo superior a máquinas virtuais bem otimizadas em uso constante e elevado;
+- Exige domínio de redes, controle de acesso, balanceamento e configuração da plataforma de contêineres;
+- Há dependência maior dos serviços gerenciados do provedor;
 - WebSocket exige configuração adequada de timeout, conexão e escala.
 
 ## Alternativas consideradas
 
-- **Amazon EKS:** rejeitado inicialmente devido à complexidade operacional desproporcional ao tamanho da equipe;
-- **EC2 gerenciada pela equipe:** rejeitado pela necessidade de manutenção de sistema operacional, capacidade e disponibilidade;
-- **AWS Lambda:** não adotado como padrão devido aos serviços persistentes e às conexões WebSocket, podendo ser usado futuramente em tarefas pontuais.
+- **Kubernetes gerenciado:** rejeitado inicialmente devido à complexidade operacional desproporcional ao tamanho da equipe;
+- **Máquinas virtuais gerenciadas pela equipe:** rejeitado pela necessidade de manutenção de sistema operacional, capacidade e disponibilidade;
+- **Funções sem servidor:** não adotado como padrão devido aos serviços persistentes e às conexões WebSocket, podendo ser usado futuramente em tarefas pontuais.
 
 ## Critérios de revisão
 
@@ -63,7 +65,7 @@ Reavaliar se custo, requisitos de portabilidade, escala ou necessidade de recurs
 ## Referências
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 
