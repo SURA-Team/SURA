@@ -160,7 +160,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-As pendências 1 a 5 são de texto, tela e layout, da UX/UI, e vão juntas para a [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes), numa decisão "SPEC-008 (Vínculos) — textos e telas pendentes", com as perguntas q1 a q5 na ordem abaixo e a resposta recomendada; o id entra aqui e no PR quando for criada. A pendência 6 é ajuste do `spec.md`, pela PO. Os comentários `PENDENTE` do código citam "item N" desta lista.
+As pendências 1 a 5 são de texto, tela e layout, da UX/UI, e vão juntas para a [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes), na **DEC-033** ("SPEC-008 (Vínculos) — textos e telas pendentes", criada em 2026-12-04), com as perguntas q1 a q5 na ordem abaixo e a resposta recomendada. A pendência 6 é ajuste do `spec.md`, pela PO. Os comentários `PENDENTE` do código citam "item N" desta lista.
 
 Já decidido e fora desta lista: o "+ Adicionar" abre o cadastro (DOC-071 q4), a edição dos setores do tipo fica em Vínculos → Propriedades (DOC-071 q5), os perfis continuam em Vínculos (DOC-071 q1), "Sem cargo superior" fica (DOC-071 q2), o seletor oculta o próprio cargo e os de baixo (DEC-014) e as retiradas bloqueadas têm **Ver colaboradores** e **Entendi** (DOC-066 b8).
 
