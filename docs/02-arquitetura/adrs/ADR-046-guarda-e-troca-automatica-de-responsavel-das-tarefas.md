@@ -21,7 +21,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-12-04 |
 | Decisores | Tech Lead |
-| Decisão no Suricato | `DEC-024` (q1 a q3, decididas em 2026-12-02 e confirmadas em reunião em 2026-12-04), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
+| Decisão no Suricato | `DEC-024` (q1 a q3, decididas em 2026-12-02 e confirmadas em reunião em 2026-12-04) e `DEC-035` (q1, decidida em 2026-12-04), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
 
 ## Contexto
 
@@ -39,6 +39,7 @@ O SURA não tem mensageria (HLD geral, seção 5.4), e nenhum serviço avisa o G
 2. **Inativação do responsável (DEC-024 q2):**
    - as tarefas abertas atribuídas a ele passam ao gestor organizacional dele (`RN-ORG-113` a `RN-ORG-115`), resolvido por Estrutura Organizacional;
    - sem gestor ativo, ou quando o gestor é o próprio inativado, voltam para quem criou;
+   - se quem criou também estiver inativo, passam ao gestor organizacional de quem criou; sem ele, ficam como estão, e o caso é registrado no log (DEC-035);
    - os lembretes dele são excluídos: saem de toda leitura, mas a linha e o histórico ficam até o fim do prazo de guarda.
 3. **Transferência do responsável para outra propriedade (DEC-024 q3):** as tarefas abertas que outras pessoas atribuíram a ele voltam para quem criou. Os lembretes dele continuam com ele.
 4. **Registro da troca:** toda troca automática entra no histórico funcional como alteração feita pelo sistema, com o motivo, o responsável anterior e o novo ([ADR-029](ADR-029-historico-funcional-separado-da-auditoria.md)), e gera evento de auditoria.
@@ -49,7 +50,8 @@ O SURA não tem mensageria (HLD geral, seção 5.4), e nenhum serviço avisa o G
 - A troca acontece em até um intervalo da reconciliação depois da inativação ou da transferência.
   - O inativado não acessa as tarefas nesse intervalo, porque perde as sessões na hora ([ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)).
   - O transferido continua vendo, por até 15 minutos, tarefas que já via.
-- O serviço guarda a propriedade e o setor do responsável de cada tarefa aberta, porque o vínculo do inativado não fica disponível no Serviço de Usuários.
+- O serviço guarda a propriedade e o setor do responsável e de quem criou de cada tarefa aberta, porque o vínculo do inativado não fica disponível no Serviço de Usuários.
+- A tarefa cujo responsável e cujo criador estão inativos, sem gestor de nenhum dos dois, fica sem quem a conduza até alguém a reatribuir; o caso aparece no log.
 - Estrutura Organizacional ganha a operação interna `resolveOrganizationalManager`. Enquanto o responsável do setor não existir (SPEC-009 e SPEC-013), o gestor é o responsável da propriedade.
 - O apagamento depois de 5 anos é irreversível. O prazo depende de validação do jurídico ou do DPO, como na DEC-007, e muda por configuração.
 - A rotina de guarda precisa de agendamento diário no ambiente que executa o serviço, definido com a escolha do provedor ([ADR-044](ADR-044-provedor-de-nuvem-em-avaliacao.md)), antes de 2031, quando a primeira tarefa completa o prazo.

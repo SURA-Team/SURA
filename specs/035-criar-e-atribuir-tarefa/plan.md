@@ -238,9 +238,6 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 ## Pendências que não bloqueiam o plano
 
 - **UX/UI:** onde o módulo entra no aplicativo (pedido já registrado na spec). Até lá, o formulário é aberto pela rota `/tasks/new`. Os frames chegaram em 2026-12-04; o prazo continua digitado com máscara (D15), a conferir contra os frames 35.02 e 35.03. Depois de salvar, o aplicativo volta para a tela de onde veio, até a SPEC-036 criar Minhas tarefas.
-- **PO:** quando o responsável inativado não tem gestor ativo e quem criou também está inativo, a tarefa fica como está, e o caso vai para o log (D10).
-  - Recomendação a registrar na aba Decisões do Suricato: passar a tarefa ao gestor organizacional de quem criou. Motivo: alguém da mesma estrutura passa a conduzir a demanda.
-  - O comportamento atual não perde dado, e o caso é raro.
 - **PO:** os limites de 200 caracteres no título e de 4.000 na descrição são técnicos (D2 e data-model). A descrição cabe a mensagem inteira do Chat. A PO pode pedir outro limite de título sem impacto no desenho.
 - **Jurídico ou DPO (externo):** o prazo de 5 anos da guarda, como na DEC-007. Muda por configuração (`TASKS_RETENTION_YEARS`).
 - **Aviso ao time, na descrição do PR:** os dois usuários de banco novos de Tarefas exigem recriar o banco local uma vez (`docker compose down -v`), o que apaga os dados locais de todos os serviços (D12).
@@ -254,4 +251,4 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 | Processo novo em laço (`tasks-assignee-reconciliation`) | O FR-017 e o FR-018 exigem reagir à inativação e à transferência, e nenhum serviço avisa Tarefas (D10) | Avisar pelo `users-api` mexe na inativação e na transferência, que quatro PRs abertos já alteram, e ainda precisaria da reconciliação para as falhas, como na SPEC-022 |
 | Rotina de guarda (`purge_expired`) | O FR-016 exige excluir depois de 5 anos (D14) | Um laço permanente gastaria um contêiner para uma execução diária |
 | Dois papéis de banco a mais | O ADR-029 e o FR-012 exigem que o serviço só inclua e leia o histórico, e só a rotina de guarda pode apagar (D12) | Um *trigger* com variável de sessão pode ser desligado por qualquer código do serviço |
-| Propriedade e setor do responsável guardados na tarefa | O vínculo do inativado não fica disponível em Usuários, e sem ele não há como achar o gestor (D10) | Pedir o vínculo antigo a Usuários exige operação nova de histórico de vínculos |
+| Propriedade e setor do responsável e de quem criou guardados na tarefa | O vínculo do inativado não fica disponível em Usuários, e sem ele não há como achar o gestor do responsável nem, pela DEC-035, o de quem criou (D10) | Pedir o vínculo antigo a Usuários exige operação nova de histórico de vínculos |

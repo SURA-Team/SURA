@@ -123,6 +123,7 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 - **Responsável inativado com tarefa aberta** (decisão da PO de 2026-12-02):
   - As tarefas abertas atribuídas a ele passam para o gestor organizacional dele (`RN-ORG-113` a `RN-ORG-115`).
   - Sem gestor ativo, ou quando o gestor é o próprio inativado, a tarefa volta para quem criou.
+  - Se quem criou também estiver inativo, a tarefa passa ao gestor organizacional de quem criou. Sem ele, fica como está (DEC-035).
   - Quem criou continua acompanhando a tarefa em Enviadas.
   - Os lembretes do inativado são excluídos na inativação: saem de vista, mas o histórico e o evento de auditoria ficam guardados até o fim do prazo de guarda.
 - **Responsável transferido de propriedade** (`RN-ORG-118`; decisão da PO de 2026-12-02):

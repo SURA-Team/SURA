@@ -93,7 +93,7 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 | FR-014, toque duplo | Dois `createTask` com a mesma `Idempotency-Key`: 201 e depois 200 com a mesma tarefa; uma linha, um item de histórico e um evento. Também em pedidos simultâneos | C, I |
 | Sem conexão e erro do servidor | O formulário mantém o que foi digitado; a nova tentativa usa a mesma chave | A |
 | Colega inativado com o formulário aberto | 400 `assignee_not_eligible`; o formulário mantém o resto e reabre a escolha | C, A |
-| FR-017, inativação | Tarefa vai ao gestor ativo; sem gestor, ou com o gestor sendo o inativado, vai a quem criou; lembrete excluído e fora do `getTask`, com o histórico mantido | U, I |
+| FR-017, inativação | Tarefa vai ao gestor ativo; sem gestor, ou com o gestor sendo o inativado, vai a quem criou; com quem criou também inativo, vai ao gestor ativo de quem criou e, sem ele, fica como está, com o aviso no log (DEC-035); lembrete excluído e fora do `getTask`, com o histórico mantido | U, I |
 | FR-018, transferência | Tarefa volta a quem criou; lembrete fica com ele | U, I |
 | Reconciliação com Usuários ou Estrutura indisponível | Nada muda; a passagem termina com código de saída 1 | U |
 | FR-016, guarda | O expurgo apaga a tarefa concluída há mais de 5 anos e o histórico dela, mantém a aberta e a concluída há menos, e usa `deleted_at` para o lembrete excluído | I |

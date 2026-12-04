@@ -175,17 +175,19 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 **Decisão** (Tech Lead, 2026-12-04, confirmada por ele no mesmo dia contra o aviso do `users-api`; regra de negócio na DEC-024 q2 e q3 e no ADR-046):
 
 - **Processo:** `tasks-assignee-reconciliation`, em laço como o `files-quarantine`, a cada `TASKS_RECONCILIATION_INTERVAL_SECONDS` (padrão 900).
-- **Leitura:** percorre os responsáveis distintos das tarefas abertas, de 100 em 100, em `lookupUserDirectory`.
+- **Leitura:** percorre os responsáveis distintos das tarefas abertas e, nas que não são lembrete, também quem criou, de 100 em 100, em `lookupUserDirectory`.
 - **Responsável com `status = inactive`:**
   - **Lembrete dele:** é excluído. A linha fica, com `deleted_at` e `deletion_reason = assignee_inactivated`, e sai de toda leitura.
   - **Tarefa de outra pessoa:** passa ao gestor organizacional, resolvido pela operação interna nova `resolveOrganizationalManager`, de Estrutura Organizacional, com a propriedade e o setor guardados na tarefa.
     - Sem gestor ativo, ou com o gestor sendo o próprio inativado, volta a quem criou.
-    - Se quem criou também estiver inativo, a tarefa fica como está, e o processo registra `task_without_active_owner` no log. É uma pendência para a PO (veja o plano).
+    - Se quem criou também estiver inativo, passa ao gestor organizacional de quem criou, resolvido com a propriedade e o setor de quem criou guardados na tarefa (DEC-035, decidida pelo Tech Lead em 2026-12-04, no ADR-046).
+    - Sem gestor ativo de quem criou, ou com esse gestor sendo o próprio responsável inativado, a tarefa fica como está, e o processo registra `task_without_active_owner` no log.
 - **Responsável ativo com `propertyId` diferente do guardado:**
   - **Tarefa de outra pessoa:** volta a quem criou.
   - **Lembrete:** continua com ele.
   - Em ambos os casos, a propriedade guardada é atualizada.
 - **Responsável ativo na mesma propriedade:** o setor guardado é atualizado, sem histórico, porque não é dado mostrado ao colaborador.
+- **Quem criou, ativo:** a propriedade e o setor dele guardados na tarefa são atualizados, sem histórico. Inativo, ficam os últimos conhecidos.
 - **Registro de cada troca:**
   - transação própria, com `SELECT ... FOR UPDATE`;
   - item no histórico com `actor_type = system`, o motivo (`assignee_inactivated` ou `assignee_transferred`), o responsável anterior e o novo;
@@ -197,7 +199,7 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 - Não há mensageria (HLD, seção 5.4), e nenhum serviço avisa Tarefas.
 - A reconciliação não muda o `users-api`, que já está sendo alterado na inativação e na transferência por quatro PRs abertos (#150, #152, #154 e #159).
 - O atraso de até 15 minutos não abre dado a quem não deveria vê-lo: o inativado perde as sessões na hora (ADR-005), e o transferido já via essas tarefas.
-- A propriedade e o setor guardados existem porque o `lookupUserDirectory` não traz o vínculo de quem já foi inativado.
+- A propriedade e o setor guardados, do responsável e de quem criou, existem porque o `lookupUserDirectory` não traz o vínculo de quem já foi inativado.
 
 **Alternativas descartadas:**
 

@@ -16,6 +16,8 @@ O banco é o `sura_tarefas`, do `tasks-api` (ADR-001). As decisões citadas (D1 
 | `assignee_id` | `varchar(64)` | não | Uma pessoa; por padrão, quem cria (FR-004) |
 | `assignee_property_id` | `varchar(64)` | sim | Propriedade do responsável; atualizada pela reconciliação (D10). No lembrete, nasce nula e é preenchida na primeira passagem da reconciliação; continua nula se quem criou não tem vínculo |
 | `assignee_sector_id` | `varchar(64)` | sim | Setor do responsável; atualizado pela reconciliação (D10) |
+| `created_by_property_id` | `varchar(64)` | sim | Propriedade de quem criou, gravada na atribuição a colega e atualizada pela reconciliação enquanto quem criou está ativo; base do gestor de quem criou (D10 e DEC-035). Nula no lembrete |
+| `created_by_sector_id` | `varchar(64)` | sim | Setor de quem criou, com a mesma regra de `created_by_property_id` |
 | `due_date` | `date` | sim | Prazo, no horário local (D7) |
 | `due_time` | `time` | sim | Hora do prazo, sem segundos; só com `due_date` |
 | `source_type` | `varchar(16)` | sim | `chatMessage` ou nulo (D9) |
@@ -71,6 +73,7 @@ A origem entra em `changes` só com `type`, `conversationId` e `messageId`, nunc
 | Criação (`createTask`) | Linha nova, `status = todo` | `created`, autor usuário | `TaskCreated` |
 | Repetição com a mesma `Idempotency-Key` | Nada | Nada | Nada |
 | Responsável inativado, tarefa de outra pessoa | `assignee_id` passa ao gestor ou a quem criou; propriedade e setor guardados passam aos do novo responsável | `assignee_changed_by_system`, motivo `assignee_inactivated` | `TaskAssigneeChangedBySystem` |
+| Responsável inativado sem gestor ativo, quem criou também inativo | `assignee_id` passa ao gestor ativo de quem criou, resolvido com `created_by_property_id` e `created_by_sector_id`; sem ele, nada muda, e o caso vai para o log (`task_without_active_owner`) (DEC-035) | `assignee_changed_by_system`, motivo `assignee_inactivated`, quando passa | `TaskAssigneeChangedBySystem`, quando passa |
 | Responsável inativado, lembrete dele | `deleted_at` e `deletion_reason` | `deleted_by_system`, motivo `assignee_inactivated` | `ReminderDeletedBySystem` |
 | Responsável transferido, tarefa de outra pessoa | `assignee_id` passa a quem criou | `assignee_changed_by_system`, motivo `assignee_transferred` | `TaskAssigneeChangedBySystem` |
 | Responsável transferido, lembrete dele | Só a propriedade e o setor guardados | Nada | Nada |
@@ -90,7 +93,7 @@ As transições de status, prazo e responsável feitas por pessoas são das spec
 
 | Dado | Onde fica | Uso | Guardado aqui? |
 | --- | --- | --- | --- |
-| Situação, propriedade e setor do colaborador | Usuários: `lookupUserDirectory` | Validar a atribuição (D5) e reconciliar (D10) | Só a propriedade e o setor do responsável, como referência para a reconciliação |
+| Situação, propriedade e setor do colaborador | Usuários: `lookupUserDirectory` | Validar a atribuição (D5) e reconciliar (D10) | Só a propriedade e o setor do responsável e de quem criou, como referência para a reconciliação |
 | Colegas ativos da propriedade | Usuários: `listUserDirectory` | Escolha do responsável (D5) | Não |
 | Nome do cargo | Estrutura Organizacional: `lookupJobTitlesByIds` | Escolha do responsável | Não |
 | Foto | Arquivos: `issueFileReadUrl` | Escolha do responsável | Não |
