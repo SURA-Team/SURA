@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Pesquisa**: [research.md](research.md)
 
-O banco é o `sura_tarefas`, do `tasks-api` (ADR-001). As decisões citadas (D1 a D14) estão na [pesquisa](research.md). Os identificadores de usuário, propriedade, setor, conversa e mensagem são de outros serviços: ficam como texto opaco de até 64 caracteres, sem chave estrangeira entre bancos.
+O banco é o `sura_tarefas`, do `tasks-api` (ADR-001). As decisões citadas (D1 a D15) estão na [pesquisa](research.md). Os identificadores de usuário, propriedade, setor, conversa e mensagem são de outros serviços: ficam como texto opaco de até 64 caracteres, sem chave estrangeira entre bancos.
 
 ## Tabela `tasks`
 
@@ -14,7 +14,7 @@ O banco é o `sura_tarefas`, do `tasks-api` (ADR-001). As decisões citadas (D1 
 | `status` | `varchar(16)` | não | `todo`, `inProgress` ou `done`, os mesmos valores do contrato (FR-003). Nasce `todo` |
 | `created_by` | `varchar(64)` | não | `sub` de quem criou |
 | `assignee_id` | `varchar(64)` | não | Uma pessoa; por padrão, quem cria (FR-004) |
-| `assignee_property_id` | `varchar(64)` | sim | Propriedade do responsável na atribuição; atualizada pela reconciliação (D10). Nula no lembrete de quem não tem vínculo |
+| `assignee_property_id` | `varchar(64)` | sim | Propriedade do responsável; atualizada pela reconciliação (D10). No lembrete, nasce nula e é preenchida na primeira passagem da reconciliação; continua nula se quem criou não tem vínculo |
 | `assignee_sector_id` | `varchar(64)` | sim | Setor do responsável; atualizado pela reconciliação (D10) |
 | `due_date` | `date` | sim | Prazo, no horário local (D7) |
 | `due_time` | `time` | sim | Hora do prazo, sem segundos; só com `due_date` |
@@ -32,6 +32,7 @@ Restrições e índices:
 
 - `unique (created_by, idempotency_key)` (D8);
 - `check` de `status`, de `source_type` com as duas colunas de origem e de `due_time` só com `due_date`;
+- em `task_history`, `check` de `actor_id` obrigatório com `actor_type = user`;
 - índice parcial em `assignee_id` com `status <> 'done' and deleted_at is null`, para a reconciliação e as listas da SPEC-036;
 - índice em `created_by`;
 - índice em `coalesce(completed_at, deleted_at)`, para o expurgo.

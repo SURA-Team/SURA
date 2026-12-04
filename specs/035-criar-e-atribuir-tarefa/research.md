@@ -212,7 +212,7 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 - **Operação:** `resolveOrganizationalManager` (`GET /organizational-managers/resolve?propertyId=&sectorId=`), interna, com o consumidor `gerenciamento-de-tarefas`.
 - **Resposta:** `managerId` e `source` (`sector`, `property` ou `null`), pela ordem do `RN-ORG-114` e do `RN-ORG-115`.
 - **Na `dev`:** o `org-api` resolve só pelo responsável da propriedade (`managerId`), porque o responsável principal do setor ainda não existe.
-- **Depois:** a SPEC-009 e a SPEC-013, ao entrarem, passam a responder primeiro com o setor. A que receber merge depois desta acrescenta a fonte `sector` à mesma operação.
+- **Depois:** a SPEC-013 deve receber merge antes desta e troca `properties.manager_id` pela tabela `property_managers`, de onde a operação lê o principal da propriedade. A fonte `sector` vem da `reference` da SPEC-009: entra nesta spec se a SPEC-009 já estiver na `dev` quando a T071 começar; senão, a SPEC-009 a acrescenta à mesma operação (revisão de 2026-12-04, depois do `/speckit-analyze`).
 
 **Motivo:** a regra do gestor é de Estrutura Organizacional (`RN-ORG-113`), e o `tasks-api` não pode reproduzi-la (constituição, III). `getPropertySectorManagers` é rota de cliente e exige `structures.properties.read`, que o colaborador comum não tem.
 

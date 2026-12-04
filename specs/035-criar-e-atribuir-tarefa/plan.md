@@ -95,7 +95,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 | IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-045 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
 | V. Auditoria, histórico e observabilidade | Passa | Item no histórico na mesma transação e evento `registration_changes` a cada criação e troca; `TaskAccessDenied` na leitura recusada (D12). Logs JSON com o `X-Correlation-ID` propagado nas chamadas e guardado no histórico |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem caso em [contracts/README.md](contracts/README.md). Os cenários 3.5 a 3.7 dependem do Chat e terão verificação no aplicativo e manual. O teste de integração confere a imutabilidade do histórico com o papel do serviço |
-| VII. Telas e estados | Passa, com pendência da UX/UI | Os estados estão na spec. Não há frames, e a entrada do módulo no aplicativo é pedido à UX/UI registrado na spec. O código usa os componentes do Design System já existentes (`TextField`, `OptionSheet`, `SearchField`, `PersonRow`, `StateCard`, `InlineNotice` e `Button`) e se ajusta aos frames quando chegarem |
+| VII. Telas e estados | Passa, com pendência da UX/UI | Os estados e os frames 35.01 a 35.21 estão na spec desde 2026-12-04. Falta a entrada do módulo no aplicativo, pedido à UX/UI registrado na spec. O código usa os componentes que o aplicativo já tem (`TextField`, `OptionSheet`, `SearchField`, `PersonRow`, `StateCard`, `InlineNotice` e `Button`). Os componentes do módulo citados na spec (`Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`) usam o equivalente existente (`PersonRow` e o aviso do Chat); o que não tiver equivalente nasce em `features/tasks/components/` |
 | VIII. Clientes sem regra de negócio | Passa | Permissão, propriedade, responsável, lembrete, atraso e visibilidade são decididos no servidor. O aplicativo esconde a criação sem `tasks.tasks.create`, como nas outras áreas (`useUserPermissions`), mas o 403 continua tratado. Também corta o texto do Chat no título e mostra "Eu (lembrete)", que é apresentação |
 | IX. Simplicidade | Passa, com justificativas | Serviço novo previsto no HLD. O processo de reconciliação, a rotina de guarda e os papéis de banco a mais estão justificados em "Acompanhamento de complexidade". Nenhuma dependência nova, nenhuma fila e nenhuma mudança no fluxo de inativação do `users-api` |
 
@@ -120,8 +120,8 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
     - resolução: os acréscimos entram só nesta branch, e quem revisa a SPEC-022 é avisado no PR;
     - os conflitos de texto no README dos contratos, no `redocly.yaml` e no ADR-019 já foram resolvidos no merge, com os dois lados.
   - **#145, SPEC-009, e #150, SPEC-013 (responsáveis do setor):**
-    - `resolveOrganizationalManager` nasce só com a fonte `property`;
-    - resolução recomendada: a spec que receber merge depois desta acrescenta a fonte `sector`, com o responsável principal do setor, sem mudar o contrato.
+    - a SPEC-013 está em validação e deve receber merge antes desta. Ela troca `properties.manager_id` pela tabela `property_managers`, e `resolveOrganizationalManager` lê o principal de lá (T071);
+    - a fonte `sector` entra nesta spec, reaproveitando a `reference` da SPEC-009, se ela já estiver na `dev` quando a T071 começar; senão, a SPEC-009 a acrescenta, sem mudar o contrato (revisão de 2026-12-04, depois do `/speckit-analyze`).
   - **#137, SPEC-004 (token de serviço):** o `ServiceIdentifier` ganha `gerenciamento-de-tarefas` na spec que receber merge depois. Até lá, `local` e `test` dispensam o token, como nas demais rotas internas.
   - **#167, SPEC-030 (comandos do Chat):**
     - a história 5 dela depende deste contrato;
@@ -237,7 +237,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI:** os frames do formulário, da escolha do responsável e da origem, e onde o módulo entra no aplicativo (pedido já registrado na spec). Até lá, o formulário é aberto pela rota `/tasks/new`, e o prazo é digitado com máscara (D15). Depois de salvar, o aplicativo volta para a tela de onde veio, até a SPEC-036 criar Minhas tarefas.
+- **UX/UI:** onde o módulo entra no aplicativo (pedido já registrado na spec). Até lá, o formulário é aberto pela rota `/tasks/new`. Os frames chegaram em 2026-12-04; o prazo continua digitado com máscara (D15), a conferir contra os frames 35.02 e 35.03. Depois de salvar, o aplicativo volta para a tela de onde veio, até a SPEC-036 criar Minhas tarefas.
 - **PO:** quando o responsável inativado não tem gestor ativo e quem criou também está inativo, a tarefa fica como está, e o caso vai para o log (D10).
   - Recomendação a registrar na aba Decisões do Suricato: passar a tarefa ao gestor organizacional de quem criou. Motivo: alguém da mesma estrutura passa a conduzir a demanda.
   - O comportamento atual não perde dado, e o caso é raro.
