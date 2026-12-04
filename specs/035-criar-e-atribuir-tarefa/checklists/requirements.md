@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [x] Nenhum marcador [NEEDS CLARIFICATION] restante: resolvidos com a PO em 2026-12-02. Três dessas respostas são de mão única (guarda, inativação e transferência) e esperam a confirmação do Eduardo e o ADR, conforme as Premissas.
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante: resolvidos com a PO em 2026-12-02. Três dessas respostas são de mão única (guarda, inativação e transferência) e estão na DEC-024, confirmada em 2026-12-04 e registrada no ADR-046, conforme as Premissas.
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
@@ -27,10 +27,10 @@
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
 - [x] Estados das telas e frames do Figma registrados (constituição, princípio VII): cada linha da tabela "Estados das telas" tem o link do frame, na página SPEC 035 do arquivo WIREFRAME (2026-12-04). Os pedidos para a UX/UI têm proposta nos frames e esperam a validação da UX/UI
-- [ ] Permissões decididas: FR-005 a FR-008 usam as sugestões da DEC-023, de mão única, pendente do Tech Lead
+- [x] Permissões decididas: FR-005 a FR-008 seguem a DEC-023, de mão única, confirmada em 2026-12-04 e registrada no ADR-045
 - [x] Sem detalhe de implementação na spec
 
 ## Notas
 
-- As decisões usadas vêm da aba Decisões do Suricato, citadas pelo identificador: a DEC-022, decidida pela PO em 2026-12-02, e a DEC-023, com as sugestões da PO.
+- As decisões usadas vêm da aba Decisões do Suricato, citadas pelo identificador: a DEC-022, decidida pela PO em 2026-12-02, e a DEC-023 e a DEC-024, decididas pelo Tech Lead com as respostas sugeridas pela PO e confirmadas em 2026-12-04.
 - Está registrado no `spec.md` o pedido para a UX/UI decidir onde o módulo entra no app.
