@@ -128,19 +128,22 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
 
 ### Estados das telas
 
-Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). O esboço da UX/UI tem o Painel da equipe com os quatro cards de indicadores. A coluna Frame fica para a UX/UI preencher.
+Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 038 — PAINEL DA EQUIPE**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Painel da equipe | Carregamento | Indicação enquanto carrega | UX/UI |
-| Painel da equipe | Preenchido | Quatro indicadores e a lista de pessoas com abertas e atrasadas | UX/UI |
-| Painel da equipe | Vazio | Equipe sem tarefas: indicadores zerados e "sem dado" no percentual | UX/UI |
-| Painel da equipe | Sem permissão | Entrada oculta para quem não é gestor; acesso direto recusado | UX/UI |
-| Painel da equipe | Erro | Falha ao carregar, com tentar de novo | UX/UI |
-| Painel da equipe | Offline | Dados já carregados, com a hora da última atualização | UX/UI |
-| Filtro | Preenchido | Propriedade e setor, só para quem tem mais de uma equipe | UX/UI |
-| Tarefas da pessoa | Preenchido e vazio | Agrupadas por prazo, concluídas recolhidas; mensagem quando não há | UX/UI |
-| Detalhe pelo painel | Sem permissão | Só leitura nas tarefas que o gestor não criou | UX/UI |
+| Painel da equipe | Carregamento | Indicação enquanto carrega | [38.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4767) |
+| Painel da equipe | Preenchido | Quatro indicadores e a lista de pessoas com abertas e atrasadas | [38.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4590) |
+| Painel da equipe | Vazio | Equipe sem tarefas: indicadores zerados e "sem dado" no percentual | [38.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4859) |
+| Painel da equipe | Sem permissão | Entrada oculta para quem não é gestor; acesso direto recusado | [38.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5204), [38.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5255), [37.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937) |
+| Painel da equipe | Erro | Falha ao carregar, com tentar de novo | [38.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4994) |
+| Painel da equipe | Offline | Dados já carregados, com a hora da última atualização | [38.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5049) |
+| Filtro | Preenchido | Propriedade e setor, só para quem tem mais de uma equipe | [38.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5367), [38.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5535), [38.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5673) |
+| Tarefas da pessoa | Preenchido e vazio | Agrupadas por prazo, concluídas recolhidas; mensagem quando não há | [38.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5761), [38.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5925) |
+| Detalhe pelo painel | Sem permissão | Só leitura nas tarefas que o gestor não criou | [38.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6003) |
+| Detalhe pelo painel | Tarefa que o gestor criou | Ações de quem criou, como em Minhas tarefas (cenário 4 da história 2) | [38.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6115) |
+| Atribuir tarefa | Responsável já escolhido | Formulário da SPEC-035 aberto pela pessoa da equipe | [38.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6203) |
+| Tarefas da pessoa | Outra propriedade | Sem "Atribuir tarefa", com aviso (cenário 3 da história 3) | [38.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6299) |
 
 **Pedido para a UX/UI**: decidir onde fica a entrada do painel para quem é gestor, e o desenho da lista de pessoas e do filtro.
 
