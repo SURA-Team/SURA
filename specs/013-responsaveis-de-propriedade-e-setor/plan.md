@@ -30,7 +30,7 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` dos dois serviços; Jest no aplicativo. Os casos estão em [contracts/casos-de-teste-dos-responsaveis.md](contracts/casos-de-teste-dos-responsaveis.md).
 
-**Plataforma alvo**: serviços no ECS com Fargate (ADR-002); aplicativo Android e iOS, ainda não publicado nas lojas.
+**Plataforma alvo**: serviços em contêineres gerenciados (ADR-002); aplicativo Android e iOS, ainda não publicado nas lojas.
 
 **Partes afetadas**: `services/org-api`, `services/users-api` e `apps/mobile`, além dos contratos de Estrutura Organizacional e de Usuários e do ADR-040, novo.
 
@@ -189,4 +189,4 @@ Documentos a atualizar na implementação, porque citam o responsável único:
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| As chamadas do `users-api` às rotas internas novas do `org-api` (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`) saem sem o token de serviço que o princípio IV exige (ADR-031). | Nenhum serviço do SURA obtém o token de serviço hoje: o `ServiceTokenIssuer` do `sura-common` só existe para testes, e as chamadas internas atuais, como a do `org-api` a `listPropertyManagerCandidates`, já saem sem ele. A obtenção do token é da TASK-USER-034. Até lá, as rotas internas novas seguem o padrão das existentes: verificam o token com `sura_common.service_auth`, como o `users-api` faz, não o exigem em `local` e `test`, nunca são expostas no API Gateway e só são alcançadas pela rede interna. O contrato registra a pendência nas duas operações. | Esperar a TASK-USER-034 travaria a transferência e a inativação desta spec por uma lacuna que já vale para todas as rotas internas. Exigir o token também em `local` e `test` quebraria o ambiente local, porque nenhum serviço o emite. |
+| As chamadas do `users-api` às rotas internas novas do `org-api` (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`) saem sem o token de serviço que o princípio IV exige (ADR-031). | Nenhum serviço do SURA obtém o token de serviço hoje: o `ServiceTokenIssuer` do `sura-common` só existe para testes, e as chamadas internas atuais, como a do `org-api` a `listPropertyManagerCandidates`, já saem sem ele. A obtenção do token é da TASK-USER-034. Até lá, as rotas internas novas seguem o padrão das existentes: verificam o token com `sura_common.service_auth`, como o `users-api` faz, não o exigem em `local` e `test`, nunca são expostas no gateway de API e só são alcançadas pela rede interna. O contrato registra a pendência nas duas operações. | Esperar a TASK-USER-034 travaria a transferência e a inativação desta spec por uma lacuna que já vale para todas as rotas internas. Exigir o token também em `local` e `test` quebraria o ambiente local, porque nenhum serviço o emite. |

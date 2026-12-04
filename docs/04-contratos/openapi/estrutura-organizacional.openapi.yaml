@@ -1677,7 +1677,7 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: usuarios
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Nenhum serviço do SURA obtém
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Nenhum serviço do SURA obtém
         o token de serviço hoje, e o Serviço de Usuários a chama sem ele, como as demais
         chamadas internas; até a TASK-USER-034, a rota só pode ser alcançada pela rede
         interna (SPEC-013, plano, "Acompanhamento de complexidade").
@@ -1688,7 +1688,7 @@ paths:
         alcance do ADR-030. Para escolher o novo principal, basta a permissão da própria
         operação (ADR-040, decisão 5). A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`. A rota nunca é exposta no API Gateway.
+        `x-sura-consumidor`. A rota nunca é exposta no gateway de API.
       description: |
         **Consumo interno.** Chamada pelo Serviço de Usuários em `transferUser` e
         `inactivateUser`, antes de gravar, para saber se a operação muda responsáveis de
@@ -1799,7 +1799,7 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: usuarios
       x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no API Gateway. Nenhum serviço do SURA obtém
+        Pelo ADR-031, a rota nunca é exposta no gateway de API. Nenhum serviço do SURA obtém
         o token de serviço hoje, e o Serviço de Usuários a chama sem ele, como as demais
         chamadas internas; até a TASK-USER-034, a rota só pode ser alcançada pela rede
         interna (SPEC-013, plano, "Acompanhamento de complexidade").
