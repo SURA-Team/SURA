@@ -18,6 +18,7 @@ A abordagem técnica (detalhada na [pesquisa](research.md)):
 - volta do cadastro com o item marcado por um módulo de passagem em memória e o parâmetro `origin=links` (D6);
 - tela do cargo superior no desenho do VINC 05.2, com a escolha recusada mantida no campo, e o bloco de perfis preservado (D7);
 - bloqueios de retirada sem convites como impedimento, nos textos e no mock (D8), e o botão fixo de adicionar nas listas (D9);
+- os botões de adicionar cargo de Vínculos com as mesmas permissões do cadastro de cargo (`JOB_TITLE_FORM_PERMISSIONS`, da SPEC-020) (D13);
 - registro das decisões na Especificação de UX/UI — Vínculos, na FEAT-ORG-008 e nas Mensagens, nesta branch (D12).
 
 Não há tabela, coluna, migração, serviço, rota, campo de contrato nem dependência nova.
@@ -51,7 +52,7 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 | I. Spec primeiro | Passa, com ajustes da spec | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec e plano nesta branch, antes do código. A pendência 4 corrige no `spec.md` a contradição sobre os textos e a referência a `rascunhos/`, antes do `/speckit-implement` da parte afetada |
 | II. Contrato primeiro e compatível | Passa | Nenhuma rota, campo ou evento novo ou alterado (D1). As telas usam só operações do contrato oficial. Enquanto a SPEC-010 não entrega o ajuste das retiradas, o aplicativo segue o contrato pelos mocks (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | Nenhum acesso a banco; o aplicativo lê Estrutura Organizacional e Usuários só pelas APIs |
-| IV. Segurança, autorização e LGPD | Passa | Sem mudança de permissão, token ou escopo: `structures.sectors.read`, `structures.propertyTypeSectors.update`, `structures.sectorJobTitles.update`, `structures.jobTitles.read`, `.create` e `.update`, `structures.sectors.create`. O item recém-cadastrado em memória é só `{ id, name }` de setor ou cargo, sem dado pessoal |
+| IV. Segurança, autorização e LGPD | Passa | Sem permissão nova, token ou escopo: `structures.sectors.read`, `structures.propertyTypeSectors.update`, `structures.sectorJobTitles.update`, `structures.jobTitles.read` e `.update`, `structures.sectors.create`; os botões de adicionar cargo passam a exigir as permissões do cadastro de cargo (`JOB_TITLE_FORM_PERMISSIONS`, da SPEC-020: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`) (D13). Nenhuma das permissões de Vínculos aceita escopo (SPEC-020). O servidor continua quem decide. O item recém-cadastrado em memória é só `{ id, name }` de setor ou cargo, sem dado pessoal |
 | V. Auditoria, histórico e observabilidade | Passa | As gravações e a auditoria delas não mudam (ADR-008). Sem log novo no aplicativo |
 | VI. Testes em camadas | Passa | Funções puras (contagem de mudanças, textos de bloqueio, passagem do item) em testes unitários do aplicativo; telas no modo de mock com as tabelas de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md), cobrindo cada cenário de aceite; verificação manual dos detalhes visuais no [guia de validação](quickstart.md), com o resultado no PR |
 | VII. Telas e estados | Passa, com pedidos à UX/UI | Frames e estados na spec, conferidos no Figma em 2026-12-04. Faltam decisões de texto e de layout (pendências 1 a 3); o código usa os rótulos dos cenários da spec e marca `PENDENTE` o que é provisório |
@@ -73,7 +74,8 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 2. **SPEC-007, perfis em Vínculos → Cargos.** O pop-up "Perfis não gravados" da SPEC-007 leva a `app/links/job-titles/[id].jsx`. **Resolução**: o bloco de perfis continua nessa tela (D7), como a SPEC-007 pede.
 3. **SPEC-010 (PR #146), retiradas.** Entrega no `org-api` o que esta spec apresenta: é dependência (abaixo). As duas specs mexem nos textos de bloqueio: a SPEC-010 revisa as Mensagens (FR-021 dela) e os frames (FR-020); esta altera o código do aplicativo e o mock (D8). A história 3 da SPEC-010 pede ainda, na confirmação de retirada, a quantidade de convites que serão cancelados e uma confirmação nova para a retirada de cargo do setor, sem frame. **Resolução recomendada**: esta spec entrega os textos de bloqueio do aplicativo e o mock pelo contrato; a confirmação com a quantidade de convites fica com a SPEC-010, depois da consulta prévia da TASK-UX-022, e entra sobre o aviso de alcance e a barra desta spec. Quem escreve o plano da SPEC-010 registra que o aplicativo das retiradas é desta spec.
 4. **SPEC-011 (PR #147), quantidade de propriedades do tipo.** A Q1 da SPEC-011 decide se o VINC 03.1 e o VINC 14 mostram a quantidade. **Resolução**: esta spec segue o FR-017 (sem a quantidade); se a SPEC-011 a aprovar, ela a acrescenta no card e no aviso de alcance.
-5. **Código atual × FR-019.** O aviso de alcance e o bloqueio dos setores do tipo moram em `features/properties/` com comentários do PROP 06.x, que não vale. **Resolução**: saem para `features/links/` (D3 e D8); nenhuma tela de propriedade os usa.
+5. **SPEC-020 (já na `dev`), permissão de cadastrar cargo.** A SPEC-020 fez o botão "Cadastrar cargo" de `app/job-titles/index.jsx` exigir `JOB_TITLE_FORM_PERMISSIONS`, mas os botões de adicionar cargo de Vínculos continuam só com `structures.jobTitles.create`. **Resolução**: esta spec os alinha à mesma constante (D13), e a tabela da seção 4 da Especificação de UX/UI — Vínculos é atualizada (D12).
+6. **Código atual × FR-019.** O aviso de alcance e o bloqueio dos setores do tipo moram em `features/properties/` com comentários do PROP 06.x, que não vale. **Resolução**: saem para `features/links/` (D3 e D8); nenhuma tela de propriedade os usa.
 
 ## Estrutura do projeto
 
@@ -83,7 +85,7 @@ Não há tabela, coluna, migração, serviço, rota, campo de contrato nem depen
 specs/008-vinculos/
 ├── spec.md
 ├── plan.md                         # Este arquivo
-├── research.md                     # Fase 0: decisões técnicas D1 a D12
+├── research.md                     # Fase 0: decisões técnicas D1 a D13
 ├── data-model.md                   # Fase 1: dados lidos, recusas e estado das telas
 ├── quickstart.md                   # Fase 1: guia de validação
 ├── contracts/
@@ -118,9 +120,9 @@ apps/mobile/src/
     ├── links/
     │   ├── properties/[type].jsx               # barra fixa, alcance, Limpar seleção, + Adicionar, volta com o item (D2 a D6, D8)
     │   ├── sectors/index.jsx                   # Adicionar setor na barra fixa (D9)
-    │   ├── sectors/[id].jsx                    # barra fixa, + Adicionar, volta com o item, bloqueio (D2, D3, D5, D6 e D8)
-    │   ├── job-titles/index.jsx                # Adicionar cargo na barra fixa (D9)
-    │   └── job-titles/[id].jsx                 # VINC 05.2, barra fixa, recusa mantida no campo, perfis preservados (D7)
+    │   ├── sectors/[id].jsx                    # barra fixa, + Adicionar, volta com o item, bloqueio, permissão do + Adicionar cargo (D2, D3, D5, D6, D8 e D13)
+    │   ├── job-titles/index.jsx                # Adicionar cargo na barra fixa, com as permissões do cadastro (D9 e D13)
+    │   └── job-titles/[id].jsx                 # VINC 05.2, barra fixa, recusa mantida no campo, perfis preservados; permissão do Adicionar cargo (D7 e D13)
     ├── sectors/new.jsx                         # origin=links: oferece o setor e volta (D6)
     └── job-titles/new.jsx                      # origin=links: oferece o cargo e volta, inclusive após "Perfis não gravados" (D6)
 
@@ -139,7 +141,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 2. Ajustes do `spec.md` da pendência 4, pela PO, antes do `/speckit-implement`.
 3. Aplicativo, sobre os mocks (ADR-021):
    1. mock e fixtures (D8), que os testes das telas usam;
-   2. funções puras e componentes comuns: `countSelectionChanges`, textos de bloqueio, `created-item-handoff`, `SelectionActions` e `LinkChecklist` (D2 a D6 e D8);
+   2. funções puras e componentes comuns: `countSelectionChanges`, textos de bloqueio, `created-item-handoff`, `SelectionActions` e `LinkChecklist` (D2 a D6 e D8), e a permissão dos botões de adicionar cargo (D13);
    3. Propriedades — setores do tipo (história 1);
    4. Setores — lista e cargos do setor (história 2);
    5. Cargos — lista e cargo superior (história 3);

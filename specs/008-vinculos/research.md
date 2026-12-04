@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
 
-Decisões técnicas da SPEC-008, tomadas depois de conferir o código da branch (merge da `dev` de 2026-12-03) contra a spec, o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e os frames revisados do Figma (arquivo WIREFRAME, página REVIEW TELAS, seção VÍNCULOS → Mobile, conferidos pelo MCP do Figma em 2026-12-04). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. Os caminhos de código são relativos a `apps/mobile/src/`.
+Decisões técnicas da SPEC-008, tomadas depois de conferir o código da branch (merge da `dev` de 2026-12-04, com a SPEC-020 e a SPEC-021) contra a spec, o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e os frames revisados do Figma (arquivo WIREFRAME, página REVIEW TELAS, seção VÍNCULOS → Mobile, conferidos pelo MCP do Figma em 2026-12-04). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. Os caminhos de código são relativos a `apps/mobile/src/`.
 
 ## Situação encontrada
 
@@ -87,7 +87,7 @@ O texto provisório do VINC 14 sem a quantidade é: "Os setores marcados passam 
 
 ### D5. "+ Adicionar" no fim da lista do bloco
 
-**Decisão**: `LinkChecklist` ganha a propriedade opcional `footer`, mostrada depois das caixas de seleção. As telas de setores do tipo e de cargos do setor passam o botão "+ Adicionar setor" ou "+ Adicionar cargo" (`BUTTON_STYLES.OUTLINE`, largura total) por ela, no lugar de `headerRight`. A regra de permissão não muda: o botão só aparece com `structures.sectors.create` ou `structures.jobTitles.create`. No estado vazio, o botão continua dentro do `StateCard`.
+**Decisão**: `LinkChecklist` ganha a propriedade opcional `footer`, mostrada depois das caixas de seleção. As telas de setores do tipo e de cargos do setor passam o botão "+ Adicionar setor" ou "+ Adicionar cargo" (`BUTTON_STYLES.OUTLINE`, largura total) por ela, no lugar de `headerRight`. O botão de setor só aparece com `structures.sectors.create`, como hoje; o de cargo, com as permissões do cadastro de cargo (D13). No estado vazio, o botão continua dentro do `StateCard`.
 
 **Motivo**: é o desenho dos frames VINC 03.2, 04.2 e 11.1.
 
@@ -143,7 +143,7 @@ O aviso da quantidade de convites que serão cancelados, na confirmação, não 
 
 ### D9. Botão fixo "Adicionar" nas listas de setores e de cargos
 
-**Decisão**: em `app/links/sectors/index.jsx` e `app/links/job-titles/index.jsx`, **Adicionar setor** e **Adicionar cargo** saem do topo da lista e vão para a barra fixa no rodapé, no padrão de `app/properties/index.jsx`, só para quem tem a permissão de cadastro e fora dos estados vazio (que traz o botão no cartão) e sem permissão. O botão abre o mesmo cadastro das telas de setores e de cargos, sem `origin=links` (cenário 3 da história 4). Busca, **Filtros**, paginação e os estados não mudam: os filtros continuam os de hoje até a decisão pendente na FEAT-ORG-008 (premissas da spec).
+**Decisão**: em `app/links/sectors/index.jsx` e `app/links/job-titles/index.jsx`, **Adicionar setor** e **Adicionar cargo** saem do topo da lista e vão para a barra fixa no rodapé, no padrão de `app/properties/index.jsx`, só para quem tem a permissão de cadastro (no de cargo, as do D13) e fora dos estados vazio (que traz o botão no cartão) e sem permissão. O botão abre o mesmo cadastro das telas de setores e de cargos, sem `origin=links` (cenário 3 da história 4). Busca, **Filtros**, paginação e os estados não mudam: os filtros continuam os de hoje até a decisão pendente na FEAT-ORG-008 (premissas da spec).
 
 **Motivo**: cenário 1 da história 2 e cenário 1 da história 3 ("botão fixo"); FR-009.
 
@@ -163,10 +163,24 @@ O aviso da quantidade de convites que serão cancelados, na confirmação, não 
 
 **Decisão**: nesta branch, depois das respostas das pendências 1 a 3 do plano, são alterados no próprio arquivo (o PR é o rascunho, conforme o `AGENTS.md`):
 
-- [Especificação de UX/UI — Vínculos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md): seções 5.2 (barra fixa e "Salvar alterações (N)"), 5.3 (os dois PENDENTE do botão "adicionar" resolvidos pelo FR-018), 5.4 ("Recarregar e revisar"), 6.2 (fonte única VINC 03.x, PROP 06.x não vale, **Limpar seleção**, VINC 14), 6.4 (VINC 05.2 revisado e bloco de perfis) e 7.1;
+- [Especificação de UX/UI — Vínculos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md): seção 4 (a coluna "'Adicionar' exige" passa a citar, para cargo, as permissões do cadastro de cargo, conforme o D13), seções 5.2 (barra fixa e "Salvar alterações (N)"), 5.3 (os dois PENDENTE do botão "adicionar" resolvidos pelo FR-018), 5.4 ("Recarregar e revisar"), 6.2 (fonte única VINC 03.x, PROP 06.x não vale, **Limpar seleção**, VINC 14), 6.4 (VINC 05.2 revisado e bloco de perfis) e 7.1;
 - [FEAT-ORG-008 — Vínculos](../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md): fluxo do "Adicionar" com volta ao item marcado e a fonte única da edição dos setores do tipo;
 - [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): rótulos de 3.1 (descartar e conflito) e do VINC 14, e o PENDENTE (conflito) do VINC 14 resolvido.
 
 Cada decisão registrada cita quem decidiu, a data e a sessão de clarificação de 2026-11-27 do `spec.md` ou o id da decisão no Suricato. O cenário 2 da história 5 e o FR-016, que mandam a nova versão para `rascunhos/`, contrariam o `AGENTS.md` (pasta descontinuada) e precisam de ajuste no `spec.md` (pendência 4).
 
 **Motivo**: FR-016 e história 5; regra de documentos do `AGENTS.md`.
+
+### D13. Permissão dos botões de adicionar cargo
+
+**Decisão**: os três botões de Vínculos que abrem o cadastro de cargo passam a aparecer só para quem tem todas as permissões de `JOB_TITLE_FORM_PERMISSIONS` (`services/permissions/permissions-service.js`): `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`. São eles:
+
+- **Adicionar cargo** da lista de cargos (`app/links/job-titles/index.jsx`, hoje `canCreate` só com `JOB_TITLES_CREATE`);
+- "+ Adicionar cargo" dos cargos do setor (`app/links/sectors/[id].jsx`, hoje `canCreateJobTitle` só com `JOB_TITLES_CREATE`);
+- **Adicionar cargo** do estado "Nenhum cargo disponível" do cargo superior (`app/links/job-titles/[id].jsx`, VINC 05.2.2).
+
+Os botões de setor continuam com `structures.sectors.create`, que é tudo o que o cadastro de setor exige.
+
+**Motivo**: o cadastro de cargo pede ao menos um perfil (FR-020, SPEC-007) e grava os perfis em `replaceJobTitleRoles`; sem ler e gravar perfis, ele abre no estado "Sem permissão para esta ação". A SPEC-020 (pesquisa D11, já na `dev`) criou `JOB_TITLE_FORM_PERMISSIONS` como fonte única do botão "Cadastrar cargo" e do formulário, mas só a aplicou em `app/job-titles/index.jsx`. Com a mesma constante, o botão de Vínculos só aparece para quem consegue concluir o cadastro, como pede a seção 4 da Especificação de UX/UI — Vínculos ("O botão 'adicionar' não aparece sem a permissão de cadastro correspondente"). A tabela dessa seção ainda cita só `structures.jobTitles.create` e é atualizada nesta branch (D12).
+
+**Alternativas descartadas**: manter só `structures.jobTitles.create` (a pessoa veria o botão e cairia num cadastro sem permissão); duplicar a lista de permissões nas telas de Vínculos (divergiria da constante da SPEC-020).

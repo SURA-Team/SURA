@@ -44,6 +44,7 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/` (`link-model.test
 | **Adicionar setor** na barra fixa, só com `structures.sectors.create`, fora do vazio e do sem permissão | Usuário com e sem a permissão; lista vazia |
 | Sem resultados: **Limpar busca** limpa busca e filtros | Busca sem correspondência |
 | Seleção: contador, N no botão, "Alterações salvas", **Sim, descartar** | Como na seção 2 |
+| "+ Adicionar cargo" só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D13) | Usuário com as três permissões e usuário só com `structures.jobTitles.create` |
 | Lista vazia é enviada | Desmarcar todos e salvar: `jobTitleIds: []` |
 | 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes"; sem convites como impedimento | Mocks com um e com dois cargos |
 | Retirada de cargo só com convites pendentes é gravada | Mock sem ocupantes e com convites |
@@ -55,7 +56,8 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/` (`link-model.test
 | Regra | Caso de teste |
 | --- | --- |
 | Card: nome, "Cargo superior: {cargo}" ou "Sem cargo superior", situação e "N perfis" | Cargos com e sem superior |
-| **Adicionar cargo** na barra fixa, só com `structures.jobTitles.create` | Usuário com e sem a permissão |
+| **Adicionar cargo** na barra fixa, só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D13) | Usuário com as três permissões; só com `structures.jobTitles.create`; sem nenhuma |
+| **Adicionar cargo** do estado "Nenhum cargo disponível" só com todas as `JOB_TITLE_FORM_PERMISSIONS` | Catálogo com um único cargo e usuário só com `structures.jobTitles.create` |
 | Título "Cargo superior — {cargo}", subtítulo e bloco "Árvore de cargos" | Abrir a tela |
 | O seletor não oferece o próprio cargo nem os de baixo; oferece "Sem cargo superior" | Já coberto pelos testes da TASK-ORG-067; manter |
 | Mudar a escolha: **Salvar alterações (1)**; voltar à escolha gravada: desabilitado | Escolher e desfazer |
