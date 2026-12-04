@@ -43,6 +43,7 @@ STRUCTURE = "estrutura-organizacional"
 AUTH = "autenticacao-e-acessos"
 USERS = "usuarios"
 FILES = "arquivos"
+CHAT = "chat"
 # O `users-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
 ISSUER = ServiceTokenIssuer()
@@ -74,6 +75,8 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "getUserIdentity": ("GET", "/api/v1/users/user-1/identity", {}),
     "getUserOfficialLink": ("GET", "/api/v1/users/user-1/official-link", {}),
     "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
+    "listUserDirectory": ("GET", "/api/v1/users/directory", {}),
+    "lookupUserDirectory": ("GET", "/api/v1/users/directory/lookup", {"params": {"id": "user-1"}}),
     "registerPermissionCatalog": (
         "PUT",
         "/api/v1/permission-catalogs/users",
@@ -174,6 +177,8 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},
+        "listUserDirectory": {CHAT},
+        "lookupUserDirectory": {CHAT},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES},
     }
@@ -232,7 +237,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     _use_environment("production")
     outsider = next(
         service
-        for service in (FILES, AUTH, "chat")
+        for service in (FILES, AUTH, CHAT)
         if service not in INTERNAL_OPERATION_CONSUMERS[operation]
     )
 
