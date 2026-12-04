@@ -12,7 +12,7 @@
 
 ## Referências do acervo
 
-- [SPEC-035 — Criar e atribuir tarefa](../035-criar-e-atribuir-tarefa/spec.md): o modelo da tarefa e quem vê cada uma (sugestões da DEC-023).
+- [SPEC-035 — Criar e atribuir tarefa](../035-criar-e-atribuir-tarefa/spec.md): o modelo da tarefa e quem vê cada uma (DEC-023).
 - [SPEC-036 — Minhas tarefas](../036-minhas-tarefas/spec.md):
   - os blocos;
   - o que conta como atrasada;
@@ -20,7 +20,7 @@
   - a regra de que as concluídas há mais de 30 dias saem de Minhas tarefas e ficam para esta busca.
 - [SPEC-038 — Painel da equipe](../038-painel-da-equipe/spec.md): o que o gestor vê das tarefas da equipe, só para leitura.
 - [SPEC-033 — Busca no histórico](../033-busca-no-historico/spec.md): a busca do Chat. Esta spec segue as mesmas regras de texto (decisão da PO de 2026-12-02).
-- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023**, mão única e pendente do Tech Lead. Quem vê cada tarefa segue as sugestões da PO.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-045). Quem vê cada tarefa segue essa decisão.
 - [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca entre módulos é outro assunto. Esta spec trata só da busca dentro do Gerenciamento de Tarefas.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 56,3% relatam perda de informação e 33,3% apontam falta de histórico.
 
@@ -129,7 +129,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 ### Requisitos funcionais
 
 - **FR-001**: O sistema DEVE buscar tarefas e lembretes por texto de pelo menos 2 caracteres, no título e na descrição, sem diferenciar maiúsculas, minúsculas e acentos (decisão da PO de 2026-12-02).
-- **FR-002**: O servidor DEVE limitar a busca ao que o colaborador pode ver pela SPEC-035. Para o gestor organizacional, a busca DEVE incluir também as tarefas atribuídas à equipe, e NUNCA os lembretes dela (decisão da PO de 2026-12-02; sugestão da DEC-023 q2).
+- **FR-002**: O servidor DEVE limitar a busca ao que o colaborador pode ver pela SPEC-035. Para o gestor organizacional, a busca DEVE incluir também as tarefas atribuídas à equipe, e NUNCA os lembretes dela (decisão da PO de 2026-12-02; DEC-023 q2).
 - **FR-003**: Para o gestor, o sistema DEVE oferecer o filtro "Minhas / Equipe".
 - **FR-004**: A busca DEVE incluir as concluídas há mais de 30 dias e NÃO DEVE incluir lembretes excluídos nem tarefas excluídas pelo prazo de guarda.
 - **FR-005**: O sistema DEVE oferecer filtros de status (A fazer, Em andamento, Concluída e Devolvida), de responsável e de prazo, combináveis entre si e com o texto, e utilizáveis sem texto.
@@ -151,7 +151,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 
 ## Premissas
 
-- Quem vê cada tarefa segue as sugestões da DEC-023, pendente do Tech Lead. Se a resposta mudar, esta spec muda nesta branch antes do `plan.md`.
+- Quem vê cada tarefa segue a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-045.
 - A inclusão das tarefas da equipe na busca do gestor não amplia o que ele vê: são as mesmas tarefas do painel, só para leitura. Por isso não abre decisão nova para o Eduardo.
 - O status "Devolvida" no filtro é a marca da SPEC-036. Ele entra no filtro como opção própria.
 - A tecnologia de busca fica no `plan.md`.
