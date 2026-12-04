@@ -3,6 +3,10 @@
 `listPropertyUserLinks` e `countPropertyUserLinks` do contrato de Usuarios
 (TASK-USER-003), `countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012). So
 leitura: nenhuma delas altera registro.
+
+Com `users.links.read` so com o escopo `property`, todas as propriedades pedidas precisam
+ser a do vinculo oficial de quem faz a requisicao: basta uma fora do alcance, ou a pessoa
+sem vinculo, para 403, sem contagem nem lista parcial (ADR-007; DEC-016, q3).
 """
 
 from __future__ import annotations
@@ -11,7 +15,9 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from users_api.application.permission_checks import require_unrestricted
+from users_api.application.errors import PermissionDeniedError
+from users_api.application.permission_checks import resolve_reach
+from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.domain.permissions import LINKS_READ, Principal
 from users_api.domain.user import SectorLinkCount, UserLink
@@ -27,8 +33,9 @@ class UserLinkListResult:
 
 
 class UserLinkQueries:
-    def __init__(self, repository: UserLinkRepository) -> None:
+    def __init__(self, repository: UserLinkRepository, links: OfficialLinkRepository) -> None:
         self._repository = repository
+        self._links = links
 
     def list_links(
         self,
@@ -39,7 +46,7 @@ class UserLinkQueries:
     ) -> UserLinkListResult:
         """Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato."""
 
-        require_unrestricted(principal, LINKS_READ)
+        self._require_properties(principal, (property_id,))
 
         effective_page = page
         result = self._repository.list_by_property(property_id, (page - 1) * page_size, page_size)
@@ -62,7 +69,7 @@ class UserLinkQueries:
     def count_links(self, principal: Principal, property_ids: Sequence[str]) -> dict[str, int]:
         """Um item por `propertyId` distinto, na ordem recebida; desconhecida conta zero."""
 
-        require_unrestricted(principal, LINKS_READ)
+        self._require_properties(principal, property_ids)
 
         unique_ids = list(dict.fromkeys(property_ids))
         counts = self._repository.count_by_properties(unique_ids)
@@ -78,7 +85,7 @@ class UserLinkQueries:
         """Um item por par setor e propriedade, sem repeticao, na ordem dos setores e, em
         cada setor, na das propriedades; par sem vinculo ou desconhecido conta zero."""
 
-        require_unrestricted(principal, LINKS_READ)
+        self._require_properties(principal, property_ids)
 
         unique_sectors = list(dict.fromkeys(sector_ids))
         unique_properties = list(dict.fromkeys(property_ids))
@@ -97,9 +104,16 @@ class UserLinkQueries:
     ) -> dict[str, tuple[str, ...]]:
         """Um item por `propertyId` distinto, na ordem recebida; sem vinculo, lista vazia."""
 
-        require_unrestricted(principal, LINKS_READ)
+        self._require_properties(principal, property_ids)
 
         unique_ids = list(dict.fromkeys(property_ids))
         job_titles = self._repository.job_titles_by_properties(unique_ids)
 
         return {property_id: job_titles.get(property_id, ()) for property_id in unique_ids}
+
+    def _require_properties(self, principal: Principal, property_ids: Sequence[str]) -> None:
+        """Recusa com 403 se alguma propriedade pedida estiver fora do alcance (D6)."""
+
+        reach = resolve_reach(principal, LINKS_READ, self._links)
+        if not all(reach.covers_property(property_id) for property_id in property_ids):
+            raise PermissionDeniedError(LINKS_READ)

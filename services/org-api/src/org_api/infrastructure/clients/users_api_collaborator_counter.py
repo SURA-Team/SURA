@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 from sura_common.tracing import CORRELATION_ID_HEADER
 
+from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -319,6 +320,10 @@ class UsersApiLinkCountClient:
             self._failure_log.record(
                 HTTP_STATUS, correlation_id, status_code=response.status_code
             )
+            required_permission = _forbidden_permission(response)
+            if required_permission is not None:
+                # As operacoes que dependem da consulta respondem 403, e nao 503 (D6).
+                raise unavailable from DependencyForbiddenError(required_permission)
             raise unavailable
 
         try:
@@ -457,6 +462,22 @@ class UsersApiSectorLinkCounter:
         return self._client.count_sector_links(
             sector_ids, property_ids, self._access_token, self._correlation_id
         )
+
+
+def _forbidden_permission(response: httpx.Response) -> str | None:
+    """A permissao exigida de um 403 `FORBIDDEN` do Servico de Usuarios (ADR-019)."""
+
+    if response.status_code != httpx.codes.FORBIDDEN:
+        return None
+    try:
+        error = response.json()["error"]
+        required = error["details"]["requiredPermission"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if error.get("code") != "FORBIDDEN" or not isinstance(required, str) or not required:
+        return None
+
+    return required
 
 
 def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:

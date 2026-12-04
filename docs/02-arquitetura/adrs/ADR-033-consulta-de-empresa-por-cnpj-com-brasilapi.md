@@ -5,7 +5,7 @@ identificador: ADR-033
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-11
+atualizado_em: 2026-11-24
 tags:
   - tipo/adr
   - status/aprovado
@@ -54,7 +54,7 @@ A rota segue o formato da consulta por CEP, e a consulta exige a permissão `str
 
 ### Validação e resposta
 
-- O CNPJ é aceito com 14 dígitos, com ou sem máscara. Um formato inválido é recusado com HTTP 400, sem chamar a BrasilAPI, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md). A regra do dígito verificador é a da TASK-DOC-062 e da TASK-ORG-055.
+- O CNPJ é aceito com 14 caracteres, só com números ou no formato com letras da Receita Federal (decisão DOC-062, q2), com ou sem máscara. Um formato inválido é recusado com HTTP 400, sem chamar a BrasilAPI, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md). O formato e a regra do dígito verificador são os da [SPEC-021 — Validação de CNPJ, CEP e telefone](../../../specs/021-validacao-de-cnpj-cep-e-telefone/spec.md), que substituiu a TASK-DOC-062 e a TASK-ORG-055.
 - A resposta traz só o CNPJ consultado e o nome sugerido, em camelCase, conforme o [ADR-010 — camelCase nos contratos públicos](ADR-010-camel-case-contratos-publicos.md). O endereço não faz parte da resposta.
 - O nome sugerido é o nome fantasia da empresa; sem nome fantasia, a razão social.
 - Somente o CNPJ é enviado à BrasilAPI.

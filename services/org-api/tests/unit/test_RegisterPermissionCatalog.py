@@ -35,11 +35,22 @@ def _registered(registered: int, discontinued: list[str] | None = None) -> httpx
     )
 
 
-def test_PayloadTrazOCatalogoCompletoComDescricaoESemEscopo() -> None:
+def test_PayloadTrazOCatalogoCompletoComDescricaoEEscoposAceitos() -> None:
     payload = command.catalog_payload()
 
     assert [item["code"] for item in payload["permissions"]] == list(PERMISSION_CATALOG)
-    assert all(item["allowedScopes"] == [] for item in payload["permissions"])
+    # SPEC-020, modelo de dados: `property` nas quatro; as demais, sem escopo (FR-007).
+    assert {
+        item["code"]: item["allowedScopes"]
+        for item in payload["permissions"]
+        if item["allowedScopes"]
+    } == {
+        "structures.properties.read": ["property"],
+        "structures.properties.manage": ["property"],
+        "structures.propertySectorManagers.update": ["property"],
+        "structures.history.read": ["property"],
+    }
+    assert len(payload["permissions"]) == 15
     assert all(
         item["description"] == PERMISSION_DESCRIPTIONS[item["code"]]
         for item in payload["permissions"]
