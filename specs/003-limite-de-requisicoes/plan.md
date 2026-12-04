@@ -16,7 +16,7 @@ A mesma entrega:
 - corrige a chave do limite de login, que tinha e-mail em claro;
 - passa a ler a origem real atrás do gateway sem aceitar cabeçalho forjado;
 - aprova os limites atuais por rota (FR-011);
-- define a regra *rate-based* do AWS WAF para o limite por origem no gateway.
+- define a regra de limite por taxa do WAF para o limite por origem no gateway.
 
 As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decisão de mão única no [ADR-041 — Bloqueio de login por tentativas inválidas](../../docs/02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
@@ -30,12 +30,12 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 
 **Testes**: pytest em `services/auth-api/tests/unit`, `tests/contract` e, novo, `tests/integration`, com Redis real via `AUTH_TEST_REDIS_URL` (R10).
 
-**Plataforma alvo**: Auth API no ECS com Fargate (ADR-002). AWS WAF associado ao API Gateway REST de cada ambiente (TASK-INFRA-009, ADR-024).
+**Plataforma alvo**: Auth API em contêineres gerenciados (ADR-002). WAF associado ao gateway de API de cada ambiente (TASK-INFRA-009, ADR-024).
 
 **Partes afetadas**:
 - `services/auth-api`;
 - `infra/compose`: IP fixo do `gateway` e `TRUSTED_PROXY_CIDRS` da `auth-api`;
-- o Terraform do API Gateway e do WAF, criado pela TASK-INFRA-009;
+- o Terraform do gateway de API e do WAF, criado pela TASK-INFRA-009;
 - documentos de `docs/`, listados em "Documentação na implementação".
 
 **Metas de desempenho**: no máximo 2 idas ao Redis a mais por login (reserva e resultado). O e-mail sai depois da resposta e não entra no tempo do login. A meta de login de `RNF-DESP-01` segue pendente no acervo e não muda com isto.
@@ -126,7 +126,7 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 
 ### Limite por origem no gateway (história 3)
 
-A regra *rate-based* do WAF da R9 entra no Terraform do API Gateway e do WAF da TASK-INFRA-009, em variáveis por ambiente:
+A regra de limite por taxa do WAF da R9 entra no Terraform do gateway de API e do WAF da TASK-INFRA-009, em variáveis por ambiente:
 - `auth_rate_limit_per_ip`, padrão 1.000 em janela de 5 minutos;
 - `auth_rate_limit_action`, com `count` ou `block`.
 
@@ -183,7 +183,7 @@ services/auth-api/
     └── integration/     # novo: Redis real, atomicidade e expiração (AUTH_TEST_REDIS_URL)
 
 infra/compose/docker-compose.yml   # IP fixo do gateway e TRUSTED_PROXY_CIDRS
-# Terraform do API Gateway e WAF: módulo da TASK-INFRA-009 (história 3)
+# Terraform do gateway de API e WAF: módulo da TASK-INFRA-009 (história 3)
 ```
 
 **Decisão de estrutura**: tudo dentro da `auth-api`, nas camadas do padrão do serviço (`AGENTS.md`). A política (contagem, reserva, transições) fica atrás da porta `LoginLockout`, e o caso de uso só decide quando chamar cada operação. Nada vai para `packages/`, porque a regra é só da Auth API (princípio III).

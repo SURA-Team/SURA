@@ -60,11 +60,11 @@ Depois da conferência:
 - `loginBlocked`: `userId` quando a identidade existe, `reason: invalidAttempts`, `blockedUntil` e o IP de origem do contexto;
 - `loginUnblocked`, com `reason` igual a `passwordReset` ou `expired`.
 
-Como o ElastiCache Serverless não avisa quando uma chave expira, o desbloqueio por expiração é gravado de forma preguiçosa. Junto com o bloqueio, grava-se uma marca de auditoria pendente que dura 24 horas. O script de reserva (R2) confere a marca na mesma ida ao Redis: a próxima tentativa de login da identidade que encontrar a marca sem o bloqueio devolve a marca, apagada no mesmo script, e o caso de uso grava o `loginUnblocked` com `reason: expired` e o instante real do fim (`blockedUntil`). Se ninguém tentar em 24 horas, o fim do bloqueio fica registrado só pelo `blockedUntil` do `loginBlocked`. Nenhum evento leva e-mail em claro.
+Como o Redis gerenciado não garante aviso quando uma chave expira, o desbloqueio por expiração é gravado de forma preguiçosa. Junto com o bloqueio, grava-se uma marca de auditoria pendente que dura 24 horas. O script de reserva (R2) confere a marca na mesma ida ao Redis: a próxima tentativa de login da identidade que encontrar a marca sem o bloqueio devolve a marca, apagada no mesmo script, e o caso de uso grava o `loginUnblocked` com `reason: expired` e o instante real do fim (`blockedUntil`). Se ninguém tentar em 24 horas, o fim do bloqueio fica registrado só pelo `blockedUntil` do `loginBlocked`. Nenhum evento leva e-mail em claro.
 
 **Motivo**: RN-AUTH-17 e RN-AUTH-18 pedem eventos distintos de bloqueio e desbloqueio. Os nomes seguem o padrão em inglês do código (`loginFailed`, `tokenRefreshDeniedBlockedUser`). A [seção 10 do HLD do módulo de Autenticação e Acessos](../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md#10-auditoria-e-observabilidade) lista os nomes legados `usuarioBloqueado` e `usuarioDesbloqueado`, "a ser formalizada", com o idioma pendente. Esse conflito vai apontado no PR, e o HLD é atualizado na implementação (ver o plano).
 
-**Alternativas**: *notificações de expiração de chave do Redis*, rejeitado porque não existem no ElastiCache Serverless e se perdem sem consumidor conectado. *Uma tarefa periódica que procura bloqueios vencidos*, rejeitado: acrescenta um processo agendado só para isso (princípio IX).
+**Alternativas**: *notificações de expiração de chave do Redis*, rejeitado porque nem todo Redis gerenciado as oferece e elas se perdem sem consumidor conectado. *Uma tarefa periódica que procura bloqueios vencidos*, rejeitado: acrescenta um processo agendado só para isso (princípio IX).
 
 ## R7. E-mail de aviso de bloqueio sem diferença de tempo entre conta existente e inexistente
 
@@ -78,30 +78,30 @@ O texto do e-mail vem da UX/UI, conforme a seção "Telas e estados" da spec. At
 
 **Motivo**: mandar o e-mail antes de responder deixaria a quinta tentativa mais lenta só para contas existentes, o que revelaria se a conta existe pelo tempo de resposta (FR-004, `RNF-SEG-07`). `BackgroundTasks` já vem com o FastAPI e não pede fila nem dependência nova (princípio IX).
 
-**Alternativas**: *envio síncrono, como na recuperação de senha*, rejeitado pelo vazamento de tempo. *Fila (SQS) com um consumidor*, rejeitado por ser infraestrutura nova para um e-mail por hora no máximo por conta.
+**Alternativas**: *envio síncrono, como na recuperação de senha*, rejeitado pelo vazamento de tempo. *Fila gerenciada com um consumidor*, rejeitado por ser infraestrutura nova para um e-mail por hora no máximo por conta.
 
 ## R8. Origem real atrás do gateway sem aceitar cabeçalho forjado
 
 **Decisão**: uma função única, `resolve_client_ip`, usada pelas chaves do limitador (`_client_ip` em `routes/auth.py`) e pelo IP da auditoria (`main.py`), e uma configuração nova, `TRUSTED_PROXY_CIDRS` (lista de redes, vazia por padrão). Quando o endereço que conectou está numa rede confiável e há `X-Forwarded-For`, a origem é o endereço mais à direita da lista que não está numa rede confiável. Nos demais casos, a origem é o endereço da conexão, e o cabeçalho é ignorado.
-- **Na AWS:** as redes confiáveis são as sub-redes privadas do balanceamento interno por onde o API Gateway chega aos serviços (TASK-INFRA-008 e TASK-INFRA-009).
+- **Na nuvem:** as redes confiáveis são as sub-redes privadas do balanceamento interno por onde o gateway de API chega aos serviços (TASK-INFRA-008 e TASK-INFRA-009).
 - **No ambiente local:** o contêiner `gateway` (nginx) ganha IP fixo na rede do Compose, e só esse `/32` entra em `TRUSTED_PROXY_CIDRS`. O nginx já envia `X-Forwarded-For $proxy_add_x_forwarded_for`. Uma chamada direta à porta 8000 com o cabeçalho forjado chega por outro endereço, e o cabeçalho é ignorado (cenário 2 da história 2).
 
 **Motivo**: pegar o primeiro endereço do `X-Forwarded-For` aceitaria o que o cliente escreveu. O endereço mais à direita que não é de proxy confiável é o único escrito por um salto confiável. Implementar na aplicação, em vez de depender do `--forwarded-allow-ips` do uvicorn, deixa o comportamento testável em teste de unidade e independente da versão do servidor.
 
 **Alternativas**: *`--proxy-headers` e `--forwarded-allow-ips` do uvicorn*: viável, mas o suporte a faixas de rede e a regra de escolha mudaram entre versões, e o comportamento não fica coberto pelos testes do serviço. *Confiar sempre no cabeçalho*: rejeitado por FR-008.
 
-## R9. Limite por origem no API Gateway
+## R9. Limite por origem no gateway de API
 
-**Decisão** (Tech Lead, 2026-11-27; o valor é revisto pela medição em modo de contagem da tarefa T032): uma regra *rate-based* do AWS WAF associada ao API Gateway REST de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
+**Decisão** (Tech Lead, 2026-11-27; o valor é revisto pela medição em modo de contagem da tarefa T032): uma regra de limite por taxa do WAF associado ao gateway de API de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
 - **Limite proposto:** 1.000 requisições por IP em 5 minutos. O valor fica em variável Terraform por ambiente (ADR-024), para mudar o limite de um ambiente sem afetar os outros (cenário 3 da história 3).
 - **Resposta:** a resposta personalizada do WAF devolve HTTP 429 com `Retry-After: 300` e o mesmo corpo de `RateLimitExceeded` (`AUTH_RATE_LIMIT_EXCEEDED`), para que o cliente trate igual ao 429 da Auth API.
 - **Implantação:** a regra entra em modo de contagem (*count*) em homologação, para medir o volume real por IP antes de passar a bloquear (*block*), e só passa a bloquear em produção depois dessa medição.
 
-**Motivo**: o API Gateway REST não limita por IP sozinho (o *usage plan* limita por chave de API), e o WAF já está previsto ao lado dele (HLD geral, seção 5.2). Os 1.000 em 5 minutos cobrem a troca de turno de um hotel grande na mesma rede compartilhada: centenas de logins e renovações, cerca de 1 renovação por pessoa a cada 15 minutos. Ao mesmo tempo, recusam volume bruto de uma origem só, e a Auth API continua limitando por identidade (FR-011). As rotas autenticadas por JWT ficam fora da regra até haver dado de uso: um limite geral por IP nelas atingiria primeiro os hotéis atrás de uma rede só.
+**Motivo**: o gateway de API não limita por IP em todos os provedores, e o WAF já está previsto ao lado dele (HLD geral, seção 5.2). Os 1.000 em 5 minutos cobrem a troca de turno de um hotel grande na mesma rede compartilhada: centenas de logins e renovações, cerca de 1 renovação por pessoa a cada 15 minutos. Ao mesmo tempo, recusam volume bruto de uma origem só, e a Auth API continua limitando por identidade (FR-011). As rotas autenticadas por JWT ficam fora da regra até haver dado de uso: um limite geral por IP nelas atingiria primeiro os hotéis atrás de uma rede só.
 
 **Divergência a registrar no PR**: o ADR-009 fala em limite por "endereço IP e cliente". O contrato não tem cabeçalho que identifique o cliente, então a regra agrega só pelo IP, o que é mais restritivo, e o FR-009 registra isso. Agregar também pelo cliente exige um cabeçalho novo no contrato e fica para quando houver mais de um cliente.
 
-**Alternativas**: *usage plan com chave de API embutida no app*: rejeitado, porque a chave dentro do app publicado não é segredo e não identifica a origem. *Limite no nginx local (`limit_req`)*: não adotado. O ambiente local não tem WAF (ADR-022), e a história 3 só é verificável nos ambientes AWS, conforme a premissa da spec.
+**Alternativas**: *usage plan com chave de API embutida no app*: rejeitado, porque a chave dentro do app publicado não é segredo e não identifica a origem. *Limite no nginx local (`limit_req`)*: não adotado. O ambiente local não tem WAF (ADR-022), e a história 3 só é verificável nos ambientes na nuvem, conforme a premissa da spec.
 
 ## R10. Testes de integração com Redis real
 
