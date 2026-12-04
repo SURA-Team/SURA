@@ -52,8 +52,8 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 - Senha MUST seguir o [ADR-006](../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) e MUST NOT ser gravada, registrada em log nem devolvida em texto claro.
 - A resposta pública MUST NOT expor detalhe técnico, e as mensagens de login e de recuperação de senha MUST NOT revelar se a conta existe.
 - Logs e mensagens de erro MUST NOT conter senha, token completo, chave ou segredo. Segredos MUST NOT ser versionados.
-- Arquivos MUST ficar em buckets privados, com URL assinada de validade curta e quarentena antes da leitura, conforme o [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
-- Produção MUST ficar isolada dos demais ambientes, conforme o [ADR-004](../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md).
+- Arquivos MUST ficar em buckets privados, com URL assinada de validade curta e quarentena antes da leitura, conforme o [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) e o [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
+- Produção MUST ficar isolada dos demais ambientes, conforme o [ADR-004](../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md).
 - Toda decisão que toca segurança, autenticação, permissões ou LGPD é de mão única e MUST ter ADR.
 
 **Justificativa:** o SURA é interno, mas acessado pela internet, e guarda dados pessoais de colaboradores. Um vazamento tem impacto legal pela LGPD e expõe pessoas da Rede Andrade.
@@ -107,7 +107,7 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 - **Backend:** microsserviços em Python 3.12 com FastAPI, um por diretório em `services/`, e migrações com Alembic.
 - **Dados:** PostgreSQL gerenciado, com um banco lógico por serviço (ADR-001); Redis gerenciado para limite de requisições e cache de autorização ([ADR-009](../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)); arquivos em buckets privados de armazenamento de objetos (ADR-003).
 - **Entrada:** gateway de API com WAF, com API REST e API WebSocket para o Chat, ambas sob `/api/v1` (ADR-012).
-- **Execução:** contêineres gerenciados ([ADR-002](../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md)), em contas separadas para produção e não produção (ADR-004), com a infraestrutura descrita em Terraform ([ADR-024](../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md)).
+- **Execução:** contêineres gerenciados ([ADR-002](../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md)), em contas separadas para produção e não produção (ADR-004), com a infraestrutura descrita em Terraform ([ADR-024](../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md)).
 - **Aplicativo:** React Native com Expo, em `apps/mobile/`.
 - **Ambiente local:** o backend roda na máquina de quem desenvolve, com as dependências em contêiner pelo Docker Compose ([ADR-022](../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md)).
 - **Observabilidade:** logs JSON estruturados, com identificador de correlação, sem dados sensíveis.
