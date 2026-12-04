@@ -76,3 +76,5 @@ O push (cenários 5.1 a 5.3) e o "entregue" (cenários 5.4 e 5.5) de ponta a pon
 ## 4. Aplicativo
 
 Com o mock de cliente e depois com o backend local, percorra os frames CHAT 23.01 a 23.21 da tabela de estados da spec: contador na lista principal, Solicitações com busca e filtro, solicitação aberta com as confirmações, Solicitações Arquivadas, aviso da pessoa restrita, conversa só leitura com a ação de autorizar, escolha de participantes do grupo sem a pessoa restrita, e os estados sem conexão e de erro.
+
+Por último, meça o SC-002: com 50 solicitações para a mesma pessoa, de remetentes da Sede e de hotéis, cronometre quanto se leva para achar uma solicitação pela busca e pelo filtro. Resultado esperado: menos de 15 segundos. Registre o tempo na descrição do PR.

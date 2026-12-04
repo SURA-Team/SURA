@@ -74,7 +74,7 @@ restrito_para_A = B tem chat.restrictedProfile.apply
 canPublish(A) = não readOnly (SPEC-022) e não restrito_para_A
 ```
 
-| Campo de `viewer` | Valor |
+| Campo de `ConversationViewer` (`viewer`) | Valor |
 | --- | --- |
 | `canPublish` | Como acima |
 | `publishRestriction` | `restrictedCounterpart` quando `restrito_para_A`; ausente nos demais casos |
@@ -94,7 +94,7 @@ Montado na consulta ([pesquisa, R10](research.md#r10-solicitações-lista-busca-
 | `sender` | `ChatProfile` do colega, resolvido como na SPEC-022, com `status` `inactive` para o remetente inativo |
 | `requestedAt` | `created_at` da mensagem de `request_first_seq` |
 | `lastActivityAt` | `conversations.last_activity_at` |
-| `excerpt` | Os primeiros 120 caracteres do texto da mensagem de `request_first_seq` (SPEC-024, `messages`) |
+| `excerpt` | Os primeiros 120 caracteres do texto da mensagem de `request_first_seq` (SPEC-024, `messages`), contados em pontos de código Unicode, como o texto da mensagem (SPEC-024, R10) |
 
 Só entram as conversas com `last_message_at` preenchido e `request_first_seq` preenchido.
 
