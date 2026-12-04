@@ -5,7 +5,7 @@ Os contratos oficiais ficam em `docs/04-contratos/` (constituição, princípio 
 | Contrato | Situação nesta branch |
 | --- | --- |
 | [Contrato WebSocket do Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml) | Novo, escrito nesta etapa |
-| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Nasce na SPEC-022 (PR #159). As alterações abaixo entram nele na primeira tarefa do `tasks.md`, depois do merge da SPEC-022 e da `dev` nesta branch, antes do código ([pesquisa, R14](../research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)) |
+| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Nasce na SPEC-022 (PR #159). As alterações abaixo foram aplicadas em 2026-12-04, sobre a SPEC-022 empilhada nesta branch, antes do código, com o lint do Redocly sem erro ([pesquisa, R14](../research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)) |
 
 Todas as alterações no contrato REST são acréscimos: nenhuma rota ou campo da SPEC-022 muda de forma incompatível.
 

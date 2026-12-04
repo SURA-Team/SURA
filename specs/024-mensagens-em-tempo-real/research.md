@@ -4,7 +4,7 @@
 
 As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-003 q2, DEC-007 q2, DEC-015 q1 e DEC-017 q3 e q4. As de mão única desta spec ficam no [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md), escrito nesta branch. Aqui ficam as decisões técnicas do plano, com as alternativas. Não restou nenhum `NEEDS CLARIFICATION`.
 
-A spec cresce sobre a [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md), ainda em PR (#159): o `chat-api`, o banco `sura_chat`, os períodos de participação, o perfil exibido (`ChatProfile`), as permissões do Chat e o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) nascem lá. Os nomes de tabelas, operações e regras daquela spec citados aqui são os do PR #159 e só valem depois do merge dele (ver [R14](#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
+A spec cresce sobre a [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md), ainda em PR (#159): o `chat-api`, o banco `sura_chat`, os períodos de participação, o perfil exibido (`ChatProfile`), as permissões do Chat e o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) nascem lá. Os nomes de tabelas, operações e regras daquela spec citados aqui são os do PR #159 e valem nesta branch pelo empilhamento, de 2026-12-04 (ver [R14](#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
 
 ## R1. Envio pelo REST, recebimento pelo WebSocket
 
@@ -158,6 +158,7 @@ As buscas do passo 2, disparadas por uma mensagem que chega, só acontecem se ho
 - **Decisão:** esta branch **não** recebe a branch da SPEC-022 antes do merge dela. Nesta etapa entram o plano, o contrato WebSocket novo em `docs/04-contratos/websocket/`, que não depende do arquivo da SPEC-022, e o ADR-043. As alterações do `chat.openapi.yaml` estão descritas operação por operação em [contracts/README.md](contracts/README.md) e entram no contrato oficial como primeira tarefa do `tasks.md`, depois do merge da SPEC-022 e da `dev` nesta branch, antes de qualquer código.
 - **Motivo:** branch e PR aberto são propostas (AGENTS.md, "Fonte de verdade"), e a premissa da spec diz que ela espera o merge da SPEC-022. Trazer a branch da SPEC-022 para cá misturaria os dois PRs e obrigaria a refazer o merge a cada ajuste da revisão dela.
 - **Consequência:** o `/speckit-tasks` pode rodar sobre este plano, mas o `/speckit-implement` só começa depois do merge da SPEC-022 e da aplicação do contrato REST nesta branch.
+- **Revisão de 2026-12-04:** o item 3 do ADR-039 passou a permitir que a spec se empilhe na branch de outra com o planejamento concluído. Esta branch recebeu a branch da SPEC-022 em 2026-12-04, e o contrato REST foi aplicado no mesmo dia, como descreve o [contracts/README.md](contracts/README.md). O `/speckit-implement` não espera mais o merge da SPEC-022: o PR fica em rascunho até esse merge, e a branch recebe de novo a da SPEC-022 quando a revisão dela trouxer mudanças.
 
 ## R15. Aplicativo
 

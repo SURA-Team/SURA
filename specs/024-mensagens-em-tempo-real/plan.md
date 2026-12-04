@@ -46,7 +46,7 @@ Revisto em 2026-12-04, por decisão de Eduardo Kipper: a conexão passa a termin
 - `infra/compose`: o encaminhamento de `/api/v1/chat/realtime` com *upgrade* de WebSocket no gateway local e a variável do endereço público da conexão;
 - `apps/mobile`: cliente REST e em tempo real, mock, estado de conexão e telas da conversa e da lista;
 - `.env.example`;
-- no acervo: o Contrato WebSocket do Chat (novo), o Contrato OpenAPI de Chat (acréscimos, depois do merge da SPEC-022), o README dos contratos e o ADR-043. O ADR-031 não muda.
+- no acervo: o Contrato WebSocket do Chat (novo), o Contrato OpenAPI de Chat (acréscimos, aplicados em 2026-12-04 sobre a SPEC-022 empilhada), o README dos contratos e o ADR-043. O ADR-031 não muda.
 
 A infraestrutura na nuvem fica fora: o repositório ainda não tem Terraform. O ADR-043 lista o que ela precisa: o gateway de API ou o balanceador repassando o WebSocket até o `chat-api`, com conexão de pelo menos 15 minutos, e a conexão do `LISTEN` direta ao PostgreSQL.
 
@@ -77,7 +77,7 @@ São 4 operações REST públicas no contrato de Chat, 2 eventos e o `ping` no c
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` esclarecido; o plano, o contrato WebSocket e o ADR-043 entram na branch antes do código. O contrato REST entra antes do código, logo depois do merge da SPEC-022 ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)) |
+| I. Spec primeiro | Atende | `spec.md` esclarecido; o plano, o contrato WebSocket e o ADR-043 entram na branch antes do código. O contrato REST foi aplicado em 2026-12-04, sobre a SPEC-022 empilhada nesta branch, antes do código ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)) |
 | II. Contrato primeiro | Atende, com ordem registrada | O Contrato WebSocket do Chat nasce em `docs/04-contratos/websocket/`, com o prefixo `/api/v1` do ADR-012. As alterações do Contrato OpenAPI de Chat, todas acréscimos, estão descritas em [contracts/README.md](contracts/README.md) e entram no arquivo oficial na primeira tarefa, porque ele só existe na branch da SPEC-022. Seguem o ADR-010, o ADR-011, o ADR-012 e o ADR-019. Mock de cliente pelo ADR-021 |
 | III. Dados por serviço | Atende | Tudo no banco `sura_chat`. Nenhum dado novo copiado de outro serviço; autor e perfil vêm do `ChatProfile` da SPEC-022. Serviço previsto no HLD, seção 5.3 |
 | IV. Segurança e LGPD | Atende | ADR-043 para a autenticação da conexão e o vínculo com a sessão. JWT e Auth API em *fail closed* no REST; ticket de uso único guardado só como hash e conferido pelo próprio `chat-api` na abertura; nenhum token na URL; texto das mensagens fora dos logs. Sem rota de integração, o ADR-031 vale sem exceção. Não participante recebe 404, sem revelar a conversa (ADR-019) |
@@ -93,11 +93,11 @@ São 4 operações REST públicas no contrato de Chat, 2 eventos e o `ping` no c
   - novo: o [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml), em AsyncAPI 3.0, com `message.created`, `connection.closing` e o `ping`, e as regras de autenticação, confirmação, reconexão e recuperação da seção 5.5 do HLD;
   - acréscimos: o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), com `sendMessage`, `listConversationMessages`, `markConversationRead`, `createRealtimeTicket`, mais `lastMessage`, `lastSeq` e `hasUnread` nas conversas. O resumo está em [contracts/README.md](contracts/README.md);
   - o [README dos contratos](../../docs/04-contratos/openapi/README.md) passa a apontar o contrato WebSocket.
-  - O contrato WebSocket referencia o esquema `Message` do contrato OpenAPI, para que o formato da mensagem tenha uma fonte só. A referência fica quebrada até o contrato REST receber a SPEC-024.
+  - O contrato WebSocket referencia o esquema `Message` do contrato OpenAPI, para que o formato da mensagem tenha uma fonte só. A referência resolve desde a aplicação do contrato REST, em 2026-12-04.
 - **ADRs desta branch**: [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md), novo. É o próximo número livre: o ADR-040, o ADR-041 e o ADR-042 estão reservados por PRs abertos (SPEC-013, SPEC-003 e SPEC-022).
 - **ADRs seguidos**: ADR-001, ADR-002, ADR-005, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019 (com a revisão de 2026-12-01 da SPEC-022), ADR-021, ADR-022, ADR-031, ADR-042 e ADR-044, este ainda em PR (#183).
 - **Dependências de outras specs**:
-  - [SPEC-022 — Conversas](../022-conversas/spec.md): o `chat-api`, o banco, os períodos de participação, `viewer.canPublish`, o `ChatProfile` e o contrato REST. **O `/speckit-implement` só começa depois do merge dela** e da aplicação do contrato REST nesta branch ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
+  - [SPEC-022 — Conversas](../022-conversas/spec.md): o `chat-api`, o banco, os períodos de participação, `viewer.canPublish`, o `ChatProfile` e o contrato REST. Ela está empilhada nesta branch desde 2026-12-04 (ADR-039, item 3), e o contrato REST já foi aplicado: o `/speckit-implement` não espera o merge dela, e o PR fica em rascunho até esse merge ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
   - [SPEC-023 — Solicitações e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md): a regra da DEC-015 q1 entra em `canPublish`, e o envio a herda. A que receber merge depois liga as duas ([pesquisa, R11](research.md#r11-quem-envia-a-mesma-regra-de-viewercanpublish)).
   - [SPEC-004 — Token de serviço](../004-token-de-servico/spec.md): não muda nada aqui: a conexão é autenticada pelo ticket do ADR-043, e não há rota de integração.
   - SPEC-025, SPEC-026 e SPEC-028 crescem sobre `seq`, `last_read_seq` e `listConversationMessages`, nesta ordem: recibos, `beforeSeq` e retenção, contador e push ([pesquisa, R9](research.md#r9-indicação-de-não-lida-na-lista)).
@@ -182,7 +182,7 @@ apps/mobile/src/
 
 ### Ordem de implementação sugerida
 
-1. Depois do merge da SPEC-022: merge da `dev` nesta branch e aplicação do contrato REST ([contracts/README.md](contracts/README.md)). O mock de cliente e o mock da conexão vêm em seguida, para o aplicativo andar em paralelo.
+1. Contrato REST já aplicado em 2026-12-04 ([contracts/README.md](contracts/README.md)). Antes do código, trazer de novo a branch da SPEC-022, se ela tiver mudado, e conferir os testes do `chat-api` (T001). O mock de cliente e o mock da conexão vêm em seguida, para o aplicativo andar em paralelo.
 2. `chat-api`: migração, domínio e `sendMessage` com `seq` e idempotência, mais `listConversationMessages` e o envio sem tempo real (histórias 1 e 2).
 3. Ticket, WebSocket no `chat-api`, registro das conexões, aviso entre instâncias e distribuição (história 1, FR-001, FR-008 e FR-009).
 4. `markConversationRead`, `lastMessage` e `hasUnread` na lista (cenário 1.2).

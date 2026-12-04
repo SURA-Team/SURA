@@ -28,7 +28,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 
 ## Dependências externas a esta lista
 
-- **SPEC-022** (PR #159): cria o `chat-api`, o banco `sura_chat`, `viewer.canPublish`, o `ChatProfile`, os componentes do Chat no aplicativo e o `chat.openapi.yaml`. **Nenhuma tarefa abaixo começa antes do merge dela** e de T001 ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
+- **SPEC-022** (PR #159): cria o `chat-api`, o banco `sura_chat`, `viewer.canPublish`, o `ChatProfile`, os componentes do Chat no aplicativo e o `chat.openapi.yaml`. Está empilhada nesta branch desde 2026-12-04 (ADR-039, item 3): as tarefas abaixo não esperam o merge dela, mas começam por T001, e o PR fica em rascunho até esse merge ([pesquisa, R14](research.md#r14-dependência-da-spec-022-e-ordem-do-trabalho)).
 - **SPEC-023** (PR #160): a regra do perfil restrito (DEC-015 q1) entra em `canPublish`. T054 liga as duas, conforme a que receber merge depois.
 - **Frames do Chat no Figma** (UX/UI): CHAT 24.01 a 24.11, ligados na tabela de estados da spec. As tarefas de tela seguem esses frames.
 
@@ -38,9 +38,9 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 
 **Objetivo**: a branch tem a SPEC-022, o contrato REST das mensagens e o ambiente local repassando o WebSocket ao `chat-api`.
 
-- [ ] T001 Depois do merge da SPEC-022 na `dev`, trazer a `dev` para esta branch e conferir que `services/chat-api`, `docs/04-contratos/openapi/chat.openapi.yaml` e `docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md` existem e que os testes do `chat-api` passam (`python -m pytest services/chat-api`)
-- [ ] T002 Aplicar ao Contrato OpenAPI de Chat tudo o que [contracts/README.md](contracts/README.md) descreve: cabeçalho e versão `0.2.0`, tag `Mensagens`, as quatro operações novas com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, os esquemas novos (`Message`, `MessagePreview`, `MessageEnvelope`, `SendMessageInput`, `MarkReadInput`, `RealtimeTicket`), `lastMessage`, `lastSeq` e `hasUnread` em `ConversationSummary` e `Conversation`, `MESSAGE_CLIENT_ID_CONFLICT` em `ConversationConflict` e as descrições de `canPublish`, `listConversations` e `syncChatMember`, em docs/04-contratos/openapi/chat.openapi.yaml
-- [ ] T003 Validar o contrato REST com `npx @redocly/cli lint chat` e conferir que a referência `../openapi/chat.openapi.yaml#/components/schemas/Message` do contrato WebSocket resolve, em docs/04-contratos/websocket/chat.asyncapi.yaml
+- [ ] T001 Trazer de novo a branch da SPEC-022 (`feat/SPEC-022-conversas`) para esta, com merge, se ela tiver mudado desde o empilhamento de 2026-12-04, e de novo depois do merge dela na `dev`, e conferir que `services/chat-api`, `docs/04-contratos/openapi/chat.openapi.yaml` e `docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md` existem e que os testes do `chat-api` passam (`python -m pytest services/chat-api`)
+- [x] T002 Aplicar ao Contrato OpenAPI de Chat tudo o que [contracts/README.md](contracts/README.md) descreve: cabeçalho e versão `0.2.0`, tag `Mensagens`, as quatro operações novas com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, os esquemas novos (`Message`, `MessagePreview`, `MessageEnvelope`, `SendMessageInput`, `MarkReadInput`, `RealtimeTicket`), `lastMessage`, `lastSeq` e `hasUnread` em `ConversationSummary` e `Conversation`, `MESSAGE_CLIENT_ID_CONFLICT` em `ConversationConflict` e as descrições de `canPublish`, `listConversations` e `syncChatMember`, em docs/04-contratos/openapi/chat.openapi.yaml
+- [x] T003 Validar o contrato REST com `npx @redocly/cli lint chat` e conferir que a referência `../openapi/chat.openapi.yaml#/components/schemas/Message` do contrato WebSocket resolve, em docs/04-contratos/websocket/chat.asyncapi.yaml
 - [ ] T004 [P] Acrescentar nos extras `dev` o `jsonschema` (se ainda não estiver) e conferir que `uvicorn[standard]` e `psycopg` já estão nas dependências, sem acrescentar nenhuma, em services/chat-api/pyproject.toml
 - [ ] T005 [P] Acrescentar a `ChatSettings` as variáveis `CHAT_REALTIME_PUBLIC_URL` (endereço `wss://` devolvido no ticket), `CHAT_REALTIME_FANOUT_CONCURRENCY` (padrão 50), `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS` (padrão 2) e `CHAT_REALTIME_EXPIRY_CHECK_SECONDS` (padrão 30), em services/chat-api/src/chat_api/settings.py
 - [ ] T006 Encaminhar `/api/v1/chat/realtime` ao `chat-api` com o *upgrade* de WebSocket (cabeçalhos `Upgrade` e `Connection`), antes da regra geral de `/api/v1/chat/`, com `proxy_read_timeout` acima do intervalo do *ping* do protocolo ([pesquisa, R13](research.md#r13-ambiente-local-o-mesmo-caminho-da-nuvem)), em infra/compose/gateway/nginx.conf
@@ -199,7 +199,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 
 ### Dependências entre fases
 
-- **Preparação (Fase 1)**: depende do merge da SPEC-022 (T001). T002 e T003 vêm antes de qualquer código (constituição, princípio II)
+- **Preparação (Fase 1)**: começa por T001, sobre a SPEC-022 empilhada. T002 e T003, antes de qualquer código (constituição, princípio II), foram feitas no planejamento, em 2026-12-04
 - **Base (Fase 2)**: depende da Preparação; BLOQUEIA todas as histórias de usuário
 - **Histórias de usuário (Fases 3 a 5)**: todas dependem da Base
 - **Acabamento (Fase 6)**: depende das três histórias
@@ -248,7 +248,7 @@ Tarefa: "Cliente em tempo real em apps/mobile/src/services/chat/realtime/realtim
 
 ### MVP primeiro (histórias 1 e 2)
 
-1. Esperar o merge da SPEC-022 e concluir a Fase 1, com o contrato REST aplicado
+1. Concluir a Fase 1 (o contrato REST já está aplicado)
 2. Concluir a Fase 2: Base (CRÍTICO, bloqueia todas as histórias)
 3. Concluir a Fase 3: história 1, e validar no ambiente local com dois aparelhos
 4. Concluir a Fase 4: história 2. Só com ela o envio respeita quem pode escrever; as duas formam o MVP
