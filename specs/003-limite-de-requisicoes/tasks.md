@@ -148,23 +148,23 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T022 [P] [US2] Testes de unidade de `resolve_client_ip` em `services/auth-api/tests/unit/test_ClientOrigin.py`:
+- [X] T022 [P] [US2] Testes de unidade de `resolve_client_ip` em `services/auth-api/tests/unit/test_ClientOrigin.py`:
   - conexão de proxy confiável com `X-Forwarded-For` de um ou vários saltos devolve o endereço mais à direita que não é confiável (US2-C1);
   - conexão não confiável ignora o cabeçalho (US2-C2);
   - sem cabeçalho, ou com o cabeçalho malformado, vale o endereço da conexão;
   - IPv6;
   - `TRUSTED_PROXY_CIDRS` vazio nunca lê o cabeçalho;
   - conexão sem endereço devolve `unknown` e continua limitada (caso de borda).
-- [ ] T023 [P] [US2] Testes de contrato da origem em `services/auth-api/tests/contract/test_auth_client_origin_contract.py`:
+- [X] T023 [P] [US2] Testes de contrato da origem em `services/auth-api/tests/contract/test_auth_client_origin_contract.py`:
   - com `TRUSTED_PROXY_CIDRS` contendo o endereço do `TestClient`, dois `X-Forwarded-For` distintos esgotam o limite de login de forma independente (US2-C1, SC-005);
   - sem a configuração, um `X-Forwarded-For` forjado não muda a chave do limite, e a auditoria grava o endereço da conexão (US2-C2).
-- [ ] T024 [P] [US2] Teste de contrato das chaves em `services/auth-api/tests/contract/test_auth_rate_limit_keys_contract.py`. Com um limitador e um `LoginLockout` que registram as chaves, ele percorre login, renovação, `forgotPassword`, `verifyPasswordCode`, `resetPassword` e `changePassword` e confere que nenhuma chave contém o e-mail (em qualquer caixa), o token, o `resetToken` nem a senha (US2-C3, FR-007, SC-004).
+- [X] T024 [P] [US2] Teste de contrato das chaves em `services/auth-api/tests/contract/test_auth_rate_limit_keys_contract.py`. Com um limitador e um `LoginLockout` que registram as chaves, ele percorre login, renovação, `forgotPassword`, `verifyPasswordCode`, `resetPassword` e `changePassword` e confere que nenhuma chave contém o e-mail (em qualquer caixa), o token, o `resetToken` nem a senha (US2-C3, FR-007, SC-004).
 
 ### Implementação da história de usuário 2
 
-- [ ] T025 [P] [US2] Criar `services/auth-api/src/auth_api/api/client_origin.py` com `resolve_client_ip(peer, x_forwarded_for, trusted_networks)`, conforme R8 da [pesquisa](research.md), sem dependência de framework.
-- [ ] T026 [US2] Usar `resolve_client_ip` com `TRUSTED_PROXY_CIDRS` em `_client_ip` de `services/auth-api/src/auth_api/api/routes/auth.py` e no middleware que chama `set_client_ip` em `services/auth-api/src/auth_api/main.py`, para que o limitador e a auditoria usem a mesma origem. Depende de T002 e T025.
-- [ ] T027 [US2] Trocar `_login_rate_limit_key` em `services/auth-api/src/auth_api/api/routes/auth.py` para `login:{origem}:{fp}`, com `email_fingerprint` (T004), conforme a linha "Contador de limite por rota" das [chaves do data-model.md](data-model.md#chaves-no-redis). Depende de T004.
+- [X] T025 [P] [US2] Criar `services/auth-api/src/auth_api/api/client_origin.py` com `resolve_client_ip(peer, x_forwarded_for, trusted_networks)`, conforme R8 da [pesquisa](research.md), sem dependência de framework.
+- [X] T026 [US2] Usar `resolve_client_ip` com `TRUSTED_PROXY_CIDRS` em `_client_ip` de `services/auth-api/src/auth_api/api/routes/auth.py` e no middleware que chama `set_client_ip` em `services/auth-api/src/auth_api/main.py`, para que o limitador e a auditoria usem a mesma origem. Depende de T002 e T025.
+- [X] T027 [US2] Trocar `_login_rate_limit_key` em `services/auth-api/src/auth_api/api/routes/auth.py` para `login:{origem}:{fp}`, com `email_fingerprint` (T004), conforme a linha "Contador de limite por rota" das [chaves do data-model.md](data-model.md#chaves-no-redis). Depende de T004.
 - [ ] T028 [US2] Em `infra/compose/docker-compose.yml`:
   - dar sub-rede fixa à rede padrão e IP fixo ao serviço `gateway`;
   - definir `TRUSTED_PROXY_CIDRS` da `auth-api` com esse `/32` (R8);

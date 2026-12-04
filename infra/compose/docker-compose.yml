@@ -312,6 +312,14 @@ services:
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Bloqueio do login por tentativas inválidas (SPEC-003, ADR-041); padrões do código.
+      LOGIN_LOCKOUT_MAX_FAILURES: ${LOGIN_LOCKOUT_MAX_FAILURES:-5}
+      LOGIN_LOCKOUT_DURATION_SECONDS: ${LOGIN_LOCKOUT_DURATION_SECONDS:-300}
+      LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS: ${LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS:-900}
+      LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS: ${LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS:-3600}
+      # Só o gateway, pelo IP fixo abaixo, informa a origem no X-Forwarded-For (SPEC-003,
+      # R8). Uma chamada direta à porta 8000 chega por outro endereço, e o cabeçalho é ignorado.
+      TRUSTED_PROXY_CIDRS: 172.30.0.10/32
       # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o
       # users-api real (TASK-INFRA-019); para o mock pelo Toxiproxy (ADR-021),
       # AUTH_USERS_API_BASE_URL=http://toxiproxy:8667 no .env.
@@ -514,6 +522,10 @@ services:
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./gateway:/etc/nginx/gateway:ro
+    # IP fixo: é a única origem confiável da auth-api (TRUSTED_PROXY_CIDRS, SPEC-003, R8).
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
     depends_on:
       org-api:
         condition: service_healthy
@@ -553,6 +565,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+# Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8).
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 
 volumes:
   postgres-data:

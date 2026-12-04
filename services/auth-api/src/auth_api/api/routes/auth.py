@@ -27,6 +27,7 @@ from sura_common.responses import (
     build_success_response,
 )
 
+from auth_api.api.client_origin import CLIENT_ORIGIN_STATE, UNKNOWN_CLIENT_IP
 from auth_api.api.dependencies import (
     get_auth_context_allowing_restricted_session,
     get_auth_service,
@@ -808,11 +809,11 @@ def _enforce_password_change_rate_limits(
 
 
 def _login_rate_limit_key(http_request: Request, email: str) -> str:
-    """Monta chave de login sem incluir senha."""
+    """Monta a chave de login por origem e impressao digital do e-mail, sem PII (FR-007)."""
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"login:{_client_ip(http_request)}:{normalized_email}"
+    return f"login:{_client_ip(http_request)}:{email_fingerprint(normalized_email)}"
 
 
 def _password_forgot_ip_rate_limit_key(http_request: Request) -> str:
@@ -851,12 +852,17 @@ def _token_flow_rate_limit_key(flow: str, http_request: Request, token: str) -> 
 
 
 def _client_ip(http_request: Request) -> str:
-    """Retorna IP observado diretamente pelo ASGI/TestClient."""
+    """Origem resolvida pelo middleware (SPEC-003, R8), a mesma gravada na auditoria."""
+
+    origin = getattr(http_request.state, CLIENT_ORIGIN_STATE, None)
+
+    if origin:
+        return origin
 
     if http_request.client is None:
-        return "unknown"
+        return UNKNOWN_CLIENT_IP
 
-    return http_request.client.host or "unknown"
+    return http_request.client.host or UNKNOWN_CLIENT_IP
 
 
 def _safe_token_fingerprint(token: str) -> str:
