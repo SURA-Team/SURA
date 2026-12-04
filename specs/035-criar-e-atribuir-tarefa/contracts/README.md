@@ -18,7 +18,9 @@ Junto vão o código `TASK_NOT_FOUND` no catálogo do [ADR-019](../../../docs/02
 
 ## Acréscimos nos outros contratos
 
-Estes acréscimos vão depois de a SPEC-022 entrar nesta branch e antes de qualquer código (D13). Todos são acréscimos, sem remover rota ou campo, e não precisam de ADR (constituição, II).
+Feitos nesta branch em 2026-12-04, sobre a SPEC-022 empilhada (D13), antes do `/speckit-tasks` e de qualquer código, por decisão do Tech Lead. Todos são acréscimos, sem remover rota ou campo, e não precisam de ADR (constituição, II). Só o de Autenticação e Acessos ainda não entrou.
+
+`listUserDirectory` e `lookupUserDirectory` passam a `AJUSTE_APROVADO`, e `resolveOrganizationalManager` nasce `APROVADO_NAO_IMPLEMENTADO`. `lookupJobTitlesByIds` e `issueFileReadUrl` continuam `IMPLEMENTADO`: mudam só a lista de consumidores, como na SPEC-022.
 
 | Contrato | Operação | Acréscimo | Motivo |
 | --- | --- | --- | --- |
@@ -26,7 +28,7 @@ Estes acréscimos vão depois de a SPEC-022 entrar nesta branch e antes de qualq
 | Usuários | `lookupUserDirectory` | `gerenciamento-de-tarefas` em `x-sura-consumidor` | Validação da atribuição (D5) e reconciliação (D10) |
 | Usuários | `UserDirectoryEntry` | Campo opcional `sectorId`, do vínculo oficial | Gestor organizacional pelo setor na inativação (D10 e D11) |
 | [Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) | `lookupJobTitlesByIds` | `gerenciamento-de-tarefas` em `x-sura-consumidor` | Nome do cargo na escolha (D5) |
-| Estrutura Organizacional | `resolveOrganizationalManager` (nova, `Interno`) | `GET /organizational-managers/resolve?propertyId=&sectorId=`, com o consumidor `gerenciamento-de-tarefas`. Devolve `managerId` (ou nulo) e `source` (`sector`, `property` ou nulo), pelo `RN-ORG-114` e pelo `RN-ORG-115`. Propriedade inexistente devolve `managerId` nulo, sem erro. Na `dev`, só a fonte `property` | Troca automática na inativação (D11) |
+| Estrutura Organizacional | `resolveOrganizationalManager` (nova, `Interno`) | `GET /organizational-managers/resolve?propertyId=&sectorId=`, com o consumidor `gerenciamento-de-tarefas`. `sectorId` opcional. Devolve `managerId` (ou nulo) e `source` (`sector`, `property` ou nulo), pelo `RN-ORG-113` a `RN-ORG-116`. Propriedade inexistente ou inativa devolve `managerId` nulo, sem erro. Até o `org-api` guardar os responsáveis do setor, só a fonte `property` | Troca automática na inativação (D11) |
 | [Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml) | `issueFileReadUrl` | `gerenciamento-de-tarefas` em `x-sura-consumidor` | Foto na escolha (D5) |
 | [Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) | `ServiceIdentifier` (SPEC-004) | Valor `gerenciamento-de-tarefas` | Token de serviço (ADR-031). Entra pela spec que receber merge depois, entre esta e a SPEC-004 |
 
