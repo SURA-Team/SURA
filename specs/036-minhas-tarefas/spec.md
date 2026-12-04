@@ -155,23 +155,28 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
 
 ### Estados das telas
 
-Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). O esboço da UX/UI de Minhas tarefas tem os blocos de lembretes e de tarefas recebidas, com um círculo para concluir em cada item. O bloco Enviadas e o detalhe não estão no esboço. A coluna Frame fica para a UX/UI preencher.
+Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 036 — MINHAS TAREFAS**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Minhas tarefas | Carregamento | Indicação enquanto os blocos carregam | UX/UI |
-| Minhas tarefas | Preenchido | Lembretes, Recebidas e Enviadas, cada um com Atrasadas, Hoje, Próximas e Sem prazo e o grupo Concluídas recolhido | UX/UI |
-| Minhas tarefas | Vazio | Por bloco: mensagem e a opção de criar | UX/UI |
-| Minhas tarefas | Erro | Falha ao carregar, com tentar de novo | UX/UI |
-| Minhas tarefas | Offline | Itens já carregados visíveis; ações indisponíveis, com aviso | UX/UI |
-| Item da lista | Preenchido | Círculo para concluir, título, prazo, sinal de atrasada; quem criou em Recebidas, responsável ou "Devolvida" em Enviadas | UX/UI |
-| Item da lista | Sucesso | Aviso flutuante de conclusão | UX/UI |
-| Detalhe | Preenchido | Todos os dados, a origem no Chat e as ações que cabem a quem vê | UX/UI |
-| Detalhe | Sem permissão | O responsável vê título, descrição, prazo e responsável sem poder editar | UX/UI |
-| Detalhe | Erro | Alteração recusada porque a tarefa mudou, com a tarefa atualizada | UX/UI |
-| Editar | Preenchido, erro de validação e salvando | Título, descrição, prazo e responsável; título vazio recusado; salvar indisponível enquanto salva | UX/UI |
-| Devolver | Confirmação e erro de validação | Motivo obrigatório e confirmação | UX/UI |
-| Excluir lembrete | Confirmação | Confirmação antes de excluir | UX/UI |
+| Minhas tarefas | Carregamento | Indicação enquanto os blocos carregam | [36.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5164) |
+| Minhas tarefas | Preenchido | Lembretes, Recebidas e Enviadas, cada um com Atrasadas, Hoje, Próximas e Sem prazo e o grupo Concluídas recolhido | [36.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4590), [36.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4767), [36.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4886), [36.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5027) |
+| Minhas tarefas | Vazio | Por bloco: mensagem e a opção de criar | [36.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5245), [36.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5306) |
+| Minhas tarefas | Erro | Falha ao carregar, com tentar de novo | [36.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5365) |
+| Minhas tarefas | Offline | Itens já carregados visíveis; ações indisponíveis, com aviso | [36.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5424) |
+| Item da lista | Preenchido | Círculo para concluir, título, prazo, sinal de atrasada; quem criou em Recebidas, responsável ou "Devolvida" em Enviadas | [36.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4590), [36.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4886) |
+| Item da lista | Sucesso | Aviso flutuante de conclusão | [36.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5586) |
+| Detalhe | Preenchido | Todos os dados, a origem no Chat e as ações que cabem a quem vê | [36.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5442), [36.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5547), [36.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5862) |
+| Detalhe | Sem permissão | O responsável vê título, descrição, prazo e responsável sem poder editar | [36.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5749) |
+| Detalhe | Erro | Alteração recusada porque a tarefa mudou, com a tarefa atualizada | [36.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5649) |
+| Editar | Preenchido, erro de validação e salvando | Título, descrição, prazo e responsável; título vazio recusado; salvar indisponível enquanto salva | [36.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5865), [36.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5959), [36.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6055) |
+| Devolver | Confirmação e erro de validação | Motivo obrigatório e confirmação | [36.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6242), [36.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6376) |
+| Excluir lembrete | Confirmação | Confirmação antes de excluir | [36.25](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6768) |
+| Detalhe | Offline | Dados visíveis; concluir, mudar o status e devolver indisponíveis, com aviso | [36.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5748) |
+| Editar | Lembrete vira tarefa | Ao escolher um colega, aviso de que sai de Lembretes e vai para Enviadas (cenário 5 da história 3) | [36.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6147) |
+| Devolver | Sucesso | Aviso flutuante e a tarefa sai da lista de quem devolveu | [36.23](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6514) |
+| Detalhe | Devolvida | Visão de quem criou: motivo, sem responsável, atribuir a outra pessoa ou concluir | [36.24](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6655) |
+| Excluir lembrete | Sucesso | Aviso flutuante e o lembrete sai de Lembretes | [36.26](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6773) |
 
 **Pedidos para a UX/UI**:
 
