@@ -31,8 +31,9 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/` (`link-model.test
 | Sucesso: "Alterações salvas" com **Fechar**; N volta a 0 | Gravar no mock |
 | Saída com mudanças: **Descartar alterações?** com **Sim, descartar** e **Continuar editando**; sem mudanças, sai sem perguntar | **Cancelar**, **Voltar** e voltar do Android |
 | 412: aviso "Esta lista foi alterada" e **Recarregar e revisar**; nada gravado; **Recarregar e revisar** relê a lista e o `ETag` | Mock com versão alterada |
-| 409 `SECTOR_HAS_LINKED_USERS`: pop-up "Não é possível remover" com as propriedades e os usuários ativos; lista sem mudança; texto sem convites como impedimento | Mock com usuários ativos |
-| Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no singular e no plural | Mocks com 0, 1 e 3 convites |
+| 409 `SECTOR_HAS_LINKED_USERS`: pop-up "Não é possível remover" com as propriedades e os usuários ativos, **Ver colaboradores** e **Entendi**; lista sem mudança; texto sem convites como impedimento | Mock com usuários ativos |
+| **Ver colaboradores** do bloqueio de setor abre a lista de usuários filtrada pelo primeiro setor de `details.sectors` (DOC-066 b6 e b8) | Tocar e conferir a rota com `sectorId` |
+| Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no singular e no plural, sem "e quem enviou cada um será avisado" (pendência 4) | Mocks com 0, 1 e 3 convites |
 | Retirada só com convites pendentes (sem usuários ativos) é gravada | Mock sem usuários e com convites |
 | 503 `SERVICE_UNAVAILABLE`: aviso de erro de gravação, seleção mantida, mesmo botão tenta de novo | Mock com o Serviço de Usuários indisponível |
 | 400 e 403: mensagens da seção 4.5 das Mensagens de Estrutura Organizacional | Mocks das duas recusas |
@@ -46,7 +47,8 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/` (`link-model.test
 | Seleção: contador, N no botão, "Alterações salvas", **Sim, descartar** | Como na seção 2 |
 | "+ Adicionar cargo" só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D13) | Usuário com as três permissões e usuário só com `structures.jobTitles.create` |
 | Lista vazia é enviada | Desmarcar todos e salvar: `jobTitleIds: []` |
-| 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes"; sem convites como impedimento | Mocks com um e com dois cargos |
+| 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes", **Ver colaboradores** e **Entendi**; sem convites como impedimento | Mocks com um e com dois cargos |
+| **Ver colaboradores** do bloqueio de cargo abre a lista de usuários filtrada pelo primeiro cargo de `details.jobTitles` (DOC-066 b7 e b8) | Tocar e conferir a rota com `jobTitleId` |
 | Retirada de cargo só com convites pendentes é gravada | Mock sem ocupantes e com convites |
 | 409 `SECTOR_ALREADY_INACTIVE`: aviso de setor inativo; nada muda | Mock com setor inativo |
 | 412: "Esta lista foi alterada" e **Recarregar e revisar** | Mock com versão alterada |

@@ -105,7 +105,7 @@ Na seleção, o `useFocusEffect` que já relê os itens ativos (`listAllActiveSe
 
 No cadastro de cargo, se os perfis falharem depois de criado o cargo (VINC 07.5, "Perfis não gravados"), o pop-up continua aparecendo e, ao ser fechado, volta à seleção com o cargo marcado: o cargo já existe e pode constar da lista do setor.
 
-**Motivo**: o FR-018 e o cenário 4 da história 4 pedem a volta com o item marcado. O Expo Router não devolve valor ao voltar (`router.back()` não leva parâmetros), e navegar de novo para a seleção com parâmetro empilharia outra instância da tela, perdendo a seleção em andamento. Um módulo pequeno, sem dependência, mantém a seleção na pilha e é testável sem navegação.
+**Motivo**: o FR-018 e o cenário 4 da história 4 pedem a volta com o item marcado. Que o botão abre o cadastro, e não a lista completa dos VINC 15, 16 e 17, foi decidido pela UX/UI na DOC-071 q4, de 2026-11-10. O Expo Router não devolve valor ao voltar (`router.back()` não leva parâmetros), e navegar de novo para a seleção com parâmetro empilharia outra instância da tela, perdendo a seleção em andamento. Um módulo pequeno, sem dependência, mantém a seleção na pilha e é testável sem navegação.
 
 **Alternativas descartadas**: `router.dismissTo` ou `router.navigate` com o id como parâmetro (depende do comportamento de pilha da versão do Expo Router e remonta a tela em alguns casos); guardar no `AsyncStorage` (persistiria um dado de navegação entre sessões); contexto React global (mais código para um valor de vida curta).
 
@@ -119,7 +119,7 @@ No cadastro de cargo, se os perfis falharem depois de criado o cargo (VINC 07.5,
 - recusa por ciclo, pelo próprio cargo ou por cargo inativo: a escolha **fica no campo**, a mensagem aparece no campo (textos da seção 6.2 das Mensagens — Vínculos, que já estão em `link-messages.js`) e o salvar fica desabilitado até a pessoa escolher outro cargo (FR-011, VINC 13.1 e 13.2). O cargo recusado entra num conjunto `rejectedParentIds`, e o salvar fica desabilitado enquanto a escolha estiver nele. Hoje a tela tira a opção e volta à escolha gravada, o que contraria o frame;
 - o bloco de perfis do cargo continua, abaixo da "Árvore de cargos", com os próprios **Cancelar** e "Salvar perfil" dentro do bloco, como hoje, visível só a quem já o vê. A saída da tela continua pedindo o descarte quando há alteração em qualquer um dos dois blocos.
 
-**Motivo**: o VINC 05.2 revisado desenha só o cargo superior, mas a spec diz que "a revisão não deve remover o que já existe de perfis em Vínculos até a decisão sobre Perfis" (casos de borda e premissas), e o pop-up "Perfis não gravados" da SPEC-007 leva a essa tela. Manter os botões do bloco de perfis dentro dele deixa a barra fixa com um único alvo, como no frame. A posição do bloco de perfis é layout e fica com a UX/UI (pendência 3).
+**Motivo**: o VINC 05.2 revisado desenha só o cargo superior, mas os perfis continuam em Vínculos e o frame está incompleto, pela DOC-071 q1 (UX/UI, 2026-11-10: "a UX desenha o tipo Perfis e o bloco de perfis do cargo"); a opção "Sem cargo superior" fica pela DOC-071 q2. A spec também diz que "a revisão não deve remover o que já existe de perfis em Vínculos até a decisão sobre Perfis" (casos de borda e premissas), e o pop-up "Perfis não gravados" da SPEC-007 leva a essa tela. Manter os botões do bloco de perfis dentro dele deixa a barra fixa com um único alvo, como no frame. A posição do bloco de perfis é layout e fica com a UX/UI (pendência 3).
 
 **Alternativas descartadas**: tirar o bloco de perfis (contra a spec e quebra o caminho da SPEC-007); uma barra fixa que salve os dois blocos (juntaria gravações em serviços diferentes, contra a seção 6.4 da Especificação de UX/UI — Vínculos).
 
@@ -130,14 +130,15 @@ No cadastro de cargo, se os perfis falharem depois de criado o cargo (VINC 07.5,
 - `describeBlockedRemoval` (`features/properties/property-type-sectors-model.js`) e `describeBlockedJobTitles` (`features/links/link-messages.js`) deixam de citar convites pendentes como impedimento e passam aos textos propostos em 2026-11-07 na TASK-DOC-066, que já estão no acervo:
   - setores do tipo (VINC 12.1): título, mensagem e "Propriedades que impediram a retirada", com a quantidade de usuários ativos de cada uma, da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional;
   - cargos do setor (VINC 12.2): título, texto e lista "{cargo}: {n} ocupantes" da seção 5.1 do Conteúdo e Mensagens — Vínculos;
-  - nos dois, o complemento sobre os convites que seriam cancelados só aparece quando `details.effects.pendingInvitationsCount` é maior que zero, como informação, e não como impedimento;
+  - nos dois, o complemento sobre os convites que seriam cancelados só aparece quando `details.effects.pendingInvitationsCount` é maior que zero, como informação, e não como impedimento. O complemento fica sem "e quem enviou cada um será avisado" enquanto o aviso a quem convidou não existir (SPEC-028), como a UX/UI decidiu para a inativação de cargo na DEC-031 q4; a confirmação para os bloqueios de Vínculos é a pendência 4 do plano;
+  - os dois pop-ups têm **Ver colaboradores** e **Entendi**, pela DOC-066 b8 ("Todo bloqueio causado por usuários vinculados usa o botão Ver colaboradores"). **Ver colaboradores** abre a lista de usuários (`app/users/index.jsx`) filtrada pelo setor retirado, na retirada de setor do tipo (DOC-066 b6), ou pelo cargo retirado, na retirada de cargo do setor (DOC-066 b7). Com mais de um setor ou cargo bloqueado, o filtro é o do primeiro de `details`, e a lista do pop-up mostra os demais. A lista de usuários já tem os filtros `sectorId` e `jobTitleId` (`features/users/user-list-model.js`), mas ainda não os lê da rota: a leitura é a função única combinada nos planos da SPEC-005, da SPEC-006 e da SPEC-007 (conflito 7 do plano da SPEC-007); se esta spec chegar antes, ela a cria com as três chaves;
   - a soma `linkedUsersCount` mais `pendingInvitationsCount` por propriedade sai: a contagem mostrada é só a de usuários ativos ou de ocupantes;
 - os dois módulos saem de `features/properties/` para `features/links/` (`link-blocked-removal.js`), porque a tela de propriedade não os usa mais (FR-019); o pop-up `sectorRemovalBlockedDialog` vai com eles para `link-dialogs.js`;
 - o mock de cliente passa a seguir o contrato: convite pendente não bloqueia a retirada (`sectors-service.mock.js`, inclusive o `linkedUsersCount > 0 || pendingInvitationsCount > 0` da retirada de cargo), o 409 traz `details.effects.pendingInvitationsCount`, e as fixtures ganham um caso de 503 `SERVICE_UNAVAILABLE` na retirada.
 
 O aviso da quantidade de convites que serão cancelados, na confirmação, não entra nesta spec: é do cenário 1 da história 3 da SPEC-010 e depende da consulta prévia da TASK-UX-022.
 
-**Motivo**: FR-008 e TASK-DOC-066 (convites não impedem), contrato vigente e FR-020 da SPEC-010. Os frames 12.1 e 12.2 ainda trazem o texto antigo; a decisão da UX/UI de 2026-10-30 (TASK-DOC-066) manda alinhá-los às Mensagens. Os textos das Mensagens ainda aguardam validação na TASK-UX-022; se mudarem, a troca fica nos dois módulos acima.
+**Motivo**: FR-008 e TASK-DOC-066 (convites não impedem; DOC-066 a8 e a9), contrato vigente e FR-020 da SPEC-010. Os frames 12.1 e 12.2 ainda trazem o texto antigo; a decisão da UX/UI de 2026-10-30 manda alinhá-los às Mensagens (DOC-066 a16 e a17). O botão **Ver colaboradores** vem da DOC-066 b8, de 2026-11-05, posterior ao texto das Mensagens, que ainda trazem só **Entendi** na seção 5.1 do Conteúdo e Mensagens — Vínculos e na seção 4.5 de Estrutura Organizacional; as Mensagens são alinhadas nesta branch (D12). Os textos das Mensagens ainda aguardam validação na TASK-UX-022; se mudarem, a troca fica nos dois módulos acima.
 
 **Alternativas descartadas**: usar o texto dos frames 12.1 e 12.2 (contraria a TASK-DOC-066 e o contrato).
 
@@ -161,13 +162,14 @@ O aviso da quantidade de convites que serão cancelados, na confirmação, não 
 
 ### D12. Registro das decisões no acervo (história 5)
 
-**Decisão**: nesta branch, depois das respostas das pendências 1 a 3 do plano, são alterados no próprio arquivo (o PR é o rascunho, conforme o `AGENTS.md`):
+**Decisão**: nesta branch, depois das respostas das pendências 1 a 5 do plano, são alterados no próprio arquivo (o PR é o rascunho, conforme o `AGENTS.md`):
 
 - [Especificação de UX/UI — Vínculos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md): seção 4 (a coluna "'Adicionar' exige" passa a citar, para cargo, as permissões do cadastro de cargo, conforme o D13), seções 5.2 (barra fixa e "Salvar alterações (N)"), 5.3 (os dois PENDENTE do botão "adicionar" resolvidos pelo FR-018), 5.4 ("Recarregar e revisar"), 6.2 (fonte única VINC 03.x, PROP 06.x não vale, **Limpar seleção**, VINC 14), 6.4 (VINC 05.2 revisado e bloco de perfis) e 7.1;
 - [FEAT-ORG-008 — Vínculos](../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md): fluxo do "Adicionar" com volta ao item marcado e a fonte única da edição dos setores do tipo;
-- [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): rótulos de 3.1 (descartar e conflito) e do VINC 14, e o PENDENTE (conflito) do VINC 14 resolvido.
+- [Conteúdo e Mensagens — Vínculos](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): rótulos de 3.2 (descartar e conflito) e do VINC 14, o PENDENTE (conflito) do VINC 14 resolvido, e na seção 5.1 a ação **Ver colaboradores** (DOC-066 b8) e o complemento dos convites conforme a pendência 4;
+- seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md): a ação **Ver colaboradores** na retirada bloqueada (DOC-066 b8), o complemento dos convites conforme a pendência 4 e, conforme a pendência 1, o aviso de alcance do VINC 14 no lugar do PROP 06.1.
 
-Cada decisão registrada cita quem decidiu, a data e a sessão de clarificação de 2026-11-27 do `spec.md` ou o id da decisão no Suricato. O cenário 2 da história 5 e o FR-016, que mandam a nova versão para `rascunhos/`, contrariam o `AGENTS.md` (pasta descontinuada) e precisam de ajuste no `spec.md` (pendência 4).
+Cada decisão registrada cita quem decidiu, a data e o id da decisão no Suricato (DOC-071, DOC-066 e a decisão das pendências 1 a 5), além da sessão de clarificação de 2026-11-27 do `spec.md` quando for o caso. O cenário 2 da história 5 e o FR-016, que mandam a nova versão para `rascunhos/`, contrariam o `AGENTS.md` (pasta descontinuada) e precisam de ajuste no `spec.md` (pendência 6).
 
 **Motivo**: FR-016 e história 5; regra de documentos do `AGENTS.md`.
 

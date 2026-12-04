@@ -37,11 +37,11 @@ Entre com um usuário `admin` do mock e abra **Vínculos**.
 | 4 | Remarcar, salvar | **Esta troca vale para todo o tipo** com **Salvar troca** e **Voltar** | VINC 14 |
 | 5 | **Salvar troca** | "Alterações salvas"; botão volta a **Salvar alterações** desabilitado | VINC 09.1 |
 | 6 | Mudar uma marca e tocar em **Voltar** do cabeçalho | **Descartar alterações?** com **Sim, descartar** | VINC 10.1 |
-| 7 | Retirar o setor marcado no mock com usuários ativos e salvar | Pop-up de bloqueio com as propriedades e os usuários ativos; lista sem mudança; nenhum convite citado como impedimento | VINC 12.1 |
+| 7 | Retirar o setor marcado no mock com usuários ativos e salvar | Pop-up de bloqueio com as propriedades e os usuários ativos, **Ver colaboradores** e **Entendi**; lista sem mudança; nenhum convite citado como impedimento; **Ver colaboradores** abre Usuários filtrada pelo setor | VINC 12.1 |
 | 8 | Simular versão alterada (fixture de conflito) e salvar | "Esta lista foi alterada" e **Recarregar e revisar** | VINC 11.1 |
 | 9 | Marcar um setor e tocar em **+ Adicionar setor**; cadastrar um setor | Volta à seleção com os dois marcados e **Salvar alterações (2)**; nada gravado ainda | — |
 | 10 | **Setores**: buscar um termo inexistente | "Nenhum setor encontrado" com **Limpar busca** | VINC 04.1.3 |
-| 11 | Abrir um setor, retirar o cargo com ocupantes e salvar | "Não é possível retirar o cargo" com os ocupantes | VINC 12.2 |
+| 11 | Abrir um setor, retirar o cargo com ocupantes e salvar | "Não é possível retirar o cargo" com os ocupantes, **Ver colaboradores** e **Entendi**; **Ver colaboradores** abre Usuários filtrada pelo cargo | VINC 12.2 |
 | 12 | **+ Adicionar cargo** e cadastrar um cargo com um perfil | Volta com o cargo marcado | — |
 | 13 | **Cargos**: abrir um cargo | "Cargo superior — {cargo}", bloco "Árvore de cargos", sem o próprio cargo nem os de baixo no seletor | VINC 05.2 |
 | 14 | Escolher outro cargo e salvar | **Salvar alterações (1)**; "Alterações salvas"; a lista mostra o novo cargo superior | VINC 09 |

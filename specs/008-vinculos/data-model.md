@@ -19,8 +19,8 @@ Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pes
 
 | Operação | Resposta | Código | Tratamento na tela |
 | --- | --- | --- | --- |
-| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up de bloqueio com as propriedades e os usuários ativos de `details.sectors[].properties[]`; complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
-| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up de bloqueio com `details.jobTitles[]` (nome e ocupantes); complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
+| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up de bloqueio com as propriedades e os usuários ativos de `details.sectors[].properties[]`, **Ver colaboradores** (filtro `sectorId`) e **Entendi**; complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
+| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up de bloqueio com `details.jobTitles[]` (nome e ocupantes), **Ver colaboradores** (filtro `jobTitleId`) e **Entendi**; complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
 | `replaceSectorJobTitles` | 409 | `SECTOR_ALREADY_INACTIVE` | Aviso de setor inativo acima da lista; nada muda |
 | As duas substituições | 412 / 428 | `PRECONDITION_FAILED` / `PRECONDITION_REQUIRED` | Aviso "Esta lista foi alterada" e **Recarregar e revisar** (D3) |
 | As duas substituições | 400 | `VALIDATION_ERROR` | Mensagem de item inexistente ou inativo; nada muda |
