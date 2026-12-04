@@ -110,17 +110,17 @@ Os filtros combinam entre si e com o texto, e podem ser usados sem texto.
 
 ### Estados das telas
 
-Ainda não há frames do Gerenciamento de Tarefas no Figma (2026-12-02). A coluna Frame fica para a UX/UI preencher.
+Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 039 — BUSCA E FILTROS DE TAREFAS**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
 | Tela | Estado | Comportamento | Frame |
 | --- | --- | --- | --- |
-| Busca | Inicial | Campo de busca e filtros, sem resultados; "Minhas / Equipe" só para gestor | UX/UI |
-| Busca | Carregamento | Indicação enquanto busca | UX/UI |
-| Busca | Preenchido | Resultados com título, prazo, status, quem criou, responsável e bloco; trecho destacado | UX/UI |
-| Busca | Vazio | "Nenhuma tarefa encontrada", com a opção de limpar os filtros | UX/UI |
-| Busca | Erro de validação | Orientação para digitar ao menos 2 caracteres | UX/UI |
-| Filtros | Preenchido | Status, responsável, prazo e período, com os filtros ativos visíveis | UX/UI |
-| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | UX/UI |
+| Busca | Inicial | Campo de busca e filtros, sem resultados; "Minhas / Equipe" só para gestor | [39.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4590), [39.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4672) |
+| Busca | Carregamento | Indicação enquanto busca | [39.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4745) |
+| Busca | Preenchido | Resultados com título, prazo, status, quem criou, responsável e bloco; trecho destacado | [39.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4834), [39.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5443) |
+| Busca | Vazio | "Nenhuma tarefa encontrada", com a opção de limpar os filtros | [39.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4972) |
+| Busca | Erro de validação | Orientação para digitar ao menos 2 caracteres | [39.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5051) |
+| Filtros | Preenchido | Status, responsável, prazo e período, com os filtros ativos visíveis | [39.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5121), [39.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5248), [39.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5342) |
+| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | [39.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5554), [39.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5636) |
 
 **Pedido para a UX/UI**: decidir onde fica a entrada da busca, se dentro de Minhas tarefas ou num lugar próprio.
 

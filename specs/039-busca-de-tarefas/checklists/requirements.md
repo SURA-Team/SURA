@@ -26,7 +26,7 @@
 
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
-- [ ] Estados das telas e frames do Figma registrados (constituição, princípio VII): os estados estão descritos, mas ainda não há frames do Gerenciamento de Tarefas no Figma
+- [x] Estados das telas e frames do Figma registrados (constituição, princípio VII): cada linha da tabela "Estados das telas" tem o link do frame, na página SPEC 039 do arquivo WIREFRAME (2026-12-04). Os pedidos para a UX/UI têm proposta nos frames e esperam a validação da UX/UI
 - [ ] Permissões decididas: quem vê segue as sugestões da DEC-023, pendente do Tech Lead
 - [x] Sem detalhe de implementação na spec
 
