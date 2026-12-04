@@ -292,6 +292,18 @@ def test_Cenario25ConsumidoresIguaisAoContrato() -> None:
     )
 
 
+def _rotas_do_app(routes: Any) -> Iterator[Any]:
+    # A partir do FastAPI 0.165, cada router incluido aparece em `app.routes` como um
+    # `_IncludedRouter`, com as rotas em `original_router`; antes, as rotas vinham soltas.
+    # Descer nos routers incluidos funciona nas duas versoes e cobre routers novos.
+    for route in routes:
+        incluido = getattr(route, "original_router", None)
+        if incluido is not None:
+            yield from _rotas_do_app(incluido.routes)
+        else:
+            yield route
+
+
 def test_Cenario25SoAsOperacoesInternasExigemOTokenDeServico(contexto: Contexto) -> None:
     # Toda rota da Auth API que responde 401 sem token de servico em `development` e uma
     # das quatro operacoes internas, e nenhuma outra rota usa a dependencia.
@@ -299,7 +311,7 @@ def test_Cenario25SoAsOperacoesInternasExigemOTokenDeServico(contexto: Contexto)
 
     protegidas = {
         route.name
-        for route in app.routes
+        for route in _rotas_do_app(app.routes)
         if any(
             getattr(dep.call, internal_auth.OPERATION_ID_ATTRIBUTE, None) is not None
             for dep in getattr(getattr(route, "dependant", None), "dependencies", [])
