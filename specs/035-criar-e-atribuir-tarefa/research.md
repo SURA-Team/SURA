@@ -168,6 +168,8 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 
 A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedido vem do aplicativo depois do `createTask`, com o `taskId`, e o Chat confere a tarefa numa operação interna do `tasks-api` (consumidor `chat`), acrescentada ao contrato desta spec quando aquele plano a definir.
 
+**Escopo da história 3 no `tasks.md`** (Tech Lead, 2026-12-04): entram só a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`, que atendem os cenários 3.1, 3.3 e 3.8. Os cenários 3.2 e 3.4 a 3.7 ficam como dependência da SPEC-030 e da SPEC-031, sem tarefa nesta spec. Motivo: o dev entrega o que depende só desta spec, e nenhuma tarefa pede o que o Chat ainda não decidiu. Como desfazer: acrescentar as tarefas ao `tasks.md` quando os planos da SPEC-030 e da SPEC-031 existirem.
+
 ## D10. Inativação e transferência: reconciliação no `tasks-api`
 
 **Decisão** (Tech Lead, 2026-12-04, confirmada por ele no mesmo dia contra o aviso do `users-api`; regra de negócio na DEC-024 q2 e q3 e no ADR-046):

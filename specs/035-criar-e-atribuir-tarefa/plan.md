@@ -227,9 +227,9 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 1. **Base:** a SPEC-022 já está nesta branch, empilhada em 2026-12-04 (D13). Falta fazer os acréscimos nos contratos de Usuários, Estrutura Organizacional e Arquivos antes de qualquer código. O PR fica em rascunho até o merge da SPEC-022.
 2. **Histórias 1, 2 e 4 (P1 e P2):** `tasks-api` com as três operações, as permissões e o registro do catálogo, histórico, auditoria e papéis de banco; o comando de concessão das permissões a todos os perfis; os acréscimos no `users-api`, no `org-api` e no `files-api`; o Compose; o formulário e a escolha do responsável no aplicativo. É o menor fluxo de ponta a ponta que gera valor (constituição, IX).
 3. **FR-016 a FR-018:** `resolveOrganizationalManager`, a reconciliação e a rotina de guarda.
-4. **História 3 (P2):**
-   - nesta spec: a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`;
-   - o que depende do Chat — a ação na mensagem, o comando /tarefa, o aviso na conversa, abrir a mensagem e os avisos de apagada ou removida — espera o planejamento da SPEC-030 e da SPEC-031.
+4. **História 3 (P2)**, com o escopo decidido pelo Tech Lead em 2026-12-04 (D9):
+   - nesta spec, e só isto entra no `tasks.md`: a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`;
+   - o que depende do Chat — a ação na mensagem, o comando /tarefa, o aviso na conversa, abrir a mensagem e os avisos de apagada ou removida — espera o planejamento da SPEC-030 e da SPEC-031. Os cenários 3.2 e 3.4 a 3.7 entram no `tasks.md` como dependência, sem tarefa, e são conferidos quando aqueles planos existirem.
 
    Se os cenários 3.2 e 3.4 a 3.7 ficarem travados por mais de 3 dias úteis, saem para uma spec de continuação, com a aprovação de quem responde pelo papel de PO (AGENTS.md, regra 9).
 
