@@ -100,7 +100,7 @@ O colaborador envia uma figurinha do pacote fixo do SURA (DEC-008 q3).
 
 O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de duas formas (decisão da PO de 2026-11-24): pela ação "Criar tarefa" numa mensagem, que abre a criação de tarefa já preenchida com o texto e com um link de volta para a mensagem; ou digitando /tarefa seguido do texto no campo de mensagem.
 
-**Por que esta prioridade**: liga o pedido feito no Chat ao acompanhamento da demanda (54,2% esperam o Chat para isso, pesquisa, seção 4.6), mas depende do módulo de Gerenciamento de Tarefas, que ainda não tem spec.
+**Por que esta prioridade**: liga o pedido feito no Chat ao acompanhamento da demanda (54,2% esperam o Chat para isso, pesquisa, seção 4.6), mas depende do formulário de criação e do contrato do Gerenciamento de Tarefas, que vêm da [SPEC-035](../035-criar-e-atribuir-tarefa/spec.md).
 
 **Teste independente**: com o Gerenciamento de Tarefas disponível, criar uma tarefa por cada forma e conferir o texto e o link para a mensagem.
 
@@ -108,7 +108,7 @@ O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de d
 
 1. **Dado** uma mensagem, **quando** o colaborador escolhe "Criar tarefa", **então** abre a criação de tarefa com o texto da mensagem preenchido e o link para ela. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, como no cenário 2 (DEC-034; cenário 3.4 da SPEC-035).
 2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto, e nada é enviado na conversa até ele concluir ou cancelar. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, para todos os participantes (decisão da PO de 2026-11-26).
-3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa.
+3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa. Quem não participa vê só "Mensagem do Chat", sem link e sem o conteúdo da conversa (DEC-034; frame 35.17).
 4. **Dado** um colaborador sem permissão de criar tarefa no Gerenciamento de Tarefas, **quando** ele usa a ação ou o comando, **então** a criação é recusada com aviso.
 5. **Dado** o comando digitado errado, como /tarefas, **quando** o colaborador envia, **então** o Chat avisa que o comando não existe, não envia e mantém o texto no campo (decisão da PO de 2026-11-26).
 6. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link da tarefa, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação (DEC-034; cenário 3.7 da SPEC-035).
