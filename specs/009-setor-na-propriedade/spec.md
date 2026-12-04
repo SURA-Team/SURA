@@ -10,7 +10,7 @@
 
 ## Referências do acervo
 
-O comportamento decidido já está no acervo e **não é repetido aqui**. Esta spec descreve só o que falta entregar: a implementação das operações no serviço de Estrutura Organizacional, a alteração do contrato de Usuários que elas exigem (FR-011) e as duas telas no aplicativo (PROP 05 e PROP 05.1), hoje em mock. O histórico do setor na propriedade (PROP 05.2) é da [SPEC-012](../012-historico-da-estrutura/spec.md) (DEC-020).
+O comportamento decidido já está no acervo e **não é repetido aqui**. Esta spec descreve só o que falta entregar: a implementação das operações no serviço de Estrutura Organizacional, a alteração do contrato de Usuários que elas exigem (FR-011) e as duas telas no aplicativo (PROP 05 e PROP 05.1), hoje em mock. O histórico do setor na propriedade (PROP 05.2) é da SPEC-012 ([PR #148](https://github.com/SURA-Team/SURA/pull/148)) (DEC-020).
 
 - [FEAT-ORG-002 — Vínculo de setores ao tipo de propriedade](../../docs/03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), fluxo principal, passo 6, e seção "Pendências" (decisão DOC-068 do Suricato, do Tech Lead).
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md): os setores da propriedade vêm do tipo dela; por isso não existe "Inativar setor nesta propriedade".
@@ -95,7 +95,7 @@ Quem tem `structures.propertySectorManagers.update` abre "Editar responsável" (
 ### Casos de borda
 
 - Setor sem colaboradores na propriedade: o selo "Com colaboradores" não aparece (`withoutCollaborators`) e, no detalhe da propriedade, o setor fica oculto até alguém ser transferido ou convidado para ele (DOC-068 q5 e q13).
-- Convite pendente no setor naquela propriedade conta para a situação "Com colaboradores" (q13); depende da contagem de convites pendentes que esta spec acrescenta ao contrato de Usuários (FR-011).
+- Convite pendente no setor naquela propriedade conta para a situação "Com colaboradores" (q13); usa a contagem de convites pendentes por setor e propriedade que o contrato de Usuários já oferece (`pendingInvitationsCount`, em `countSectorUserLinks`).
 - Propriedade inativa: sem responsáveis (`RN-ORG-21`); a troca é recusada.
 - Setor retirado do tipo de propriedade ou inativado durante a edição: o serviço responde setor não encontrado, e a tela volta ao detalhe da propriedade com a mensagem.
 - Serviço de Usuários indisponível ao conferir colaboradores ou nomes: a tela mostra o erro de serviço indisponível (HTTP 503) e nada é gravado.
@@ -125,7 +125,7 @@ Para cada tela, os estados que se aplicam (constituição, princípio VII). Os f
 - **FR-008**: O aplicativo DEVE mostrar PROP 05 e 05.1 com dados da API real no modo API, mantendo o mock no modo mock, e DEVE tratar os erros definidos no contrato.
 - **FR-009**: O aplicativo DEVE esconder as ações para quem não tem a permissão e NÃO DEVE oferecer "Inativar setor nesta propriedade" nem "Exportar dados" do setor.
 - **FR-010**: O aplicativo NÃO DEVE conter a regra de negócio dos responsáveis; pode validar para resposta rápida, mas a regra vale no servidor.
-- **FR-011**: O sistema DEVE obter do Serviço de Usuários os colaboradores por setor e os convites pendentes por setor e propriedade. O contrato de Usuários ainda não os oferece, e esta spec DEVE acrescentá-los ao contrato e ao Serviço de Usuários, no PR da spec e do plano, antes do código (sessão de clarificação de 2026-11-27). O aviso de transferência e inativação de usuário vem das operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` da SPEC-013, que esta spec estende depois do merge dela.
+- **FR-011**: O sistema DEVE obter do Serviço de Usuários a lista dos colaboradores por setor, com busca por nome, e a conferência de quem entra na lista de responsáveis do setor (`lookupUsersByIds`). O contrato de Usuários ainda não as oferece, e esta spec DEVE acrescentá-las ao contrato e ao Serviço de Usuários, no PR da spec e do plano, antes do código (sessão de clarificação de 2026-11-27). A contagem de convites pendentes por setor e propriedade já existe no contrato (`pendingInvitationsCount`, em `countSectorUserLinks`). O aviso de transferência e inativação de usuário vem das operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` da SPEC-013, que esta spec estende depois do merge dela.
 - **FR-012**: A edição do responsável DEVE mostrar o principal destacado, com a ação "Tornar principal", e oferecer busca por nome entre os colaboradores do setor naquela propriedade (sessão de clarificação de 2026-11-27). O detalhe DEVE mostrar 5 colaboradores, e "Ver todos" DEVE paginar no mesmo passo de 10 por página das outras listas do aplicativo.
 
 ### Entidades principais
