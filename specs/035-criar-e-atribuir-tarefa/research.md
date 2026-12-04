@@ -157,7 +157,7 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 
 **Motivo:** o identificador não é conteúdo, e a autorização de leitura da conversa já é do Chat (ADR-042). Uma referência forjada não abre nada que a pessoa não poderia abrir. Validar a participação na criação exigiria uma rota interna que o Chat não tem.
 
-**Alternativas descartadas:** o `tasks-api` perguntar ao Chat a participação de quem pede a cada leitura, porque acopla toda leitura de tarefa ao Chat; copiar o texto da mensagem para a origem, porque contraria o FR-010 e o cenário 4 da história 4.
+**Alternativas descartadas:** o `tasks-api` perguntar ao Chat a participação de quem pede a cada leitura, porque acopla toda leitura de tarefa ao Chat; copiar o texto da mensagem para a origem, porque contraria o FR-010 (hoje na SPEC-030, DEC-034) e o cenário 4 da história 4.
 
 **O que fica para a SPEC-030 e a SPEC-031:**
 
@@ -169,6 +169,8 @@ Os nomes seguem o ADR-010 (`camelCase`, em inglês, como nos demais contratos). 
 A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedido vem do aplicativo depois do `createTask`, com o `taskId`, e o Chat confere a tarefa numa operação interna do `tasks-api` (consumidor `chat`), acrescentada ao contrato desta spec quando aquele plano a definir.
 
 **Escopo da história 3 no `tasks.md`** (Tech Lead, 2026-12-04): entram só a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`, que atendem os cenários 3.1, 3.3 e 3.8. Os cenários 3.2 e 3.4 a 3.7 ficam como dependência da SPEC-030 e da SPEC-031, sem tarefa nesta spec. Motivo: o dev entrega o que depende só desta spec, e nenhuma tarefa pede o que o Chat ainda não decidiu. Como desfazer: acrescentar as tarefas ao `tasks.md` quando os planos da SPEC-030 e da SPEC-031 existirem.
+
+*Revisão de 2026-12-04 (DEC-034):* os cenários 3.2 e 3.5 a 3.7, o aviso na conversa do 3.4, o FR-010, o FR-011 e o SC-003 saíram desta spec e estão na história 5 da SPEC-030. O 3.4 fica aqui com o aviso flutuante e a volta para a conversa, com teste. Não sobra cenário sem tarefa.
 
 ## D10. Inativação e transferência: reconciliação no `tasks-api`
 

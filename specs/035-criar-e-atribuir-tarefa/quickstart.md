@@ -86,6 +86,6 @@ Com `EXPO_PUBLIC_USE_MOCKS=true` e depois contra o ambiente local:
    - Esperado: uma tarefa só.
 6. **A partir do Chat:** abrir a rota do formulário com o texto de uma mensagem longa.
    - Esperado: o título recebe o começo, e a descrição, o texto inteiro.
-   - Os cenários 3.2 e 3.4 a 3.7 só são conferidos com a SPEC-030 e a SPEC-031 ([contracts/README.md](contracts/README.md)).
+   - Os cenários 3.2 e 3.5 a 3.7 e o aviso na conversa do 3.4 passaram para a história 5 da SPEC-030 (DEC-034).
 
-Anote na descrição do PR os tempos do SC-001 a SC-003 e do SC-006 e o resultado das verificações manuais.
+Anote na descrição do PR os tempos do SC-001, do SC-002 e do SC-006 e o resultado das verificações manuais.

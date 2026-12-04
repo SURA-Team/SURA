@@ -89,12 +89,12 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa | O `spec.md` foi esclarecido em 2026-12-02, sem `[NEEDS CLARIFICATION]`, e as premissas da DEC-023 e da DEC-024 foram confirmadas em 2026-12-04. Spec, plano, contrato e ADRs ficam na branch da spec, antes do código. A história 3 depende de specs do Chat sem planejamento (veja Ordem de entrega) |
+| I. Spec primeiro | Passa | O `spec.md` foi esclarecido em 2026-12-02, sem `[NEEDS CLARIFICATION]`, e as premissas da DEC-023 e da DEC-024 foram confirmadas em 2026-12-04. Spec, plano, contrato e ADRs ficam na branch da spec, antes do código. A parte da história 3 que depende do Chat passou para a SPEC-030 (DEC-034; veja Ordem de entrega) |
 | II. Contrato primeiro e compatível | Passa | O contrato novo de Gerenciamento de Tarefas e os acréscimos em Usuários, Estrutura Organizacional e Arquivos estão nesta branch desde 2026-12-04, antes de qualquer código e do `/speckit-tasks`, feitos sobre a SPEC-022 empilhada (D13), porque alteram operações que só existem nela. Falta só o valor `gerenciamento-de-tarefas` em `ServiceIdentifier`, de Autenticação e Acessos, que entra com a SPEC-004 (contracts/README.md). Tudo é acréscimo e segue o ADR-010, o ADR-011, o ADR-012 e o ADR-019 (revisto neste PR). Mocks de dependência e de cliente pelo ADR-021 |
 | III. Serviços donos dos próprios dados | Passa | Serviço previsto no HLD, seção 5.3, com banco próprio. Usuários, cargos, fotos e gestor são consultados por API. A propriedade e o setor do responsável ficam guardados como referência, com origem e atualização descritas (D10) |
 | IV. Segurança, autorização e LGPD | Passa | Toda operação exige permissão do ADR-007: `tasks.tasks.create` ou `tasks.tasks.read`, concedidas a todos os perfis (D3). Além dela, valem a regra da mesma propriedade e a de quem vê. As decisões de mão única estão no ADR-047 (permissões, quem atribui e quem vê, DEC-023) e no ADR-046 (guarda, inativação e transferência, DEC-024). O token e as permissões são conferidos como no `org-api`, em *fail closed*. As rotas internas seguem o ADR-031. A guarda de 5 anos depende de validação jurídica, registrada como pendência externa |
 | V. Auditoria, histórico e observabilidade | Passa | Item no histórico na mesma transação e evento `registration_changes` a cada criação e troca; `TaskAccessDenied` na leitura recusada (D12). Logs JSON com o `X-Correlation-ID` propagado nas chamadas e guardado no histórico |
-| VI. Testes em camadas | Passa | Cada cenário de aceite tem caso em [contracts/README.md](contracts/README.md). Os cenários 3.5 a 3.7 dependem do Chat e terão verificação no aplicativo e manual. O teste de integração confere a imutabilidade do histórico com o papel do serviço |
+| VI. Testes em camadas | Passa | Cada cenário de aceite tem caso em [contracts/README.md](contracts/README.md). Os cenários 3.2 e 3.5 a 3.7 passaram para a SPEC-030 (DEC-034). O teste de integração confere a imutabilidade do histórico com o papel do serviço |
 | VII. Telas e estados | Passa, com pendência da UX/UI | Os estados e os frames 35.01 a 35.21 estão na spec desde 2026-12-04. Falta a entrada do módulo no aplicativo, pedido à UX/UI registrado na spec. O código usa os componentes que o aplicativo já tem (`TextField`, `OptionSheet`, `SearchField`, `PersonRow`, `StateCard`, `InlineNotice` e `Button`). Os componentes do módulo citados na spec (`Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`) usam o equivalente existente (`PersonRow` e o aviso do Chat); o que não tiver equivalente nasce em `features/tasks/components/` |
 | VIII. Clientes sem regra de negócio | Passa | Permissão, propriedade, responsável, lembrete, atraso e visibilidade são decididos no servidor. O aplicativo esconde a criação sem `tasks.tasks.create`, como nas outras áreas (`useUserPermissions`), mas o 403 continua tratado. Também corta o texto do Chat no título e mostra "Eu (lembrete)", que é apresentação |
 | IX. Simplicidade | Passa, com justificativas | Serviço novo previsto no HLD. O processo de reconciliação, a rotina de guarda e os papéis de banco a mais estão justificados em "Acompanhamento de complexidade". Nenhuma dependência nova, nenhuma fila e nenhuma mudança no fluxo de inativação do `users-api` |
@@ -124,10 +124,10 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
     - a fonte `sector` entra nesta spec, reaproveitando a `reference` da SPEC-009, se ela já estiver na `dev` quando a T071 começar; senão, a SPEC-009 a acrescenta, sem mudar o contrato (revisão de 2026-12-04, depois do `/speckit-analyze`).
   - **#137, SPEC-004 (token de serviço):** o `ServiceIdentifier` ganha `gerenciamento-de-tarefas` na spec que receber merge depois. Até lá, `local` e `test` dispensam o token, como nas demais rotas internas.
   - **#167, SPEC-030 (comandos do Chat):**
-    - a história 5 dela depende deste contrato;
+    - a história 5 dela depende deste contrato e recebeu, pela DEC-034, os cenários 3.2 e 3.5 a 3.7, o aviso na conversa do 3.4, o FR-010, o FR-011 e o SC-003 desta spec;
     - a recusa por permissão do cenário 4 dela acontece para o perfil sem `tasks.tasks.create` (ADR-047);
     - recomendação para o plano dela: o Chat publica o aviso "Fulano criou a tarefa X", confere a tarefa numa operação interna do `tasks-api` e define o link direto para a mensagem (D9).
-  - **#168, SPEC-031 (exclusão de mensagens):** a situação apagada ou removida vem do Chat; esta spec só mostra o aviso dela.
+  - **#168, SPEC-031 (exclusão de mensagens):** a situação apagada ou removida vem do Chat; o aviso na tarefa passou para a história 5 da SPEC-030 (DEC-034).
   - **#178 a #181, SPEC-036 a SPEC-039:** usam o modelo desta spec. Pontos a levar a elas:
     - o responsável pode ficar nulo na devolução (SPEC-036), com migração simples (`drop not null`);
     - o controle de versão de concorrência entra com a edição (SPEC-036);
@@ -231,9 +231,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 3. **FR-016 a FR-018:** `resolveOrganizationalManager`, a reconciliação e a rotina de guarda.
 4. **História 3 (P2)**, com o escopo decidido pelo Tech Lead em 2026-12-04 (D9):
    - nesta spec, e só isto entra no `tasks.md`: a origem no `createTask`, a rota do formulário com o texto e a origem, o corte do título e o componente `TaskSourceLink`;
-   - o que depende do Chat — a ação na mensagem, o comando /tarefa, o aviso na conversa, abrir a mensagem e os avisos de apagada ou removida — espera o planejamento da SPEC-030 e da SPEC-031. Os cenários 3.2 e 3.4 a 3.7 entram no `tasks.md` como dependência, sem tarefa, e são conferidos quando aqueles planos existirem.
-
-   Se os cenários 3.2 e 3.4 a 3.7 ficarem travados por mais de 3 dias úteis, saem para uma spec de continuação, com a aprovação de quem responde pelo papel de PO (AGENTS.md, regra 9).
+   - o que depende do Chat — a ação na mensagem, o comando /tarefa, o aviso na conversa, abrir a mensagem e os avisos de apagada ou removida — passou para a história 5 da SPEC-030, com os cenários 3.2 e 3.5 a 3.7, o aviso na conversa do 3.4, o FR-010, o FR-011 e o SC-003 ([DEC-034](https://suricatotask.lovable.app/decisoes), decidida em 2026-12-04). O cenário 3.4 fica aqui só com o aviso flutuante e a volta para a conversa.
 
 ## Pendências que não bloqueiam o plano
 

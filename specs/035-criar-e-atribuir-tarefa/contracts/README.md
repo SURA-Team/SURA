@@ -66,12 +66,12 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 | Cenário | Caso | Camadas |
 | --- | --- | --- |
 | 3.1 | Rota do formulário com o texto e a origem: título e descrição preenchidos, origem visível e editável antes de salvar | A |
-| 3.2 | /tarefa com texto abre o formulário com a conversa como origem | A, no plano da SPEC-030 |
+| 3.2 | Passou para a história 5 da SPEC-030 (DEC-034) | — |
 | 3.3 | Texto maior que 200 caracteres: o título recebe o começo, até 200 caracteres, sem quebra de linha, e a descrição recebe o texto inteiro | U (modelo do formulário), A |
-| 3.4 | Sucesso com origem: aviso flutuante, volta para a conversa e aviso "Fulano criou a tarefa X" | A, mais o plano da SPEC-030 (D9) |
-| 3.5 | Participante abre o link: a conversa abre na mensagem | A, M; depende da SPEC-030 |
-| 3.6 | Quem não participa: "Mensagem do Chat" sem link e sem conteúdo | A, M; depende da SPEC-030 |
-| 3.7 | Mensagem apagada ou removida: aviso da SPEC-031; a tarefa continua | A, M; depende da SPEC-031 |
+| 3.4 | Sucesso com origem: aviso flutuante e volta para a conversa. O aviso "Fulano criou a tarefa X" passou para a SPEC-030 (DEC-034) | A |
+| 3.5 | Passou para a história 5 da SPEC-030 (DEC-034) | — |
+| 3.6 | Passou para a história 5 da SPEC-030 (DEC-034) | — |
+| 3.7 | Passou para a história 5 da SPEC-030 (DEC-034) | — |
 | 3.8 | Cancelar: nenhuma chamada a `createTask` e nada na conversa | A |
 
 ### História 4 — Histórico

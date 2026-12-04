@@ -16,6 +16,8 @@
   - **DEC-022 q1**: o MVP tem tarefas entre pessoas e lembretes pessoais; chamados por setor ficam para depois.
   - **DEC-022 q2**: quem atribuiu acompanha pelo bloco "Enviadas" de Minhas tarefas.
   - **DEC-022 q3**: os blocos de Minhas tarefas são Lembretes, Recebidas e Enviadas. "Lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
+  - **DEC-034 q1**: os cenários 3.2, 3.5, 3.6 e 3.7, o aviso na conversa do 3.4, o FR-010, o FR-011, o SC-003 e os estados da origem da tarefa passaram para a história 5 da SPEC-030.
+  - **DEC-034 q2**: depois de salvar, o colaborador volta para a tela de onde abriu a criação; a volta para Minhas tarefas entra na SPEC-036.
 - **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em reunião em 2026-12-04; registrada no [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md):
   - **q1**: qualquer colaborador cria lembrete para si e atribui tarefa a colegas ativos da mesma propriedade.
   - **q2**: o gestor é o gestor organizacional e vê as tarefas atribuídas à equipe, nunca os lembretes.
@@ -23,8 +25,8 @@
   - Módulo 4: "criação, atribuição, acompanhamento, atualização e conclusão de tarefas".
   - Objetivo 1 e os indicadores "taxa de rastreabilidade completa" (meta de 95%) e "tempo de ciclo das demandas".
 - [Regras de negócio da Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-113` a `RN-ORG-115` (em revisão): gestor organizacional derivado da estrutura. Esta spec não usa o gestor; ele entra no Painel da equipe.
-- [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md), história 5: criar tarefa pela ação na mensagem e pelo comando /tarefa. Aquela história depende desta spec.
-- [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): os avisos "mensagem apagada" e "removida pela moderação".
+- [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md), história 5: criar tarefa pela ação na mensagem e pelo comando /tarefa, o aviso na conversa, o link para a mensagem de origem e a mensagem de origem apagada (DEC-034). Aquela história depende desta spec.
+- [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): os avisos "mensagem apagada" e "removida pela moderação", que a história 5 da SPEC-030 mostra na tarefa (DEC-034).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md):
   - 41,7% não sabem quem conduz a demanda.
   - 56,3% relatam perda de informação.
@@ -47,7 +49,7 @@ O colaborador anota algo que precisa fazer, como "conferir o estoque de amenitie
 2. **Dado** o formulário, **quando** o colaborador preenche título, descrição e prazo, com ou sem hora, e salva, **então** o lembrete é criado com esses dados.
 3. **Dado** o formulário sem título, **quando** o colaborador tenta salvar, **então** a criação é recusada com aviso no campo, e o que ele digitou nos outros campos continua lá.
 4. **Dado** um lembrete criado, **quando** outro colaborador, inclusive o gestor organizacional de quem criou, procura por ele, **então** não o encontra, e o servidor recusa a leitura feita direto na API.
-5. **Dado** a criação concluída, **quando** o lembrete é salvo, **então** aparece um aviso flutuante de sucesso, como no Chat, e o colaborador volta para Minhas tarefas.
+5. **Dado** a criação concluída, **quando** o lembrete é salvo, **então** aparece um aviso flutuante de sucesso, como no Chat, e o colaborador volta para a tela de onde abriu a criação. A volta para Minhas tarefas entra na [SPEC-036](../036-minhas-tarefas/spec.md) (DEC-034 q2).
 
 ---
 
@@ -74,21 +76,21 @@ O colaborador cria uma tarefa e escolhe um colega como responsável, como a rece
 
 ### História de usuário 3 - Criar uma tarefa a partir do Chat (Prioridade: P2)
 
-Um pedido chega no Chat, e o colaborador o transforma em tarefa pela ação "Criar tarefa" na mensagem ou pelo comando /tarefa ([SPEC-030](../030-mencoes-e-reacoes/spec.md), história 5). O formulário desta spec abre com o texto e a origem preenchidos. A tarefa guarda um link para a mensagem de origem.
+Um pedido chega no Chat, e o colaborador o transforma em tarefa pela ação "Criar tarefa" na mensagem ou pelo comando /tarefa ([SPEC-030](../030-mencoes-e-reacoes/spec.md), história 5). O formulário desta spec abre com o texto e a origem preenchidos. A tarefa guarda a referência à mensagem de origem. O comando /tarefa, o aviso na conversa e a abertura do link para a mensagem são da história 5 da SPEC-030 (DEC-034).
 
 **Por que esta prioridade**: liga a conversa ao acompanhamento da demanda, que 54,2% esperam do Chat. Depende do Chat; as histórias 1 e 2 já entregam valor sem ele.
 
-**Teste independente**: criar uma tarefa a partir de uma mensagem de grupo, conferir o texto e o link e abrir o link como participante e como quem não participa do grupo.
+**Teste independente**: abrir o formulário com o texto e a origem de uma mensagem de grupo, conferir o texto e a origem guardada e a volta para a conversa depois de salvar.
 
 **Cenários de aceite**:
 
 1. **Dado** uma mensagem do Chat, **quando** o colaborador escolhe "Criar tarefa", **então** o formulário abre com o texto da mensagem no título e na descrição e com a origem preenchida. Ele pode mudar o texto antes de salvar.
-2. **Dado** o comando /tarefa seguido de um texto, **quando** o colaborador envia, **então** o formulário abre com esse texto e com a conversa como origem.
+2. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
 3. **Dado** um texto de mensagem maior do que cabe no título, **quando** o formulário abre, **então** o título recebe o começo do texto e a descrição recebe o texto inteiro.
-4. **Dado** uma tarefa criada a partir do Chat, **quando** o colaborador salva, **então** aparece o aviso flutuante de sucesso, ele volta para a conversa, e a conversa mostra o aviso "Fulano criou a tarefa X", com o link, conforme a SPEC-030.
-5. **Dado** uma tarefa com origem no Chat, **quando** quem participa da conversa abre o link da origem, **então** a conversa abre na mensagem.
-6. **Dado** uma tarefa com origem no Chat, **quando** quem não participa da conversa abre a tarefa, **então** vê que a origem é uma mensagem do Chat, mas o link não abre a conversa, e o conteúdo dela não aparece.
-7. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação.
+4. **Dado** uma tarefa criada a partir do Chat, **quando** o colaborador salva, **então** aparece o aviso flutuante de sucesso, e ele volta para a conversa. O aviso "Fulano criou a tarefa X" na conversa passou para a história 5 da SPEC-030 (DEC-034).
+5. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
+6. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
+7. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
 8. **Dado** o formulário aberto a partir do Chat, **quando** o colaborador cancela, **então** nenhuma tarefa é criada, e nada aparece na conversa.
 
 ---
@@ -147,7 +149,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 | Criar tarefa | Preenchido a partir do Chat | Título e descrição com o texto da mensagem e a origem visível | [35.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5495) |
 | Criar tarefa | Erro de validação | Aviso no campo título; os outros campos mantêm o que foi digitado | [35.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5159) |
 | Criar tarefa | Salvando | Botão salvar indisponível enquanto salva, para não criar em dobro | [35.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5255) |
-| Criar tarefa | Sucesso | Aviso flutuante e volta para Minhas tarefas ou para a conversa | [35.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4997), [35.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2980-4590) |
+| Criar tarefa | Sucesso | Aviso flutuante e volta para a tela de onde abriu a criação, ou para a conversa (DEC-034 q2) | [35.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4997), [35.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2980-4590) |
 | Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | [35.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5355) |
 | Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | [35.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5452) |
 | Criar tarefa | Sem permissão | A entrada de criação não aparece; uma tentativa direta mostra o aviso de acesso negado | [35.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5574), [35.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5729) |
@@ -155,9 +157,9 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 | Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | [35.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5164), [35.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5291) |
 | Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | [35.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5359) |
 | Escolha do responsável | Erro | Falha ao carregar, com tentar de novo | [35.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5428) |
-| Origem da tarefa | Sem acesso | "Mensagem do Chat" sem link e sem conteúdo da conversa | [35.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5598) |
-| Origem da tarefa | Mensagem apagada | Aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031 | [35.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5717), [35.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5829) |
 | Criar tarefa | Prazo no passado | Aviso de que a tarefa vai nascer atrasada (cenário 8 da história 2) | [35.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4902) |
+
+Os estados da origem da tarefa (frames 35.17 a 35.19) passaram para a história 5 da SPEC-030 (DEC-034).
 
 **Pedido para a UX/UI**: decidir onde o módulo entra no app, se numa aba própria ou num item do menu. Esta spec não decide.
 
@@ -174,8 +176,8 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 - **FR-007**: O servidor DEVE recusar a atribuição a pessoa de outra propriedade, inativa ou inexistente.
 - **FR-008**: A tarefa atribuída DEVE ficar visível só para quem criou, para o responsável e para o gestor organizacional do responsável, este pelo Painel da equipe (DEC-023 q2). O servidor DEVE aplicar essa regra.
 - **FR-009**: O sistema DEVE abrir a criação a partir do Chat com o texto da mensagem e a origem preenchidos, guardando na tarefa a referência à mensagem.
-- **FR-010**: O link da origem DEVE abrir a conversa só para quem participa dela. Quem não participa NÃO DEVE ver o conteúdo da conversa.
-- **FR-011**: A tarefa DEVE continuar quando a mensagem de origem é apagada ou removida, e o link DEVE mostrar o aviso da SPEC-031.
+- **FR-010**: *Passou para a SPEC-030 (DEC-034).*
+- **FR-011**: *Passou para a SPEC-030 (DEC-034).*
 - **FR-012**: O sistema DEVE registrar no histórico a criação e toda alteração da tarefa, com autor, data e hora, valor anterior e novo. NINGUÉM DEVE poder alterar nem apagar o histórico.
 - **FR-013**: A criação e toda alteração DEVEM ser registradas também na trilha de auditoria (ADR-008), separada do histórico funcional (ADR-029). No MVP, nenhuma tela mostra o histórico ao colaborador.
 - **FR-014**: O sistema DEVE criar uma tarefa só quando o pedido de criação chega repetido, como no toque duplo em salvar.
@@ -205,7 +207,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 
 - **SC-001**: O colaborador cria um lembrete só com título em menos de 15 segundos.
 - **SC-002**: O colaborador atribui uma tarefa a um colega, com título e prazo, em menos de 45 segundos.
-- **SC-003**: Criar uma tarefa a partir de uma mensagem do Chat leva menos de 30 segundos, como no SC-004 da SPEC-030.
+- **SC-003**: *Passou para a SPEC-030, onde é o SC-004 (DEC-034).*
 - **SC-004**: Nenhuma tarefa ou lembrete fica visível a quem não deveria vê-lo, nem a origem de uma tarefa a quem não participa da conversa. Verificado nos testes de contrato e de integração.
 - **SC-005**: 100% das tarefas criadas têm o registro da criação no histórico, o que sustenta a meta de 95% de rastreabilidade completa da Visão do Produto.
 - **SC-006**: A lista de colegas para a escolha do responsável abre em até 2 segundos numa propriedade com até 300 colaboradores ativos.
@@ -224,6 +226,6 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 - Pela DEC-023 q1, todo colaborador ativo pode criar tarefa. As permissões de criar e de ver tarefas são concedidas a todos os perfis (ADR-047). A recusa por falta de permissão, como no cenário 4 da história 5 da SPEC-030, só acontece com um perfil que ficou sem elas.
 - Quem pode mudar prazo e responsável depois da criação, e se o responsável pode recusar ou devolver a tarefa, ficam para a spec Minhas tarefas.
 - O aviso de atribuição para o responsável fica para a spec Prazos e avisos, na base de notificações da [SPEC-028](../028-notificacoes/spec.md).
-- A história 3 depende do Chat: da SPEC-030, para a ação e o comando, e da SPEC-031, para os avisos. Até lá, as histórias 1, 2 e 4 podem seguir.
+- A história 3 desta spec cobre o formulário aberto com o texto e a origem; quem o abre a partir da mensagem é a SPEC-030. O que mais depende do Chat está na história 5 da SPEC-030 (DEC-034). As histórias 1, 2 e 4 não dependem do Chat.
 - O serviço dono das tarefas, o contrato e a forma de guardar o histórico ficam no `plan.md`.
 - Os links para as specs do Chat (SPEC-028, SPEC-030 e SPEC-031) só resolvem depois do merge de cada uma.
