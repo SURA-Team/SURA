@@ -170,7 +170,7 @@ A recomendação para o plano da SPEC-030 é que o Chat publique o aviso. O pedi
 
 ## D10. Inativação e transferência: reconciliação no `tasks-api`
 
-**Decisão** (Tech Lead, 2026-12-04; regra de negócio na DEC-024 q2 e q3 e no ADR-046):
+**Decisão** (Tech Lead, 2026-12-04, confirmada por ele no mesmo dia contra o aviso do `users-api`; regra de negócio na DEC-024 q2 e q3 e no ADR-046):
 
 - **Processo:** `tasks-assignee-reconciliation`, em laço como o `files-quarantine`, a cada `TASKS_RECONCILIATION_INTERVAL_SECONDS` (padrão 900).
 - **Leitura:** percorre os responsáveis distintos das tarefas abertas, de 100 em 100, em `lookupUserDirectory`.
