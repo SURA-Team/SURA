@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto, por decisão que o acervo ainda não tem)
+- [x] Nenhum marcador [NEEDS CLARIFICATION] restante (3 em aberto, por decisão que o acervo ainda não tem)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhe de tecnologia

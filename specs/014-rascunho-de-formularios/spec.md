@@ -23,6 +23,14 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípios IV (LGPD), VII (telas e estados) e VIII (cliente sem regra de negócio no servidor).
 - Não há ADR nem mudança de contrato: o rascunho fica no aparelho (decisão de 2026-10-29 na seção 4.5 da especificação de Estrutura Organizacional).
 
+## Esclarecimentos
+
+### Sessão 2026-12-04
+
+- Q: O Jurídico já deu parecer, sob a LGPD, sobre guardar no aparelho por até 7 dias os dados pessoais dos cadastros e a cópia dos arquivos? → A: ainda não. Fica PENDENTE de parecer jurídico (DOC-056 q5): a spec segue para o plano, e o código do rascunho só começa com o parecer (FR-013).
+- Q: Como o rascunho vence e quando é apagado? → A: os 7 dias contam da última alteração; o rascunho é apagado ao concluir o cadastro com sucesso no servidor e, todos eles, ao sair da conta; se o envio do cadastro falhar, o rascunho fica.
+- Q: O autocadastro do colaborador tem rascunho? → A: não; o rascunho fica só nos cinco cadastros da DOC-056 q5.
+
 ## Cenários de usuário e testes
 
 ### História de usuário 1 - Retomar um cadastro de onde parou (Prioridade: P1)
@@ -55,13 +63,15 @@ O colaborador que não quer retomar começa a preencher o formulário vazio, e o
 **Cenários de aceite**:
 
 1. **Dado** o formulário vazio com o aviso "Continuar de onde parou?", **quando** o colaborador começa a preencher um campo sem aceitar o aviso, **então** o rascunho anterior, com a cópia do arquivo ou da foto, é descartado e um novo rascunho passa a ser formado.
-2. **Dado** um cadastro concluído com sucesso, **quando** o colaborador volta ao mesmo cadastro, **então** não há rascunho para retomar (ver a pergunta 2 sobre o momento exato da limpeza).
+2. **Dado** um cadastro concluído com sucesso, **quando** o colaborador volta ao mesmo cadastro, **então** não há rascunho para retomar: ele foi apagado quando o servidor confirmou o cadastro (FR-010).
+3. **Dado** um cadastro cujo envio falhou, **quando** o colaborador volta ao mesmo cadastro, **então** o rascunho continua disponível (FR-010).
+4. **Dado** rascunhos de vários tipos de cadastro, **quando** o colaborador sai da conta, **então** todos os rascunhos, com as cópias de fotos e arquivos, são apagados do aparelho (FR-016).
 
 ---
 
 ### História de usuário 3 - Rascunho que vence é apagado (Prioridade: P1)
 
-O rascunho vale por 7 dias; depois disso não é oferecido e os dados saem do aparelho.
+O rascunho vale por 7 dias contados da última alteração; depois disso não é oferecido e os dados saem do aparelho.
 
 **Por que esta prioridade**: o rascunho guarda dados pessoais e cópia de arquivos no aparelho, então a validade é uma exigência de proteção de dados (LGPD), e não só de conveniência.
 
@@ -69,7 +79,7 @@ O rascunho vale por 7 dias; depois disso não é oferecido e os dados saem do ap
 
 **Cenários de aceite**:
 
-1. **Dado** um rascunho com mais de 7 dias, **quando** o colaborador abre o cadastro, **então** o aviso "Continuar de onde parou?" não aparece e o formulário abre vazio.
+1. **Dado** um rascunho sem alteração há mais de 7 dias, **quando** o colaborador abre o cadastro, **então** o aviso "Continuar de onde parou?" não aparece e o formulário abre vazio.
 2. **Dado** um rascunho vencido, **quando** o aplicativo o encontra, **então** os dados salvos, inclusive dados pessoais e a cópia do arquivo ou da foto, são apagados do aparelho.
 
 ---
@@ -92,9 +102,10 @@ Quem constrói cada formulário de cadastro usa o mesmo mecanismo, sem reescreve
 - O que acontece quando o aparelho está sem conexão? O rascunho é local e continua salvo e restaurável, sem depender da rede.
 - O que acontece quando o aparelho não tem espaço para guardar a cópia do arquivo ou da foto? Não há decisão registrada; o plano deve propor o tratamento, e o colaborador não pode perder o que já digitou por causa da falha ao guardar o arquivo.
 - O que acontece quando há rascunho e o colaborador abre outro tipo de cadastro? Cada tipo tem seu próprio rascunho, e nenhum é afetado.
-- O que acontece quando o cadastro é concluído com sucesso, ou o envio falha? Concluir remove o rascunho; falhar não pode apagá-lo (ver a pergunta 2).
+- O que acontece quando o cadastro é concluído com sucesso, ou o envio falha? O rascunho só é removido quando o servidor confirma o cadastro; uma falha no envio o mantém (FR-010).
 - O que acontece quando o arquivo escolhido já não existe no aparelho ao restaurar? O plano deve definir o aviso ao colaborador, sem perder os demais campos.
-- O que acontece com os 7 dias quando o rascunho é alterado de novo? Ver a pergunta 2.
+- O que acontece com os 7 dias quando o rascunho é alterado de novo? A contagem recomeça a cada alteração (FR-009).
+- O que acontece quando o colaborador sai da conta com rascunhos guardados? Todos são apagados, com as cópias de fotos e arquivos (FR-016).
 
 ## Estados da interface
 
@@ -129,37 +140,38 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 - **FR-002**: O aplicativo DEVE salvar o rascunho a cada campo: quando o colaborador sai de um campo preenchido, o conteúdo desse campo é guardado.
 - **FR-003**: O aplicativo DEVE mostrar o selo "Rascunho salvo" quando o colaborador sai de um campo preenchido e NÃO DEVE mostrá-lo com o formulário vazio.
 - **FR-004**: O aplicativo DEVE manter um único rascunho por tipo de cadastro: propriedade, setor, cargo, envio de arquivo e convite de colaborador, sem interferência entre eles.
-- **FR-005**: O aplicativo DEVE guardar, junto com o rascunho, uma cópia da foto (cadastro de propriedade) ou do arquivo escolhido (envio de arquivo).
+- **FR-005**: O aplicativo DEVE guardar, junto com o rascunho, uma cópia da foto (cadastro de propriedade) ou dos arquivos escolhidos (envio de arquivo, que aceita vários arquivos de uma vez, FR-003 da SPEC-001).
 - **FR-006**: Ao abrir um cadastro que tem rascunho válido, o formulário DEVE abrir vazio e mostrar o aviso "Continuar de onde parou?"; o formulário só DEVE ser preenchido se o colaborador aceitar o aviso.
 - **FR-007**: Se o colaborador começar a preencher o formulário vazio sem aceitar o aviso, o rascunho anterior DEVE ser descartado, com a cópia da foto ou do arquivo. NÃO DEVE existir botão para limpar o formulário.
 - **FR-008**: "Cancelar" nos cadastros DEVE sair do cadastro sem pedir confirmação e manter o rascunho. Nas edições, "Cancelar" DEVE continuar saindo sem salvar, com a confirmação "Descartar alterações?", e a edição NÃO tem rascunho.
-- **FR-009**: O rascunho DEVE valer por 7 dias; depois disso NÃO DEVE ser oferecido e DEVE ser apagado do aparelho, inclusive dados pessoais e a cópia da foto ou do arquivo.
-- **FR-010**: Concluir o cadastro DEVE remover o rascunho (momento exato na pergunta 2).
+- **FR-009**: O rascunho DEVE valer por 7 dias contados da última alteração, e cada alteração recomeça a contagem; depois disso NÃO DEVE ser oferecido e DEVE ser apagado do aparelho, inclusive dados pessoais e a cópia da foto ou do arquivo.
+- **FR-010**: O rascunho DEVE ser removido, com a cópia da foto ou dos arquivos, quando o servidor confirmar o cadastro. Se o envio do cadastro falhar, o rascunho NÃO DEVE ser removido.
 - **FR-011**: Nenhum dado pessoal nem arquivo DEVE permanecer no aparelho depois da validade do rascunho nem depois de ele ser descartado.
 - **FR-012**: O mecanismo DEVE ser reutilizável pelos formulários de cadastro dos módulos Estrutura Organizacional, Usuários e Arquivos, de modo que cada formulário apenas o ligue, e DEVE ter testes automatizados que cubram salvar, restaurar, expirar, limpar e "Cancelar".
-- **FR-013**: O rascunho NÃO DEVE ser iniciado nem consumido antes de concluída a avaliação de LGPD do Jurídico (ver a pergunta 1).
+- **FR-013**: A implementação do rascunho NÃO DEVE começar antes do parecer de LGPD do Jurídico sobre guardar no aparelho, por até 7 dias, os dados pessoais dos cadastros (contato da propriedade; e-mail e data de admissão de outra pessoa no convite) e a cópia das fotos e dos arquivos escolhidos. PENDENTE: parecer do Jurídico, pedido na DOC-056 q5. Se o parecer pedir mudança (por exemplo, prazo menor ou sem cópia de arquivo), esta spec muda antes do código.
 - **FR-014**: O rascunho do aplicativo NÃO DEVE conter regra de negócio do servidor; a validação do cadastro continua valendo no envio.
-- **FR-015**: [NEEDS CLARIFICATION: o autocadastro do colaborador (Usuários) tem rascunho? A decisão de 2026-10-29 não trata dele e os frames não mostram o selo "Rascunho salvo" (UX)]
+- **FR-015**: O autocadastro do colaborador (Usuários, SPEC-017) NÃO DEVE ter rascunho; o rascunho vale só para os cinco tipos de cadastro do FR-004.
+- **FR-016**: Ao sair da conta (logout), o aplicativo DEVE apagar todos os rascunhos do aparelho, com as cópias de fotos e arquivos.
 
 ### Fora do escopo
 
 - O indicador visual "Rascunho salvo" e qualquer elemento visual, e ligar o mecanismo em cada formulário: ficam nas Tasks visuais ORG-030, 037, 042, 049, ARQ-009 e USER-024 (ou nas specs que as substituírem).
 - Rascunho no servidor, operação de backend, ADR ou mudança de contrato: não há, porque o rascunho é local.
-- Rascunho para edição de registros e para formulários que não sejam de cadastro.
+- Rascunho para edição de registros, para o autocadastro do colaborador (FR-015) e para formulários que não sejam de cadastro.
 
 ### Entidades principais
 
-- **Rascunho**: o que o colaborador já preencheu num cadastro, identificado pelo tipo de cadastro; guarda os valores dos campos, a cópia da foto ou do arquivo escolhido (quando houver) e o momento de criação ou de alteração, a partir do qual contam os 7 dias (ver a pergunta 2). Existe no máximo um por tipo de cadastro.
+- **Rascunho**: o que o colaborador já preencheu num cadastro, identificado pelo tipo de cadastro; guarda os valores dos campos, a cópia da foto ou do arquivo escolhido (quando houver) e o momento da última alteração, a partir do qual contam os 7 dias. Existe no máximo um por tipo de cadastro.
 - **Tipo de cadastro**: propriedade, setor, cargo, envio de arquivo e convite de colaborador.
 
 ## Critérios de sucesso
 
 ### Resultados mensuráveis
 
-- **SC-001**: Em 100% dos cadastros que usam o mecanismo, reabrir o cadastro em até 7 dias e aceitar o aviso devolve todos os campos preenchidos antes de sair, inclusive a foto ou o arquivo escolhido.
+- **SC-001**: Em 100% dos cadastros que usam o mecanismo, reabrir o cadastro em até 7 dias da última alteração e aceitar o aviso devolve todos os campos preenchidos antes de sair, inclusive a foto ou o arquivo escolhido.
 - **SC-002**: Em 100% dos casos, um rascunho com mais de 7 dias não é oferecido, e nenhum dado pessoal nem cópia de arquivo dele permanece no aparelho.
 - **SC-003**: Em 100% dos casos de "Cancelar" nos cadastros, o colaborador sai sem confirmação e o rascunho continua disponível; nas edições, nenhum rascunho é criado.
-- **SC-004**: Concluir um cadastro ou começar de novo sem aceitar o aviso deixa o aparelho sem o rascunho anterior em 100% dos casos.
+- **SC-004**: Concluir um cadastro, sair da conta ou começar de novo sem aceitar o aviso deixa o aparelho sem o rascunho anterior em 100% dos casos.
 - **SC-005**: Os cinco cadastros se comportam de forma idêntica quanto a salvar, retomar, expirar e descartar, verificado pelos mesmos testes automatizados.
 
 ## Premissas
@@ -168,10 +180,10 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 - Esta spec cobre o mecanismo e o comportamento que ele produz para o colaborador (retomar, expirar, descartar, "Cancelar"). Ligar o mecanismo a cada formulário e o desenho do selo continuam nas Tasks visuais citadas, que dependem desta spec.
 - O rascunho existe só nos cadastros em etapas e no envio e no convite, que seguem os mesmos padrões; as edições não têm rascunho.
 - O rascunho fica no aparelho do colaborador, isolado por tipo de cadastro; o aparelho é de uso do próprio colaborador.
-- Depende da avaliação de LGPD do Jurídico sobre guardar dados pessoais e arquivos no aparelho por até 7 dias, pendente nas três especificações de UX/UI, e que deve acontecer antes da implementação (pergunta 1).
+- Depende da avaliação de LGPD do Jurídico sobre guardar dados pessoais e arquivos no aparelho por até 7 dias, pendente nas três especificações de UX/UI, e que deve acontecer antes da implementação (FR-013, PENDENTE).
 
 ## Perguntas em aberto
 
-1. [NEEDS CLARIFICATION: o Jurídico avaliou, sob a LGPD, guardar no aparelho por até 7 dias os dados pessoais preenchidos nos cadastros (contato da propriedade; e-mail e data de admissão de outra pessoa no convite) e a cópia dos arquivos e fotos escolhidos? Qual foi o resultado? A avaliação precisa acontecer antes da implementação]
-2. [NEEDS CLARIFICATION: a partir de quando contam os 7 dias (da criação do rascunho ou da última alteração), o rascunho é apagado ao concluir o cadastro e ao sair da conta (logout)? E o que acontece com o rascunho quando o envio do cadastro falha?]
-3. [NEEDS CLARIFICATION: o autocadastro do colaborador (Usuários) tem rascunho, já que a decisão de 2026-10-29 não trata dele e os frames não mostram o selo "Rascunho salvo"?]
+1. Resolvida: o parecer do Jurídico é PENDENTE e bloqueia só a implementação (FR-013).
+2. Resolvida: ver FR-009, FR-010 e FR-016.
+3. Resolvida: o autocadastro não tem rascunho (FR-015).
