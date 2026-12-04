@@ -1,0 +1,1462 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Chat
+# Status: aprovado
+# atualizado_em: 2026-12-01
+# Tasks: SPEC-022
+# Origem da alteração: SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Chat
+  version: 0.1.0
+  description: |
+    Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
+    1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
+    selecionados, com os participantes de cada conversa, o diretório de colegas e o
+    histórico das conversas.
+
+    Elaborado pela SPEC-022 (`specs/022-conversas/`), a partir das decisões DEC-003,
+    DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042. As mensagens,
+    o envio em tempo real e o contrato WebSocket ficam para a SPEC-024, em
+    `docs/04-contratos/websocket/`. O módulo ainda não tem Overview, requisitos nem
+    regras de negócio próprias; as operações citam as decisões e a spec.
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3 e 5.4
+      - Contrato de Usuários: `usuarios.openapi.yaml` (`listUserDirectory` e
+        `lookupUserDirectory`)
+      - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
+        (`lookupPropertiesByIds` e `lookupJobTitlesByIds`)
+      - Contrato de Arquivos: `arquivos.openapi.yaml` (`issueFileReadUrl`)
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` lista os módulos que consomem uma operação de consumo
+    interno, marcada também com a tag `Interno`.
+
+    **Permissões.** Os códigos seguem o padrão `<serviço>.<recurso>.<ação>` e são
+    registrados pelo Serviço de Chat no Serviço de Usuários na implantação
+    (`registerPermissionCatalog`), conforme o ADR-007 e o ADR-030. Nenhuma aceita escopo.
+
+      - `chat.generalChannel.publish` — publicar no canal geral (DEC-003 q2);
+      - `chat.channels.create` — criar canal com participantes selecionados (DEC-003 q4);
+      - `chat.channels.manage` — gerenciar participantes e quem publica em qualquer canal
+        criado manualmente, mesmo sem ser o dono.
+
+    O uso comum do Chat — ver as conversas, conversar 1 pra 1 e criar grupos — exige só
+    autenticação (DEC-003 q3 e q4).
+
+    **Quem participa.** A participação é guardada pelo Serviço de Chat com a data de
+    entrada e de saída (ADR-042). O canal geral reúne todos os colaboradores ativos, e o
+    canal da propriedade, os lotados nela; a participação nesses canais acompanha a
+    lotação e a situação do Serviço de Usuários, recebidas por `syncChatMember`. Quem
+    entra numa conversa só vê o que aconteceu dali em diante (DEC-017 q3).
+
+    **Dados dos colegas.** O Chat mostra de cada colega só nome, foto, cargo e
+    propriedade (`ChatProfile`), nunca telefone nem e-mail (DEC-003 q3). Esses dados não
+    são guardados pelo Chat: são resolvidos na consulta nos serviços donos deles.
+
+    **Conversa que a pessoa não vê.** A conversa inexistente e a conversa de que a pessoa
+    não participa hoje recebem a mesma resposta, HTTP 404 `CONVERSATION_NOT_FOUND`
+    (revisão de 2026-12-01 do ADR-019).
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Prefixo único do SURA, público e interno, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Conversas
+    description: Lista, detalhe e criação de conversas 1 pra 1, grupos e canais.
+  - name: Participantes
+    description: Participantes de grupos e canais, saída e histórico da conversa.
+  - name: Diretório
+    description: Busca de colegas para conversar e para adicionar a grupos e canais.
+  - name: Interno
+    description: |
+      Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
+      Ficam neste contrato para atender à seção 5.3 do HLD geral, que exige contrato
+      OpenAPI para as interfaces REST, e ao ADR-021, que gera os mocks de dependência a
+      partir dele. A extensão `x-sura-consumidor` lista os módulos consumidores.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-005 — Ciclo de vida dos tokens e sessões
+  - ADR-007 — Modelo de autorização
+  - ADR-008 — Retenção e integridade da auditoria
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-021 — Mocks de dependências entre serviços
+  - ADR-029 — Histórico funcional separado da auditoria
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial
+  - ADR-031 — Autenticação entre serviços e exposição das rotas internas
+  - ADR-042 — Canais automáticos e participação nas conversas do Chat
+
+x-sura-pendencias:
+  - >-
+    PENDENTE: o colaborador `blocked` do Serviço de Usuários não é enviado em
+    `syncChatMember`, porque a conciliação de `blocked` com a inativação está pendente
+    no contrato de Usuários (`UserStatus`).
+
+paths:
+
+  /chat/conversations:
+    get:
+      tags: [Conversas]
+      summary: Listar as conversas do colaborador
+      operationId: listConversations
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Lista as conversas de que o colaborador autenticado participa hoje — conversas 1
+        pra 1, grupos e canais —, da atividade mais recente para a mais antiga
+        (`lastActivityAt`). As conversas de que ele saiu ou foi retirado não aparecem.
+
+        **Canais automáticos.** O colaborador ativo sempre vê o canal geral e, quando
+        lotado numa propriedade, o canal dela (DEC-003 q1). Por isso a lista do
+        colaborador ativo nunca vem vazia. O colaborador que ainda não está ativo recebe
+        a lista vazia.
+
+        **Conversa 1 pra 1.** Aparece para quem a abriu desde a abertura e, para o
+        colega, só depois da primeira mensagem (SPEC-024). Com o colega inativo,
+        `counterpart.status` é `inactive` e `readOnly` é verdadeiro (DEC-007 q2).
+
+        **Participação conferida no acesso.** Antes de responder, o serviço confere a
+        situação e a lotação do próprio colaborador no Serviço de Usuários
+        (`lookupUserDirectory`) e corrige a participação dele nos canais automáticos, se
+        o aviso de `syncChatMember` não tiver chegado.
+
+        **Paginação.** Por cursor. `nextCursor` volta nulo na última página; o cursor é
+        opaco e só vale com o mesmo `limit`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de conversas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ConversationSummary'
+                      nextCursor:
+                        type: string
+                        nullable: true
+              example:
+                success: true
+                data:
+                  items:
+                    - id: conv-geral
+                      type: channel
+                      channelKind: general
+                      readOnly: false
+                      lastActivityAt: '2026-12-01T12:00:00Z'
+                      viewer:
+                        role: member
+                        canPublish: false
+                        canManageParticipants: false
+                        canLeave: false
+                    - id: conv-1
+                      type: direct
+                      counterpart:
+                        id: user-2
+                        name: Bruno Costa
+                        status: active
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                        property:
+                          id: property-1
+                          name: Hotel Centro
+                      readOnly: false
+                      lastActivityAt: '2026-12-01T11:40:00Z'
+                      viewer:
+                        role: member
+                        canPublish: true
+                        canManageParticipants: false
+                        canLeave: false
+                  nextCursor: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [Conversas]
+      summary: Consultar uma conversa
+      operationId: getConversation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Detalhe da conversa, com o dono, a quantidade de participantes e o que o
+        colaborador autenticado pode fazer nela (`viewer`). O aplicativo usa `viewer`
+        para mostrar ou esconder o campo de escrever, as ações de dono e a saída; o
+        servidor aplica as mesmas regras nas operações.
+
+        Só quem participa da conversa hoje a consulta. Para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`, a mesma resposta da conversa inexistente.
+      responses:
+        '200':
+          description: Conversa encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/direct-conversations:
+    post:
+      tags: [Conversas]
+      summary: Abrir a conversa 1 pra 1 com um colega
+      operationId: openDirectConversation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q3)
+      description: |
+        Devolve a conversa 1 pra 1 do colaborador autenticado com o colega informado,
+        criando-a se ainda não existir. Existe no máximo uma conversa por par de
+        colaboradores, inclusive com pedidos simultâneos: o segundo pedido recebe a
+        conversa criada pelo primeiro.
+
+        A conversa criada aparece para o colega só depois da primeira mensagem
+        (SPEC-024).
+
+        **Recusas.**
+
+        - O próprio colaborador em `userId`: HTTP 400 `VALIDATION_ERROR`.
+        - Colega inexistente, inativo ou ainda não ativo, sem conversa existente: HTTP
+          409 `CONVERSATION_USER_UNAVAILABLE` (DEC-007 q2). Com conversa existente, ela é
+          devolvida, só leitura.
+        - Colaborador autenticado que não está ativo: HTTP 409
+          `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        A recusa para colega de perfil restrito e o envio para Solicitações são da
+        SPEC-023 (DEC-015).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectConversationInput'
+            example:
+              userId: user-2
+      responses:
+        '200':
+          description: Conversa já existente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationEnvelope'
+        '201':
+          description: Conversa criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/groups:
+    post:
+      tags: [Conversas]
+      summary: Criar um grupo
+      operationId: createGroup
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q4)
+      description: |
+        Cria um grupo com nome e participantes. Quem cria entra como dono (`owner`) e não
+        precisa constar de `participantIds`; se constar, é ignorado. O grupo aparece para
+        todos os participantes na hora.
+
+        `participantIds` precisa ter ao menos um colega além de quem cria. Todos precisam
+        estar ativos; caso contrário, nada é criado e a resposta é HTTP 409
+        `CONVERSATION_USER_UNAVAILABLE`, com os identificadores recusados em
+        `details.unavailableUserIds`. Colaborador autenticado que não está ativo recebe
+        HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        Nomes repetidos são aceitos: a conversa é identificada pelo `id`. A criação entra
+        no histórico da conversa (ADR-029).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupInput'
+            example:
+              name: Turno da noite
+              participantIds: [user-2, user-3, user-4]
+      responses:
+        '201':
+          description: Grupo criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/channels:
+    post:
+      tags: [Conversas]
+      summary: Criar um canal com participantes selecionados
+      operationId: createChannel
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: chat.channels.create
+      description: |
+        Cria um canal manual, com nome e participantes (DEC-003 q4). Quem cria entra como
+        dono, gerencia o canal e sempre publica. Os demais só leem e reagem, salvo os
+        informados em `publisherIds`, que precisam constar de `participantIds`.
+
+        As regras de participantes ativos, de `details.unavailableUserIds` e de nomes
+        repetidos são as de `createGroup`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelInput'
+            example:
+              name: Gerentes regionais
+              participantIds: [user-5, user-6, user-7]
+              publisherIds: [user-5]
+      responses:
+        '201':
+          description: Canal criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/participants:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [Participantes]
+      summary: Listar os participantes de uma conversa
+      operationId: listConversationParticipants
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Participantes vigentes da conversa, com o papel, se publicam e a data de entrada.
+        O dono vem primeiro; os demais, pela data de entrada. Só quem participa da
+        conversa hoje a consulta; para os demais, HTTP 404 `CONVERSATION_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de participantes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Participant'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [Participantes]
+      summary: Adicionar participantes a um grupo ou canal manual
+      operationId: addConversationParticipants
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Dono do grupo ou do canal manual. No canal manual, também
+        `chat.channels.manage`.
+      description: |
+        Adiciona colaboradores ativos ao grupo ou ao canal manual (DEC-003 q4). Quem
+        entra passa a receber as mensagens novas e não vê as anteriores à entrada
+        (DEC-017 q3). Quem já participa é ignorado, sem erro.
+
+        `canPublish` só vale no canal manual e libera os adicionados para publicar; no
+        grupo, todos escrevem, e o campo enviado é recusado com HTTP 400.
+
+        **Recusas.**
+
+        - Conversa 1 pra 1 ou canal automático, ou grupo de que o colaborador não é o
+          dono: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+        - Canal manual de que o colaborador não é o dono, sem `chat.channels.manage`:
+          HTTP 403 `FORBIDDEN`.
+        - Colaborador inexistente, inativo ou ainda não ativo: HTTP 409
+          `CONVERSATION_USER_UNAVAILABLE`, e ninguém é adicionado.
+
+        A adição de colega de perfil restrito segue a SPEC-023 (DEC-015 q4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddParticipantsInput'
+            example:
+              userIds: [user-8]
+      responses:
+        '204':
+          description: Participantes adicionados, ou já presentes. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/participants/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [Participantes]
+      summary: Liberar ou retirar a publicação de um participante do canal manual
+      operationId: updateConversationParticipant
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: Dono do canal manual ou `chat.channels.manage`.
+      description: |
+        Define se o participante publica no canal manual (`canPublish`). Os demais
+        participantes leem e reagem.
+
+        **Recusas.**
+
+        - Conversa que não é canal manual, ou o próprio dono em `userId`: HTTP 409
+          `CONVERSATION_ACTION_NOT_ALLOWED`. O dono sempre publica.
+        - Colaborador que não é o dono, sem `chat.channels.manage`: HTTP 403 `FORBIDDEN`.
+        - `userId` que não participa do canal hoje: HTTP 409
+          `CONVERSATION_USER_UNAVAILABLE`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantUpdateInput'
+            example:
+              canPublish: true
+      responses:
+        '204':
+          description: Participante atualizado, ou já na situação pedida. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Participantes]
+      summary: Remover um participante de um grupo ou canal manual
+      operationId: removeConversationParticipant
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Dono do grupo ou do canal manual. No canal manual, também
+        `chat.channels.manage`.
+      description: |
+        Remove o participante. Ele deixa de receber as mensagens novas e de escrever na
+        conversa; o que já leu até a remoção segue a SPEC-026 (DEC-017 q2). A remoção
+        entra no histórico da conversa. Remover quem não participa responde HTTP 204,
+        sem mudança.
+
+        **Recusas.**
+
+        - Conversa 1 pra 1 ou canal automático, grupo de que o colaborador não é o dono,
+          o próprio colaborador (que usa `leaveConversation`) ou o dono da conversa: HTTP
+          409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+        - Canal manual de que o colaborador não é o dono, sem `chat.channels.manage`:
+          HTTP 403 `FORBIDDEN`.
+      responses:
+        '204':
+          description: Participante removido, ou já fora da conversa. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Participantes]
+      summary: Sair de um grupo ou canal manual
+      operationId: leaveConversation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        O colaborador autenticado sai do grupo ou do canal manual e deixa de receber as
+        mensagens novas. Os demais veem a saída no histórico da conversa.
+
+        **Dono.** Enquanto houver outros participantes, o dono indica em `newOwnerId` um
+        participante vigente para ser o novo dono; o grupo nunca fica sem dono. Sem
+        `newOwnerId` válido, HTTP 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED`. O último
+        participante sai sem indicar ninguém, e a conversa deixa de aparecer. No canal
+        manual, o novo dono passa a publicar.
+
+        **Recusas.** Canal geral, canal da propriedade e conversa 1 pra 1: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. Os canais automáticos acompanham a lotação, e
+        quem não quer ser avisado os silencia (SPEC-028).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveInput'
+            example:
+              newOwnerId: user-3
+      responses:
+        '204':
+          description: Saída concluída. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/history:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [Participantes]
+      summary: Listar o histórico da conversa
+      operationId: listConversationHistory
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Histórico funcional da conversa (ADR-029): criação, entradas, saídas, remoções,
+        troca de dono e liberação para publicar, do mais recente para o mais antigo. Não
+        é a trilha de auditoria do ADR-008.
+
+        Quem consulta vê só os itens ocorridos dentro dos próprios períodos de
+        participação: quem entrou não vê o que aconteceu antes (DEC-017 q3). Paginação
+        por cursor, como em `listConversations`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página do histórico.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/HistoryItem'
+                      nextCursor:
+                        type: string
+                        nullable: true
+              example:
+                success: true
+                data:
+                  items:
+                    - id: hist-2
+                      action: participantLeft
+                      occurredAt: '2026-12-01T10:00:00Z'
+                      subject:
+                        id: user-4
+                        name: Daniela Reis
+                        status: active
+                    - id: hist-1
+                      action: conversationCreated
+                      occurredAt: '2026-11-30T09:00:00Z'
+                      actor:
+                        id: user-1
+                        name: Adriana Almeida
+                        status: active
+                  nextCursor: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/directory:
+    get:
+      tags: [Diretório]
+      summary: Buscar colegas
+      operationId: searchChatDirectory
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q3)
+      description: |
+        Busca colaboradores ativos pelo nome, para abrir conversa ou adicionar a um grupo
+        ou canal. Devolve só nome, foto, cargo e propriedade, sem telefone nem e-mail
+        (DEC-003 q3). O próprio colaborador não aparece. Ordenação pelo nome.
+
+        Sem `search`, lista todos os colaboradores ativos. Sem resultado, a lista vem
+        vazia, e não erro.
+
+        Os dados vêm do Serviço de Usuários (`listUserDirectory`); sem ele, HTTP 503.
+        Sem Estrutura Organizacional ou Arquivos, os itens voltam sem cargo, propriedade
+        ou foto.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome, de 2 a 100 caracteres, sem diferença de maiúsculas e acentos.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de colegas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatProfile'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    put:
+      tags: [Interno]
+      summary: Sincronizar a situação e a lotação do colaborador no Chat
+      operationId: syncChatMember
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o Serviço de Usuários, dono da
+        lotação e da situação do colaborador (ADR-016). A autenticação do serviço chamador
+        segue o ADR-031: token de serviço em `Authorization`, aceito só para os serviços
+        de `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não
+        declara essa credencial.
+      description: |
+        Operação de consumo interno. O Serviço de Usuários informa o **estado atual** do
+        colaborador depois de concluir o autocadastro (`completeMyRegistration`), a
+        transferência (`transferUser`), a inativação (`inactivateUser`) e, quando
+        existir, a reativação. O Chat ajusta a participação (ADR-042):
+
+        - `status: active` — participa do canal geral e, com `propertyId`, do canal da
+          propriedade, criado na primeira vez; sai do canal de outra propriedade em que
+          estivesse. Na reativação, volta só aos canais automáticos (DEC-007 q2);
+        - `status: inactive` — sai do canal geral, do canal da propriedade, dos grupos e
+          dos canais manuais. Nos grupos e canais manuais de que era dono, o participante
+          com a entrada mais antiga vira dono. As conversas 1 pra 1 continuam, com o
+          colega marcado como inativo (DEC-007 q2).
+
+        **Idempotência e ordem.** A operação aplica o estado, e não um evento: repetir a
+        chamada não muda nada, e a retentativa é segura (HLD geral, seção 5.4). Um aviso
+        com `effectiveAt` mais antigo que o último aplicado ao colaborador é ignorado,
+        com HTTP 204.
+
+        **Falha.** O Serviço de Usuários não desfaz a própria operação se o Chat não
+        responder: tenta de novo e registra a falha no log. O Chat corrige a diferença no
+        próximo acesso do colaborador e na reconciliação periódica, que lê
+        `listUserDirectory`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberSyncInput'
+            examples:
+              transferido:
+                summary: Colaborador transferido para outra propriedade
+                value:
+                  status: active
+                  propertyId: property-2
+                  effectiveAt: '2026-12-01T13:00:00Z'
+              inativado:
+                summary: Colaborador inativado
+                value:
+                  status: inactive
+                  propertyId: null
+                  effectiveAt: '2026-12-01T14:00:00Z'
+      responses:
+        '204':
+          description: Participação ajustada, já ajustada ou aviso mais antigo ignorado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos (ADR-005). O servidor
+        obtém as permissões pela Auth API (ADR-007); o cliente não as envia.
+
+  parameters:
+
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      description: Identificador opaco da conversa.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: Identificador do usuário no Serviço de Usuários.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Cursor opaco devolvido em `nextCursor`. Ausente na primeira página.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Itens por página. Padrão 30 e máximo 100; acima do máximo, `VALIDATION_ERROR`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 30
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Itens por página. Padrão 20 e máximo 100; acima do máximo, `VALIDATION_ERROR`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+
+    ConversationType:
+      type: string
+      description: |
+        `direct` — conversa 1 pra 1; `group` — grupo criado por qualquer colaborador;
+        `channel` — canal, automático ou manual (`channelKind`).
+      enum: [direct, group, channel]
+
+    ChannelKind:
+      type: string
+      description: |
+        `general` — canal geral, com todos os colaboradores ativos; `property` — canal da
+        propriedade, com os lotados nela; `manual` — canal com participantes
+        selecionados (DEC-003 q1 e q4).
+      enum: [general, property, manual]
+
+    ParticipantRole:
+      type: string
+      description: "`owner` — dono do grupo ou do canal manual; `member` — demais participantes."
+      enum: [owner, member]
+
+    NamedRef:
+      type: object
+      description: Referência com identificador e nome, resolvida no serviço dono do registro.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Hotel Centro
+
+    PropertyRef:
+      type: object
+      description: Propriedade do canal da propriedade, com a situação lida em Estrutura Organizacional.
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          description: Ausente quando Estrutura Organizacional não responde.
+          example: Hotel Centro
+        status:
+          type: string
+          enum: [active, inactive]
+          description: |
+            Com `inactive`, o canal fica só leitura, com o histórico preservado. Ausente
+            quando Estrutura Organizacional não responde.
+
+    ChatProfile:
+      type: object
+      description: |
+        O que o Chat mostra de um colaborador: nome, foto, cargo e propriedade, nunca
+        telefone nem e-mail (DEC-003 q3). Resolvido na consulta nos serviços donos dos
+        dados. `jobTitle`, `property` e `photoUrl` ficam ausentes quando o dado não existe
+        ou o serviço dono não responde.
+      required: [id, name, status]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-2
+        name:
+          type: string
+          example: Bruno Costa
+        status:
+          type: string
+          enum: [active, inactive]
+          description: |
+            `inactive` para o colaborador inativado, que o aplicativo mostra com
+            "(inativo)" (DEC-007 q2), e para qualquer outra situação diferente de `active`.
+        photoUrl:
+          type: string
+          format: uri
+          description: URL assinada de leitura da foto de perfil, válida por 15 minutos (ADR-015).
+        jobTitle:
+          $ref: '#/components/schemas/NamedRef'
+        property:
+          $ref: '#/components/schemas/NamedRef'
+
+    ConversationViewer:
+      type: object
+      description: |
+        O que o colaborador autenticado pode fazer na conversa. O aplicativo usa para
+        mostrar ou esconder ações; o servidor aplica as mesmas regras.
+      required: [role, canPublish, canManageParticipants, canLeave]
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/ParticipantRole'
+        canPublish:
+          type: boolean
+          description: |
+            Se escreve na conversa. No canal geral, só com `chat.generalChannel.publish`
+            (DEC-003 q2); no canal manual, o dono e quem ele liberou; no canal da
+            propriedade, no grupo e na conversa 1 pra 1, todos os participantes. Sempre
+            falso na conversa só leitura (`readOnly`). O envio é da SPEC-024.
+        canManageParticipants:
+          type: boolean
+          description: Dono do grupo ou do canal manual, ou `chat.channels.manage` no canal manual.
+        canLeave:
+          type: boolean
+          description: Verdadeiro só em grupos e canais manuais.
+
+    ConversationSummary:
+      type: object
+      description: Item da lista de conversas.
+      required: [id, type, readOnly, lastActivityAt, viewer]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: conv-1
+        type:
+          $ref: '#/components/schemas/ConversationType'
+        channelKind:
+          allOf:
+            - $ref: '#/components/schemas/ChannelKind'
+          description: Presente só quando `type` é `channel`.
+        name:
+          type: string
+          description: Nome do grupo ou do canal manual. Ausente nos demais.
+          example: Turno da noite
+        counterpart:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: O colega da conversa 1 pra 1. Ausente nos demais tipos.
+        property:
+          allOf:
+            - $ref: '#/components/schemas/PropertyRef'
+          description: A propriedade do canal da propriedade. Ausente nos demais.
+        readOnly:
+          type: boolean
+          description: |
+            Verdadeiro quando ninguém escreve mais na conversa: 1 pra 1 com o colega
+            inativo (DEC-007 q2) ou canal de propriedade inativa.
+        lastActivityAt:
+          type: string
+          format: date-time
+          description: Última atividade, base da ordem da lista. Começa na criação; a SPEC-024 a atualiza a cada mensagem.
+        viewer:
+          $ref: '#/components/schemas/ConversationViewer'
+
+    Conversation:
+      type: object
+      description: |
+        Detalhe da conversa: os campos de `ConversationSummary`, com o mesmo significado,
+        mais `createdAt`, `participantsCount` e `owner`.
+      required: [id, type, readOnly, lastActivityAt, viewer, createdAt, participantsCount]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: conv-2
+        type:
+          $ref: '#/components/schemas/ConversationType'
+        channelKind:
+          $ref: '#/components/schemas/ChannelKind'
+        name:
+          type: string
+          example: Turno da noite
+        counterpart:
+          $ref: '#/components/schemas/ChatProfile'
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        readOnly:
+          type: boolean
+        lastActivityAt:
+          type: string
+          format: date-time
+        viewer:
+          $ref: '#/components/schemas/ConversationViewer'
+        createdAt:
+          type: string
+          format: date-time
+        participantsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Participantes vigentes.
+        owner:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: Dono do grupo ou do canal manual. Ausente nos demais.
+
+    ConversationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Conversation'
+
+    Participant:
+      type: object
+      required: [profile, role, canPublish, joinedAt]
+      additionalProperties: false
+      properties:
+        profile:
+          $ref: '#/components/schemas/ChatProfile'
+        role:
+          $ref: '#/components/schemas/ParticipantRole'
+        canPublish:
+          type: boolean
+          description: Se o participante escreve na conversa, pelas regras de `ConversationViewer.canPublish`.
+        joinedAt:
+          type: string
+          format: date-time
+          description: Entrada no período de participação vigente.
+
+    DirectConversationInput:
+      type: object
+      required: [userId]
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: O colega. Não pode ser o próprio colaborador.
+
+    ParticipantIds:
+      type: array
+      minItems: 1
+      maxItems: 100
+      uniqueItems: true
+      description: |
+        Identificadores de colaboradores, de 1 a 100 por requisição, sem repetição. É
+        limite da requisição, e não do tamanho da conversa.
+      items:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    ConversationName:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: Nome do grupo ou canal, de 1 a 80 caracteres, sem espaços nas pontas. Nomes repetidos são aceitos.
+      example: Turno da noite
+
+    GroupInput:
+      type: object
+      required: [name, participantIds]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/ConversationName'
+        participantIds:
+          $ref: '#/components/schemas/ParticipantIds'
+
+    ChannelInput:
+      type: object
+      required: [name, participantIds]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/ConversationName'
+        participantIds:
+          $ref: '#/components/schemas/ParticipantIds'
+        publisherIds:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          description: Participantes liberados para publicar, todos presentes em `participantIds`. Vazio ou ausente, só o dono publica.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+
+    AddParticipantsInput:
+      type: object
+      required: [userIds]
+      additionalProperties: false
+      properties:
+        userIds:
+          $ref: '#/components/schemas/ParticipantIds'
+        canPublish:
+          type: boolean
+          description: Só no canal manual. Libera os adicionados para publicar. Padrão falso.
+
+    ParticipantUpdateInput:
+      type: object
+      required: [canPublish]
+      additionalProperties: false
+      properties:
+        canPublish:
+          type: boolean
+
+    LeaveInput:
+      type: object
+      additionalProperties: false
+      properties:
+        newOwnerId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Novo dono, participante vigente. Exigido do dono quando restam outros participantes.
+
+    HistoryAction:
+      type: string
+      description: |
+        | Valor | Significado |
+        |---|---|
+        | `conversationCreated` | Grupo ou canal criado (`actor`) |
+        | `participantAdded` | `subject` adicionado por `actor` |
+        | `participantRemoved` | `subject` removido por `actor` |
+        | `participantLeft` | `subject` saiu |
+        | `participantJoined` | `subject` entrou no canal automático, pelo motivo em `reason` |
+        | `participantDeparted` | `subject` saiu do canal automático ou foi retirado na inativação, pelo motivo em `reason` |
+        | `ownerChanged` | `subject` passou a dono, pelo motivo em `reason` |
+        | `publisherGranted` | `subject` liberado para publicar por `actor` |
+        | `publisherRevoked` | `subject` deixou de publicar, por `actor` |
+      enum:
+        - conversationCreated
+        - participantAdded
+        - participantRemoved
+        - participantLeft
+        - participantJoined
+        - participantDeparted
+        - ownerChanged
+        - publisherGranted
+        - publisherRevoked
+
+    HistoryItem:
+      type: object
+      required: [id, action, occurredAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        action:
+          $ref: '#/components/schemas/HistoryAction'
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: Quem fez. Ausente nas mudanças automáticas.
+        subject:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: Quem foi afetado. Ausente em `conversationCreated`.
+        reason:
+          type: string
+          description: |
+            Em `participantJoined` e `participantDeparted`: `activation`, `transfer`,
+            `inactivation` ou `reactivation`. Em `ownerChanged`: `ownerLeft` ou
+            `ownerInactivated`.
+          enum: [activation, transfer, inactivation, reactivation, ownerLeft, ownerInactivated]
+
+    MemberSyncInput:
+      type: object
+      required: [status, propertyId, effectiveAt]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [active, inactive]
+          description: Situação do colaborador no Serviço de Usuários.
+        propertyId:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 64
+          description: |
+            Propriedade da lotação vigente (`officialLink.propertyId`). Nulo sem lotação,
+            como o administrador inicial. Com `status: inactive`, precisa ser nulo; caso
+            contrário, `VALIDATION_ERROR`.
+        effectiveAt:
+          type: string
+          format: date-time
+          description: Momento da mudança no Serviço de Usuários, usado para ignorar avisos fora de ordem.
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido (ADR-011). O erro pode identificar
+        o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: name
+
+    AccessTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou
+        sessão encerrada (ADR-019). Nas operações com a tag `Interno`, também o token de
+        serviço ausente ou inválido (ADR-031).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    PasswordChangeRequired:
+      description: |
+        `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária do
+        convite e a troca de senha ainda não foi concluída (ADR-026).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_PASSWORD_CHANGE_REQUIRED
+              message: Troque a senha para continuar.
+
+    ForbiddenOrPasswordChangeRequired:
+      description: |
+        `FORBIDDEN` — falta a permissão exigida; `details.requiredPermission` informa
+        qual (ADR-019). Ou `AUTH_PASSWORD_CHANGE_REQUIRED`, como em
+        `PasswordChangeRequired`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: chat.channels.create
+
+    ConversationNotFound:
+      description: |
+        `CONVERSATION_NOT_FOUND` — conversa inexistente ou de que o colaborador não
+        participa hoje. As duas situações têm a mesma resposta, para não revelar que um
+        grupo existe (revisão de 2026-12-01 do ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: CONVERSATION_NOT_FOUND
+              message: Conversa não encontrada.
+
+    ConversationConflict:
+      description: |
+        Um destes códigos:
+
+        - `CONVERSATION_ACTION_NOT_ALLOWED` — a conversa não admite a ação para quem a
+          pediu: sair do canal geral, do canal da propriedade ou da conversa 1 pra 1;
+          gerenciar participantes de conversa 1 pra 1 ou canal automático; gerenciar um
+          grupo sem ser o dono; remover o dono; ou o colaborador autenticado ainda não
+          está ativo;
+        - `CONVERSATION_USER_UNAVAILABLE` — colega inexistente, inativo ou ainda não
+          ativo, ou que não participa da conversa quando precisaria;
+          `details.unavailableUserIds` lista os identificadores recusados;
+        - `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` — o dono saiu sem indicar em
+          `newOwnerId` um participante vigente para ser o novo dono.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            acaoNaoPermitida:
+              summary: Saída do canal geral
+              value:
+                success: false
+                error:
+                  code: CONVERSATION_ACTION_NOT_ALLOWED
+                  message: Esta ação não está disponível nesta conversa.
+            colegaIndisponivel:
+              summary: Colega inativo
+              value:
+                success: false
+                error:
+                  code: CONVERSATION_USER_UNAVAILABLE
+                  message: Um ou mais colegas não estão disponíveis.
+                  details:
+                    unavailableUserIds: [user-9]
+            sucessorObrigatorio:
+              summary: Dono saiu sem indicar o novo dono
+              value:
+                success: false
+                error:
+                  code: CONVERSATION_OWNER_SUCCESSOR_REQUIRED
+                  message: Escolha o novo dono antes de sair.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — a resolução de permissões ou o Serviço de Usuários, de
+        que a operação depende para mostrar ou validar colaboradores, não respondeu. A
+        operação é impedida (*fail closed*), conforme o ADR-007 e o ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível. Tente novamente.
+
+security:
+  - bearerAuth: []

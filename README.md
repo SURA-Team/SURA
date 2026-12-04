@@ -231,6 +231,8 @@ Portas locais:
 | Serviço de Usuários (`users-api`) | `8020` | `http://localhost:8020/health` |
 | Files API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8030` |
 | Rotina da quarentena (`files-quarantine`) | sem porta | Log da passagem (`quarantine_pass_finished`) |
+| Chat API (`chat-api`) | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8040` |
+| Reconciliação do Chat (`chat-member-reconciliation`) | sem porta | Log do resumo da passagem |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` (interface em `S3_BIND`) | `http://localhost:9000/healthz` |
@@ -239,6 +241,7 @@ Portas locais:
 | Mock de Usuários (via Toxiproxy) | `8667` | Prism na porta interna `4010` |
 | Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
 | Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
+| Mock de Chat (via Toxiproxy) | `8670` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 Os e-mails da `auth-api` (código de redefinição de senha e e-mail único do convite, com a
@@ -370,6 +373,7 @@ checkout: os mocks acompanham o contrato da mesma branch do código.
 | Usuários | `usuarios.openapi.yaml` | `http://toxiproxy:8667` | `http://localhost:8667` |
 | Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
 | Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
+| Chat | `chat.openapi.yaml` | `http://toxiproxy:8670` | `http://localhost:8670` |
 
 Desde a
 [TASK-INFRA-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md),
@@ -385,6 +389,11 @@ exemplo, `up -d org-api`). Sem nenhuma dessas variáveis, vale o serviço real.
 | `org-api` | Usuários | `http://users-api:8020/api/v1` | `ORG_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
 | `files-api` e `files-quarantine` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `FILES_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
 | `users-api` e as cargas dele | Estrutura Organizacional | `http://org-api:8010/api/v1` | `USERS_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
+| `users-api` | Chat (`syncChatMember`) | `http://chat-api:8040/api/v1` | `USERS_CHAT_API_BASE_URL` | `http://toxiproxy:8670` |
+| `chat-api` e `chat-member-reconciliation` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `CHAT_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
+| `chat-api` e `chat-member-reconciliation` | Usuários | `http://users-api:8020/api/v1` | `CHAT_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
+| `chat-api` | Estrutura Organizacional | `http://org-api:8010/api/v1` | `CHAT_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
+| `chat-api` | Arquivos | `http://files-api:8030/api/v1` | `CHAT_FILES_API_BASE_URL` | `http://toxiproxy:8668` |
 
 O `org-api` chama sempre o `files-api` real, e o `users-api`, a Auth API real. O
 mock de Arquivos continua disponível para serviços fora do Docker. O registro do
@@ -449,6 +458,7 @@ em rede confiável e volte ao padrão depois.
 | `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | `/api/v1/files` | `files-api` |
+| `/api/v1/chat/` e as subrotas, menos `/api/v1/chat/members/` | `chat-api` |
 | `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
 | Qualquer outro | HTTP 404, com os cabeçalhos CORS |
 
@@ -460,7 +470,9 @@ composição. São as do `auth-api`, como
 (TASK-INFRA-019): `/users/links`, `/users/link-counts`,
 `/users/sector-link-counts`, `/users/property-job-titles`,
 `/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`,
-`/users/{id}/authorization` e `/permission-catalogs/{service}`. As rotas do
+`/users/{id}/authorization`, `/users/directory`, `/users/directory/lookup` e
+`/permission-catalogs/{service}`; as do `org-api`, `/properties/lookup` e
+`/job-titles/lookup`; e a do `chat-api`, `/chat/members/{userId}` (SPEC-022). As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 

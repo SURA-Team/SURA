@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
@@ -12,6 +12,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * @param {(value: string) => void} [onSubmit] chamado com o valor atual quando o
  *   teclado confirma a busca.
+ * @param {() => void} [onClear] com ele, o campo preenchido mostra o "x" que
+ *   apaga a busca (CHAT 22.04 e 22.05).
  */
 export default function SearchField({
   value = "",
@@ -21,6 +23,7 @@ export default function SearchField({
   accessibilityLabel,
   inputRef,
   onFocus,
+  onClear,
   style,
   ...textInputProps
 }) {
@@ -46,6 +49,16 @@ export default function SearchField({
         value={value}
         {...textInputProps}
       />
+      {onClear && value ? (
+        <Pressable
+          accessibilityLabel="Limpar busca"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onClear}
+        >
+          <Icon color={colors.icon.subtle} name="close-circle-fill" size={18} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

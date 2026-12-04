@@ -1,0 +1,387 @@
+import { useEffect } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import { colors, fontVariants, typography } from "@/theme";
+
+// Peças que se repetem nos frames do Chat (CHAT 22.01 a 22.29): o cartão das
+// listas, o rótulo de seção, a barra fixa no rodapé, a faixa de sem conexão, o
+// aviso flutuante, a etiqueta de tipo e as marcas de seleção.
+
+/** Cartão branco com borda que agrupa as linhas de uma lista. */
+export function ListCard({ children, accessibilityLabel, style }) {
+  return (
+    <View accessibilityLabel={accessibilityLabel} style={[styles.listCard, style]}>
+      {children}
+    </View>
+  );
+}
+
+/** Rótulo em maiúsculas acima de uma lista: "COLEGAS · 3", "PARTICIPANTES · 5". */
+export function SectionLabel({ children, right, style }) {
+  return (
+    <View style={[styles.sectionRow, style]}>
+      <Text accessibilityRole="header" style={styles.sectionLabel}>
+        {children}
+      </Text>
+      {right}
+    </View>
+  );
+}
+
+/** Legenda centralizada abaixo de uma lista ou de um botão. */
+export function Caption({ children, style }) {
+  return <Text style={[styles.caption, style]}>{children}</Text>;
+}
+
+/**
+ * Barra fixa no rodapé, fora da rolagem, com a ação principal, uma ação
+ * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21).
+ */
+export function ActionBar({ action, secondaryAction, caption }) {
+  return (
+    <View style={styles.actionBar}>
+      <View style={styles.actionBarContent}>
+        <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
+        {secondaryAction ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.actionButton}
+            {...secondaryAction}
+          />
+        ) : null}
+        {caption ? <Caption>{caption}</Caption> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29). */
+export function OfflineBanner({ message }) {
+  return (
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
+      <Icon color={colors.text.onBrand} name="offline" size={18} />
+      <Text style={styles.offlineText}>{message}</Text>
+    </View>
+  );
+}
+
+/** Aviso com ícone dentro da tela, como o do canal geral (CHAT 22.14). */
+export function InfoNote({ message, style }) {
+  return (
+    <View style={[styles.infoNote, style]}>
+      <Icon color={colors.brand.primary} name="info" size={18} />
+      <Text style={styles.infoText}>{message}</Text>
+    </View>
+  );
+}
+
+const FLOATING_NOTICE_DURATION = 4000;
+
+/**
+ * Aviso flutuante que some sozinho, como "Grupo criado. Os participantes já
+ * podem conversar." (CHAT 22.10). Quem usa guarda a mensagem e a apaga em
+ * `onHide`, chamado depois de alguns segundos.
+ */
+export function FloatingNotice({ message, onHide }) {
+  useEffect(() => {
+    if (!message) return undefined;
+
+    const timer = setTimeout(() => onHide?.(), FLOATING_NOTICE_DURATION);
+
+    return () => clearTimeout(timer);
+  }, [message, onHide]);
+
+  if (!message) return null;
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      pointerEvents="none"
+      style={styles.floating}
+    >
+      <Icon color={colors.palette.green[500]} name="check-circle" size={18} />
+      <Text style={styles.floatingText}>{message}</Text>
+    </View>
+  );
+}
+
+/** Etiqueta do tipo ao lado do nome: "Canal", "Grupo" (CHAT 22.01). */
+export function TypeBadge({ label }) {
+  if (!label) return null;
+
+  return (
+    <View style={[styles.badge, label === "Grupo" ? styles.badgeNeutral : styles.badgeBrand]}>
+      <Text style={[styles.badgeText, label === "Grupo" ? styles.badgeTextNeutral : styles.badgeTextBrand]}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Etiqueta de papel na lista de participantes: "Dono", "Publica", "Só lê". */
+export const ROLE_TAG_TONES = Object.freeze({ OWNER: "owner", PUBLISHES: "publishes", READS: "reads" });
+
+const ROLE_TAG_STYLES = Object.freeze({
+  [ROLE_TAG_TONES.OWNER]: {
+    background: colors.palette.yellow[50],
+    border: colors.status.pendingBadgeBorder,
+    text: colors.status.pendingBadgeText,
+  },
+  [ROLE_TAG_TONES.PUBLISHES]: {
+    background: colors.status.successBackground,
+    border: colors.wireframe.successBorder,
+    text: colors.status.successText,
+  },
+  [ROLE_TAG_TONES.READS]: {
+    background: colors.palette.grey[100],
+    border: colors.border.default,
+    text: colors.text.secondary,
+  },
+});
+
+export function RoleTag({ label, tone }) {
+  const tagStyle = ROLE_TAG_STYLES[tone] ?? ROLE_TAG_STYLES[ROLE_TAG_TONES.READS];
+
+  return (
+    <View style={[styles.roleTag, { backgroundColor: tagStyle.background, borderColor: tagStyle.border }]}>
+      <Text style={[styles.roleTagText, { color: tagStyle.text }]}>{label}</Text>
+    </View>
+  );
+}
+
+/** Marca de seleção: caixa quadrada (vários) ou botão de opção (um só). */
+export function SelectionMark({ checked, single = false, disabled = false }) {
+  if (single) {
+    return (
+      <View style={[styles.radio, checked && styles.radioChecked, disabled && styles.markDisabled]}>
+        {checked ? <View style={styles.radioDot} /> : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.box, checked && styles.boxChecked, disabled && styles.markDisabled]}>
+      {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Interruptor de liga e desliga com o rótulo embaixo, como "Pode publicar" e
+ * "Só lê" na criação do canal (CHAT 22.09).
+ */
+export function PublishSwitch({ value, onChange, disabled = false, accessibilityLabel }) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => onChange?.(!value)}
+      style={styles.switchWrap}
+    >
+      <View style={[styles.switchTrack, value && styles.switchTrackOn, disabled && styles.markDisabled]}>
+        <View style={[styles.switchThumb, value && styles.switchThumbOn]} />
+      </View>
+      <Text style={styles.switchLabel}>{value ? "Pode publicar" : "Só lê"}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Opção em linha com ícone, título e apoio, como "Novo grupo" e "Sair do
+ * grupo" (CHAT 22.04 e 22.11). `danger` pinta de vermelho.
+ */
+export function OptionRow({ icon, title, description, onPress, danger = false, chevron = true, disabled = false, accessibilityHint }) {
+  const tint = danger ? colors.palette.red[700] : colors.brand.primary;
+
+  return (
+    <Pressable
+      accessibilityHint={accessibilityHint}
+      accessibilityLabel={[title, description].filter(Boolean).join(", ")}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled || !onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, pressed && styles.pressed, disabled && styles.markDisabled]}
+    >
+      <Icon color={tint} name={icon} size={22} />
+      <View style={styles.optionTexts}>
+        <Text style={[styles.optionTitle, danger && { color: tint }]}>{title}</Text>
+        {description ? <Text style={styles.optionDescription}>{description}</Text> : null}
+      </View>
+      {chevron && onPress ? <Icon color={colors.icon.faint} name="chevron-right" size={18} /> : null}
+    </Pressable>
+  );
+}
+
+/** Pílula do participante escolhido, com o "x" que o retira (CHAT 22.07). */
+export function SelectedChip({ label, onRemove }) {
+  return (
+    <View style={styles.selectedChip}>
+      <Text numberOfLines={1} style={styles.selectedChipText}>
+        {label}
+      </Text>
+      {onRemove ? (
+        <Pressable
+          accessibilityLabel={`Retirar ${label}`}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onRemove}
+        >
+          <Icon color={colors.text.onBrand} name="close" size={14} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Divisória entre as linhas dentro do `ListCard`. */
+export const rowDivider = {
+  borderBottomWidth: 1,
+  borderBottomColor: colors.border.subtle,
+};
+
+const styles = StyleSheet.create({
+  listCard: {
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+    overflow: "hidden",
+  },
+  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  sectionLabel: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    letterSpacing: 0.4,
+    color: colors.text.secondary,
+  },
+  caption: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
+    textAlign: "center",
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
+  actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center", gap: 8 },
+  actionButton: { borderRadius: 12 },
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.grey[600],
+  },
+  offlineText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    flex: 1,
+    color: colors.text.onBrand,
+  },
+  infoNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: colors.status.infoBackground,
+  },
+  infoText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    flex: 1,
+    color: colors.brand.deep,
+  },
+  floating: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    bottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.text.input,
+  },
+  floatingText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    flex: 1,
+    color: colors.text.onBrand,
+  },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
+  badgeBrand: { backgroundColor: colors.surface.tint, borderColor: colors.border.lavenderStrong },
+  badgeNeutral: { backgroundColor: colors.palette.grey[100], borderColor: colors.border.default },
+  badgeText: { ...typography.small, ...fontVariants.inter.semiBold, fontSize: 11 },
+  badgeTextBrand: { color: colors.brand.primary },
+  badgeTextNeutral: { color: colors.text.secondary },
+  roleTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
+  roleTagText: { ...typography.small, ...fontVariants.inter.semiBold, fontSize: 11 },
+  box: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[400],
+    backgroundColor: colors.surface.default,
+  },
+  boxChecked: { borderColor: colors.brand.primary, backgroundColor: colors.brand.primary },
+  radio: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[400],
+  },
+  radioChecked: { borderColor: colors.brand.primary },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand.primary },
+  markDisabled: { opacity: 0.45 },
+  switchWrap: { alignItems: "center", gap: 4 },
+  switchTrack: {
+    width: 46,
+    height: 28,
+    padding: 3,
+    borderRadius: 14,
+    backgroundColor: colors.palette.grey[300],
+  },
+  switchTrackOn: { backgroundColor: colors.brand.primary },
+  switchThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface.default },
+  switchThumbOn: { alignSelf: "flex-end" },
+  switchLabel: { ...typography.small, ...fontVariants.inter.medium, fontSize: 11, color: colors.text.secondary },
+  selectedChip: {
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: colors.brand.primary,
+  },
+  selectedChipText: { ...typography.small, ...fontVariants.inter.semiBold, flexShrink: 1, color: colors.text.onBrand },
+  option: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 14 },
+  optionTexts: { flex: 1, minWidth: 0, gap: 2 },
+  optionTitle: { ...typography.p, ...fontVariants.inter.medium, color: colors.text.primary },
+  optionDescription: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
+  pressed: { opacity: 0.72 },
+});
