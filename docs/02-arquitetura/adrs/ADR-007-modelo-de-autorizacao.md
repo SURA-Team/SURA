@@ -8,7 +8,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -149,7 +149,7 @@ Quando a permissão não puder ser resolvida — falha do Serviço de Usuários,
 - **Módulo próprio com espelhamento no banco da Auth API:** sugestão da fonte legada, rejeitada por exigir sincronização e invalidação corretas entre dois bancos, contra a propriedade de dados do [ADR-001](ADR-001-persistencia-por-microsservico.md);
 - **Permissões cadastradas pela interface:** rejeitada porque uma permissão só protege algo se o serviço verificar o código dela. Um código criado pela tela, sem serviço que o verifique, não tem efeito;
 - **Cada serviço consultando o Serviço de Usuários diretamente:** rejeitada por concentrar carga nesse serviço e obrigar cada módulo a manter cache e invalidação próprios;
-- **API Gateway resolvendo e injetando permissões:** rejeitada por contrariar a exigência de que cada serviço valide a autorização da própria operação;
+- **Gateway de API resolvendo e injetando permissões:** rejeitada por contrariar a exigência de que cada serviço valide a autorização da própria operação;
 - **Permissões dentro do access token:** rejeitada por incompatibilidade com escopo condicional e por expor o vocabulário de permissões em token de longa circulação;
 - **`scope` como texto livre:** rejeitada por não oferecer vocabulário estável entre módulos, que foi o problema de origem do ADR-020;
 - **Sem `scope` no contrato:** rejeitada por devolver ao aplicativo apenas códigos, fazendo-o descobrir restrição somente ao receber HTTP 403;
