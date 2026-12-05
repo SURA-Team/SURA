@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -91,7 +92,8 @@ def test_PropriedadeAtivaViraUmaLinhaPrincipalEInativaFicaSemLinhas(banco: Engin
         ("p-implantacao", "user-20", True),
     ]
     # O inicio da responsabilidade migrada e o `updated_at` da propriedade.
-    assert {row.started_at.isoformat() for row in rows} == {"2026-11-20T10:00:00+00:00"}
+    # Compara o instante, e nao o texto: o fuso da sessao depende do servidor.
+    assert {row.started_at for row in rows} == {datetime(2026, 11, 20, 10, tzinfo=UTC)}
     assert "manager_id" not in columns
 
 
