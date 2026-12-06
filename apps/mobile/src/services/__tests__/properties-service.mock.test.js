@@ -23,6 +23,20 @@ const {
   MOCK_PROPERTY_ERROR_NAME,
 } = require("../mocks/fixtures/property-form-fixtures");
 const { ROLES } = require("../permissions/roles");
+const { listUsers } = require("../users/users-service");
+const { PENDING_INVITATION_STATUSES, USER_STATUS } = require("../users/user-status");
+
+// Situações que contam como vínculo com a propriedade (`countPropertyLinks`).
+const LINKED_STATUSES = [USER_STATUS.ACTIVE, USER_STATUS.BLOCKED, USER_STATUS.REGISTRATION_PENDING];
+
+/** Quantos usuários da propriedade a lista de usuários traz nessas situações. */
+async function usersOf(propertyId, statuses) {
+  const { pagination } = await listUsers(
+    { page: 1, pageSize: 100, filters: { propertyId, status: [...statuses] } },
+    HR,
+  );
+  return pagination.totalItems;
+}
 
 const HR = { roles: [ROLES.HR] };
 const MANAGER = { roles: [ROLES.MANAGER] };
@@ -518,15 +532,36 @@ describe("inactivateProperty", () => {
   });
 
   it("bloqueia por usuários, com os convites separados em `details.effects` (SPEC-005, D9)", async () => {
-    const { property, etag } = await getProperty("property-3");
+    // property-4 tem usuários e convites pendentes no mock de usuários.
+    const { property, etag } = await getProperty("property-4");
+    const linked = await usersOf(property.id, LINKED_STATUSES);
+    const invitations = await usersOf(property.id, PENDING_INVITATION_STATUSES);
 
     const error = await inactivateProperty(property.id, { etag, ...HR }).catch((e) => e);
 
     expect(error).toMatchObject({ status: 409, code: "PROPERTY_HAS_LINKED_USERS" });
+    expect(linked).toBeGreaterThan(0);
+    expect(invitations).toBeGreaterThan(0);
     expect(error.details).toEqual({
-      linkedUsersCount: property.collaboratorsCount,
-      effects: { pendingInvitationsCount: 2 },
+      linkedUsersCount: linked,
+      effects: { pendingInvitationsCount: invitations },
     });
+  });
+
+  it("o bloqueio e o detalhe batem com a lista de usuários da propriedade, em todas do mock", async () => {
+    for (const fixture of MOCK_PROPERTIES) {
+      const { property } = await getProperty(fixture.id);
+      const linked = await usersOf(fixture.id, LINKED_STATUSES);
+      const invitations = await usersOf(fixture.id, PENDING_INVITATION_STATUSES);
+      const listed = await listUsers(
+        { page: 1, pageSize: 100, filters: { propertyId: fixture.id } },
+        HR,
+      );
+
+      expect(property.collaboratorsCount).toBe(linked);
+      // "Ver colaboradores" mostra os usuários com vínculo e os convites pendentes.
+      expect(listed.pagination.totalItems).toBe(linked + invitations);
+    }
   });
 
   it("recusa a propriedade já inativa", async () => {

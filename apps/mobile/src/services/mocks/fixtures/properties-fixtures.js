@@ -172,14 +172,11 @@ export function mockPhotoFileIdOf(photoKey) {
 
 export const MOCK_PHOTO_URL_SCHEME = "mock-asset://";
 
-// Convites pendentes por propriedade. Não fazem parte do schema `Property`:
-// só aparecem no `details` do `PROPERTY_HAS_LINKED_USERS` da inativação.
-export const MOCK_PENDING_INVITATIONS = Object.freeze({
-  "property-3": 2,
-  "property-7": 1,
-});
-
-// [cidade, CNPJ, status, colaboradores, tipo, regiao]
+// [cidade, CNPJ, status, porte da equipe, tipo, regiao]
+//
+// O porte dimensiona `jobTitlesCount` e os cenários dos mocks de setores. Os
+// colaboradores e os convites pendentes da propriedade vêm dos usuários do mock
+// (`countPropertyLinks`).
 //
 // A regiao acompanha a cidade de verdade, porque o filtro de regiao da listagem
 // usa esse campo e um dado incoerente faria a tela parecer quebrada. Cada CNPJ e
@@ -223,7 +220,7 @@ let hotelOrdinal = 0;
 
 export const MOCK_PROPERTIES = Object.freeze(
   PROPERTY_SEEDS.map(
-    ([city, document, status, collaboratorsCount, seedType, region], index) => {
+    ([city, document, status, teamSize, seedType, region], index) => {
       const type = HEADQUARTERS_INDEXES.has(index) ? "headquarters" : seedType;
       const ordinal =
         type === "headquarters" ? headquartersOrdinal++ : hotelOrdinal++;
@@ -239,7 +236,10 @@ export const MOCK_PROPERTIES = Object.freeze(
         // O contrato guarda o CNPJ só com dígitos; a máscara é da interface.
         document: document.replace(/\D/g, ""),
         status,
-        collaboratorsCount,
+        // Porte da equipe, só para os cenários dos mocks de setores. Não é o
+        // `collaboratorsCount`: o mock de propriedades o conta dos usuários do
+        // mock (`countPropertyLinks`), para bater com a lista de usuários.
+        teamSize,
         type,
         region,
         city,
@@ -255,7 +255,7 @@ export const MOCK_PROPERTIES = Object.freeze(
         photoFileId: mockPhotoFileIdOf(photoKeyFor(type, ordinal)),
         photoDescription: `Fachada da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
         sectors,
-        jobTitlesCount: Math.max(1, Math.ceil(collaboratorsCount / 15)),
+        jobTitlesCount: Math.max(1, Math.ceil(teamSize / 15)),
         history: buildHistory(index, managerName, sectors[0]),
       });
     },

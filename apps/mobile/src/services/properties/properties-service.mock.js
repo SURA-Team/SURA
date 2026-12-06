@@ -5,13 +5,13 @@ import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
 import { findMockUploadedFileUri } from "../files/files-service.mock";
 import {
-  MOCK_PENDING_INVITATIONS,
   MOCK_PHOTO_URL_SCHEME,
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
+import { countPropertyLinks } from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -121,10 +121,13 @@ function photoUrlOf(photoFileId) {
  */
 function present(property) {
   const photoUrl = photoUrlOf(property.photoFileId);
-  const { photoFileId, ...rest } = property;
+  // `teamSize` é só das fixtures, para os mocks de setores; não é do contrato.
+  const { photoFileId, teamSize, ...rest } = property;
 
   return {
     ...rest,
+    // Contado dos usuários do mock, como a lista de usuários da propriedade.
+    collaboratorsCount: countPropertyLinks(property.id).linkedUsersCount,
     sectors: sectorRefsOfType(property.type),
     ...(photoFileId ? { photoFileId, photoUrl } : {}),
   };
@@ -443,7 +446,6 @@ export async function createProperty(input = {}, context = {}) {
     type: values.type,
     status: PROPERTY_STATUS.ACTIVE,
     ...toPropertyRecord(values),
-    collaboratorsCount: 0,
     jobTitlesCount: 0,
     // A propriedade nasce com os setores do seu tipo (ADR-017); `present` os lê
     // do estado vigente.
@@ -507,8 +509,8 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
     });
   }
 
-  const linkedUsersCount = current.collaboratorsCount ?? 0;
-  const pendingInvitationsCount = MOCK_PENDING_INVITATIONS[current.id] ?? 0;
+  // As duas contagens vêm dos usuários do mock, como "Ver colaboradores".
+  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(current.id);
 
   // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
   // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
