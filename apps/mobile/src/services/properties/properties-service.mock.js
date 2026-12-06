@@ -23,6 +23,7 @@ import {
   MOCK_PROPERTY_ERROR_NAME,
   MOCK_PROPERTY_MANAGERS,
   PROPERTY_TYPE_OPTIONS,
+  REGION_OPTIONS,
   STATE_OPTIONS,
   findRegionByState,
 } from "../mocks/fixtures/property-form-fixtures";
@@ -222,6 +223,7 @@ export async function getPropertyFormOptions() {
   return {
     types: PROPERTY_TYPE_OPTIONS,
     states: STATE_OPTIONS,
+    regions: REGION_OPTIONS,
   };
 }
 

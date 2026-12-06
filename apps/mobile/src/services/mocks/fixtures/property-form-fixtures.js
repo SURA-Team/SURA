@@ -9,6 +9,16 @@ export const PROPERTY_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Sede", value: "headquarters" }),
 ]);
 
+// As cinco regioes do contrato (`PropertyRegion`), sempre todas e na ordem do
+// filtro, com os rotulos de `getPropertyFormOptions` (DOC-060; SPEC-005, D8).
+export const REGION_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Norte", value: "north" }),
+  Object.freeze({ label: "Nordeste", value: "northeast" }),
+  Object.freeze({ label: "Centro-Oeste", value: "center_west" }),
+  Object.freeze({ label: "Sudeste", value: "southeast" }),
+  Object.freeze({ label: "Sul", value: "south" }),
+]);
+
 // A regiao nao aparece no formulario: ela e derivada do estado escolhido, com o
 // mesmo vocabulario usado pelo filtro de regiao da listagem.
 const STATE_SEEDS = [

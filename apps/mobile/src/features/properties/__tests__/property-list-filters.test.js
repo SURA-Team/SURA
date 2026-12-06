@@ -1,8 +1,10 @@
 const {
   EMPTY_PROPERTY_FILTERS,
-  PROPERTY_SELECT_FILTER_FIELDS,
   PROPERTY_STATUS_CHIP_OPTIONS,
+  REGION_OPTIONS_STATE,
   buildFilterChips,
+  buildPropertySelectFilterFields,
+  buildRegionField,
   countActiveFilters,
   findPageOutOfRange,
   formatClearFiltersLabel,
@@ -14,8 +16,13 @@ const {
 
 describe("filtros da lista de propriedades", () => {
   it("monta os chips dos filtros aplicados como no PROP 01.8", () => {
+    const regionField = buildRegionField({
+      state: REGION_OPTIONS_STATE.READY,
+      regions: [{ label: "Sul", value: "south" }],
+    });
+
     expect(
-      buildFilterChips({ type: "hotel", region: "south", status: "" }),
+      buildFilterChips({ type: "hotel", region: "south", status: "" }, regionField),
     ).toEqual([
       { key: "type", label: "Tipo: Hotel" },
       { key: "region", label: "Região: Sul" },
@@ -40,7 +47,9 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
       "Ativas",
       "Inativas",
     ]);
-    expect(PROPERTY_SELECT_FILTER_FIELDS.map((field) => field.key)).toEqual(["type", "region"]);
+    expect(
+      buildPropertySelectFilterFields(buildRegionField({})).map((field) => field.key),
+    ).toEqual(["type", "region"]);
   });
 
   it("\"Ativas\" não envia `status`; \"Inativas\" envia `inactive`", () => {
@@ -98,5 +107,55 @@ describe("filtro de situação das listas de Estrutura Organizacional", () => {
       { label: "Ativas", value: "" },
       { label: "Inativas", value: "inactive" },
     ]);
+  });
+});
+
+// SPEC-005, história 5 (FR-025 e SC-007; D8).
+describe("filtro de Região pelas opções do servidor", () => {
+  const REGIONS = [
+    { label: "Norte", value: "north" },
+    { label: "Nordeste", value: "northeast" },
+    { label: "Centro-Oeste", value: "center_west" },
+    { label: "Sudeste", value: "southeast" },
+    { label: "Sul", value: "south" },
+  ];
+
+  it("monta as opções a partir de `regions`, com \"Todas as regiões\" primeiro (cenário 1)", () => {
+    const field = buildRegionField({ state: REGION_OPTIONS_STATE.READY, regions: REGIONS });
+
+    expect(field).toMatchObject({ key: "region", label: "Região", placeholder: "Todas as regiões" });
+    expect(field.options).toEqual([{ label: "Todas as regiões", value: "" }, ...REGIONS]);
+  });
+
+  it("\"Todas as regiões\" não envia `region`", () => {
+    expect(EMPTY_PROPERTY_FILTERS.region).toBe("");
+    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, region: "" })).toBe(0);
+  });
+
+  it("um rótulo novo informado pelo servidor aparece sem mudar o código (cenário 3)", () => {
+    const field = buildRegionField({
+      state: REGION_OPTIONS_STATE.READY,
+      regions: [{ label: "Região Centro-Oeste", value: "center_west" }],
+    });
+
+    expect(field.options[1]).toEqual({ label: "Região Centro-Oeste", value: "center_west" });
+    expect(buildFilterChips({ region: "center_west" }, field)).toEqual([
+      { key: "region", label: "Região: Região Centro-Oeste" },
+    ]);
+  });
+
+  it("carregando ou com erro, o campo só oferece \"Todas as regiões\"", () => {
+    const loading = buildRegionField({ state: REGION_OPTIONS_STATE.LOADING });
+    const failed = buildRegionField({ state: REGION_OPTIONS_STATE.ERROR });
+
+    expect(loading.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(loading.placeholder).toBe("Carregando regiões…");
+    expect(failed.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(failed.placeholder).toBe("Regiões indisponíveis no momento");
+  });
+
+  it("não guarda lista própria de regiões", () => {
+    expect(JSON.stringify(buildRegionField({}))).not.toContain("midwest");
+    expect(JSON.stringify(buildRegionField({}))).not.toContain("north");
   });
 });

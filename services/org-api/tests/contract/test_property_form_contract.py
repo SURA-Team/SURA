@@ -117,6 +117,21 @@ def test_FormOptionsDevolveTiposUfsERegioesNoFormatoDoContrato(api: ContractCont
     ]
 
 
+# Enum `PropertyRegion` de docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml,
+# na ordem do filtro (DOC-060, q4 a q6).
+CONTRACT_PROPERTY_REGIONS = ["north", "northeast", "center_west", "southeast", "south"]
+
+
+def test_RegioesDasOpcoesSaoAsDoSchemaPropertyRegionNaOrdemDoFiltro(api: ContractContext) -> None:
+    """SPEC-005, historia 5, cenario 1: as opcoes do filtro vem do servidor (D3 e D8)."""
+
+    response = api.client.get(FORM_OPTIONS_PATH, headers=api.headers(READER_TOKEN))
+
+    regions = response.json()["data"]["regions"]
+    assert [option["value"] for option in regions] == CONTRACT_PROPERTY_REGIONS
+    assert all(option["label"].strip() for option in regions)
+
+
 def test_FormOptionsNaoConsultaOServicoDeUsuarios(
     api: ContractContext, users: UsersApiStub
 ) -> None:

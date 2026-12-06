@@ -174,16 +174,16 @@
 
 ### Testes da história de usuário 5 ⚠️
 
-- [ ] T060 [P] [US5] Conferir `regions` de `getPropertyFormOptions` contra o schema do contrato, com as cinco regiões na ordem da DOC-060, em services/org-api/tests/contract/test_property_form_contract.py (cenário 1; data-model.md, Propriedade.region)
-- [ ] T061 [P] [US5] Conferir que `listProperties?region=center_west` devolve só propriedades do Centro-Oeste e que `region=midwest` responde 400, em services/org-api/tests/contract/test_properties_search_contract.py, e que as 27 UFs têm região em services/org-api/tests/unit/test_BrazilianStates.py (cenário 2)
-- [ ] T062 [P] [US5] Testes do filtro em apps/mobile/src/features/properties/__tests__/property-list-filters.test.js: opções montadas a partir de `regions`, com "Todas as regiões" primeiro e sem enviar `region` (cenário 1); rótulo novo informado pelo servidor aparece sem mudar o código (cenário 3)
-- [ ] T063 [P] [US5] Testes dos estados do campo Região em apps/mobile/src/features/properties/__tests__/property-list-states.test.js: carregando, disponível e erro ao obter as opções, com a lista e os outros filtros funcionando (estados da tabela "Telas e estados" da spec)
+- [X] T060 [P] [US5] Conferir `regions` de `getPropertyFormOptions` contra o schema do contrato, com as cinco regiões na ordem da DOC-060, em services/org-api/tests/contract/test_property_form_contract.py (cenário 1; data-model.md, Propriedade.region)
+- [X] T061 [P] [US5] Conferir que `listProperties?region=center_west` devolve só propriedades do Centro-Oeste e que `region=midwest` responde 400, em services/org-api/tests/contract/test_properties_search_contract.py, e que as 27 UFs têm região em services/org-api/tests/unit/test_BrazilianStates.py (cenário 2)
+- [X] T062 [P] [US5] Testes do filtro em apps/mobile/src/features/properties/__tests__/property-list-filters.test.js: opções montadas a partir de `regions`, com "Todas as regiões" primeiro e sem enviar `region` (cenário 1); rótulo novo informado pelo servidor aparece sem mudar o código (cenário 3)
+- [X] T063 [P] [US5] Testes dos estados do campo Região em apps/mobile/src/features/properties/__tests__/property-list-states.test.js: carregando, disponível e erro ao obter as opções, com a lista e os outros filtros funcionando (estados da tabela "Telas e estados" da spec)
 
 ### Implementação da história de usuário 5
 
-- [ ] T064 [US5] Trocar a lista fixa de regiões por uma função que monta as opções a partir de `regions`, com "Todas as regiões" de valor vazio, em apps/mobile/src/features/properties/property-list-filters.js (D8)
-- [ ] T065 [US5] Obter as opções com `getPropertyFormOptions` na lista em apps/mobile/src/app/properties/index.jsx e mostrar os estados do campo Região em apps/mobile/src/features/properties/components/PropertyList/index.jsx (D8, depende de T064)
-- [ ] T066 [P] [US5] Fazer o mock de `getPropertyFormOptions` devolver `regions` com os valores e rótulos do contrato em apps/mobile/src/services/properties/properties-service.mock.js (D8; data-model.md, Opções do formulário.regions e Propriedade.region)
+- [X] T064 [US5] Trocar a lista fixa de regiões por uma função que monta as opções a partir de `regions`, com "Todas as regiões" de valor vazio, em apps/mobile/src/features/properties/property-list-filters.js (D8)
+- [X] T065 [US5] Obter as opções com `getPropertyFormOptions` na lista em apps/mobile/src/app/properties/index.jsx e mostrar os estados do campo Região em apps/mobile/src/features/properties/components/PropertyList/index.jsx (D8, depende de T064)
+- [X] T066 [P] [US5] Fazer o mock de `getPropertyFormOptions` devolver `regions` com os valores e rótulos do contrato em apps/mobile/src/services/properties/properties-service.mock.js (D8; data-model.md, Opções do formulário.regions e Propriedade.region)
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente
 

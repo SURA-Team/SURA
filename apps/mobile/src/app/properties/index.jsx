@@ -14,9 +14,11 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
 import {
   EMPTY_PROPERTY_FILTERS,
-  PROPERTY_SELECT_FILTER_FIELDS,
   PROPERTY_STATUS_CHIP_OPTIONS,
+  REGION_OPTIONS_STATE,
   buildFilterChips,
+  buildPropertySelectFilterFields,
+  buildRegionField,
   formatClearFiltersLabel,
   formatPreviewLabel,
   hasActiveFilters,
@@ -38,7 +40,10 @@ import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { listProperties } from "@/services/properties/properties-service";
+import {
+  getPropertyFormOptions,
+  listProperties,
+} from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -62,6 +67,13 @@ export default function PropertiesScreen() {
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
+  // Opções do campo Região, vindas do servidor (SPEC-005, D8). A falha deixa só
+  // esse campo indisponível; a lista e os outros filtros seguem.
+  const [regionOptions, setRegionOptions] = useState({
+    state: REGION_OPTIONS_STATE.LOADING,
+    regions: [],
+  });
+  const regionField = buildRegionField(regionOptions);
   // Total que o painel vai mostrar, para "Ver N propriedades" (PROP 01.1),
   // guardado com a consulta que o contou: vale só enquanto ela não muda.
   const [preview, setPreview] = useState({ query: null, total: null });
@@ -81,6 +93,25 @@ export default function PropertiesScreen() {
   // Busca, filtros e ordem da última carga: quando mudam, a lista volta para
   // a primeira página.
   const queryKeyRef = useRef(null);
+
+  useEffect(() => {
+    if (!permissionsLoaded || !canRead) return undefined;
+
+    let isMounted = true;
+    getPropertyFormOptions()
+      .then((options) => {
+        if (isMounted) {
+          setRegionOptions({ state: REGION_OPTIONS_STATE.READY, regions: options?.regions ?? [] });
+        }
+      })
+      .catch(() => {
+        if (isMounted) setRegionOptions({ state: REGION_OPTIONS_STATE.ERROR, regions: [] });
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [permissionsLoaded, canRead]);
 
   // Recarrega a cada foco: ao voltar do cadastro, a lista mostra a nova. As
   // páginas já abertas por "Mostrar mais" são pedidas de novo, para a lista
@@ -366,7 +397,7 @@ export default function PropertiesScreen() {
                 applyLabel={formatPreviewLabel(previewTotal)}
                 clearButtonStyle={BUTTON_STYLES.OUTLINE}
                 clearLabel={formatClearFiltersLabel(draftFilters)}
-                fields={PROPERTY_SELECT_FILTER_FIELDS}
+                fields={buildPropertySelectFilterFields(regionField)}
                 fillApply
                 leading={
                   <ChipGroup
@@ -411,7 +442,7 @@ export default function PropertiesScreen() {
               </View>
             ) : null}
             <FilterChips
-              chips={buildFilterChips(appliedFilters)}
+              chips={buildFilterChips(appliedFilters, regionField)}
               onClear={handleClearFilters}
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />
