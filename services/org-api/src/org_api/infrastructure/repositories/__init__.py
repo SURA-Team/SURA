@@ -15,6 +15,9 @@ from org_api.infrastructure.repositories.in_memory_property_manager_change_repos
 from org_api.infrastructure.repositories.in_memory_property_repository import (
     InMemoryPropertyRepository,
 )
+from org_api.infrastructure.repositories.in_memory_property_sector_manager_repository import (
+    InMemoryPropertySectorManagerRepository,
+)
 from org_api.infrastructure.repositories.in_memory_property_type_sector_repository import (
     InMemoryPropertyTypeSectorRepository,
 )
@@ -35,6 +38,9 @@ from org_api.infrastructure.repositories.postgres_property_manager_change_reposi
 )
 from org_api.infrastructure.repositories.postgres_property_repository import (
     PostgresPropertyRepository,
+)
+from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
+    PostgresPropertySectorManagerRepository,
 )
 from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
     PostgresPropertyTypeSectorRepository,
@@ -60,6 +66,7 @@ __all__ = [
     "InMemoryJobTitleRepository",
     "InMemoryPropertyManagerChangeRepository",
     "InMemoryPropertyRepository",
+    "InMemoryPropertySectorManagerRepository",
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
     "InMemorySectorJobTitleRepository",
@@ -68,6 +75,7 @@ __all__ = [
     "PostgresJobTitleRepository",
     "PostgresPropertyManagerChangeRepository",
     "PostgresPropertyRepository",
+    "PostgresPropertySectorManagerRepository",
     "PostgresPropertyTypeSectorRepository",
     "PostgresSectorJobTitleRepository",
     "PostgresSectorRepository",

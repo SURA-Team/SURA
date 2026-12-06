@@ -142,3 +142,65 @@ def test_CircuitoAbertoNaoChamaOServico() -> None:
         client.for_request("corr-1").lookup(["user-10"])
 
     assert calls == []
+
+
+# SPEC-009 (T015): setor, situacao e colaborador do setor.
+
+
+def test_EnviaOSetorELeASituacaoEOColaboradorDoSetor() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok(
+            {
+                "id": "user-10",
+                "name": "Ana Prado",
+                "managerCandidate": False,
+                "status": "active",
+                "sectorCollaborator": True,
+            },
+            {"id": "user-20", "managerCandidate": False, "status": "blocked", "sectorCollaborator": False},
+        )
+
+    found = _client(handler).for_request("corr-9").lookup(
+        ["user-10", "user-20"], property_id="property-1", sector_id="sector-a"
+    )
+
+    assert seen[0].url.params.get_list("sectorId") == ["sector-a"]
+    assert seen[0].url.params.get_list("propertyId") == ["property-1"]
+    assert found["user-10"] == UserLookupItem(
+        id="user-10",
+        name="Ana Prado",
+        manager_candidate=False,
+        status="active",
+        sector_collaborator=True,
+    )
+    assert (found["user-20"].status, found["user-20"].sector_collaborator) == ("blocked", False)
+
+
+def test_SemSetorNaoEnviaOParametroENaoTrazColaborador() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok({"id": "user-10", "managerCandidate": True, "status": "active"})
+
+    found = _client(handler).for_request(None).lookup(["user-10"], property_id="property-1")
+
+    assert "sectorId" not in seen[0].url.params
+    assert found["user-10"].sector_collaborator is None
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"id": "user-10", "managerCandidate": True, "status": 1},
+        {"id": "user-10", "managerCandidate": True, "status": "active", "sectorCollaborator": "sim"},
+    ],
+)
+def test_SituacaoOuColaboradorEmFormatoInvalidoViraIndisponibilidade(item) -> None:
+    client = _client(lambda request: _ok(item))
+
+    with pytest.raises(UserLookupUnavailableError):
+        client.for_request(None).lookup(["user-10"], property_id="p-1", sector_id="s-1")

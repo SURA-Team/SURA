@@ -260,3 +260,34 @@ def link_status(linked_users: int | None, pending_invitations: int | None) -> st
         return LINK_WITH_COLLABORATORS
 
     return LINK_WITHOUT_COLLABORATORS
+
+
+PROPERTY_SECTOR_RESOURCE_TYPE = "propertySector"
+
+
+def sector_managers_audit_metadata(
+    property_id: str,
+    sector_id: str,
+    change: SectorManagersChange,
+    version: int,
+    reason: str | None = None,
+    operation_id: str | None = None,
+) -> dict[str, object]:
+    """Metadados dos eventos `PropertySectorManagersReplaced` e `PropertySectorManagersEnded`
+    (research D10): so identificadores, nunca nome, e-mail, telefone ou CPF."""
+
+    metadata: dict[str, object] = {
+        "propertyId": property_id,
+        "sectorId": sector_id,
+        "addedUserIds": list(change.added_user_ids),
+        "removedUserIds": list(change.removed_user_ids),
+        "previousPrimaryUserId": change.previous_primary_id,
+        "newPrimaryUserId": change.new_primary_id,
+        "version": version,
+    }
+    if reason is not None:
+        metadata["reason"] = reason
+    if operation_id is not None:
+        metadata["operationId"] = operation_id
+
+    return metadata

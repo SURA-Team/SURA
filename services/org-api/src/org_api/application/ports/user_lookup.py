@@ -18,11 +18,15 @@ class UserLookupItem:
 
     `name` e None enquanto o usuario nao concluiu o autocadastro. `manager_candidate`
     segue o criterio de `listPropertyManagerCandidates`, inclusive o escopo (SPEC-020).
+    `status` e a situacao do usuario, e `sector_collaborator` so vem quando o setor e
+    informado (SPEC-009, D4).
     """
 
     id: str
     name: str | None
     manager_candidate: bool
+    status: str | None = None
+    sector_collaborator: bool | None = None
 
 
 class UserLookup(Protocol):
@@ -33,12 +37,17 @@ class UserLookup(Protocol):
     """
 
     def lookup(
-        self, user_ids: Sequence[str], property_id: str | None = None
+        self,
+        user_ids: Sequence[str],
+        property_id: str | None = None,
+        sector_id: str | None = None,
     ) -> Mapping[str, UserLookupItem]:
         """Devolve os usuarios encontrados, pelo identificador; os inexistentes ficam fora.
 
         Com `property_id`, quem tem `structures.properties.manage` so com o escopo
         `property` e candidato nessa propriedade, se for a do vinculo oficial dele
-        (SPEC-020). Lanca UserLookupUnavailableError quando a consulta nao pode ser feita.
+        (SPEC-020). Com `sector_id`, que exige `property_id`, cada item diz se o usuario e
+        colaborador do setor ali (SPEC-009). Lanca UserLookupUnavailableError quando a
+        consulta nao pode ser feita.
         """
         ...
