@@ -651,11 +651,18 @@ def get_user_manager_change_service(
         PropertyManagerChangeRepository, Depends(get_property_manager_change_repository)
     ],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
 ) -> UserManagerChangeService:
-    """`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013)."""
+    """`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013), com a
+    saida do usuario das listas de responsaveis do setor (SPEC-009, research D3)."""
 
     return UserManagerChangeService(
-        properties=properties, changes=changes, audit_trail=audit_trail
+        properties=properties,
+        changes=changes,
+        audit_trail=audit_trail,
+        sector_managers=sector_managers,
     )
 
 

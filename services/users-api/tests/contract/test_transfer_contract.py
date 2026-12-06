@@ -801,6 +801,8 @@ def test_cenario_5_2_adicional_transferido_sai_da_origem_e_entra_no_destino(api:
         "kind": "transfer",
         "originPropertyId": "property-1",
         "destinationPropertyId": "property-2",
+        # SPEC-009, T048: o setor de destino vai nas duas chamadas (pesquisa D3).
+        "destinationSectorId": "sector-reception",
         "requestedBy": "admin-1",
     }
     [check] = api.org.of("check")
@@ -958,11 +960,38 @@ def test_cenario_5_8_primary_managers_invalido_no_corpo_retorna_400_sem_chamar_n
     assert api.org.calls == []
 
 
-def test_transferencia_na_mesma_propriedade_nao_consulta_os_responsaveis(api: Api) -> None:
-    # Troca de setor e de cargo na property-1 (pesquisa D6, FR-014).
+def test_troca_de_setor_na_mesma_propriedade_envia_o_setor_de_destino(api: Api) -> None:
+    # Troca de setor e de cargo na property-1: nenhuma responsabilidade de propriedade e
+    # encerrada (pesquisa D6, FR-014), mas o usuario sai das listas de responsaveis do setor
+    # de origem (SPEC-009, T048, caso 9 da historia 2).
     response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
 
     assert response.status_code == 200
+    expected = {
+        "userId": "recep",
+        "kind": "transfer",
+        "originPropertyId": "property-1",
+        "destinationPropertyId": "property-1",
+        "destinationSectorId": "sector-kitchen",
+        "requestedBy": "admin-1",
+    }
+    assert [(call.operation, call.body) for call in api.org.calls] == [
+        ("check", expected),
+        ("apply", expected),
+    ]
+
+
+def test_troca_so_de_cargo_no_mesmo_setor_nao_consulta_os_responsaveis(api: Api) -> None:
+    body = {
+        "propertyId": "property-1",
+        "sectorId": "sector-reception",
+        "jobTitleId": "jt-aux-recep",
+        "roles": ["recepcao"],
+    }
+
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 200, response.text
     assert api.org.calls == []
 
 

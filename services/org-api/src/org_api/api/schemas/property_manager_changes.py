@@ -32,6 +32,8 @@ class UserPropertyManagerChangeInput(BaseModel):
     kind: UserManagerChangeKind
     originPropertyId: str | None = Field(default=None, min_length=1, max_length=64)
     destinationPropertyId: str | None = Field(default=None, min_length=1, max_length=64)
+    # SPEC-009, research D3: aceito so em `transfer`.
+    destinationSectorId: str | None = Field(default=None, min_length=1, max_length=64)
     primaryManagers: list[PrimaryManagerReplacementInput] = Field(default_factory=list)
     requestedBy: str = _ID
 
@@ -42,6 +44,7 @@ class UserPropertyManagerChangeInput(BaseModel):
             requested_by=self.requestedBy,
             origin_property_id=self.originPropertyId,
             destination_property_id=self.destinationPropertyId,
+            destination_sector_id=self.destinationSectorId,
             primary_managers=tuple(
                 PrimaryManagerReplacement(property_id=item.propertyId, user_id=item.userId)
                 for item in self.primaryManagers

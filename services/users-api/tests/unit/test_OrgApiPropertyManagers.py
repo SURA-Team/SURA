@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -148,6 +149,22 @@ def test_InativacaoNaoEnviaOrigemDestinoNemPrimaryManagersAusente() -> None:
         "requestedBy": "user-1",
     }
     assert "X-Correlation-ID" not in request.headers
+
+
+def test_SetorDeDestinoVaiNoCorpoEOsEfeitosNoSetorSaoAceitos() -> None:
+    # SPEC-009, T048 (pesquisa D3): `destinationSectorId` na transferencia; `sectorEffects`
+    # e do org-api, e o Servico de Usuarios nao precisa dele.
+    requests: list[httpx.Request] = []
+    change = replace(TRANSFER, primary_managers=None, destination_sector_id="sector-3")
+    sector_effects = [{"propertyId": "property-1", "sectorId": "sector-2", "change": "ended"}]
+
+    result = _client([_ok(RESULT | {"sectorEffects": sector_effects})], requests).check(
+        change, None
+    )
+
+    [request] = requests
+    assert json.loads(request.content)["destinationSectorId"] == "sector-3"
+    assert len(result.effects) == 2
 
 
 def test_ApplyUsaPutComAChaveDaOperacaoNoCaminho() -> None:

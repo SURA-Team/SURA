@@ -19,6 +19,7 @@ from org_api.domain.property_sector_managers import (
     SectorManager,
     SectorManagerRequest,
     SectorManagersInvalidError,
+    compute_sector_exit,
     entering_positions,
     link_status,
     remove_user,
@@ -28,7 +29,7 @@ from org_api.domain.property_sector_managers import (
     sector_lists_to_leave,
     sector_reference,
 )
-from org_api.domain.user_manager_change import UserManagerChangeKind
+from org_api.domain.user_manager_change import UserManagerChange, UserManagerChangeKind
 
 BEFORE = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 NOW = datetime(2026, 12, 6, 15, 0, tzinfo=UTC)
@@ -205,6 +206,66 @@ def test_QuemFicaNoEncerramentoMantemInicioEAutoria() -> None:
     [remaining] = remove_user(managers, "u-1")
 
     assert (remaining.assigned_at, remaining.assigned_by) == (BEFORE, "admin-antigo")
+
+
+# Saida calculada para `sectorEffects` (D3, applyUserPropertyManagerChange)
+
+
+def _exit_change(kind: UserManagerChangeKind, sector: str | None = None) -> UserManagerChange:
+    transfer = kind is UserManagerChangeKind.TRANSFER
+    return UserManagerChange(
+        user_id="u-1",
+        kind=kind,
+        requested_by="admin",
+        origin_property_id="p-1" if transfer else None,
+        destination_property_id="p-2" if transfer else None,
+        destination_sector_id=sector,
+    )
+
+
+EXIT_LISTS = (
+    PropertySectorManagers("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 2),
+    PropertySectorManagers(
+        "p-1",
+        "s-2",
+        (_manager("u-1", True), _manager("u-2", position=1), _manager("u-3", position=2)),
+        4,
+    ),
+    PropertySectorManagers("p-2", "s-1", (_manager("u-1", True),), 2),
+    PropertySectorManagers("p-2", "s-3", (_manager("u-9", True), _manager("u-1", position=1)), 7),
+)
+
+
+def test_SaidaCalculaOsEfeitosEAsListasComAVersaoNova() -> None:
+    computed = compute_sector_exit(_exit_change(UserManagerChangeKind.TRANSFER, "s-3"), EXIT_LISTS)
+
+    assert [
+        (e.property_id, e.sector_id, e.change, e.new_primary_user_id) for e in computed.effects
+    ] == [
+        ("p-1", "s-1", "ended", "u-2"),
+        ("p-1", "s-2", "ended", None),
+        ("p-2", "s-1", "ended", None),
+    ]
+    assert computed.previous == EXIT_LISTS[:3]
+    assert [(_roles(item.managers), item.version) for item in computed.updated] == [
+        ([("u-2", True)], 3),
+        ([("u-2", False), ("u-3", False)], 5),
+        ([], 3),
+    ]
+
+
+def test_SaidaDoAdicionalNaoTrazNovoPrincipal() -> None:
+    computed = compute_sector_exit(_exit_change(UserManagerChangeKind.INACTIVATION), EXIT_LISTS)
+
+    assert computed.effects[-1].sector_id == "s-3"
+    assert computed.effects[-1].new_primary_user_id is None
+    assert _roles(computed.updated[-1].managers) == [("u-9", True)]
+
+
+def test_SemListaNaoHaSaida() -> None:
+    computed = compute_sector_exit(_exit_change(UserManagerChangeKind.INACTIVATION), ())
+
+    assert (computed.effects, computed.previous, computed.updated) == ((), (), ())
 
 
 # Referencia

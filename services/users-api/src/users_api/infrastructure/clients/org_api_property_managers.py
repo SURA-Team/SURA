@@ -210,13 +210,16 @@ class OrgApiPropertyManagers:
 
 
 def _body(change: PropertyManagerChange) -> dict[str, Any]:
-    """`UserPropertyManagerChangeInput`; origem e destino so na transferencia."""
+    """`UserPropertyManagerChangeInput`; origem, destino e setor de destino so na
+    transferencia."""
 
     body: dict[str, Any] = {"userId": change.user_id, "kind": change.kind.value}
     if change.origin_property_id is not None:
         body["originPropertyId"] = change.origin_property_id
     if change.destination_property_id is not None:
         body["destinationPropertyId"] = change.destination_property_id
+    if change.destination_sector_id is not None:
+        body["destinationSectorId"] = change.destination_sector_id
     if change.primary_managers is not None:
         body["primaryManagers"] = [
             {"propertyId": choice.property_id, "userId": choice.user_id}

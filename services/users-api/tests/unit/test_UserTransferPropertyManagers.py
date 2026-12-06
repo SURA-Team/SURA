@@ -1,8 +1,10 @@
 """Transferencia de quem e responsavel de propriedade (SPEC-013, T048; ADR-040).
 
 `check` depois do alcance e das travas; na gravacao, invalidacao do cache da Auth API,
-`apply` com a chave da transferencia e commit (pesquisa D5). A transferencia na mesma
-propriedade nao chama nem `check` nem `apply` (pesquisa D6, FR-014).
+`apply` com a chave da transferencia e commit (pesquisa D5). A troca so de cargo, no mesmo
+setor, nao chama nem `check` nem `apply` (pesquisa D6, FR-014). A troca de setor na mesma
+propriedade chama os dois, com o setor de destino e sem `primaryManagers`, para a saida das
+listas de responsaveis do setor (SPEC-009, T048, pesquisa D3).
 """
 
 from __future__ import annotations
@@ -56,6 +58,8 @@ REQUESTER_LINK = OfficialLinkIds("property-1", "sector-reception", "jt-gerente")
 OTHER_PROPERTY = TransferRequest("property-2", "sector-reception", "jt-recep", None)
 # Troca de setor e de cargo na mesma propriedade.
 SAME_PROPERTY = TransferRequest("property-1", "sector-kitchen", "jt-cozinheiro", ("cozinha",))
+# Troca so de cargo, no mesmo setor e na mesma propriedade.
+SAME_SECTOR = TransferRequest("property-1", "sector-reception", "jt-cozinheiro", ("cozinha",))
 ANCESTORS = {"jt-recep": ("jt-gerente",), "jt-cozinheiro": ("jt-gerente",)}
 
 
@@ -216,6 +220,7 @@ def test_CheckDepoisDoDestinoDoAlcanceEDasTravasEAntesDaGravacao(fakes: Fakes) -
         origin_property_id="property-1",
         destination_property_id="property-2",
         primary_managers=None,
+        destination_sector_id="sector-reception",
     )
     assert applied == change
 
@@ -390,7 +395,7 @@ def test_CommitQueFalhaSemApplyNaoRegistraOLogDoRiscoResidual(fakes: Fakes) -> N
     logger.addHandler(handler)
     try:
         with pytest.raises(RuntimeError):
-            _transfer(fakes, SAME_PROPERTY, logger=logger)
+            _transfer(fakes, SAME_SECTOR, logger=logger)
     finally:
         logger.removeHandler(handler)
 
@@ -400,11 +405,32 @@ def test_CommitQueFalhaSemApplyNaoRegistraOLogDoRiscoResidual(fakes: Fakes) -> N
 # Mesma propriedade e usuario sem vinculo -------------------------------------------------
 
 
-def test_TransferenciaNaMesmaPropriedadeNaoChamaCheckNemApply(fakes: Fakes) -> None:
-    outcome = _transfer(fakes, SAME_PROPERTY)
+def test_TrocaSoDeCargoNoMesmoSetorNaoChamaCheckNemApply(fakes: Fakes) -> None:
+    outcome = _transfer(fakes, SAME_SECTOR)
 
     assert "check" not in fakes.events
     assert "apply" not in fakes.events
+    assert fakes.committed
+    assert outcome.warnings == ()
+
+
+def test_TrocaDeSetorNaMesmaPropriedadeChamaCheckEApplyComOSetor(fakes: Fakes) -> None:
+    # SPEC-009, caso 9 da historia 2: quem sai do setor deixa de ser responsavel por ele.
+    outcome = _transfer(fakes, SAME_PROPERTY)
+
+    expected = PropertyManagerChange(
+        user_id="recep",
+        kind=ManagerChangeKind.TRANSFER,
+        requested_by="gerente",
+        origin_property_id="property-1",
+        destination_property_id="property-1",
+        primary_managers=None,
+        destination_sector_id="sector-kitchen",
+    )
+    assert [(operation, change) for operation, _, change in fakes.changes] == [
+        ("check", expected),
+        ("apply", expected),
+    ]
     assert fakes.committed
     assert outcome.warnings == ()
 
@@ -448,6 +474,8 @@ def test_PrimaryManagersVazioNaMesmaPropriedadeEAceito(fakes: Fakes) -> None:
     _transfer(fakes, request)
 
     assert fakes.committed
+    # Na mesma propriedade, `primaryManagers` nao vai ao org-api.
+    assert {change.primary_managers for _, _, change in fakes.changes} == {None}
 
 
 # Avisos ---------------------------------------------------------------------------------

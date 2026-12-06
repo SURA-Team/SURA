@@ -11,6 +11,10 @@ Ordem das recusas: o formato da entrada (400); o unico responsavel (409
 `USER_IS_LAST_PROPERTY_MANAGER`), que nao se resolve no mesmo fluxo; `primaryManagers`
 invalido (400); e o principal sem substituto (409 `USER_IS_PRIMARY_PROPERTY_MANAGER`). O
 servidor nunca promove um adicional por conta propria (`RN-ORG-38`).
+
+A SPEC-009 acrescenta a saida do usuario das listas de responsaveis de setor
+(`sector_effects`, research D3), calculada em `property_sector_managers.py`. Ela nunca
+bloqueia a operacao.
 """
 
 from __future__ import annotations
@@ -61,6 +65,9 @@ class UserManagerChange:
     origin_property_id: str | None = None
     destination_property_id: str | None = None
     primary_managers: tuple[PrimaryManagerReplacement, ...] = ()
+    # Setor de destino da transferencia: o usuario continua na lista desse par, se ja
+    # estiver nela (SPEC-009, research D3).
+    destination_sector_id: str | None = None
 
     def request_hash(self) -> str:
         """Resumo da operacao para a idempotencia: a mesma chave com outra operacao e conflito.
@@ -93,6 +100,17 @@ class ManagerChangeEffect:
 
 
 @dataclass(frozen=True, slots=True)
+class SectorManagerChangeEffect:
+    """Uma linha de `sectorEffects`: a lista do setor na propriedade de que o usuario sai
+    (SPEC-009, research D3). `new_primary_user_id` e quem passa a principal."""
+
+    property_id: str
+    sector_id: str
+    change: str
+    new_primary_user_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ManagerChangeWarning:
     """Aviso que nao impede a operacao: o destino ja tem 5 responsaveis (FR-012)."""
 
@@ -109,6 +127,7 @@ class UserManagerChangeResult:
     kind: UserManagerChangeKind
     effects: tuple[ManagerChangeEffect, ...] = ()
     warnings: tuple[ManagerChangeWarning, ...] = ()
+    sector_effects: tuple[SectorManagerChangeEffect, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Formato do contrato, gravado para devolver na repeticao da operacao."""
@@ -137,6 +156,19 @@ class UserManagerChangeResult:
                 }
                 for warning in self.warnings
             ],
+            "sectorEffects": [
+                {
+                    "propertyId": effect.property_id,
+                    "sectorId": effect.sector_id,
+                    "change": effect.change,
+                    **(
+                        {"newPrimaryUserId": effect.new_primary_user_id}
+                        if effect.new_primary_user_id
+                        else {}
+                    ),
+                }
+                for effect in self.sector_effects
+            ],
         }
 
     @classmethod
@@ -160,6 +192,16 @@ class UserManagerChangeResult:
                     property_name=item["propertyName"],
                 )
                 for item in data["warnings"]
+            ),
+            # Resultados gravados antes da SPEC-009 nao tem `sectorEffects`.
+            sector_effects=tuple(
+                SectorManagerChangeEffect(
+                    property_id=item["propertyId"],
+                    sector_id=item["sectorId"],
+                    change=item["change"],
+                    new_primary_user_id=item.get("newPrimaryUserId"),
+                )
+                for item in data.get("sectorEffects", [])
             ),
         )
 
@@ -295,6 +337,8 @@ def _validate_shape(change: UserManagerChange, destination: Property | None) -> 
         raise UserManagerChangeInvalidError("originPropertyId")
     if change.destination_property_id is not None:
         raise UserManagerChangeInvalidError("destinationPropertyId")
+    if change.destination_sector_id is not None:
+        raise UserManagerChangeInvalidError("destinationSectorId")
 
 
 def _affected_properties(

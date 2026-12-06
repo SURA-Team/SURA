@@ -158,10 +158,15 @@ class UserTransferService:
 
         final_roles = self._final_roles(subject, request)
         moves_property = subject.link is not None and subject.link.property_id != request.property_id
-        # Sem origem ou na mesma propriedade, nenhuma responsabilidade e encerrada: nao ha
-        # principal encerrado para `primaryManagers` (pesquisa D6, FR-014).
+        # Sem origem ou na mesma propriedade, nenhuma responsabilidade de propriedade e
+        # encerrada: nao ha principal encerrado para `primaryManagers` (pesquisa D6, FR-014).
         if not moves_property and request.primary_managers:
             raise InvalidFieldError("primaryManagers")
+        # Quem sai do setor, mesmo sem sair da propriedade, deixa de ser responsavel por ele
+        # (SPEC-009, FR-004, caso 9 da historia 2; ADR-036, item 4).
+        leaves_sector = subject.link is not None and (
+            moves_property or subject.link.sector_id != request.sector_id
+        )
 
         # Valida o destino; sem Estrutura, StructureUnavailableError sobe: HTTP 503.
         link = self._structure.resolve_link(
@@ -174,8 +179,14 @@ class UserTransferService:
         self._authorize(scopes, requester, subject, request.target, access_token, correlation_id)
 
         # Responsaveis de propriedade (SPEC-013, ADR-040): so a origem muda, e so quando
-        # o usuario sai dela (pesquisa D6). O bloqueio responde antes de gravar (D5).
-        change = self._manager_change(principal, subject, request) if moves_property else None
+        # o usuario sai dela (pesquisa D6). O bloqueio responde antes de gravar (D5). A
+        # SPEC-009 acrescenta a saida das listas do setor: a chamada tambem acontece na troca
+        # de setor dentro da propriedade, sem efeito nos responsaveis da propriedade.
+        change = (
+            self._manager_change(principal, subject, request, moves_property)
+            if leaves_sector
+            else None
+        )
         if change is not None:
             self._managers.check(change, correlation_id)
 
@@ -230,12 +241,20 @@ class UserTransferService:
         return TransferOutcome(UserView(record, link, manager), warnings)
 
     def _manager_change(
-        self, principal: Principal, subject: TransferSubject, request: TransferRequest
+        self,
+        principal: Principal,
+        subject: TransferSubject,
+        request: TransferRequest,
+        moves_property: bool,
     ) -> PropertyManagerChange:
-        """`UserPropertyManagerChangeInput` da transferencia para outra propriedade.
+        """`UserPropertyManagerChangeInput` da transferencia para outra propriedade ou para
+        outro setor da mesma propriedade.
 
         `requestedBy` e quem transfere (pesquisa D8); as travas ja recusaram quem nao e
         identificado nem tem vinculo, entao a recusa abaixo nao deve ocorrer.
+        `destinationSectorId` vai sempre (SPEC-009, pesquisa D3). `primaryManagers` so vai
+        quando o usuario sai da propriedade: na mesma propriedade, nenhuma responsabilidade
+        de propriedade e encerrada.
         """
 
         if subject.link is None or principal.user_id is None:  # pragma: no cover - travas
@@ -247,7 +266,8 @@ class UserTransferService:
             requested_by=principal.user_id,
             origin_property_id=subject.link.property_id,
             destination_property_id=request.property_id,
-            primary_managers=request.primary_managers,
+            primary_managers=request.primary_managers if moves_property else None,
+            destination_sector_id=request.sector_id,
         )
 
     def _log_applied_without_commit(self, transfer_id: str, correlation_id: str | None) -> None:

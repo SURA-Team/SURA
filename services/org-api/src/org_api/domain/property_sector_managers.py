@@ -21,7 +21,12 @@ from org_api.domain.property_managers import (
     PropertyManagerAssignment,
     organizational_reference,
 )
-from org_api.domain.user_manager_change import UserManagerChangeKind
+from org_api.domain.user_manager_change import (
+    CHANGE_ENDED,
+    SectorManagerChangeEffect,
+    UserManagerChange,
+    UserManagerChangeKind,
+)
 
 MAX_SECTOR_MANAGERS = 5
 SECTOR_MANAGERS_FIELD = "managers"
@@ -225,6 +230,55 @@ def sector_lists_to_leave(
     )
 
     return tuple(pair for pair in lists if pair != keep)
+
+
+@dataclass(frozen=True, slots=True)
+class ComputedSectorExit:
+    """Saida do usuario das listas do setor: as linhas de `sectorEffects` e as listas
+    antes e depois, com a versao nova, ainda nao gravadas (research D3)."""
+
+    effects: tuple[SectorManagerChangeEffect, ...]
+    previous: tuple[PropertySectorManagers, ...]
+    updated: tuple[PropertySectorManagers, ...]
+
+
+def compute_sector_exit(
+    change: UserManagerChange, lists: Iterable[PropertySectorManagers]
+) -> ComputedSectorExit:
+    """Calcula de que listas o usuario sai e como cada uma fica, sem gravar.
+
+    `lists` sao as listas em que o usuario esta. As listas de que ele sai seguem
+    `sector_lists_to_leave`; cada uma segue `remove_user` e tem a versao incrementada.
+    `newPrimaryUserId` vem quando outra pessoa passa a principal (`RN-ORG-44`). Nunca
+    recusa: o efeito no setor nao bloqueia a transferencia nem a inativacao.
+    """
+
+    by_pair = {(item.property_id, item.sector_id): item for item in lists}
+    leaving = sector_lists_to_leave(
+        change.kind, change.destination_property_id, change.destination_sector_id, by_pair
+    )
+    effects: list[SectorManagerChangeEffect] = []
+    previous: list[PropertySectorManagers] = []
+    updated: list[PropertySectorManagers] = []
+
+    for pair in leaving:
+        item = by_pair[pair]
+        remaining = remove_user(item.managers, change.user_id)
+        before = primary_sector_manager(item.managers)
+        after = primary_sector_manager(remaining)
+        promoted = after is not None and (before is None or after.user_id != before.user_id)
+        previous.append(item)
+        updated.append(replace(item, managers=remaining, version=item.version + 1))
+        effects.append(
+            SectorManagerChangeEffect(
+                item.property_id,
+                item.sector_id,
+                CHANGE_ENDED,
+                after.user_id if promoted and after is not None else None,
+            )
+        )
+
+    return ComputedSectorExit(tuple(effects), tuple(previous), tuple(updated))
 
 
 def sector_reference(
