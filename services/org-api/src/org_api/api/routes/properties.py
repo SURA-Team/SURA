@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
+    get_address_lookup_service,
     get_company_lookup_service,
     get_correlation_id,
     get_principal,
@@ -27,6 +28,7 @@ from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
     CompanyLookupQuery,
     PropertyActivateInput,
+    PropertyAddressLookupQuery,
     PropertyFormOptionsQuery,
     PropertyInput,
     PropertyLinkedUsersQuery,
@@ -34,6 +36,7 @@ from org_api.api.schemas.property import (
     PropertyManagersQuery,
     PropertyUpdateInput,
 )
+from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService, PropertyView
@@ -44,6 +47,7 @@ router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 ServiceDep = Annotated[PropertyService, Depends(get_property_service)]
 FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_service)]
 CompanyLookupDep = Annotated[CompanyLookupService, Depends(get_company_lookup_service)]
+AddressLookupDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -116,6 +120,35 @@ def lookup_company_by_document(
 
     return build_success_response(
         {"document": company.document, "suggestedName": company.suggested_name}
+    )
+
+
+@router.get("/address-lookup", operation_id="lookupPropertyAddressByPostalCode")
+def lookup_property_address_by_postal_code(
+    request: Request,
+    service: AddressLookupDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    """Endereco pelo CEP, pelo ViaCEP (SPEC-005, D4; ADR-027 e DOC-058).
+
+    O token e conferido antes da validacao, entao a consulta sem token responde 401 mesmo
+    com o CEP invalido. CEP invalido responde 400 sem consultar o ViaCEP.
+    Declarada antes de `/{property_id}`.
+    """
+
+    query = _validate_query(PropertyAddressLookupQuery, request)
+    # O schema ja devolve o CEP so com os 8 digitos (SPEC-021).
+    address = service.lookup(principal, query.postalCode, correlation_id=correlation_id)
+
+    return build_success_response(
+        {
+            "postalCode": address.postal_code,
+            "street": address.street,
+            "district": address.district,
+            "city": address.city,
+            "stateCode": address.state_code,
+        }
     )
 
 

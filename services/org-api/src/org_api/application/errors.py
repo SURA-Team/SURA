@@ -51,6 +51,11 @@ class CompanyNotFoundError(Exception):
     ou com o circuito aberto (HTTP 404, `COMPANY_NOT_FOUND`, ADR-033)."""
 
 
+class AddressNotFoundError(Exception):
+    """Endereco do CEP nao encontrado automaticamente, inclusive com o ViaCEP sem resposta ou
+    com o circuito aberto (HTTP 404, `ADDRESS_NOT_FOUND`, ADR-027; SPEC-005, D4)."""
+
+
 class PropertyHasLinkedUsersError(Exception):
     """A propriedade possui usuarios com vinculo ativo (HTTP 409,
     `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`)."""

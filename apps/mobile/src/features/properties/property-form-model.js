@@ -116,6 +116,9 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   // `addressLine` como veio do servidor: sem mudança nos campos do endereço, é
   // ele que volta no `PUT`, sem recompor o texto.
   savedAddressLine: "",
+  // O `addressLine` gravado que não passou na ida e volta (`separateAddressLine`),
+  // mostrado como referência na seção Endereço; vazio quando foi separado.
+  addressReference: "",
   managerId: "",
   // Só `managerId` identifica o responsável; o texto da busca não vale.
   managerQuery: "",
@@ -204,14 +207,23 @@ export function composeAddressLine({ street, number, complement, district }) {
   return neighborhood ? `${line} — ${neighborhood}` : line;
 }
 
+const EMPTY_ADDRESS_FIELDS = Object.freeze({
+  street: "",
+  number: "",
+  complement: "",
+  district: "",
+});
+
 /**
- * Campos separados a partir do `addressLine` gravado. O texto no formato de
- * `composeAddressLine`, com ao menos logradouro e número, volta às partes; o
- * que não segue o formato, como os endereços gravados antes dos campos
- * separados, vai inteiro para Logradouro, para o colaborador corrigir.
+ * Campos separados a partir do `addressLine` gravado, ou `null` quando o texto
+ * não segue o formato de `composeAddressLine`, com ao menos logradouro e
+ * número, como os endereços gravados antes dos campos separados (SPEC-005, D7).
+ * Texto vazio volta com os campos vazios.
  */
 export function splitAddressLine(addressLine) {
   const text = String(addressLine ?? "").trim();
+  if (!text) return { ...EMPTY_ADDRESS_FIELDS };
+
   const separator = text.lastIndexOf(" — ");
   const line = separator >= 0 ? text.slice(0, separator) : text;
   const district = separator >= 0 ? text.slice(separator + 3).trim() : "";
@@ -224,10 +236,28 @@ export function splitAddressLine(addressLine) {
     complement.some((part) => /\s[–—]\s/.test(part));
 
   if (!street || !number || hasLooseDash || complement.some((part) => !part)) {
-    return { street: text, number: "", complement: "", district: "" };
+    return null;
   }
 
   return { street, number, complement: complement.join(", "), district };
+}
+
+/**
+ * Regra de ida e volta da edição (SPEC-005, D7; FR-012): o `addressLine`
+ * gravado é separado nos quatro campos só quando `splitAddressLine` o reconhece
+ * e `composeAddressLine` devolve exatamente o mesmo texto. Fora disso, os
+ * campos ficam vazios e o texto vai em `addressReference`, para a seção
+ * Endereço mostrá-lo; ele só é substituído quando a seção Endereço é salva.
+ */
+export function separateAddressLine(addressLine) {
+  const text = String(addressLine ?? "");
+  const fields = splitAddressLine(text);
+
+  if (fields && composeAddressLine(fields) === text) {
+    return { ...fields, addressReference: "" };
+  }
+
+  return { ...EMPTY_ADDRESS_FIELDS, addressReference: text };
 }
 
 /**
@@ -246,7 +276,7 @@ export function toPropertyFormValues(property) {
     zipCode: maskZipCode(property.zipCode),
     stateCode: property.stateCode ?? "",
     city: property.city ?? "",
-    ...splitAddressLine(property.addressLine),
+    ...separateAddressLine(property.addressLine),
     savedAddressLine: property.addressLine ?? "",
     managerId: property.managerId ?? "",
     managerQuery: property.managerName ?? "",
@@ -267,14 +297,19 @@ function optionalText(value) {
 }
 
 /**
- * `addressLine` a enviar: o gravado, quando os campos do endereço continuam os
- * que vieram dele, para que salvar outra seção não reescreva o texto.
+ * `addressLine` a enviar: o gravado, quando Logradouro, Número, Complemento e
+ * Bairro continuam os que vieram dele, para que salvar outra seção não
+ * reescreva o texto; o composto, quando a seção Endereço os alterou
+ * (SPEC-005, D7; tabela "Salvar" da seção 1 das regras do aplicativo).
  */
 function addressLineOf(values) {
-  const composed = composeAddressLine(values);
   const saved = values.savedAddressLine;
+  const original = separateAddressLine(saved);
+  const unchanged = Object.keys(EMPTY_ADDRESS_FIELDS).every(
+    (field) => String(values[field] ?? "").trim() === original[field],
+  );
 
-  return saved && composeAddressLine(splitAddressLine(saved)) === composed ? saved : composed;
+  return saved && unchanged ? saved : composeAddressLine(values);
 }
 
 /**

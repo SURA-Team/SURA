@@ -17,6 +17,7 @@ const {
   getFormErrorNotice,
   validatePropertyFormStep,
   composeAddressLine,
+  separateAddressLine,
   splitAddressLine,
 } = require("../property-form-model");
 const {
@@ -485,19 +486,12 @@ describe("endereço em campos separados", () => {
     });
   });
 
-  it("põe inteiro em Logradouro o endereço fora do formato", () => {
-    expect(splitAddressLine("Rodovia BR-101 km 20")).toEqual({
-      street: "Rodovia BR-101 km 20",
-      number: "",
-      complement: "",
-      district: "",
-    });
-    expect(splitAddressLine("R. Bento Viana, 1250 – Batel").street).toBe(
-      "R. Bento Viana, 1250 – Batel",
-    );
+  it("indica que não reconhece o endereço fora do formato, sem pô-lo em Logradouro (D7)", () => {
+    expect(splitAddressLine("Rodovia BR-101 km 20")).toBeNull();
+    expect(splitAddressLine("R. Bento Viana, 1250 – Batel")).toBeNull();
   });
 
-  it("salvar outra seção não reescreve o `addressLine` gravado", () => {
+  it("salvar outra seção não reescreve o `addressLine` gravado (cenário 7)", () => {
     const values = toPropertyFormValues({
       name: "X",
       document: "46905193000120",
@@ -506,7 +500,10 @@ describe("endereço em campos separados", () => {
     });
 
     expect(toPropertyUpdateInput(values).addressLine).toBe("Rua A,10");
-    expect(toPropertyUpdateInput({ ...values, number: "12" }).addressLine).toBe("Rua A, 12");
+    // Alterar a seção Endereço substitui o texto pelo composto (FR-012).
+    expect(
+      toPropertyUpdateInput({ ...values, street: "Rua A", number: "12" }).addressLine,
+    ).toBe("Rua A, 12");
   });
 
   it("aponta Logradouro quando o servidor recusa `addressLine`", () => {
@@ -518,5 +515,93 @@ describe("endereço em campos separados", () => {
     });
 
     expect(readSubmitError(error)).toEqual(expect.objectContaining({ field: "street" }));
+  });
+});
+
+// SPEC-005, história 2, cenários 7 e 8; tabela da seção 1 de
+// specs/005-propriedades/contracts/regras-do-aplicativo.md (D7).
+describe("endereço gravado: regra de ida e volta", () => {
+  const EMPTY = { street: "", number: "", complement: "", district: "" };
+
+  it.each([
+    [
+      "Avenida Central, 120 — Centro",
+      { street: "Avenida Central", number: "120", complement: "", district: "Centro" },
+    ],
+    [
+      "Rua das Flores, 45, Sala 2 — Batel",
+      { street: "Rua das Flores", number: "45", complement: "Sala 2", district: "Batel" },
+    ],
+    [
+      "Rodovia BR-277, km 10, Galpão 3, Fundos — Distrito Industrial",
+      {
+        street: "Rodovia BR-277",
+        number: "km 10",
+        complement: "Galpão 3, Fundos",
+        district: "Distrito Industrial",
+      },
+    ],
+    [
+      "Avenida Central, 120",
+      { street: "Avenida Central", number: "120", complement: "", district: "" },
+    ],
+  ])("separa %p nos quatro campos, sem referência", (addressLine, fields) => {
+    expect(separateAddressLine(addressLine)).toEqual({ ...fields, addressReference: "" });
+  });
+
+  it.each([
+    ["Rua XV de Novembro 300 - Centro", "sem número separado"],
+    ["R. Bento Viana, 1250 – Batel", "travessão solto no número"],
+    ["Rua A,  10 — Centro", "não volta ao mesmo texto"],
+  ])("não separa %p (%s): campos vazios e o texto como referência", (addressLine) => {
+    expect(separateAddressLine(addressLine)).toEqual({
+      ...EMPTY,
+      addressReference: addressLine,
+    });
+  });
+
+  it("sem endereço gravado, campos vazios e sem referência", () => {
+    expect(separateAddressLine("")).toEqual({ ...EMPTY, addressReference: "" });
+    expect(separateAddressLine(undefined)).toEqual({ ...EMPTY, addressReference: "" });
+  });
+
+  it("o formulário da edição traz a referência do endereço fora do formato (cenário 8)", () => {
+    const values = toPropertyFormValues({
+      name: "X",
+      document: "46905193000120",
+      zipCode: "80420100",
+      stateCode: "PR",
+      city: "Curitiba",
+      addressLine: "Rua XV de Novembro 300 - Centro",
+    });
+
+    expect(values).toEqual(
+      expect.objectContaining({
+        ...EMPTY,
+        zipCode: "80420-100",
+        stateCode: "PR",
+        city: "Curitiba",
+        savedAddressLine: "Rua XV de Novembro 300 - Centro",
+        addressReference: "Rua XV de Novembro 300 - Centro",
+      }),
+    );
+  });
+
+  it("compõe o texto no formato `<logradouro>, <número>, <complemento> — <bairro>` (cenário 7)", () => {
+    const values = toPropertyFormValues({
+      name: "X",
+      document: "46905193000120",
+      zipCode: "80420100",
+      addressLine: "Rua XV de Novembro 300 - Centro",
+    });
+
+    expect(
+      toPropertyUpdateInput({
+        ...values,
+        street: "Rua XV de Novembro",
+        number: "300",
+        district: "Centro",
+      }).addressLine,
+    ).toBe("Rua XV de Novembro, 300 — Centro");
   });
 });

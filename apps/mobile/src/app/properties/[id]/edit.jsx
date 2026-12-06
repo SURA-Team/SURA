@@ -105,6 +105,10 @@ export default function EditPropertyScreen() {
 
   const property = record?.property;
   const canUpdate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE));
+  // O `addressLine` lido fica em `savedAddressLine`: salvar outra seção, ou a
+  // seção Endereço sem mudar Logradouro, Número, Complemento e Bairro, o reenvia
+  // como veio; só a seção Endereço alterada envia o texto composto, e só ela
+  // valida Logradouro (SPEC-005, D7; `toPropertyUpdateInput`).
   const savedValues = useMemo(
     () => (property ? toPropertyFormValues(property) : null),
     [property],

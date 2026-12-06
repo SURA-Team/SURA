@@ -10,6 +10,7 @@ const {
   inactivateProperty,
   listProperties,
   listPropertyManagers,
+  lookupPropertyAddress,
   updateProperty,
 } = require("../properties/properties-service");
 const { uploadImage } = require("../files/files-service");
@@ -176,6 +177,49 @@ describe("opções e responsáveis", () => {
     expect(Array.isArray(items)).toBe(true);
     expect(all.items).toHaveLength(3);
   });
+});
+
+describe("lookupPropertyAddress (SPEC-005, história 2)", () => {
+  it.each(["80010000", "80010-000"])(
+    "devolve o endereço do CEP %s no formato do contrato (cenário 1)",
+    async (postalCode) => {
+      await expect(lookupPropertyAddress(postalCode)).resolves.toEqual({
+        postalCode: "80010000",
+        street: "Rua XV de Novembro",
+        district: "Centro",
+        city: "Curitiba",
+        stateCode: "PR",
+      });
+    },
+  );
+
+  it("CEP geral de cidade vem sem logradouro e bairro (caso de borda)", async () => {
+    await expect(lookupPropertyAddress("85960000")).resolves.toMatchObject({
+      street: "",
+      district: "",
+      city: "Marechal Cândido Rondon",
+      stateCode: "PR",
+    });
+  });
+
+  it("CEP não encontrado responde `ADDRESS_NOT_FOUND` (cenário 3)", async () => {
+    await expect(lookupPropertyAddress("99999999")).rejects.toMatchObject({
+      status: 404,
+      code: "ADDRESS_NOT_FOUND",
+      message: "Não encontramos o endereço deste CEP. Preencha os dados manualmente.",
+    });
+  });
+
+  it.each(["8001", "800100000", "80010-00A", ""])(
+    "CEP %p fora do formato responde `VALIDATION_ERROR` (cenário 4)",
+    async (postalCode) => {
+      await expect(lookupPropertyAddress(postalCode)).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "postalCode" },
+      });
+    },
+  );
 });
 
 describe("createProperty", () => {

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
@@ -8,6 +8,7 @@ import {
   ADDRESS_LOOKUP_STATE,
   isZipCodeIncomplete,
 } from "@/features/properties/use-property-address-lookup";
+import { colors, fontVariants, typography } from "@/theme";
 
 // Textos da consulta do CEP (seção 4.1 das Mensagens).
 const LOOKUP_HINTS = Object.freeze({
@@ -16,11 +17,21 @@ const LOOKUP_HINTS = Object.freeze({
 });
 export const ZIP_CODE_NOT_FOUND_MESSAGE = "CEP não encontrado. Preencha o endereço abaixo.";
 
+// PENDENTE UX/UI (SPEC-005, plano, "Pendências"): texto provisório da
+// referência do endereço atual, até a UX/UI definir o frame do PROP 04.2.
+export function formatAddressReference(addressLine) {
+  return `Endereço atual: ${addressLine}`;
+}
+
 /**
  * Endereço (PROP 02.2 e 04.2; seção 5.2.1). O CEP preenche Estado, Cidade,
- * Logradouro e Bairro pela consulta do Serviço de Usuários
+ * Logradouro e Bairro pela consulta do Serviço de Estrutura Organizacional
  * (`usePropertyAddressLookup`); os que ela preencheu ficam bloqueados até o
  * CEP mudar. A região é derivada da UF pelo servidor.
+ *
+ * Na edição, o endereço gravado que não volta ao mesmo texto pela regra de ida
+ * e volta não é separado: os quatro campos ficam vazios e o texto aparece como
+ * referência (`values.addressReference`; SPEC-005, D7).
  *
  * Sem `addressLookup`, o CEP é um campo comum.
  */
@@ -61,6 +72,10 @@ export default function PropertyAddressStep({
       title="Endereço"
     >
       {notice ? <InlineNotice message={notice} /> : null}
+
+      {isEditing && values.addressReference ? (
+        <Text style={styles.reference}>{formatAddressReference(values.addressReference)}</Text>
+      ) : null}
 
       <TextField
         appearance={appearance}
@@ -149,4 +164,9 @@ export default function PropertyAddressStep({
 const styles = StyleSheet.create({
   fields: { gap: 16 },
   dimmed: { opacity: 0.55 },
+  reference: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
 });

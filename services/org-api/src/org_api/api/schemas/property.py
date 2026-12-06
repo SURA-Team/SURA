@@ -183,6 +183,18 @@ class CompanyLookupQuery(BaseModel):
     document: Cnpj
 
 
+class PropertyAddressLookupQuery(BaseModel):
+    """Parametro de `lookupPropertyAddressByPostalCode`: o CEP, com ou sem hifen (SPEC-005, D4).
+
+    Com as mesmas regras do cadastro (SPEC-021, FR-004). Invalido, ou com outro parametro,
+    responde 400 sem consultar o ViaCEP (ADR-011). Valido, chega a rota so com os 8 digitos.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    postalCode: PostalCode
+
+
 class PropertyFormOptionsQuery(BaseModel):
     """`getPropertyFormOptions` nao tem parametro: qualquer um e recusado (ADR-011)."""
 

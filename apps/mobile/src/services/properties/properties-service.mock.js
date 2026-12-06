@@ -11,6 +11,7 @@ import {
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
+import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -221,6 +222,35 @@ export async function getPropertyFormOptions() {
   return {
     types: PROPERTY_TYPE_OPTIONS,
     states: STATE_OPTIONS,
+  };
+}
+
+/**
+ * `lookupPropertyAddressByPostalCode` (SPEC-005, D6). Os mesmos endereços do
+ * mock do autocadastro; CEP fora deles responde `ADDRESS_NOT_FOUND`, que também
+ * cobre o ViaCEP indisponível (ADR-027). CEP fora do formato da SPEC-021 é
+ * `VALIDATION_ERROR` em `postalCode`, sem consulta.
+ */
+export async function lookupPropertyAddress(postalCode) {
+  await mockLatency();
+
+  const normalized = normalizePostalCode(postalCode);
+  if (!normalized.ok) throw validationError("postalCode", normalized.reason);
+
+  const address = MOCK_ADDRESSES[normalized.value];
+  if (!address) {
+    throw new ApiRequestError(
+      "Não encontramos o endereço deste CEP. Preencha os dados manualmente.",
+      { status: 404, code: "ADDRESS_NOT_FOUND" },
+    );
+  }
+
+  return {
+    postalCode: normalized.value,
+    street: address.street,
+    district: address.district,
+    city: address.city,
+    stateCode: address.state,
   };
 }
 

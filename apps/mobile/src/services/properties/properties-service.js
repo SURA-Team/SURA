@@ -27,6 +27,15 @@ export async function getPropertyFormOptions() {
   return implementation().getPropertyFormOptions();
 }
 
+/**
+ * Endereço do CEP pelo Serviço de Estrutura Organizacional (SPEC-005, D6;
+ * ADR-027 e DOC-058): `{ postalCode, street, district, city, stateCode }`.
+ * Rejeita com `ADDRESS_NOT_FOUND` quando o endereço não é encontrado.
+ */
+export async function lookupPropertyAddress(postalCode) {
+  return implementation().lookupPropertyAddress(postalCode);
+}
+
 /** `{ items }` com `{ id, name, phone?, email? }`. */
 export async function listPropertyManagers({ query, limit, propertyId } = {}) {
   return implementation().listPropertyManagers({ query, limit, propertyId });
