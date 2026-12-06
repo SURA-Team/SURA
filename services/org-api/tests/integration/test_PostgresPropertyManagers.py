@@ -18,7 +18,9 @@ from alembic.config import Config
 from property_query_support import property_query
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 
+from org_api.application.errors import PropertyAlreadyExistsError
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
@@ -117,6 +119,26 @@ def test_TrocaOPrincipalNumaSoTransacaoSemFerirOIndiceUnico(banco: Engine) -> No
         ("user-10", False),
     ]
     assert stored.version == 2
+
+
+def test_CnpjRepetidoNaGravacaoViraPropriedadeJaCadastrada(banco: Engine) -> None:
+    # O cadastro simultaneo do mesmo CNPJ passa pela consulta previa e para no indice.
+    repository = PostgresPropertyRepository(create_session_factory(banco))
+    repository.save(_property("p-1", "11111111000111", _manager("user-10", True)))
+
+    with pytest.raises(PropertyAlreadyExistsError):
+        repository.save(_property("p-2", "11111111000111", _manager("user-20", True)))
+
+
+def test_OutraViolacaoNaGravacaoNaoViraCnpjJaCadastrado(banco: Engine) -> None:
+    # Revisao do QA no #150: a violacao de `property_managers` (aqui, o mesmo usuario duas
+    # vezes na lista) sobe como erro, e nao como "CNPJ ja cadastrado".
+    repository = PostgresPropertyRepository(create_session_factory(banco))
+    repeated = _property("p-1", "11111111000111", _manager("user-10", True), _manager("user-10", False))
+
+    with pytest.raises(IntegrityError):
+        repository.save(repeated)
+    assert repository.get_by_id("p-1") is None
 
 
 def test_InativacaoApagaAsLinhas(banco: Engine) -> None:

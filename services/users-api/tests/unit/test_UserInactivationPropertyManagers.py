@@ -273,6 +273,42 @@ def test_RetomadaDepoisDeFalhaNaRevogacaoRepeteOApplyComAMesmaChave(fakes: Fakes
     ]
 
 
+@pytest.mark.parametrize(
+    ("principal", "primary_managers"),
+    [
+        (_principal("gestor-2"), (PrimaryManagerChoice("property-1", "user-14"),)),
+        (_principal(), None),
+        (_principal("gestor-2"), None),
+    ],
+    ids=["outra-pessoa", "sem-primary-managers", "outra-pessoa-sem-primary-managers"],
+)
+def test_RetomadaPorOutraPessoaOuSemPrimaryManagersConcluiERevoga(
+    fakes: Fakes, principal: Principal, primary_managers
+) -> None:
+    # Revisao do QA no #150: quem retoma pode ser outra pessoa, e o corpo pode vir sem a
+    # escolha do novo principal. O `apply` vai com a mesma chave, o org-api devolve o
+    # resultado gravado (a mesma operacao, research D5), e a inativacao termina.
+    choice = (PrimaryManagerChoice("property-1", "user-14"),)
+    fakes.revoke_errors = [SessionRevocationUnavailableError(), None]
+    service, audit = _service(fakes)
+
+    with pytest.raises(SessionRevocationUnavailableError):
+        service.inactivate(_principal(), "user-10", REASON, "corr-1", primary_managers=choice)
+    user = service.inactivate(principal, "user-10", REASON, "corr-2", primary_managers=primary_managers)
+
+    assert user.resumed is True
+    assert fakes.events[-3:] == ["apply", "revogacao", "confirmacao"]
+    assert fakes.pending is False
+    assert [key for operation, key, _ in fakes.changes if operation == "apply"] == [
+        INACTIVATION_ID,
+        INACTIVATION_ID,
+    ]
+    # Sem novo `check` na retomada: o usuario ja saiu da lista de responsaveis.
+    assert [operation for operation, _, _ in fakes.changes].count("check") == 1
+    revoked = [e for e in audit.events if e.action == AuditAction.USER_SESSIONS_REVOKED]
+    assert [e.success for e in revoked] == [False, True]
+
+
 def test_BloqueioNoApplyDepoisDeIniciarNaoRevoga(fakes: Fakes) -> None:
     # Outra mudanca entre o `check` e o `apply` deixou o usuario como ultimo responsavel.
     fakes.apply_errors = [LastPropertyManagerError(("property-1",))]

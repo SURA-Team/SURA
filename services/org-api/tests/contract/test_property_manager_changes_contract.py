@@ -272,6 +272,25 @@ def test_ApplyRepetidoComOutroCorpoRetorna409OperationIdConflict(api: Internal) 
     assert response.json()["error"]["code"] == "OPERATION_ID_CONFLICT"
 
 
+def test_RetomadaDaInativacaoPorOutraPessoaESemPrimaryManagersDevolveOMesmoResultado(
+    api: Internal,
+) -> None:
+    # Revisao do QA no #150: a retomada de uma inativacao pendente vem de quem clicar de
+    # novo e sem `primaryManagers`, porque o usuario ja saiu da lista (research D5).
+    first = _apply(
+        api, "inactivation-1", _body("u1", "inactivation", primaryManagers=[{"propertyId": "p5", "userId": "u2"}])
+    )
+    events = len(api.audit.list_events())
+
+    second = _apply(api, "inactivation-1", _body("u1", "inactivation", requestedBy="user-admin-2"))
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert len(api.audit.list_events()) == events
+    assert _roles(api, "p5")[0] == ("u2", True)
+
+
 def test_ChaveMaiorQue64CaracteresRetorna400(api: Internal) -> None:
     response = _apply(api, "x" * 65, _body())
 

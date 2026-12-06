@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-06
 tags:
   - tipo/adr
   - status/aprovado
@@ -28,7 +28,7 @@ Os serviços do SURA chamam operações de consumo interno uns dos outros. Pela 
 | --- | --- |
 | Autenticação e Acessos | `invalidateAuthorizationCache`, `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword` |
 | Usuários | `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks`, `listPropertyJobTitles`, `listPropertyManagerCandidates`, `lookupUsersByIds` (TASK-DOC-084), `findUserIdentityByEmail`, `getUserIdentity`, `getUserAuthorization` e `registerPermissionCatalog` |
-| Estrutura Organizacional | `getJobTitleAncestors` |
+| Estrutura Organizacional | `getJobTitleAncestors`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013) |
 | Arquivos | `issueFileReadUrl`, `linkFile` e `unlinkFile` |
 
 O mesmo README registra que a autenticação do serviço chamador "depende de ADR próprio ainda não criado". Até este ADR:

@@ -33,7 +33,7 @@ Guarda o resultado das operações internas para a idempotência (D5).
 | `operation_id` | texto (64), chave primária | `transferId` ou `inactivationId` do Serviço de Usuários |
 | `user_id` | texto (64) | Usuário transferido ou inativado |
 | `kind` | texto (16) | `transfer` ou `inactivation` |
-| `request_hash` | texto (64) | Resumo do corpo. Mesma chave com outro resumo dá 409 |
+| `request_hash` | texto (64) | Resumo da operação: `userId`, `kind`, `originPropertyId` e `destinationPropertyId`, sem `requestedBy` e `primaryManagers`, para a retomada por outra pessoa ou sem a escolha do principal (revisão do QA no #150). Mesma chave com outro resumo dá 409 |
 | `result` | JSON | Efeitos aplicados e avisos, devolvidos de novo na repetição |
 | `created_at` | data e hora com fuso | |
 

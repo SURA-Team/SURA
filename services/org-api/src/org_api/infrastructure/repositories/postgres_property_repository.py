@@ -19,6 +19,18 @@ from org_api.domain.property import Property, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
 from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
 
+# Restricao de CNPJ unico, criada sem nome pela migration 20261005_org008a: o nome e o
+# padrao do PostgreSQL. O SQLite dos testes unitarios nao da o nome, so a coluna na
+# mensagem.
+_DOCUMENT_UNIQUE = "properties_document_key"
+_DOCUMENT_COLUMN = "properties.document"
+
+
+def _is_document_conflict(exc: IntegrityError) -> bool:
+    constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+    if constraint is not None:
+        return constraint == _DOCUMENT_UNIQUE
+    return _DOCUMENT_COLUMN in str(exc.orig)
 _LISTING_ORDER = (func.lower(PropertyModel.name), PropertyModel.id)
 _NOT_INACTIVE = PropertyModel.status != PropertyStatus.INACTIVE.value
 
@@ -35,7 +47,11 @@ class PostgresPropertyRepository:
             with self._session_factory.begin() as session:
                 save_property(session, prop)
         except IntegrityError as exc:
-            # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ.
+            # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ. Outra
+            # violacao, como a de `property_managers`, segue como erro, para nao virar
+            # "CNPJ ja cadastrado" (revisao do QA no #150).
+            if not _is_document_conflict(exc):
+                raise
             raise PropertyAlreadyExistsError from exc
 
     def get_by_id(self, property_id: str) -> Property | None:

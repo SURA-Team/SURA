@@ -55,7 +55,7 @@ Valem em `createProperty`, `updateProperty` e `activateProperty`, nesta ordem, t
 
 - **Decisão**: o `org-api` ganha duas operações internas, consumidas só pelo Serviço de Usuários, com o token de serviço do ADR-031:
   - `checkUserPropertyManagerChange` (`POST /property-managers/user-changes/check`): calcula o efeito sem gravar nada e devolve os bloqueios;
-  - `applyUserPropertyManagerChange` (`PUT /property-managers/user-changes/{operationId}`): valida de novo e aplica o efeito numa transação. É idempotente pela chave da operação: repetir com a mesma chave e o mesmo corpo devolve o resultado gravado, e repetir com a mesma chave e outro corpo dá 409.
+  - `applyUserPropertyManagerChange` (`PUT /property-managers/user-changes/{operationId}`): valida de novo e aplica o efeito numa transação. É idempotente pela chave da operação: repetir com a mesma chave e a mesma operação (usuário, tipo, origem e destino) devolve o resultado gravado, mesmo que quem pede ou `primaryManagers` mudem, e repetir com a mesma chave e outra operação dá 409 (revisão do QA no #150).
 - No `users-api`:
   - **transferência** (`transferUser`): depois do alcance e das travas, chama `check`. Bloqueio vira 409, e nada muda. Na gravação, a ordem passa a ser: invalidação do cache da Auth API, `apply` com a chave da transferência e commit. Falha no `apply` dá 503, e nada muda no `users-api`;
   - **inativação** (`inactivateUser`): chama `check` antes de iniciar. Bloqueio vira 409, sem alterar a situação e sem revogar sessões. Depois de iniciar, chama `apply` com o `inactivationId`, antes da revogação. Na retomada de uma inativação pendente, o `apply` é repetido com a mesma chave e devolve o resultado já gravado.
