@@ -486,8 +486,9 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
 }
 
 /**
- * `inactivateProperty`. Bloqueada por colaboradores com vínculo ativo ou por
- * convites pendentes (RN-ORG-13 e RN-ORG-16), com as duas contagens.
+ * `inactivateProperty`. Bloqueada só por usuários com vínculo ativo
+ * (RN-ORG-13); os convites pendentes não impedem e são informados à parte
+ * (DOC-066; SPEC-005, D9).
  */
 export async function inactivateProperty(id, { etag, roles } = {}) {
   await mockLatency();
@@ -507,15 +508,14 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
   const linkedUsersCount = current.collaboratorsCount ?? 0;
   const pendingInvitationsCount = MOCK_PENDING_INVITATIONS[current.id] ?? 0;
 
-  if (linkedUsersCount > 0 || pendingInvitationsCount > 0) {
-    throw new ApiRequestError(
-      "A propriedade possui colaboradores vinculados ou convites pendentes.",
-      {
-        status: 409,
-        code: "PROPERTY_HAS_LINKED_USERS",
-        details: { linkedUsersCount, pendingInvitationsCount },
-      },
-    );
+  // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
+  // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
+  if (linkedUsersCount > 0) {
+    throw new ApiRequestError("A propriedade possui usuários com vínculo ativo.", {
+      status: 409,
+      code: "PROPERTY_HAS_LINKED_USERS",
+      details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+    });
   }
 
   const property = saveProperty(

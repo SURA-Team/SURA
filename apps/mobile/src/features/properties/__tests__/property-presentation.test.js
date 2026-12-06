@@ -1,4 +1,5 @@
 const {
+  describeInactivationBlock,
   describePropertyChanges,
   formatCollaboratorsCount,
   formatPropertyMeta,
@@ -70,6 +71,51 @@ describe("apresentacao da propriedade", () => {
     );
     expect(formatRelativeDateTime(new Date(2026, 7, 8, 9, 21).toISOString(), now)).toBe(
       "08 ago, 09:21",
+    );
+  });
+});
+
+// SPEC-005, história 3, cenário 5; seção 3 de
+// specs/005-propriedades/contracts/regras-do-aplicativo.md e seção 4.4 das
+// Mensagens de Estrutura Organizacional (D9).
+describe("bloqueio da inativação", () => {
+  it("separa os usuários e os convites, lidos de `details.effects`", () => {
+    expect(
+      describeInactivationBlock({ linkedUsersCount: 3, effects: { pendingInvitationsCount: 2 } }),
+    ).toBe(
+      "Esta propriedade ainda tem 3 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.\n\n" +
+        "Na inativação, 2 convites pendentes serão cancelados, e quem enviou cada um será avisado.",
+    );
+  });
+
+  it("com um usuário e um convite, usa o singular", () => {
+    expect(
+      describeInactivationBlock({ linkedUsersCount: 1, effects: { pendingInvitationsCount: 1 } }),
+    ).toBe(
+      "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.\n\n" +
+        "Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado.",
+    );
+  });
+
+  it("sem convites, não mostra o complemento", () => {
+    expect(
+      describeInactivationBlock({ linkedUsersCount: 1, effects: { pendingInvitationsCount: 0 } }),
+    ).toBe(
+      "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.",
+    );
+  });
+
+  it("sem `details.effects`, mostra só os usuários (antes da SPEC-010)", () => {
+    expect(describeInactivationBlock({ linkedUsersCount: 5 })).toBe(
+      "Esta propriedade ainda tem 5 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.",
+    );
+  });
+
+  it("não soma os convites aos usuários nem lê `details.pendingInvitationsCount`", () => {
+    expect(
+      describeInactivationBlock({ linkedUsersCount: 2, pendingInvitationsCount: 4 }),
+    ).toBe(
+      "Esta propriedade ainda tem 2 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.",
     );
   });
 });

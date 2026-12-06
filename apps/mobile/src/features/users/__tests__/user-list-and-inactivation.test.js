@@ -2,6 +2,7 @@ const {
   EMPTY_USER_FILTERS,
   INVALID_PERIOD_MESSAGE,
   buildUserFilterChips,
+  initialUserFilters,
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
@@ -175,5 +176,28 @@ describe("apresentação", () => {
     expect(describeInvitationSummary({ total: 1, invited: 0, expired: 1 })).toBe(
       "1 convite • 1 expirado",
     );
+  });
+});
+
+// "Ver colaboradores" do bloqueio da inativação abre a lista já filtrada pela
+// propriedade (SPEC-005, história 3, cenário 5; DOC-066, a13).
+describe("filtros iniciais pela rota", () => {
+  it("com `propertyId`, abre com o filtro de propriedade aplicado", () => {
+    expect(initialUserFilters({ propertyId: "property-3" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      propertyId: "property-3",
+    });
+    expect(toServiceFilters(initialUserFilters({ propertyId: "property-3" }))).toEqual({
+      filters: { propertyId: "property-3" },
+    });
+  });
+
+  it("aceita o parâmetro repetido, como o expo-router o entrega", () => {
+    expect(initialUserFilters({ propertyId: ["property-3"] }).propertyId).toBe("property-3");
+  });
+
+  it("sem parâmetro, abre sem filtro", () => {
+    expect(initialUserFilters({})).toEqual(EMPTY_USER_FILTERS);
+    expect(initialUserFilters()).toEqual(EMPTY_USER_FILTERS);
   });
 });

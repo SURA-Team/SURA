@@ -35,15 +35,16 @@ export function inactivationConfirmDialog(onConfirm) {
 }
 
 /**
- * PROP 03.2. "Ver vínculos" fica de fora até a especificação definir o destino
- * (pendência da seção 5.5).
+ * PROP 03.2. "Ver colaboradores" abre a tela de usuários filtrada pela
+ * propriedade, e "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
  */
-export function inactivationBlockedDialog(description) {
+export function inactivationBlockedDialog(description, { onShowCollaborators } = {}) {
   return {
     iconName: "alert",
     title: "Não é possível inativar",
     description,
-    primaryAction: { label: "Entendi" },
+    primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+    secondaryAction: { label: "Entendi" },
   };
 }
 

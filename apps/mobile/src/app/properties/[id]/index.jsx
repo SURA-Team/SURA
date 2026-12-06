@@ -125,7 +125,13 @@ export default function PropertyDetailsScreen() {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
         case "PROPERTY_HAS_LINKED_USERS":
-          setDialog(inactivationBlockedDialog(describeInactivationBlock(error.details)));
+          setDialog(
+            inactivationBlockedDialog(describeInactivationBlock(error.details), {
+              // A lista de usuários abre já filtrada pela propriedade (D9).
+              onShowCollaborators: () =>
+                router.push({ pathname: "/users", params: { propertyId } }),
+            }),
+          );
           return;
         case "PROPERTY_ALREADY_INACTIVE":
           await loadProperty().catch(() => {});

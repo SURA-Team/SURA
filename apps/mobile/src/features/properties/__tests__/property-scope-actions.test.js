@@ -123,6 +123,42 @@ describe("detalhe da propriedade com escopo", () => {
     expect(texts()).not.toContain("Inativar");
   });
 
+  it("sem permissão de editar, \"Inativar\" não é oferecido (SPEC-005, história 3, cenário 7)", async () => {
+    grant({ code: PERMISSIONS.PROPERTIES_READ });
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+
+    expect(texts()).not.toContain("Inativar");
+    expect(texts()).not.toContain("Inativar propriedade");
+    expect(texts()).not.toContain("Editar propriedade");
+  });
+
+  it("a recusa 403 da inativação mostra o aviso do PROP 07 (SPEC-005, história 3, cenário 7)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    const AppModal = require("@/components/ui/AppModal").default;
+    grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
+    jest
+      .spyOn(propertiesService, "inactivateProperty")
+      .mockRejectedValue(new ApiRequestError("Sem permissão", { status: 403, code: "FORBIDDEN" }));
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+    await act(async () => {
+      renderer.root
+        .find((node) => node.props.label === "Inativar" && typeof node.props.onPress === "function")
+        .props.onPress();
+    });
+    const confirm = renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible);
+    await act(async () => {
+      await confirm.props.primaryAction.onPress();
+    });
+    const shown = renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible);
+
+    expect(shown.props.title).toBe("Sem permissão para esta ação");
+    expect(shown.props.description).toBe(
+      "Seu perfil não permite inativar propriedades. Fale com o administrador do SURA.",
+    );
+  });
+
   it("na reativação, busca os responsáveis com a propriedade", async () => {
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
     const search = jest.spyOn(propertiesService, "listPropertyManagers");

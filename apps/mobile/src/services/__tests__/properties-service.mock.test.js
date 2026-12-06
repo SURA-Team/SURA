@@ -517,18 +517,15 @@ describe("inactivateProperty", () => {
     expect(result.property.status).toBe("inactive");
   });
 
-  it("bloqueia com as contagens de usuários e de convites (RN-ORG-13 e RN-ORG-16)", async () => {
+  it("bloqueia por usuários, com os convites separados em `details.effects` (SPEC-005, D9)", async () => {
     const { property, etag } = await getProperty("property-3");
 
-    await expect(
-      inactivateProperty(property.id, { etag, ...HR }),
-    ).rejects.toMatchObject({
-      status: 409,
-      code: "PROPERTY_HAS_LINKED_USERS",
-      details: {
-        linkedUsersCount: property.collaboratorsCount,
-        pendingInvitationsCount: 2,
-      },
+    const error = await inactivateProperty(property.id, { etag, ...HR }).catch((e) => e);
+
+    expect(error).toMatchObject({ status: 409, code: "PROPERTY_HAS_LINKED_USERS" });
+    expect(error.details).toEqual({
+      linkedUsersCount: property.collaboratorsCount,
+      effects: { pendingInvitationsCount: 2 },
     });
   });
 

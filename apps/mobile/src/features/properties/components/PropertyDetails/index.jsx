@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
@@ -19,6 +19,17 @@ import {
 } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// PENDENTE UX/UI (SPEC-005, FR-016): explicação provisória do bloco "Inativar
+// propriedade", com o efeito descrito na confirmação (seção 4.4 das Mensagens),
+// até a conferência com o frame PROP 03.
+const INACTIVATE_BLOCK_DESCRIPTION =
+  "A propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.";
+
+/** Abre a ligação ou o e-mail; se o aparelho não puder, o texto segue visível (D11). */
+function openContact(url) {
+  Linking.openURL(url).catch(() => {});
+}
 
 // Quantos setores e entradas do histórico aparecem antes de expandir.
 const VISIBLE_SECTORS = 3;
@@ -84,14 +95,42 @@ export default function PropertyDetails({
   const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
-  const details = [
-    ["CNPJ", formatDocument(property.document)],
-    ["Tipo de propriedade", typeLabel],
-    ["Endereço completo", property.addressLine],
-    ["Cidade e estado", location],
-    ["Responsável", property.managerName],
-    ["Telefone de contato", property.phone ? formatPhone(property.phone) : ""],
-    ["E-mail", property.email],
+  const phone = property.phone ? formatPhone(property.phone) : "";
+  // Informações cadastrais agrupadas como no PROP 03 (SPEC-005, história 3,
+  // cenário 1). Telefone e e-mail abrem a ligação e o e-mail (FR-017, D11).
+  const detailGroups = [
+    [
+      "Identificação",
+      [
+        { label: "CNPJ", value: formatDocument(property.document) },
+        { label: "Tipo de propriedade", value: typeLabel },
+      ],
+    ],
+    [
+      "Localização",
+      [
+        { label: "Endereço", value: property.addressLine },
+        { label: "Cidade e estado", value: location },
+      ],
+    ],
+    [
+      "Contato",
+      [
+        { label: "Responsável", value: property.managerName },
+        {
+          label: "Telefone",
+          value: phone,
+          onPress: () => openContact(`tel:${String(property.phone).replace(/\D/g, "")}`),
+          accessibilityLabel: `Ligar para ${phone}`,
+        },
+        {
+          label: "E-mail",
+          value: property.email,
+          onPress: () => openContact(`mailto:${property.email}`),
+          accessibilityLabel: `Enviar e-mail para ${property.email}`,
+        },
+      ],
+    ],
   ];
 
   return (
@@ -124,20 +163,7 @@ export default function PropertyDetails({
           </View>
           {canManage ? (
             <View style={styles.actions}>
-              {!isInactive ? (
-                <Button
-                  accessibilityHint="Pede confirmação antes de inativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconColor={colors.palette.red[700]}
-                  iconLeft="minus-circle"
-                  iconSize={16}
-                  label="Inativar"
-                  onPress={onInactivate}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={[styles.actionButton, styles.inactivateButton]}
-                  textStyle={[styles.actionText, styles.inactivateText]}
-                />
-              ) : (
+              {isInactive ? (
                 <Button
                   accessibilityHint="Pede o responsável e a confirmação antes de reativar"
                   buttonStyle={BUTTON_STYLES.OUTLINE}
@@ -149,11 +175,11 @@ export default function PropertyDetails({
                   style={styles.actionButton}
                   textStyle={styles.actionText}
                 />
-              )}
+              ) : null}
               <Button
                 iconLeft="edit"
                 iconSize={16}
-                label="Editar"
+                label="Editar propriedade"
                 onPress={onEdit}
                 size={BUTTON_SIZES.MEDIUM}
                 style={styles.actionButton}
@@ -164,13 +190,37 @@ export default function PropertyDetails({
         </View>
       </Card>
 
-      <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
-        <View style={styles.divider} />
-        <View style={styles.details}>
-          {details.map(([label, value]) => (
-            <LabeledValue key={label} label={label} value={value} />
-          ))}
+      <Card title="Resumo organizacional">
+        <View style={styles.tiles}>
+          {typeof property.collaboratorsCount === "number" ? (
+            <SummaryTile label="Colaboradores" value={property.collaboratorsCount} />
+          ) : null}
+          <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
+          <SummaryTile label="Setores" value={sectors.length} />
+          <SummaryTile label="Situação" value={status.label} />
         </View>
+      </Card>
+
+      <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
+        {detailGroups.map(([group, items]) => (
+          <View key={group} style={styles.detailGroup}>
+            <View style={styles.divider} />
+            <Text accessibilityRole="header" style={styles.groupTitle}>
+              {group}
+            </Text>
+            <View style={styles.details}>
+              {items.map((item) => (
+                <LabeledValue
+                  accessibilityLabel={item.accessibilityLabel}
+                  key={item.label}
+                  label={item.label}
+                  onPress={item.onPress}
+                  value={item.value}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
       </Card>
 
       <Card
@@ -199,17 +249,6 @@ export default function PropertyDetails({
         )}
       </Card>
 
-      <Card title="Resumo organizacional">
-        <View style={styles.tiles}>
-          {typeof property.collaboratorsCount === "number" ? (
-            <SummaryTile label="Colaboradores" value={property.collaboratorsCount} />
-          ) : null}
-          <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
-          <SummaryTile label="Setores" value={sectors.length} />
-          <SummaryTile label="Situação" value={status.label} />
-        </View>
-      </Card>
-
       {/* Histórico: fora do recorte do MVP na especificação; o frame o desenha
           e o contrato traz `history`, então a tela só o exibe. */}
       <Card
@@ -236,6 +275,25 @@ export default function PropertyDetails({
           <Text style={styles.emptyText}>Nenhuma alteração registrada.</Text>
         )}
       </Card>
+
+      {/* Bloco "Inativar propriedade" no fim do detalhe (FR-016; história 3,
+          cenário 4). */}
+      {canManage && !isInactive ? (
+        <Card description={INACTIVATE_BLOCK_DESCRIPTION} title="Inativar propriedade">
+          <Button
+            accessibilityHint="Pede confirmação antes de inativar"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            iconColor={colors.palette.red[700]}
+            iconLeft="minus-circle"
+            iconSize={16}
+            label="Inativar"
+            onPress={onInactivate}
+            size={BUTTON_SIZES.MEDIUM}
+            style={[styles.actionButton, styles.inactivateButton]}
+            textStyle={[styles.actionText, styles.inactivateText]}
+          />
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -280,6 +338,12 @@ const styles = StyleSheet.create({
   inactivateText: { color: colors.palette.red[900] },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   details: { gap: 2 },
+  detailGroup: { gap: 8, paddingTop: 4 },
+  groupTitle: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.grey[900],
+  },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   emptyText: {

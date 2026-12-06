@@ -64,19 +64,30 @@ export const COLLABORATORS_UNAVAILABLE =
   "Quantidade de colaboradores indisponível no momento.";
 
 /**
- * Texto do bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`), com a soma de
- * usuários e convites pendentes (seção 5.5 da especificação). O plural é o do
- * frame PROP 03.2; o singular, o da seção 4.4 do Conteúdo e Mensagens.
+ * Texto do bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`, PROP 03.2): os
+ * usuários de `details.linkedUsersCount` e, separados, os convites pendentes de
+ * `details.effects.pendingInvitationsCount`, como no contrato (SPEC-005, D9;
+ * seção 4.4 das Mensagens). Sem `details.effects`, como antes da SPEC-010, só
+ * os usuários.
  */
 export function describeInactivationBlock(details = {}) {
-  const total =
-    (details.linkedUsersCount ?? 0) + (details.pendingInvitationsCount ?? 0);
+  const users = details.linkedUsersCount ?? 0;
+  const invitations = details.effects?.pendingInvitationsCount ?? 0;
+  const usersText =
+    users === 1
+      ? "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la."
+      : `Esta propriedade ainda tem ${users} usuários ativos. Transfira ou inative esses usuários antes de inativá-la.`;
 
-  if (total === 1) {
-    return "Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.";
-  }
+  // Os convites não bloqueiam: são os que a inativação cancelaria, e o
+  // complemento só aparece com algum (DOC-066; seção 4.4 das Mensagens).
+  if (invitations === 0) return usersText;
 
-  return `Esta propriedade ainda tem ${total} usuários ativos ou convites pendentes. Inative ou transfira esses vínculos antes de inativá-la.`;
+  const invitationsText =
+    invitations === 1
+      ? "Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado."
+      : `Na inativação, ${invitations} convites pendentes serão cancelados, e quem enviou cada um será avisado.`;
+
+  return `${usersText}\n\n${invitationsText}`;
 }
 
 // Campos editáveis da `Property`, na ordem do formulário, com o rótulo da tela.
