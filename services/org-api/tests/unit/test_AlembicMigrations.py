@@ -154,14 +154,8 @@ def test_MigrationDaSituacaoPassaEmImplantacaoAAtivaSoUmaVez(
     """`implementation` vira `active` com a versao seguinte; `active` e `inactive` nao mudam,
     e rodar de novo nao muda nada (ADR-037, item 5; SPEC-005, historia 1, cenario 3)."""
 
-    import logging
-
     from org_api.infrastructure.audit import structured_log_audit_trail
 
-    # O `fileConfig` do Alembic desliga os loggers existentes; o teste devolve o de
-    # auditoria como estava, para nao afetar os testes seguintes.
-    audit_logger = logging.getLogger(structured_log_audit_trail.AUDIT_LOGGER_NAME)
-    monkeypatch.setattr(audit_logger, "disabled", audit_logger.disabled)
     recorded = []
     monkeypatch.setattr(
         structured_log_audit_trail.StructuredLogAuditTrail,

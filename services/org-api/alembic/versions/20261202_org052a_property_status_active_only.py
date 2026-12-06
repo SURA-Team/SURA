@@ -16,10 +16,8 @@ from alembic import op
 
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.infrastructure.audit.structured_log_audit_trail import (
-    AUDIT_LOGGER_NAME,
     StructuredLogAuditTrail,
 )
-from org_api.infrastructure.json_logging import json_stdout_logger
 from org_api.settings import load_org_settings
 
 revision: str = "20261202_org052a"
@@ -60,11 +58,7 @@ def upgrade() -> None:
     if not migrated:
         return
 
-    # O `fileConfig` do `env.py` desliga os loggers que ja existiam; sem isto, o evento de
-    # auditoria se perderia quando a migration roda no mesmo processo que os criou.
-    logger = json_stdout_logger(AUDIT_LOGGER_NAME)
-    logger.disabled = False
-    audit_trail = StructuredLogAuditTrail(env=load_org_settings().sura_env, logger=logger)
+    audit_trail = StructuredLogAuditTrail(env=load_org_settings().sura_env)
     now = datetime.now(UTC)
     for property_id in sorted(migrated):
         audit_trail.record(

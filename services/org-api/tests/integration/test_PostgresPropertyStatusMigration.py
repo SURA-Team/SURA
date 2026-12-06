@@ -9,7 +9,6 @@ Rodam so quando ORG_TEST_POSTGRES_URL aponta para um banco vazio e descartavel:
 
 from __future__ import annotations
 
-import logging
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -41,9 +40,6 @@ def _alembic() -> Config:
 
 @pytest.fixture
 def eventos(monkeypatch: pytest.MonkeyPatch) -> list[AuditEvent]:
-    # O `fileConfig` do Alembic desliga os loggers existentes; volta como estava no fim.
-    audit_logger = logging.getLogger(structured_log_audit_trail.AUDIT_LOGGER_NAME)
-    monkeypatch.setattr(audit_logger, "disabled", audit_logger.disabled)
     recorded: list[AuditEvent] = []
     monkeypatch.setattr(
         structured_log_audit_trail.StructuredLogAuditTrail,

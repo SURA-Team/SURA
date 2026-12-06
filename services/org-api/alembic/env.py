@@ -13,7 +13,9 @@ from org_api.settings import load_org_settings
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Sem desligar os loggers que já existem: a migração da SPEC-005 grava
+    # auditoria pelo logger `org_api.audit` (ADR-008), que não pode ser calado.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
