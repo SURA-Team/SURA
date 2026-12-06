@@ -74,6 +74,7 @@ from org_api.domain.permissions import (
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
     PROPERTY_SECTOR_MANAGERS_UPDATE,
+    PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
@@ -104,6 +105,8 @@ WITHOUT_PROPERTY_READ_TOKEN = "token-sem-leitura-de-propriedade"
 PERSONAL_DATA_TOKEN = "token-dados-pessoais"
 # Administrador com `structures.propertySectorManagers.update` (SPEC-009, ADR-036).
 SECTOR_MANAGERS_TOKEN = "token-responsaveis-do-setor"
+# Quem substitui os setores de um tipo (ADR-017), para os efeitos da SPEC-009 (D7).
+TYPE_SECTORS_TOKEN = "token-setores-do-tipo"
 SCOPED_PERSONAL_DATA_TOKEN = "token-dados-pessoais-com-escopo"
 
 
@@ -136,6 +139,8 @@ class ContractPermissionResolver:
             return _principal(
                 "admin-setor-1", PROPERTIES_READ, SECTORS_READ, PROPERTY_SECTOR_MANAGERS_UPDATE
             )
+        if access_token == TYPE_SECTORS_TOKEN:
+            return _principal("admin-tipos-1", SECTORS_READ, PROPERTY_TYPES_SECTORS_UPDATE)
         if access_token == READER_TOKEN:
             return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
         if access_token == WITHOUT_PROPERTY_READ_TOKEN:
@@ -533,9 +538,12 @@ def contract_context() -> Iterator[ContractContext]:
     files = ContractPhotoUrlResolver()
     links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
-    repository = InMemoryPropertyRepository()
+    sector_managers = InMemoryPropertySectorManagerRepository()
+    repository = InMemoryPropertyRepository(sector_managers=sector_managers)
     sector_repository = InMemorySectorRepository()
-    type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
+    type_sectors = InMemoryPropertyTypeSectorRepository(
+        sector_repository, properties=repository, sector_managers=sector_managers
+    )
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
@@ -543,7 +551,6 @@ def contract_context() -> Iterator[ContractContext]:
     managers = ContractManagerCandidates()
     user_links = ContractPropertyUserLinks()
     sector_link_counts = ContractSectorLinkCounter()
-    sector_managers = InMemoryPropertySectorManagerRepository()
     sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver

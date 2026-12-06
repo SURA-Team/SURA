@@ -166,7 +166,14 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
     if settings.repository_backend == "postgres":
         return PostgresPropertyRepository(get_session_factory())
 
-    return InMemoryPropertyRepository()
+    # A inativacao encerra os responsaveis dos setores no mesmo armazenamento (SPEC-009, D7).
+    sector_managers = get_property_sector_manager_repository()
+
+    return InMemoryPropertyRepository(
+        sector_managers=sector_managers
+        if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
+        else None
+    )
 
 
 @lru_cache
@@ -235,14 +242,22 @@ def build_property_type_sector_repository(
 
     Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
     (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
-    vinculado (TASK-ORG-015).
+    vinculado (TASK-ORG-015), e encerra os responsaveis do setor retirado nas
+    propriedades do tipo, no mesmo armazenamento da lista do setor (SPEC-009, D7).
     """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
+    properties = get_property_repository()
+    sector_managers = get_property_sector_manager_repository()
+
     return InMemoryPropertyTypeSectorRepository(
-        sectors if isinstance(sectors, InMemorySectorRepository) else None
+        sectors if isinstance(sectors, InMemorySectorRepository) else None,
+        properties=properties if isinstance(properties, InMemoryPropertyRepository) else None,
+        sector_managers=sector_managers
+        if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
+        else None,
     )
 
 
@@ -715,16 +730,12 @@ def get_property_type_sector_inspector(
     # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
     properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
-    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
-    access_token: Annotated[str, Depends(get_access_token)],
-    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
 ) -> PropertyTypeSectorInspector:
     """Retirada de setor do tipo conferida no Servico de Usuarios (TASK-USER-012)."""
 
     return UsersApiPropertyTypeSectorInspector(
-        properties=properties,
-        sector_catalog=sector_catalog,
-        counter=client.sector_counter_for_request(access_token, correlation_id),
+        properties=properties, sector_catalog=sector_catalog, counter=counter
     )
 
 

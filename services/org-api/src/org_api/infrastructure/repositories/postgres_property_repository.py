@@ -15,9 +15,15 @@ from org_api.application.errors import (
 )
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
 from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
+from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
+    end_sector_lists,
+)
 
 # Restricao de CNPJ unico, criada sem nome pela migration 20261005_org008a: o nome e o
 # padrao do PostgreSQL. O SQLite dos testes unitarios nao da o nome, so a coluna na
@@ -53,6 +59,13 @@ class PostgresPropertyRepository:
             if not _is_document_conflict(exc):
                 raise
             raise PropertyAlreadyExistsError from exc
+
+    def inactivate(self, prop: Property) -> tuple[EndedSectorManagers, ...]:
+        """A propriedade inativa e o fim dos responsaveis dos setores, numa transacao."""
+
+        with self._session_factory.begin() as session:
+            save_property(session, prop)
+            return end_sector_lists(session, property_id=prop.property_id)
 
     def get_by_id(self, property_id: str) -> Property | None:
         with self._session_factory() as session:

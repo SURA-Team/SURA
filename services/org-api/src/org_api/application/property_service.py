@@ -61,6 +61,7 @@ from org_api.application.ports.sector_link_counter import (
 )
 from org_api.application.ports.user_lookup import UserLookup, UserLookupUnavailableError
 from org_api.application.scope_checks import resolve_property_reach
+from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
 from org_api.domain.job_title import JobTitle
@@ -89,7 +90,10 @@ from org_api.domain.property_managers import (
     resolve_managers,
     same_managers,
 )
-from org_api.domain.property_sector_managers import link_status
+from org_api.domain.property_sector_managers import (
+    ENDED_PROPERTY_INACTIVATED,
+    link_status,
+)
 from org_api.domain.search_text import document_digits, normalize_search_text
 
 PROPERTY_RESOURCE_TYPE = "property"
@@ -305,6 +309,10 @@ class PropertyService:
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
         Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
         Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
+
+        Na mesma transacao, os responsaveis dos setores da propriedade sao encerrados, com
+        o evento `PropertySectorManagersEnded` e o motivo `propertyInactivated`; a
+        reativacao nao os devolve (`RN-ORG-21`; SPEC-009, research D7).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -328,13 +336,22 @@ class PropertyService:
             raise PropertyHasLinkedUsersError(linked_users)
 
         inactive = current.inactivate(updated_at=self._clock())
-        self._repository.save(inactive)
+        ended_sector_managers = self._repository.inactivate(inactive)
         self._audit(
             AuditAction.PROPERTY_INACTIVATED,
             inactive,
             principal,
             correlation_id,
             metadata=_ended_manager_metadata(current, inactive),
+        )
+        record_ended_sector_managers(
+            self._audit_trail,
+            ended_sector_managers,
+            ENDED_PROPERTY_INACTIVATED,
+            principal.user_id,
+            correlation_id,
+            self._audit_event_id_factory,
+            self._clock,
         )
 
         return PropertyView(

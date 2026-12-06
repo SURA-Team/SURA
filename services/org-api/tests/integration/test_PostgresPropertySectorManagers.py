@@ -30,6 +30,7 @@ from org_api.infrastructure.database import (
 from org_api.infrastructure.repositories import (
     PostgresPropertyRepository,
     PostgresPropertySectorManagerRepository,
+    PostgresPropertyTypeSectorRepository,
 )
 from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
     end_sector_lists,
@@ -271,3 +272,64 @@ def test_QuemFicaMantemInicioEAutoriaGravados(banco) -> None:
     stored = {manager.user_id: manager for manager in repository.get("p-1", "s-1").managers}
     assert (stored["u-1"].assigned_at, stored["u-1"].assigned_by) == (NOW, "admin")
     assert (stored["u-2"].assigned_at, stored["u-2"].assigned_by) == (LATER, "outro-admin")
+
+
+# Efeitos na mesma transacao (SPEC-009, T041 e T042; research D7)
+
+
+def test_InativacaoDaPropriedadeEncerraOsResponsaveisNaMesmaTransacao(banco) -> None:
+    repository = _repository(banco)
+    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1)
+    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1)
+    repository.replace("p-2", "s-1", (_manager("u-4", True),), 1)
+    properties = PostgresPropertyRepository(create_session_factory(banco))
+    current = properties.get_by_id("p-1")
+    assert current is not None
+
+    ended = properties.inactivate(current.inactivate(updated_at=LATER))
+
+    assert [(item.property_id, item.sector_id, item.version) for item in ended] == [
+        ("p-1", "s-1", 3),
+        ("p-1", "s-2", 3),
+    ]
+    assert properties.get_by_id("p-1").is_inactive
+    assert repository.get("p-1", "s-1").managers == ()
+    # A outra propriedade nao muda.
+    assert repository.get("p-2", "s-1").managers != ()
+
+
+def test_InativacaoComVersaoAntigaNaoEncerraNada(banco) -> None:
+    repository = _repository(banco)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    properties = PostgresPropertyRepository(create_session_factory(banco))
+    current = properties.get_by_id("p-1")
+    assert current is not None
+    properties.save(current.with_data(current.data, updated_at=LATER))
+
+    with pytest.raises(PreconditionFailedError):
+        properties.inactivate(current.inactivate(updated_at=LATER))
+
+    assert repository.get("p-1", "s-1").managers != ()
+    assert not properties.get_by_id("p-1").is_inactive
+
+
+def test_RetiradaDoSetorDoTipoEncerraOsResponsaveisNasPropriedadesDoTipo(banco) -> None:
+    repository = _repository(banco)
+    type_sectors = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+    type_sectors.replace(PropertyType.HOTEL, ("s-1", "s-2"), expected_version=1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-2", "s-1", (_manager("u-2", True),), 1)
+    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1)
+
+    replacement = type_sectors.replace_with_ended_managers(
+        PropertyType.HOTEL, ("s-2",), expected_version=2
+    )
+
+    assert replacement.sectors.sector_ids == ("s-2",)
+    assert sorted((item.property_id, item.sector_id) for item in replacement.ended_sector_managers) == [
+        ("p-1", "s-1"),
+        ("p-2", "s-1"),
+    ]
+    assert repository.get("p-1", "s-1").managers == ()
+    assert repository.get("p-2", "s-1").managers == ()
+    assert [m.user_id for m in repository.get("p-1", "s-2").managers] == ["u-3"]
