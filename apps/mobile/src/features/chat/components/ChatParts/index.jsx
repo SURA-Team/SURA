@@ -122,12 +122,11 @@ export function TypeBadge({ label }) {
 }
 
 /**
- * Etiqueta de papel na lista de participantes: "Dono" no grupo (CHAT 22.11),
- * "Gerencia" no canal manual (CHAT 22.13), "Publica" e "Só lê".
+ * Etiqueta de papel na lista de participantes: "Dono" no grupo e no canal
+ * manual (CHAT 22.11 e 22.13, DEC-026 q4), "Publica" e "Só lê".
  */
 export const ROLE_TAG_TONES = Object.freeze({
   OWNER: "owner",
-  MANAGES: "manages",
   PUBLISHES: "publishes",
   READS: "reads",
 });
@@ -137,11 +136,6 @@ const ROLE_TAG_STYLES = Object.freeze({
     background: colors.palette.yellow[50],
     border: colors.status.pendingBadgeBorder,
     text: colors.status.pendingBadgeText,
-  },
-  [ROLE_TAG_TONES.MANAGES]: {
-    background: colors.surface.tint,
-    border: colors.border.lavenderStrong,
-    text: colors.brand.primary,
   },
   [ROLE_TAG_TONES.PUBLISHES]: {
     background: colors.status.successBackground,

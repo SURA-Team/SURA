@@ -348,10 +348,10 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
     expect(rowOf(ADMIN.id).props.publication).toBe("Publica");
     expect(rowOf(HR.id).props.publication).toBe("Publica");
     expect(rowOf(MANAGER.id).props.publication).toBe("Só lê");
-    // No canal manual, o dono aparece como quem gerencia (CHAT 22.13).
+    // No canal manual, o dono leva a etiqueta "Dono", como no grupo (DEC-026 q4).
     const adminTags = rowOf(ADMIN.id).findAllByType(Text).map((node) => node.props.children);
-    expect(adminTags).toContain("Gerencia");
-    expect(adminTags).not.toContain("Dono");
+    expect(adminTags).toContain("Dono");
+    expect(adminTags).not.toContain("Gerencia");
     // O dono sempre publica: não há o que liberar nele.
     expect(rowOf(ADMIN.id).props.onTogglePublication).toBeUndefined();
 

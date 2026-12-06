@@ -287,7 +287,6 @@ export default function ConversationDetailsScreen() {
           {participants.items.map((participant, index) => (
             <ParticipantRow
               isLast={index === participants.items.length - 1}
-              isManualChannel={presentation?.kind === CONVERSATION_KIND.MANUAL_CHANNEL}
               key={participant.id}
               onRemove={
                 canRemoveParticipant(conversation, participant, viewerId)
