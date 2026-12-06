@@ -63,10 +63,12 @@ class UserManagerChange:
     primary_managers: tuple[PrimaryManagerReplacement, ...] = ()
 
     def request_hash(self) -> str:
-        """Resumo do corpo para a idempotencia: a mesma chave com outro corpo e conflito.
+        """Resumo da operacao para a idempotencia: a mesma chave com outra operacao e conflito.
 
-        `primaryManagers` entra ordenado pela propriedade, para que a mesma escolha em
-        outra ordem seja a mesma requisicao.
+        Identifica so a operacao: o usuario, o tipo, a origem e o destino. `requestedBy` e
+        `primaryManagers` ficam de fora, porque dizem quem pediu e o que foi escolhido da
+        primeira vez: a retomada de uma inativacao pendente por outra pessoa, ou sem repetir
+        a escolha, e a mesma operacao e devolve o resultado gravado (research D5).
         """
 
         canonical = {
@@ -74,10 +76,6 @@ class UserManagerChange:
             "kind": self.kind.value,
             "originPropertyId": self.origin_property_id,
             "destinationPropertyId": self.destination_property_id,
-            "primaryManagers": sorted(
-                [item.property_id, item.user_id] for item in self.primary_managers
-            ),
-            "requestedBy": self.requested_by,
         }
         encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
@@ -350,7 +348,9 @@ def _add_to_destination(
 
     Ja responsavel pelo destino, nada muda nele. Com 5 responsaveis, o aviso
     `PROPERTY_MANAGERS_LIMIT_REACHED` substitui o `added`. A propriedade inativa nao tem
-    responsaveis (`RN-ORG-40`) e nao recebe nenhum.
+    responsaveis (`RN-ORG-40`) e nao recebe nenhum. O Servico de Usuarios ja recusa a
+    transferencia para propriedade inativa (400 em `propertyId`, na validacao do destino):
+    este ramo so cobre o destino inativado entre aquela validacao e o `apply`.
     """
 
     managers = destination.data.managers

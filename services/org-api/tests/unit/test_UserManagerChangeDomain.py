@@ -7,6 +7,7 @@ responsavel pelo destino e transferencia na mesma propriedade.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -269,9 +270,14 @@ def test_ResultadoVaiEVoltaDoFormatoDoContrato() -> None:
     assert UserManagerChangeResult.from_dict(data) == computed.result
 
 
-def test_ResumoDoCorpoIgnoraAOrdemDePrimaryManagers() -> None:
+def test_ResumoIdentificaSoAOperacao() -> None:
+    # Revisao do QA no #150: quem pede e a escolha do principal nao identificam a
+    # operacao; a retomada da inativacao por outra pessoa, ou sem a escolha, e a mesma
+    # operacao (research D5).
     one = _change(A, INACTIVATION, primary=[("p1", "x"), ("p2", "y")])
-    other = _change(A, INACTIVATION, primary=[("p2", "y"), ("p1", "x")])
 
-    assert one.request_hash() == other.request_hash()
-    assert one.request_hash() != _change(A, INACTIVATION, primary=[("p1", "z")]).request_hash()
+    assert one.request_hash() == _change(A, INACTIVATION).request_hash()
+    assert one.request_hash() == replace(one, requested_by="outra-pessoa").request_hash()
+    assert one.request_hash() != _change(B, INACTIVATION).request_hash()
+    assert one.request_hash() != _change(A, TRANSFER, "p1", "p2").request_hash()
+    assert _change(A, TRANSFER, "p1", "p2").request_hash() != _change(A, TRANSFER, "p1", "p3").request_hash()

@@ -251,7 +251,7 @@ e a TASK-AUTH-041. O `users-api` não envia e-mail no convite (TASK-USER-020).
 
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
-não usa credencial da AWS e sobe sem conexão com a internet depois que as
+não usa credencial do provedor de nuvem e sobe sem conexão com a internet depois que as
 imagens foram baixadas uma vez (`up -d --pull never` com a interface de rede desligada).
 
 #### Atualizando um ambiente existente
@@ -301,7 +301,7 @@ docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml
 #### Armazenamento de arquivos
 
 O contêiner `s3` roda o [SeaweedFS](https://github.com/seaweedfs/seaweedfs),
-compatível com a API do S3, na porta `9000`. Ele não reproduz Object Lock nem
+compatível com a API do S3, na porta `9000`. Ele não reproduz retenção imutável nem
 políticas de ciclo de vida. A imagem comunitária do MinIO deixou de ser
 publicada, por isso ele não é usado; para trocar a imagem, defina `S3_IMAGE`.
 
@@ -421,7 +421,7 @@ serviços que vão para homologação ou produção.
 
 #### Ponto de entrada único
 
-O contêiner `gateway` (Nginx) é o equivalente local do API Gateway
+O contêiner `gateway` (Nginx) é o equivalente local do gateway de API
 ([HLD geral, seção 5.2](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada)),
 entregue pela
 [TASK-INFRA-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md).
@@ -459,8 +459,8 @@ composição. São as do `auth-api`, como
 `POST /api/v1/auth/authorization-cache/invalidations`, e as do `users-api`
 (TASK-INFRA-019): `/users/links`, `/users/link-counts`,
 `/users/sector-link-counts`, `/users/property-job-titles`,
-`/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`,
-`/users/{id}/authorization` e `/permission-catalogs/{service}`. As rotas do
+`/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
+`/users/{id}/identity`, `/users/{id}/authorization` e `/permission-catalogs/{service}`. As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 

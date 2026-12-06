@@ -79,9 +79,10 @@ class UserManagerChangeService:
     ) -> UserManagerChangeResult:
         """Aplica o efeito numa transacao e grava o resultado pela chave.
 
-        Repetir com a mesma chave e o mesmo corpo devolve o resultado gravado, sem aplicar
-        de novo, inclusive na retomada de uma inativacao pendente. Repetir com outro corpo
-        e `OPERATION_ID_CONFLICT`. Se uma propriedade mudou entre a leitura e a gravacao,
+        Repetir com a mesma chave e a mesma operacao (usuario, tipo, origem e destino)
+        devolve o resultado gravado, sem aplicar de novo, inclusive na retomada de uma
+        inativacao pendente por outra pessoa ou sem `primaryManagers`. Repetir com outra
+        operacao e `OPERATION_ID_CONFLICT`. Se uma propriedade mudou entre a leitura e a gravacao,
         nada e aplicado, e a resposta e 503: a chamada pode ser repetida com a mesma chave.
 
         Cada propriedade alterada tem a versao incrementada e o evento

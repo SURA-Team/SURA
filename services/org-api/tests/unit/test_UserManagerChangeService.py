@@ -1,7 +1,8 @@
 """Casos de uso `check` e `apply` das operacoes internas (SPEC-013, T045; research D5).
 
-Idempotencia pela chave: mesma chave e mesmo corpo devolvem o resultado gravado; mesma
-chave e outro corpo dao `OPERATION_ID_CONFLICT`.
+Idempotencia pela chave: mesma chave e mesma operacao devolvem o resultado gravado, ainda
+que `requestedBy` ou `primaryManagers` mudem, como na retomada de uma inativacao pendente;
+mesma chave e outra operacao dao `OPERATION_ID_CONFLICT`.
 """
 
 from __future__ import annotations
@@ -143,6 +144,41 @@ def test_ApplyRepetidoComOutroCorpoEConflito(ctx: Context) -> None:
 
     with pytest.raises(OperationIdConflictError):
         ctx.service.apply("t-1", _transfer(destination_property_id="p2"))
+
+
+def _inactivation(requested_by: str = "user-admin", **overrides: object) -> UserManagerChange:
+    values: dict[str, object] = {
+        "user_id": A,
+        "kind": UserManagerChangeKind.INACTIVATION,
+        "requested_by": requested_by,
+        "primary_managers": (PrimaryManagerReplacement("p2", B),),
+    }
+    values.update(overrides)
+    return UserManagerChange(**values)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "retry",
+    [
+        _inactivation("user-admin-2"),
+        _inactivation(primary_managers=()),
+        _inactivation("user-admin-2", primary_managers=()),
+    ],
+    ids=["outra-pessoa", "sem-primary-managers", "outra-pessoa-sem-primary-managers"],
+)
+def test_RetomadaDaInativacaoDevolveOResultadoGravado(ctx: Context, retry: UserManagerChange) -> None:
+    # A primeira chamada aplicou, e a revogacao das sessoes falhou: a inativacao ficou
+    # pendente. A retomada vem de outra pessoa ou sem a escolha do novo principal, porque
+    # o usuario ja saiu da lista (research D5, revisao do QA no #150).
+    first = ctx.service.apply("i-1", _inactivation())
+    events = len(ctx.audit.list_events())
+
+    second = ctx.service.apply("i-1", retry)
+
+    assert second == first
+    assert len(ctx.audit.list_events()) == events
+    assert _roles(ctx, "p2") == [(B, True)]
+    assert ctx.properties.get_by_id("p2").version == 2  # type: ignore[union-attr]
 
 
 def test_ApplyComBloqueioNaoGravaNada(ctx: Context) -> None:
