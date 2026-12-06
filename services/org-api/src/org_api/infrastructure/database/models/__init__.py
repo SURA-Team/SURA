@@ -12,6 +12,10 @@ from org_api.infrastructure.database.models.property_managers import (
     PropertyManagerChangeModel,
     PropertyManagerModel,
 )
+from org_api.infrastructure.database.models.property_sector_managers import (
+    PropertySectorManagerModel,
+    PropertySectorManagerVersionModel,
+)
 from org_api.infrastructure.database.models.property_type_sectors import (
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
@@ -33,6 +37,8 @@ __all__ = [
     "PropertyManagerChangeModel",
     "PropertyManagerModel",
     "PropertyModel",
+    "PropertySectorManagerModel",
+    "PropertySectorManagerVersionModel",
     "PropertyTypeSectorModel",
     "PropertyTypeSectorVersionModel",
     "SectorJobTitleModel",
