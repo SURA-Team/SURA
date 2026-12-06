@@ -29,7 +29,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 **Objetivo**: linha de base registrada e dependências conferidas antes do código
 
-- [ ] T001 Rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`) e registrar no PR #145 a linha de base, com as falhas de lint já conhecidas do aplicativo
+- [x] T001 Rodar as verificações atuais (`python -m pytest services/users-api`, `python -m pytest services/org-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`) e registrar no PR #145 a linha de base, com as falhas de lint já conhecidas do aplicativo
 - [X] T002 Trazer de novo a branch da SPEC-013 (`docs/SPEC-013-responsaveis-de-propriedade-e-setor`), com merge, se ela tiver mudado desde o empilhamento de 2026-12-04, e de novo depois do merge dela na `dev`. Conferir se a SPEC-012, a SPEC-010 ou a SPEC-018 já entraram na `dev`. Se a SPEC-012 entrou, conferir com o Tech Lead como ela grava `managersChanged` na troca e no encerramento (DEC-020) e se "Ver histórico" já pode aparecer no modo API
 - [ ] T003 [P] Confirmar com a UX/UI que os estados sem frame do PROP 05 e do PROP 05.1 e a lista "Ver todos" estão desenhados (spec, "Estados de cada tela"); as tarefas de tela (T030 a T033 e T044) esperam essa resposta, e o resto segue
 
