@@ -97,7 +97,7 @@ O efeito sobre o responsável do setor na propriedade (ADR-036) não faz parte d
 - Toda mudança na lista, seja pela edição, pela reativação ou por uma operação interna, grava a entrada `managersChanged` no histórico da propriedade (ADR-029). A entrada guarda quem fez, quando e a lista anterior e a nova. Nas operações internas, "quem fez" é o usuário que pediu a transferência ou a inativação, informado pelo `users-api` no corpo.
 - A auditoria do `org-api` registra o evento `PROPERTY_MANAGERS_CHANGED`, com a origem (edição, reativação, transferência ou inativação) e, nas operações internas, a chave da operação (ADR-008, `RN-ORG-23`).
 - Toda mudança na lista incrementa a versão da propriedade: uma edição aberta com a versão anterior recebe 412 (ADR-017, cenário 5 da história 2).
-- O histórico da propriedade ainda não está implementado. A entrada `managersChanged` usa o mecanismo que a SPEC-012 criar (veja os conflitos no plano).
+- O histórico da propriedade ainda não está implementado. A entrada `managersChanged` usa o mecanismo que a SPEC-012 criar (veja os conflitos no plano). Pela decisão do Tech Lead de 2026-12-06, essa gravação passou para a própria SPEC-012 (T033).
 
 ## D9. Propagação do 409 e dos avisos no `users-api`
 

@@ -116,7 +116,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 - [X] T031 [US2] Edição com a lista em `org/application/property_service.py` (`update`): conferir só os responsáveis novos, recusar sem principal ou com a lista vazia em propriedade ativa, recusar `managers` com itens em propriedade inativa e incrementar `properties.version` quando a lista muda (`data-model.md` › Propriedade (`properties.version`))
 - [X] T032 [US2] Evento de auditoria `PROPERTY_MANAGERS_CHANGED` em `org/domain/audit.py` e `org/application/property_service.py`, com origem, lista anterior e lista nova (ADR-008, research D8)
-- [ ] T033 [US2] Entrada `managersChanged` no histórico da propriedade (ADR-029, research D8). **Depende do merge da SPEC-012 (#148)**, que cria o histórico da propriedade. O resto da história não espera por ela, mas o PR da SPEC-013 só recebe merge com esta tarefa feita (plan.md, "Ordem de entrega", item 5)
+- [X] T033 **Transferida para a SPEC-012 em 2026-12-06** ([#148](https://github.com/SURA-Team/SURA/pull/148)), por decisão do Tech Lead no [#150](https://github.com/SURA-Team/SURA/pull/150#issuecomment-7463237699), que a considerou não bloqueante para a entrega. A tarefa é gravar a entrada `managersChanged` no histórico da propriedade, com quem fez, quando e a lista anterior e a nova, em toda troca de responsáveis: edição, reativação, transferência e inativação de usuário (ADR-029, research D8). Ela passa a ser feita pela SPEC-012, que cria o histórico. Até lá, a auditoria registra cada troca (`PROPERTY_MANAGERS_CHANGED`, com a origem e, nas operações internas, a chave da operação)
 - [X] T034 [US2] Edição dos responsáveis no formulário de edição em `mobile/features/properties/components/PropertyEditForm/` e `mobile/app/properties/[id]/edit.jsx`, reaproveitando a etapa Contato (T025) e o conflito de edição (412) que a tela já trata
 
 **Ponto de verificação**: as histórias de usuário 1 e 2 funcionam de forma independente
@@ -225,7 +225,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 ### Dependências externas
 
-- **SPEC-012 (#148)**: histórico da propriedade, para T033 e a parte de histórico de T052. O merge da SPEC-013 espera o dela (plan.md, "Ordem de entrega", item 5)
+- **SPEC-012 (#148)**: histórico da propriedade. A T033, que grava a troca de responsáveis nesse histórico, foi transferida para ela por decisão do Tech Lead de 2026-12-06, e o merge da SPEC-013 não espera o dela (plan.md, "Ordem de entrega", item 5)
 - **TASK-USER-034**: emissão do token de serviço; até ela, as chamadas internas novas seguem a exceção do plan.md
 - **SPEC-009 (#145)**: rota `getPropertySector`, para o teste de contrato do cenário 4.1 (T040)
 - **SPEC-020 (#157)**: se receber merge antes, a conferência de candidato com escopo (`propertyId`) vale para cada item de `managers` em T021 e T031

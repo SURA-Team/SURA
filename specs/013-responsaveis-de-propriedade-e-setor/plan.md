@@ -91,7 +91,7 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
   - **#152, SPEC-015 (Usuários: lista, convite, detalhe e inativação):** o FR-020 dela bloqueia a inativação do último responsável e mostra USR 06.3. Resolução recomendada: o bloqueio no servidor é desta spec, pelo `checkUserPropertyManagerChange`; a SPEC-015 fica com a tela e cita esta spec, e acrescenta o estado do 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` à inativação.
   - **#154, SPEC-018 (Transferência de colaboradores):** usa `transferUser`. Resolução recomendada: ela trata os dois 409 novos e o `warnings` desta spec na tela de transferência.
   - **#145, SPEC-009 (Setor dentro da propriedade):** implementa o responsável do setor (ADR-036), cuja saída pela transferência ou pela inativação usa as mesmas operações internas. Resolução recomendada: a SPEC-009 acrescenta os efeitos do setor a `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, sem mudar a entrada (D6).
-  - **#148, SPEC-012 (Histórico da estrutura):** cria o histórico da propriedade. Resolução recomendada: `managersChanged` usa o mecanismo dela. Se esta spec chegar antes à implementação, a gravação do histórico espera o merge da SPEC-012, e a auditoria segue sem esperar (D8).
+  - **#148, SPEC-012 (Histórico da estrutura):** cria o histórico da propriedade. Resolução recomendada: `managersChanged` usa o mecanismo dela. Se esta spec chegar antes à implementação, a gravação do histórico espera o merge da SPEC-012, e a auditoria segue sem esperar (D8). Pela decisão do Tech Lead de 2026-12-06, a gravação do histórico passou para a SPEC-012 (T033; veja "Ordem de entrega", item 5).
   - **#144, SPEC-005 (Propriedades: detalhe, edição, inativação, CEP e situação):** altera as mesmas telas e o mesmo contrato. Resolução recomendada: o segundo PR a receber merge resolve o conflito de texto e mantém a lista de responsáveis desta spec.
 
 ## Estrutura do projeto
@@ -171,7 +171,7 @@ Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, 
    4. `users-api`: cliente das operações internas, inativação, transferência e gestor derivado;
    5. aplicativo: telas de propriedade e tratamento dos 409 e do aviso.
 4. A migração e a leitura nova do `users-api` saem no mesmo deploy, porque o `users-api` passa a ler `managers` (D4). A ordem dentro do deploy é: `org-api` primeiro e `users-api` depois. Como `managerId` continua na leitura, a ordem inversa também funciona.
-5. O PR da SPEC-013 só recebe merge depois do merge da SPEC-012 (#148), que cria o histórico da propriedade, para o FR-009 entrar inteiro (T033). Se a SPEC-012 atrasar, a decisão de separar o histórico volta ao Tech Lead, com o PO.
+5. A gravação da troca de responsáveis no histórico da propriedade (T033, parte do FR-009) foi transferida para a SPEC-012 (#148), que cria esse histórico, por decisão do Tech Lead de 2026-12-06 no [#150](https://github.com/SURA-Team/SURA/pull/150#issuecomment-7463237699): ela não bloqueia a entrega. O PR da SPEC-013 não espera o merge da SPEC-012. Até lá, a troca fica registrada na auditoria (D8).
 
 Documentos a atualizar na implementação, porque citam o responsável único:
 
