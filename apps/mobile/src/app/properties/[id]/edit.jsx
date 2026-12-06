@@ -17,6 +17,7 @@ import {
 } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_EDIT_SECTIONS,
+  reviseOverCurrent,
   toPropertyFormValues,
   toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
@@ -72,6 +73,8 @@ export default function EditPropertyScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // "Revisar sobre a versão atual": o rascunho reaplicado depois do 412 (D10).
+  const [restoredDraft, setRestoredDraft] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -164,13 +167,28 @@ export default function EditPropertyScreen() {
       // também resolve.
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
         // PROP 04.6. Recarrega antes do pop-up, como na inativação: fechar o
-        // pop-up não deixa o `ETag` antigo para a próxima tentativa.
-        const edited = record.property;
+        // pop-up não deixa o `ETag` antigo para a próxima tentativa. Guarda as
+        // três versões: a aberta, a atual e o rascunho (SPEC-005, D10).
+        const opened = record.property;
         const latest = await reloadProperty();
+        const changes = describePropertyChanges(opened, latest, { states: options?.states });
+        const choices = latest
+          ? {
+              // O formulário já recomeçou da versão atual, com o `ETag` novo.
+              onDiscard: () => setRestoredDraft(null),
+              onReview: () =>
+                setRestoredDraft(
+                  reviseOverCurrent(
+                    toPropertyFormValues(opened),
+                    toPropertyFormValues(latest),
+                    values,
+                  ),
+                ),
+            }
+          : {};
         setDialog(
           conflictDialog({
-            onShowChanges: () =>
-              setDialog(changesDialog(describePropertyChanges(edited, latest))),
+            onShowChanges: () => setDialog(changesDialog(changes, choices)),
           }),
         );
         return;
@@ -263,6 +281,7 @@ export default function EditPropertyScreen() {
               onSubmit={handleSubmit}
               options={options}
               propertyId={property.id}
+              restoredDraft={restoredDraft}
               savedValues={savedValues}
               section={section}
             />

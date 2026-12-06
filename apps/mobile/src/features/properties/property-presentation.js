@@ -90,34 +90,64 @@ export function describeInactivationBlock(details = {}) {
   return `${usersText}\n\n${invitationsText}`;
 }
 
-// Campos editáveis da `Property`, na ordem do formulário, com o rótulo da tela.
-const CHANGE_LABELS = Object.freeze([
+// PENDENTE UX/UI (SPEC-005, FR-021): texto provisório do valor vazio em
+// "Ver alterações".
+export const EMPTY_CHANGE_VALUE = "(vazio)";
+
+// Campos comparados em "Ver alterações", na ordem da tela, com o rótulo e a
+// formatação de cada um. A situação fica de fora: a edição não a muda (D10).
+const CHANGE_FIELDS = Object.freeze([
   ["name", "Nome"],
-  ["document", "CNPJ"],
-  ["status", "Situação"],
-  ["zipCode", "CEP"],
-  ["stateCode", "UF"],
+  ["document", "CNPJ", formatDocument],
+  ["zipCode", "CEP", formatZipCode],
+  ["stateCode", "Estado"],
   ["city", "Cidade"],
-  ["addressLine", "Logradouro"],
+  ["addressLine", "Endereço"],
   ["managerId", "Responsável"],
-  ["phone", "Telefone"],
+  ["phone", "Telefone", formatPhone],
   ["email", "E-mail"],
   ["notes", "Observações"],
   ["photoFileId", "Foto"],
   ["photoDescription", "Descrição da foto"],
 ]);
 
+function describeChange(field, label, before, after, format, states) {
+  if (field === "photoFileId") return { field, label, summary: "Foto alterada" };
+
+  if (field === "managerId") {
+    // O responsável aparece pelo nome; sem ele, só que mudou.
+    if (!before.managerName || !after.managerName) {
+      return { field, label, summary: "Responsável alterado" };
+    }
+    return { field, label, before: before.managerName, after: after.managerName };
+  }
+
+  const show = (version) => {
+    const value = String(version[field] ?? "");
+    if (!value) return EMPTY_CHANGE_VALUE;
+    if (field === "stateCode") {
+      return states?.find((option) => option.value === value)?.label ?? value;
+    }
+    return format ? format(value) : value;
+  };
+
+  return { field, label, before: show(before), after: show(after) };
+}
+
 /**
- * Rótulos dos campos que mudaram entre a versão editada e a recarregada depois
- * do HTTP 412 (seção 4.3 da especificação de UX/UI: mostrar o que mudou).
- * Campo ausente e campo vazio contam como iguais.
+ * Campos em que a versão aberta difere da atual, relida depois do HTTP 412,
+ * com o valor anterior e o novo formatados como na tela: `{ field, label,
+ * before, after }`, ou `{ field, label, summary }` para a foto e para o
+ * responsável sem nome (SPEC-005, D10; seção 2 das regras do aplicativo).
+ * Campo ausente e campo vazio contam como iguais. `states` são as opções do
+ * formulário, para o rótulo do estado.
  */
-export function describePropertyChanges(before, after) {
+export function describePropertyChanges(before, after, { states } = {}) {
   if (!before || !after) return [];
 
-  return CHANGE_LABELS.filter(
+  return CHANGE_FIELDS.filter(
     ([field]) => String(before[field] ?? "") !== String(after[field] ?? ""),
-  ).map(([, label]) => label);
+  ).map(([field, label, format]) => describeChange(field, label, before, after, format, states));
 }
 
 /** "Tipo • Cidade, Estado", e a situação ao fim quando pedida. */

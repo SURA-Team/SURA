@@ -76,6 +76,22 @@ export function findStepByField(field) {
   return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
 }
 
+/**
+ * "Revisar sobre a versão atual" (SPEC-005, D10): os valores da versão atual,
+ * com os campos que o rascunho mudou em relação à versão aberta por cima. Todos
+ * no formato do formulário (`toPropertyFormValues`).
+ */
+export function reviseOverCurrent(openedValues, currentValues, draftValues) {
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+  return Object.fromEntries(
+    Object.keys(currentValues).map((field) => [
+      field,
+      same(draftValues[field], openedValues[field]) ? currentValues[field] : draftValues[field],
+    ]),
+  );
+}
+
 /** Se algum campo da etapa difere do que está gravado. */
 export function hasStepChanges(stepIndex, values, savedValues) {
   const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];

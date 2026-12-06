@@ -77,18 +77,39 @@ export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) 
 }
 
 /**
- * O que a outra pessoa mudou (seção 4.3 da especificação de UX/UI). O texto não
- * está nos frames nem no Conteúdo e Mensagens: é provisório.
+ * "Ver alterações" (seção 4.3 da especificação de UX/UI; SPEC-005, D10): os
+ * campos que a outra pessoa mudou, com o valor anterior e o novo
+ * (`describePropertyChanges`). Na edição, oferece revisar as próprias mudanças
+ * sobre a versão atual ou descartá-las. O texto não está nos frames nem no
+ * Conteúdo e Mensagens: é provisório.
  */
-export function changesDialog(changedLabels) {
+export function changesDialog(changes, { onReview, onDiscard } = {}) {
+  const lines = changes.map((change) =>
+    change.summary ?? `${change.label}: ${change.before} → ${change.after}`,
+  );
+  const description =
+    lines.length > 0
+      ? ["Campos alterados pela outra pessoa:", ...lines].join("\n")
+      : "A tela já mostra a versão atual da propriedade.";
+
+  // Sem rascunho a revisar, como no conflito da inativação, só informa.
+  if (!onReview) {
+    return {
+      iconName: "alert",
+      title: "O que mudou",
+      description,
+      primaryAction: { label: "Entendi" },
+    };
+  }
+
+  // PENDENTE UX/UI (SPEC-005, FR-021): título e escolhas provisórios, até a
+  // UX/UI definir o frame de "Ver alterações".
   return {
     iconName: "alert",
-    title: "O que mudou",
-    description:
-      changedLabels.length > 0
-        ? `Campos alterados pela outra pessoa: ${changedLabels.join(", ")}. A tela já mostra a versão atual.`
-        : "A tela já mostra a versão atual da propriedade.",
-    primaryAction: { label: "Entendi" },
+    title: "Ver alterações",
+    description,
+    primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
+    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard },
   };
 }
 

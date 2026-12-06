@@ -19,10 +19,16 @@ describe("conflito de edição", () => {
     expect(dialog.secondaryAction.label).toBe("Recarregar versão atual");
   });
 
-  it("lista os campos alterados", () => {
-    expect(changesDialog(["Nome", "Telefone"]).description).toBe(
-      "Campos alterados pela outra pessoa: Nome, Telefone. A tela já mostra a versão atual.",
+  it("sem escolhas, como na inativação, só informa e fecha com \"Entendi\"", () => {
+    const dialog = changesDialog([
+      { field: "name", label: "Nome", before: "Sede", after: "Sede Curitiba" },
+    ]);
+
+    expect(dialog.description).toBe(
+      "Campos alterados pela outra pessoa:\nNome: Sede → Sede Curitiba",
     );
+    expect(dialog.primaryAction.label).toBe("Entendi");
+    expect(dialog.secondaryAction).toBeUndefined();
   });
 
   it("sem campo editável alterado, só avisa que a tela está atualizada", () => {
@@ -57,5 +63,35 @@ describe("inativação", () => {
       onPress: onShowCollaborators,
     });
     expect(dialog.secondaryAction.label).toBe("Entendi");
+  });
+});
+
+// SPEC-005, história 4, cenário 9; seção 2 das regras do aplicativo (D10).
+describe("\"Ver alterações\" com as duas escolhas", () => {
+  it("lista o valor anterior e o novo e oferece revisar e descartar", () => {
+    const onReview = jest.fn();
+    const onDiscard = jest.fn();
+    const dialog = changesDialog(
+      [
+        { field: "phone", label: "Telefone", before: "(41) 99999-0001", after: "(41) 98888-0002" },
+        { field: "photoFileId", label: "Foto", summary: "Foto alterada" },
+      ],
+      { onReview, onDiscard },
+    );
+
+    expect(dialog.title).toBe("Ver alterações");
+    expect(dialog.description).toBe(
+      "Campos alterados pela outra pessoa:\n" +
+        "Telefone: (41) 99999-0001 → (41) 98888-0002\n" +
+        "Foto alterada",
+    );
+    expect(dialog.primaryAction).toMatchObject({
+      label: "Revisar sobre a versão atual",
+      onPress: onReview,
+    });
+    expect(dialog.secondaryAction).toMatchObject({
+      label: "Descartar minhas alterações",
+      onPress: onDiscard,
+    });
   });
 });

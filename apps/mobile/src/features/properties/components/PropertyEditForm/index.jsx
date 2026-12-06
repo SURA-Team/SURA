@@ -56,10 +56,14 @@ function findSection(key) {
  * @param {string} section chave da seção aberta (`PROPERTY_EDIT_SECTIONS`).
  * @param {(values: object) => Promise<void>} onSubmit recebe a propriedade
  *   inteira, com só a seção aberta alterada. Rejeitar mostra o erro na tela.
+ * @param {object} [restoredDraft] valores a pôr no formulário por cima do que
+ *   está gravado, como em "Revisar sobre a versão atual" depois do conflito
+ *   (SPEC-005, D10). Cada objeto novo é aplicado uma vez.
  */
 export default function PropertyEditForm({
   options,
   savedValues,
+  restoredDraft,
   section,
   onSectionChange,
   onSubmit,
@@ -80,10 +84,19 @@ export default function PropertyEditForm({
   const addressLookup = usePropertyAddressLookup();
   const isAddressBlocked = addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode);
 
+  const [draftSource, setDraftSource] = useState(null);
+
   // Depois de salvar, o que foi gravado passa a ser o ponto de partida.
   if (savedValues !== valuesSource) {
     setValuesSource(savedValues);
     setValues(savedValues);
+    setErrors({});
+  }
+
+  // O rascunho revisado sobre a versão atual entra por cima dela.
+  if (restoredDraft && restoredDraft !== draftSource) {
+    setDraftSource(restoredDraft);
+    setValues(restoredDraft);
     setErrors({});
   }
 

@@ -230,3 +230,198 @@ describe("edição de propriedade — endereço (SPEC-005, história 2)", () => 
     expect(field("Logradouro").props.error).toBe("Campo obrigatório.");
   });
 });
+
+function openModalProps() {
+  const AppModal = require("@/components/ui/AppModal").default;
+  return renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible)?.props;
+}
+
+async function pressModal(action) {
+  await act(async () => {
+    await openModalProps()[action].onPress();
+  });
+}
+
+/** Outra pessoa salva a propriedade, como no conflito em dois aparelhos. */
+async function saveAsAnotherPerson(id, changes) {
+  const actual = jest.requireActual("@/services/properties/properties-service");
+  const { property, etag } = await actual.getProperty(id);
+  await actual.updateProperty(
+    id,
+    {
+      name: property.name,
+      document: property.document,
+      zipCode: property.zipCode,
+      stateCode: property.stateCode,
+      city: property.city,
+      addressLine: property.addressLine,
+      managerId: property.managerId,
+      phone: property.phone,
+      ...changes,
+    },
+    { etag, roles: ["admin"] },
+  );
+}
+
+describe("edição de propriedade — seções e estados (SPEC-005, história 4)", () => {
+  it("mostra o resumo, o seletor com as quatro seções e a barra de ação (cenário 1)", async () => {
+    const property = propertyWith("active", 3);
+    await render({ id: property.id });
+    const select = renderer.root.findByType(SectionSelect).props;
+
+    expect(texts()).toContain(property.name);
+    expect(select.label).toBe("Seção da edição");
+    expect(select.options.map((option) => option.label)).toEqual([
+      "Dados gerais",
+      "Endereço",
+      "Contato",
+      "Foto",
+    ]);
+    expect(texts()).toEqual(expect.arrayContaining(["Cancelar", "Salvar alterações"]));
+  });
+
+  it("o tipo fica bloqueado com a explicação, e o CNPJ é editável (cenário 2)", async () => {
+    await render({ id: propertyWith("active", 3).id });
+
+    expect(field("Tipo de propriedade").props).toEqual(
+      expect.objectContaining({
+        locked: true,
+        hint: "O tipo não pode ser alterado depois do cadastro.",
+      }),
+    );
+    expect(field("CNPJ").props.locked).toBeFalsy();
+  });
+
+  it("CNPJ de outra propriedade aparece no campo, sem gravar (cenário 4)", async () => {
+    const property = propertyWith("active", 4);
+    const other = propertyWith("active", 5);
+    await render({ id: property.id });
+
+    await act(async () => {
+      field("CNPJ").props.onChangeText(other.document);
+    });
+    await pressButton("Salvar alterações");
+
+    expect(field("CNPJ").props.error).toBe("Este CNPJ já está cadastrado em outra propriedade.");
+    expect(texts()).not.toContain("Alterações salvas");
+  });
+
+  it("\"Cancelar\" com alterações pergunta antes de descartar; sem alterações, sai (cenário 6)", async () => {
+    const { router } = require("expo-router");
+    const property = propertyWith("active", 6);
+    await render({ id: property.id });
+
+    await pressButton("Cancelar");
+    expect(router.replace).toHaveBeenCalledWith(`/properties/${property.id}`);
+    router.replace.mockClear();
+
+    await act(async () => {
+      field("Nome da propriedade").props.onChangeText(`${property.name} 2`);
+    });
+    await pressButton("Cancelar");
+
+    expect(openModalProps().title).toBe("Descartar alterações?");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("a seção Foto pede confirmação para remover; sem foto, mostra o PROP 04.9 (cenário 7)", async () => {
+    const PhotoField = require("@/components/ui/PhotoField").default;
+    const withPhoto = MOCK_PROPERTIES.find((item) => item.status === "active" && item.photoFileId);
+    await render({ id: withPhoto.id });
+    await openSection("photo");
+
+    await act(async () => {
+      renderer.root.findByType(PhotoField).props.onRemove();
+    });
+    expect(openModalProps().title).toBe("Remover foto?");
+    act(() => renderer.unmount());
+
+    const created = await createWithAddress("Avenida Central, 120 — Centro");
+    await render({ id: created.id });
+    await openSection("photo");
+
+    expect(texts()).toContain("Esta propriedade ainda não tem foto.");
+    expect(
+      renderer.root.find(
+        (node) => node.props.label === "Salvar alterações" && typeof node.props.onPress === "function",
+      ).props.disabled,
+    ).toBe(true);
+  });
+
+  it("sem conexão, avisa sem perder o que foi digitado (caso de borda)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    const property = propertyWith("active", 7);
+    propertiesService.updateProperty.mockRejectedValueOnce(
+      new ApiRequestError("Sem conexão", { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render({ id: property.id });
+
+    await act(async () => {
+      field("Nome da propriedade").props.onChangeText("Nome digitado");
+    });
+    await pressButton("Salvar alterações");
+
+    expect(texts()).toContain(
+      "Não foi possível conectar. Verifique sua internet e tente novamente.",
+    );
+    expect(field("Nome da propriedade").props.value).toBe("Nome digitado");
+  });
+});
+
+describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, cenários 5 e 9)", () => {
+  it("o 412 mostra \"Edição em conflito\" sem reenviar (cenário 5)", async () => {
+    const property = propertyWith("active", 8);
+    await render({ id: property.id });
+    await saveAsAnotherPerson(property.id, { phone: "41988880002" });
+
+    await act(async () => {
+      field("Nome da propriedade").props.onChangeText("Nome meu");
+    });
+    await pressButton("Salvar alterações");
+
+    expect(propertiesService.updateProperty).toHaveBeenCalledTimes(1);
+    expect(openModalProps().title).toBe("Edição em conflito");
+  });
+
+  it("\"Ver alterações\" mostra os valores e \"revisar\" mantém o digitado sobre a versão atual (cenário 9)", async () => {
+    const property = propertyWith("active", 9);
+    await render({ id: property.id });
+    await saveAsAnotherPerson(property.id, { phone: "41988880002" });
+
+    await act(async () => {
+      field("Nome da propriedade").props.onChangeText("Nome meu");
+    });
+    await pressButton("Salvar alterações");
+    await pressModal("primaryAction");
+
+    expect(openModalProps().title).toBe("Ver alterações");
+    expect(openModalProps().description).toContain("Telefone:");
+    expect(openModalProps().description).toContain("(41) 98888-0002");
+
+    await pressModal("primaryAction");
+    expect(field("Nome da propriedade").props.value).toBe("Nome meu");
+
+    await pressButton("Salvar alterações");
+
+    expect(propertiesService.updateProperty).toHaveBeenCalledTimes(2);
+    const [, input, { etag }] = propertiesService.updateProperty.mock.calls[1];
+    expect(input).toEqual(expect.objectContaining({ name: "Nome meu", phone: "41988880002" }));
+    expect(etag).not.toBe(propertiesService.updateProperty.mock.calls[0][2].etag);
+    expect(texts()).toContain("Alterações salvas");
+  });
+
+  it("\"descartar\" deixa o formulário com a versão atual (cenário 9)", async () => {
+    const property = propertyWith("active", 10);
+    await render({ id: property.id });
+    await saveAsAnotherPerson(property.id, { name: `${property.name} (outra pessoa)` });
+
+    await act(async () => {
+      field("Nome da propriedade").props.onChangeText("Nome meu");
+    });
+    await pressButton("Salvar alterações");
+    await pressModal("primaryAction");
+    await pressModal("secondaryAction");
+
+    expect(field("Nome da propriedade").props.value).toBe(`${property.name} (outra pessoa)`);
+  });
+});
