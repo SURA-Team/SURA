@@ -106,7 +106,7 @@ def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
     repository = _repository()
     repository.save(_property("p-1", "Hotel C", "11111111000111"))
     repository.save(_property("p-2", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
-    repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.IMPLEMENTATION))
+    repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.ACTIVE))
 
     page = repository.list_page(property_query())
 
@@ -154,12 +154,12 @@ def test_SaveRecusaEscritaAPartirDeVersaoDesatualizada() -> None:
     assert (stored.version, stored.data.city) == (2, "Londrina")
 
 
-def test_CountByTypeContaSoAsNaoInativasDeCadaTipo() -> None:
+def test_CountByTypeContaSoAsAtivasDeCadaTipo() -> None:
     """TASK-ORG-015: base do `propertiesCount` do setor (ADR-017)."""
 
     repository = _repository()
     repository.save(_property("p1", "Hotel A", "11111111000101"))
-    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.IMPLEMENTATION))
+    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.ACTIVE))
     repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE))
     sede = _property("p4", "Sede", "11111111000104")
     repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))

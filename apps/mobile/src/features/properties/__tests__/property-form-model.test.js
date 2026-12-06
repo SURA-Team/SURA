@@ -13,9 +13,6 @@ const {
   toPropertyFormValues,
   toPropertyInput,
   toPropertyUpdateInput,
-  filterStatusOptionsForCreate,
-  filterStatusOptionsForEditing,
-  isStatusEditable,
   readSubmitError,
   getFormErrorNotice,
   validatePropertyFormStep,
@@ -325,7 +322,6 @@ describe("conversão para o contrato", () => {
       type: "hotel",
       name: "Rede Andrade Curitiba",
       document: "10039558000134",
-      status: "active",
       zipCode: "80420100",
       stateCode: "PR",
       city: "Curitiba",
@@ -358,32 +354,20 @@ describe("conversão para o contrato", () => {
   });
 });
 
-describe("situação", () => {
-  const STATUSES = [
-    { label: "Ativa", value: "active" },
-    { label: "Em implantação", value: "implementation" },
-    { label: "Inativa", value: "inactive" },
-  ];
+describe("situação (ADR-037; SPEC-005, história 1)", () => {
+  it.each(["active", "inactive"])(
+    "o cadastro e a edição não enviam a situação %s",
+    (status) => {
+      const values = { ...VALID_VALUES, status };
 
-  it("o cadastro oferece só Ativa e Em implantação (RN-ORG-199)", () => {
-    expect(filterStatusOptionsForCreate(STATUSES).map((item) => item.value)).toEqual([
-      "active",
-      "implementation",
-    ]);
-  });
+      expect(toPropertyInput(values)).not.toHaveProperty("status");
+      expect(toPropertyUpdateInput(values)).not.toHaveProperty("status");
+    },
+  );
 
-  it("a edição não oferece inativar, que é a ação própria do detalhe", () => {
-    expect(
-      filterStatusOptionsForEditing(STATUSES, "active").map((item) => item.value),
-    ).toEqual(["active", "implementation"]);
-    expect(isStatusEditable("active")).toBe(true);
-  });
-
-  it("a propriedade inativa mostra a situação só para leitura", () => {
-    expect(
-      filterStatusOptionsForEditing(STATUSES, "inactive").map((item) => item.value),
-    ).toEqual(["inactive"]);
-    expect(isStatusEditable("inactive")).toBe(false);
+  it("a etapa Dados não pede a situação", () => {
+    expect(PROPERTY_FORM_STEPS[0].fields).not.toContain("status");
+    expect(validatePropertyFormStep(0, { ...VALID_VALUES, status: "" })).toEqual({});
   });
 });
 

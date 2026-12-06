@@ -1,13 +1,12 @@
+import { StyleSheet, Text } from "react-native";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
-import {
-  isStatusEditable,
-  maskDocument,
-} from "@/features/properties/property-form-model";
+import { maskDocument } from "@/features/properties/property-form-model";
 import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service";
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Dados básicos (PROP 02.1, 02.5, 02.7 e 04.1).
@@ -15,8 +14,10 @@ import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service
  * No cadastro, o CNPJ vem primeiro, como no PROP 02.1 revisado (TASK-ORG-030);
  * a edição mantém nome, tipo e CNPJ, nessa ordem.
  *
- * Na edição, o tipo é só leitura (ADR-017). A situação continua selecionável,
- * exceto na propriedade inativa: a reativação não existe no contrato.
+ * Na edição, o tipo é só leitura (ADR-017). A situação não é escolhida: a
+ * propriedade entra como Ativa no cadastro (PROP 02.1), e na edição a situação
+ * aparece só para leitura, porque muda apenas por inativar e reativar
+ * (PROP 04.1; ADR-037).
  */
 export default function PropertyDataStep({
   values,
@@ -24,7 +25,6 @@ export default function PropertyDataStep({
   options,
   onChange,
   isEditing,
-  currentStatus,
   notice,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
@@ -80,7 +80,7 @@ export default function PropertyDataStep({
 
       {isEditing ? documentField : null}
 
-      {isEditing && !isStatusEditable(currentStatus) ? (
+      {isEditing ? (
         <TextField
           hint="A situação muda apenas por Inativar ou Reativar."
           label="Status"
@@ -88,16 +88,16 @@ export default function PropertyDataStep({
           value={PROPERTY_STATUS_LABELS[values.status] ?? ""}
         />
       ) : (
-        <SelectField
-          appearance={appearance}
-          error={errors.status}
-          label="Status"
-          onChange={(value) => onChange("status", value)}
-          options={options.statuses}
-          placeholder="Selecione o status"
-          value={values.status}
-        />
+        <Text style={styles.statusNote}>A propriedade entra como Ativa.</Text>
       )}
     </FormSection>
   );
 }
+
+const styles = StyleSheet.create({
+  statusNote: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
+});

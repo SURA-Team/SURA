@@ -1,11 +1,10 @@
 // Filtros da lista de propriedades (PROP 01.1, 01.7, 01.8 e 01.9).
 //
 // "Situação" é o parâmetro `status` de `listProperties` (RN-ORG-168). "Ativas",
-// o padrão, não envia `status`, e o servidor devolve as ativas e as em
-// implantação; "Inativas" envia `status=inactive` (RN-ORG-167). Não há "Todas":
-// o contrato aceita uma situação por vez (seção 4.1 da especificação de UX/UI,
-// TASK-ORG-027). PENDENTE na especificação: as opções não incluem "Em
-// implantação".
+// o padrão, não envia `status`, e o servidor devolve as ativas; "Inativas" envia
+// `status=inactive` (RN-ORG-167). Não há "Todas": o contrato aceita uma situação
+// por vez (seção 4.1 da especificação de UX/UI, TASK-ORG-027). A propriedade só
+// tem Ativa e Inativa (ADR-037).
 //
 // PENDENTE no contrato: o vocabulário de `region`. As opções abaixo seguem o
 // que o mock deriva da UF.

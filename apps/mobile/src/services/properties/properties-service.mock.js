@@ -21,7 +21,6 @@ import {
   MOCK_PROPERTY_CONFLICT_NAME,
   MOCK_PROPERTY_ERROR_NAME,
   MOCK_PROPERTY_MANAGERS,
-  PROPERTY_STATUS_OPTIONS,
   PROPERTY_TYPE_OPTIONS,
   STATE_OPTIONS,
   findRegionByState,
@@ -161,8 +160,7 @@ function digitsOf(value) {
 }
 
 /**
- * `listProperties`. Sem `status`, só ativas e em implantação (RN-ORG-167 a
- * RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
+ * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
  * nome, em ordem crescente por padrão, como o contrato.
  */
 export async function listProperties({
@@ -219,9 +217,9 @@ export async function getProperty(id) {
 export async function getPropertyFormOptions() {
   await mockLatency();
 
+  // Sem `statuses`: a situação não é escolhida no formulário (ADR-037).
   return {
     types: PROPERTY_TYPE_OPTIONS,
-    statuses: PROPERTY_STATUS_OPTIONS,
     states: STATE_OPTIONS,
   };
 }
@@ -257,11 +255,12 @@ function validationError(field, reason) {
   });
 }
 
+// Sem `status`: como no servidor, a situação enviada é campo desconhecido e
+// recusada com `VALIDATION_ERROR` (ADR-037).
 const CREATE_FIELDS = [
   "name",
   "document",
   "type",
-  "status",
   "zipCode",
   "stateCode",
   "city",
@@ -281,7 +280,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * ADR-011: campo desconhecido, ausente ou inválido vira `VALIDATION_ERROR` com
  * `details.field`, sem ecoar o valor.
  */
-function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
+function readPropertyInput(input = {}, { allowedFields }) {
   const unknownField = Object.keys(input).find(
     (field) => !allowedFields.includes(field),
   );
@@ -305,7 +304,6 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
   ) {
     throw validationError("type");
   }
-  if (!allowedStatuses.includes(values.status)) throw validationError("status");
   // CEP com ou sem máscara, gravado com os 8 dígitos (SPEC-021).
   const zipCode = normalizePostalCode(values.zipCode);
   if (!zipCode.ok) throw validationError("zipCode", zipCode.reason);
@@ -351,7 +349,6 @@ function toPropertyRecord(values) {
   return {
     name: values.name,
     document: values.document,
-    status: values.status,
     region: findRegionByState(values.stateCode),
     city: values.city,
     state: stateNameOf(values.stateCode),
@@ -391,8 +388,8 @@ function assertDocumentIsAvailable(document, ignoredId = null) {
 }
 
 /**
- * `createProperty`. Só nasce `active` ou `implementation` (RN-ORG-199); o
- * código interno é gerado aqui (RN-ORG-02).
+ * `createProperty`. Nasce sempre `active` (ADR-037); o código interno é gerado
+ * aqui (RN-ORG-02).
  *
  * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
  * as permissões do access token.
@@ -402,10 +399,7 @@ export async function createProperty(input = {}, context = {}) {
 
   assertPermission(context, PERMISSIONS.PROPERTIES_CREATE);
 
-  const values = readPropertyInput(input, {
-    allowedFields: CREATE_FIELDS,
-    allowedStatuses: [PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION],
-  });
+  const values = readPropertyInput(input, { allowedFields: CREATE_FIELDS });
 
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document);
@@ -415,6 +409,7 @@ export async function createProperty(input = {}, context = {}) {
     id: `property-nova-${createdProperties.length + 1}`,
     code: `PRO-${String(sequence).padStart(4, "0")}`,
     type: values.type,
+    status: PROPERTY_STATUS.ACTIVE,
     ...toPropertyRecord(values),
     collaboratorsCount: 0,
     jobTitlesCount: 0,
@@ -434,7 +429,8 @@ export async function createProperty(input = {}, context = {}) {
 }
 
 /**
- * `updateProperty`. `type` é imutável e recusado com 400 (ADR-017); setores e
+ * `updateProperty`. `type` é imutável e recusado com 400 (ADR-017); a
+ * situação não muda pela edição e `status` é recusado (ADR-037); setores e
  * colaboradores não mudam; exige `If-Match`.
  */
 export async function updateProperty(id, input = {}, { etag, roles } = {}) {
@@ -444,14 +440,7 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
 
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
 
-  const values = readPropertyInput(input, {
-    allowedFields: UPDATE_FIELDS,
-    allowedStatuses: [
-      PROPERTY_STATUS.ACTIVE,
-      PROPERTY_STATUS.IMPLEMENTATION,
-      PROPERTY_STATUS.INACTIVE,
-    ],
-  });
+  const values = readPropertyInput(input, { allowedFields: UPDATE_FIELDS });
 
   assertCurrentVersion(current, etag, values.name);
   assertNotTheErrorScenario(values.name);
@@ -511,8 +500,7 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
 /**
  * `activateProperty`: reativa a propriedade inativa, sempre como `active`, com
  * o responsável escolhido (RN-ORG-10 e RN-ORG-31). Os vínculos anteriores não
- * voltam (RN-ORG-27). Propriedade ativa ou em implantação é 409
- * `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
+ * voltam (RN-ORG-27). Propriedade ativa é 409 `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
  * `managerId`.
  */
 export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {

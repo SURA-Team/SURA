@@ -190,7 +190,7 @@ export const NOT_INACTIVE_DIALOG = Object.freeze({
   iconName: "alert",
   title: "Propriedade não está inativa",
   description:
-    "Esta propriedade já está ativa ou em implantação. Atualizamos a tela com a situação atual.",
+    "Esta propriedade já está ativa. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },
 });
 

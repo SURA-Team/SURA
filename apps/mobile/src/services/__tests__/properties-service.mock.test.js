@@ -50,7 +50,6 @@ function buildInput(overrides = {}) {
     name: `Rede Andrade Teste ${documentCounter}`,
     type: "hotel",
     document: withCheckDigits(`99999${String(documentCounter).padStart(7, "0")}`),
-    status: "active",
     zipCode: "80420100",
     stateCode: "PR",
     city: "Curitiba",
@@ -202,19 +201,27 @@ describe("createProperty", () => {
     });
   });
 
-  it("só aceita as situações Ativa e Em implantação (RN-ORG-199)", async () => {
-    await expect(
-      createProperty(buildInput({ status: "implementation" }), HR),
-    ).resolves.toMatchObject({ status: "implementation" });
-
-    await expect(
-      createProperty(buildInput({ status: "inactive" }), HR),
-    ).rejects.toMatchObject({
-      status: 400,
-      code: "VALIDATION_ERROR",
-      details: { field: "status" },
+  it("cadastra sempre Ativa, sem `status` no envio (ADR-037; SPEC-005, cenário 1)", async () => {
+    await expect(createProperty(buildInput(), HR)).resolves.toMatchObject({
+      status: "active",
     });
   });
+
+  it.each(["active", "implementation", "inactive"])(
+    "recusa `status` %s como campo desconhecido, sem gravar (SPEC-005, cenário 2)",
+    async (status) => {
+      const input = buildInput({ status });
+
+      await expect(createProperty(input, HR)).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "status" },
+      });
+      await expect(
+        listProperties({ search: input.document }),
+      ).resolves.toMatchObject({ items: [] });
+    },
+  );
 
   it.each([
     "name",
@@ -330,7 +337,6 @@ describe("updateProperty", () => {
     return {
       name: property.name,
       document: property.document,
-      status: property.status,
       zipCode: property.zipCode,
       stateCode: property.stateCode,
       city: property.city,
@@ -339,6 +345,29 @@ describe("updateProperty", () => {
       ...overrides,
     };
   }
+
+  it.each(["active", "inactive"])(
+    "recusa `status` %s na edição, sem gravar (SPEC-005, cenário 2)",
+    async (status) => {
+      const created = await createInactivatable();
+      const { property, etag } = await getProperty(created.id);
+
+      await expect(
+        updateProperty(created.id, toUpdateInput(property, { status, city: "Londrina" }), {
+          etag,
+          ...HR,
+        }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "status" },
+      });
+      await expect(getProperty(created.id)).resolves.toMatchObject({
+        property: { city: "Curitiba", status: "active" },
+        etag,
+      });
+    },
+  );
 
   it("salva com o ETag da leitura e devolve um ETag novo", async () => {
     const created = await createInactivatable();

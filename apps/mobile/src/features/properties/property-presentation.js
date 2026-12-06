@@ -9,16 +9,11 @@ import {
 } from "@/services/properties/properties-service";
 import { colors } from "@/theme";
 
-// Ativa e Inativa como no PROP 01. "Em implantação" não está desenhada: usa a
-// escala amarela do Design System, no mesmo padrão claro/escuro.
+// Ativa e Inativa, as únicas situações da propriedade, como no PROP 01 (ADR-037).
 const STATUS_COLORS = Object.freeze({
   [PROPERTY_STATUS.ACTIVE]: Object.freeze({
     background: colors.palette.green[50],
     color: colors.palette.green[900],
-  }),
-  [PROPERTY_STATUS.IMPLEMENTATION]: Object.freeze({
-    background: colors.palette.yellow[50],
-    color: colors.palette.yellow[900],
   }),
   [PROPERTY_STATUS.INACTIVE]: Object.freeze({
     background: colors.palette.grey[200],

@@ -60,7 +60,6 @@ function findSection(key) {
 export default function PropertyEditForm({
   options,
   savedValues,
-  currentStatus,
   section,
   onSectionChange,
   onSubmit,
@@ -187,7 +186,6 @@ export default function PropertyEditForm({
 
       <StepComponent
         addressLookup={addressLookup}
-        currentStatus={currentStatus}
         errors={errors}
         isEditing
         notice={getFormErrorNotice(errors)}

@@ -10,18 +10,14 @@ const {
 const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 
 describe("vocabulário de status", () => {
-  it("tem exatamente os três status válidos", () => {
-    expect(PROPERTY_STATUS_VALUES).toEqual([
-      "active",
-      "implementation",
-      "inactive",
-    ]);
+  it("tem só Ativa e Inativa (ADR-037; SPEC-005, história 1, cenário 5)", () => {
+    expect(PROPERTY_STATUS_VALUES).toEqual(["active", "inactive"]);
+    expect(PROPERTY_STATUS.IMPLEMENTATION).toBeUndefined();
   });
 
   it("rotula cada status", () => {
     expect(PROPERTY_STATUS_LABELS).toEqual({
       active: "Ativa",
-      implementation: "Em implantação",
       inactive: "Inativa",
     });
   });
@@ -45,25 +41,20 @@ describe("fixtures da listagem", () => {
     expect(MOCK_PROPERTIES.some((item) => item.status === "review")).toBe(false);
   });
 
-  it("exercita os três status na listagem", () => {
+  it("exercita as duas situações na listagem (ADR-037)", () => {
     const usedStatuses = new Set(MOCK_PROPERTIES.map((item) => item.status));
 
-    expect([...usedStatuses].sort()).toEqual([
-      PROPERTY_STATUS.ACTIVE,
-      PROPERTY_STATUS.IMPLEMENTATION,
-      PROPERTY_STATUS.INACTIVE,
-    ].sort());
+    expect([...usedStatuses].sort()).toEqual(
+      [PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.INACTIVE].sort(),
+    );
   });
 });
 
-describe("opções de status do formulário", () => {
-  it("oferece os três status, rotulados como o card da listagem", async () => {
-    const { statuses } = await getPropertyFormOptions();
+describe("opções do formulário", () => {
+  it("não oferecem a lista de situações (ADR-037, item 4; SPEC-005, cenário 5)", async () => {
+    const options = await getPropertyFormOptions();
 
-    expect(statuses).toEqual([
-      { label: "Ativa", value: "active" },
-      { label: "Em implantação", value: "implementation" },
-      { label: "Inativa", value: "inactive" },
-    ]);
+    expect(options.statuses).toBeUndefined();
+    expect(JSON.stringify(options)).not.toContain("implementation");
   });
 });

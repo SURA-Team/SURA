@@ -20,7 +20,6 @@ from org_api.application.errors import (
     CompanyNotFoundError,
     DependencyUnavailableError,
     InvalidJobTitleParentError,
-    InvalidStatusChangeError,
     JobTitleAlreadyExistsError,
     JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
@@ -157,10 +156,6 @@ def register_error_handlers(app: FastAPI) -> None:
     async def on_validation(request: Request, exc: ValidationError) -> JSONResponse:
         del request
         return validation_error_response(list(exc.errors()))
-
-    async def on_invalid_status(request: Request, exc: InvalidStatusChangeError) -> JSONResponse:
-        del request, exc
-        return validation_error_response([{"loc": ("body", "status")}])
 
     async def on_manager_not_eligible(
         request: Request,
@@ -462,7 +457,6 @@ def register_error_handlers(app: FastAPI) -> None:
 
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(ValidationError, on_validation)
-    app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
     app.add_exception_handler(PropertyManagerNotEligibleError, on_manager_not_eligible)
     app.add_exception_handler(PropertyManagerRequiredError, on_manager_not_eligible)
     app.add_exception_handler(PropertyManagerNotAllowedError, on_manager_not_eligible)

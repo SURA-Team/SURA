@@ -88,23 +88,20 @@ def api(users: UsersApiStub) -> Iterator[ContractContext]:
 # getPropertyFormOptions
 
 
-def test_FormOptionsDevolveTiposSituacoesEUfsNoFormatoDoContrato(api: ContractContext) -> None:
+def test_FormOptionsDevolveTiposUfsERegioesNoFormatoDoContrato(api: ContractContext) -> None:
     response = api.client.get(FORM_OPTIONS_PATH, headers=api.headers(READER_TOKEN))
 
     assert response.status_code == 200
     body = response.json()
     assert body.keys() == {"success", "data"}
     assert body["success"] is True
-    assert body["data"].keys() == {"types", "statuses", "states", "regions"}
+    # Sem `statuses`: a situacao nao e escolhida no formulario (ADR-037, item 4; SPEC-005).
+    assert body["data"].keys() == {"types", "states", "regions"}
     for options in body["data"].values():
         assert all(option.keys() == {"label", "value"} for option in options)
     assert body["data"]["types"] == [
         {"label": "Hotel", "value": "hotel"},
         {"label": "Sede", "value": "headquarters"},
-    ]
-    assert body["data"]["statuses"] == [
-        {"label": "Ativa", "value": "active"},
-        {"label": "Em implantação", "value": "implementation"},
     ]
     states = body["data"]["states"]
     assert len(states) == 27

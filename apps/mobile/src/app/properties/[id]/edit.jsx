@@ -17,7 +17,6 @@ import {
 } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_EDIT_SECTIONS,
-  filterStatusOptionsForEditing,
   toPropertyFormValues,
   toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
@@ -106,14 +105,6 @@ export default function EditPropertyScreen() {
 
   const property = record?.property;
   const canUpdate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE));
-  const formOptions = useMemo(
-    () =>
-      options && {
-        ...options,
-        statuses: filterStatusOptionsForEditing(options.statuses, property?.status),
-      },
-    [options, property?.status],
-  );
   const savedValues = useMemo(
     () => (property ? toPropertyFormValues(property) : null),
     [property],
@@ -262,12 +253,11 @@ export default function EditPropertyScreen() {
             </Card>
 
             <PropertyEditForm
-              currentStatus={property.status}
               onCancel={handleCancel}
               onDirtyChange={handleDirtyChange}
               onSectionChange={setSection}
               onSubmit={handleSubmit}
-              options={formOptions}
+              options={options}
               propertyId={property.id}
               savedValues={savedValues}
               section={section}

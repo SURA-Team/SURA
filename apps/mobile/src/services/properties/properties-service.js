@@ -22,7 +22,7 @@ export async function getProperty(id) {
   return implementation().getProperty(id);
 }
 
-/** `{ types, statuses, states }`, cada um com `{ label, value }`. */
+/** `{ types, states, regions? }`, cada um com `{ label, value }`. */
 export async function getPropertyFormOptions() {
   return implementation().getPropertyFormOptions();
 }

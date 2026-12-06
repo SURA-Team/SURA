@@ -1,6 +1,9 @@
 """Schemas HTTP de propriedade, em camelCase (ADR-010) e sem campos extras (ADR-011).
 
-A edicao nao aceita `type`, que e imutavel depois do cadastro (ADR-017).
+A edicao nao aceita `type`, que e imutavel depois do cadastro (ADR-017). Nem o cadastro
+nem a edicao aceitam `status`: a propriedade nasce Ativa e so muda de situacao por
+inativar e reativar (ADR-037). Como qualquer campo desconhecido, `status` e recusado
+pelo `extra="forbid"` com HTTP 400 `VALIDATION_ERROR`.
 """
 
 from __future__ import annotations
@@ -41,7 +44,6 @@ class PropertyUpdateInput(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     # Aceita mascara e letras minusculas; gravado sem mascara e em maiusculas (SPEC-021).
     document: Cnpj
-    status: PropertyStatus | None = None
     # Com ou sem mascara; gravado com os 8 digitos (SPEC-021).
     zipCode: PostalCode = Field(max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
@@ -94,7 +96,6 @@ class PropertyUpdateInput(BaseModel):
         return PropertyUpdate(
             name=self.name,
             document=self.document,
-            status=self.status,
             state_code=self.stateCode,
             city=self.city,
             zip_code=self.zipCode,
@@ -112,24 +113,18 @@ class PropertyInput(PropertyUpdateInput):
     """Corpo do cadastro de propriedade (`PropertyInput`), unico momento em que o tipo
     e informado.
 
-    A situacao e o responsavel sao obrigatorios (`RN-ORG-198`), e a propriedade nao
-    nasce inativa (`RN-ORG-199`). O `code` e gerado pelo sistema e, como qualquer campo
+    O responsavel e obrigatorio (`RN-ORG-198`), e a propriedade nasce sempre Ativa, sem
+    escolher a situacao (ADR-037). O `code` e gerado pelo sistema e, como qualquer campo
     desconhecido, e recusado na entrada (`RN-ORG-02`).
     """
 
     type: PropertyType
-    status: PropertyStatus
     managerId: str = Field(min_length=1, max_length=64)
 
-    @field_validator("status")
-    @classmethod
-    def _recusar_cadastro_inativo(cls, value: PropertyStatus) -> PropertyStatus:
-        if value is PropertyStatus.INACTIVE:
-            raise ValueError("status deve ser active ou implementation no cadastro.")
-        return value
-
     def to_domain(self) -> PropertyData:  # type: ignore[override]
-        return PropertyData(type=self.type, **asdict(super().to_domain()))
+        return PropertyData(
+            type=self.type, status=PropertyStatus.ACTIVE, **asdict(super().to_domain())
+        )
 
 
 class PropertyActivateInput(BaseModel):

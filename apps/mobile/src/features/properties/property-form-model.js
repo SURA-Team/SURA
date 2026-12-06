@@ -41,7 +41,8 @@ export function getFormErrorNotice(errors) {
 }
 
 export const PROPERTY_FORM_STEPS = Object.freeze([
-  Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document", "status"] }),
+  // Sem `status`: a situação não é escolhida no formulário (ADR-037).
+  Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document"] }),
   Object.freeze({
     key: "address",
     label: "Endereço",
@@ -70,33 +71,6 @@ export const PROPERTY_EDIT_SECTIONS = Object.freeze([
   Object.freeze({ step: 2, key: "contact", label: "Contato" }),
   Object.freeze({ step: 3, key: "photo", label: "Foto" }),
 ]);
-
-/** No cadastro, só Ativa e Em implantação (RN-ORG-199). */
-export const CREATE_STATUS_VALUES = Object.freeze([
-  PROPERTY_STATUS.ACTIVE,
-  PROPERTY_STATUS.IMPLEMENTATION,
-]);
-
-export function filterStatusOptionsForCreate(statusOptions = []) {
-  return statusOptions.filter((option) => CREATE_STATUS_VALUES.includes(option.value));
-}
-
-/**
- * Situações oferecidas na edição. Inativar e reativar são ações próprias do
- * detalhe (`inactivateProperty` e `activateProperty`, TASK-ORG-024). Por isso a
- * propriedade inativa mostra a situação só para leitura (`isStatusEditable`).
- */
-export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
-  if (currentStatus === PROPERTY_STATUS.INACTIVE) {
-    return statusOptions.filter((option) => option.value === PROPERTY_STATUS.INACTIVE);
-  }
-
-  return filterStatusOptionsForCreate(statusOptions);
-}
-
-export function isStatusEditable(currentStatus) {
-  return currentStatus !== PROPERTY_STATUS.INACTIVE;
-}
 
 export function findStepByField(field) {
   return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
@@ -128,6 +102,7 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   name: "",
   type: "",
   document: "",
+  // Só para mostrar na edição: a situação não vai no envio (ADR-037).
   status: PROPERTY_STATUS.ACTIVE,
   zipCode: "",
   stateCode: "",
@@ -302,12 +277,15 @@ function addressLineOf(values) {
   return saved && composeAddressLine(splitAddressLine(saved)) === composed ? saved : composed;
 }
 
-/** Campos comuns a `PropertyInput` e `PropertyUpdateInput`, sem os vazios. */
+/**
+ * Campos comuns a `PropertyInput` e `PropertyUpdateInput`, sem os vazios. Sem
+ * `status`: a propriedade nasce Ativa e só muda por inativar e reativar, e o
+ * servidor recusa a situação no envio (ADR-037).
+ */
 function toEditableInput(values) {
   const input = {
     name: values.name.trim(),
     document: toCnpjCharacters(values.document),
-    status: values.status,
     zipCode: digitsOf(values.zipCode),
     stateCode: values.stateCode,
     city: values.city.trim(),
@@ -349,7 +327,6 @@ const STEP_VALIDATORS = [
     else if (!normalizeCnpj(values.document).ok) {
       errors.document = PROPERTY_FIELD_MESSAGES.document;
     }
-    if (!values.status) errors.status = PROPERTY_FIELD_MESSAGES.invalidOption;
 
     return errors;
   },
@@ -415,7 +392,7 @@ export function findFirstInvalidStep(values) {
 // Campo do contrato -> campo do formulário, para apontar o erro do servidor.
 // `addressLine` é composto dos campos separados; a recusa aponta Logradouro.
 const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo", addressLine: "street" });
-const SELECT_FIELDS = Object.freeze(["type", "status", "stateCode", "managerId"]);
+const SELECT_FIELDS = Object.freeze(["type", "stateCode", "managerId"]);
 const FIELD_FORMAT_MESSAGES = Object.freeze({
   document: PROPERTY_FIELD_MESSAGES.document,
   zipCode: PROPERTY_FIELD_MESSAGES.zipCode,

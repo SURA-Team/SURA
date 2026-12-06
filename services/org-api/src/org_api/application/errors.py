@@ -51,10 +51,6 @@ class CompanyNotFoundError(Exception):
     ou com o circuito aberto (HTTP 404, `COMPANY_NOT_FOUND`, ADR-033)."""
 
 
-class InvalidStatusChangeError(Exception):
-    """A edicao tentou entrar ou sair de `inactive`, que tem rota propria (HTTP 400 em `status`)."""
-
-
 class PropertyHasLinkedUsersError(Exception):
     """A propriedade possui usuarios com vinculo ativo (HTTP 409,
     `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`)."""

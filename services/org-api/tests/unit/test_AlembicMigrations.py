@@ -128,3 +128,85 @@ def test_TabelaDeSetoresNaoTemColunaDePresenca(
 
     assert "presence" not in columns
     assert {"id", "name", "normalized_name", "type", "status", "version"} <= columns
+
+
+STATUS_MIGRATION = "20261202_org052a"
+STATUS_MIGRATION_PARENT = "20261023_user017b"
+
+
+def _insert_property(connection, property_id: str, document: str, code: str, status: str) -> None:
+    connection.execute(
+        text(
+            "INSERT INTO properties (id, code, name, normalized_name, document, type, status,"
+            " state_code, city, zip_code, address_line, version, created_at, updated_at)"
+            " VALUES (:id, :code, 'Hotel', 'hotel', :document, 'hotel', :status, 'PR',"
+            " 'Curitiba', '80000100', 'Rua A, 1', 3, '2026-10-01 10:00:00',"
+            " '2026-10-01 10:00:00')"
+        ),
+        {"id": property_id, "code": code, "document": document, "status": status},
+    )
+
+
+def test_MigrationDaSituacaoPassaEmImplantacaoAAtivaSoUmaVez(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`implementation` vira `active` com a versao seguinte; `active` e `inactive` nao mudam,
+    e rodar de novo nao muda nada (ADR-037, item 5; SPEC-005, historia 1, cenario 3)."""
+
+    import logging
+
+    from org_api.infrastructure.audit import structured_log_audit_trail
+
+    # O `fileConfig` do Alembic desliga os loggers existentes; o teste devolve o de
+    # auditoria como estava, para nao afetar os testes seguintes.
+    audit_logger = logging.getLogger(structured_log_audit_trail.AUDIT_LOGGER_NAME)
+    monkeypatch.setattr(audit_logger, "disabled", audit_logger.disabled)
+    recorded = []
+    monkeypatch.setattr(
+        structured_log_audit_trail.StructuredLogAuditTrail,
+        "record",
+        lambda self, event: recorded.append(event),
+    )
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'org.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+    command.upgrade(config, STATUS_MIGRATION_PARENT)
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        _insert_property(connection, "p-impl", "11111111000111", "PRO-0001", "implementation")
+        _insert_property(connection, "p-ativa", "22222222000122", "PRO-0002", "active")
+        _insert_property(connection, "p-inativa", "33333333000133", "PRO-0003", "inactive")
+
+    command.upgrade(config, "head")
+
+    def _rows() -> dict[str, tuple[str, int, str]]:
+        with engine.connect() as connection:
+            return {
+                row.id: (row.status, row.version, str(row.updated_at))
+                for row in connection.execute(
+                    text("SELECT id, status, version, updated_at FROM properties")
+                )
+            }
+
+    after_first = _rows()
+    assert after_first["p-impl"][:2] == ("active", 4)
+    assert after_first["p-impl"][2] != "2026-10-01 10:00:00"
+    assert after_first["p-ativa"] == ("active", 3, "2026-10-01 10:00:00")
+    assert after_first["p-inativa"] == ("inactive", 3, "2026-10-01 10:00:00")
+    assert [(event.action.value, event.resource_id) for event in recorded] == [
+        ("PropertyUpdated", "p-impl")
+    ]
+    assert recorded[0].user_id is None
+    assert recorded[0].metadata == {
+        "origin": "ADR-037",
+        "changes": {"status": {"from": "implementation", "to": "active"}},
+    }
+
+    # O downgrade nao reverte (ADR-037): a segunda execucao nao acha nada a migrar.
+    command.downgrade(config, STATUS_MIGRATION_PARENT)
+    command.upgrade(config, "head")
+
+    assert _rows() == after_first
+    assert len(recorded) == 1

@@ -66,18 +66,19 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
   });
 
-  it("a etapa 1 pede CNPJ, nome, tipo e situação, nessa ordem (PROP 02.1)", async () => {
+  it("a etapa 1 pede CNPJ, nome e tipo, sem situação, e avisa que entra como Ativa (PROP 02.1)", async () => {
     await render();
     // Cada rótulo aparece em mais de um nó (texto e rótulo acessível).
     const labels = [...new Set(texts().filter((text) =>
       ["CNPJ", "Nome da propriedade", "Tipo de propriedade", "Status"].includes(text),
     ))];
 
-    expect(labels).toEqual(["CNPJ", "Nome da propriedade", "Tipo de propriedade", "Status"]);
+    expect(labels).toEqual(["CNPJ", "Nome da propriedade", "Tipo de propriedade"]);
     // Sem a consulta de CNPJ (TASK-DOC-061), a tela não promete o nome.
     expect(texts().join(" ")).not.toContain("preenchemos o nome");
-    // A situação inicial segue em aberto (TASK-DOC-059).
-    expect(texts().join(" ")).not.toContain("entra como Ativa");
+    // ADR-037 e SPEC-005, história 1, cenário 4.
+    expect(texts()).toContain("A propriedade entra como Ativa.");
+    expect(texts().join(" ")).not.toContain("Em implantação");
   });
 
   it("indica os campos opcionais do contato (PROP 02.9)", async () => {
@@ -88,7 +89,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
       step = create(createElement(PropertyContactStep, {
         errors: {},
         onChange: jest.fn(),
-        options: { types: [], statuses: [] },
+        options: { types: [] },
         values: {},
       }));
     });
@@ -136,7 +137,6 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
             name: "Rede Andrade Curitiba",
             type: "hotel",
             document: "10.039.558/0001-34",
-            status: "active",
           },
         }),
       );
@@ -178,6 +178,9 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     });
     const modal = renderer.root.findByType(AppModal).props;
 
+    // O cadastro não envia a situação (ADR-037; SPEC-005, história 1, cenário 1).
+    expect(createProperty).toHaveBeenCalledTimes(1);
+    expect(createProperty.mock.calls[0][0]).not.toHaveProperty("status");
     expect(modal.visible).toBe(true);
     expect(modal.title).toBe("Sede Curitiba cadastrada!");
     expect(modal.description).toBe(
