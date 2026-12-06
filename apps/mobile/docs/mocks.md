@@ -222,22 +222,32 @@ foto é removida.
 
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
-O contrato não tem essas operações (pendência da seção 5.7 da especificação de
-UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
-mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
-`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+`property-sectors-service.mock.js` responde no formato do contrato de
+Estrutura Organizacional (SPEC-009). A equipe e o histórico são gerados em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
+estado vale para a execução, por propriedade e setor.
 
-- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
-  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
-  propriedade: 404 `SECTOR_NOT_FOUND`.
-- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
-  equipe do setor e a troca da lista completa de responsáveis. Exige
-  `structures.sectors.update`.
-- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
-  responde 409 `SECTOR_ALREADY_INACTIVE`.
-- `listPropertySectorHistory`, `exportPropertySectorHistory` e
-  `exportPropertySectorData`: histórico com os filtros de período, tipo de
-  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
+- `getPropertySector(propertyId, sectorId)`: o `PropertySectorDetail`, com o
+  `etag` da lista de responsáveis (`"v<versão>"`). Setor fora do tipo da
+  propriedade: 404 `SECTOR_NOT_FOUND`; propriedade inexistente: 404
+  `PROPERTY_NOT_FOUND`.
+- `getPropertySectorManagers(propertyId, sectorId)`: a lista, a referência e o
+  mesmo `etag`.
+- `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag, roles })`:
+  confere, nesta ordem, a permissão `structures.propertySectorManagers.update`
+  (403), o `etag` ausente (428), a propriedade inativa (409
+  `PROPERTY_ALREADY_INACTIVE`), a lista (400 com `details.field` igual a
+  `managers` ou `managers[<posição>].userId`, inclusive para quem não é da
+  equipe do setor) e o `etag` antigo (412). Um único item vira o principal, e a
+  troca que não muda nada não gera nova versão.
+- `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
+  a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
+- `listPropertySectorHistory` e `exportPropertySectorHistory`: histórico com os
+  filtros de período, tipo de alteração e responsável, e o CSV (`;` e BOM) que
+  a tela só confirma. Só no mock, até a SPEC-012 (DEC-020).
+
+Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
+q15).
 
 ### `getUserPermissions({ roles })`
 
@@ -653,7 +663,8 @@ src/services/files/
   files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
   files-service.mock.js               implementação mockada
 src/services/property-sectors/
-  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.js         fachada pública (API ou mock)
+  property-sectors-service.api.js     implementação real (SPEC-009)
   property-sectors-service.mock.js    implementação local
 src/services/permissions/
   permissions-service.js              fachada pública: escolhe entre API e mock
@@ -739,9 +750,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- As operações do setor na propriedade ainda usam a implementação local nos
-  dois modos. O perfil próprio e o autocadastro passaram à API real com os
-  mocks desligados (TASK-USER-022). Quando os endpoints
+- O histórico do setor na propriedade ainda usa a implementação local nos dois
+  modos, até a SPEC-012 (DEC-020); no modo API, a tela não o oferece. O perfil
+  próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022). Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta

@@ -153,8 +153,6 @@ describe("setor na propriedade com escopo", () => {
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
     expect(texts()).toContain("Editar setor");
-    // Inativar exige `structures.sectors.update`, que a pessoa não tem.
-    expect(texts()).not.toContain("Inativar");
     act(() => renderer.unmount());
 
     await render(PropertySectorScreen, {
@@ -164,12 +162,13 @@ describe("setor na propriedade com escopo", () => {
     expect(texts()).not.toContain("Editar setor");
   });
 
-  it("sem os responsáveis do setor, \"Editar setor\" não aparece", async () => {
+  it("sem os responsáveis do setor, \"Editar setor\" não aparece, nem \"Inativar\" (SPEC-009, SC-005)", async () => {
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.SECTORS_UPDATE });
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
 
-    expect(texts()).toContain("Inativar");
+    expect(texts()).toContain("Detalhes do setor");
+    expect(texts()).not.toContain("Inativar");
     expect(texts()).not.toContain("Editar setor");
   });
 });

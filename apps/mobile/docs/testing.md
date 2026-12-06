@@ -62,8 +62,12 @@ Cobertos hoje em `src/services/__tests__`:
   recusas do servidor;
 - filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
   e iniciais do avatar;
-- mock do setor na propriedade (responsáveis, histórico, exportação e
-  inativação);
+- setor na propriedade (SPEC-009): a API real (`property-sectors-service.api.test.js`),
+  o mock no formato do contrato (`property-sectors-service.test.js`), o
+  rascunho da troca (`property-sector-managers-model.test.js`) e as telas no
+  modo API: o detalhe (`property-sector-screen.test.js`), "Ver todos" e os
+  setores do detalhe da propriedade (`property-sector-collaborators.test.js`) e
+  a troca dos responsáveis (`property-sector-managers-screen.test.js`);
 - mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
   presença em lista, com setor nos dois tipos e setor sem vínculo com lista
   vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
@@ -365,9 +369,11 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
       possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
       uma propriedade recém-cadastrada é inativada.
-- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
-      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
-      (PROP 05.2).
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05), sem
+      "Inativar" nem "Exportar dados"; com mais de 5 colaboradores, "Ver todos"
+      lista de 10 em 10. "Editar setor" troca os responsáveis (PROP 05.1), com
+      o principal, "Tornar principal" e o limite de 5, e "Ver histórico" filtra
+      e exporta (PROP 05.2, só no modo mock).
 
 ### Setores
 

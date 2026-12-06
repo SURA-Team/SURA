@@ -41,10 +41,12 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
   seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
   da leitura em `If-Match`. Exige `structures.properties.update`.
-- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
-  `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
-  chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
-  essas operações; no modo API, os chips não abrem essas telas.
+- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `collaborators.jsx`,
+  `edit.jsx` e `history.jsx`: o setor na propriedade (PROP 05, "Ver todos",
+  PROP 05.1 e PROP 05.2), aberto pelos chips de setor do detalhe, com o nome da
+  propriedade na rota (`propertyName`). O detalhe, a lista e a troca dos
+  responsáveis usam a API real (SPEC-009); o histórico só existe no modo mock,
+  até a SPEC-012 (DEC-020).
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
 - `src/app/links/`: menu Vínculos (TASK-ORG-018). `index.jsx` escolhe o tipo
@@ -181,7 +183,11 @@ Um domínio também pode ter módulos que não são componentes, ao lado de
 - `property-list-filters.js`: campos e chips dos filtros da lista;
 - `property-dialogs.js`: os pop-ups com os textos dos frames;
 - `property-images.js`: a fonte da imagem a partir da `photoUrl`;
-- `use-property-sector.js`: carregamento do setor na propriedade.
+- `use-property-sector.js`: carregamento do setor na propriedade, os estados de
+  falha (não encontrado, sem permissão, indisponível, offline e erro) e a rota
+  das telas do setor;
+- `property-sector-managers-model.js`: o rascunho da troca dos responsáveis do
+  setor (limite de 5, principal obrigatório e "Tornar principal").
 
 O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
@@ -355,7 +361,8 @@ também recebe HTTP 401.
   com `expo-file-system` e abrem a folha de compartilhamento do `expo-sharing`;
   na web, salvam por um `Blob` local. Nenhum dos dois navega até a rota da API.
 - `services/property-sectors/property-sectors-service.js`: setor na
-  propriedade, só mock.
+  propriedade (detalhe, responsáveis e colaboradores), pela API ou pelo mock;
+  o histórico só no mock.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
   `getSector`, `createSector`, `updateSector`, `inactivateSector`,
@@ -412,8 +419,8 @@ ambiente.
 - O armazenamento é diferente por plataforma: SecureStore em native e
   `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
-- Permissões e o setor na propriedade ainda usam dados locais nos dois modos.
-  Ver limitações em [mocks.md](mocks.md).
+- Permissões e o histórico do setor na propriedade ainda usam dados locais nos
+  dois modos. Ver limitações em [mocks.md](mocks.md).
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço

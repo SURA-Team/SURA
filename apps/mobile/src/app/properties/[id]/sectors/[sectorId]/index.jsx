@@ -1,26 +1,27 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
-import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import Chip from "@/components/ui/Chip";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
-import { formatDate } from "@/features/properties/property-presentation";
+import {
+  formatManagerName,
+  sortManagersForDisplay,
+} from "@/features/properties/property-presentation";
 import usePropertySector, {
-  exportFailedDialog,
-  exportedDialog,
+  SECTOR_DETAIL_COLLABORATORS,
+  propertySectorRoute,
 } from "@/features/properties/use-property-sector";
-import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
-  exportPropertySectorData,
-  inactivatePropertySector,
+  isPropertySectorHistoryAvailable,
+  listPropertySectorCollaborators,
 } from "@/services/property-sectors/property-sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -34,22 +35,64 @@ function Tile({ value, label }) {
 }
 
 /**
- * Detalhe do setor na propriedade (PROP 05). Só mock: o contrato não tem a
- * operação (pendência da seção 5.7 da especificação de UX/UI), nem a
- * inativação do setor numa única propriedade e a exportação, que o frame
- * desenha.
+ * Os 5 primeiros colaboradores do setor na propriedade, relidos a cada foco,
+ * com o total para "Ver todos" (`listPropertyLinkedUsers` com `sectorId`).
+ */
+function useFirstCollaborators(propertyId, sectorId, enabled) {
+  const [team, setTeam] = useState({ state: "loading", items: [], totalItems: 0 });
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled) return undefined;
+
+      let isMounted = true;
+      // Nova tentativa depois de uma falha: volta ao carregando.
+      if (reloadKey > 0) setTeam((current) => ({ ...current, state: "loading" }));
+      listPropertySectorCollaborators(propertyId, sectorId, {
+        page: 1,
+        pageSize: SECTOR_DETAIL_COLLABORATORS,
+      })
+        .then((result) => {
+          if (!isMounted) return;
+          setTeam({
+            state: "ready",
+            items: result.items,
+            totalItems: result.pagination?.totalItems ?? result.items.length,
+          });
+        })
+        .catch(() => {
+          if (isMounted) setTeam((current) => ({ ...current, state: "error" }));
+        });
+
+      return () => {
+        isMounted = false;
+      };
+    }, [enabled, propertyId, reloadKey, sectorId]),
+  );
+
+  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  return { ...team, reload };
+}
+
+/**
+ * Detalhe do setor na propriedade (PROP 05; SPEC-009, história 1), pelo
+ * `getPropertySector` do contrato: situação, responsáveis específicos com o
+ * principal, 5 colaboradores com "Ver todos" e a contagem de cargos.
+ *
+ * Não há "Inativar" nem "Exportar dados" (DOC-068, q11 e q15). "Ver histórico"
+ * só aparece no modo mock, até a SPEC-012 (DEC-020). Os estados sem frame
+ * seguem o padrão das telas de propriedades, até a UX/UI validar os textos.
  */
 export default function PropertySectorScreen() {
-  const { user } = useAuth();
   const { can } = useUserPermissionsState();
-  const { propertyId, sectorId, data, setData, loadState, reload } = usePropertySector();
-  const canInactivate = can(PERMISSIONS.SECTORS_UPDATE);
-  // "Editar setor" troca os responsáveis do setor nesta propriedade
-  // (`replacePropertySectorManagers`), com a permissão própria do ADR-036, que
-  // aceita o escopo `property` (SPEC-020, pesquisa D11).
+  const { propertyId, sectorId, propertyName, data, loadState, reload } = usePropertySector();
+  // "Editar setor" troca os responsáveis do setor nesta propriedade, com a
+  // permissão própria do ADR-036, que aceita o escopo `property` (SPEC-020,
+  // pesquisa D11).
   const canEditManagers = can(PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, { propertyId });
-  const [dialog, setDialog] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const team = useFirstCollaborators(propertyId, sectorId, loadState === "ready");
 
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -63,34 +106,36 @@ export default function PropertySectorScreen() {
     }, [leave]),
   );
 
-  async function confirmInactivation() {
-    try {
-      setData(await inactivatePropertySector(propertyId, sectorId, { roles: user?.roles }));
-      setDialog(null);
-      setNotice("Setor inativado.");
-    } catch (error) {
-      setDialog({
-        iconName: "alert",
-        title: error?.code === "FORBIDDEN" ? "Sem permissão para esta ação" : "Não foi possível inativar",
-        description:
-          error?.code === "FORBIDDEN"
-            ? "Seu perfil não permite inativar setores. Fale com o administrador do SURA."
-            : "Não foi possível salvar. Tente novamente.",
-        primaryAction: { label: "Entendi" },
-      });
-    }
-  }
-
-  async function handleExport() {
-    try {
-      const report = await exportPropertySectorData(propertyId, sectorId);
-      setDialog(exportedDialog(report));
-    } catch {
-      setDialog(exportFailedDialog());
-    }
-  }
-
   const sectorName = data?.sector.name;
+  const managers = sortManagersForDisplay(data?.managers);
+  const referenceName = data?.reference?.manager?.name;
+
+  function renderTeam() {
+    if (team.state === "loading") return <Text style={styles.caption}>Carregando colaboradores…</Text>;
+
+    if (team.state === "error") {
+      return (
+        <View style={styles.gap8}>
+          <Text style={styles.caption}>Não foi possível carregar os colaboradores.</Text>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            label="Tentar novamente"
+            onPress={team.reload}
+            size={BUTTON_SIZES.SMALL}
+            style={styles.textButton}
+          />
+        </View>
+      );
+    }
+
+    if (team.items.length === 0) {
+      return <Text style={styles.caption}>Nenhum colaborador neste setor.</Text>;
+    }
+
+    return team.items.map((person) => (
+      <PersonRow key={person.id} name={person.name} subtitle={person.jobTitle?.name} />
+    ));
+  }
 
   return (
     <View style={styles.screen}>
@@ -102,12 +147,11 @@ export default function PropertySectorScreen() {
           onBack={leave}
           subtitle={
             data
-              ? `Veja equipe, cargos e atividades do ${sectorName} na ${data.property.name}.`
+              ? `Veja equipe, cargos e responsáveis do ${sectorName}${propertyName ? ` na ${propertyName}` : ""}.`
               : undefined
           }
           title="Detalhes do setor"
         />
-        {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
 
         {loadState !== "ready" ? (
           <PropertySectorStates loadState={loadState} onBack={leave} onRetry={reload} />
@@ -116,120 +160,100 @@ export default function PropertySectorScreen() {
             <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
               <View style={styles.nameRow}>
                 <Text style={styles.sectorName}>{sectorName}</Text>
-                <StatusBadge
-                  background={data.sector.status === "active" ? colors.palette.green[50] : colors.palette.grey[200]}
-                  color={data.sector.status === "active" ? colors.palette.green[900] : colors.palette.grey[700]}
-                  label={data.sector.status === "active" ? "Ativo" : "Inativo"}
-                />
+                {/* Sem colaboradores, o selo não aparece (casos de borda da spec). */}
+                {data.link?.status === "withCollaborators" ? (
+                  <StatusBadge
+                    background={colors.palette.green[50]}
+                    color={colors.palette.green[900]}
+                    label="Com colaboradores"
+                  />
+                ) : null}
               </View>
-              <Text style={styles.body}>Propriedade selecionada: {data.property.name}</Text>
+              {propertyName ? (
+                <Text style={styles.body}>{`Propriedade selecionada: ${propertyName}`}</Text>
+              ) : null}
               <View style={styles.tiles}>
-                <Tile label="colaboradores" value={data.collaboratorsCount} />
-                <Tile label="cargos ativos" value={data.jobTitlesCount} />
+                <Tile
+                  label="colaboradores"
+                  value={typeof data.collaboratorsCount === "number" ? data.collaboratorsCount : "—"}
+                />
+                <Tile label="cargos ativos" value={data.jobTitles?.length ?? 0} />
               </View>
-              {canInactivate || canEditManagers ? (
-                <View style={styles.actions}>
-                  {canInactivate && data.sector.status === "active" ? (
-                    <Button
-                      buttonStyle={BUTTON_STYLES.OUTLINE}
-                      iconColor={colors.palette.red[700]}
-                      iconLeft="minus-circle"
-                      iconSize={16}
-                      label="Inativar"
-                      onPress={() =>
-                        setDialog({
-                          iconName: "alert",
-                          title: "Inativar setor?",
-                          description:
-                            "Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
-                          primaryAction: {
-                            label: "Inativar",
-                            buttonStyle: BUTTON_STYLES.DANGER,
-                            onPress: confirmInactivation,
-                            closeOnPress: false,
-                          },
-                          secondaryAction: { label: "Cancelar" },
-                        })
-                      }
-                      size={BUTTON_SIZES.MEDIUM}
-                      style={[styles.actionButton, styles.inactivateButton]}
-                      textStyle={[styles.actionText, styles.inactivateText]}
-                    />
-                  ) : null}
-                  {canEditManagers ? (
-                    <Button
-                      label="Editar setor"
-                      onPress={() => router.push(`/properties/${propertyId}/sectors/${sectorId}/edit`)}
-                      size={BUTTON_SIZES.MEDIUM}
-                      style={styles.actionButton}
-                      textStyle={styles.actionText}
-                    />
-                  ) : null}
-                </View>
+              {canEditManagers ? (
+                <Button
+                  label="Editar setor"
+                  onPress={() =>
+                    router.push(propertySectorRoute(propertyId, sectorId, propertyName, "edit"))
+                  }
+                  size={BUTTON_SIZES.MEDIUM}
+                  style={styles.actionButton}
+                  textStyle={styles.actionText}
+                />
               ) : null}
             </Card>
 
-            <Card elevated style={styles.gap8} title={`Responsável pelo ${sectorName}`} variant={CARD_VARIANTS.WARM}>
-              {data.managers.length > 0 ? (
-                data.managers.map((manager) => (
-                  <View key={manager.id}>
-                    <Text style={styles.managerName}>{manager.name}</Text>
-                    <Text style={styles.caption}>{manager.jobTitle}</Text>
-                  </View>
+            <Card
+              elevated
+              style={styles.gap8}
+              title={`Responsável pelo ${sectorName}`}
+              variant={CARD_VARIANTS.WARM}
+            >
+              {managers.length > 0 ? (
+                managers.map((manager) => (
+                  <PersonRow
+                    badge={manager.primary ? <Chip label="Principal" /> : null}
+                    key={manager.id}
+                    name={formatManagerName(manager)}
+                  />
                 ))
               ) : (
-                // Sem responsável específico, vale o da propriedade (RN-ORG-46).
-                <Text style={styles.caption}>Vale o responsável da propriedade.</Text>
+                // Sem responsável específico, vale o da propriedade (RN-ORG-46 e RN-ORG-48).
+                <View style={styles.gap4}>
+                  <Text style={styles.caption}>Vale o responsável da propriedade.</Text>
+                  {referenceName ? <Text style={styles.managerName}>{referenceName}</Text> : null}
+                </View>
               )}
-            </Card>
-
-            <Card elevated style={styles.gap10} title={`Colaboradores do ${sectorName}`} variant={CARD_VARIANTS.WARM}>
-              {data.collaborators.map((person) => (
-                <PersonRow key={person.id} name={person.name} subtitle={person.jobTitle} />
-              ))}
             </Card>
 
             <Card
               elevated
               headerRight={
-                <Button
-                  buttonStyle={BUTTON_STYLES.CLEAR}
-                  label="Ver histórico"
-                  onPress={() => router.push(`/properties/${propertyId}/sectors/${sectorId}/history`)}
-                  size={BUTTON_SIZES.SMALL}
-                  textStyle={styles.linkText}
-                />
+                team.state === "ready" && team.totalItems > SECTOR_DETAIL_COLLABORATORS ? (
+                  <Button
+                    buttonStyle={BUTTON_STYLES.CLEAR}
+                    label="Ver todos"
+                    onPress={() =>
+                      router.push(
+                        propertySectorRoute(propertyId, sectorId, propertyName, "collaborators"),
+                      )
+                    }
+                    size={BUTTON_SIZES.SMALL}
+                    textStyle={styles.linkText}
+                  />
+                ) : null
               }
               style={styles.gap10}
-              title={`Histórico do ${sectorName}`}
+              title={`Colaboradores do ${sectorName}`}
               variant={CARD_VARIANTS.WARM}
             >
-              <View style={styles.history}>
-                {data.recentHistory.map((entry) => (
-                  <View key={`${entry.occurredAt}-${entry.title}`}>
-                    <Text style={styles.historyDate}>{formatDate(entry.occurredAt)}</Text>
-                    <Text style={styles.historyText}>{entry.title}</Text>
-                  </View>
-                ))}
-              </View>
+              {renderTeam()}
             </Card>
 
-            <Button
-              label={`Exportar dados do ${sectorName}`}
-              onPress={handleExport}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.exportButton}
-              textStyle={styles.actionText}
-            />
+            {isPropertySectorHistoryAvailable() ? (
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                label="Ver histórico"
+                onPress={() =>
+                  router.push(propertySectorRoute(propertyId, sectorId, propertyName, "history"))
+                }
+                size={BUTTON_SIZES.LARGE}
+                style={styles.historyButton}
+                textStyle={styles.actionText}
+              />
+            ) : null}
           </>
         )}
       </ScrollView>
-
-      <AppModal
-        {...(dialog ?? {})}
-        onRequestClose={() => setDialog(null)}
-        visible={Boolean(dialog)}
-      />
     </View>
   );
 }
@@ -245,6 +269,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  gap4: { gap: 4 },
   gap8: { gap: 8 },
   gap10: { gap: 10 },
   nameRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
@@ -279,11 +304,8 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
-  actions: { flexDirection: "row", gap: 18 },
-  actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
+  actionButton: { height: 44, borderRadius: 8, paddingHorizontal: 16 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  inactivateButton: { borderColor: colors.palette.red[700] },
-  inactivateText: { color: colors.palette.red[900] },
   managerName: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
@@ -294,17 +316,7 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
-  history: { gap: 8 },
-  historyDate: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.palette.grey[800],
-  },
-  historyText: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.wireframe.historyText,
-  },
+  textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
   linkText: { ...fontVariants.inter.semiBold, fontSize: 12, lineHeight: 16 },
-  exportButton: { borderRadius: 8 },
+  historyButton: { borderRadius: 8 },
 });

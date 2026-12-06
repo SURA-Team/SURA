@@ -489,9 +489,30 @@ fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e most
 para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
 cargo não oferece perfis.
 
-O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
-contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
-de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
+### Setor na propriedade (SPEC-009)
+
+`src/services/property-sectors/property-sectors-service.js` escolhe entre a API
+real e o mock por `selectServiceImplementation`, como as outras fachadas. As
+telas PROP 05 (detalhe) e PROP 05.1 (troca dos responsáveis) usam:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `getPropertySector(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}`, com o `ETag` da lista de responsáveis em `etag` (`structures.properties.read`) |
+| `getPropertySectorManagers(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}/managers`, para reler a lista depois do HTTP 412 |
+| `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag })` | `PUT /properties/{id}/sectors/{sectorId}/managers` com `{ managers: [{ userId, primary }] }` e `If-Match` (`structures.propertySectorManagers.update`) |
+| `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
+
+O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
+passa na rota (`propertyName`), e quem chega direto lê a propriedade. Na troca,
+a tela trata o 400 pelo `details.field`, o 412 e o 428 com "Recarregar", o 403,
+o 409 `PROPERTY_ALREADY_INACTIVE` e o 503 com pop-up, e o 404 voltando ao
+detalhe da propriedade com a mensagem. No detalhe da propriedade, os setores
+com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
+todos aparecem.
+
+O histórico do setor na propriedade (PROP 05.2) é da SPEC-012 (DEC-020): fica só
+no mock, e "Ver histórico" não aparece no modo API
+(`isPropertySectorHistoryAvailable`).
 
 ## Arquivos
 

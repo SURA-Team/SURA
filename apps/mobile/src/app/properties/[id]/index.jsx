@@ -26,6 +26,7 @@ import {
   describeInactivationBlock,
   describePropertyChanges,
 } from "@/features/properties/property-presentation";
+import { propertySectorRoute } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -36,8 +37,11 @@ import {
   inactivateProperty,
   listPropertyManagers,
 } from "@/services/properties/properties-service";
-import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors } from "@/theme";
+
+// Texto provisório, até a UX/UI validar (SPEC-009, "Estados de cada tela").
+const SECTOR_REMOVED_NOTICE =
+  "Este setor não faz mais parte desta propriedade. Nada foi salvo.";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
 function loadStateForError(error) {
@@ -50,7 +54,7 @@ function loadStateForError(error) {
  * Detalhe da propriedade e inativação (TASK-ORG-012; PROP 03, 03.1, 03.2 e 07).
  */
 export default function PropertyDetailsScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, notice: noticeParam } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   // A ação é conferida com a propriedade do detalhe como alvo (SPEC-020, D11).
@@ -284,10 +288,8 @@ export default function PropertyDetailsScreen() {
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onActivate={openActivation}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
-        onOpenSector={
-          isPropertySectorDetailAvailable()
-            ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
-            : undefined
+        onOpenSector={(sector) =>
+          router.push(propertySectorRoute(propertyId, sector.id, record.property.name))
         }
         property={record.property}
       />
@@ -307,6 +309,9 @@ export default function PropertyDetailsScreen() {
           title="Detalhes da propriedade"
         />
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
+        {/* A edição do setor volta aqui quando o setor deixou a propriedade
+            durante a edição (SPEC-009, casos de borda). */}
+        {noticeParam === "sectorRemoved" ? <InlineNotice message={SECTOR_REMOVED_NOTICE} /> : null}
         {renderContent()}
       </ScrollView>
 

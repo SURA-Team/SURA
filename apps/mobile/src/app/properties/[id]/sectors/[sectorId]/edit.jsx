@@ -1,21 +1,39 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import AutocompleteField from "@/components/ui/AutocompleteField";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import Chip from "@/components/ui/Chip";
+import FieldError from "@/components/ui/FieldError";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
-import OptionSheet from "@/components/ui/OptionSheet";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import SectionSelect from "@/components/ui/SectionSelect";
+import { CONFLICT_TITLE, conflictDescription } from "@/features/links/link-messages";
+import useLeaveGuard from "@/features/links/use-leave-guard";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
-import usePropertySector from "@/features/properties/use-property-sector";
-import useAuth from "@/hooks/useAuth";
-import useHardwareBack from "@/hooks/useHardwareBack";
+import { ALREADY_INACTIVE_DIALOG } from "@/features/properties/property-dialogs";
+import { formatManagerName } from "@/features/properties/property-presentation";
 import {
-  listPropertySectorManagerCandidates,
+  PROPERTY_SECTOR_MANAGERS_LIMIT,
+  SECTOR_MANAGERS_PROBLEMS,
+  addSectorManager,
+  canAddSectorManager,
+  findSectorManagersProblem,
+  hasSectorManagersChanges,
+  removeSectorManager,
+  setPrimarySectorManager,
+  toSectorManagersDraft,
+  toSectorManagersInput,
+} from "@/features/properties/property-sector-managers-model";
+import usePropertySector, { propertySectorRoute } from "@/features/properties/use-property-sector";
+import useAuth from "@/hooks/useAuth";
+import {
+  getPropertySectorManagers,
+  listPropertySectorCollaborators,
   replacePropertySectorManagers,
 } from "@/services/property-sectors/property-sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
@@ -23,109 +41,258 @@ import { colors, fontVariants, typography } from "@/theme";
 // O frame só desenha a seção "Responsável".
 const SECTION_OPTIONS = [{ label: "Responsável", value: "manager" }];
 
-function sameIds(left, right) {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
+// A busca traz 10 colaboradores por vez, como as outras listas (FR-012).
+const SEARCH_PAGE_SIZE = 10;
+
+// Textos provisórios, no padrão das telas de propriedades, até a UX/UI validar
+// (seção "Estados de cada tela" da spec).
+const MESSAGES = Object.freeze({
+  primaryRequired: "Escolha o novo principal antes de salvar.",
+  listInvalid: `Escolha até ${PROPERTY_SECTOR_MANAGERS_LIMIT} responsáveis e marque o principal.`,
+  personInvalid:
+    "Uma das pessoas escolhidas não é colaboradora deste setor nesta propriedade. Revise a lista.",
+  saveFailed: "Não foi possível salvar. Tente novamente.",
+  reloadFailed: "Não foi possível recarregar a lista. Tente novamente em instantes.",
+  offline: "Sem conexão. Verifique sua internet: nada foi salvo.",
+  limit: `Limite de ${PROPERTY_SECTOR_MANAGERS_LIMIT} responsáveis atingido.`,
+});
+
+const FORBIDDEN_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Sem permissão para esta ação",
+  description:
+    "Seu perfil não permite trocar os responsáveis deste setor. Fale com o administrador do SURA.",
+  primaryAction: { label: "Entendi" },
+});
+
+const UNAVAILABLE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Serviço indisponível",
+  description:
+    "Não foi possível conferir os colaboradores do setor agora. Nada foi salvo. Tente novamente em instantes.",
+  primaryAction: { label: "Entendi" },
+});
+
+/** Mensagem do `VALIDATION_ERROR` pelo `details.field` (ADR-011). */
+function validationMessage(field) {
+  if (/^managers\[\d+\]\.userId$/.test(field ?? "")) return MESSAGES.personInvalid;
+  return MESSAGES.listInvalid;
 }
 
 /**
- * Edição do responsável pelo setor na propriedade (PROP 05.1). Só mock: o
- * contrato não tem os responsáveis específicos (seção 5.7 da especificação).
+ * Edição dos responsáveis do setor na propriedade (PROP 05.1; SPEC-009,
+ * história 2), por `replacePropertySectorManagers`: a lista completa, de 0 a 5,
+ * com o principal destacado e "Tornar principal" (FR-012), e o `ETag` lido em
+ * `If-Match` (ADR-017). A pessoa é escolhida na busca por nome entre os
+ * colaboradores do setor naquela propriedade (`listPropertyLinkedUsers` com
+ * `sectorId`).
  *
- * PENDENTE na especificação: o frame é ambíguo quanto à quantidade de
- * responsáveis (RN-ORG-42 e RN-ORG-43) e não desenha a escolha da pessoa. Aqui
- * a lista é editada inteira, e a escolha usa a folha de opções.
+ * O aplicativo só avisa antes de salvar (limite de 5 e principal obrigatório);
+ * o servidor confere tudo (constituição, princípio VIII). Com HTTP 412 ou 428,
+ * nada foi salvo: o aviso aparece, e "Salvar" vira "Recarregar", como em
+ * Vínculos → Setores.
  */
 export default function EditPropertySectorScreen() {
   const { user } = useAuth();
-  const { propertyId, sectorId, data, setData, loadState, reload } = usePropertySector();
-  const [candidates, setCandidates] = useState([]);
-  const [draftIds, setDraftIds] = useState(null);
-  const [isPickerVisible, setIsPickerVisible] = useState(false);
+  const { propertyId, sectorId, propertyName, data, setData, loadState, reload } =
+    usePropertySector();
+  // Rascunho da edição, preso ao `ETag` em que começou: quando a lista salva
+  // muda (salvar ou recarregar depois do 412), a edição recomeça sobre ela.
+  const [draftState, setDraftState] = useState(null);
+  const [query, setQuery] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveState, setSaveState] = useState(null);
+  const [isConflict, setIsConflict] = useState(false);
+  const [fieldError, setFieldError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
 
-  const savedIds = data?.managers.map((manager) => manager.id) ?? [];
-  const ids = draftIds ?? savedIds;
-  const isDirty = draftIds !== null && !sameIds(draftIds, savedIds);
+  // A lista e o `ETag` lidos: o detalhe traz o mesmo `ETag` da lista de
+  // responsáveis (contrato, `getPropertySector`).
+  const savedDraft = useMemo(() => toSectorManagersDraft(data?.managers), [data]);
+  const draft = draftState && draftState.etag === data?.etag ? draftState.list : null;
+  const current = draft ?? savedDraft;
+  const isDirty = draft !== null && hasSectorManagersChanges(draft, savedDraft);
+  const problem = findSectorManagersProblem(current);
 
-  useEffect(() => {
-    let isMounted = true;
+  const detailRoute = propertySectorRoute(propertyId, sectorId, propertyName);
+  const { leave, requestLeave } = useLeaveGuard({ isDirty, fallback: detailRoute, setDialog });
 
-    listPropertySectorManagerCandidates(propertyId, sectorId)
-      .then((result) => {
-        if (isMounted) setCandidates(result.items);
-      })
-      .catch(() => {});
+  const searchCollaborators = useCallback(
+    (text) => {
+      const chosen = current.map((manager) => manager.userId);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [propertyId, sectorId]);
-
-  const leave = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace(`/properties/${propertyId}/sectors/${sectorId}`);
-  }, [propertyId, sectorId]);
-
-  const handleCancel = useCallback(() => {
-    if (isDirty) setDialog(discardChangesDialog(leave));
-    else leave();
-  }, [isDirty, leave]);
-
-  useHardwareBack(
-    useCallback(() => {
-      handleCancel();
-      return true;
-    }, [handleCancel]),
+      return listPropertySectorCollaborators(propertyId, sectorId, {
+        page: 1,
+        pageSize: SEARCH_PAGE_SIZE,
+        search: text,
+      }).then((result) => result.items.filter((person) => !chosen.includes(person.id)));
+    },
+    [current, propertyId, sectorId],
   );
 
-  function changeIds(nextIds) {
-    setSaveState(null);
-    setDraftIds(nextIds);
+  function change(nextDraft) {
+    setFieldError(null);
+    setSaveError(null);
+    setNotice(null);
+    setDraftState({ etag: data?.etag, list: nextDraft });
+  }
+
+  function handleSelect(person) {
+    // Mexer no texto da busca desfaz a escolha (`null`): nada a acrescentar.
+    if (!person) return;
+
+    change(addSectorManager(current, person));
+    setQuery("");
+    setIsAdding(false);
+  }
+
+  /** "Recarregar": a lista atual e o novo `ETag`; a pessoa refaz a edição sobre ela. */
+  async function reloadAfterConflict() {
+    try {
+      const latest = await getPropertySectorManagers(propertyId, sectorId);
+      setData((previous) => ({
+        ...previous,
+        managers: latest.managers,
+        reference: latest.reference,
+        etag: latest.etag,
+      }));
+      setDraftState(null);
+      setIsConflict(false);
+      setSaveError(null);
+      setNotice("Lista recarregada com a versão atual.");
+    } catch {
+      setSaveError(MESSAGES.reloadFailed);
+    }
   }
 
   async function handleSave() {
     setIsSaving(true);
-    setSaveState(null);
+    setFieldError(null);
+    setSaveError(null);
+    setNotice(null);
 
     try {
       const result = await replacePropertySectorManagers(
         propertyId,
         sectorId,
-        { managerIds: ids },
-        { roles: user?.roles },
+        { managers: toSectorManagersInput(current) },
+        { etag: data?.etag, roles: user?.roles },
       );
 
-      setData(result);
-      setDraftIds(null);
-      setSaveState("saved");
+      setData((previous) => ({
+        ...previous,
+        managers: result.managers,
+        reference: result.reference,
+        etag: result.etag,
+      }));
+      setDraftState(null);
+      setNotice("Alterações salvas.");
     } catch (error) {
-      setSaveState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
+      if (error?.status === 404) {
+        // O setor saiu do tipo da propriedade, ou foi inativado, durante a
+        // edição (casos de borda da spec): volta ao detalhe da propriedade.
+        router.replace(`/properties/${propertyId}?notice=sectorRemoved`);
+        return;
+      }
+
+      if (error?.status === 0) {
+        setSaveError(MESSAGES.offline);
+        return;
+      }
+
+      switch (error?.code) {
+        case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED":
+          setIsConflict(true);
+          return;
+        case "VALIDATION_ERROR":
+          setFieldError(validationMessage(error.details?.field));
+          return;
+        case "FORBIDDEN":
+          setDialog(FORBIDDEN_DIALOG);
+          return;
+        case "PROPERTY_ALREADY_INACTIVE":
+          setDialog(ALREADY_INACTIVE_DIALOG);
+          reload();
+          return;
+        case "SERVICE_UNAVAILABLE":
+          setDialog(UNAVAILABLE_DIALOG);
+          return;
+        case "SESSION_ENDED":
+          return;
+        default:
+          if (error?.status === 503) setDialog(UNAVAILABLE_DIALOG);
+          else setSaveError(MESSAGES.saveFailed);
+      }
     } finally {
       setIsSaving(false);
     }
   }
 
-  const personOf = (id) => candidates.find((person) => person.id === id) ??
-    data?.managers.find((manager) => manager.id === id);
-  const current = ids.filter((id) => savedIds.includes(id)).map(personOf).filter(Boolean);
-  const added = ids.filter((id) => !savedIds.includes(id)).map(personOf).filter(Boolean);
-  const pickerOptions = candidates
-    .filter((person) => !ids.includes(person.id))
-    .map((person) => ({ label: person.name, value: person.id, description: person.jobTitle }));
+  const savedIds = savedDraft.map((manager) => manager.userId);
+  const kept = current.filter((manager) => savedIds.includes(manager.userId));
+  const added = current.filter((manager) => !savedIds.includes(manager.userId));
 
-  function renderPerson(person) {
+  function renderManager(manager) {
     return (
       <PersonRow
-        action={{ label: "Remover", onPress: () => changeIds(ids.filter((id) => id !== person.id)) }}
+        action={{ label: "Remover", onPress: () => change(removeSectorManager(current, manager.userId)) }}
+        badge={manager.primary ? <Chip label="Principal" /> : null}
         bordered
-        key={person.id}
-        name={person.name}
-        subtitle={person.jobTitle}
+        key={manager.userId}
+        name={formatManagerName(manager)}
+        secondaryAction={
+          manager.primary
+            ? undefined
+            : {
+                label: "Tornar principal",
+                onPress: () => change(setPrimarySectorManager(current, manager.userId)),
+              }
+        }
+        subtitle={manager.jobTitleName ?? undefined}
       />
     );
   }
+
+  function renderAdd() {
+    if (!canAddSectorManager(current)) return <Text style={styles.caption}>{MESSAGES.limit}</Text>;
+
+    if (isAdding) {
+      return (
+        <AutocompleteField
+          label="Novo responsável"
+          onQueryChange={setQuery}
+          onSearch={searchCollaborators}
+          onSelect={handleSelect}
+          placeholder="Busque pelo nome"
+          query={query}
+          selected={null}
+        />
+      );
+    }
+
+    return (
+      <Button
+        disabled={isConflict}
+        label="Adicionar novo responsável"
+        onPress={() => {
+          setQuery("");
+          setIsAdding(true);
+        }}
+        size={BUTTON_SIZES.LARGE}
+        style={styles.button}
+        textStyle={styles.buttonText}
+      />
+    );
+  }
+
+  const collaboratorsLabel =
+    typeof data?.collaboratorsCount === "number" ? `${data.collaboratorsCount} colaboradores` : null;
+  const summary = [propertyName, collaboratorsLabel, `${data?.jobTitles?.length ?? 0} cargos`]
+    .filter(Boolean)
+    .join(" • ");
 
   return (
     <View style={styles.screen}>
@@ -135,7 +302,7 @@ export default function EditPropertySectorScreen() {
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
-          onBack={handleCancel}
+          onBack={requestLeave}
           subtitle={data ? `Defina quem responde pelo setor ${data.sector.name}.` : undefined}
           title="Editar setor"
         />
@@ -144,25 +311,19 @@ export default function EditPropertySectorScreen() {
           <PropertySectorStates loadState={loadState} onBack={leave} onRetry={reload} />
         ) : (
           <>
-            {saveState === "saved" ? (
-              <InlineNotice
-                message="O histórico do setor foi atualizado."
-                title="Alterações salvas"
-                tone={NOTICE_TONES.SUCCESS}
+            {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
+            {isConflict ? (
+              <InlineAlert
+                description={conflictDescription("os responsáveis do setor")}
+                title={CONFLICT_TITLE}
+                tone={ALERT_TONES.WARNING}
               />
             ) : null}
-            {saveState === "forbidden" ? (
-              <InlineNotice message="Seu perfil não permite editar setores. Fale com o administrador do SURA." />
-            ) : null}
-            {saveState === "error" ? (
-              <InlineNotice message="Não foi possível salvar. Tente novamente." />
-            ) : null}
+            {saveError ? <InlineNotice message={saveError} tone={NOTICE_TONES.ERROR} /> : null}
 
             <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
               <Text style={styles.summaryTitle}>{data.sector.name}</Text>
-              <Text style={styles.caption}>
-                {`${data.property.name} • ${data.collaboratorsCount} colaboradores • ${data.jobTitlesCount} cargos`}
-              </Text>
+              <Text style={styles.caption}>{summary}</Text>
             </Card>
 
             <SectionSelect
@@ -179,25 +340,29 @@ export default function EditPropertySectorScreen() {
               variant={CARD_VARIANTS.WARM}
             >
               <Text style={styles.overline}>Responsável atual</Text>
-              {current.length > 0 ? (
-                current.map(renderPerson)
+              {kept.length > 0 ? (
+                kept.map(renderManager)
               ) : (
+                // Sem responsável específico, vale o da propriedade (RN-ORG-46).
                 <Text style={styles.caption}>Vale o responsável da propriedade.</Text>
               )}
 
               {added.length > 0 ? (
                 <>
                   <Text style={styles.overline}>Novo responsável</Text>
-                  {added.map(renderPerson)}
+                  {added.map(renderManager)}
                 </>
               ) : null}
 
-              <Button
-                label="Adicionar novo responsável"
-                onPress={() => setIsPickerVisible(true)}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.button}
-                textStyle={styles.buttonText}
+              {renderAdd()}
+
+              <FieldError
+                message={
+                  fieldError ??
+                  (isDirty && problem === SECTOR_MANAGERS_PROBLEMS.PRIMARY_REQUIRED
+                    ? MESSAGES.primaryRequired
+                    : null)
+                }
               />
             </Card>
 
@@ -205,37 +370,34 @@ export default function EditPropertySectorScreen() {
               buttonStyle={BUTTON_STYLES.OUTLINE}
               disabled={isSaving}
               label="Cancelar"
-              onPress={handleCancel}
+              onPress={requestLeave}
               size={BUTTON_SIZES.LARGE}
               style={styles.button}
               textStyle={styles.buttonText}
             />
-            <Button
-              disabled={!isDirty}
-              label="Salvar alterações"
-              loading={isSaving}
-              loadingLabel="Enviando…"
-              onPress={handleSave}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.button}
-              textStyle={styles.buttonText}
-            />
-            <Text style={styles.caption}>As alterações serão registradas no histórico do setor.</Text>
+            {isConflict ? (
+              <Button
+                label="Recarregar"
+                onPress={reloadAfterConflict}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.button}
+                textStyle={styles.buttonText}
+              />
+            ) : (
+              <Button
+                disabled={!isDirty || Boolean(problem)}
+                label="Salvar alterações"
+                loading={isSaving}
+                loadingLabel="Enviando…"
+                onPress={handleSave}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.button}
+                textStyle={styles.buttonText}
+              />
+            )}
           </>
         )}
       </ScrollView>
-
-      <OptionSheet
-        emptyLabel="Todas as pessoas do setor já são responsáveis."
-        onClose={() => setIsPickerVisible(false)}
-        onSelect={(option) => {
-          changeIds([...ids, option.value]);
-          setIsPickerVisible(false);
-        }}
-        options={pickerOptions}
-        title="Novo responsável"
-        visible={isPickerVisible}
-      />
 
       <AppModal
         {...(dialog ?? {})}

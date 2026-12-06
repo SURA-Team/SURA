@@ -107,7 +107,11 @@ export default function PropertyDetails({
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
   const photoSource = getPropertyImageSource(property);
-  const sectors = property.sectors ?? [];
+  // Setores sem colaboradores ficam ocultos até alguém ser transferido ou
+  // convidado para eles; sem `linkStatus`, todos aparecem (SPEC-009, DOC-068 q5).
+  const sectors = (property.sectors ?? []).filter(
+    (sector) => sector.linkStatus !== "withoutCollaborators",
+  );
   const history = property.history ?? [];
   const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
   const hiddenSectors = sectors.length - visibleSectors.length;
