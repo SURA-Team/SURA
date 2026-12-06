@@ -45,14 +45,25 @@ PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x
 SectorId = PropertyId
 # Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
 FilterText = PropertyId
+# `listPropertyUserLinks` (SPEC-009, D5): setor do vinculo e texto procurado no nome, com os
+# limites do contrato de Usuarios.
+LinkSectorId = Annotated[
+    str, StringConstraints(min_length=1, max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$")
+]
+LinkSearchText = Annotated[
+    str, StringConstraints(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$")
+]
 
 
 class UserLinksQuery(BaseModel):
-    """`listPropertyUserLinks`: propriedade obrigatoria e paginacao padrao 20."""
+    """`listPropertyUserLinks`: propriedade obrigatoria, setor e busca opcionais (SPEC-009) e
+    paginacao padrao 20."""
 
     model_config = ConfigDict(extra="forbid")
 
     propertyId: PropertyId
+    sectorId: LinkSectorId | None = None
+    search: LinkSearchText | None = None
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
 
@@ -133,7 +144,8 @@ class PropertyManagerCandidatesQuery(BaseModel):
 
 class UserLookupQuery(BaseModel):
     """`lookupUsersByIds` (SPEC-013, T006): `id` repetido de 1 a 100 vezes, contados com os
-    repetidos, cada um com ate 64 caracteres, e `propertyId` opcional, uma vez so.
+    repetidos, cada um com ate 64 caracteres, e `propertyId` e `sectorId` opcionais, uma vez
+    so cada (SPEC-009).
 
     Validado por `_validate_list_query`, que entrega cada parametro como lista.
     """
@@ -145,8 +157,10 @@ class UserLookupQuery(BaseModel):
         Field(min_length=1, max_length=MAX_LOOKUP_IDS),
     ]
     propertyId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+    # SPEC-009, D4: exige `propertyId`, conferido na rota para o erro apontar esse campo.
+    sectorId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
 
-    @field_validator("propertyId", mode="before")
+    @field_validator("propertyId", "sectorId", mode="before")
     @classmethod
     def _uma_vez(cls, value: object) -> object:
         # Parametro repetido e recusado, em vez de valer so o ultimo valor (ADR-011).

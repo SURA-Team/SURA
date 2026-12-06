@@ -54,6 +54,7 @@ from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
+from users_api.application.ports.user_lookup_repository import UserLookupRepository
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
@@ -119,6 +120,9 @@ from users_api.infrastructure.postgres_official_link_repository import (
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
+)
+from users_api.infrastructure.postgres_user_lookup_repository import (
+    PostgresUserLookupRepository,
 )
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.settings import UsersSettings, load_users_settings
@@ -191,13 +195,18 @@ def get_property_manager_candidate_queries(
     return PropertyManagerCandidateQueries(authorization, env=get_users_settings().sura_env)
 
 
+def get_user_lookup_repository() -> UserLookupRepository:
+    return PostgresUserLookupRepository(get_session_factory())
+
+
 def get_user_lookup_queries(
-    users: Annotated[UserRepository, Depends(get_user_repository)],
+    users: Annotated[UserLookupRepository, Depends(get_user_lookup_repository)],
     candidates: Annotated[
         PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
     ],
 ) -> UserLookupQueries:
-    """`lookupUsersByIds`, com o criterio de candidato da busca de candidatos (SPEC-013)."""
+    """`lookupUsersByIds`, com o criterio de candidato da busca de candidatos (SPEC-013) e o
+    vinculo oficial para `sectorCollaborator` (SPEC-009)."""
 
     return UserLookupQueries(users, candidates, env=get_users_settings().sura_env)
 

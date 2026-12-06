@@ -9,6 +9,10 @@ situacao do usuario; os inexistentes ficam de fora. `managerCandidate` reaprovei
 criterio de `listPropertyManagerCandidates`, inclusive o escopo por `propertyId`
 (SPEC-020): quem tem `structures.properties.manage` so com o escopo `property` e candidato
 so quando `propertyId` e a propriedade do vinculo oficial dele.
+
+Cada item traz a situacao do usuario e, com `sectorId`, se ele e colaborador do setor na
+propriedade (`sectorCollaborator`), para Estrutura Organizacional conferir quem entra na
+lista de responsaveis do setor (SPEC-009, D4).
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from collections.abc import Sequence
 
 from sura_common.logging import build_log_record
 
-from users_api.application.ports.user_repository import UserRepository
+from users_api.application.ports.user_lookup_repository import UserLookupRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
     _json_stdout_logger,
@@ -32,7 +36,7 @@ LOGGER_NAME = "users_api.users_lookup"
 class UserLookupQueries:
     def __init__(
         self,
-        users: UserRepository,
+        users: UserLookupRepository,
         candidates: PropertyManagerCandidateQueries,
         env: str,
         logger: logging.Logger | None = None,
@@ -43,22 +47,39 @@ class UserLookupQueries:
         self._logger = logger or _json_stdout_logger(LOGGER_NAME)
 
     def lookup(
-        self, user_ids: Sequence[str], property_id: str | None, correlation_id: str
+        self,
+        user_ids: Sequence[str],
+        property_id: str | None,
+        correlation_id: str,
+        sector_id: str | None = None,
     ) -> tuple[UserLookupItem, ...]:
-        """Os usuarios encontrados, na ordem dos identificadores informados."""
+        """Os usuarios encontrados, na ordem dos identificadores informados.
+
+        `sector_id` so vale com `property_id`; a rota recusa um sem o outro.
+        """
 
         unique = list(dict.fromkeys(user_ids))
-        names = self._users.names_by_ids(unique)
+        records = self._users.find_by_ids(unique)
         candidate_ids: set[str] = set()
-        if names:
+        if records:
             candidate_ids = {
                 candidate.user_id for candidate in self._candidates.candidates(property_id)
             }
 
         items = tuple(
-            UserLookupItem(user_id, names[user_id], manager_candidate=user_id in candidate_ids)
+            UserLookupItem(
+                user_id,
+                records[user_id].name,
+                manager_candidate=user_id in candidate_ids,
+                status=records[user_id].status,
+                sector_collaborator=(
+                    records[user_id].is_sector_collaborator(property_id, sector_id)
+                    if sector_id is not None and property_id is not None
+                    else None
+                ),
+            )
             for user_id in unique
-            if user_id in names
+            if user_id in records
         )
         self._log(correlation_id, len(user_ids), len(items))
 

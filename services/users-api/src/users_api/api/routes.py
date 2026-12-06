@@ -452,7 +452,14 @@ def list_property_user_links(
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     query = _validate_query(UserLinksQuery, request)
-    result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
+    result = queries.list_links(
+        principal,
+        query.propertyId,
+        query.page,
+        query.pageSize,
+        sector_id=query.sectorId,
+        search=query.search,
+    )
 
     return build_success_response(
         {
@@ -578,11 +585,17 @@ def lookup_users_by_ids(
     """Usuarios por identificador, em qualquer situacao, para Estrutura Organizacional.
 
     Somente leitura e idempotente (SPEC-013, T006; TASK-DOC-084). `managerCandidate` segue
-    o criterio de `listPropertyManagerCandidates`, com o escopo por `propertyId` (SPEC-020).
+    o criterio de `listPropertyManagerCandidates`, com o escopo por `propertyId` (SPEC-020);
+    `status` e, com `sectorId`, `sectorCollaborator` vem da SPEC-009 (D4).
     """
 
     query = _validate_list_query(UserLookupQuery, request)
-    items = queries.lookup(query.id, query.propertyId, correlation_id)
+    if query.sectorId is not None and query.propertyId is None:
+        # `sectorCollaborator` e calculado no par setor e propriedade (SPEC-009, D4).
+        raise RequestValidationError(
+            [{"loc": ("query", "propertyId"), "msg": "Obrigatorio com sectorId.", "type": "missing"}]
+        )
+    items = queries.lookup(query.id, query.propertyId, correlation_id, query.sectorId)
 
     return build_success_response({"items": [_present_lookup_item(item) for item in items]})
 
@@ -1031,8 +1044,11 @@ def _present_lookup_item(item: UserLookupItem) -> dict[str, Any]:
     data: dict[str, Any] = {"id": item.user_id}
     if item.name is not None:
         data["name"] = item.name
+    data |= {"managerCandidate": item.manager_candidate, "status": item.status.value}
+    if item.sector_collaborator is not None:
+        data["sectorCollaborator"] = item.sector_collaborator
 
-    return data | {"managerCandidate": item.manager_candidate}
+    return data
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

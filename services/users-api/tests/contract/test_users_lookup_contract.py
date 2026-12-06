@@ -51,6 +51,9 @@ from users_api.infrastructure.database import (
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
 )
+from users_api.infrastructure.postgres_user_lookup_repository import (
+    PostgresUserLookupRepository,
+)
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.main import app
 from users_api.settings import load_users_settings
@@ -58,7 +61,16 @@ from users_api.settings import load_users_settings
 PATH = "/api/v1/users/lookup"
 CANDIDATES_PATH = "/api/v1/users/property-manager-candidates"
 MANAGE = "structures.properties.manage"
-LOOKUP_FIELDS = {"id", "name", "managerCandidate"}
+LOOKUP_FIELDS = {"id", "name", "managerCandidate", "status", "sectorCollaborator"}
+STATUSES = {
+    "invited",
+    "invitation_expired",
+    "invitation_cancelled",
+    "registration_pending",
+    "active",
+    "blocked",
+    "inactive",
+}
 ISSUER = ServiceTokenIssuer()
 
 
@@ -154,7 +166,7 @@ def harness() -> Iterator[Harness]:
     app.dependency_overrides[get_audit_trail] = InMemoryAuditTrail
     app.dependency_overrides[get_property_manager_candidate_queries] = candidate_queries
     app.dependency_overrides[get_user_lookup_queries] = lambda: UserLookupQueries(
-        PostgresUserRepository(factory), candidate_queries(), env="test", logger=logger
+        PostgresUserLookupRepository(factory), candidate_queries(), env="test", logger=logger
     )
 
     try:
@@ -206,13 +218,17 @@ def harness() -> Iterator[Harness]:
 
 
 def _assert_lookup_schema(item: dict) -> None:
-    """`UserLookupItem`: `id` e `managerCandidate` obrigatorios, `name` opcional, sem extra."""
+    """`UserLookupItem`: `id`, `managerCandidate` e `status` obrigatorios, `name` e
+    `sectorCollaborator` opcionais, sem extra (`status` desde a SPEC-009)."""
 
     assert set(item) <= LOOKUP_FIELDS
     assert isinstance(item["id"], str)
     assert isinstance(item["managerCandidate"], bool)
+    assert item["status"] in STATUSES
     if "name" in item:
         assert isinstance(item["name"], str) and item["name"]
+    if "sectorCollaborator" in item:
+        assert isinstance(item["sectorCollaborator"], bool)
 
 
 def _snapshot(factory: sessionmaker[Session]) -> dict[str, list[tuple]]:
@@ -234,8 +250,13 @@ def test_responde_200_no_formato_do_contrato_sem_os_inexistentes(harness: Harnes
         "success": True,
         "data": {
             "items": [
-                {"id": "user-ana", "name": "Ana Prado", "managerCandidate": True},
-                {"id": "user-mariana", "name": "Mariana Lopes", "managerCandidate": False},
+                {"id": "user-ana", "name": "Ana Prado", "managerCandidate": True, "status": "active"},
+                {
+                    "id": "user-mariana",
+                    "name": "Mariana Lopes",
+                    "managerCandidate": False,
+                    "status": "active",
+                },
             ]
         },
     }
@@ -282,19 +303,29 @@ def test_usuario_em_qualquer_situacao_volta_sem_ser_candidato(
 def test_usuario_sem_nome_volta_sem_name_e_nao_e_candidato(harness: Harness) -> None:
     [item] = harness.items("user-sem-nome")
 
-    assert item == {"id": "user-sem-nome", "managerCandidate": False}
+    assert item == {"id": "user-sem-nome", "managerCandidate": False, "status": "active"}
 
 
 def test_inativo_volta_com_o_nome(harness: Harness) -> None:
     [item] = harness.items("user-inativo")
 
-    assert item == {"id": "user-inativo", "name": "Ivo Inativo", "managerCandidate": False}
+    assert item == {
+        "id": "user-inativo",
+        "name": "Ivo Inativo",
+        "managerCandidate": False,
+        "status": "inactive",
+    }
 
 
 def test_admin_e_candidato_mesmo_sem_outro_perfil(harness: Harness) -> None:
     [item] = harness.items("user-zelia")
 
-    assert item == {"id": "user-zelia", "name": "Zélia Moura", "managerCandidate": True}
+    assert item == {
+        "id": "user-zelia",
+        "name": "Zélia Moura",
+        "managerCandidate": True,
+        "status": "active",
+    }
 
 
 # `managerCandidate` pelo criterio de `listPropertyManagerCandidates`, com o escopo.
@@ -339,6 +370,104 @@ def test_permissao_descontinuada_nao_torna_candidato(harness: Harness) -> None:
     items = harness.items("user-ana", "user-zelia")
 
     assert [item["managerCandidate"] for item in items] == [False, False]
+
+
+# Situacao e setor (SPEC-009, T008): `status` sempre; `sectorCollaborator` so com `sectorId`.
+
+
+@pytest.mark.parametrize(("user_id", "status"), [(user_id, status) for user_id, status, *_ in USERS])
+def test_cada_item_traz_a_situacao_do_usuario(harness: Harness, user_id: str, status: str) -> None:
+    [item] = harness.items(user_id)
+
+    assert item["status"] == status
+    assert "sectorCollaborator" not in item
+
+
+def _link(harness: Harness, user_id: str, property_id: str, sector_id: str) -> None:
+    with harness.factory.begin() as session:
+        session.merge(
+            UserOfficialLinkModel(
+                user_id=user_id,
+                property_id=property_id,
+                sector_id=sector_id,
+                job_title_id="jt-recepcionista",
+            )
+        )
+
+
+def test_colaborador_do_setor_so_com_vinculo_no_par_e_situacao_de_colaborador(
+    harness: Harness,
+) -> None:
+    # user-bruna ja tem vinculo na property-1, sector-reception.
+    _link(harness, "user-ana", "property-1", "sector-kitchen")
+    _link(harness, "user-mariana", "property-2", "sector-reception")
+    for user_id in ("user-pendente", "user-bloqueado", "user-inativo", "user-convidado"):
+        _link(harness, user_id, "property-1", "sector-reception")
+    ids = [
+        "user-bruna",
+        "user-pendente",
+        "user-bloqueado",
+        "user-ana",
+        "user-mariana",
+        "user-inativo",
+        "user-convidado",
+        "user-zelia",
+    ]
+
+    items = harness.items(*ids, propertyId="property-1", sectorId="sector-reception")
+
+    assert {item["id"]: item["sectorCollaborator"] for item in items} == {
+        "user-bruna": True,
+        # Colaborador e quem esta em `active`, `registration_pending` ou `blocked`.
+        "user-pendente": True,
+        "user-bloqueado": True,
+        # Outro setor na mesma propriedade, e o mesmo setor em outra propriedade.
+        "user-ana": False,
+        "user-mariana": False,
+        # No par, mas sem situacao de colaborador; e sem vinculo nenhum.
+        "user-inativo": False,
+        "user-convidado": False,
+        "user-zelia": False,
+    }
+    for item in items:
+        _assert_lookup_schema(item)
+
+
+def test_setor_nao_muda_o_calculo_de_manager_candidate(harness: Harness) -> None:
+    without = harness.items(*ALL_IDS, propertyId="property-1")
+    with_sector = harness.items(*ALL_IDS, propertyId="property-1", sectorId="sector-reception")
+
+    assert [item["managerCandidate"] for item in with_sector] == [
+        item["managerCandidate"] for item in without
+    ]
+
+
+def test_setor_sem_propriedade_retorna_400_no_campo_property_id(harness: Harness) -> None:
+    response = harness.lookup("user-ana", sectorId="sector-reception")
+
+    assert response.status_code == 400
+    assert response.json()["error"] == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "propertyId"},
+    }
+
+
+@pytest.mark.parametrize(
+    "query_string",
+    [
+        "id=user-ana&propertyId=property-1&sectorId=",
+        "id=user-ana&propertyId=property-1&sectorId=" + "s" * 65,
+        "id=user-ana&propertyId=property-1&sectorId=sector-a&sectorId=sector-b",
+    ],
+    ids=["sector-id-vazio", "sector-id-65", "sector-id-repetido"],
+)
+def test_setor_invalido_retorna_400_no_campo_sector_id(harness: Harness, query_string: str) -> None:
+    response = harness.client.get(f"{PATH}?{query_string}")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "sectorId"}
+    assert "s" * 65 not in response.text
 
 
 # Identificadores: de 1 a 100, contados com os repetidos, cada um com ate 64 caracteres.
@@ -486,7 +615,7 @@ def test_estrutura_organizacional_com_token_valido_consulta(harness: Harness) ->
 
     assert response.status_code == 200
     assert response.json()["data"]["items"] == [
-        {"id": "user-ana", "name": "Ana Prado", "managerCandidate": True}
+        {"id": "user-ana", "name": "Ana Prado", "managerCandidate": True, "status": "active"}
     ]
 
 

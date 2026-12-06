@@ -2,6 +2,7 @@
 
 `managerCandidate` reaproveita o criterio de `listPropertyManagerCandidates`, inclusive o
 escopo por `propertyId` (SPEC-020); a ordem, a repeticao e os inexistentes sao da consulta.
+`status` e `sectorCollaborator` vem da SPEC-009 (D4).
 """
 
 from __future__ import annotations
@@ -15,22 +16,27 @@ from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
 from users_api.application.user_lookup_queries import UserLookupQueries
-from users_api.domain.user import PropertyManagerCandidate, UserLookupItem
+from users_api.domain.user import (
+    PropertyManagerCandidate,
+    UserLookupItem,
+    UserLookupRecord,
+    UserStatus,
+)
 
 UNSCOPED = "gerente"
 SCOPED = "gerente-com-escopo"
 
 
 class FakeUsers:
-    """Nomes de todos os usuarios, em qualquer situacao; `None` para quem nao tem nome."""
+    """Todos os usuarios, em qualquer situacao; `None` no nome para quem nao tem nome."""
 
-    def __init__(self, names: dict[str, str | None]) -> None:
-        self.names = names
+    def __init__(self, records: dict[str, UserLookupRecord]) -> None:
+        self.records = records
         self.requested: list[list[str]] = []
 
-    def names_by_ids(self, user_ids: Sequence[str]) -> dict[str, str | None]:
+    def find_by_ids(self, user_ids: Sequence[str]) -> dict[str, UserLookupRecord]:
         self.requested.append(list(user_ids))
-        return {user_id: self.names[user_id] for user_id in user_ids if user_id in self.names}
+        return {user_id: self.records[user_id] for user_id in user_ids if user_id in self.records}
 
 
 class FakeAuthorization:
@@ -87,12 +93,25 @@ def _candidate(user_id: str, name: str | None) -> PropertyManagerCandidate:
     return PropertyManagerCandidate(user_id, name, f"{user_id}@exemplo.com")
 
 
-NAMES = {
-    "user-ana": "Ana Prado",
-    "user-bruna": "Bruna Souza",
-    "user-mariana": "Mariana Lopes",
-    "user-sem-nome": None,
-    "user-inativo": "Ivo Inativo",
+def _record(
+    user_id: str,
+    name: str | None,
+    status: UserStatus = UserStatus.ACTIVE,
+    link: tuple[str, str] | None = None,
+) -> UserLookupRecord:
+    property_id, sector_id = link or (None, None)
+    return UserLookupRecord(user_id, name, status, property_id, sector_id)
+
+
+RECORDS = {
+    record.user_id: record
+    for record in (
+        _record("user-ana", "Ana Prado", link=("property-1", "sector-a")),
+        _record("user-bruna", "Bruna Souza", link=("property-1", "sector-b")),
+        _record("user-mariana", "Mariana Lopes"),
+        _record("user-sem-nome", None, UserStatus.REGISTRATION_PENDING, ("property-1", "sector-a")),
+        _record("user-inativo", "Ivo Inativo", UserStatus.INACTIVE, ("property-1", "sector-a")),
+    )
 }
 
 
@@ -107,7 +126,7 @@ def _queries(
         property_of={"user-bruna": "property-1"},
     )
     return UserLookupQueries(
-        users or FakeUsers(NAMES),
+        users or FakeUsers(RECORDS),
         PropertyManagerCandidateQueries(authorization, env="test", logger=logging.getLogger("x")),
         env="test",
         logger=logger or logging.getLogger("test.user_lookup.unit"),
@@ -118,13 +137,15 @@ def test_DevolveOsEncontradosNaOrdemInformadaSemOsInexistentes() -> None:
     items = _queries().lookup(["user-mariana", "user-999", "user-ana"], None, "corr-1")
 
     assert items == (
-        UserLookupItem("user-mariana", "Mariana Lopes", manager_candidate=False),
-        UserLookupItem("user-ana", "Ana Prado", manager_candidate=True),
+        UserLookupItem(
+            "user-mariana", "Mariana Lopes", manager_candidate=False, status=UserStatus.ACTIVE
+        ),
+        UserLookupItem("user-ana", "Ana Prado", manager_candidate=True, status=UserStatus.ACTIVE),
     )
 
 
 def test_RepetidoVoltaUmaVezNaPosicaoDaPrimeiraOcorrenciaEConsultaUmaVez() -> None:
-    users = FakeUsers(NAMES)
+    users = FakeUsers(RECORDS)
 
     items = _queries(users=users).lookup(
         ["user-ana", "user-mariana", "user-ana"], None, "corr-1"
@@ -137,14 +158,18 @@ def test_RepetidoVoltaUmaVezNaPosicaoDaPrimeiraOcorrenciaEConsultaUmaVez() -> No
 def test_UsuarioSemNomeNaoECandidatoMesmoComAPermissao() -> None:
     [item] = _queries().lookup(["user-sem-nome"], None, "corr-1")
 
-    assert item == UserLookupItem("user-sem-nome", None, manager_candidate=False)
+    assert item == UserLookupItem(
+        "user-sem-nome", None, manager_candidate=False, status=UserStatus.REGISTRATION_PENDING
+    )
 
 
 def test_QuemNaoEstaEntreOsAtivosComAPermissaoNaoECandidato() -> None:
     # O inativo nao vem em `list_active_users_with_roles`, como na busca de candidatos.
     [item] = _queries().lookup(["user-inativo"], None, "corr-1")
 
-    assert item == UserLookupItem("user-inativo", "Ivo Inativo", manager_candidate=False)
+    assert item == UserLookupItem(
+        "user-inativo", "Ivo Inativo", manager_candidate=False, status=UserStatus.INACTIVE
+    )
 
 
 def test_EscopoPropertySoContaNaPropriedadeDoVinculo() -> None:
@@ -183,3 +208,31 @@ def test_LogTemACorrelacaoEAsContagensSemOsIdentificadores() -> None:
     assert record["eventType"] == "users_lookup"
     assert (record["idsCount"], record["itemsCount"]) == (3, 1)
     assert "user-ana" not in message
+
+
+def test_SemSetorOsItensNaoTrazemSectorCollaborator() -> None:
+    items = _queries().lookup(["user-ana", "user-bruna"], "property-1", "corr-1")
+
+    assert [item.sector_collaborator for item in items] == [None, None]
+
+
+def test_ColaboradorDoSetorPeloVinculoNoParEPelaSituacao() -> None:
+    ids = ["user-ana", "user-bruna", "user-mariana", "user-sem-nome", "user-inativo"]
+
+    items = _queries().lookup(ids, "property-1", "corr-1", sector_id="sector-a")
+
+    assert {item.user_id: item.sector_collaborator for item in items} == {
+        "user-ana": True,
+        # Outro setor; sem vinculo; e inativo no par.
+        "user-bruna": False,
+        "user-mariana": False,
+        # `registration_pending` e situacao de colaborador, como em `listPropertyUserLinks`.
+        "user-sem-nome": True,
+        "user-inativo": False,
+    }
+
+
+def test_MesmoSetorEmOutraPropriedadeNaoEColaborador() -> None:
+    [item] = _queries().lookup(["user-ana"], "property-2", "corr-1", sector_id="sector-a")
+
+    assert item.sector_collaborator is False
