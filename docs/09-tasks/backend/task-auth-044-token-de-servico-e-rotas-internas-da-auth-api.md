@@ -4,7 +4,7 @@ status: obsoleto
 identificador: TASK-AUTH-044
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-06
 tags:
   - tipo/task
   - status/obsoleto
@@ -14,7 +14,7 @@ tags:
 
 # TASK-AUTH-044 — Emitir o token de serviço e proteger as rotas internas da Auth API
 
-Substituída pela spec specs/004-token-de-servico/ (ADR-039).
+Substituída pela [SPEC-004 — Token de serviço nas rotas internas da Auth API](../../../specs/004-token-de-servico/spec.md), conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md).
 
 ## Objetivo
 
