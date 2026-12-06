@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-029
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -26,9 +26,9 @@ As telas de histórico de Estrutura Organizacional, Usuários e Arquivos — [FE
 
 Pesam na decisão:
 
-- o ADR-008 grava a auditoria no Amazon CloudWatch Logs e a arquiva no S3 com Object Lock. Esses destinos servem à investigação e à prova, mas não a uma tela de produto: a consulta é lenta, cobrada por volume lido e difícil de paginar e filtrar por registro;
+- o ADR-008 grava a auditoria no serviço de logs centralizado e a arquiva em armazenamento de objetos com retenção imutável. Esses destinos servem à investigação e à prova, mas não a uma tela de produto: a consulta é lenta, cobrada por volume lido e difícil de paginar e filtrar por registro;
 - o ADR-008 retém as alterações de cadastro por 5 anos, enquanto `RN-ORG-157` e `RN-ORG-160` exigem que o histórico da Estrutura Organizacional seja preservado por tempo indeterminado;
-- o [ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md) não reproduz o CloudWatch Logs nem o Object Lock no ambiente local. Uma tela que lesse a trilha de auditoria não funcionaria localmente;
+- o [ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md) não reproduz o serviço de logs nem a retenção imutável no ambiente local. Uma tela que lesse a trilha de auditoria não funcionaria localmente;
 - as [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão) já tratam o histórico funcional como algo distinto dos mecanismos transversais de auditoria e segurança, em `RN-ORG-154` e `RN-ORG-156`.
 
 ## Decisão
@@ -38,10 +38,10 @@ Cada serviço mantém, **no próprio banco PostgreSQL**, o histórico funcional 
 | | Histórico funcional | Trilha de auditoria |
 |---|---|---|
 | Finalidade | Mostrar ao colaborador a evolução de um registro | Investigação, prova e conformidade |
-| Destino | PostgreSQL do serviço dono do registro, conforme o [ADR-001](ADR-001-persistencia-por-microsservico.md) | CloudWatch Logs e S3 com Object Lock, conforme o ADR-008 |
+| Destino | PostgreSQL do serviço dono do registro, conforme o [ADR-001](ADR-001-persistencia-por-microsservico.md) | Serviço de logs e armazenamento de objetos com retenção imutável, conforme o ADR-008 |
 | Retenção | A das regras de negócio do módulo | A do ADR-008 |
 | Quem consulta | Colaboradores, conforme as permissões do módulo | Quem tem a permissão específica de auditoria do ADR-008 |
-| Ambiente local | Funciona como na AWS | Apenas a saída do processo, conforme o ADR-022 |
+| Ambiente local | Funciona como na nuvem | Apenas a saída do processo, conforme o ADR-022 |
 
 Regras:
 
@@ -65,7 +65,7 @@ Regras:
 
 ## Alternativas consideradas
 
-- **A tela lê a trilha de auditoria do ADR-008:** rejeitada porque o CloudWatch Logs e o S3 não servem a consulta paginada por registro, a retenção de 5 anos contraria `RN-ORG-157`, e a tela não funcionaria no ambiente local;
+- **A tela lê a trilha de auditoria do ADR-008:** rejeitada porque o serviço de logs e o armazenamento de objetos não servem a consulta paginada por registro, a retenção de 5 anos contraria `RN-ORG-157`, e a tela não funcionaria no ambiente local;
 - **Tabela de histórico única, compartilhada por todos os serviços:** rejeitada por contrariar o ADR-001, que dá a cada serviço a posse exclusiva dos próprios dados;
 - **Histórico funcional como única fonte, sem a trilha de auditoria:** rejeitada porque o ADR-008 rejeita o PostgreSQL como trilha de auditoria, já que o registro ficaria sujeito a `UPDATE` e `DELETE` de quem tivesse acesso ao banco.
 

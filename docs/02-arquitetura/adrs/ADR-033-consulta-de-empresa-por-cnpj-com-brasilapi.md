@@ -5,7 +5,7 @@ identificador: ADR-033
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-24
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -48,7 +48,7 @@ O aplicativo não chama a BrasilAPI diretamente. O **Serviço de Estrutura Organ
 
 - timeout, retentativa em leitura e circuit breaker seguem a [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços);
 - o provedor pode ser trocado sem publicar uma nova versão do aplicativo;
-- o aplicativo fala só com o API Gateway, como nas demais rotas.
+- o aplicativo fala só com o gateway de API, como nas demais rotas.
 
 A rota segue o formato da consulta por CEP, e a consulta exige a permissão `structures.properties.create`, porque só serve ao cadastro de propriedade.
 
