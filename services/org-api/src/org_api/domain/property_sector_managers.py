@@ -263,6 +263,21 @@ def link_status(linked_users: int | None, pending_invitations: int | None) -> st
 
 
 PROPERTY_SECTOR_RESOURCE_TYPE = "propertySector"
+# Situacao do usuario que pode entrar na lista (`status` de `lookupUsersByIds`).
+ELIGIBLE_USER_STATUS = "active"
+
+
+def eligible_sector_manager(status: str | None, sector_collaborator: bool | None) -> bool:
+    """So o colaborador do setor naquela propriedade pode ser responsavel (DOC-068, q8, e
+    `RN-ORG-51`): o usuario `active` com vinculo oficial no par (ADR-036, item 3)."""
+
+    return status == ELIGIBLE_USER_STATUS and sector_collaborator is True
+
+
+def property_sector_resource_id(property_id: str, sector_id: str) -> str:
+    """Identificador do par nos eventos de auditoria, no formato do caminho da rota."""
+
+    return f"{property_id}/{sector_id}"
 
 
 def sector_managers_audit_metadata(

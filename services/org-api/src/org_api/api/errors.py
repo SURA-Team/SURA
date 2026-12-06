@@ -57,6 +57,7 @@ from org_api.domain.property import (
     PropertyNotInactiveError,
 )
 from org_api.domain.property_managers import PropertyManagersInvalidError
+from org_api.domain.property_sector_managers import SectorManagersInvalidError
 from org_api.domain.sector import SectorAlreadyActiveError, SectorAlreadyInactiveError
 from org_api.domain.user_manager_change import (
     UserIsLastPropertyManagerError,
@@ -181,6 +182,13 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request, exc: PropertyManagersInvalidError
     ) -> JSONResponse:
         # `managers` ou `managers[<posicao>].id`, sem o valor (SPEC-013, research D3).
+        del request
+        return validation_error_response([{"loc": ("body", exc.field)}])
+
+    async def on_sector_managers_invalid(
+        request: Request, exc: SectorManagersInvalidError
+    ) -> JSONResponse:
+        # `managers` ou `managers[<posicao>].userId`, sem o valor (SPEC-009).
         del request
         return validation_error_response([{"loc": ("body", exc.field)}])
 
@@ -531,6 +539,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
     app.add_exception_handler(PropertyManagersInvalidError, on_managers_invalid)
+    app.add_exception_handler(SectorManagersInvalidError, on_sector_managers_invalid)
     app.add_exception_handler(UserManagerChangeInvalidError, on_change_invalid)
     app.add_exception_handler(UserIsLastPropertyManagerError, on_last_manager)
     app.add_exception_handler(UserIsPrimaryPropertyManagerError, on_primary_manager)

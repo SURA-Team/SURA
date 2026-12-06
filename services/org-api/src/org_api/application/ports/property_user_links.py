@@ -42,8 +42,18 @@ class PropertyUserLinks(Protocol):
     Organizacional (ADR-001).
     """
 
-    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+    def list_links(
+        self,
+        property_id: str,
+        page: int,
+        page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
+    ) -> PropertyUserLinkPage:
         """Devolve a pagina pedida, na ordem do servico.
+
+        `sector_id` restringe aos vinculos no setor, e `search` procura no nome, sem
+        diferenciar maiusculas e acentos; o total e o dos itens filtrados (SPEC-009, D5).
 
         Lanca PropertyUserLinksUnavailableError quando a consulta nao pode ser feita.
         """

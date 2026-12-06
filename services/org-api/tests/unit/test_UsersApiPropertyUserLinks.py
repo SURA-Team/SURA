@@ -136,3 +136,27 @@ def test_RespostaForaDoContratoEFalhaDoServico(body: object) -> None:
 
     with pytest.raises(PropertyUserLinksUnavailableError):
         links.list_links("property-1", 1, 20)
+
+
+def test_SetorEBuscaSoVaoQuandoInformados() -> None:
+    """SPEC-009, research D5: `sectorId` e `search` repassados a `listPropertyUserLinks`."""
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=_page([]))
+
+    links = _client(handler).user_links_for_request("token-usuario", "corr-1")
+    links.list_links("property-1", 2, 10, sector_id="sector-reception", search="érica")
+    links.list_links("property-1", 1, 20)
+
+    assert list(seen[0].url.params.multi_items()) == [
+        ("propertyId", "property-1"),
+        ("page", "2"),
+        ("pageSize", "10"),
+        ("sectorId", "sector-reception"),
+        ("search", "érica"),
+    ]
+    assert "sectorId" not in seen[1].url.params
+    assert "search" not in seen[1].url.params

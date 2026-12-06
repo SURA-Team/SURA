@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from org_api.application.ports.sector_catalog import SectorRef
 from org_api.application.property_service import (
     LinkedUserListResult,
     LinkedUserView,
@@ -54,11 +55,20 @@ def present_property(view: PropertyView) -> dict[str, Any]:
     if data.managers:
         body["managers"] = [_present_manager(view, manager) for manager in data.managers]
     if view.sectors is not None:
-        body["sectors"] = [
-            {"id": sector.sector_id, "name": sector.name} for sector in view.sectors
-        ]
+        body["sectors"] = [_present_sector(view, sector) for sector in view.sectors]
 
     return body
+
+
+def _present_sector(view: PropertyView, sector: SectorRef) -> dict[str, Any]:
+    """`PropertySectorRef`: `linkStatus` so em `getProperty` e com a contagem (SPEC-009)."""
+
+    item: dict[str, Any] = {"id": sector.sector_id, "name": sector.name}
+    status = view.sector_link_status.get(sector.sector_id)
+    if status is not None:
+        item["linkStatus"] = status
+
+    return item
 
 
 def _present_manager(view: PropertyView, manager: PropertyManagerAssignment) -> dict[str, Any]:
@@ -98,6 +108,8 @@ def present_linked_user(view: LinkedUserView) -> dict[str, Any]:
         body["name"] = view.name
     if view.email is not None:
         body["email"] = view.email
+    if view.job_title is not None:
+        body["jobTitle"] = {"id": view.job_title.job_title_id, "name": view.job_title.name}
 
     return body
 

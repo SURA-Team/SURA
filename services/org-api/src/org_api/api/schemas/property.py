@@ -21,6 +21,10 @@ from org_api.domain.property import (
     PropertyUpdate,
 )
 from org_api.domain.property_managers import PropertyManagerAssignment
+from org_api.domain.property_sector_managers import (
+    MAX_SECTOR_MANAGERS,
+    SectorManagerRequest,
+)
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -199,12 +203,39 @@ class PropertyListQuery(BaseModel):
 
 
 class PropertyLinkedUsersQuery(BaseModel):
-    """Parametros de `listPropertyLinkedUsers`: so a paginacao; o resto e recusado (ADR-011)."""
+    """Parametros de `listPropertyLinkedUsers`: a paginacao, o setor e a busca no nome
+    (SPEC-009, research D5); o resto e recusado (ADR-011)."""
 
     model_config = ConfigDict(extra="forbid")
 
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    sectorId: str | None = Field(default=None, min_length=1)
+    search: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class PropertySectorManagerInput(BaseModel):
+    """Item de `PropertySectorManagersInput`; `primary` omitido conta como falso."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    userId: str = Field(min_length=1, max_length=64)
+    primary: bool = False
+
+
+class PropertySectorManagersInput(BaseModel):
+    """Corpo de `replacePropertySectorManagers`: a lista completa pretendida, de 0 a 5
+    itens (DOC-068, q7). As demais regras da lista ficam no dominio (SPEC-009)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    managers: list[PropertySectorManagerInput] = Field(max_length=MAX_SECTOR_MANAGERS)
+
+    def to_domain(self) -> tuple[SectorManagerRequest, ...]:
+        return tuple(
+            SectorManagerRequest(user_id=item.userId, primary=item.primary)
+            for item in self.managers
+        )
 
 
 class CompanyLookupQuery(BaseModel):
