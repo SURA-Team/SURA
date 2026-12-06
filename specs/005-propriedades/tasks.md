@@ -191,11 +191,11 @@
 
 ## Fase 8: Acabamento e assuntos transversais
 
-- [ ] T067 Atualizar o `x-sura-status` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml: `lookupPropertyAddressByPostalCode` para `IMPLEMENTADO`; `createProperty`, `updateProperty` e `getPropertyFormOptions` para `IMPLEMENTADO`, se nenhuma outra spec com merge na `dev` tiver deixado ajuste aprovado neles; registrar a mudança no controle do documento (plano, "Contratos e decisões do acervo")
-- [ ] T068 [P] Documentar as variáveis `VIACEP_*` e a saída para a internet que a consulta de CEP exige (ADR-027) em services/org-api/README.md
-- [ ] T069 Rodar `python -m ruff check services/org-api/src services/org-api/tests`, `python -m pytest services/org-api` e, em `apps/mobile/`, `npm test` e `npm run lint`, e corrigir o que falhar
+- [X] T067 Atualizar o `x-sura-status` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml: `lookupPropertyAddressByPostalCode` para `IMPLEMENTADO`; `createProperty`, `updateProperty` e `getPropertyFormOptions` para `IMPLEMENTADO`, se nenhuma outra spec com merge na `dev` tiver deixado ajuste aprovado neles; registrar a mudança no controle do documento (plano, "Contratos e decisões do acervo")
+- [X] T068 [P] Documentar as variáveis `VIACEP_*` e a saída para a internet que a consulta de CEP exige (ADR-027) em services/org-api/README.md
+- [X] T069 Rodar `python -m ruff check services/org-api/src services/org-api/tests`, `python -m pytest services/org-api` e, em `apps/mobile/`, `npm test` e `npm run lint`, e corrigir o que falhar
 - [ ] T070 Rodar o [quickstart.md](quickstart.md), passos 2 a 4 (migração no banco local, consulta de CEP contra o ViaCEP real e verificação manual), conferindo um a um os estados das linhas "Cadastro — Dados básicos" e "Cadastro — Endereço" da tabela "Telas e estados" da spec, e registrar os resultados e as verificações manuais de T049 e T059 na descrição do PR (SC-006)
-- [ ] T071 Listar na descrição do PR as pendências da UX/UI (textos provisórios de "Ver alterações", das escolhas e da referência do endereço) e as dependências da SPEC-010 e da SPEC-012, conforme as seções "Dependências" e "Pendências" de specs/005-propriedades/plan.md
+- [X] T071 Listar na descrição do PR as pendências da UX/UI (textos provisórios de "Ver alterações", das escolhas e da referência do endereço) e as dependências da SPEC-010 e da SPEC-012, conforme as seções "Dependências" e "Pendências" de specs/005-propriedades/plan.md
 
 ---
 
