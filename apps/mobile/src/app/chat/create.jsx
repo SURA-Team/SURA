@@ -278,7 +278,7 @@ export default function CreateConversationScreen() {
             picker={{ ...picker, toggle: handleToggle, setSearch: handleSearchChange }}
           />
         </View>
-        <ColleagueResults disabled={isSubmitting} picker={{ ...picker, toggle: handleToggle, setSearch: handleSearchChange }} />
+        {/* Logo abaixo dos selecionados, antes da lista de colegas (CHAT 22.09). */}
         {isChannel ? (
           <View style={styles.publishers}>
             <SectionLabel>QUEM PODE PUBLICAR</SectionLabel>
@@ -304,6 +304,7 @@ export default function CreateConversationScreen() {
             {errors.publishers ? <InlineNotice message={errors.publishers} /> : null}
           </View>
         ) : null}
+        <ColleagueResults disabled={isSubmitting} picker={{ ...picker, toggle: handleToggle, setSearch: handleSearchChange }} />
       </KeyboardAwareScrollView>
       <ActionBar
         action={{

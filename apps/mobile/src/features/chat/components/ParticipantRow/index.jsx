@@ -7,10 +7,12 @@ import { colors, fontVariants, typography } from "@/theme";
 /**
  * Participante no detalhe do grupo ou canal (CHAT 22.11 a 22.13): foto ou
  * iniciais (Avatar do Design System), nome ("Você" para a própria pessoa),
- * cargo e propriedade, e, à direita, a etiqueta "Dono", no canal manual
- * "Publica" ou "Só lê", e o "Remover" de quem gerencia. Nunca telefone nem
- * e-mail (DEC-003 q3).
+ * cargo e propriedade, e, à direita, a etiqueta "Dono" no grupo ou
+ * "Gerencia" no canal manual, no canal manual "Publica" ou "Só lê", e o
+ * "Remover" de quem gerencia. Nunca telefone nem e-mail (DEC-003 q3).
  *
+ * @param {boolean} [isManualChannel] no canal manual, o dono aparece como quem
+ *   gerencia o canal (CHAT 22.13).
  * @param {string} [publication] no canal manual, "Publica" ou "Só lê".
  * @param {() => void} [onTogglePublication] liberar ou retirar a publicação,
  *   presente só para quem gerencia o canal manual (`canTogglePublication`):
@@ -22,6 +24,7 @@ import { colors, fontVariants, typography } from "@/theme";
 export default function ParticipantRow({
   participant,
   viewerId,
+  isManualChannel = false,
   publication,
   onTogglePublication,
   onRemove,
@@ -30,7 +33,10 @@ export default function ParticipantRow({
 }) {
   const { name, detail, avatar, isOwner } = describeParticipant(participant, viewerId);
   const toggleLabel = participant?.canPublish ? "Retirar a publicação" : "Liberar a publicação";
-  const label = [name, isOwner ? "dono" : null, publication?.toLowerCase(), detail]
+  const ownerTag = isManualChannel
+    ? { label: "Gerencia", tone: ROLE_TAG_TONES.MANAGES, spoken: "gerencia o canal" }
+    : { label: "Dono", tone: ROLE_TAG_TONES.OWNER, spoken: "dono" };
+  const label = [name, isOwner ? ownerTag.spoken : null, publication?.toLowerCase(), detail]
     .filter(Boolean)
     .join(", ");
 
@@ -48,7 +54,7 @@ export default function ParticipantRow({
         ) : null}
       </View>
       <View style={styles.tags}>
-        {isOwner ? <RoleTag label="Dono" tone={ROLE_TAG_TONES.OWNER} /> : null}
+        {isOwner ? <RoleTag label={ownerTag.label} tone={ownerTag.tone} /> : null}
         {publication ? (
           <RoleTag
             label={publication}

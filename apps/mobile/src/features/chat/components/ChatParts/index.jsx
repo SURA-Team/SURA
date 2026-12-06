@@ -121,14 +121,27 @@ export function TypeBadge({ label }) {
   );
 }
 
-/** Etiqueta de papel na lista de participantes: "Dono", "Publica", "Só lê". */
-export const ROLE_TAG_TONES = Object.freeze({ OWNER: "owner", PUBLISHES: "publishes", READS: "reads" });
+/**
+ * Etiqueta de papel na lista de participantes: "Dono" no grupo (CHAT 22.11),
+ * "Gerencia" no canal manual (CHAT 22.13), "Publica" e "Só lê".
+ */
+export const ROLE_TAG_TONES = Object.freeze({
+  OWNER: "owner",
+  MANAGES: "manages",
+  PUBLISHES: "publishes",
+  READS: "reads",
+});
 
 const ROLE_TAG_STYLES = Object.freeze({
   [ROLE_TAG_TONES.OWNER]: {
     background: colors.palette.yellow[50],
     border: colors.status.pendingBadgeBorder,
     text: colors.status.pendingBadgeText,
+  },
+  [ROLE_TAG_TONES.MANAGES]: {
+    background: colors.surface.tint,
+    border: colors.border.lavenderStrong,
+    text: colors.brand.primary,
   },
   [ROLE_TAG_TONES.PUBLISHES]: {
     background: colors.status.successBackground,
@@ -149,6 +162,42 @@ export function RoleTag({ label, tone }) {
     <View style={[styles.roleTag, { backgroundColor: tagStyle.background, borderColor: tagStyle.border }]}>
       <Text style={[styles.roleTagText, { color: tagStyle.text }]}>{label}</Text>
     </View>
+  );
+}
+
+/**
+ * Linhas em esqueleto dentro do cartão de uma lista, abaixo das linhas que já
+ * chegaram (CHAT 22.02). O texto do carregamento fica em `ListLoadingCaption`,
+ * abaixo do cartão.
+ */
+export function SkeletonRows({ count = 3 }) {
+  return Array.from({ length: count }, (_, index) => (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      key={`skeleton-${index}`}
+      style={[styles.skeletonRow, index < count - 1 && rowDivider]}
+      testID="skeleton-row"
+    >
+      <View style={styles.skeletonAvatar} />
+      <View style={styles.skeletonTexts}>
+        <View style={styles.skeletonLineStrong} />
+        <View style={styles.skeletonLineSoft} />
+      </View>
+    </View>
+  ));
+}
+
+/** Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02). */
+export function ListLoadingCaption({ label }) {
+  return (
+    <Text
+      accessibilityLiveRegion="polite"
+      accessibilityRole="progressbar"
+      accessibilityState={{ busy: true }}
+      style={styles.caption}
+    >
+      {label}
+    </Text>
   );
 }
 
@@ -331,6 +380,21 @@ const styles = StyleSheet.create({
   badgeText: { ...typography.small, ...fontVariants.inter.semiBold, fontSize: 11 },
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
+  skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonTexts: { flex: 1, gap: 8 },
+  skeletonLineStrong: {
+    width: "60%",
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.wireframe.skeletonStrong,
+  },
+  skeletonLineSoft: {
+    width: "85%",
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.wireframe.skeletonSoft,
+  },
   roleTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
   roleTagText: { ...typography.small, ...fontVariants.inter.semiBold, fontSize: 11 },
   box: {

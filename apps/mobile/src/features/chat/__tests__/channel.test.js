@@ -42,6 +42,8 @@ const SearchField = require("@/components/ui/SearchField").default;
 const TextField = require("@/components/ui/TextField").default;
 const { PublishSwitch } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
+const { ColleagueResults } = require("@/features/chat/components/ColleaguePicker");
+const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView").default;
 const Composer = require("@/features/chat/components/Composer").default;
 const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
 const {
@@ -206,6 +208,23 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     expect(buttonWithLabel("Criar canal")).toBeDefined();
   });
 
+  it("\"Quem pode publicar\" vem logo abaixo dos selecionados, antes da lista de colegas (CHAT 22.09)", async () => {
+    await render(CreateConversationScreen, ADMIN, undefined, "channel");
+
+    // Ordem dos blocos da tela: o cartão do nome e dos selecionados, "Quem pode
+    // publicar" e só depois a lista de colegas, para quem cria não rolar a lista
+    // inteira até escolher quem publica.
+    const blocks = React.Children.toArray(
+      renderer.root.findByType(KeyboardAwareScrollView).props.children,
+    );
+    const publishersAt = blocks.findIndex(
+      (block) => React.Children.toArray(block.props?.children)[0]?.props?.children === "QUEM PODE PUBLICAR",
+    );
+    const resultsAt = blocks.findIndex((block) => block.type === ColleagueResults);
+    expect(publishersAt).toBeGreaterThan(-1);
+    expect(resultsAt).toBeGreaterThan(publishersAt);
+  });
+
   it("(cenário 4.1) cria o canal com quem publica sempre dentro dos participantes", async () => {
     const createChannel = jest.spyOn(chatService, "createChannel");
 
@@ -329,6 +348,10 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
     expect(rowOf(ADMIN.id).props.publication).toBe("Publica");
     expect(rowOf(HR.id).props.publication).toBe("Publica");
     expect(rowOf(MANAGER.id).props.publication).toBe("Só lê");
+    // No canal manual, o dono aparece como quem gerencia (CHAT 22.13).
+    const adminTags = rowOf(ADMIN.id).findAllByType(Text).map((node) => node.props.children);
+    expect(adminTags).toContain("Gerencia");
+    expect(adminTags).not.toContain("Dono");
     // O dono sempre publica: não há o que liberar nele.
     expect(rowOf(ADMIN.id).props.onTogglePublication).toBeUndefined();
 
