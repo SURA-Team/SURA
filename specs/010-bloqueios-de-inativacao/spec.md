@@ -16,6 +16,7 @@ Esta spec descreve só o que falta. O comportamento já decidido e entregue fica
 - [FEAT-USER-012 — Convite de funcionário](../../docs/03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), para a definição de convite pendente (`invited` e `invitation_expired`) e de convite cancelado (`invitation_cancelled`).
 - Regras de negócio de Estrutura Organizacional: `RN-ORG-13`, `RN-ORG-84`, `RN-ORG-137` e `RN-ORG-203`. As `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites e responsabilidades como impedimento; esta spec segue a TASK-DOC-066, e a conciliação das regras é da TASK-DOC-052.
 - Decisões da [TASK-DOC-066](../../docs/09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), concluída: a lista fechada de impedimentos, os códigos de erro, `details.effects`, as contagens com valor zero sempre presentes, o 503 com o Serviço de Usuários indisponível, a herança do cargo superior e a retirada automática dos cargos do setor inativado.
+- Decisões da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DOC-066, com os mesmos bloqueios, a consulta prévia de impacto (c5) e o destino de **Ver colaboradores** (a13 a a15 e b8); DEC-031 q4 e DEC-033 q4, que tiram dos textos de bloqueio a promessa de aviso a quem convidou enquanto o aviso não existir; e DEC-048, pendente (ver "Dúvidas em aberto").
 - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, já com a versão da TASK-DOC-066 (`AJUSTE_APROVADO`).
 - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `cancelInvitation`, `countPropertyUserLinks` (`AJUSTE_APROVADO`, ainda sem `pendingInvitationsCount` no `users-api`) e `countSectorUserLinks` (já conta os convites pendentes, TASK-USER-012).
 - [ADR-017](../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [ADR-030](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) e [ADR-031 — Autenticação entre serviços e rotas internas](../../docs/02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md).
@@ -27,6 +28,13 @@ Esta spec descreve só o que falta. O comportamento já decidido e entregue fica
 - A contagem de convites pendentes por setor e propriedade em `countSectorUserLinks` (TASK-USER-012) e a consulta de vínculos e `collaboratorsCount` (TASK-USER-003).
 - O envio, o reenvio, o cancelamento individual e a expiração de convites (TASK-USER-005).
 - A árvore de cargos (TASK-ORG-057); a recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que ela entregou, sai do serviço nesta entrega.
+
+## Esclarecimentos
+
+### Sessão 2026-12-07
+
+- P: Como a tela obtém, antes da confirmação, a quantidade de convites pendentes a cancelar? → R: Por uma consulta prévia de impacto, só leitura, para a inativação e a retirada de vínculo, que devolve o que bloqueia, os convites a cancelar e os cargos a reorganizar (DOC-066 c5, Eduardo Kipper, 2026-11-06). O desenho da operação fica no `plan.md`; se o aplicativo passa a mostrar o número nesta entrega depende da DEC-048 q2.
+- P: O 409 de `inactivateSector` e a confirmação informam quantos cargos sairiam da lista do setor? → R: Sim, nos dois: à parte, em `details.effects` da recusa, e na consulta prévia. Decisão de Eduardo Kipper em 2026-12-07.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -41,7 +49,7 @@ Quem gerencia a estrutura organizacional inativa uma propriedade, um setor ou um
 **Cenários de aceite**:
 
 1. **Dado** uma propriedade com usuários de vínculo ativo, **quando** a inativação é pedida, **então** o sistema recusa com `PROPERTY_HAS_LINKED_USERS`, informa em `details` os usuários que bloqueiam e, em `details.effects.pendingInvitationsCount`, os convites que seriam cancelados, e nada é alterado.
-2. **Dado** um setor vinculado a algum tipo de propriedade, **quando** a inativação é pedida, **então** o sistema recusa com `SECTOR_HAS_LINKED_USERS`, detalhando por tipo de propriedade; usuários, convites, responsabilidades e cargos do setor não bloqueiam.
+2. **Dado** um setor vinculado a algum tipo de propriedade, **quando** a inativação é pedida, **então** o sistema recusa com `SECTOR_HAS_LINKED_USERS`, detalhando por tipo de propriedade, e informa em `details.effects` os convites que seriam cancelados e quantos cargos sairiam da lista do setor; usuários, convites, responsabilidades e cargos do setor não bloqueiam.
 3. **Dado** um cargo com ocupantes ativos, **quando** a inativação é pedida, **então** o sistema recusa com `JOB_TITLE_HAS_LINKED_USERS`; cargos inferiores e convites não bloqueiam.
 4. **Dado** um cargo que consta da lista de algum setor ou tem ocupantes, **quando** a exclusão é pedida, **então** o sistema recusa com `JOB_TITLE_IN_USE`.
 5. **Dado** um tipo de propriedade cujo setor retirado tem usuários ativos em alguma propriedade do tipo, **quando** a lista de setores do tipo é substituída, **então** o sistema recusa com `SECTOR_HAS_LINKED_USERS` e identifica as propriedades que impediram.
@@ -99,9 +107,10 @@ Antes de confirmar, a pessoa vê quantos convites pendentes serão cancelados e 
 
 1. **Dado** a confirmação de inativação de propriedade, setor ou cargo, de retirada de setor do tipo ou de retirada de cargo da lista do setor, **quando** há convites pendentes a cancelar, **então** a tela informa a quantidade, que eles serão cancelados e que quem enviou cada um será notificado no aplicativo.
 2. **Dado** o bloqueio da inativação da propriedade, **quando** ele é exibido, **então** mostra os usuários e, separados, os convites que seriam cancelados.
-3. **Dado** o bloqueio da inativação do setor, **quando** ele é exibido, **então** a pessoa vê os tipos de propriedade que bloquearam, e a ação leva a remover o setor do tipo em Vínculos → Propriedades (ou fica registrado que **Ver colaboradores** se mantém).
+3. **Dado** o bloqueio da inativação do setor, **quando** ele é exibido, **então** a pessoa vê os tipos de propriedade que bloquearam e a ação **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (DOC-066 a14 e b6).
 4. **Dado** a retirada de setor do tipo bloqueada, **quando** o bloqueio é exibido, **então** lista as propriedades que impediram a retirada e não cita convites como impedimento.
 5. **Dado** qualquer texto de bloqueio ou retirada, **quando** revisado, **então** nenhum cita convites, responsabilidades ou cargos ativos como impedimento.
+6. **Dado** a confirmação da inativação de um setor com cargos na lista, **quando** ela é exibida, **então** informa quantos cargos sairão da lista do setor (decisão de Eduardo Kipper em 2026-12-07; o texto é da UX/UI).
 
 #### Telas e estados
 
@@ -113,9 +122,11 @@ Frames de referência (arquivo WIREFRAME, Figma `3MlgOKlfzupVt9GX9dqxdw`); as pr
 | Bloqueio da inativação do setor (SET 03.2) | [SET 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12862) | preenchido (por tipo de propriedade), erro, indisponível (503), sem permissão |
 | Bloqueio da inativação do cargo (CARG 03.2) | [CARG 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) | preenchido, erro, indisponível (503), sem permissão |
 | Bloqueio da retirada de setor do tipo (VINC 12.1) | [VINC 12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172) | preenchido (lista das propriedades), erro, indisponível (503), sem permissão |
-| Confirmação da inativação de propriedade, setor e cargo (PROP 03.1, SET 03.1, CARG 03.1) | frames a identificar no Figma e no Design System | confirmação (com e sem convites a cancelar), carregamento, sucesso, erro, indisponível, sem permissão |
+| Confirmação da inativação da propriedade (PROP 03.1) | [PROP 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9572) | confirmação (com e sem convites a cancelar), carregamento, sucesso, erro, indisponível, sem permissão |
+| Confirmação da inativação do setor (SET 03.1) | [SET 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12854) | confirmação (com e sem convites a cancelar, com a quantidade de cargos que saem da lista), carregamento, sucesso, erro, indisponível, sem permissão |
+| Confirmação da inativação do cargo (CARG 03.1) | [CARG 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15309) | confirmação (com e sem convites a cancelar), carregamento, sucesso, erro, indisponível, sem permissão |
 | Aviso de alcance da retirada de setor do tipo (VINC 14) | frame a identificar no Figma | confirmação (com e sem convites a cancelar), sucesso, erro |
-| Retirada de cargo da lista do setor, em Vínculos → Setores | sem frame: a Especificação de UX/UI — Vínculos não tem confirmação | confirmação nova a desenhar (com e sem convites a cancelar), sucesso, erro, bloqueio |
+| Retirada de cargo da lista do setor, em Vínculos → Setores | sem frame de confirmação: a Especificação de UX/UI — Vínculos não tem confirmação; o bloqueio é o VINC 12.2, ainda sem link registrado | confirmação nova a desenhar (com e sem convites a cancelar), sucesso, erro, bloqueio |
 
 Os frames novos ou alterados entram na seção de frames que faltam desenhar de cada especificação de UX/UI, ou são desenhados no Figma com o link registrado. Os estados offline e vazio não se aplicam a essas telas, porque a operação exige conexão e a confirmação só abre com o registro carregado.
 
@@ -126,7 +137,7 @@ Os frames novos ou alterados entram na seção de frames que faltam desenhar de 
 - Convites pendentes nas propriedades do tipo que não têm usuários ativos: o total em `details.effects.pendingInvitationsCount` da retirada de setor do tipo e de cargo do setor inclui todos os convites que seriam cancelados, inclusive os que não aparecem na lista de bloqueios.
 - Propriedade, setor ou cargo desconhecido pelo Serviço de Usuários: as contagens devolvem zero, e não erro.
 - Convite que expira ou é cancelado pelo remetente entre a confirmação e a conclusão: o cancelamento em lote conta só os que ainda estavam pendentes.
-- Falha parcial no cancelamento em lote ou no envio da notificação depois de a estrutura ser alterada: o comportamento esperado não está decidido (ver dúvida 1 e a Premissa sobre atomicidade).
+- Falha parcial no cancelamento em lote depois de a estrutura ser alterada: quem chama não vê estado intermediário (Premissa sobre atomicidade), e o desenho fica no `plan.md`. A falha do aviso a quem convidou depende da DEC-048 q1 (dúvida 1).
 - Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 - Retirada de um cargo da lista do setor sem ocupantes ativos, só com convites: não bloqueia e cancela os convites.
 - A mesma operação repetida depois de concluída: não cancela de novo nem notifica de novo.
@@ -144,7 +155,7 @@ Estrutura Organizacional
 - **FR-005**: Toda recusa DEVE devolver as contagens que bloqueiam e, à parte, em `details.effects`, o que seria cancelado ou reorganizado; as contagens com valor zero DEVEM aparecer.
 - **FR-006**: Toda recusa DEVE deixar o registro sem alteração, e as operações de propriedade, setor e listas de vínculo DEVEM manter o controle otimista por `If-Match` do contrato.
 - **FR-007**: As operações DEVEM obter as contagens de usuários, convites e ocupantes do Serviço de Usuários; nenhum valor pode ser fixo em zero ou "sem uso". Com o Serviço de Usuários indisponível, DEVEM recusar com 503 `SERVICE_UNAVAILABLE`, sem aplicar nada.
-- **FR-008**: `inactivateSector`, ao concluir, DEVE retirar todos os cargos da lista do setor, sem inativá-los nem alterá-los nos demais setores, e NÃO DEVE devolver `activeResponsibilitiesCount`.
+- **FR-008**: `inactivateSector`, ao concluir, DEVE retirar todos os cargos da lista do setor, sem inativá-los nem alterá-los nos demais setores, e NÃO DEVE devolver `activeResponsibilitiesCount`. A recusa de `inactivateSector` e a consulta prévia (FR-017) DEVEM informar, à parte, quantos cargos sairiam da lista do setor.
 - **FR-009**: `inactivateJobTitle` e `deleteJobTitle` DEVEM fazer cada cargo diretamente abaixo herdar o cargo superior do cargo removido, ou passar ao topo; a recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` DEVE deixar de existir.
 
 Usuários
@@ -159,12 +170,12 @@ Usuários
 Contrato e documentação
 
 - **FR-016**: O contrato de Usuários DEVE ganhar as operações de FR-011 e FR-012, cada uma com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, permissão, respostas, erros e exemplos, e passar na validação OpenAPI; as seis operações do contrato de Estrutura Organizacional DEVEM citar essas operações no lugar da pendência de dependência.
-- **FR-017**: O contrato e a especificação DEVEM descrever como a tela obtém, antes da confirmação, a quantidade de convites a cancelar (ver dúvida 2).
+- **FR-017**: O sistema DEVE oferecer ao aplicativo uma consulta prévia de impacto, só leitura, para a inativação de propriedade, setor e cargo e para a retirada de setor do tipo e de cargo da lista do setor, que devolve o que bloquearia, os convites pendentes que seriam cancelados e o que seria reorganizado (cargos inferiores que mudam de superior; cargos que sairiam da lista do setor), com as mesmas contagens da recusa (DOC-066 c5). A operação DEVE entrar no contrato de Estrutura Organizacional, no lugar da pendência de consulta prévia.
 
 UX/UI
 
 - **FR-018**: A UX/UI DEVE especificar, para cada ação que cancela convites (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a confirmação com a quantidade de convites a cancelar e o aviso de que quem enviou cada um será notificado, e DEVE definir se há aviso depois da ação concluída e o texto dele.
-- **FR-019**: A UX/UI DEVE definir, na recusa da inativação do setor, onde a pessoa vê os tipos de propriedade que bloquearam e qual ação leva a remover o setor do tipo, em lugar de **Ver colaboradores** ou junto com ela.
+- **FR-019**: Na recusa da inativação do setor, a pessoa DEVE ver os tipos de propriedade que bloquearam e a ação **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (DOC-066 a14 e b6); a UX/UI DEVE definir onde os tipos aparecem, na mensagem ou num detalhe (DOC-066 a11).
 - **FR-020**: Os frames PROP 03.2, SET 03.2 e CARG 03.2 DEVEM ter o título "Não é possível inativar"; PROP 03.2 e CARG 03.2 DEVEM ter a ação **Ver colaboradores**; SET 03.2 NÃO DEVE citar cargos ativos como motivo; VINC 12.1 DEVE listar as propriedades que impediram a retirada e NÃO DEVE citar convites como impedimento.
 - **FR-021**: As Mensagens de Estrutura Organizacional e de Vínculos DEVEM ser revistas (seções 4.4, 4.5, 5.2 e 6.2 das primeiras e 5.1 das segundas), de modo que nenhum texto de bloqueio ou retirada cite convites como impedimento, e os textos propostos em 2026-11-07 DEVEM ser validados.
 - **FR-022**: O estado de cada tela da tabela "Telas e estados" DEVE estar descrito nas especificações de UX/UI, com os critérios de validação dos casos novos.
@@ -198,13 +209,14 @@ Notificação
 - A autenticação das chamadas internas entre serviços segue o ADR-031, que cobre a pendência da TASK-DOC-086 sobre como Estrutura Organizacional se autentica no Serviço de Usuários.
 - O cancelamento dos convites e a alteração da estrutura são vistos por quem chama como uma operação só, sem estado intermediário observável; o desenho (transação, ordem, compensação) é do plano.
 - As telas, os fluxos e o layout são decididos pela UX/UI. Os frames PROP 03.2, SET 03.2, CARG 03.2 e VINC 12.1 foram conferidos na TASK-UX-022 em 2026-10-30; esta spec não os redesenha, só registra o que falta alterar neles.
-- O destino da ação **Ver colaboradores** fica fora desta spec.
-- O texto e o mecanismo da notificação não estão decididos; esta spec só exige que a notificação exista (FR-023), e o plano não segue às tarefas com a dúvida 1 em aberto.
-- As Tasks de frontend TASK-ORG-031, TASK-ORG-038, TASK-ORG-043, TASK-ORG-046 e TASK-ORG-047 têm os critérios de bloqueio destravados por esta entrega e são tratadas fora desta spec.
+- O destino de **Ver colaboradores** está decidido (DOC-066 a13 a a15 e b8), e a implementação dele no aplicativo fica com as specs das telas.
+- Se o aviso a quem enviou o convite cancelado fica nesta spec depende da DEC-048 q1; o plano não segue às tarefas com ela em aberto.
+- As telas de inativação e de retirada no aplicativo são das specs SPEC-005 (Propriedades), SPEC-006 (Setores), SPEC-007 (Cargos) e SPEC-008 (Vínculos), ainda em PR, que substituem as Tasks TASK-ORG-031, TASK-ORG-038, TASK-ORG-043, TASK-ORG-046 e TASK-ORG-047 e dependem desta entrega no backend. Se a exibição dos convites a cancelar nas confirmações fica nesta spec depende da DEC-048 q2.
 - A conciliação das regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` com a TASK-DOC-066 é da TASK-DOC-052.
 
 ## Dúvidas em aberto
 
-1. [NEEDS CLARIFICATION: Qual é o mecanismo de notificação no aplicativo a quem enviou o convite cancelado — canal, serviço dono da notificação, texto e o que ocorre se o envio falhar depois de a estrutura ser alterada? Nenhum mecanismo de notificações está documentado e nenhuma Task o cria; ele bloqueia o cancelamento de convites (FR-014 e FR-023).]
-2. [NEEDS CLARIFICATION: Como a tela obtém, antes da confirmação, a quantidade de convites pendentes a cancelar? Nenhuma operação que o aplicativo pode chamar devolve essa contagem (`countPropertyUserLinks` e `countSectorUserLinks` são internas); a TASK-DOC-066 deixou a consulta prévia PENDENTE no contrato, para ser desenhada depois da definição da UX (FR-017 e FR-018).]
-3. [NEEDS CLARIFICATION: O 409 de `inactivateSector` e a confirmação informam quantos cargos seriam retirados da lista do setor? Pendência de decisão do Tech Lead registrada na TASK-ORG-060 (FR-008 e FR-018).]
+As duas dúvidas são de escopo e estão com a PO na [DEC-048](https://suricatotask.lovable.app/decisoes), aberta em 2026-12-07. O planejamento pode começar: o cancelamento no backend, com o motivo e a origem gravados em cada convite (FR-012), é o mesmo com qualquer resposta.
+
+1. [NEEDS CLARIFICATION: DEC-048 q1 — o aviso a quem enviou o convite cancelado sai desta spec e vai para a SPEC-028 (Notificações)? Recomendação: sim, como DEC-028 q3, DEC-031 q4 e DEC-033 q4. Com "sim", saem desta spec a notificação de FR-014 e da história 2, FR-023, a segunda metade de SC-002 e a entidade "Notificação de convite cancelado", e os textos de FR-018, da história 4 e de SC-005 deixam de dizer que quem enviou será notificado.]
+2. [NEEDS CLARIFICATION: DEC-048 q2 — a exibição, no aplicativo, dos convites a cancelar nas confirmações fica nesta spec? Recomendação: sim. Com "sim", a história 4 passa a valer também no aplicativo, com teste de cada confirmação contra a consulta prévia (FR-017); com "não", ela continua só na especificação, nas mensagens e nos frames.]
