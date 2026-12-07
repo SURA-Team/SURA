@@ -429,7 +429,8 @@ def test_lookup_parametro_invalido_retorna_400_sem_ecoar_o_valor(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_users_settings({"SURA_ENV": env})
+    # Fora de local e test, o users-api nao sobe sem o segredo do token de servico (T086).
+    settings = load_users_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

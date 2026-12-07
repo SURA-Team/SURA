@@ -8,7 +8,8 @@ tecnico; quem chama recebe `DependencyUnavailableError` e decide a resposta.
 Com um `ServiceTokenProvider`, o token de servico do Chat para o destino vai em
 `Authorization` (ADR-031, T086). Sem ele, a chamada sai sem o token, o que so `local` e
 `test` aceitam. O token recusado pelo destino (HTTP 401) sai do cache, e a proxima
-chamada pede outro.
+chamada pede outro. O token e pedido antes do circuit breaker: se a Auth API falhar, a
+chamada de teste do circuito meio aberto nao fica reservada para sempre.
 """
 
 from __future__ import annotations
@@ -82,17 +83,19 @@ class InternalHttpCaller:
         do circuito; 4xx nao, porque o servico respondeu.
         """
 
+        request_headers = dict(headers or {})
+        if correlation_id:
+            request_headers[CORRELATION_ID_HEADER] = correlation_id
+        # Antes do circuit breaker: `before_call` reserva a chamada de teste do circuito
+        # meio aberto, e so `record_success` ou `record_failure` a liberam.
+        if self._service_tokens is not None:
+            request_headers[AUTHORIZATION_HEADER] = f"Bearer {self._service_token(correlation_id)}"
+
         try:
             self._circuit_breaker.before_call()
         except CircuitOpenError as exc:
             self.failure_log.record(CIRCUIT_OPEN, correlation_id)
             raise DependencyUnavailableError(self.dependency) from exc
-
-        request_headers = dict(headers or {})
-        if correlation_id:
-            request_headers[CORRELATION_ID_HEADER] = correlation_id
-        if self._service_tokens is not None:
-            request_headers[AUTHORIZATION_HEADER] = f"Bearer {self._service_token(correlation_id)}"
 
         response: httpx.Response | None = None
         for attempt in range(self._max_retries + 1):
