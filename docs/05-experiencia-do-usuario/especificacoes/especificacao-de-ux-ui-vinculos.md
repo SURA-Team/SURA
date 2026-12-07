@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-07
 tags:
   - tipo/ux
   - status/aprovado
@@ -66,21 +66,21 @@ Conforme a seção 6 da Matriz de permissões (em revisão):
 
 | Tipo | Aparece com | Ações de edição exigem | "Adicionar" exige |
 | --- | --- | --- | --- |
-| Propriedades | `structures.sectors.read` | Salvar os setores do tipo: `structures.propertyTypes.sectors.update` | Setor: `structures.sectors.create` |
-| Setores | `structures.sectors.read` | Salvar os cargos do setor: `structures.sectors.jobTitles.update` | Setor, na lista: `structures.sectors.create`; cargo, na seleção: as permissões do cadastro de cargo (ver abaixo) |
+| Propriedades | `structures.sectors.read` | Salvar os setores do tipo: `structures.propertyTypes.sectors.update` | "+ Adicionar setor", na seleção: salvar os setores do tipo; "+ Cadastrar novo setor", na lista completa (5.3): `structures.sectors.create` |
+| Setores | `structures.sectors.read` | Salvar os cargos do setor: `structures.sectors.jobTitles.update` | Setor, na lista: `structures.sectors.create`; "+ Adicionar cargo", na seleção: salvar os cargos do setor e `structures.jobTitles.read` (ver pendência); "+ Cadastrar novo cargo", na lista completa (5.3): as permissões do cadastro de cargo (ver abaixo) |
 | Cargos | `structures.jobTitles.read` ou `users.roles.read` (ver pendência) | Salvar os perfis: `users.jobTitleRoles.update`; salvar o cargo superior: `structures.jobTitles.update` | Cargo, na lista e no estado "Nenhum cargo disponível": as permissões do cadastro de cargo (ver abaixo); perfil, na seleção: `users.roles.create` |
 | Perfis | `users.roles.read` | Salvar as permissões: `users.roles.update` | Perfil: `users.roles.create` |
 
 - O item **Vínculos** do menu só aparece com ao menos uma das permissões de leitura da tabela.
 - O cartão do tipo mostra "Pode editar" quando a pessoa tem ao menos uma ação de edição do tipo, e "Só consulta" quando não tem nenhuma (VINC 02).
 - Sem a permissão de uma ação de edição, a seleção abre só para consulta: as caixas de seleção e os campos ficam desabilitados, e o "Salvar" e o "Cancelar" correspondentes não aparecem. Em Cargos, quem tem só uma das duas permissões de edição vê só o "Salvar" dela.
-- O botão "adicionar" não aparece sem a permissão de cadastro correspondente.
-- O "adicionar" de cargo exige todas as permissões do cadastro de cargo, que grava o cargo e o perfil dele: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`. Sem uma delas, o botão não aparece ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md), D13 do plano).
+- O botão "adicionar" das listas e o "+ Cadastrar novo" da lista completa não aparecem sem a permissão de cadastro correspondente. O "+ Adicionar" das seleções não aparece para quem só consulta.
+- O botão que abre o cadastro de cargo exige todas as permissões do cadastro de cargo, que grava o cargo e o perfil dele: `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`. Sem uma delas, o botão não aparece ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md), D13 do plano).
 - Se o servidor recusar com `FORBIDDEN`, nada muda, e a tela mostra a mensagem da seção 3.1 das Mensagens, sem o nome técnico da permissão (ADR-019).
 
 > **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`. A decisão é de Produto e deve ser registrada na seção 6 da Matriz de permissões e na FEAT-ORG-008, onde a pendência já está. Sem `structures.jobTitles.read`, a lista de cargos (`listJobTitles`) não carrega; sem `users.roles.read`, os perfis do cargo (`getJobTitleRoles`) não carregam.
 
-> **PENDENTE:** a seleção de Setores lista o catálogo de cargos (`listJobTitles`, com `structures.jobTitles.read`), e a de Propriedades lista os setores ativos (`listSectors`, com `structures.sectors.read`). A Matriz de permissões não diz se quem edita os cargos do setor precisa também ler o catálogo de cargos. Registrar na seção 6 da Matriz.
+> **PENDENTE:** a lista completa dos cargos do setor (5.3) lê o catálogo de cargos (`listJobTitles`, com `structures.jobTitles.read`), e a dos setores do tipo lê os setores ativos (`listSectors`, com `structures.sectors.read`). A Matriz de permissões não diz se quem edita os cargos do setor precisa também ler o catálogo de cargos. Registrar na seção 6 da Matriz. Até lá, o "+ Adicionar cargo" só aparece com `structures.jobTitles.read`.
 
 ## 5. Padrões comuns
 
@@ -89,8 +89,8 @@ Conforme a seção 6 da Matriz de permissões (em revisão):
 | Estado | Comportamento | Onde se aplica |
 | --- | --- | --- |
 | Carregando | Cartões em esqueleto e o texto "Carregando <entidade>…"; busca e filtros continuam visíveis | Todas as listas e seleções |
-| Vazio | Bloco com título, texto e o botão de adicionar dentro dele, quando a pessoa pode cadastrar; o botão de adicionar do topo não aparece | Listas de setores, cargos e perfis; seleções sem nenhum item disponível |
-| Nenhum resultado | Bloco com título, texto que repete o termo buscado e "Limpar busca", que limpa a busca e os filtros | Listas de setores, cargos e perfis, e as listas do botão "adicionar" |
+| Vazio | Bloco com título, texto e o botão de adicionar dentro dele, quando a pessoa pode cadastrar; o botão de adicionar do topo não aparece | Listas de setores, cargos e perfis; seleções sem nenhum item vinculado; lista completa (5.3) sem nenhum item ativo |
+| Nenhum resultado | Bloco com título, texto que repete o termo buscado e "Limpar busca", que limpa a busca e os filtros. Na lista completa, o contador vira "Nenhum resultado" e o texto orienta a cadastrar, sem "Limpar busca" (VINC 16.1; 5.3) | Listas de setores, cargos e perfis, e a lista completa |
 | Erro de carregamento | Bloco "Não foi possível carregar os <entidade>" / "Verifique sua conexão e tente novamente.", com "Tentar novamente" | Todas as listas e seleções |
 | Sem permissão | O título e o subtítulo da tela continuam; o conteúdo é trocado por "Você não tem acesso a esta área" / "Fale com um administrador para liberar <o acesso>.", com "Voltar ao início" | Todas as listas e seleções, quando a pessoa chega à tela sem a permissão de leitura, por exemplo por um link |
 
@@ -106,7 +106,7 @@ Regras comuns das listas de setores, cargos e perfis, como nas listas de Estrutu
 
 ### 5.2 Seleção, salvar e descartar
 
-1. A seleção abre com os itens vinculados já marcados e o contador "<n> de <total> selecionados".
+1. A seleção abre com os itens vinculados já marcados e o contador "<n> de <total> selecionados". Nos setores do tipo e nos cargos do setor, a seleção mostra só os itens vinculados e os acrescentados pela lista completa (5.3).
 2. Só itens ativos podem ser marcados: setores, cargos e cargos superiores inativos não são oferecidos (FEAT-ORG-008).
 3. "Cancelar" e "Salvar alterações (<n>)" ficam numa barra fixa no rodapé, fora da rolagem, com <n> igual à quantidade de mudanças em relação à lista carregada; sem mudanças, o rótulo é "Salvar alterações" e o botão fica desabilitado. Salvar envia a lista completa. Enquanto a gravação está em andamento, o botão mostra "Enviando…" e fica bloqueado, como nas telas de Estrutura Organizacional.
 4. Com sucesso, aparece o pop-up "Alterações salvas" / "As alterações foram salvas e registradas.", com "Fechar" (VINC 09.1 a 09.4).
@@ -128,9 +128,20 @@ Regras comuns das listas de setores, cargos e perfis, como nas listas de Estrutu
 
 Nas listas, o botão abre o cadastro de setor, de cargo ou de perfil, como define a FEAT-ORG-008. Nas listas de setores e de cargos, o botão fica numa barra fixa no rodapé; no estado vazio, só no bloco do vazio (5.1).
 
-Nas seleções, "+ Adicionar setor" e "+ Adicionar cargo" ficam no fim da lista, como botão de contorno, e abrem o mesmo cadastro das listas, em duas etapas. Ao concluir, a pessoa volta à seleção com o item recém-cadastrado já marcado, sem desfazer a seleção em andamento, e a gravação continua exigindo "Salvar alterações (<n>)". Ao cancelar o cadastro, volta à seleção sem nada novo marcado.
+Nas seleções dos setores do tipo e dos cargos do setor, "+ Adicionar setor" e "+ Adicionar cargo" ficam no fim da lista, como botão de contorno, para quem pode editar a seleção (seção 4), e abrem a **lista completa** (VINC 15 e 16):
 
-> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q4), o botão das seleções leva ao cadastro, como na FEAT-ORG-008, e as telas de lista completa dos frames VINC 15, 16, 16.1 e 17 saem. A volta com o item marcado é da sessão de clarificação de 2026-11-27 da [SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md) (FR-018). As duas decisões resolvem o conflito entre a FEAT-ORG-008 e esses frames e a pendência da volta do cadastro, antes registrados aqui.
+- título "Adicionar setor" ou "Adicionar cargo"; subtítulo "Escolha setores já cadastrados para o tipo <tipo>." ou "Escolha cargos já cadastrados para vincular ao setor <setor>."; bloco "Todos os setores" ("Os setores que já estão no tipo aparecem marcados.") ou "Todos os cargos" ("Os cargos que já estão no setor aparecem marcados."); busca "Buscar setor" ou "Buscar cargo";
+- só itens ativos; os que já estão na seleção aparecem marcados, desabilitados e com "· já vinculado";
+- o contador "<n> novos selecionados" ("1 novo selecionado") conta só os novos, e a escolha se mantém ao buscar e ao carregar mais itens;
+- abaixo da lista, "Mostrando X de N <entidade>" e "Mostrar mais <n>", como nas listas;
+- sem resultado para a busca, o contador vira "Nenhum resultado", com "Nenhum setor encontrado para "<busca>". Confira a escrita ou cadastre um novo setor." (ou cargo) (VINC 16.1);
+- "+ Cadastrar novo setor" ou "+ Cadastrar novo cargo", botão de contorno no fim do bloco, com a permissão de cadastro (seção 4), abre o mesmo cadastro das listas. Ao concluir, a pessoa volta à lista completa com o item recém-cadastrado já escolhido; ao cancelar, volta sem nada novo escolhido;
+- a barra fixa tem "Cancelar" e "Adicionar <n> setores" ("Adicionar 1 setor"; "Adicionar", desabilitado, sem nenhum novo), ou o mesmo com cargos. "Adicionar" volta à seleção com os itens escolhidos acrescentados e marcados, sem gravar: a gravação continua exigindo "Salvar alterações (<n>)" (5.2);
+- "Cancelar" e o voltar, com itens escolhidos, pedem "Descartar alterações?" (5.2); sem escolha, voltam direto.
+
+> **Decisão:** pela UX/UI (Bee) em 2026-12-07, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato, as seleções mostram só os itens vinculados, e o "+ Adicionar" abre a lista completa dos frames VINC 15, 16 e 16.1, com o "+ Cadastrar novo" dentro dela ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md), FR-002 e FR-018). A decisão revê a q4 da DOC-071, de 2026-11-10, que levava o botão das seleções direto ao cadastro e tirava esses frames, e a volta do cadastro com o item marcado na seleção, da sessão de clarificação de 2026-11-27 da SPEC-008: o item recém-cadastrado volta escolhido na lista completa. O VINC 17 continua fora, pela DOC-071 q4.
+
+> **PENDENTE:** pela [DEC-046](https://suricatotask.lovable.app/decisoes), aguardam a UX/UI a paginação da lista completa ("Mostrar mais <n>"), a confirmação de descarte ao sair dela com itens escolhidos e os textos dos estados vazios (seleção sem nenhum item vinculado e lista completa sem nenhum item ativo). Até a resposta, o aplicativo segue as recomendações registradas na decisão.
 
 ### 5.4 Conflito de edição
 
@@ -171,7 +182,7 @@ Aplica-se aos setores do tipo e aos cargos do setor, que exigem `If-Match` (ADR-
 
 **Lista:** "Propriedades" ("Escolha o tipo para ver os setores vinculados."), com os cartões "Sede" e "Hotéis", cada um com "<n> propriedade(s)", "Pode editar" ou "Só consulta" e "<n> setores".
 
-**Seleção:** "Setores — <tipo>" ("Marque os setores usados nas propriedades deste tipo."), com o bloco "Setores do tipo" ("Os setores marcados ficam disponíveis nas propriedades do tipo <tipo>."), o contador com "Limpar seleção", as caixas de seleção dos setores ativos, "+ Adicionar setor" no fim da lista e a barra fixa de 5.2.
+**Seleção:** "Setores — <tipo>" ("Marque os setores usados nas propriedades deste tipo."), com o bloco "Setores do tipo" ("Os setores marcados ficam disponíveis nas propriedades do tipo <tipo>."), o contador com "Limpar seleção", as caixas de seleção dos setores vinculados ao tipo, "+ Adicionar setor" no fim da lista, que abre a lista completa (5.3; VINC 15), e a barra fixa de 5.2. Sem nenhum setor vinculado, o estado vazio (VINC 03.2.2) traz o "+ Adicionar setor" para quem pode editar.
 
 Esta é a fonte única da edição dos setores do tipo: a tela de propriedade não edita setores, e os frames PROP 06.x não valem. Pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q5), e pela [SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md) (FR-019).
 
@@ -198,7 +209,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 **Lista:** "Setores" ("Escolha um setor para ver e editar os cargos."), com "Buscar setor", "Filtros", "Setores cadastrados" e cartões com nome, "Setor do tipo <Hotéis, Sede ou Hotéis e Sede>", situação e "<n> cargos" (`listSectors`).
 
-**Seleção:** "Cargos — <setor>" ("Marque os cargos que existem neste setor."), com o bloco "Cargos do setor" ("Os cargos marcados ficam disponíveis para as pessoas deste setor."), o contador, os cargos ativos do catálogo, "+ Adicionar cargo" no fim da lista (com as permissões do cadastro de cargo, seção 4) e a barra fixa de 5.2 (`getSectorJobTitles` e `replaceSectorJobTitles`, com `If-Match`). Um mesmo cargo pode constar de vários setores (`RN-ORG-201`, em revisão).
+**Seleção:** "Cargos — <setor>" ("Marque os cargos que existem neste setor."), com o bloco "Cargos do setor" ("Os cargos marcados ficam disponíveis para as pessoas deste setor."), o contador, os cargos vinculados ao setor, "+ Adicionar cargo" no fim da lista, que abre a lista completa (5.3; VINC 16 e 16.1; permissões na seção 4), e a barra fixa de 5.2 (`getSectorJobTitles` e `replaceSectorJobTitles`, com `If-Match`). Um mesmo cargo pode constar de vários setores (`RN-ORG-201`, em revisão).
 
 | Resultado | Comportamento |
 | --- | --- |

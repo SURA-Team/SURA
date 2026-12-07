@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /** "Salvar alterações (2)", ou "Salvar alterações" sem mudanças (FR-003 da SPEC-008). */
 export function saveChangesLabel(changesCount) {
@@ -44,14 +44,16 @@ export default function SelectionActions({
         label="Cancelar"
         onPress={onCancel}
         size={BUTTON_SIZES.LARGE}
-        style={styles.button}
+        style={fixed ? styles.cancelFixed : styles.button}
+        textStyle={fixed ? styles.fixedText : undefined}
       />
       {isConflict ? (
         <Button
           label={RELOAD_AND_REVIEW_LABEL}
           onPress={onReload}
           size={BUTTON_SIZES.LARGE}
-          style={styles.button}
+          style={fixed ? styles.saveFixed : styles.button}
+          textStyle={fixed ? styles.fixedText : undefined}
         />
       ) : (
         <Button
@@ -61,7 +63,8 @@ export default function SelectionActions({
           loadingLabel="Enviando…"
           onPress={onSave}
           size={BUTTON_SIZES.LARGE}
-          style={styles.button}
+          style={fixed ? styles.saveFixed : styles.button}
+          textStyle={fixed ? styles.fixedText : undefined}
         />
       )}
     </View>
@@ -78,8 +81,13 @@ export default function SelectionActions({
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: 12 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 12 },
   button: { flex: 1, borderRadius: 8 },
+  // Barra fixa (VINC 03.2, 04.2 e 05.2): "Cancelar" só com a largura do texto
+  // e o salvar com o resto, raio 12, em Inter seminegrito de 16 px.
+  cancelFixed: { paddingHorizontal: 16 },
+  saveFixed: { flex: 1, borderRadius: 12 },
+  fixedText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

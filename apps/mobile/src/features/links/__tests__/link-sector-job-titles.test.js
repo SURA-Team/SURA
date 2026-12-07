@@ -8,6 +8,8 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(30000);
 
 const mockSession = { user: { id: "user-admin", roles: ["admin"] }, params: {} };
+// O último efeito de foco, para simular a volta da lista completa (DEC-045).
+const mockFocus = { effect: null };
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -19,7 +21,10 @@ jest.mock("expo-router", () => {
       canGoBack: () => false,
     },
     usePathname: () => "/links",
-    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useFocusEffect: (effect) => {
+      mockFocus.effect = effect;
+      useEffect(effect, [effect]);
+    },
     useLocalSearchParams: () => mockSession.params,
   };
 });
@@ -39,7 +44,10 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
-const Pagination = require("@/components/ui/Pagination").default;
+const {
+  LinkListHeader,
+  LinkLoadMore,
+} = require("@/features/links/components/LinkListControls");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
 const { ApiRequestError } = require("@/services/http/errors");
@@ -47,6 +55,13 @@ const permissionsService = require("@/services/permissions/permissions-service")
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
 const sectorsService = require("@/services/sectors/sectors-service");
 const { getSectorJobTitles, replaceSectorJobTitles } = sectorsService;
+const jobTitlesService = require("@/services/job-titles/job-titles-service");
+const {
+  HANDOFF_KINDS,
+  getItemHandoffContext,
+  offerItemHandoff,
+  resetItemHandoff,
+} = require("@/features/links/item-handoff");
 const SectorsScreen = require("../../../app/links/sectors/index").default;
 const SectorJobTitlesScreen = require("../../../app/links/sectors/[id]").default;
 
@@ -95,9 +110,34 @@ function checkbox(name) {
   );
 }
 
+function checkboxes() {
+  return renderer.root.findAll(
+    (node) => node.props.accessibilityRole === "checkbox" && typeof node.props.onPress === "function",
+  );
+}
+
 async function toggle(name) {
   await act(async () => {
     checkbox(name).props.onPress();
+  });
+}
+
+/**
+ * "+ Adicionar cargo" e a volta da lista completa (VINC 16) com os cargos
+ * escolhidos, sem gravar (DEC-045; D15).
+ */
+async function addJobTitles(...names) {
+  const { items } = await jobTitlesService.listJobTitles({ pageSize: 100 }, { roles: ADMIN_ROLES });
+  await pressButton("Adicionar cargo");
+  offerItemHandoff(
+    HANDOFF_KINDS.JOB_TITLES_TO_ADD,
+    names.map((name) => {
+      const jobTitle = items.find((item) => item.name === name);
+      return { id: jobTitle.id, name: jobTitle.name };
+    }),
+  );
+  await act(async () => {
+    mockFocus.effect();
   });
 }
 
@@ -121,21 +161,26 @@ afterEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   resetSectorJobTitles();
+  resetItemHandoff();
 });
 
 describe("cenário 1: lista de setores (VINC 04.1)", () => {
-  it("mostra busca, Filtros, cards com tipos, situação e cargos, paginação e \"Adicionar setor\" fixo", async () => {
+  it("mostra busca, Filtros, cards com tipos, situação e cargos, \"Mostrar mais\" e \"Adicionar setor\" fixo", async () => {
     await render(SectorsScreen);
     const cards = renderer.root.findAllByType(LinkCard);
 
     expect(renderer.root.findAllByType(SearchFilterBar)).toHaveLength(1);
-    expect(renderer.root.findAllByType(Pagination)).toHaveLength(1);
+    // VINC 04.1: o total com o "Ordenar" acima e o "Mostrar mais" abaixo.
+    expect(renderer.root.findAllByType(LinkListHeader)).toHaveLength(1);
+    expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
-    // Cada card: nome, tipos de propriedade, quantidade de cargos e situação.
+    // Cada card: ícone, nome, tipos de propriedade, quantidade de cargos no
+    // rodapé e situação.
     cards.forEach((card) => {
+      expect(card.props.icon).toBe("grid");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Setor do tipo |^Sem tipo/);
-      expect(card.props.lines[1]).toMatch(/^\d+ cargos?$/);
+      expect(card.props.meta).toMatch(/^\d+ cargos?$/);
       expect(["Ativo", "Inativo"]).toContain(card.props.badges[0].label);
     });
     // Barra fixa: fora da área de rolagem.
@@ -144,6 +189,32 @@ describe("cenário 1: lista de setores (VINC 04.1)", () => {
 
     await pressButton("Adicionar setor");
     expect(router.push).toHaveBeenCalledWith("/sectors/new");
+  });
+
+  it("\"Mostrar mais\" acrescenta os seis seguintes e \"Nome\" inverte a ordem", async () => {
+    await render(SectorsScreen);
+    const firstNames = renderer.root.findAllByType(LinkCard).map((card) => card.props.title);
+
+    expect(firstNames).toHaveLength(6);
+    expect(texts()).toContain("Mostrando 6 de 20 setores");
+
+    await pressButton("Mostrar mais 6");
+    const names = renderer.root.findAllByType(LinkCard).map((card) => card.props.title);
+    expect(names).toHaveLength(12);
+    expect(names.slice(0, 6)).toEqual(firstNames);
+    expect(texts()).toContain("Mostrando 12 de 20 setores");
+
+    const sort = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Ordenar por nome, A–Z" && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      sort.props.onPress();
+    });
+    await act(async () => {});
+    const reversed = renderer.root.findAllByType(LinkCard).map((card) => card.props.title);
+    // Ordem nova volta à primeira página, de Z a A.
+    expect(reversed).toHaveLength(6);
+    expect(reversed[0].localeCompare(reversed[5], "pt-BR")).toBeGreaterThan(0);
   });
 
   it("não mostra \"Adicionar setor\" a quem não pode cadastrar nem sem permissão de leitura", async () => {
@@ -195,7 +266,7 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 04.2, 09.2 e 10.2)", (
     expect(texts().some((text) => /^\d+ de \d+ selecionados?$/.test(text))).toBe(true);
     expect(button("Salvar alterações").props.disabled).toBe(true);
 
-    await toggle("Analista Financeiro");
+    await addJobTitles("Analista Financeiro");
     expect(button("Salvar alterações (1)").props.disabled).toBe(false);
 
     await pressButton("Salvar alterações (1)");
@@ -208,7 +279,7 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 04.2, 09.2 e 10.2)", (
 
   it("com mudanças, \"Cancelar\" pede \"Sim, descartar\"; sem mudanças, sai sem perguntar", async () => {
     await render(SectorJobTitlesScreen, reception);
-    await toggle("Analista Financeiro");
+    await addJobTitles("Analista Financeiro");
     await pressButton("Cancelar");
 
     expect(texts()).toContain("Descartar alterações?");
@@ -222,6 +293,43 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 04.2, 09.2 e 10.2)", (
 
     expect(texts()).not.toContain("Descartar alterações?");
     expect(router.replace).toHaveBeenCalledWith("/links/sectors");
+  });
+});
+
+describe("cenário 8: só os cargos do setor e a lista completa (DEC-045)", () => {
+  it("mostra só os cargos do setor, sem ler o catálogo", async () => {
+    const current = await getSectorJobTitles("sector-recepcao");
+    const list = jest.spyOn(jobTitlesService, "listJobTitles");
+    await render(SectorJobTitlesScreen, reception);
+
+    expect(checkboxes().map((node) => node.props.accessibilityLabel).sort()).toEqual(
+      current.jobTitles.map((jobTitle) => jobTitle.name).sort(),
+    );
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("\"+ Adicionar cargo\" abre a lista completa com o nome do setor e os cargos travados", async () => {
+    const current = await getSectorJobTitles("sector-recepcao");
+    await render(SectorJobTitlesScreen, reception);
+    await pressButton("Adicionar cargo");
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/links/sectors/add-job-titles",
+      params: { sectorId: "sector-recepcao" },
+    });
+    const context = getItemHandoffContext(HANDOFF_KINDS.JOB_TITLES_TO_ADD);
+    expect(context.name).toBe("Recepção");
+    expect([...context.lockedIds].sort()).toEqual(current.jobTitles.map((jobTitle) => jobTitle.id).sort());
+  });
+
+  it("os cargos escolhidos voltam marcados, somam em N e nada é gravado", async () => {
+    const replace = jest.spyOn(sectorsService, "replaceSectorJobTitles");
+    await render(SectorJobTitlesScreen, reception);
+    await addJobTitles("Analista Financeiro");
+
+    expect(checkbox("Analista Financeiro").props.accessibilityState.checked).toBe(true);
+    expect(button("Salvar alterações (1)").props.disabled).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 
@@ -339,7 +447,7 @@ describe("cenário 6: conflito (VINC 11.2)", () => {
       { etag: before.etag, roles: ADMIN_ROLES },
     );
 
-    await toggle("Analista Financeiro");
+    await addJobTitles("Analista Financeiro");
     await pressButton("Salvar alterações (1)");
 
     expect(texts()).toEqual(
@@ -363,7 +471,7 @@ describe("cenário 7: setor inativo", () => {
   it("mostra a mensagem de setor inativo e nada muda", async () => {
     const before = await getSectorJobTitles("sector-marketing");
     await render(SectorJobTitlesScreen, { params: { id: "sector-marketing" } });
-    await toggle("Analista Financeiro");
+    await addJobTitles("Analista Financeiro");
     await pressButton("Salvar alterações (1)");
 
     expect(texts()).toContain("Este setor está inativo e não recebe cargos. Nenhuma alteração foi feita.");
@@ -372,22 +480,18 @@ describe("cenário 7: setor inativo", () => {
 });
 
 describe("casos de borda e D13", () => {
-  it("\"+ Adicionar cargo\" fica no fim da lista e só com todas as permissões do cadastro de cargo", async () => {
-    await render(SectorJobTitlesScreen, reception);
-    expect(hasButton("Adicionar cargo")).toBe(true);
-    act(() => renderer.unmount());
-
-    // O RH não é admin, mas tem as três permissões do cadastro de cargo.
-    await render(SectorJobTitlesScreen, { ...reception, roles: ["hr"] });
-    expect(hasButton("Adicionar cargo")).toBe(true);
-    act(() => renderer.unmount());
-
+  it("\"+ Adicionar cargo\" abre a lista completa a quem edita os cargos do setor e lê o catálogo (D13 revista)", async () => {
+    // Sem a permissão de cadastrar cargo: o "+ Cadastrar novo cargo" fica na lista completa.
     grantOnly([
       "structures.sectors.read",
       "structures.sectorJobTitles.update",
       "structures.jobTitles.read",
-      "structures.jobTitles.create",
     ]);
+    await render(SectorJobTitlesScreen, { ...reception, roles: ["hr"] });
+    expect(hasButton("Adicionar cargo")).toBe(true);
+    act(() => renderer.unmount());
+
+    grantOnly(["structures.sectors.read", "structures.sectorJobTitles.update"]);
     await render(SectorJobTitlesScreen, { ...reception, roles: ["hr"] });
     expect(hasButton("Salvar alterações")).toBe(true);
     expect(hasButton("Adicionar cargo")).toBe(false);

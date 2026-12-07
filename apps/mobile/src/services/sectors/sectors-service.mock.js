@@ -2,7 +2,7 @@ import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
-import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { MOCK_PROPERTIES, sectorsOfType } from "../mocks/fixtures/properties-fixtures";
 import { JOB_TITLE_STATUS, MOCK_JOB_TITLE_LINKED_USERS } from "../mocks/fixtures/job-titles-fixtures";
 import {
   MOCK_SECTOR_CONFLICT_NAME,
@@ -312,9 +312,16 @@ function simulateConcurrentChange(type, sectorIds) {
  * `details.sectors[].properties[]` do contrato: `linkedUsersCount` e, à parte,
  * em `effects`, os convites que seriam cancelados (TASK-DOC-066). Os convites
  * do setor no tipo ficam na primeira propriedade.
+ *
+ * Como no `org-api`, contam só os usuários do setor nas propriedades do tipo.
+ * As contagens do mock são sintéticas: só o setor que já estava no tipo nas
+ * fixtures tem usuários nele. O setor incluído no tipo durante a execução não
+ * tem ninguém nas propriedades dele e é retirado, mesmo com usuários em
+ * propriedades de outro tipo.
  */
 function blockingPropertiesOf(type, sector) {
   if (sector.collaboratorsCount <= 0) return [];
+  if (!sectorsOfType(type).some((original) => original.id === sector.id)) return [];
 
   const sectorsCount = Math.max(1, sectorIdsOfType(type).length);
   const invitations = typeSectorInvitationsOf(type, sector.id);

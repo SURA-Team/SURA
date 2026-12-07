@@ -311,7 +311,7 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
 | Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
 | Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 

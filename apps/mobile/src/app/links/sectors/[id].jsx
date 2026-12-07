@@ -11,11 +11,10 @@ import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
 import {
-  CREATED_ITEM_KINDS,
-  LINKS_ORIGIN,
-  startCreatedItemHandoff,
-  takeCreatedItem,
-} from "@/features/links/created-item-handoff";
+  HANDOFF_KINDS,
+  startItemHandoff,
+  takeItemHandoff,
+} from "@/features/links/item-handoff";
 import {
   collaboratorsFilterOf,
   describeBlockedJobTitles,
@@ -25,7 +24,6 @@ import {
   forbiddenDialog,
   savedDialog,
 } from "@/features/links/link-dialogs";
-import { listAllActiveJobTitles } from "@/features/links/link-loaders";
 import {
   CONFLICT_TITLE,
   buildChoices,
@@ -34,7 +32,6 @@ import {
   describeListChanges,
   sectorJobTitlesErrorMessage,
 } from "@/features/links/link-messages";
-import { canCreateJobTitle as canCreateJobTitleWith } from "@/features/links/link-permissions";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -43,28 +40,24 @@ import {
   getSectorJobTitles,
   replaceSectorJobTitles,
 } from "@/services/sectors/sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Cargos oferecidos: os ativos do catálogo. PENDENTE na especificação (seção 4):
- * a Matriz não diz se quem edita os cargos do setor também lê o catálogo. Sem
- * `structures.jobTitles.read`, a tela oferece só os cargos já vinculados.
+ * Lista completa de cargos (VINC 16), que volta com os cargos escolhidos
+ * marcados, sem gravar (DEC-045; D15). Os cargos que já estão na seleção
+ * aparecem nela como "já vinculado".
  */
-function loadAvailableJobTitles(permissions, context) {
-  if (!permissions.includes(PERMISSIONS.JOB_TITLES_READ)) return Promise.resolve([]);
-
-  return listAllActiveJobTitles(context);
-}
-
-/** Cadastro de cargo aberto pela seleção, que volta com o cargo marcado (D6). */
-function openJobTitleForm() {
-  startCreatedItemHandoff(CREATED_ITEM_KINDS.JOB_TITLE);
-  router.push({ pathname: "/job-titles/new", params: { origin: LINKS_ORIGIN } });
+function openAddJobTitles(sectorId, context) {
+  startItemHandoff(HANDOFF_KINDS.JOB_TITLES_TO_ADD, context);
+  router.push({ pathname: "/links/sectors/add-job-titles", params: { sectorId } });
 }
 
 /**
  * Vínculos → Setores → cargos do setor (VINC 04.2 e estados, 09.2, 10.2, 11.2
  * e 12.2; seção 6.3 da Especificação de UX/UI — Vínculos; FEAT-ORG-004).
+ *
+ * Mostra só os cargos do setor e os acrescentados pela lista completa, que o
+ * "+ Adicionar cargo" abre (DEC-045; D14 e D15 da pesquisa da SPEC-008).
  *
  * Envia a lista completa, que pode ser vazia, com o `ETag` da leitura em
  * `If-Match`. A barra fixa mostra "Salvar alterações (N)" (SPEC-008). Com
@@ -79,14 +72,15 @@ export default function LinkSectorJobTitlesScreen() {
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
-    sessionPermissions,
     serviceContext,
   } = useLinkPermissionsState();
   const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = permissions.includes(PERMISSIONS.SECTOR_JOB_TITLES_UPDATE);
-  // As permissões do cadastro de cargo, sobre as da sessão (D13 da SPEC-008).
-  const canCreateJobTitle = canCreateJobTitleWith(sessionPermissions);
+  // PENDENTE na especificação (seção 4): a Matriz não diz se quem edita os
+  // cargos do setor também lê o catálogo. Sem `structures.jobTitles.read`, a
+  // lista completa não abre, e a seleção fica só com os cargos já vinculados.
+  const canAdd = canEdit && permissions.includes(PERMISSIONS.JOB_TITLES_READ);
 
   const [loadState, setLoadState] = useState("loading");
   const [reloadKey, setReloadKey] = useState(0);
@@ -112,15 +106,11 @@ export default function LinkSectorJobTitlesScreen() {
 
     let isMounted = true;
 
-    Promise.all([
-      getSector(id),
-      getSectorJobTitles(id),
-      loadAvailableJobTitles(permissions, { roles }),
-    ])
-      .then(([{ sector }, current, available]) => {
+    Promise.all([getSector(id), getSectorJobTitles(id)])
+      .then(([{ sector }, current]) => {
         if (!isMounted) return;
         setSectorName(sector.name);
-        setChoices(buildChoices({ available, current: current.jobTitles }));
+        setChoices(buildChoices({ current: current.jobTitles }));
         setSaved({ jobTitles: current.jobTitles, etag: current.etag });
         setSelectedIds(current.jobTitles.map((jobTitle) => jobTitle.id));
         setLoadState("ready");
@@ -136,34 +126,24 @@ export default function LinkSectorJobTitlesScreen() {
     return () => {
       isMounted = false;
     };
-  }, [canRead, id, permissions, permissionsLoaded, reloadKey, roles]);
+  }, [canRead, id, permissionsLoaded, reloadKey]);
 
-  // Ao voltar do cadastro de cargo ("+ Adicionar cargo"), o cargo novo passa a
-  // ser oferecido e volta marcado, sem desfazer a seleção em andamento nem
-  // gravar nada (FR-018 da SPEC-008).
+  // Ao voltar da lista completa ("Adicionar N cargos"), os cargos escolhidos
+  // entram na lista marcados, sem desfazer a seleção em andamento nem gravar
+  // nada (FR-018 da SPEC-008; DEC-045).
   useFocusEffect(
     useCallback(() => {
-      if (!hasLoaded.current) return undefined;
+      if (!hasLoaded.current) return;
 
-      let isMounted = true;
-      loadAvailableJobTitles(permissions, { roles })
-        .then((available) => {
-          if (!isMounted) return;
-          setChoices((current) => buildChoices({ available, current }));
+      const picked = takeItemHandoff(HANDOFF_KINDS.JOB_TITLES_TO_ADD);
+      if (!picked?.length) return;
 
-          const created = takeCreatedItem(CREATED_ITEM_KINDS.JOB_TITLE);
-          if (created && available.some((jobTitle) => jobTitle.id === created.id)) {
-            setSelectedIds((current) =>
-              current.includes(created.id) ? current : [...current, created.id],
-            );
-          }
-        })
-        .catch(() => {});
-
-      return () => {
-        isMounted = false;
-      };
-    }, [permissions, roles]),
+      setChoices((current) => buildChoices({ available: picked, current }));
+      setSelectedIds((current) => [
+        ...current,
+        ...picked.map((jobTitle) => jobTitle.id).filter((item) => !current.includes(item)),
+      ]);
+    }, []),
   );
 
   function retryLoad() {
@@ -181,7 +161,10 @@ export default function LinkSectorJobTitlesScreen() {
     );
   }
 
-  /** "Recarregar e revisar": a lista atual e o novo `ETag`; a pessoa refaz a seleção sobre ela. */
+  /**
+   * "Recarregar e revisar": a lista atual e o novo `ETag`; a pessoa refaz a
+   * seleção sobre ela. Os cargos acrescentados e não gravados saem (D14).
+   */
   async function reloadAfterConflict() {
     const before = saved.jobTitles;
 
@@ -189,7 +172,7 @@ export default function LinkSectorJobTitlesScreen() {
       const latest = await getSectorJobTitles(id);
       setSaved({ jobTitles: latest.jobTitles, etag: latest.etag });
       setSelectedIds(latest.jobTitles.map((jobTitle) => jobTitle.id));
-      setChoices((current) => buildChoices({ available: current, current: latest.jobTitles }));
+      setChoices(buildChoices({ current: latest.jobTitles }));
       setIsConflict(false);
       setChangesNotice(describeListChanges(before, latest.jobTitles, "Cargos"));
     } catch {
@@ -247,16 +230,21 @@ export default function LinkSectorJobTitlesScreen() {
     }
   }
 
-  // VINC 04.2: botão de contorno no fim da lista do bloco (D5).
-  const addJobTitleButton = canCreateJobTitle && canEdit ? (
+  const openAddList = () =>
+    openAddJobTitles(id, { lockedIds: choices.map((jobTitle) => jobTitle.id), name: sectorName });
+
+  // VINC 04.2: botão de contorno no fim da lista do bloco (D5), que abre a
+  // lista completa (DEC-045).
+  const addJobTitleButton = canAdd ? (
     <Button
       buttonStyle={BUTTON_STYLES.OUTLINE}
       iconLeft="plus"
       iconSize={14}
       label="Adicionar cargo"
-      onPress={openJobTitleForm}
-      size={BUTTON_SIZES.MEDIUM}
+      onPress={openAddList}
+      size={BUTTON_SIZES.LARGE}
       style={styles.addButton}
+      textStyle={styles.addButtonText}
     />
   ) : null;
 
@@ -285,23 +273,16 @@ export default function LinkSectorJobTitlesScreen() {
       );
     }
 
-    if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="cargos" />;
+    if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="cargos" />;
 
     if (choices.length === 0) {
+      // PENDENTE: DEC-046 q3 (item 7 do plano da SPEC-008).
       return (
         <StateCard
-          action={
-            canCreateJobTitle
-              ? {
-                  label: "Adicionar cargo",
-                  onPress: openJobTitleForm,
-                  primary: true,
-                }
-              : undefined
-          }
-          description="Cadastre um cargo para vincular a este setor."
+          action={canAdd ? { label: "Adicionar cargo", onPress: openAddList, primary: true } : undefined}
+          description="Adicione os cargos que existem neste setor."
           icon="sector"
-          title="Nenhum cargo disponível"
+          title="Nenhum cargo no setor"
         />
       );
     }
@@ -384,5 +365,12 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  addButton: { width: "100%", borderRadius: 8 },
+  // 48 de altura, raio 12, contorno de 1,5 e texto Inter de 16 (VINC 03.2 e 04.2).
+  addButton: {
+    width: "100%",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.palette.primary[500],
+  },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
 });

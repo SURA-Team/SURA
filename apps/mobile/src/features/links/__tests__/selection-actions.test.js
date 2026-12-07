@@ -48,6 +48,15 @@ describe("SelectionActions", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it("na barra fixa da lista completa, usa o rótulo próprio e desabilita com 0 itens (DEC-045, D15)", () => {
+    render({ fixed: true, changesCount: 0, saveLabel: "Adicionar" });
+    expect(button("Adicionar").props.disabled).toBe(true);
+    act(() => renderer.unmount());
+
+    render({ fixed: true, changesCount: 2, saveLabel: "Adicionar 2 setores" });
+    expect(button("Adicionar 2 setores").props.disabled).toBe(false);
+  });
+
   it("durante a gravação, mostra \"Enviando…\" e bloqueia o segundo envio", () => {
     render({ fixed: true, changesCount: 2, isSaving: true });
 

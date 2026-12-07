@@ -1,10 +1,10 @@
 # Regras do aplicativo: Vínculos
 
-**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-04
+**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-04, revistas em 2026-12-07 (DEC-045: seções 2, 3 e 5; seção 5A nova)
 
 Regras de apresentação e de montagem de requisições das telas de Vínculos desta spec, com os casos de teste Jest que as provam. O contrato oficial continua em [`docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml); este arquivo não o substitui. Nenhuma regra abaixo decide o que o servidor decide: bloqueios, ciclo, situação dos itens e permissões vêm sempre do `org-api`.
 
-Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicação: as funções puras em `link-model.test.js`, `link-blocked-removal.test.js`, `created-item-handoff.test.js` e `selection-actions.test.js`; as telas, no modo de mock, em um arquivo por história (`link-property-type-sectors.test.js`, `link-sector-job-titles.test.js`, `link-job-title-parent.test.js` e `link-created-item.test.js`), com os ajustes de `link-screens.test.js`.
+Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicação: as funções puras em `link-model.test.js`, `link-blocked-removal.test.js`, `item-handoff.test.js` e `selection-actions.test.js`; as telas, no modo de mock, em um arquivo por história (`link-property-type-sectors.test.js`, `link-sector-job-titles.test.js`, `link-job-title-parent.test.js` e `link-created-item.test.js`) e a lista completa em `link-add-list.test.js`, com os ajustes de `link-screens.test.js`.
 
 ## 1. Barra de ação fixa (D2 e D3)
 
@@ -21,6 +21,10 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 
 | Regra | Caso de teste |
 | --- | --- |
+| A seleção mostra só os setores do tipo e os acrescentados pela lista completa; não lê todos os setores ativos (D14) | Tipo com 3 setores e catálogo com 20: 3 linhas, "3 de 3 selecionados", nenhuma chamada a `listSectors` |
+| "+ Adicionar setor" aparece para quem pode editar o tipo, inclusive no vazio, e abre `/links/properties/add-sectors` com `type`, depois de `startItemHandoff("sectorsToAdd", { lockedIds })` | Tocar e conferir a rota e o contexto |
+| Na volta da lista completa, os setores escolhidos entram marcados, as marcas anteriores continuam e N os inclui; nada é gravado | Voltar com 2 setores: "Salvar alterações (2)" e nenhuma chamada a `replacePropertyTypeSectors` |
+| **Recarregar e revisar** descarta os setores acrescentados e não gravados | 412 depois de acrescentar um setor |
 | Salvar abre **Esta troca vale para todo o tipo**, com **Salvar troca** e **Voltar**; nada é enviado antes de **Salvar troca** | Salvar e conferir que `replacePropertyTypeSectors` não foi chamado; tocar em **Salvar troca** e conferir uma chamada |
 | O texto do aviso não afirma quantidade de propriedades (FR-017) | Conferir o texto sem dígitos de quantidade |
 | **Voltar** fecha o aviso sem gravar e mantém a seleção | Tocar em **Voltar** |
@@ -45,7 +49,8 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 | **Adicionar setor** na barra fixa, só com `structures.sectors.create`, fora do vazio e do sem permissão | Usuário com e sem a permissão; lista vazia |
 | Sem resultados: **Limpar busca** limpa busca e filtros | Busca sem correspondência |
 | Seleção: contador, N no botão, "Alterações salvas", **Sim, descartar** | Como na seção 2 |
-| "+ Adicionar cargo" só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D13) | Usuário com as três permissões e usuário só com `structures.jobTitles.create` |
+| A seleção mostra só os cargos do setor e os acrescentados pela lista completa (D14) | Setor com 2 cargos e catálogo com 20: 2 linhas, nenhuma chamada a `listJobTitles` |
+| "+ Adicionar cargo" aparece para quem pode editar os cargos do setor e abre `/links/sectors/add-job-titles` com `sectorId`, com `{ lockedIds, name }` no contexto; volta com os cargos marcados, sem gravar (D5 e D15) | Tocar, conferir a rota e o contexto; voltar com 1 cargo: "Salvar alterações (1)" |
 | Lista vazia é enviada | Desmarcar todos e salvar: `jobTitleIds: []` |
 | 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes", **Ver colaboradores** e **Entendi**; sem convites como impedimento | Mocks com um e com dois cargos |
 | **Ver colaboradores** do bloqueio de cargo abre a lista de usuários filtrada pelo primeiro cargo de `details.jobTitles` (DOC-066 b7 e b8) | Tocar e conferir a rota com `jobTitleId` |
@@ -69,18 +74,35 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 | Nenhum outro cargo: "Nenhum cargo disponível" com **Adicionar cargo** | Catálogo com um único cargo |
 | O bloco de perfis continua com gravação própria; sair com mudança em qualquer bloco pede o descarte | Mudar só o perfil e sair |
 
-## 5. Cadastro aberto por Vínculos (história 4, D6)
+## 5. Cadastro aberto por Vínculos (história 4, D6 revista pela DEC-045)
 
 | Regra | Caso de teste |
 | --- | --- |
-| "+ Adicionar setor" e "+ Adicionar cargo" ficam no fim da lista do bloco e abrem `/sectors/new?origin=links` e `/job-titles/new?origin=links` | Tocar e conferir a rota |
-| Os botões das listas de Vínculos abrem o cadastro sem `origin` | Tocar em **Adicionar setor** da lista |
-| Com `origin=links`, concluir o cadastro volta sem a confirmação de três ações e oferece o item | Teste da tela de cadastro com o parâmetro |
-| De volta à seleção, o item novo aparece marcado, as marcas anteriores continuam e N inclui o item; nada é gravado | Marcar um setor, cadastrar outro e voltar: "(2)" e nenhuma chamada de substituição |
-| Cancelar o cadastro volta sem marcar nada | Abrir e cancelar |
-| `takeCreatedItem` devolve o item uma vez; sem espera do mesmo tipo, `offerCreatedItem` é ignorado | Testes unitários do módulo |
-| Cargo criado com falha nos perfis: o pop-up "Perfis não gravados" aparece e, ao fechar, volta à seleção com o cargo marcado | Mock com falha em `replaceJobTitleRoles` |
+| "+ Cadastrar novo setor" e "+ Cadastrar novo cargo" ficam no fim do bloco da lista completa e abrem `/sectors/new?origin=links` e `/job-titles/new?origin=links` | Tocar e conferir a rota |
+| Os botões das listas de Vínculos e o do estado vazio do cargo superior abrem o cadastro sem `origin` | Tocar em **Adicionar setor** da lista |
+| Com `origin=links`, concluir o cadastro volta sem a confirmação de três ações e oferece o item como `createdSector` ou `createdJobTitle` | Teste da tela de cadastro com o parâmetro |
+| De volta à lista completa, o item novo aparece entre os novos selecionados, e os escolhidos antes continuam; nada é gravado | Escolher um setor, cadastrar outro e voltar: "2 novos selecionados" |
+| Cancelar o cadastro volta à lista completa sem marcar nada | Abrir e cancelar |
+| `takeItemHandoff` devolve o valor uma vez; sem espera do mesmo tipo, `offerItemHandoff` é ignorado; esperas de tipos diferentes não se sobrescrevem | Testes unitários do módulo, com `sectorsToAdd` e `createdSector` abertos ao mesmo tempo |
+| Cargo criado com falha nos perfis: o pop-up "Perfis não gravados" aparece e, ao fechar, volta à lista completa com o cargo marcado | Mock com falha em `replaceJobTitleRoles` |
+
+## 5A. Lista completa — adicionar setor ou cargo (DEC-045, D15)
+
+| Regra | Caso de teste |
+| --- | --- |
+| Título, subtítulo, bloco "Todos os setores" ou "Todos os cargos", descrição e busca dos frames VINC 15 e 16 | Abrir as duas listas |
+| Lê `listSectors` ou `listJobTitles` sem `status`, 8 por página, com a busca; mudar a busca recomeça da página 1 | Conferir os parâmetros das chamadas |
+| Itens que já estão na seleção aparecem marcados, desabilitados e com "· já vinculado"; tocar não muda nada | `lockedIds` com 2 ids |
+| Marcar mostra "1 novo selecionado" e "Adicionar 1 setor"; dois, "2 novos selecionados" e "Adicionar 2 setores"; com 0, "Adicionar" desabilitado | Marcar e desmarcar |
+| A escolha continua depois de mudar a busca ou de **Mostrar mais** | Marcar, buscar outro nome, limpar a busca |
+| "Mostrando X de N setores" e **Mostrar mais N** (pendência 7) | Catálogo com 20 setores |
+| Sem resultado para a busca: "Nenhum resultado" e "Nenhum setor encontrado para "{busca}". Confira a escrita ou cadastre um novo setor."; o mesmo para cargo (VINC 16.1) | Busca sem correspondência |
+| "+ Cadastrar novo setor" só com `structures.sectors.create`; "+ Cadastrar novo cargo" só com todas as `JOB_TITLE_FORM_PERMISSIONS` (D13) | Usuários com e sem as permissões |
+| **Adicionar N** oferece os itens escolhidos (`sectorsToAdd` ou `jobTitlesToAdd`) e volta; nenhuma gravação | Conferir `offerItemHandoff`, `router.back()` e nenhuma substituição |
+| **Cancelar** e voltar com N > 0 pedem **Descartar alterações?**; com N = 0, voltam direto (pendência 7) | Os dois casos |
+| Sem contexto da passagem, volta à seleção sem ler nada | Abrir a rota direto |
+| Erro de carregamento (503 e falha de rede) com **Tentar novamente** | Mock com falha |
 
 ## 6. Verificação manual
 
-Os detalhes visuais (posição da barra fixa sobre a área segura, botão de contorno no fim da lista, **Limpar seleção** junto ao contador, erro no campo do VINC 13.1) são conferidos contra os frames listados no `spec.md`, com o resultado na descrição do PR, conforme o [guia de validação](../quickstart.md).
+Os detalhes visuais (posição da barra fixa sobre a área segura, botão de contorno no fim da lista, **Limpar seleção** junto ao contador, erro no campo do VINC 13.1, linhas "já vinculado" da lista completa nos VINC 15 e 16) são conferidos contra os frames listados no `spec.md`, com o resultado na descrição do PR, conforme o [guia de validação](../quickstart.md).

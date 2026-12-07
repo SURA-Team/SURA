@@ -1,6 +1,6 @@
 # Pesquisa: Vínculos — setores do tipo, cargos do setor e cargo superior
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revista em 2026-12-07 (DEC-045: D5, D6 e D13 revistas; D14 e D15 novas)
 
 Decisões técnicas da SPEC-008, tomadas depois de conferir o código da branch (merge da `dev` de 2026-12-04, com a SPEC-020 e a SPEC-021) contra a spec, o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e os frames revisados do Figma (arquivo WIREFRAME, página REVIEW TELAS, seção VÍNCULOS → Mobile, conferidos pelo MCP do Figma em 2026-12-04). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. Os caminhos de código são relativos a `apps/mobile/src/`.
 
@@ -91,6 +91,8 @@ O texto provisório do VINC 14 sem a quantidade é: "Os setores marcados passam 
 
 **Motivo**: é o desenho dos frames VINC 03.2, 04.2 e 11.1.
 
+**Revista em 2026-12-07 (DEC-045)**: o botão continua no `footer`, mas passa a abrir a lista completa (D15), e não o cadastro. Aparece para quem pode editar a seleção (`structures.propertyTypeSectors.update` ou `structures.sectorJobTitles.update`), inclusive no estado vazio; a permissão de cadastro passa ao "+ Cadastrar novo" da lista completa (D13).
+
 ### D6. Voltar do cadastro com o item novo marcado
 
 **Decisão**: um módulo novo, `features/links/created-item-handoff.js`, guarda em memória o item recém-cadastrado para a seleção que abriu o cadastro:
@@ -108,6 +110,15 @@ No cadastro de cargo, se os perfis falharem depois de criado o cargo (VINC 07.5,
 **Motivo**: o FR-018 e o cenário 4 da história 4 pedem a volta com o item marcado. Que o botão abre o cadastro, e não a lista completa dos VINC 15, 16 e 17, foi decidido pela UX/UI na DOC-071 q4, de 2026-11-10. O Expo Router não devolve valor ao voltar (`router.back()` não leva parâmetros), e navegar de novo para a seleção com parâmetro empilharia outra instância da tela, perdendo a seleção em andamento. Um módulo pequeno, sem dependência, mantém a seleção na pilha e é testável sem navegação.
 
 **Alternativas descartadas**: `router.dismissTo` ou `router.navigate` com o id como parâmetro (depende do comportamento de pilha da versão do Expo Router e remonta a tela em alguns casos); guardar no `AsyncStorage` (persistiria um dado de navegação entre sessões); contexto React global (mais código para um valor de vida curta).
+
+**Revista em 2026-12-07 (DEC-045)**: o mecanismo continua, mas agora há duas passagens encadeadas, cadastro → lista completa e lista completa → seleção, e o módulo de uma única espera não as comporta (a lista completa sobrescreveria a espera da seleção). Por isso:
+
+- o módulo passa a `features/links/item-handoff.js`, com uma espera por tipo de passagem (`HANDOFF_KINDS`): `createdSector` e `createdJobTitle` (item recém-cadastrado, `{ id, name }`, para a lista completa) e `sectorsToAdd` e `jobTitlesToAdd` (itens escolhidos na lista completa, lista de `{ id, name }`, para a seleção);
+- funções: `startItemHandoff(kind, context)`, que abre a espera e guarda um contexto opcional; `getItemHandoffContext(kind)`, que a tela de destino lê ao abrir; `offerItemHandoff(kind, value)`, ignorado sem espera daquele tipo; e `takeItemHandoff(kind)`, que devolve o valor uma única vez e limpa a espera;
+- quem abre o cadastro com `origin=links` é a lista completa (D15), e não mais a seleção; o cadastro oferece o item como `createdSector` ou `createdJobTitle` e volta para ela. O resto do D6 (parâmetro `origin=links`, sem a confirmação de três ações, "Perfis não gravados") não muda;
+- a seleção deixa de reler os itens ativos ao ganhar o foco (D14) e só chama `takeItemHandoff` de `sectorsToAdd` ou `jobTitlesToAdd`.
+
+O módulo ainda não está na `dev`, por isso a troca de nome não é uma reorganização de código entregue (princípio IX).
 
 ### D7. Tela do cargo superior
 
@@ -173,6 +184,8 @@ Cada decisão registrada cita quem decidiu, a data e o id da decisão no Suricat
 
 **Motivo**: FR-016 e história 5; regra de documentos do `AGENTS.md`.
 
+**Revista em 2026-12-07 (DEC-045)**: na Especificação de UX/UI — Vínculos (5.3 e 6.2 a 6.3) e na FEAT-ORG-008, o fluxo do "Adicionar" já registrado pela DOC-071 q4 passa ao da DEC-045: seleção só com os vinculados, "+ Adicionar" que abre a lista completa (VINC 15, 16 e 16.1) e "+ Cadastrar novo" dentro dela, com volta à lista com o item marcado.
+
 ### D13. Permissão dos botões de adicionar cargo
 
 **Decisão**: os três botões de Vínculos que abrem o cadastro de cargo passam a aparecer só para quem tem todas as permissões de `JOB_TITLE_FORM_PERMISSIONS` (`services/permissions/permissions-service.js`): `structures.jobTitles.create`, `users.roles.read` e `users.jobTitleRoles.update`. São eles:
@@ -188,3 +201,40 @@ Os botões de setor continuam com `structures.sectors.create`, que é tudo o que
 **Motivo**: o cadastro de cargo pede ao menos um perfil (FR-020, SPEC-007) e grava os perfis em `replaceJobTitleRoles`; sem ler e gravar perfis, ele abre no estado "Sem permissão para esta ação". A SPEC-020 (pesquisa D11, já na `dev`) criou `JOB_TITLE_FORM_PERMISSIONS` como fonte única do botão "Cadastrar cargo" e do formulário, mas só a aplicou em `app/job-titles/index.jsx`. Com a mesma constante, o botão de Vínculos só aparece para quem consegue concluir o cadastro, como pede a seção 4 da Especificação de UX/UI — Vínculos ("O botão 'adicionar' não aparece sem a permissão de cadastro correspondente"). A tabela dessa seção ainda cita só `structures.jobTitles.create` e é atualizada nesta branch (D12).
 
 **Alternativas descartadas**: manter só `structures.jobTitles.create` (a pessoa veria o botão e cairia num cadastro sem permissão); duplicar a lista de permissões nas telas de Vínculos (divergiria da constante da SPEC-020).
+
+**Revista em 2026-12-07 (DEC-045)**: nos cargos do setor, `canCreateJobTitle` sai do "+ Adicionar cargo", que passa a abrir a lista completa (D5), e vai para o "+ Cadastrar novo cargo" da lista completa de cargos (D15). Do mesmo modo, `structures.sectors.create` passa do "+ Adicionar setor" dos setores do tipo para o "+ Cadastrar novo setor". Os botões das listas e o do estado vazio do cargo superior não mudam.
+
+### D14. Seleções só com os itens vinculados (DEC-045)
+
+**Decisão**: em `app/links/properties/[type].jsx` e `app/links/sectors/[id].jsx`, `choices` passa a ser só a lista vinculada (`getPropertyTypeSectors` ou `getSectorJobTitles`) mais os itens acrescentados pela lista completa nesta visita, por nome, com `buildChoices({ current: choices, available: recebidos })`, sem estado à parte para os acrescentados:
+
+- a carga inicial deixa de chamar `listAllActiveSectors` e `listAllActiveJobTitles`; se nenhuma outra tela os usar, saem de `features/links/link-loaders.js`;
+- o `useFocusEffect` deixa de reler os itens ativos e só recebe os itens da lista completa (`takeItemHandoff`): cada um entra em `choices` e marcado em `selectedIds`, e conta em N; item que já está em `choices` só é marcado;
+- o contador continua "X de Y selecionados", com Y igual ao tamanho de `choices`; item acrescentado e desmarcado continua na lista, desmarcado, até a pessoa sair;
+- item vinculado que ficou inativo continua aparecendo marcado, para poder ser desmarcado (FR-002);
+- **Recarregar e revisar** (412) refaz `choices` a partir da lista atual e descarta os itens acrescentados, como hoje descarta a seleção em andamento;
+- estado vazio (nenhum item vinculado nem acrescentado): o `StateCard` com o "+ Adicionar" que abre a lista completa, para quem pode editar (texto: pendência 7).
+
+**Motivo**: DEC-045 e os frames VINC 03.2 e 04.2, que mostram só os vinculados. Menos leituras: a seleção deixa de ler o catálogo inteiro página a página.
+
+**Alternativas descartadas**: manter a leitura de todos os ativos e filtrar na tela (lê o catálogo sem precisar; a lista completa já faz a busca no servidor).
+
+### D15. Lista completa para adicionar setores e cargos (VINC 15, 16 e 16.1)
+
+**Decisão**:
+
+- **Componente e rotas**: um componente `features/links/components/LinkAddList/index.jsx`, usado por duas rotas finas: `app/links/properties/add-sectors.jsx` (parâmetro `type`) e `app/links/sectors/add-job-titles.jsx` (parâmetro `sectorId`). O segmento fixo tem precedência sobre `[type]` e `[id]` no Expo Router, sem mover os arquivos que existem.
+- **Contexto**: a seleção abre a lista com `startItemHandoff(sectorsToAdd | jobTitlesToAdd, { lockedIds, name })`, em que `lockedIds` são os ids de `choices` e `name` é o nome do setor (para o subtítulo). Sem contexto, como numa recarga da página na web, a tela volta à seleção (`router.replace`), sem ler nada.
+- **Textos (frames)**: título "Adicionar setor" ou "Adicionar cargo"; subtítulo "Escolha setores já cadastrados para o tipo {tipo}." ou "Escolha cargos já cadastrados para vincular ao setor {setor}."; bloco `LinkSection` "Todos os setores" ou "Todos os cargos", com a descrição "Os setores que já estão no tipo aparecem marcados." ou "Os cargos que já estão no setor aparecem marcados."; busca "Buscar setor" ou "Buscar cargo".
+- **Leitura**: `listSectors({ page, pageSize: 8, search, sortOrder: "asc" })` e `listJobTitles({ page, pageSize: 8, search }, context)`, sem `status` (só ativos, FR-002), pelo `useLoadMoreList` das listas, com a busca pelo `useDebouncedValue`; mudar a busca recomeça da página 1. Nenhuma operação nova (D1).
+- **Linhas**: as mesmas linhas de caixa de seleção do `LinkChecklist`; item em `lockedIds` aparece marcado, desabilitado e com "· já vinculado"; os demais alternam a marca. A escolha fica num mapa `picked` (`id` → `{ id, name }`), mantido entre buscas e páginas.
+- **Contador**: "N novos selecionados" ("1 novo selecionado"); sem resultado para a busca, "Nenhum resultado" e "Nenhum setor encontrado para "{busca}". Confira a escrita ou cadastre um novo setor." (ou cargo), como no VINC 16.1.
+- **Paginação**: "Mostrando X de N setores" e **Mostrar mais N** do `LinkLoadMore`, como nas listas VINC 04.1 e 05.1 (pendência 7).
+- **Cadastrar novo**: "+ Cadastrar novo setor" ou "+ Cadastrar novo cargo", botão de contorno de largura total no fim do bloco, só com `structures.sectors.create` ou `canCreateJobTitle` (D13). Abre o cadastro com `origin=links` depois de `startItemHandoff(createdSector | createdJobTitle)`; na volta, a lista relê a página e o item recém-cadastrado entra em `picked`.
+- **Barra fixa**: `SelectionActions` com **Cancelar** (texto) e o salvar com rótulo próprio (propriedade nova `saveLabel`): "Adicionar N setores", "Adicionar 1 setor" ou "Adicionar", desabilitado com 0. O toque chama `offerItemHandoff` com os itens de `picked` e `router.back()`; nada é gravado.
+- **Saída**: **Cancelar**, o voltar do cabeçalho e o do Android, com N > 0, pedem **Descartar alterações?** pelo `useLeaveGuard` (pendência 7); com N = 0, voltam direto.
+- **Estados**: carregando (`LinkLoading`), erro de carregamento com **Tentar novamente** (`LinkLoadError`), sem resultados (VINC 16.1) e vazio sem busca (nenhum item ativo), com "+ Cadastrar novo" (texto: pendência 7). Sem a permissão de editar a seleção, o estado "sem permissão".
+
+**Motivo**: DEC-045 e frames VINC 15, 16 e 16.1. Um só componente para as duas listas, porque o desenho é o mesmo e só mudam os textos e a leitura. Rotas fixas ao lado das dinâmicas evitam transformar `[type].jsx` e `[id].jsx` em pastas.
+
+**Alternativas descartadas**: pop-up sobre a seleção (o frame é uma tela, com barra fixa e voltar); passar os ids pela rota (lista sem limite na URL); reler a lista vinculada na lista completa (perderia os itens acrescentados e ainda não gravados).

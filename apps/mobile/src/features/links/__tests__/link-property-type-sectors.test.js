@@ -8,6 +8,8 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(30000);
 
 const mockSession = { user: { id: "user-admin", roles: ["admin"] }, params: {} };
+// O último efeito de foco, para simular a volta da lista completa (DEC-045).
+const mockFocus = { effect: null };
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -19,7 +21,10 @@ jest.mock("expo-router", () => {
       canGoBack: () => false,
     },
     usePathname: () => "/links",
-    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useFocusEffect: (effect) => {
+      mockFocus.effect = effect;
+      useEffect(effect, [effect]);
+    },
     useLocalSearchParams: () => mockSession.params,
   };
 });
@@ -43,7 +48,13 @@ const LinkCard = require("@/features/links/components/LinkCard").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
 const sectorsService = require("@/services/sectors/sectors-service");
-const { getPropertyTypeSectors, replacePropertyTypeSectors } = sectorsService;
+const { getPropertyTypeSectors, listSectors, replacePropertyTypeSectors } = sectorsService;
+const {
+  HANDOFF_KINDS,
+  getItemHandoffContext,
+  offerItemHandoff,
+  resetItemHandoff,
+} = require("@/features/links/item-handoff");
 const PropertyTypesScreen = require("../../../app/links/properties/index").default;
 const TypeSectorsScreen = require("../../../app/links/properties/[type]").default;
 
@@ -104,6 +115,25 @@ async function toggle(name) {
   });
 }
 
+/**
+ * "+ Adicionar setor" e a volta da lista completa (VINC 15) com os setores
+ * escolhidos, sem gravar (DEC-045; D15).
+ */
+async function addSectors(...names) {
+  const { items } = await listSectors({ pageSize: 100 });
+  await pressButton("Adicionar setor");
+  offerItemHandoff(
+    HANDOFF_KINDS.SECTORS_TO_ADD,
+    names.map((name) => {
+      const sector = items.find((item) => item.name === name);
+      return { id: sector.id, name: sector.name };
+    }),
+  );
+  await act(async () => {
+    mockFocus.effect();
+  });
+}
+
 /** Salvar alterações (N) e "Salvar troca" no aviso de alcance. */
 async function saveThroughReach(label) {
   await pressButton(label);
@@ -117,6 +147,7 @@ afterEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   resetPropertyTypeSectors();
+  resetItemHandoff();
 });
 
 describe("cenário 1: Propriedades (VINC 03.1)", () => {
@@ -145,7 +176,7 @@ describe("cenário 2: seleção com a barra fixa (VINC 03.2)", () => {
     expect(button("Salvar alterações").props.disabled).toBe(true);
     expect(hasButton("Cancelar")).toBe(true);
 
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await toggle("Copa");
 
     expect(button("Salvar alterações (2)").props.disabled).toBe(false);
@@ -186,12 +217,84 @@ describe("cenário 2: seleção com a barra fixa (VINC 03.2)", () => {
   });
 });
 
+describe("cenários 10 e 11: só os setores do tipo e a lista completa (DEC-045)", () => {
+  it("mostra só os setores do tipo, sem ler todos os setores ativos", async () => {
+    const current = await getPropertyTypeSectors("hotel");
+    const list = jest.spyOn(sectorsService, "listSectors");
+    await render(TypeSectorsScreen, hotel);
+
+    expect(checkboxes().map((node) => node.props.accessibilityLabel).sort()).toEqual(
+      current.sectors.map((sector) => sector.name).sort(),
+    );
+    expect(texts()).toContain(`${current.sectors.length} de ${current.sectors.length} selecionados`);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("\"+ Adicionar setor\" abre a lista completa com os setores da seleção travados", async () => {
+    const current = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+    await pressButton("Adicionar setor");
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/links/properties/add-sectors",
+      params: { type: "hotel" },
+    });
+    expect([...getItemHandoffContext(HANDOFF_KINDS.SECTORS_TO_ADD).lockedIds].sort()).toEqual(
+      current.sectors.map((sector) => sector.id).sort(),
+    );
+  });
+
+  it("os setores escolhidos voltam marcados, somam em N e nada é gravado", async () => {
+    const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Governança");
+    await addSectors("Qualidade", "Tecnologia");
+
+    expect(checkbox("Qualidade").props.accessibilityState.checked).toBe(true);
+    expect(checkbox("Tecnologia").props.accessibilityState.checked).toBe(true);
+    expect(checkbox("Governança").props.accessibilityState.checked).toBe(false);
+    expect(button("Salvar alterações (3)").props.disabled).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("\"Recarregar e revisar\" descarta os setores acrescentados e não gravados", async () => {
+    const before = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+    await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...before.sectors.map((sector) => sector.id), "sector-qualidade"] },
+      { etag: before.etag, roles: ADMIN_ROLES },
+    );
+    await addSectors("Tecnologia");
+    await saveThroughReach("Salvar alterações (1)");
+    await pressButton("Recarregar e revisar");
+
+    const names = checkboxes().map((node) => node.props.accessibilityLabel);
+    expect(names).toContain("Qualidade");
+    expect(names).not.toContain("Tecnologia");
+  });
+
+  it("no estado vazio, \"Adicionar setor\" abre a lista completa a quem pode editar", async () => {
+    jest
+      .spyOn(sectorsService, "getPropertyTypeSectors")
+      .mockResolvedValueOnce({ type: "hotel", sectors: [], etag: "\"v0\"" });
+    await render(TypeSectorsScreen, hotel);
+
+    expect(texts()).toContain("Nenhum setor no tipo");
+    await pressButton("Adicionar setor");
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/links/properties/add-sectors",
+      params: { type: "hotel" },
+    });
+  });
+});
+
 describe("cenário 3: aviso de alcance (VINC 14)", () => {
   it("só grava depois de \"Salvar troca\", com a lista completa e o ETag", async () => {
     const before = await getPropertyTypeSectors("hotel");
     const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await pressButton("Salvar alterações (1)");
 
     expect(texts()).toEqual(
@@ -218,7 +321,7 @@ describe("cenário 3: aviso de alcance (VINC 14)", () => {
   it("\"Voltar\" fecha o aviso sem gravar e mantém a seleção", async () => {
     const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await pressButton("Salvar alterações (1)");
     await pressButton("Voltar");
 
@@ -232,7 +335,7 @@ describe("cenário 3: aviso de alcance (VINC 14)", () => {
 describe("cenário 4: alterações salvas (VINC 09.1)", () => {
   it("mostra \"Alterações salvas\" com \"Fechar\" e volta a \"Salvar alterações\" desabilitado", async () => {
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await saveThroughReach("Salvar alterações (1)");
 
     expect(texts()).toEqual(
@@ -248,7 +351,7 @@ describe("cenário 4: alterações salvas (VINC 09.1)", () => {
 describe("cenário 5: descartar alterações (VINC 10.1)", () => {
   it("com mudanças, \"Cancelar\" pede o descarte; \"Sim, descartar\" sai", async () => {
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await pressButton("Cancelar");
 
     expect(texts()).toContain("Descartar alterações?");
@@ -262,7 +365,7 @@ describe("cenário 5: descartar alterações (VINC 10.1)", () => {
 
   it("o voltar do cabeçalho também pede o descarte, e \"Continuar editando\" mantém a seleção", async () => {
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await act(async () => {
       renderer.root.findByType(PageHeading).props.onBack();
     });
@@ -296,7 +399,7 @@ describe("cenário 6: conflito (VINC 11.1)", () => {
       { etag: before.etag, roles: ADMIN_ROLES },
     );
 
-    await toggle("Tecnologia");
+    await addSectors("Tecnologia");
     await saveThroughReach("Salvar alterações (1)");
 
     expect(texts()).toContain("Esta lista foi alterada");
@@ -446,7 +549,7 @@ describe("casos de borda", () => {
 
     // Nova tentativa pelo mesmo botão, com outro setor marcado de volta.
     await toggle("Jurídico");
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     expect(hasButton("Salvar alterações (1)")).toBe(true);
   });
 
@@ -457,7 +560,7 @@ describe("casos de borda", () => {
         new ApiRequestError("Sem conexão.", { status: 0, code: "NETWORK_ERROR" }),
       );
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await saveThroughReach("Salvar alterações (1)");
 
     expect(texts()).toContain("Não foi possível salvar os setores do tipo. Tente novamente em instantes.");
@@ -474,7 +577,7 @@ describe("casos de borda", () => {
       new ApiRequestError("Inválido.", { status: 400, code: "VALIDATION_ERROR", details: { field: "sectorIds" } }),
     );
     await render(TypeSectorsScreen, hotel);
-    await toggle("Qualidade");
+    await addSectors("Qualidade");
     await saveThroughReach("Salvar alterações (1)");
 
     expect(texts()).toContain(
@@ -487,5 +590,36 @@ describe("casos de borda", () => {
     expect(texts()).toContain(
       "Você não tem permissão para um dos setores selecionados. Nenhuma alteração foi feita.",
     );
+  });
+});
+
+// O bloqueio conta só os usuários do setor nas propriedades do tipo, como o
+// `org-api` e o contrato ("usuários ativos em qualquer propriedade do tipo").
+describe("retirada de setor incluído por engano no tipo", () => {
+  it("Recepção incluída na Sede sai sem bloqueio, mesmo com usuários nos hotéis", async () => {
+    const sede = await getPropertyTypeSectors("headquarters");
+    const ids = sede.sectors.map((sector) => sector.id);
+    const included = await replacePropertyTypeSectors(
+      "headquarters",
+      { sectorIds: [...ids, "sector-recepcao"] },
+      { etag: sede.etag, roles: ADMIN_ROLES },
+    );
+
+    const removed = await replacePropertyTypeSectors(
+      "headquarters",
+      { sectorIds: ids },
+      { etag: included.etag, roles: ADMIN_ROLES },
+    );
+
+    expect(removed.sectors.map((sector) => sector.id)).not.toContain("sector-recepcao");
+  });
+
+  it("Recepção continua bloqueada nos hotéis, onde tem usuários", async () => {
+    const hotel = await getPropertyTypeSectors("hotel");
+    const ids = hotel.sectors.map((sector) => sector.id).filter((id) => id !== "sector-recepcao");
+
+    await expect(
+      replacePropertyTypeSectors("hotel", { sectorIds: ids }, { etag: hotel.etag, roles: ADMIN_ROLES }),
+    ).rejects.toMatchObject({ code: "SECTOR_HAS_LINKED_USERS" });
   });
 });

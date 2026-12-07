@@ -11,12 +11,6 @@ import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
 import {
-  CREATED_ITEM_KINDS,
-  LINKS_ORIGIN,
-  startCreatedItemHandoff,
-  takeCreatedItem,
-} from "@/features/links/created-item-handoff";
-import {
   BLOCKED_SECTOR_REMOVAL_TITLE,
   EMPTY_SELECTION_MESSAGE,
   collaboratorsFilterOf,
@@ -37,7 +31,11 @@ import {
   describeListChanges,
   getPropertyTypeLinkLabel,
 } from "@/features/links/link-messages";
-import { listAllActiveSectors } from "@/features/links/link-loaders";
+import {
+  HANDOFF_KINDS,
+  startItemHandoff,
+  takeItemHandoff,
+} from "@/features/links/item-handoff";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -45,14 +43,18 @@ import {
   getPropertyTypeSectors,
   replacePropertyTypeSectors,
 } from "@/services/sectors/sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const PROPERTY_TYPES = ["hotel", "headquarters"];
 
-/** Cadastro de setor aberto pela seleção, que volta com o setor marcado (D6). */
-function openSectorForm() {
-  startCreatedItemHandoff(CREATED_ITEM_KINDS.SECTOR);
-  router.push({ pathname: "/sectors/new", params: { origin: LINKS_ORIGIN } });
+/**
+ * Lista completa de setores (VINC 15), que volta com os setores escolhidos
+ * marcados, sem gravar (DEC-045; D15). Os setores que já estão na seleção
+ * aparecem nela como "já vinculado".
+ */
+function openAddSectors(type, lockedIds) {
+  startItemHandoff(HANDOFF_KINDS.SECTORS_TO_ADD, { lockedIds });
+  router.push({ pathname: "/links/properties/add-sectors", params: { type } });
 }
 
 /**
@@ -60,6 +62,9 @@ function openSectorForm() {
  * 11.1, 12.1 e 14; seção 6.2 da Especificação de UX/UI — Vínculos; ADR-017).
  * É a fonte única da edição dos setores do tipo: a tela PROP 06.x não vale
  * (FR-019 da SPEC-008; DOC-071 q5).
+ *
+ * Mostra só os setores do tipo e os acrescentados pela lista completa, que o
+ * "+ Adicionar setor" abre (DEC-045; D14 e D15 da pesquisa da SPEC-008).
  *
  * Envia sempre a lista completa, depois do aviso de alcance (VINC 14) e com o
  * `ETag` da leitura em `If-Match`. A barra fixa mostra "Salvar alterações (N)",
@@ -80,7 +85,6 @@ export default function LinkPropertyTypeSectorsScreen() {
   const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = permissions.includes(PERMISSIONS.PROPERTY_TYPE_SECTORS_UPDATE);
-  const canCreateSector = permissions.includes(PERMISSIONS.SECTORS_CREATE);
   const typeLabel = getPropertyTypeLinkLabel(type);
   const isKnownType = PROPERTY_TYPES.includes(type);
 
@@ -112,10 +116,10 @@ export default function LinkPropertyTypeSectorsScreen() {
 
     let isMounted = true;
 
-    Promise.all([listAllActiveSectors(), getPropertyTypeSectors(type)])
-      .then(([available, current]) => {
+    getPropertyTypeSectors(type)
+      .then((current) => {
         if (!isMounted) return;
-        setChoices(buildChoices({ available, current: current.sectors }));
+        setChoices(buildChoices({ current: current.sectors }));
         setSaved({ sectors: current.sectors, etag: current.etag });
         setSelectedIds(current.sectors.map((sector) => sector.id));
         setLoadState("ready");
@@ -130,31 +134,21 @@ export default function LinkPropertyTypeSectorsScreen() {
     };
   }, [canRead, isKnownType, permissionsLoaded, reloadKey, type]);
 
-  // Ao voltar do cadastro de setor ("+ Adicionar setor"), o setor novo passa a
-  // ser oferecido e volta marcado, sem desfazer a seleção em andamento nem
-  // gravar nada (FR-018 da SPEC-008).
+  // Ao voltar da lista completa ("Adicionar N setores"), os setores escolhidos
+  // entram na lista marcados, sem desfazer a seleção em andamento nem gravar
+  // nada (FR-018 da SPEC-008; DEC-045).
   useFocusEffect(
     useCallback(() => {
-      if (!hasLoaded.current) return undefined;
+      if (!hasLoaded.current) return;
 
-      let isMounted = true;
-      listAllActiveSectors()
-        .then((available) => {
-          if (!isMounted) return;
-          setChoices((current) => buildChoices({ available, current }));
+      const picked = takeItemHandoff(HANDOFF_KINDS.SECTORS_TO_ADD);
+      if (!picked?.length) return;
 
-          const created = takeCreatedItem(CREATED_ITEM_KINDS.SECTOR);
-          if (created && available.some((sector) => sector.id === created.id)) {
-            setSelectedIds((current) =>
-              current.includes(created.id) ? current : [...current, created.id],
-            );
-          }
-        })
-        .catch(() => {});
-
-      return () => {
-        isMounted = false;
-      };
+      setChoices((current) => buildChoices({ available: picked, current }));
+      setSelectedIds((current) => [
+        ...current,
+        ...picked.map((sector) => sector.id).filter((id) => !current.includes(id)),
+      ]);
     }, []),
   );
 
@@ -184,7 +178,10 @@ export default function LinkPropertyTypeSectorsScreen() {
     setSelectedIds([]);
   }
 
-  /** "Recarregar e revisar": a lista atual e o novo `ETag`; a pessoa refaz a seleção sobre ela. */
+  /**
+   * "Recarregar e revisar": a lista atual e o novo `ETag`; a pessoa refaz a
+   * seleção sobre ela. Os setores acrescentados e não gravados saem (D14).
+   */
   async function reloadAfterConflict() {
     const before = saved.sectors;
 
@@ -192,7 +189,7 @@ export default function LinkPropertyTypeSectorsScreen() {
       const latest = await getPropertyTypeSectors(type);
       setSaved({ sectors: latest.sectors, etag: latest.etag });
       setSelectedIds(latest.sectors.map((sector) => sector.id));
-      setChoices((current) => buildChoices({ available: current, current: latest.sectors }));
+      setChoices(buildChoices({ current: latest.sectors }));
       setIsConflict(false);
       setChangesNotice(describeListChanges(before, latest.sectors, "Setores"));
     } catch {
@@ -270,16 +267,20 @@ export default function LinkPropertyTypeSectorsScreen() {
     setDialog(typeSectorsReachDialog(typeLabel, saveToType));
   }
 
-  // VINC 03.2: botão de contorno no fim da lista do bloco (D5).
-  const addSectorButton = canCreateSector && canEdit ? (
+  const openAddList = () => openAddSectors(type, choices.map((sector) => sector.id));
+
+  // VINC 03.2: botão de contorno no fim da lista do bloco (D5), que abre a
+  // lista completa (DEC-045).
+  const addSectorButton = canEdit ? (
     <Button
       buttonStyle={BUTTON_STYLES.OUTLINE}
       iconLeft="plus"
       iconSize={14}
       label="Adicionar setor"
-      onPress={openSectorForm}
-      size={BUTTON_SIZES.MEDIUM}
+      onPress={openAddList}
+      size={BUTTON_SIZES.LARGE}
       style={styles.addButton}
+      textStyle={styles.addButtonText}
     />
   ) : null;
 
@@ -308,19 +309,18 @@ export default function LinkPropertyTypeSectorsScreen() {
       return <LinkNoAccess access="a visualização de setores" />;
     }
 
-    if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="setores" />;
+    if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="setores" />;
 
     if (choices.length === 0) {
+      // PENDENTE: DEC-046 q3 (item 7 do plano da SPEC-008).
       return (
         <StateCard
           action={
-            canCreateSector
-              ? { label: "Adicionar setor", onPress: openSectorForm, primary: true }
-              : undefined
+            canEdit ? { label: "Adicionar setor", onPress: openAddList, primary: true } : undefined
           }
-          description={`Cadastre um setor para vincular ao tipo ${typeLabel}.`}
+          description={`Adicione os setores usados nas propriedades do tipo ${typeLabel}.`}
           icon="sector"
-          title="Nenhum setor disponível"
+          title="Nenhum setor no tipo"
         />
       );
     }
@@ -410,5 +410,12 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  addButton: { width: "100%", borderRadius: 8 },
+  // 48 de altura, raio 12, contorno de 1,5 e texto Inter de 16 (VINC 03.2 e 04.2).
+  addButton: {
+    width: "100%",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.palette.primary[500],
+  },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
 });

@@ -34,8 +34,10 @@ export default function LinksLayout() {
           <Stack.Screen name="index" options={{ animation: "none" }} />
           <Stack.Screen name="properties/index" />
           <Stack.Screen name="properties/[type]" />
+          <Stack.Screen name="properties/add-sectors" />
           <Stack.Screen name="sectors/index" />
           <Stack.Screen name="sectors/[id]" />
+          <Stack.Screen name="sectors/add-job-titles" />
           <Stack.Screen name="job-titles/index" />
           <Stack.Screen name="job-titles/[id]" />
           <Stack.Screen name="roles/index" />

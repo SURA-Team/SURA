@@ -1,6 +1,6 @@
 # Modelo de dados: Vínculos — setores do tipo, cargos do setor e cargo superior
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revisto em 2026-12-07 (DEC-045: §3 e §5; §6 novo)
 
 Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pesquisa](research.md)). As entidades persistidas são as do `org-api`, descritas no [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), e não são repetidas aqui. Este arquivo descreve o que o aplicativo lê delas e o estado das telas.
 
@@ -35,7 +35,7 @@ Estado local de cada tela, sem persistência.
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `choices` | lista de `{ id, name }` | Itens ativos oferecidos mais os já vinculados, por nome (`buildChoices`, já existente). Item inativo fora da lista não é oferecido; item já vinculado que ficou inativo aparece marcado, para poder ser desmarcado |
+| `choices` | lista de `{ id, name }` | Itens já vinculados mais os recebidos da lista completa nesta visita (`takeItemHandoff`), por nome (`buildChoices`, já existente) (D14, DEC-045). Os recebidos entram direto em `choices`, sem estado à parte, e marcados em `selectedIds`; **Recarregar e revisar** refaz `choices` só com a lista atual e os descarta. Item já vinculado que ficou inativo aparece marcado, para poder ser desmarcado |
 | `saved` | `{ ids, etag }` | O que veio da última leitura ou gravação com sucesso |
 | `selectedIds` | lista de ids | Seleção em andamento |
 | `changesCount` | número | `countSelectionChanges(saved.ids, selectedIds)`: tamanho da diferença simétrica (D2) |
@@ -48,6 +48,7 @@ Transições:
 carregando ──leitura ok──> preenchido (ou vazio, sem itens)
 carregando ──falha──> erro de carregamento | sem permissão (403)
 preenchido ──marca/desmarca/Limpar seleção──> preenchido com N mudanças
+preenchido ──+ Adicionar──> lista completa ──Adicionar N──> preenchido com os itens novos marcados (sem gravar)
 preenchido com N > 0 ──Salvar alterações (N)──> [setores do tipo: aviso de alcance] ──> enviando
 enviando ──200──> "Alterações salvas"; saved = resposta; N = 0
 enviando ──409 bloqueio──> pop-up de bloqueio; seleção mantida
@@ -70,13 +71,37 @@ preenchido com N > 0 ──Cancelar/Voltar──> "Descartar alterações?" ─�
 
 O bloco de perfis mantém o estado que já tem hoje (`savedRoles` e `selectedRoles`), com gravação própria (D7).
 
-## 5. Item recém-cadastrado (D6)
+## 5. Passagem de itens entre telas (D6, revista pela DEC-045)
 
-Valor em memória do módulo `features/links/created-item-handoff.js`, de vida curta:
+Valores em memória do módulo `features/links/item-handoff.js`, de vida curta, com uma espera por tipo de passagem (`HANDOFF_KINDS`):
+
+| Tipo | De → para | Contexto (`startItemHandoff`) | Valor (`offerItemHandoff`) |
+| --- | --- | --- | --- |
+| `sectorsToAdd` | lista completa de setores → setores do tipo | `{ lockedIds }`: ids de `choices` | lista de `{ id, name }` escolhidos |
+| `jobTitlesToAdd` | lista completa de cargos → cargos do setor | `{ lockedIds, name }`: ids de `choices` e nome do setor | lista de `{ id, name }` escolhidos |
+| `createdSector` | cadastro de setor (`origin=links`) → lista completa de setores | nenhum | `{ id, name }` |
+| `createdJobTitle` | cadastro de cargo (`origin=links`) → lista completa de cargos | nenhum | `{ id, name }` |
+
+Cada espera guarda `awaiting` (verdadeiro depois de `startItemHandoff`), `context` e `value`. `offerItemHandoff` é ignorado sem espera daquele tipo; `takeItemHandoff(kind)` devolve o valor uma vez e limpa a espera. Nada é gravado no aparelho.
+
+## 6. Estado da lista completa (D15)
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `awaiting` | `sector`, `jobTitle` ou nulo | Definido pela seleção ao abrir o cadastro com `origin=links` |
-| `item` | `{ id, name }` ou nulo | Definido pelo cadastro ao concluir, só se `awaiting` for do mesmo tipo |
+| `lockedIds` | conjunto de ids | Do contexto da passagem: itens que já estão na seleção, marcados, desabilitados e com "· já vinculado" |
+| `search` | texto | Busca por nome, com atraso (`useDebouncedValue`); mudar a busca recomeça da página 1 |
+| `items`, `totalItems`, `hasMore` | da leitura | `useLoadMoreList` com `listSectors` ou `listJobTitles`, 8 por página, sem `status` (só ativos) |
+| `picked` | mapa `id` → `{ id, name }` | Itens escolhidos, mantidos entre buscas e páginas; o item recém-cadastrado entra nele |
+| `pickedCount` | número | Tamanho de `picked`: "N novos selecionados" e "Adicionar N setores/cargos"; com 0, "Adicionar" desabilitado |
 
-`takeCreatedItem(kind)` devolve o item uma vez e limpa os dois campos. O item só é marcado se estiver entre as `choices` relidas. Nada é gravado no aparelho.
+Transições:
+
+```text
+sem contexto ──ao abrir──> volta à seleção (router.replace)
+carregando ──leitura ok──> preenchido | sem resultados (com busca) | vazio (sem busca)
+carregando ──falha──> erro de carregamento (Tentar novamente)
+preenchido ──marca/desmarca──> pickedCount muda
+qualquer estado ──+ Cadastrar novo──> cadastro ──concluir──> relê e marca o item novo
+pickedCount > 0 ──Adicionar N──> volta à seleção com os itens (sem gravar)
+pickedCount > 0 ──Cancelar/Voltar──> "Descartar alterações?" ──Sim, descartar──> volta sem itens
+```

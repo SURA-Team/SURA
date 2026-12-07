@@ -6,13 +6,16 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import StateCard from "@/components/ui/StateCard";
 import LinkCard from "@/features/links/components/LinkCard";
+import {
+  LIST_SORT_ORDERS,
+  LinkListHeader,
+  LinkLoadMore,
+} from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel } from "@/features/links/link-messages";
-import { findPageOutOfRange } from "@/features/properties/property-list-filters";
 import {
   EMPTY_SECTOR_FILTERS,
   SECTOR_FILTER_FIELDS,
@@ -26,12 +29,14 @@ import {
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
+import useLoadMoreList from "@/features/links/use-load-more-list";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getSectorJobTitles, listSectors } from "@/services/sectors/sectors-service";
 import { colors, fontVariants } from "@/theme";
 
-// Seis por página, como as demais listas de Estrutura Organizacional.
+// Seis por vez, como o "Mostrar mais 6" do VINC 04.1.
 const PAGE_SIZE = 6;
+const SECTOR_LABELS = ["setor", "setores"];
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -73,50 +78,37 @@ export default function LinkSectorsScreen() {
   } = useLinkPermissionsState();
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canCreate = permissions.includes(PERMISSIONS.SECTORS_CREATE);
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_SECTOR_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_SECTOR_FILTERS);
-  const [response, setResponse] = useState(null);
-  const [jobTitleCounts, setJobTitleCounts] = useState({});
-  const [loadState, setLoadState] = useState("loading");
+  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+
+  // Cada página traz junto a quantidade de cargos de cada setor dela.
+  const fetchPage = useCallback(
+    async (page) => {
+      const response = await listSectors({
+        page,
+        pageSize: PAGE_SIZE,
+        search: debouncedSearch,
+        filters: appliedFilters,
+        sortOrder,
+      });
+      return { ...response, details: await countJobTitles(response.items) };
+    },
+    [appliedFilters, debouncedSearch, sortOrder],
+  );
+  const list = useLoadMoreList({
+    enabled: permissionsLoaded && canRead,
+    pageSize: PAGE_SIZE,
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    fetchPage,
+  });
+  const { loadState } = list;
 
   // Recarrega a cada foco: ao voltar da seleção, as contagens mudam.
-  const loadList = useCallback(() => {
-    if (!permissionsLoaded || !canRead) return undefined;
-
-    let isMounted = true;
-    setLoadState("loading");
-
-    listSectors({ page, pageSize: PAGE_SIZE, search: debouncedSearch, filters: appliedFilters })
-      .then(async (nextResponse) => {
-        if (!isMounted) return;
-
-        // A página aberta deixou de existir: pede a última, que recarrega.
-        const lastPage = findPageOutOfRange(nextResponse.pagination, page);
-        if (lastPage !== null) {
-          setPage(lastPage);
-          return;
-        }
-
-        const counts = await countJobTitles(nextResponse.items);
-        if (!isMounted) return;
-        setJobTitleCounts(counts);
-        setResponse(nextResponse);
-        setLoadState("ready");
-      })
-      .catch((error) => {
-        if (isMounted) setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [appliedFilters, canRead, debouncedSearch, page, permissionsLoaded]);
-
-  useFocusEffect(loadList);
+  useFocusEffect(list.reload);
 
   useHardwareBack(
     useCallback(() => {
@@ -127,13 +119,17 @@ export default function LinkSectorsScreen() {
 
   function handleSearchChange(value) {
     setSearch(value);
-    setPage(1);
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    setPage(1);
+  }
+
+  function toggleSort() {
+    setSortOrder((current) =>
+      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
+    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -146,17 +142,16 @@ export default function LinkSectorsScreen() {
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering =
     Boolean(debouncedSearch) || Object.values(appliedFilters).some(Boolean);
-  const isEmpty =
-    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
-  const isWithoutResults =
-    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const isEmpty = loadState === "ready" && list.totalItems === 0 && !isFiltering;
+  const isWithoutResults = loadState === "ready" && list.totalItems === 0 && isFiltering;
+  const hasList = loadState === "ready" && list.totalItems > 0;
 
   function renderContent() {
     if (permissionsFailed || loadState === "error") {
       return (
         <LinkLoadError
           entity="os setores"
-          onRetry={permissionsFailed ? reloadPermissions : loadList}
+          onRetry={permissionsFailed ? reloadPermissions : list.reload}
         />
       );
     }
@@ -196,25 +191,36 @@ export default function LinkSectorsScreen() {
     return (
       <>
         <View style={styles.list}>
-          {response.items.map((sector) => {
+          {list.items.map((sector) => {
             const status = getSectorStatusPresentation(sector.status);
-            const count = jobTitleCounts[sector.id];
+            const count = list.details[sector.id];
 
+            // VINC 04.1: ícone de grade, tipos sob o nome, "N cargos" no
+            // rodapé e a situação à direita.
             return (
               <LinkCard
                 badges={[{ ...status, accessibilityLabel: `Situação: ${status.label}` }]}
+                icon="grid"
                 key={sector.id}
-                lines={[
-                  describePresence(sector.presence),
-                  count === undefined ? null : countLabel(count, "cargo", "cargos"),
-                ]}
+                lines={[describePresence(sector.presence)]}
+                meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}
                 onPress={() => router.push(`/links/sectors/${sector.id}`)}
                 title={sector.name}
               />
             );
           })}
         </View>
-        <Pagination {...response.pagination} itemLabel="setores" onPageChange={setPage} />
+        <LinkLoadMore
+          entity="os setores"
+          failed={list.loadMoreFailed}
+          hasMore={list.hasMore}
+          itemLabels={SECTOR_LABELS}
+          loaded={list.items.length}
+          loadingMore={list.loadingMore}
+          nextCount={list.nextCount}
+          onLoadMore={list.loadMore}
+          total={list.totalItems}
+        />
       </>
     );
   }
@@ -257,6 +263,15 @@ export default function LinkSectorsScreen() {
                 onClear={() => applyFilters(EMPTY_SECTOR_FILTERS)}
                 title="Filtrar setores"
                 values={draftFilters}
+              />
+            ) : null}
+            {/* VINC 04.1: o total e a ordem ficam acima da lista. */}
+            {hasList && !filtersVisible ? (
+              <LinkListHeader
+                itemLabels={SECTOR_LABELS}
+                onToggleSort={toggleSort}
+                sortOrder={sortOrder}
+                total={list.totalItems}
               />
             ) : null}
             <FilterChips

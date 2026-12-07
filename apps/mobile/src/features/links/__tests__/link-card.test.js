@@ -32,7 +32,8 @@ describe("LinkCard", () => {
 
     expect(iconNames).toEqual(expect.arrayContaining(["grid", "edit", "chevron-right"]));
     expect(renderer.root.findByType(StatusBadge).props.icon).toBe("edit");
-    expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "Pode editar", "24 setores"]);
+    // Rodapé: a contagem à esquerda e o selo à direita (VINC 02 e 03.1).
+    expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "24 setores", "Pode editar"]);
     expect(renderer.root.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toBe(
       "Setores, Cargos de cada setor, Pode editar, 24 setores",
     );

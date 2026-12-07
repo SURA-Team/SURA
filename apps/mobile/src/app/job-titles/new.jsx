@@ -22,10 +22,11 @@ import {
   validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import {
-  CREATED_ITEM_KINDS,
+  HANDOFF_KINDS,
   LINKS_ORIGIN,
-  offerCreatedItem,
-} from "@/features/links/created-item-handoff";
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import useAuth from "@/hooks/useAuth";
 import {
@@ -54,10 +55,10 @@ const ROLES_PAGE_SIZE = 100;
  * falhar, o cargo fica criado e sem perfil, e a tela avisa para concluir em
  * Vínculos → Cargos.
  *
- * Aberto por uma seleção de Vínculos (`origin=links`), ao concluir oferece o
- * cargo à seleção e volta para ela, sem a confirmação de cadastro concluído.
+ * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
+ * oferece o cargo à lista e volta para ela, sem a confirmação de cadastro concluído.
  * Se os perfis falharem, o pop-up "Perfis não gravados" continua e, ao ser
- * fechado, volta à seleção com o cargo marcado: o cargo já existe (FR-018 e
+ * fechado, volta à lista completa com o cargo marcado: o cargo já existe (FR-018 e
  * D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewJobTitleScreen() {
@@ -135,7 +136,7 @@ export default function NewJobTitleScreen() {
     // Daqui em diante o cargo existe: uma falha não volta ao formulário, que
     // tentaria criá-lo de novo.
     setIsDirty(false);
-    if (fromLinks) offerCreatedItem(CREATED_ITEM_KINDS.JOB_TITLE, jobTitle);
+    if (fromLinks) offerItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE, handoffItem(jobTitle));
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
@@ -145,7 +146,7 @@ export default function NewJobTitleScreen() {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
       if (fromLinks) {
-        // Fechar o pop-up, por "Agora não" ou fora dele, volta à seleção.
+        // Fechar o pop-up, por "Agora não" ou fora dele, volta à lista completa.
         afterDialogCloseRef.current = leaveForm;
         setDialog(
           jobTitleRolesNotSavedDialog({

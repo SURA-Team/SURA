@@ -36,11 +36,11 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const {
-  CREATED_ITEM_KINDS,
-  resetCreatedItemHandoff,
-  startCreatedItemHandoff,
-  takeCreatedItem,
-} = require("@/features/links/created-item-handoff");
+  HANDOFF_KINDS,
+  resetItemHandoff,
+  startItemHandoff,
+  takeItemHandoff,
+} = require("@/features/links/item-handoff");
 const { resetJobTitles } = require("@/services/mocks/job-titles-store");
 const {
   getJobTitleRoles,
@@ -98,7 +98,7 @@ afterEach(() => {
   renderer = null;
   resetJobTitles();
   resetJobTitleRoles();
-  resetCreatedItemHandoff();
+  resetItemHandoff();
   jest.restoreAllMocks();
   const { router } = require("expo-router");
   router.back.mockClear();
@@ -238,12 +238,12 @@ describe("cadastro de cargo", () => {
     expect(texts()).toContain("Sem permissão para esta ação");
   });
 
-  describe("aberto pela seleção de Vínculos (`origin=links`; SPEC-008, D6)", () => {
+  describe("aberto pela lista completa de Vínculos (`origin=links`; SPEC-008, D6 revista pela DEC-045)", () => {
     const { router } = require("expo-router");
 
     beforeEach(() => {
       jest.spyOn(router, "canGoBack").mockReturnValue(true);
-      startCreatedItemHandoff(CREATED_ITEM_KINDS.JOB_TITLE);
+      startItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE);
     });
 
     it("oferece o cargo e volta, sem a confirmação de cadastro concluído", async () => {
@@ -252,7 +252,7 @@ describe("cadastro de cargo", () => {
 
       expect(texts()).not.toContain("Cargo cadastrado");
       expect(router.back).toHaveBeenCalledTimes(1);
-      expect(takeCreatedItem(CREATED_ITEM_KINDS.JOB_TITLE)).toEqual({
+      expect(takeItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE)).toEqual({
         id: expect.any(String),
         name: "Sommelier",
       });
@@ -269,18 +269,18 @@ describe("cadastro de cargo", () => {
 
       expect(router.back).toHaveBeenCalledTimes(1);
       expect(router.replace).not.toHaveBeenCalled();
-      expect(takeCreatedItem(CREATED_ITEM_KINDS.JOB_TITLE)).toMatchObject({
+      expect(takeItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE)).toMatchObject({
         name: "Falha nos perfis",
       });
     });
 
-    it("sem `origin`, mantém a confirmação e não oferece o cargo a nenhuma seleção", async () => {
+    it("sem `origin`, mantém a confirmação e não oferece o cargo à lista completa", async () => {
       await render(NewJobTitleScreen);
       await fillAndSubmit("Sommelier");
 
       expect(texts()).toContain("Cargo cadastrado");
       expect(router.back).not.toHaveBeenCalled();
-      expect(takeCreatedItem(CREATED_ITEM_KINDS.JOB_TITLE)).toBeNull();
+      expect(takeItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE)).toBeNull();
     });
   });
 });

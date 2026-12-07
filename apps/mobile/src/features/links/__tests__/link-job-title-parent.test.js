@@ -40,7 +40,10 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
 const PageHeading = require("@/components/ui/PageHeading").default;
-const Pagination = require("@/components/ui/Pagination").default;
+const {
+  LinkListHeader,
+  LinkLoadMore,
+} = require("@/features/links/components/LinkListControls");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const SelectField = require("@/components/ui/SelectField").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
@@ -155,17 +158,20 @@ afterEach(() => {
 });
 
 describe("cenário 1: lista de cargos (VINC 05.1)", () => {
-  it("mostra busca, Filtros, cards com o cargo superior, situação e perfis, paginação e \"Adicionar cargo\" fixo", async () => {
+  it("mostra busca, Filtros, cards com o cargo superior, situação e perfis, \"Mostrar mais\" e \"Adicionar cargo\" fixo", async () => {
     await render(JobTitlesScreen);
     const cards = renderer.root.findAllByType(LinkCard);
 
     expect(renderer.root.findAllByType(SearchFilterBar)).toHaveLength(1);
-    expect(renderer.root.findAllByType(Pagination)).toHaveLength(1);
+    // VINC 05.1: o total com o "Ordenar" acima e o "Mostrar mais" abaixo.
+    expect(renderer.root.findAllByType(LinkListHeader)).toHaveLength(1);
+    expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
+      expect(card.props.icon).toBe("briefcase");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Cargo superior: .+|^Sem cargo superior$/);
-      if (card.props.lines[1]) expect(card.props.lines[1]).toMatch(/^\d+ perf(il|is)$/);
+      if (card.props.meta) expect(card.props.meta).toMatch(/^\d+ perf(il|is)$/);
       expect(["Ativo", "Inativo"]).toContain(card.props.badges[0].label);
     });
     expect(cards.some((card) => card.props.lines[0] === "Sem cargo superior")).toBe(true);

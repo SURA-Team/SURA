@@ -1,31 +1,46 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
+import LinkSection from "@/features/links/components/LinkSection";
 import { formatSelectionCounter } from "@/features/links/link-messages";
 import { colors, fontVariants, typography } from "@/theme";
 
-function ChecklistOption({ item, checked, disabled, single, onToggle }) {
+/**
+ * Uma linha de seleção. `label` troca o texto mostrado, como o
+ * "{nome} · já vinculado" da lista completa, e `locked` a mostra marcada,
+ * esmaecida e sem toque (VINC 15 e 16; DEC-045).
+ */
+export function ChecklistOption({ item, checked, disabled, single, onToggle, label, locked = false }) {
+  const isChecked = checked || locked;
+  const isDisabled = disabled || locked;
+
   return (
     <Pressable
-      accessibilityLabel={item.name}
+      accessibilityLabel={label ?? item.name}
       accessibilityRole={single ? "radio" : "checkbox"}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
+      accessibilityState={{ checked: isChecked, disabled: isDisabled }}
+      disabled={isDisabled}
       onPress={() => onToggle(item.id)}
-      style={({ pressed }) => [styles.option, pressed && !disabled && styles.pressed]}
+      style={({ pressed }) => [
+        single ? styles.option : styles.row,
+        !single && (isChecked ? styles.rowChecked : styles.rowUnchecked),
+        locked && styles.rowLocked,
+        pressed && !isDisabled && styles.pressed,
+      ]}
     >
       {single ? (
         <View style={[styles.radio, disabled && styles.boxDisabled]}>
           {checked ? <View style={styles.radioDot} /> : null}
         </View>
       ) : (
-        <View style={[styles.box, checked && styles.boxChecked, disabled && styles.boxDisabled]}>
-          {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+        <View style={[styles.box, isChecked && styles.boxChecked, disabled && styles.boxDisabled]}>
+          {isChecked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
         </View>
       )}
-      <Text style={[styles.optionText, disabled && styles.optionTextDisabled]}>{item.name}</Text>
+      <Text style={[single ? styles.optionText : styles.rowText, disabled && styles.optionTextDisabled]}>
+        {label ?? item.name}
+      </Text>
     </Pressable>
   );
 }
@@ -68,7 +83,7 @@ export default function LinkChecklist({
   );
 
   return (
-    <Card description={description} headerRight={headerRight} title={title} variant={CARD_VARIANTS.WARM}>
+    <LinkSection description={description} headerRight={headerRight} title={title}>
       {children}
       {single ? null : onClear ? (
         <View style={styles.counterRow}>
@@ -102,15 +117,16 @@ export default function LinkChecklist({
         ))}
       </View>
       {footer}
-    </Card>
+    </LinkSection>
   );
 }
 
 const styles = StyleSheet.create({
+  // "4 de 6 selecionados": 12 px, médio, roxo (VINC 03.2 e 04.2).
   counter: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
+    fontSize: 12,
+    ...fontVariants.inter.medium,
+    color: colors.brand.primary,
   },
   counterRow: {
     flexDirection: "row",
@@ -118,7 +134,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  options: { gap: 4 },
+  options: { gap: 10 },
+  // Linha da seleção múltipla: borda e raio 12; marcada, fundo lilás e borda
+  // roxa; desmarcada, fundo branco e borda grey 200.
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderRadius: 12,
+  },
+  rowChecked: { borderColor: colors.brand.primary, backgroundColor: colors.palette.primary[50] },
+  rowUnchecked: { borderColor: colors.palette.grey[200], backgroundColor: colors.surface.default },
+  // "Já vinculado" na lista completa: marcada e esmaecida (VINC 15 e 16).
+  rowLocked: { opacity: 0.6 },
+  rowText: {
+    fontSize: 16,
+    lineHeight: 24,
+    ...fontVariants.inter.regular,
+    flex: 1,
+    color: colors.palette.grey[900],
+  },
   option: {
     flexDirection: "row",
     alignItems: "center",
@@ -128,15 +167,15 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   box: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: colors.brand.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: colors.palette.primary[500],
     alignItems: "center",
     justifyContent: "center",
   },
-  boxChecked: { backgroundColor: colors.brand.primary },
+  boxChecked: { backgroundColor: colors.palette.primary[500] },
   radio: {
     width: 22,
     height: 22,

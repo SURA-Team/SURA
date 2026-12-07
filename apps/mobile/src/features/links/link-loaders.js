@@ -1,9 +1,10 @@
 import { listJobTitles } from "@/services/job-titles/job-titles-service";
 import { listRoles } from "@/services/job-title-roles/job-title-roles-service";
-import { listSectors } from "@/services/sectors/sectors-service";
 
-// Leituras completas das seleções de Vínculos: os itens que podem ser marcados
-// vêm de listas paginadas, lidas página a página até o fim.
+// Leituras completas de Vínculos: os cargos do seletor de cargo superior e os
+// perfis vêm de listas paginadas, lidas página a página até o fim. As seleções
+// de setores do tipo e de cargos do setor não leem mais o catálogo inteiro:
+// acrescentam itens pela lista completa (DEC-045; D14 da SPEC-008).
 
 // Máximo de `pageSize` dos contratos.
 const MAX_PAGE_SIZE = 100;
@@ -21,11 +22,6 @@ async function readAllPages(readPage) {
   } while (page <= totalPages);
 
   return items;
-}
-
-/** Setores ativos: sem `status`, os inativos não vêm. */
-export function listAllActiveSectors() {
-  return readAllPages((params) => listSectors(params));
 }
 
 /** Cargos ativos do catálogo: sem `status`, os inativos não vêm. */

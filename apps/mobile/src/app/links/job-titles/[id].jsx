@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SelectField from "@/components/ui/SelectField";
 import StateCard from "@/components/ui/StateCard";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
+import LinkSection from "@/features/links/components/LinkSection";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
 import {
@@ -355,17 +355,20 @@ export default function LinkJobTitleScreen() {
         {parentSaveError ? (
           <InlineNotice message={parentSaveError} tone={NOTICE_TONES.ERROR} />
         ) : null}
-        <Card title="Árvore de cargos" variant={CARD_VARIANTS.WARM}>
+        <LinkSection title="Árvore de cargos">
           {hasOtherJobTitles ? (
             <>
               {canEditParent ? (
                 <SelectField
                   error={parentFieldMessage}
+                  fieldStyle={styles.parentField}
                   label="Cargo superior"
+                  labelStyle={styles.parentLabel}
                   onChange={changeParent}
                   options={parentOptions}
                   placeholder={NO_PARENT_LABEL}
                   value={selectedParent}
+                  valueStyle={styles.parentValue}
                 />
               ) : (
                 <Text style={styles.value}>
@@ -389,7 +392,7 @@ export default function LinkJobTitleScreen() {
               title="Nenhum cargo disponível"
             />
           )}
-        </Card>
+        </LinkSection>
       </>
     );
   }
@@ -416,7 +419,7 @@ export default function LinkJobTitleScreen() {
       );
     }
 
-    if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="o cargo" />;
+    if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="o cargo" />;
 
     // O bloco de perfis fica abaixo da "Árvore de cargos" (DEC-033 q3).
     return (
@@ -482,10 +485,29 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  // VINC 05.2: rótulo de 16 em caixa normal, caixa de 40 com borda de 1,5 e
+  // raio 8, valor de 14 e ajuda de 14 em grey 400.
+  parentLabel: {
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0,
+    textTransform: "none",
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[900],
+  },
+  parentField: {
+    height: 40,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: 8,
+  },
+  parentValue: { fontSize: 14, lineHeight: 20, color: colors.palette.grey[900] },
   note: {
-    ...typography.small,
+    fontSize: 14,
+    lineHeight: 20,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[400],
   },
   value: {
     ...typography.p,

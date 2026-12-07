@@ -8,10 +8,11 @@ import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import {
-  CREATED_ITEM_KINDS,
+  HANDOFF_KINDS,
   LINKS_ORIGIN,
-  offerCreatedItem,
-} from "@/features/links/created-item-handoff";
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
 import {
@@ -40,8 +41,8 @@ import { colors } from "@/theme";
  * servidor e não aparece (RN-ORG-66). O cadastro não pede cargos: a etapa
  * "Cargos" do SET 02.2 sai com o menu Vínculos (TASK-DOC-043).
  *
- * Aberto por uma seleção de Vínculos (`origin=links`), ao concluir oferece o
- * setor à seleção e volta para ela, sem a confirmação de cadastro concluído
+ * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
+ * oferece o setor à lista e volta para ela, sem a confirmação de cadastro concluído
  * (FR-018 e D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewSectorScreen() {
@@ -106,7 +107,7 @@ export default function NewSectorScreen() {
     setIsDirty(false);
 
     if (fromLinks) {
-      offerCreatedItem(CREATED_ITEM_KINDS.SECTOR, sector);
+      offerItemHandoff(HANDOFF_KINDS.CREATED_SECTOR, handoffItem(sector));
       leaveForm();
       return;
     }

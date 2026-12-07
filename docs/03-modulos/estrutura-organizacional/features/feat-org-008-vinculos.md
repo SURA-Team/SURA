@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: produto
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-07
 tags:
   - status/aprovado
   - tipo/feature
@@ -43,14 +43,14 @@ Reunir num único menu, **Vínculos**, a manutenção das relações entre os ca
 
 | Tipo | Tela de lista | Tela de seleção | Botão "adicionar" |
 | --- | --- | --- | --- |
-| Propriedades | Tipo de propriedade: Sede ou Hotéis | Setores do tipo | Na seleção, leva ao cadastro de setor |
-| Setores | Setores, com filtro | Cargos do setor | Na lista, leva ao cadastro de setor; na seleção, ao cadastro de cargo |
+| Propriedades | Tipo de propriedade: Sede ou Hotéis | Setores do tipo | Na seleção, leva à lista completa dos setores, de onde se chega ao cadastro de setor |
+| Setores | Setores, com filtro | Cargos do setor | Na lista, leva ao cadastro de setor; na seleção, à lista completa dos cargos, de onde se chega ao cadastro de cargo |
 | Cargos | Cargos, com filtro | Perfis do cargo e cargo superior na árvore de cargos | Na lista, leva ao cadastro de cargo; na seleção, ao cadastro de perfil |
 | Perfis | Perfis, com filtro | Permissões do perfil, com o escopo de cada uma | Na lista, leva ao cadastro de perfil |
 
-O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil que já existem. A divisão do botão entre lista e seleção segue os esboços de 2026-10-09, resumidos na [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
+O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil que já existem, diretamente ou pela lista completa, descrita abaixo. A divisão do botão entre lista e seleção segue os esboços de 2026-10-09, resumidos na [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
-Na seleção, o botão abre o cadastro, e não uma tela com a lista completa para escolher, por decisão da UX/UI de 2026-11-10, na DOC-071 do Suricato (q4); os frames VINC 15, 16 e 17 saem. Ao concluir o cadastro aberto pelos setores do tipo ou pelos cargos do setor, o colaborador volta à seleção com o item recém-cadastrado já marcado, sem perder o que já tinha marcado, e a lista só é gravada quando ele salva; ao cancelar, volta sem nada novo marcado ([SPEC-008 — Vínculos](../../../../specs/008-vinculos/spec.md), FR-018).
+Nos setores do tipo e nos cargos do setor, a seleção mostra só os itens vinculados, e o botão abre a lista completa dos setores ou dos cargos ativos, com busca, em que os já vinculados aparecem marcados e travados. O colaborador escolhe um ou mais itens e volta à seleção com eles acrescentados e marcados, sem perder o que já tinha marcado; a lista só é gravada quando ele salva. A lista completa tem o "+ Cadastrar novo setor" ou o "+ Cadastrar novo cargo", com a permissão de cadastro: ao concluir o cadastro, o colaborador volta à lista completa com o item recém-cadastrado já escolhido; ao cancelar, volta sem nada novo escolhido. Pela UX/UI (Bee) em 2026-12-07, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato, com os frames VINC 15, 16 e 16.1 ([SPEC-008 — Vínculos](../../../../specs/008-vinculos/spec.md), FR-002 e FR-018). A decisão revê a q4 da DOC-071, de 2026-11-10, que levava o botão da seleção direto ao cadastro; o VINC 17 continua fora.
 
 ### Propriedades
 
@@ -138,7 +138,7 @@ A edição dos setores do tipo fica só em Vínculos → Propriedades: a tela da
 - [ ] A retirada de setor ou de cargo com convites pendentes é concluída, e esses convites passam à situação cancelado.
 - [ ] A retirada de cargo com ocupantes ativos no setor é bloqueada, sem alterar a lista, e o colaborador vê os cargos que a impediram, com a quantidade de ocupantes de cada um.
 - [ ] Uma edição dos setores do tipo ou dos cargos do setor feita sobre uma versão desatualizada é recusada.
-- [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente.
+- [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente; nos setores do tipo e nos cargos do setor, leva à lista completa, que tem o cadastro.
 
 ## Referências
 

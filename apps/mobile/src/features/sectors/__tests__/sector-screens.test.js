@@ -38,11 +38,11 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const {
-  CREATED_ITEM_KINDS,
-  resetCreatedItemHandoff,
-  startCreatedItemHandoff,
-  takeCreatedItem,
-} = require("@/features/links/created-item-handoff");
+  HANDOFF_KINDS,
+  resetItemHandoff,
+  startItemHandoff,
+  takeItemHandoff,
+} = require("@/features/links/item-handoff");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { resetSectors } = require("@/services/mocks/sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
@@ -106,7 +106,7 @@ afterEach(() => {
   jest.restoreAllMocks();
   resetSectors();
   resetSectorJobTitles();
-  resetCreatedItemHandoff();
+  resetItemHandoff();
   router.back.mockClear();
   router.replace.mockClear();
 });
@@ -286,27 +286,27 @@ describe("cadastro de setor", () => {
     await pressButton("Cadastrar setor");
   }
 
-  it("aberto pela seleção de Vínculos (`origin=links`), oferece o setor e volta, sem a confirmação (SPEC-008, D6)", async () => {
+  it("aberto pela lista completa de Vínculos (`origin=links`), oferece o setor e volta, sem a confirmação (SPEC-008, D6 revista pela DEC-045)", async () => {
     jest.spyOn(router, "canGoBack").mockReturnValue(true);
-    startCreatedItemHandoff(CREATED_ITEM_KINDS.SECTOR);
+    startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
     await createSpa({ origin: "links" });
 
     expect(dialogTitle()).toBeNull();
     expect(texts()).not.toContain("Setor cadastrado");
     expect(router.back).toHaveBeenCalledTimes(1);
-    expect(takeCreatedItem(CREATED_ITEM_KINDS.SECTOR)).toEqual({
+    expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toEqual({
       id: expect.any(String),
       name: "Spa",
     });
   });
 
-  it("sem `origin`, mantém a confirmação e não oferece o setor a nenhuma seleção", async () => {
-    startCreatedItemHandoff(CREATED_ITEM_KINDS.SECTOR);
+  it("sem `origin`, mantém a confirmação e não oferece o setor à lista completa", async () => {
+    startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
     await createSpa({});
 
     expect(dialogTitle()).toBe("Setor cadastrado");
     expect(router.back).not.toHaveBeenCalled();
-    expect(takeCreatedItem(CREATED_ITEM_KINDS.SECTOR)).toBeNull();
+    expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toBeNull();
   });
 });
 
