@@ -2,24 +2,24 @@ import { apiRequest } from "../http/client";
 import { ApiRequestError } from "../http/errors";
 
 /**
- * Permissões efetivas do usuário autenticado, por `getCurrentUserPermissions`
+ * Concessões efetivas do usuário autenticado, por `getCurrentUserPermissions`
  * (`GET /auth/me/permissions`, contrato de Autenticação e Acessos;
  * TASK-AUTH-040). O servidor obtém o usuário do access token: os papéis da
  * sessão (`{ roles }`) não são enviados nem usados.
  *
- * Devolve os códigos concedidos, sem repetir. Uma permissão condicional
- * (`scope`) entra pelo código, como a irrestrita: a avaliação do escopo na
- * interface está fora desta Task (PENDENTE na TASK-AUTH-040). O backend valida
- * toda permissão de novo (ADR-007, `RNF-SEG-04`).
+ * Devolve `{ code, scope? }`, sem repetir o par; `scope` só existe na concessão
+ * com escopo (SPEC-020, pesquisa D11). A interface usa o escopo só para não
+ * oferecer a ação: o backend valida toda permissão de novo (ADR-007,
+ * `RNF-SEG-04`).
  *
  * Falha da consulta (401 depois do tratamento de sessão do cliente HTTP, 403,
  * 503, rede) ou resposta sem a lista é rejeitada, para a tela mostrar o estado
  * de falha de carregamento: nenhuma permissão é concedida por omissão (*fail
  * closed*).
  *
- * @returns {Promise<string[]>}
+ * @returns {Promise<{ code: string, scope?: string }[]>}
  */
-export async function getUserPermissions() {
+export async function getUserGrants() {
   const data = await apiRequest("/auth/me/permissions", { authenticated: true });
   const permissions = data?.permissions;
 
@@ -30,9 +30,31 @@ export async function getUserPermissions() {
     });
   }
 
-  const codes = permissions
-    .map((permission) => permission?.code)
-    .filter((code) => typeof code === "string" && code.length > 0);
+  const grants = new Map();
+  for (const permission of permissions) {
+    const code = permission?.code;
+    if (typeof code !== "string" || code.length === 0) continue;
 
-  return [...new Set(codes)];
+    const scope =
+      typeof permission?.scope === "string" && permission.scope.length > 0
+        ? permission.scope
+        : undefined;
+    const key = `${code}|${scope ?? ""}`;
+    if (!grants.has(key)) grants.set(key, scope ? { code, scope } : { code });
+  }
+
+  return [...grants.values()];
+}
+
+/**
+ * Códigos concedidos, sem repetir, com ou sem escopo. Mantido para quem só
+ * precisa saber se a permissão existe; a regra de escopo da interface fica em
+ * `useUserPermissionsState` (`can`).
+ *
+ * @returns {Promise<string[]>}
+ */
+export async function getUserPermissions() {
+  const grants = await getUserGrants();
+
+  return [...new Set(grants.map((grant) => grant.code))];
 }

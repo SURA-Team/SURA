@@ -3,7 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-013
 area: infraestrutura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -18,7 +18,7 @@ Escolher e contratar a plataforma que hospeda os repositórios de código do SUR
 
 ## Contexto
 
-Área de Infraestrutura. A [seção 8.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#82-entrega) exige, para cada serviço, pipeline independente que teste, construa a imagem, publique no Amazon ECR, implante, verifique a saúde e permita reverter a implantação. A seção 12 mantém como pendência "definir infraestrutura como código e estratégia completa de CI/CD".
+Área de Infraestrutura. A [seção 8.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#82-entrega) exige, para cada serviço, pipeline independente que teste, construa a imagem, publique no registro privado de imagens, implante, verifique a saúde e permita reverter a implantação. A seção 12 mantém como pendência "definir infraestrutura como código e estratégia completa de CI/CD".
 
 Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md) exige um "fluxo de revisão do plano antes de aplicar, integrado ao processo de entrega", que depende dessa escolha.
 
@@ -28,7 +28,7 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 - registrar a escolha e a justificativa;
 - contratar o plano escolhido, em nome da Rede Andrade;
 - criar a organização e os repositórios iniciais, com acesso da equipe por conta nominal;
-- configurar a autenticação dos pipelines na AWS por credencial temporária, sem chave de acesso permanente;
+- configurar a autenticação dos pipelines no provedor de nuvem por credencial temporária, sem chave de acesso permanente;
 - proteger a ramificação principal com revisão obrigatória.
 
 ## Fora do escopo
@@ -40,8 +40,8 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 ## Regras e referências
 
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 3, 8.2 e 12;
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md).
 
 ## Candidatos
@@ -50,13 +50,13 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 |---|---|
 | GitHub com GitHub Actions | Repositórios e pipelines na mesma plataforma, cobrados por usuário e por minutos de execução |
 | GitLab com GitLab CI | Repositórios e pipelines na mesma plataforma, em nuvem ou com executores próprios |
-| AWS CodePipeline e CodeBuild | Pipelines na conta AWS, com repositório hospedado em plataforma externa |
+| Pipelines gerenciados do provedor de nuvem | Pipelines na conta do provedor, com repositório hospedado em plataforma externa |
 
 ## Critérios de escolha
 
-- Autenticação na AWS por credencial temporária, sem chave de acesso permanente, conforme a TASK-INFRA-005;
+- Autenticação no provedor de nuvem por credencial temporária, sem chave de acesso permanente, conforme a TASK-INFRA-005;
 - separação entre a implantação em não produção e em produção, com aprovação compatível com o ambiente (seção 8.2 do HLD geral);
-- publicação no Amazon ECR e implantação no ECS com Fargate;
+- publicação no registro privado de imagens e implantação nos contêineres gerenciados;
 - execução do plano do Terraform com registro da revisão;
 - guarda de segredos fora do repositório;
 - custo proporcional ao tamanho da equipe e ao volume de execuções;
@@ -66,7 +66,7 @@ Nenhuma plataforma foi escolhida. A [TASK-INFRA-004](task-infra-004-estruturar-a
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), para a autenticação dos pipelines na AWS.
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), para a autenticação dos pipelines no provedor de nuvem.
 
 Desbloqueia:
 

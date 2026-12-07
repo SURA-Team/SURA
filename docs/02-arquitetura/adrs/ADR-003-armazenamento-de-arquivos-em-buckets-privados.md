@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-003
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -12,7 +12,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-003 — Armazenamento de arquivos no Amazon S3
+# ADR-003 — Armazenamento de arquivos em buckets privados
 
 | Campo     | Valor          |
 | --------- | -------------- |
@@ -26,7 +26,7 @@ O SURA possuirá um serviço de arquivos e será acessado pela internet. Os arqu
 
 ## Decisão
 
-Armazenar o conteúdo dos arquivos em **buckets privados do Amazon S3** e manter metadados, vínculos e permissões no banco do Serviço de Arquivos.
+Armazenar o conteúdo dos arquivos em **buckets privados de um serviço gerenciado de armazenamento de objetos** e manter metadados, vínculos e permissões no banco do Serviço de Arquivos.
 
 - Uploads e downloads utilizarão URLs assinadas com validade curta;
 - O acesso público aos buckets será bloqueado;
@@ -34,6 +34,8 @@ Armazenar o conteúdo dos arquivos em **buckets privados do Amazon S3** e manter
 - Criptografia em repouso será obrigatória;
 - Políticas de ciclo de vida e versionamento serão configuradas conforme a categoria do arquivo;
 - O Serviço de Arquivos continuará responsável pela autorização.
+
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
 
 ## Consequências
 
@@ -47,14 +49,14 @@ Armazenar o conteúdo dos arquivos em **buckets privados do Amazon S3** e manter
 ### Negativas e riscos
 
 - Exige controle rigoroso da validade e do escopo das URLs assinadas;
-- Metadados no banco e objetos no S3 podem ficar inconsistentes em falhas parciais;
+- Metadados no banco e objetos no armazenamento podem ficar inconsistentes em falhas parciais;
 - Custos de armazenamento, requisições e transferência devem ser monitorados;
 - Verificação antimalware e classificação de conteúdo exigirão fluxo adicional.
 
 ## Alternativas consideradas
 
 - **Arquivos no PostgreSQL:** rejeitado por aumentar tamanho, backup e carga do banco;
-- **Servidor de arquivos em EC2:** rejeitado por exigir manutenção, escala e alta disponibilidade próprias;
+- **Servidor de arquivos em máquina virtual:** rejeitado por exigir manutenção, escala e alta disponibilidade próprias;
 - **Bucket público:** rejeitado por segurança e LGPD.
 
 ## Critérios de revisão
@@ -65,7 +67,7 @@ Reavaliar quando forem definidos tipos, volumes, retenções ou exigências lega
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md)
 
 ---
 
