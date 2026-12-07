@@ -222,6 +222,8 @@ describe("edição de setor", () => {
       fields.props.onChange("name", "Conflito");
     });
     await pressButton("Salvar alterações");
+    // A troca de nome pede "Antes de confirmar" (SPEC-006, D16).
+    await pressDialogButton("Confirmar mesmo assim");
 
     expect(dialogTitle()).toBe("Edição em conflito");
   });
@@ -428,5 +430,223 @@ describe("reativação de setor", () => {
     await pressDialogButton("Reativar");
 
     expect(dialogTitle()).toBe("Sem permissão para esta ação");
+  });
+});
+
+// SPEC-006, história 4 (D16; SET 04, 04.1 e 04.5 a 04.7).
+describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
+  const sectorsService = require("@/services/sectors/sectors-service");
+
+  async function typeName(name) {
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", name);
+    });
+  }
+
+  function openModal() {
+    return renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible)?.props;
+  }
+
+  it("mostra só os dados gerais, sem cargos nem \"Seção da edição\", e o aviso do histórico (cenário 1)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+
+    expect(texts()).not.toContain("Seção da edição");
+    expect(texts()).not.toContain("Cargos");
+    expect(texts()).toContain("As alterações serão registradas no histórico do setor.");
+  });
+
+  it("troca de nome pede \"Antes de confirmar\"; \"Cancelar\" não envia (cenário 2)", async () => {
+    const update = jest.spyOn(sectorsService, "updateSector");
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    await typeName("Recepção Central");
+    await pressButton("Salvar alterações");
+
+    expect(openModal()).toMatchObject({
+      title: "Antes de confirmar",
+      description: "A troca será registrada no histórico e pode alterar fluxos em andamento.",
+    });
+    expect(openModal().primaryAction.label).toBe("Confirmar mesmo assim");
+    expect(openModal().secondaryAction.label).toBe("Cancelar");
+
+    await act(async () => {
+      openModal().secondaryAction.onPress?.();
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("confirmar salva só `name` e `type` e mostra \"Alterações salvas\" (cenário 3)", async () => {
+    const update = jest.spyOn(sectorsService, "updateSector");
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    await typeName("Recepção Central");
+    await pressButton("Salvar alterações");
+    await act(async () => {
+      await openModal().primaryAction.onPress();
+    });
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(Object.keys(update.mock.calls[0][1]).sort()).toEqual(["name", "type"]);
+    expect(texts()).toContain("Alterações salvas");
+  });
+
+  it("só a troca de tipo salva direto, sem pop-up", async () => {
+    const update = jest.spyOn(sectorsService, "updateSector");
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    const fields = renderer.root.findByType(SectorDataFields);
+    const otherType = fields.props.typeOptions.find(
+      (option) => option.value !== fields.props.values.type,
+    ).value;
+    await act(async () => {
+      fields.props.onChange("type", otherType);
+    });
+    await pressButton("Salvar alterações");
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(texts()).toContain("Alterações salvas");
+  });
+
+  it("sair com alterações pede o descarte (cenário 5)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    await typeName("Recepção 2");
+    await pressButton("Cancelar");
+
+    expect(openModal().title).toBe("Descartar alterações?");
+  });
+
+  it("nome repetido aparece no campo Nome (cenário 6)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    await typeName("Governança");
+    await pressButton("Salvar alterações");
+    await act(async () => {
+      await openModal().primaryAction.onPress();
+    });
+
+    expect(texts()).toContain("Já existe um setor com este nome.");
+  });
+
+  it("FORBIDDEN mostra o SET 07.2 (cenário 7)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    jest
+      .spyOn(sectorsService, "updateSector")
+      .mockRejectedValue(new ApiRequestError("x", { status: 403, code: "FORBIDDEN" }));
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    const fields = renderer.root.findByType(SectorDataFields);
+    const otherType = fields.props.typeOptions.find(
+      (option) => option.value !== fields.props.values.type,
+    ).value;
+    await act(async () => {
+      fields.props.onChange("type", otherType);
+    });
+    await pressButton("Salvar alterações");
+
+    expect(openModal().title).toBe("Sem permissão para esta ação");
+  });
+
+  it("falha de rede ao salvar avisa e não altera nada (caso de borda)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    jest
+      .spyOn(sectorsService, "updateSector")
+      .mockRejectedValue(new ApiRequestError("x", { status: 0, code: "NETWORK_ERROR" }));
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    const fields = renderer.root.findByType(SectorDataFields);
+    const otherType = fields.props.typeOptions.find(
+      (option) => option.value !== fields.props.values.type,
+    ).value;
+    await act(async () => {
+      fields.props.onChange("type", otherType);
+    });
+    await pressButton("Salvar alterações");
+
+    expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+    expect(renderer.root.findByType(SectorDataFields).props.values.type).toBe(otherType);
+  });
+});
+
+describe("edição de setor — \"Ver alterações\" (SPEC-006, história 4, cenário 4)", () => {
+  const sectorsService = require("@/services/sectors/sectors-service");
+
+  function openModal() {
+    return renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible)?.props;
+  }
+
+  /** Outra pessoa salva o setor depois que a tela o carregou. */
+  async function saveAsAnotherPerson(id, changes) {
+    const { sector, etag } = await sectorsService.getSector(id);
+    await sectorsService.updateSector(
+      id,
+      { name: sector.name, type: sector.type, ...changes },
+      { etag, roles: ["admin"] },
+    );
+  }
+
+  async function conflictWithTypeChange() {
+    await render(EditSectorScreen, { params: { id: "sector-manutencao" } });
+    const fields = renderer.root.findByType(SectorDataFields);
+    const original = fields.props.values;
+    const otherType = fields.props.typeOptions.find(
+      (option) => option.value !== original.type,
+    ).value;
+    await saveAsAnotherPerson("sector-manutencao", { type: otherType });
+    await act(async () => {
+      fields.props.onChange("name", "Manutenção predial");
+    });
+    await pressButton("Salvar alterações");
+    await act(async () => {
+      await openModal().primaryAction.onPress();
+    });
+    return { original, otherType };
+  }
+
+  it("mostra o campo que a outra pessoa mudou, com o valor anterior e o novo", async () => {
+    await conflictWithTypeChange();
+    expect(openModal().title).toBe("Edição em conflito");
+
+    await act(async () => {
+      openModal().primaryAction.onPress();
+    });
+
+    expect(openModal().title).toBe("Ver alterações");
+    expect(openModal().description).toContain("Tipo:");
+    expect(openModal().primaryAction.label).toBe("Revisar sobre a versão atual");
+    expect(openModal().secondaryAction.label).toBe("Descartar minhas alterações");
+  });
+
+  it("\"Revisar sobre a versão atual\" mantém o nome digitado sobre a versão atual e salva com o ETag novo", async () => {
+    const update = jest.spyOn(sectorsService, "updateSector");
+    const { otherType } = await conflictWithTypeChange();
+    await act(async () => {
+      openModal().primaryAction.onPress();
+    });
+    await act(async () => {
+      openModal().primaryAction.onPress();
+    });
+    const fields = renderer.root.findByType(SectorDataFields);
+
+    expect(fields.props.values).toEqual(
+      expect.objectContaining({ name: "Manutenção predial", type: otherType }),
+    );
+
+    await pressButton("Salvar alterações");
+    await act(async () => {
+      await openModal().primaryAction.onPress();
+    });
+
+    const last = update.mock.calls[update.mock.calls.length - 1];
+    expect(last[1]).toEqual({ name: "Manutenção predial", type: otherType });
+    expect(texts()).toContain("Alterações salvas");
+  });
+
+  it("\"Descartar minhas alterações\" fica com a versão atual", async () => {
+    const { original, otherType } = await conflictWithTypeChange();
+    await act(async () => {
+      openModal().primaryAction.onPress();
+    });
+    await act(async () => {
+      openModal().secondaryAction.onPress();
+    });
+
+    expect(renderer.root.findByType(SectorDataFields).props.values).toEqual(
+      expect.objectContaining({ name: original.name, type: otherType }),
+    );
   });
 });

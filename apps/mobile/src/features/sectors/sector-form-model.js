@@ -77,18 +77,6 @@ export function readSectorSubmitError(error) {
   return { message: "Não foi possível salvar. Tente novamente." };
 }
 
-/** Campos que a outra pessoa mudou, para o "Ver alterações" do conflito. */
-export function describeSectorChanges(before, after) {
-  if (!before || !after) return [];
-
-  const changes = [];
-  if (before.name !== after.name) changes.push("nome");
-  if (before.type !== after.type) changes.push("tipo");
-  if (before.status !== after.status) changes.push("situação");
-
-  return changes;
-}
-
 /** Linhas da etapa "Revisão". */
 export function describeSectorReview(values) {
   return [

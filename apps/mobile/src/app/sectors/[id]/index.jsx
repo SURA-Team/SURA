@@ -17,8 +17,10 @@ import {
   sectorForbiddenDialog,
   sectorInactivationConfirmDialog,
 } from "@/features/sectors/sector-dialogs";
-import { describeSectorChanges } from "@/features/sectors/sector-form-model";
-import { propertyTypesOfPresence } from "@/features/sectors/sector-presentation";
+import {
+  describeSectorVersionChanges,
+  propertyTypesOfPresence,
+} from "@/features/sectors/sector-presentation";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -213,7 +215,7 @@ export default function SectorDetailsScreen() {
           setDialog(
             sectorConflictDialog({
               onShowChanges: () =>
-                setDialog(sectorChangesDialog(describeSectorChanges(before, latest?.sector))),
+                setDialog(sectorChangesDialog(describeSectorVersionChanges(before, latest?.sector))),
             }),
           );
           return;
@@ -260,7 +262,7 @@ export default function SectorDetailsScreen() {
           setDialog(
             sectorConflictDialog({
               onShowChanges: () =>
-                setDialog(sectorChangesDialog(describeSectorChanges(before, latest?.sector))),
+                setDialog(sectorChangesDialog(describeSectorVersionChanges(before, latest?.sector))),
             }),
           );
           return;

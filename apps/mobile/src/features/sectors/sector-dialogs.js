@@ -5,6 +5,8 @@
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import { conflictDialog } from "@/features/properties/property-dialogs";
 
+const LINE_BREAK = "\n";
+
 /** SET 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
 export function sectorForbiddenDialog(action) {
   return {
@@ -58,18 +60,51 @@ export function sectorConflictDialog({ onShowChanges }) {
 }
 
 /**
- * O que a outra pessoa mudou. PENDENTE na especificação (seção 4.3): como "Ver
- * alterações" apresenta a mudança. O texto é provisório.
+ * "Ver alterações" (seção 4.3 da especificação de UX/UI; SPEC-006, D16): os
+ * campos que a outra pessoa mudou, com o valor anterior e o novo
+ * (`describeSectorVersionChanges`). Na edição, oferece revisar as próprias
+ * mudanças sobre a versão atual ou descartá-las; sem escolhas, só informa.
+ *
+ * PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 8): título, texto e
+ * escolhas provisórios, como na SPEC-005.
  */
-export function sectorChangesDialog(changedLabels) {
+export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
+  const lines = changes.map((change) => `${change.label}: ${change.before} → ${change.after}`);
+  const description =
+    lines.length > 0
+      ? ["Campos alterados pela outra pessoa:", ...lines].join(LINE_BREAK)
+      : "A tela já mostra a versão atual do setor.";
+
+  if (!onReview) {
+    return {
+      iconName: "alert",
+      title: "O que mudou",
+      description,
+      primaryAction: { label: "Entendi" },
+    };
+  }
+
   return {
     iconName: "alert",
-    title: "O que mudou",
-    description:
-      changedLabels.length > 0
-        ? `Campos alterados pela outra pessoa: ${changedLabels.join(", ")}. A tela já mostra a versão atual.`
-        : "A tela já mostra a versão atual do setor.",
-    primaryAction: { label: "Entendi" },
+    title: "Ver alterações",
+    description,
+    primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
+    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard },
+  };
+}
+
+/**
+ * "Antes de confirmar" (SET 04; seção 6.4 da especificação de UX/UI): só na
+ * troca de nome (clarificação de 2026-11-27). Não se fecha sozinho: `onConfirm`
+ * decide o pop-up seguinte.
+ */
+export function sectorNameChangeDialog(onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Antes de confirmar",
+    description: "A troca será registrada no histórico e pode alterar fluxos em andamento.",
+    primaryAction: { label: "Confirmar mesmo assim", onPress: onConfirm, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
   };
 }
 

@@ -15,9 +15,13 @@ import {
   sectorChangesDialog,
   sectorConflictDialog,
   sectorForbiddenDialog,
+  sectorNameChangeDialog,
 } from "@/features/sectors/sector-dialogs";
 import {
-  describeSectorChanges,
+  describeSectorVersionChanges,
+  hasSectorNameChanged,
+} from "@/features/sectors/sector-presentation";
+import {
   hasSectorChanges,
   readSectorSubmitError,
   toSectorFormValues,
@@ -45,9 +49,14 @@ import { colors, fontVariants, typography } from "@/theme";
  * seção "Cargos" do SET 04.4 é do menu Vínculos (TASK-DOC-043), e o seletor de
  * seção não aparece com uma seção só.
  *
- * PENDENTE na especificação (seção 6.4): a ação que abre o pop-up "Antes de
- * confirmar" (SET 04). O pop-up não é usado.
+ * Só a troca de nome abre "Antes de confirmar" (SET 04; clarificação de
+ * 2026-11-27). No conflito, "Ver alterações" mostra o que a outra pessoa mudou
+ * e deixa revisar as próprias mudanças sobre a versão atual (SPEC-006, D16).
  */
+
+// PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 8): destaque provisório
+// dos campos que o colaborador e a outra pessoa mudaram, ao revisar.
+const CONFLICT_FIELD_MESSAGE = "A outra pessoa também alterou este campo. Confira antes de salvar.";
 export default function EditSectorScreen() {
   const { id } = useLocalSearchParams();
   const sectorId = Array.isArray(id) ? id[0] : id;
@@ -148,7 +157,7 @@ export default function EditSectorScreen() {
     }
   }
 
-  async function handleSubmit() {
+  function handleSubmit() {
     if (isSubmittingRef.current) return;
 
     const nextErrors = validateSectorForm(values);
@@ -158,6 +167,38 @@ export default function EditSectorScreen() {
     }
 
     Keyboard.dismiss();
+    if (hasSectorNameChanged(sector.name, values.name)) {
+      setDialog(
+        sectorNameChangeDialog(async () => {
+          setDialog(null);
+          await save();
+        }),
+      );
+      return;
+    }
+
+    save();
+  }
+
+  // "Revisar sobre a versão atual": a versão atual, com as mudanças do
+  // colaborador por cima e os campos que os dois mudaram em destaque (D16).
+  function reviewOverCurrent(opened, latest, draft) {
+    const openedValues = toSectorFormValues(opened);
+    const latestValues = toSectorFormValues(latest);
+    const revised = { ...latestValues };
+    const conflicts = {};
+
+    Object.keys(latestValues).forEach((field) => {
+      if (draft[field] === openedValues[field]) return;
+      revised[field] = draft[field];
+      if (latestValues[field] !== openedValues[field]) conflicts[field] = CONFLICT_FIELD_MESSAGE;
+    });
+
+    setValues(revised);
+    setErrors(conflicts);
+  }
+
+  async function save() {
     setErrors({});
     setSubmitError("");
     setShowSaved(false);
@@ -177,12 +218,23 @@ export default function EditSectorScreen() {
       // SET 04.6. 428 chega quando a leitura não trouxe `ETag` (ADR-017);
       // recarregar também resolve.
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
-        const edited = record.sector;
+        // Guarda as três versões: a aberta, a atual e a do formulário (D16). O
+        // formulário já recomeça da atual, com o `ETag` novo.
+        const opened = record.sector;
+        const draft = values;
         const latest = await reloadSector();
+        const choices = latest
+          ? {
+              onReview: () => reviewOverCurrent(opened, latest, draft),
+              onDiscard: () => setErrors({}),
+            }
+          : {};
         setDialog(
           sectorConflictDialog({
             onShowChanges: () =>
-              setDialog(sectorChangesDialog(describeSectorChanges(edited, latest))),
+              setDialog(
+                sectorChangesDialog(describeSectorVersionChanges(opened, latest), choices),
+              ),
           }),
         );
         return;
