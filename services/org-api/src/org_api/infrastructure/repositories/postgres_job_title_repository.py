@@ -64,7 +64,11 @@ class PostgresJobTitleRepository:
             return model.to_domain() if model is not None else None
 
     def list_page(self, query: JobTitleQuery) -> JobTitlePage:
-        conditions = [JobTitleModel.status == query.status.value]
+        conditions = []
+        if query.statuses:
+            conditions.append(
+                JobTitleModel.status.in_(sorted(status.value for status in query.statuses))
+            )
         if query.search:
             # Escapa % e _ para que a busca trate o texto digitado como texto, nao como padrao.
             escaped = (

@@ -16,6 +16,7 @@ from org_api.application.ports.job_title_repository import JobTitleSortBy
 from org_api.domain.job_title import JobTitleStatus
 from org_api.domain.permissions import JOB_TITLES_CREATE, JOB_TITLES_READ
 from org_api.domain.sector import SectorType
+from org_api.domain.status_filter import StatusFilter
 
 
 def _context_with(*names: str):
@@ -77,9 +78,45 @@ def test_FiltroInativoDevolveSomenteOsInativos() -> None:
     ctx = _context_with("Ativo")
     ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
 
-    result = ctx.service.list(ADMIN, page=1, page_size=20, status=JobTitleStatus.INACTIVE)
+    result = ctx.service.list(ADMIN, page=1, page_size=20, status=StatusFilter.INACTIVE)
 
     assert [item.name for item in result.items] == ["Inativo"]
+
+
+def test_FiltroAtivoDevolveSomenteOsAtivos() -> None:
+    ctx = _context_with("Ativo")
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+
+    result = ctx.service.list(ADMIN, page=1, page_size=20, status=StatusFilter.ACTIVE)
+
+    assert [item.name for item in result.items] == ["Ativo"]
+
+
+def test_FiltroTodasDevolveAtivosEInativos() -> None:
+    """`status=all`: sem filtro de situacao, com o total dos dois (SPEC-007, D1; DEC-012)."""
+
+    ctx = _context_with("Ativo")
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+
+    result = ctx.service.list(ADMIN, page=1, page_size=20, status=StatusFilter.ALL)
+
+    assert [item.name for item in result.items] == ["Ativo", "Inativo"]
+    assert result.total_items == 2
+
+
+def test_FiltroTodasSeSomaABuscaEAPaginaAlemDaUltima() -> None:
+    ctx = _context_with("Recepcionista", "Camareira")
+    ctx.repository.save(
+        make_job_title(3, name="Recepcionista noturno", status=JobTitleStatus.INACTIVE)
+    )
+
+    result = ctx.service.list(
+        ADMIN, page=5, page_size=1, status=StatusFilter.ALL, search="recep"
+    )
+
+    # A consulta repetida da ultima pagina mantem o filtro de situacao.
+    assert [item.name for item in result.items] == ["Recepcionista noturno"]
+    assert (result.page, result.total_items) == (2, 2)
 
 
 def test_BuscaPorTrechoDoNomeSemDiferenciarCaixa() -> None:
@@ -155,6 +192,25 @@ def test_CA1_FiltroSectorTypeRestringeAosCargosDosSetoresDoTipoAntesDaPaginacao(
     assert [item.name for item in result.items] == ["Camareira"]
     assert (result.total_items, result.total_pages) == (2, 2)
     assert service.list(ADMIN, page=1, page_size=20, sector_type=SectorType.SUPPORT).items == ()
+
+
+def test_FiltroTodasSeSomaAoSectorType() -> None:
+    ctx = _context_with("Recepcionista", "Auxiliar")
+    ctx.repository.save(make_job_title(3, name="Camareira", status=JobTitleStatus.INACTIVE))
+    service = JobTitleService(
+        repository=ctx.repository,
+        code_sequence=ctx.sequence,
+        audit_trail=ctx.audit,
+        sector_job_titles=_FakeSectorJobTitles(
+            {SectorType.OPERATIONAL: frozenset({"job-title-1", "job-title-3"})}
+        ),
+    )
+
+    result = service.list(
+        ADMIN, page=1, page_size=20, status=StatusFilter.ALL, sector_type=SectorType.OPERATIONAL
+    )
+
+    assert [item.name for item in result.items] == ["Camareira", "Recepcionista"]
 
 
 def test_SemListasDeSetoresOFiltroSectorTypeNaoEncontraCargos() -> None:

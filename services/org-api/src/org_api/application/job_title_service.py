@@ -48,6 +48,7 @@ from org_api.domain.permissions import (
     Principal,
 )
 from org_api.domain.sector import SectorType
+from org_api.domain.status_filter import StatusFilter, selected_statuses
 
 JOB_TITLE_RESOURCE_TYPE = "job_title"
 
@@ -162,7 +163,7 @@ class JobTitleService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: JobTitleStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
         descending: bool = False,
@@ -171,8 +172,8 @@ class JobTitleService:
     ) -> JobTitleListResult:
         """Lista o catalogo, paginado e ordenado por nome, ascendente, por padrao.
 
-        Sem `status`, so os cargos ativos aparecem; com `inactive`, so os inativos
-        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca e por trecho do nome, sem
+        Sem `status`, so os cargos ativos aparecem; com `inactive`, so os inativos; com
+        `all`, ativos e inativos (`RN-ORG-167`, `RN-ORG-168`, `RN-ORG-170` e DEC-012). A busca e por trecho do nome, sem
         diferenciar caixa. Pagina alem da ultima devolve a ultima, como o parametro
         `page` do contrato.
 
@@ -189,7 +190,7 @@ class JobTitleService:
         _require(principal, JOB_TITLES_READ)
 
         query = JobTitleQuery(
-            status=status or JobTitleStatus.ACTIVE,
+            statuses=selected_statuses(status, JobTitleStatus),
             search=search.strip() if search and search.strip() else None,
             sort_by=sort_by,
             descending=descending,
@@ -208,7 +209,7 @@ class JobTitleService:
             effective_page = total_pages
             result = self._repository.list_page(
                 JobTitleQuery(
-                    status=query.status,
+                    statuses=query.statuses,
                     search=query.search,
                     sort_by=query.sort_by,
                     descending=query.descending,

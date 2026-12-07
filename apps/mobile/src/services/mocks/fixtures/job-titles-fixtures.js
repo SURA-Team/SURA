@@ -11,6 +11,13 @@ export const JOB_TITLE_STATUS = Object.freeze({
   INACTIVE: "inactive",
 });
 
+// Valores de `status` em `listJobTitles` (`StatusFilter` do contrato): `all` é
+// a opção "Todas" da lista, sem filtro de situação (SPEC-007, D1).
+export const JOB_TITLE_STATUS_FILTER = Object.freeze({
+  ALL: "all",
+  ...JOB_TITLE_STATUS,
+});
+
 // Busca reservada que dispara o erro interno determinístico; como nome no
 // cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_JOB_TITLE_ERROR_NAME = "erro";
@@ -55,6 +62,8 @@ export const MOCK_JOB_TITLES = Object.freeze(
         description,
         parentJobTitleId: parentKey ? `job-title-${parentKey}` : null,
         status,
+        // Última alteração do cargo, em UTC (SPEC-007, D2).
+        updatedAt: `2026-11-${String(index + 1).padStart(2, "0")}T13:00:00.000Z`,
         sectorIds: Object.freeze(sectorNames.map(sectorIdOf)),
       }),
   ),

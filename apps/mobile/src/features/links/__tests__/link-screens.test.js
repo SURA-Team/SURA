@@ -682,6 +682,7 @@ describe("Cargos → perfis e cargo superior", () => {
     await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual({
       ...before,
       parentJobTitleId: "job-title-hotel-manager",
+      updatedAt: expect.any(String),
     });
     const { roles } = await getJobTitleRoles("job-title-concierge", ADMIN);
     expect(roles.map((role) => role.code)).toEqual(["colaborador"]);

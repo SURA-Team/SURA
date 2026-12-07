@@ -34,6 +34,7 @@ describe("createJobTitle", () => {
       description: "Cuida da carta de vinhos.",
       parentJobTitleId: null,
       status: "active",
+      updatedAt: expect.any(String),
     });
 
     const { items } = await listJobTitles({ search: "MELI" }, HR);

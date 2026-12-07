@@ -3,7 +3,7 @@ import { MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
 // Catálogo de cargos vigente no mock de cliente (ADR-021): os das fixtures mais
 // os cadastrados e editados na execução atual. A edição de cargo não tem
 // controle otimista (TASK-DOC-042), por isso não há versão. O estado vive só em
-// memória.
+// memória. Cada gravação renova `updatedAt`, como o servidor (SPEC-007, D2).
 
 const createdJobTitles = [];
 const jobTitleOverrides = new Map();
@@ -36,6 +36,7 @@ export function addJobTitleRecord({ name, description, parentJobTitleId }) {
     ...(description ? { description } : {}),
     parentJobTitleId: parentJobTitleId ?? null,
     status: "active",
+    updatedAt: new Date().toISOString(),
   });
 
   createdJobTitles.unshift(jobTitle);
@@ -44,7 +45,11 @@ export function addJobTitleRecord({ name, description, parentJobTitleId }) {
 }
 
 export function saveJobTitleRecord(current, changes) {
-  const jobTitle = Object.freeze({ ...current, ...changes });
+  const jobTitle = Object.freeze({
+    ...current,
+    ...changes,
+    updatedAt: new Date().toISOString(),
+  });
 
   jobTitleOverrides.set(jobTitle.id, jobTitle);
 

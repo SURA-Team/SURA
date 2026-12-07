@@ -20,8 +20,26 @@ describe("listJobTitles (mock)", () => {
     );
     expect(pagination).toMatchObject({ page: 1, pageSize: 100, totalPages: 1 });
     expect(Object.keys(items[0]).sort()).toEqual(
-      ["code", "description", "id", "name", "parentJobTitleId", "status"].sort(),
+      ["code", "description", "id", "name", "parentJobTitleId", "status", "updatedAt"].sort(),
     );
+  });
+
+  // SPEC-007, D1: "Todas" é `status=all`; sem `status`, só os ativos.
+  it("aceita `status=all`, `active` e `inactive`, e sem `status` traz só os ativos", async () => {
+    const every = await listJobTitles({ pageSize: 100, status: "all" }, HR);
+    const active = await listJobTitles({ pageSize: 100, status: "active" }, HR);
+    const inactive = await listJobTitles({ pageSize: 100, status: "inactive" }, HR);
+    const omitted = await listJobTitles({ pageSize: 100 }, HR);
+
+    expect(new Set(every.items.map((item) => item.status))).toEqual(
+      new Set(["active", "inactive"]),
+    );
+    expect(every.pagination.totalItems).toBe(
+      active.pagination.totalItems + inactive.pagination.totalItems,
+    );
+    expect(active.items.every((item) => item.status === "active")).toBe(true);
+    expect(inactive.items.map((item) => item.name)).toEqual(["Auditor Noturno"]);
+    expect(omitted.items).toEqual(active.items);
   });
 
   it("nenhum item usa o vocabulário de papel de autorização", async () => {
@@ -64,7 +82,7 @@ describe("listJobTitles (mock)", () => {
       code: "VALIDATION_ERROR",
       details: { field: "pageSize" },
     });
-    await expect(listJobTitles({ status: "x" }, HR)).rejects.toMatchObject({
+    await expect(listJobTitles({ status: "todos" }, HR)).rejects.toMatchObject({
       status: 400,
       details: { field: "status" },
     });
@@ -143,6 +161,40 @@ describe("listJobTitles (API)", () => {
   });
 });
 
+// SPEC-007, D2: `updatedAt` em cada cargo, renovado a cada alteração.
+describe("updatedAt (mock)", () => {
+  const mock = require("../job-titles/job-titles-service.mock");
+  const { resetJobTitles } = require("../mocks/job-titles-store");
+
+  afterEach(() => resetJobTitles());
+
+  it("cada cargo traz `updatedAt` em ISO 8601 UTC", async () => {
+    const { items } = await mock.listJobTitles({ pageSize: 100, status: "all" }, HR);
+
+    items.forEach((item) => {
+      expect(item.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    });
+  });
+
+  it("grava `updatedAt` no cadastro e o renova na edição, na inativação e na reativação", async () => {
+    const created = await mock.createJobTitle({ name: "Sommelier" }, HR);
+    expect(typeof created.updatedAt).toBe("string");
+
+    const before = (await mock.getJobTitle("job-title-kitchen-assistant", HR)).updatedAt;
+    const edited = await mock.updateJobTitle(
+      "job-title-kitchen-assistant",
+      { name: "Auxiliar de Copa e Cozinha" },
+      HR,
+    );
+    expect(edited.updatedAt > before).toBe(true);
+
+    const inactive = await mock.inactivateJobTitle("job-title-kitchen-assistant", HR);
+    expect(inactive.updatedAt >= edited.updatedAt).toBe(true);
+    const active = await mock.activateJobTitle("job-title-kitchen-assistant", HR);
+    expect(active.updatedAt >= inactive.updatedAt).toBe(true);
+  });
+});
+
 describe("updateJobTitleParent (mock, ADR-030)", () => {
   const { getJobTitle, updateJobTitleParent } = require("../job-titles/job-titles-service.mock");
   const { resetJobTitles } = require("../mocks/job-titles-store");
@@ -157,7 +209,12 @@ describe("updateJobTitleParent (mock, ADR-030)", () => {
       HR,
     );
 
-    expect(moved).toEqual({ ...before, parentJobTitleId: "job-title-hotel-manager" });
+    expect(moved).toEqual({
+      ...before,
+      parentJobTitleId: "job-title-hotel-manager",
+      updatedAt: expect.any(String),
+    });
+    expect(moved.updatedAt > before.updatedAt).toBe(true);
     await expect(
       updateJobTitleParent("job-title-concierge", { parentJobTitleId: null }, HR),
     ).resolves.toMatchObject({ parentJobTitleId: null });

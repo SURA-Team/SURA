@@ -4,6 +4,7 @@ import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import {
   JOB_TITLE_STATUS,
+  JOB_TITLE_STATUS_FILTER,
   JOB_TITLES_MAX_PAGE_SIZE,
   JOB_TITLES_PAGE_SIZE,
   MOCK_JOB_TITLE_ERROR_NAME,
@@ -83,7 +84,8 @@ function sectorTypesOf(jobTitle) {
 
 /**
  * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020).
- * Sem `status`, os inativos ficam de fora; `search` procura trecho do nome;
+ * Sem `status`, os inativos ficam de fora, e `all` traz ativos e inativos
+ * (SPEC-007, D1); `search` procura trecho do nome;
  * `sectorType` considera os setores que listam o cargo (TASK-ORG-017);
  * `descendantOf` devolve os cargos inferiores e, se o cargo não existir, página
  * vazia. `pageSize` acima de 100 é 400. Exige `structures.jobTitles.read`.
@@ -109,7 +111,7 @@ export async function listJobTitles(
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > JOB_TITLES_MAX_PAGE_SIZE) {
     throw validationError("pageSize");
   }
-  if (status && !Object.values(JOB_TITLE_STATUS).includes(status)) {
+  if (status && !Object.values(JOB_TITLE_STATUS_FILTER).includes(status)) {
     throw validationError("status");
   }
 
@@ -123,9 +125,9 @@ export async function listJobTitles(
 
   const descendants = descendantOf ? descendantIdsOf(descendantOf) : null;
   const filtered = allJobTitleRecords().filter((jobTitle) => {
-    const matchesStatus = status
-      ? jobTitle.status === status
-      : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE;
+    const matchesStatus =
+      status === JOB_TITLE_STATUS_FILTER.ALL ||
+      (status ? jobTitle.status === status : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE);
     const matchesSearch =
       !normalizedSearch || normalizeSearchValue(jobTitle.name).includes(normalizedSearch);
     const matchesSectorType = !sectorType || sectorTypesOf(jobTitle).includes(sectorType);
