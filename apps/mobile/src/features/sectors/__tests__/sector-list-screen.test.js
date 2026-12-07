@@ -1,0 +1,328 @@
+// Lista de setores (SPEC-006, história 1; SET 01 a 01.9), sobre o mock de
+// cliente. Casos da seção 1 de specs/006-setores/contracts/regras-do-aplicativo.md.
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+  };
+});
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, { testID: "rolagem" }, children);
+});
+// O seletor de métrica usa o `react-native-reanimated`, que não roda no Jest.
+jest.mock("@/components/ui/SegmentedControl", () => {
+  const React = require("react");
+  const { Text, View } = require("react-native");
+  return function MockSegmentedControl({ options = [] }) {
+    return React.createElement(
+      View,
+      null,
+      options.map((option) => React.createElement(Text, { key: option.value }, option.label)),
+    );
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
+jest.mock("@/hooks/useUserPermissions", () => ({ useUserPermissionsState: jest.fn() }));
+jest.mock("@/services/sectors/sectors-service", () => {
+  const actual = jest.requireActual("@/services/sectors/sectors-service");
+  return { ...actual, listSectors: jest.fn(actual.listSectors) };
+});
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
+const { useUserPermissionsState } = require("@/hooks/useUserPermissions");
+const sectorsService = require("@/services/sectors/sectors-service");
+const { ApiRequestError } = require("@/services/http/errors");
+const { MOCK_SECTORS } = require("@/services/mocks/fixtures/sectors-fixtures");
+const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
+const { SECTOR_WITHOUT_PRESENCE_LABEL } = require("@/features/sectors/sector-presentation");
+const SectorsScreen = require("../../../app/sectors/index").default;
+
+const READER = ["structures.sectors.read"];
+const CREATOR = ["structures.sectors.read", "structures.sectors.create"];
+
+let renderer;
+
+function permissionsState(permissions) {
+  return { permissions, isLoaded: true, hasError: false, reload: jest.fn() };
+}
+
+async function render(permissions = CREATOR) {
+  useUserPermissionsState.mockReturnValue(permissionsState(permissions));
+  await act(async () => {
+    renderer = create(React.createElement(SectorsScreen));
+  });
+  await act(async () => {});
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function hasText(text) {
+  return texts().some((value) => value.includes(text));
+}
+
+function button(label) {
+  return renderer.root.findAll(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  )[0];
+}
+
+async function press(label) {
+  await act(async () => {
+    await button(label).props.onPress();
+  });
+}
+
+async function openFilters() {
+  const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+  await act(async () => {
+    renderer.root.findByType(SearchFilterBar).props.onFilterPress();
+  });
+}
+
+async function chooseFilter(key, value) {
+  const FilterPanel = require("@/components/ui/FilterPanel").default;
+  await act(async () => {
+    renderer.root.findByType(FilterPanel).props.onChange(key, value);
+  });
+  await act(async () => {});
+}
+
+function panel() {
+  const FilterPanel = require("@/components/ui/FilterPanel").default;
+  return renderer.root.findByType(FilterPanel).props;
+}
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+  jest.clearAllMocks();
+  resetPropertyTypeSectors();
+});
+
+describe("lista de setores (SPEC-006, história 1)", () => {
+  it("abre em Todas, A–Z, página 1 com 10 itens, e com o painel de presença (cenário 1)", async () => {
+    await render();
+
+    expect(sectorsService.listSectors.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        page: 1,
+        pageSize: 10,
+        sortOrder: "asc",
+        filters: expect.objectContaining({ status: "all" }),
+      }),
+    );
+    expect(hasText("Propriedades")).toBe(true);
+    expect(hasText("Colaboradores")).toBe(true);
+    expect(hasText("Maior alcance")).toBe(true);
+    expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
+    expect(texts()).toContain("Ordenar: A–Z");
+  });
+
+  it("\"Mostrar mais\" acrescenta itens e atualiza \"Mostrando X de Y setores\" (cenário 3)", async () => {
+    await render();
+    const total = MOCK_SECTORS.length;
+
+    expect(texts()).toContain(`Mostrando ${Math.min(10, total)} de ${total} setores`);
+    await press(`Mostrar mais ${Math.min(10, total - 10)}`);
+
+    expect(texts()).toContain(`Mostrando ${Math.min(20, total)} de ${total} setores`);
+    expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, pageSize: 10 }),
+    );
+  });
+
+  it("\"Ordenar\" alterna para Z–A e recomeça da página 1", async () => {
+    await render();
+
+    await act(async () => {
+      renderer.root
+        .find((node) => node.props.accessibilityHint === "Alterna a ordem dos nomes entre A–Z e Z–A")
+        .props.onPress();
+    });
+
+    expect(texts()).toContain("Ordenar: Z–A");
+    expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortOrder: "desc" }),
+    );
+  });
+
+  it("\"Ver N setores\" conta antes de aplicar, e a lista só muda ao tocar (cenário 4)", async () => {
+    await render();
+    await openFilters();
+    const before = sectorsService.listSectors.mock.calls.filter(([args]) => args.pageSize === 10)
+      .length;
+
+    await chooseFilter("status", "inactive");
+    const inactive = MOCK_SECTORS.filter((sector) => sector.status === "inactive").length;
+
+    expect(panel().applyLabel).toBe(
+      inactive === 1 ? "Ver 1 setor" : `Ver ${inactive} setores`,
+    );
+    expect(
+      sectorsService.listSectors.mock.calls.filter(([args]) => args.pageSize === 10).length,
+    ).toBe(before);
+
+    await act(async () => {
+      await panel().onApply();
+    });
+
+    expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "inactive" }) }),
+    );
+  });
+
+  it("\"Ver setores\" quando a contagem falha, e \"Ver 0 setores\" sem resultado (cenário 4)", async () => {
+    await render();
+    await openFilters();
+
+    sectorsService.listSectors.mockRejectedValueOnce(new Error("falha"));
+    await chooseFilter("type", "support");
+    expect(panel().applyLabel).toBe("Ver setores");
+
+    sectorsService.listSectors.mockResolvedValueOnce({
+      items: [],
+      pagination: { page: 1, pageSize: 1, totalItems: 0, totalPages: 1 },
+    });
+    await chooseFilter("presence", "headquarters");
+    expect(panel().applyLabel).toBe("Ver 0 setores");
+  });
+
+  it("\"Limpar\" volta a Todas (cenário 5)", async () => {
+    await render();
+    await openFilters();
+    await chooseFilter("status", "inactive");
+    await act(async () => {
+      await panel().onApply();
+    });
+
+    await openFilters();
+    await act(async () => {
+      await panel().onClear();
+    });
+
+    expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filters: { presence: "", type: "", status: "all" } }),
+    );
+  });
+
+  it("sem resultados, mostra o estado e esconde o painel de presença (cenário 6)", async () => {
+    sectorsService.listSectors.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 1 },
+    });
+    await render();
+    await act(async () => {
+      const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+      renderer.root.findByType(SearchFilterBar).props.onChangeText("nada");
+    });
+    await act(async () => {});
+
+    expect(texts()).toContain("Nenhum setor encontrado");
+    expect(hasText("Maior alcance")).toBe(false);
+    sectorsService.listSectors.mockReset();
+  });
+
+  it.each([
+    [CREATOR, true],
+    [READER, false],
+  ])("vazio: \"Adicionar setor\" só para quem cadastra (cenário 7)", async (permissions, shows) => {
+    const actual = jest.requireActual("@/services/sectors/sectors-service");
+    sectorsService.listSectors.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 1 },
+    });
+    await render(permissions);
+
+    expect(texts()).toContain("Nenhum setor cadastrado ainda");
+    expect(Boolean(button("Adicionar setor"))).toBe(shows);
+    sectorsService.listSectors.mockImplementation(actual.listSectors);
+  });
+
+  it("erro com \"Tentar novamente\" (cenário 8)", async () => {
+    const actual = jest.requireActual("@/services/sectors/sectors-service");
+    sectorsService.listSectors.mockRejectedValueOnce(
+      new ApiRequestError("Erro", { status: 500, code: "INTERNAL_SERVER_ERROR" }),
+    );
+    await render();
+
+    expect(texts()).toContain("Não foi possível carregar os setores");
+    sectorsService.listSectors.mockImplementation(actual.listSectors);
+    await press("Tentar novamente");
+
+    expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
+  });
+
+  it("carregando mostra o esqueleto (cenário 8)", async () => {
+    const actual = jest.requireActual("@/services/sectors/sectors-service");
+    sectorsService.listSectors.mockReturnValueOnce(new Promise(() => {}));
+    await render();
+
+    expect(hasText("Carregando setores")).toBe(true);
+    sectorsService.listSectors.mockImplementation(actual.listSectors);
+  });
+
+  it("sem permissão de leitura, nem busca nem filtros (cenário 9)", async () => {
+    await render([]);
+
+    expect(texts()).toContain("Você não tem acesso a esta área");
+    expect(sectorsService.listSectors).not.toHaveBeenCalled();
+  });
+
+  it("\"Adicionar setor\" fica na barra fixa, fora da rolagem (cenário 10)", async () => {
+    await render();
+    const scroll = renderer.root.find((node) => node.props.testID === "rolagem");
+
+    expect(button("Adicionar setor")).toBeDefined();
+    expect(
+      scroll.findAll((node) => node.props.label === "Adicionar setor" && node.props.onPress),
+    ).toHaveLength(0);
+    await press("Adicionar setor");
+    expect(router.push).toHaveBeenCalledWith("/sectors/new");
+  });
+
+  it("falha de rede mostra o estado sem conexão (caso de borda)", async () => {
+    const actual = jest.requireActual("@/services/sectors/sectors-service");
+    sectorsService.listSectors.mockRejectedValueOnce(
+      new ApiRequestError("Sem conexão", { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render();
+
+    expect(texts()).toContain("Sem conexão");
+    expect(button("Tentar novamente")).toBeDefined();
+    sectorsService.listSectors.mockImplementation(actual.listSectors);
+  });
+
+  it("setor sem tipo de propriedade mostra a presença vazia, e nenhum texto tem `SET-`", async () => {
+    await render();
+    // Carrega todas as páginas, para ver todos os setores do mock.
+    for (let index = 0; index < 5; index += 1) {
+      const more = renderer.root.findAll(
+        (node) => String(node.props.label).startsWith("Mostrar mais") && node.props.onPress,
+      )[0];
+      if (!more) break;
+      await act(async () => {
+        await more.props.onPress();
+      });
+    }
+
+    expect(hasText(SECTOR_WITHOUT_PRESENCE_LABEL)).toBe(true);
+    expect(texts().some((text) => /SET-/.test(text))).toBe(false);
+  });
+});

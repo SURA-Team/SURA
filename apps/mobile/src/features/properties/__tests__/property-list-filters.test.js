@@ -99,14 +99,25 @@ describe("bloqueio da inativação (PROP 03.2)", () => {
   });
 });
 
-// TASK-ORG-027: o contrato aceita uma situação por vez, então não há "Todas".
+// TASK-ORG-027: o contrato aceita uma situação por vez. A lista de setores tem
+// "Todas" (`status=all`, SPEC-006, D7); propriedades e Vínculos → Setores, não.
 describe("filtro de situação das listas de Estrutura Organizacional", () => {
   const { PROPERTY_FILTER_FIELDS } = require("../property-list-filters");
-  const { SECTOR_FILTER_FIELDS } = require("@/features/sectors/sector-list-filters");
+  const {
+    buildSectorFilterFields,
+    buildSectorListFilterFields,
+  } = require("@/features/sectors/sector-list-filters");
+
+  it("a lista de setores oferece Todas, o padrão, Ativas e Inativas", () => {
+    const status = buildSectorListFilterFields([]).find((field) => field.key === "status");
+
+    expect(status.placeholder).toBe("Todas");
+    expect(status.options.map((option) => option.value)).toEqual(["all", "active", "inactive"]);
+  });
 
   it.each([
     ["propriedades", PROPERTY_FILTER_FIELDS],
-    ["setores", SECTOR_FILTER_FIELDS],
+    ["Vínculos → Setores", buildSectorFilterFields([])],
   ])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
     const status = fields.find((field) => field.key === "status");
 
