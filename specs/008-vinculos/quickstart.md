@@ -66,4 +66,4 @@ Repita os passos 9, 11, 12, 15 e 20 com o `org-api` e o `users-api` locais e con
 
 ## 4. Verificação manual dos detalhes visuais
 
-Confira contra os frames do `spec.md` a barra fixa sobre a área segura inferior (Android e iOS), o botão de contorno no fim da lista, as linhas "· já vinculado" esmaecidas da lista completa (VINC 15 e 16), a posição de **Limpar seleção** e o erro no campo do cargo superior. Registre o resultado e os prints na descrição do PR.
+Confira contra os frames do `spec.md` a barra fixa sobre a área segura inferior (Android e iOS), o botão de contorno no fim da lista, as linhas "· já vinculado" esmaecidas da lista completa (VINC 15 e 16), a posição de **Limpar seleção** e o erro no campo do cargo superior. Registre o resultado na descrição do PR, sem prints.
