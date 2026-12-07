@@ -8,6 +8,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from chat_api.application.conversation_queries import (
@@ -25,7 +26,7 @@ from chat_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from chat_api.application.ports.repositories import UnitOfWork
-from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -37,6 +38,12 @@ from chat_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlCl
 from chat_api.infrastructure.clients.internal_http import InternalHttpCaller
 from chat_api.infrastructure.clients.org_api_structure_lookup import (
     OrgApiStructureLookupClient,
+)
+from chat_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
+    ORG_AUDIENCE,
+    USERS_AUDIENCE,
+    build_service_token_provider,
 )
 from chat_api.infrastructure.clients.users_api_directory import UsersApiDirectoryClient
 from chat_api.infrastructure.database import (
@@ -108,8 +115,22 @@ def get_permission_resolver() -> PermissionResolver:
     )
 
 
-def build_internal_caller(name: str, dependency: DependencySettings, env: str) -> InternalHttpCaller:
-    """Chamadas a um servico, com um circuit breaker unico para todo o processo."""
+@lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor por processo, para o token em cache valer entre requisicoes (ADR-031)."""
+
+    return build_service_token_provider(get_chat_settings())
+
+
+def build_internal_caller(
+    name: str, dependency: DependencySettings, env: str, audience: str
+) -> InternalHttpCaller:
+    """Chamadas a um servico, com um circuit breaker unico para todo o processo.
+
+    `audience` e o identificador do servico de destino, o `aud` do token de servico.
+    """
+
+    service_tokens = get_service_token_provider()
 
     return InternalHttpCaller(
         dependency=name,
@@ -117,6 +138,8 @@ def build_internal_caller(name: str, dependency: DependencySettings, env: str) -
         circuit_breaker=build_circuit_breaker(dependency),
         max_retries=dependency.max_retries,
         failure_log=DependencyFailureLog(name, env=env),
+        service_tokens=service_tokens,
+        audience=audience if service_tokens is not None else None,
     )
 
 
@@ -124,7 +147,7 @@ def build_internal_caller(name: str, dependency: DependencySettings, env: str) -
 def get_user_directory() -> UserDirectory:
     settings = get_chat_settings()
     return UsersApiDirectoryClient(
-        build_internal_caller("users-api", settings.users_api, settings.sura_env)
+        build_internal_caller("users-api", settings.users_api, settings.sura_env, USERS_AUDIENCE)
     )
 
 
@@ -136,10 +159,12 @@ def get_profile_resolver() -> ProfileResolver:
     return ProfileResolver(
         users=get_user_directory(),
         structure=OrgApiStructureLookupClient(
-            build_internal_caller("org-api", settings.org_api, settings.sura_env)
+            build_internal_caller("org-api", settings.org_api, settings.sura_env, ORG_AUDIENCE)
         ),
         files=FilesApiReadUrlClient(
-            build_internal_caller("files-api", settings.files_api, settings.sura_env)
+            build_internal_caller(
+                "files-api", settings.files_api, settings.sura_env, FILES_AUDIENCE
+            )
         ),
     )
 
@@ -215,9 +240,10 @@ def get_conversation_queries(
 def get_direct_conversation_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     queries: Annotated[ConversationQueries, Depends(get_conversation_queries)],
 ) -> DirectConversationService:
-    return DirectConversationService(unit_of_work, users, queries)
+    return DirectConversationService(unit_of_work, FreshUserLookup(users, profiles), queries)
 
 
 def get_directory_queries(
@@ -230,9 +256,10 @@ def get_directory_queries(
 def get_group_and_channel_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> GroupAndChannelService:
-    return GroupAndChannelService(unit_of_work, users, audit_trail)
+    return GroupAndChannelService(unit_of_work, FreshUserLookup(users, profiles), audit_trail)
 
 
 def get_conversation_details_queries(

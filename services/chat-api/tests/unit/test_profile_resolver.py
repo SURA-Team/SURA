@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Sequence
 from dataclasses import asdict
 
@@ -17,6 +18,7 @@ from chat_api.application.profile_resolver import (
     PHOTO_URL_CACHE_SECONDS,
     PROFILE_CACHE_SECONDS,
     ChatProfile,
+    FreshUserLookup,
     NamedRef,
     ProfileResolver,
 )
@@ -237,3 +239,50 @@ def test_snapshot_guarda_o_momento_da_leitura(deps, clock) -> None:
 
     assert first == cached == datetime(2026, 12, 1, tzinfo=UTC)
     assert fresh == first + timedelta(days=1)
+
+
+def test_urls_das_fotos_que_faltam_sao_pedidas_em_paralelo(clock) -> None:
+    """`issueFileReadUrl` recebe um arquivo por chamada: as fotos nao esperam uma a outra."""
+
+    entries = [
+        DirectoryEntry(id=f"u-{n}", status="active", name=f"Pessoa {n}", photo_file_id=f"file-{n}")
+        for n in range(1, 4)
+    ]
+    # So passa quando as tres chamadas estao em andamento ao mesmo tempo.
+    juntas = threading.Barrier(3, timeout=5)
+
+    class FilesSimultaneos(FakeFiles):
+        def issue_read_url(
+            self, file_id: str, access_token: str | None, correlation_id: str | None
+        ) -> str | None:
+            juntas.wait()
+            return super().issue_read_url(file_id, access_token, correlation_id)
+
+    files = FilesSimultaneos()
+    resolver = ProfileResolver(
+        users=FakeUsers(entries), structure=FakeStructure(), files=files, clock=clock
+    )
+
+    profiles = resolver.resolve(["u-1", "u-2", "u-3"], access_token="tok", correlation_id=None)
+
+    assert {p.id: p.photo_url for p in profiles.values()} == {
+        f"u-{n}": f"https://s3.local/file-{n}?assinatura=x" for n in range(1, 4)
+    }
+    assert sorted(files.calls) == [(f"file-{n}", "tok") for n in range(1, 4)]
+
+
+def test_consulta_fresca_vai_sempre_a_usuarios_e_alimenta_o_cache(deps, clock) -> None:
+    """A criacao confere quem esta ativo agora; a conversa criada sai do cache (#159)."""
+
+    users, _, _ = deps
+    resolver = _resolver(deps, clock)
+    resolver.remember([ANA])
+    fresh = FreshUserLookup(users, resolver)
+
+    assert fresh.lookup(["u-1"], None) == [ANA]
+    assert users.calls == [["u-1"]]
+
+    users.down = True
+    profile = resolver.resolve(["u-1"], access_token=None, correlation_id=None)["u-1"]
+    assert profile.name == "Ana Souza"
+    assert users.calls == [["u-1"]]

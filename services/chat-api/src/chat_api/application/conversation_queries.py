@@ -81,6 +81,14 @@ class ConversationPage:
     next_cursor: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class _DetailFacts:
+    """O que so o detalhe mostra: quantos participam e, no grupo e no canal manual, o dono."""
+
+    participants_count: int
+    owner_id: str | None
+
+
 class ConversationQueries:
     def __init__(
         self,
@@ -144,16 +152,31 @@ class ConversationQueries:
             )
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
-            current = repos.conversations.list_current_participations(conversation.id)
+            # O canal geral reune todos os ativos: conta no banco, sem carregar os periodos.
+            # Os periodos so vem na 1 pra 1, que tem dois, para achar o colega.
+            participants = (
+                {conversation.id: repos.conversations.list_current_participations(conversation.id)}
+                if conversation.shape.type is ConversationType.DIRECT
+                else {}
+            )
+            owner = (
+                repos.conversations.get_current_owner(conversation.id)
+                if conversation.shape.is_managed
+                else None
+            )
+            detail = _DetailFacts(
+                participants_count=repos.conversations.count_current(conversation.id),
+                owner_id=owner.user_id if owner is not None else None,
+            )
 
         row = CurrentParticipation(conversation=conversation, participation=participation)
         [view] = self._views(
             principal,
             [row],
-            {conversation.id: current},
+            participants,
             access_token,
             correlation_id,
-            detail=current,
+            detail=detail,
         )
         return view
 
@@ -187,7 +210,7 @@ class ConversationQueries:
         participants: dict[str, list[Participation]],
         access_token: str | None,
         correlation_id: str | None,
-        detail: list[Participation] | None,
+        detail: _DetailFacts | None,
     ) -> list[ConversationView]:
         user_id = _user_id(principal)
         counterparts = {
@@ -195,9 +218,7 @@ class ConversationQueries:
             for row in rows
             if row.conversation.shape.type is ConversationType.DIRECT
         }
-        owner_id = None
-        if detail is not None:
-            owner_id = next((p.user_id for p in detail if p.role is ParticipantRole.OWNER), None)
+        owner_id = detail.owner_id if detail is not None else None
 
         profile_ids = [uid for uid in counterparts.values() if uid]
         if owner_id:
@@ -242,7 +263,7 @@ class ConversationQueries:
                     last_activity_at=conversation.last_activity_at,
                     viewer=build_viewer(conversation.shape, context),
                     created_at=conversation.created_at if detail is not None else None,
-                    participants_count=len(detail) if detail is not None else None,
+                    participants_count=detail.participants_count if detail is not None else None,
                     owner=_profile_or_unavailable(owner_id, profiles)
                     if detail is not None and conversation.shape.is_managed
                     else None,
@@ -414,13 +435,16 @@ class ConversationDetailsQueries:
                 for p in current
                 if p.user_id != participation.user_id
             )
+            # As permissoes so sao conhecidas para quem consulta, pelo proprio token: a
+            # linha dele segue `viewer.canPublish`. As dos demais nao chegam ao Chat, e no
+            # canal geral eles saem sem publicar.
+            is_viewer = participation.user_id == user_id
             context = ViewerContext(
                 role=participation.role,
                 participant_can_publish=participation.can_publish,
-                # As permissoes dos outros participantes nao sao conhecidas aqui: no canal
-                # geral, so quem consulta sabe se publica (`viewer.canPublish`).
-                has_general_channel_publish=False,
-                has_channels_manage=False,
+                has_general_channel_publish=is_viewer
+                and principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+                has_channels_manage=is_viewer and principal.has_unrestricted(CHANNELS_MANAGE),
                 counterpart_inactive=counterpart_inactive,
                 property_inactive=property_inactive,
             )

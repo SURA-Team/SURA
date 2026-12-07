@@ -93,6 +93,7 @@ from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
 )
+from users_api.infrastructure.clients.service_token import build_service_token_provider
 from users_api.infrastructure.clients.viacep_address_provider import (
     ViaCepAddressProvider,
 )
@@ -291,6 +292,7 @@ def get_chat_member_sync() -> ChatMemberSync:
         ),
         max_retries=settings.chat_api_max_retries,
         env=settings.sura_env,
+        service_tokens=build_service_token_provider(settings),
     )
 
 

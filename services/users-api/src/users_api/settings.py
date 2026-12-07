@@ -83,6 +83,9 @@ class UsersSettings:
     chat_api_max_retries: int = DEFAULT_CHAT_API_MAX_RETRIES
     chat_api_circuit_failure_threshold: int = DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD
     chat_api_circuit_reset_seconds: float = DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS
+    # Segredo do users-api para pedir o token de servico a Auth API (ADR-031). Vazio, o
+    # users-api nao envia o token ao Chat, o que so funciona em `local` e `test`.
+    service_client_secret: str = field(default="", repr=False)
 
 
 def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
@@ -203,6 +206,7 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             float,
             0,
         ),
+        service_client_secret=_read_string(source, "SERVICE_CLIENT_SECRET", ""),
     )
 
 

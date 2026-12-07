@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 
 from chat_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
 from chat_api.jobs import register_permission_catalog as command
@@ -144,3 +145,64 @@ def test_MainComServicoForaDoArTerminaComCodigoDiferenteDeZero(records: _Records
     [record] = records.lines
     assert record["level"] == "ERROR"
     assert record["reason"] == "ConnectError"
+
+
+# Token de servico (ADR-031; SPEC-022, T086)
+
+
+def _tokens(error: ServiceTokenUnavailableError | None = None) -> ServiceTokenProvider:
+    def request_token(body: Any, correlation_id: str | None) -> Any:
+        if error is not None:
+            raise error
+        assert body["audience"] == "usuarios"
+        return {"data": {"serviceToken": "token-do-chat", "expiresIn": 900}}
+
+    return ServiceTokenProvider(
+        service_id="chat",
+        service_secret="segredo-do-chat-de-teste-com-mais-de-32-caracteres",
+        request_token=request_token,
+    )
+
+
+def test_ComProvedorORegistroLevaOTokenDeServicoParaUsuarios() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr", service_tokens=_tokens())
+
+    assert seen[0].headers["Authorization"] == "Bearer token-do-chat"
+
+
+def test_SemProvedorORegistroSaiSemAuthorization() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr")
+
+    assert "Authorization" not in seen[0].headers
+
+
+def test_SemTokenDeServicoORegistroFalhaSemChamarOServicoDeUsuarios(records: _Records) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    exit_code = command.main(
+        settings=ChatSettings(sura_env="test"),
+        client=_http(handler),
+        service_tokens=_tokens(ServiceTokenUnavailableError(status_code=401)),
+    )
+
+    assert exit_code != 0
+    assert seen == []
+    [record] = records.lines
+    assert record["reason"] == "service_token_unavailable"
+    assert record["statusCode"] == 401

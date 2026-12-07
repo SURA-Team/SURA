@@ -17,6 +17,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 
 from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
@@ -53,6 +54,7 @@ from users_api.infrastructure.clients.chat_api_member_sync import (
     ChatApiMemberSync,
 )
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
+from users_api.infrastructure.clients.service_token import build_service_token_provider
 from users_api.settings import load_users_settings
 
 USER_ID = "user-1"
@@ -136,6 +138,7 @@ def _chat_client(
     retries: int | None = None,
     failure_threshold: int = 5,
     logger: logging.Logger | None = None,
+    service_tokens: ServiceTokenProvider | None = None,
 ) -> ChatApiMemberSync:
     settings = load_users_settings({})
 
@@ -147,6 +150,7 @@ def _chat_client(
         max_retries=settings.chat_api_max_retries if retries is None else retries,
         env="test",
         logger=logger or logging.getLogger(LOGGER_NAME),
+        service_tokens=service_tokens,
     )
 
 
@@ -220,7 +224,7 @@ def test_AvisoUsaPutComOEstadoEACorrelacaoSemToken() -> None:
     assert request.url.port == 8040
     assert request.url.path == f"/api/v1/chat/members/{USER_ID}"
     assert request.headers["X-Correlation-ID"] == CORRELATION_ID
-    # Sem token de servico ate a SPEC-004 (ADR-031); nunca o token do usuario.
+    # Sem `SERVICE_CLIENT_SECRET`, sem token de servico (ADR-031); nunca o token do usuario.
     assert "Authorization" not in request.headers
     assert json.loads(request.content) == {
         "status": "active",
@@ -358,6 +362,103 @@ def test_CircuitoAbertoNaoChamaOChatERegistraAFalha(caplog: pytest.LogCaptureFix
     assert last["reason"] == "circuit_open"
     assert last["attempts"] == 0
     assert last["correlationId"] == "corr-2"
+
+
+# --- Token de servico (ADR-031; SPEC-022, T086) ---------------------------------------
+
+SERVICE_SECRET = "segredo-do-usuarios-de-teste-com-mais-de-32-caracteres"
+
+
+class FakeTokens:
+    """Auth API de mentira: emite `token-1`, `token-2`... e guarda os destinos pedidos."""
+
+    def __init__(self, error: ServiceTokenUnavailableError | None = None) -> None:
+        self.audiences: list[str] = []
+        self.error = error
+
+    def __call__(self, body: dict, correlation_id: str | None) -> dict:
+        if self.error is not None:
+            raise self.error
+        self.audiences.append(body["audience"])
+        return {"data": {"serviceToken": f"token-{len(self.audiences)}", "expiresIn": 900}}
+
+
+def _tokens(fake: FakeTokens) -> ServiceTokenProvider:
+    return ServiceTokenProvider(
+        service_id="usuarios", service_secret=SERVICE_SECRET, request_token=fake
+    )
+
+
+def test_ComProvedorOAvisoLevaOTokenDeServicoParaOChat() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(204)
+
+    fake = FakeTokens()
+    client = _chat_client(handler, service_tokens=_tokens(fake))
+    client.sync(ChatMemberState.inactive(USER_ID, START), CORRELATION_ID)
+    client.sync(ChatMemberState.inactive(USER_ID, START), "corr-2")
+
+    assert [request.headers["Authorization"] for request in requests] == ["Bearer token-1"] * 2
+    assert fake.audiences == ["chat"]
+
+
+def test_TokenRecusadoPeloChatSaiDoCache(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger=LOGGER_NAME)
+    statuses = iter([401, 204])
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(next(statuses))
+
+    client = _chat_client(handler, service_tokens=_tokens(FakeTokens()))
+    client.sync(ChatMemberState.inactive(USER_ID, START), CORRELATION_ID)
+    client.sync(ChatMemberState.inactive(USER_ID, START), "corr-2")
+
+    assert [request.headers["Authorization"] for request in requests] == [
+        "Bearer token-1",
+        "Bearer token-2",
+    ]
+    assert [record["statusCode"] for record in _failure_logs(caplog)] == [401]
+
+
+def test_SemTokenDeServicoOAvisoNaoSaiNemAbreOCircuito(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger=LOGGER_NAME)
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(204)
+
+    fake = FakeTokens(ServiceTokenUnavailableError(status_code=401))
+    client = _chat_client(handler, failure_threshold=1, service_tokens=_tokens(fake))
+    client.sync(ChatMemberState.inactive(USER_ID, START), CORRELATION_ID)
+
+    assert requests == []
+    [record] = _failure_logs(caplog)
+    assert record["eventType"] == SYNC_FAILED_EVENT
+    assert record["reason"] == "service_token_unavailable"
+    assert record["statusCode"] == 401
+    assert record["attempts"] == 0
+    assert SERVICE_SECRET not in caplog.text
+
+    # A falha foi na Auth API: o circuito do Chat continua fechado.
+    fake.error = None
+    client.sync(ChatMemberState.inactive(USER_ID, START), "corr-2")
+    assert len(requests) == 1
+
+
+def test_SegredoDoServicoLidoDoAmbienteENaoApareceNoRepr() -> None:
+    settings = load_users_settings({"SERVICE_CLIENT_SECRET": SERVICE_SECRET})
+
+    assert settings.service_client_secret == SERVICE_SECRET
+    assert SERVICE_SECRET not in repr(settings)
+    assert build_service_token_provider(load_users_settings({})) is None
+    provider = build_service_token_provider(settings)
+    assert provider is not None and provider.service_id == "usuarios"
 
 
 # --- completeMyRegistration ----------------------------------------------------------

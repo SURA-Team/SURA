@@ -5,6 +5,9 @@ e ADR-030; pesquisa da SPEC-022, R8): envia o `PERMISSION_CATALOG` completo a
 `registerPermissionCatalog` (`PUT /permission-catalogs/chat`), em `USERS_API_BASE_URL`.
 Repetir nao muda nada. Termina com codigo de saida 1 quando o registro falha.
 
+Com `SERVICE_CLIENT_SECRET`, o pedido leva o token de servico do Chat para `usuarios` em
+`Authorization` (ADR-031, T086); sem ele, so `local` e `test` aceitam o registro.
+
 Todas as permissoes vao com `allowedScopes: []`: nenhuma permissao do Chat aceita escopo
 (modelo de dados da SPEC-022, Permissoes registradas).
 """
@@ -18,9 +21,14 @@ from typing import Any
 
 import httpx
 from sura_common.logging import build_log_record
+from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 from sura_common.tracing import CORRELATION_ID_HEADER, generate_correlation_id
 
 from chat_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
+from chat_api.infrastructure.clients.service_token import (
+    USERS_AUDIENCE,
+    build_service_token_provider,
+)
 from chat_api.infrastructure.json_logging import json_stdout_logger
 from chat_api.settings import ChatSettings, load_chat_settings
 
@@ -66,10 +74,19 @@ def register_catalog(
     client: httpx.Client,
     correlation_id: str,
     max_retries: int = 1,
+    service_tokens: ServiceTokenProvider | None = None,
 ) -> CatalogRegistration:
     """Envia o catalogo; o `PUT` e idempotente, entao a falha de rede ou 5xx e repetida."""
 
     headers = {CORRELATION_ID_HEADER: correlation_id}
+    if service_tokens is not None:
+        try:
+            token = service_tokens.token_for(USERS_AUDIENCE, correlation_id)
+        except ServiceTokenUnavailableError as exc:
+            raise CatalogRegistrationError(
+                "service_token_unavailable", status_code=exc.status_code
+            ) from exc
+        headers["Authorization"] = f"Bearer {token}"
     response: httpx.Response | None = None
 
     for attempt in range(max_retries + 1):
@@ -104,8 +121,13 @@ def register_catalog(
     return CatalogRegistration(registered=registered, discontinued=tuple(discontinued))
 
 
-def main(settings: ChatSettings | None = None, client: httpx.Client | None = None) -> int:
+def main(
+    settings: ChatSettings | None = None,
+    client: httpx.Client | None = None,
+    service_tokens: ServiceTokenProvider | None = None,
+) -> int:
     settings = settings or load_chat_settings()
+    service_tokens = service_tokens or build_service_token_provider(settings)
     logger = json_stdout_logger(LOGGER_NAME)
     correlation_id = generate_correlation_id()
     http_client = client or httpx.Client(
@@ -115,7 +137,10 @@ def main(settings: ChatSettings | None = None, client: httpx.Client | None = Non
 
     try:
         registration = register_catalog(
-            http_client, correlation_id, max_retries=settings.users_api.max_retries
+            http_client,
+            correlation_id,
+            max_retries=settings.users_api.max_retries,
+            service_tokens=service_tokens,
         )
     except CatalogRegistrationError as exc:
         logger.error(

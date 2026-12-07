@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-04
+# atualizado_em: 2026-12-07
 # Tasks: SPEC-022, SPEC-023
-# Origem da alteração: SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024. SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos.
+# Origem da alteração: SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024. SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos.
 
 openapi: 3.0.3
 
@@ -1105,14 +1105,15 @@ paths:
       tags: [Interno]
       summary: Sincronizar a situação e a lotação do colaborador no Chat
       operationId: syncChatMember
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, dono da
         lotação e da situação do colaborador (ADR-016). A autenticação do serviço chamador
         segue o ADR-031: token de serviço em `Authorization`, aceito só para os serviços
-        de `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não
-        declara essa credencial.
+        de `x-sura-consumidor`.
       description: |
         Operação de consumo interno. O Serviço de Usuários informa o **estado atual** do
         colaborador depois de concluir o autocadastro (`completeMyRegistration`), a
@@ -1161,7 +1162,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/AccessTokenFailed'
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
 
 components:
 
@@ -1173,6 +1176,22 @@ components:
       description: |
         Access token emitido pelo módulo de Autenticação e Acessos (ADR-005). O servidor
         obtém as permissões pela Auth API (ADR-007); o cliente não as envia.
+
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador no header
+        `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
+        Fora de `local` e `test`, é obrigatório; nesses dois ambientes não é exigido, por
+        configuração. O `aud` do token é o identificador deste serviço, `chat`.
+
+        O serviço recusa com HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` o token ausente,
+        inválido, expirado, com `aud` de outro serviço ou sem `tokenUse: service`, como
+        um access token de usuário, e com HTTP 403 `FORBIDDEN` o token válido de um
+        serviço que não está em `x-sura-consumidor` da operação.
 
   parameters:
 
@@ -1761,11 +1780,43 @@ components:
               details:
                 field: name
 
+    ServiceTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido ou expirado, com
+        `aud` de outro serviço ou sem `tokenUse: service`, como um access token de usuário
+        (ADR-031 e ADR-019). O chamador pede outro token em `issueServiceToken`, do
+        contrato de Autenticação e Acessos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+
     AccessTokenFailed:
       description: |
         `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou
-        sessão encerrada (ADR-019). Nas operações com a tag `Interno`, também o token de
-        serviço ausente ou inválido (ADR-031).
+        sessão encerrada (ADR-019). O token de serviço recusado nas operações com a tag
+        `Interno` responde `ServiceTokenFailed`.
       content:
         application/json:
           schema:

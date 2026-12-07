@@ -44,6 +44,9 @@ AUTH = "autenticacao-e-acessos"
 USERS = "usuarios"
 FILES = "arquivos"
 CHAT = "chat"
+# Servico fora do cadastro da Auth API: unico chamador recusado por `registerPermissionCatalog`,
+# que aceita todos os servicos do SURA.
+UNREGISTERED = "servico-sem-cadastro"
 # O `users-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
 ISSUER = ServiceTokenIssuer()
@@ -180,7 +183,7 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listUserDirectory": {CHAT},
         "lookupUserDirectory": {CHAT},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
-        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES},
+        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 
@@ -237,7 +240,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     _use_environment("production")
     outsider = next(
         service
-        for service in (FILES, AUTH, CHAT)
+        for service in (FILES, AUTH, CHAT, UNREGISTERED)
         if service not in INTERNAL_OPERATION_CONSUMERS[operation]
     )
 
