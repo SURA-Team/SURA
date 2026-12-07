@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem marcadores [NEEDS CLARIFICATION] (3 em aberto: Q1, Q2 e Q3)
+- [x] Sem marcadores [NEEDS CLARIFICATION]
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhe de tecnologia
@@ -30,4 +30,5 @@
 
 ## Observações
 
-- Q1 (quais dados entram no MVP), Q2 (escopo dos indicadores da lista de cargos) e Q3 (indisponibilidade na propriedade) dependem de decisão; o plano não segue com elas em aberto.
+- Revisão de 2026-12-07: a Q1 foi respondida pela DOC-065 q1, pela DEC-028 q2 e pelos esclarecimentos da sessão de 2026-12-07; a Q2, pela DOC-070 q4 (filtro "Tipo de setor") e pelo esclarecimento sobre os indicadores. A Q3 trata da forma do contrato e passou ao plano; o comportamento (indisponível, nunca zero) está no FR-010.
+- Os pedidos à UX/UI da spec são de desenho e não seguram o planejamento.
