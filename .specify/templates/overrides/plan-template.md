@@ -22,11 +22,11 @@
 
 **Dependências principais**: [por exemplo: FastAPI, Expo, React, ou NEEDS CLARIFICATION]
 
-**Armazenamento**: [se houver, por exemplo: PostgreSQL do próprio serviço (ADR-001), S3 (ADR-003), ou N/A]
+**Armazenamento**: [se houver, por exemplo: PostgreSQL do próprio serviço (ADR-001), armazenamento de objetos (ADR-003), ou N/A]
 
 **Testes**: [por exemplo: pytest em tests/unit, tests/contract e tests/integration; Jest no app; ou NEEDS CLARIFICATION]
 
-**Plataforma alvo**: [por exemplo: serviço no ECS (ADR-002), app Android e iOS, web, ou NEEDS CLARIFICATION]
+**Plataforma alvo**: [por exemplo: serviço em contêiner gerenciado (ADR-002), app Android e iOS, web, ou NEEDS CLARIFICATION]
 
 **Partes afetadas**: [por exemplo: services/users-api, apps/mobile, apps/web, ou NEEDS CLARIFICATION]
 
