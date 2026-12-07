@@ -5,7 +5,7 @@ identificador: TASK-AUTH-038
 execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-22
+atualizado_em: 2026-12-04
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-22
 tags:
@@ -65,7 +65,7 @@ A lacuna existe desde a [TASK-AUTH-030](../../09-tasks/backend/task-auth-030-sep
 
 ## Regras e referências
 
-- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): seção 5.4 (identificador de correlação propagado entre serviços), seção 5.2 (propagação pelo API Gateway) e seção 9 (identificador em requisições e integrações);
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): seção 5.4 (identificador de correlação propagado entre serviços), seção 5.2 (propagação pelo gateway de API) e seção 9 (identificador em requisições e integrações);
 - [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-AUD-07`;
 - [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), inclusive a revisão de 2026-10-19 (`GET /auth/me`);
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (`getUserAuthorization`);
