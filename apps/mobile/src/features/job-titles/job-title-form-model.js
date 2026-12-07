@@ -79,6 +79,17 @@ export function hasJobTitleChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
+// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório de
+// sem conexão, que as Mensagens de Estrutura Organizacional não têm (D8).
+export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+
+/** Falha de rede ou tempo esgotado (SPEC-007, D8). */
+export function isJobTitleOfflineError(error) {
+  return (
+    error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT" || error?.status === 0
+  );
+}
+
 export function readJobTitleSubmitError(error) {
   if (!(error instanceof ApiRequestError)) {
     return { message: "Não foi possível salvar. Tente novamente." };
@@ -96,8 +107,8 @@ export function readJobTitleSubmitError(error) {
     return { message: "Confira os campos preenchidos e tente de novo." };
   }
 
-  if (error.status === 0) {
-    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+  if (isJobTitleOfflineError(error)) {
+    return { message: JOB_TITLE_OFFLINE_MESSAGE };
   }
 
   return { message: "Não foi possível salvar. Tente novamente." };

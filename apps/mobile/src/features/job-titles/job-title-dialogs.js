@@ -73,14 +73,18 @@ export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/** CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. */
-export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList }) {
+/**
+ * CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. "Cadastrar outro
+ * cargo" reabre o formulário vazio (SPEC-007, D9).
+ */
+export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList, onCreateAnother }) {
   return {
     iconName: "confirmed",
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,
     primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    tertiaryAction: { label: "Cadastrar outro cargo", onPress: onCreateAnother },
   };
 }
 

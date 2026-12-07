@@ -16,6 +16,7 @@ import {
 import {
   INITIAL_JOB_TITLE_FORM_VALUES,
   describeJobTitleReview,
+  isJobTitleOfflineError,
   readJobTitleSubmitError,
   toJobTitleInput,
   toRoleOptions,
@@ -38,6 +39,16 @@ import { colors } from "@/theme";
 // O máximo de `pageSize` no contrato de Usuários; os perfis cabem numa página.
 const ROLES_PAGE_SIZE = 100;
 
+/** "Etapa X de 2 · cerca de 1 min", acima do indicador (FR-007; SPEC-007, D9). */
+function formatJobTitleStepProgress(stepIndex, totalSteps) {
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 1 min`;
+}
+
+// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório do
+// estado sem conexão, que as Mensagens de Estrutura Organizacional não têm.
+const OFFLINE_TITLE = "Sem conexão";
+const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
+
 /**
  * Cadastro de cargo em duas etapas (TASK-ORG-013; CARG 02.1, 02.2 e 02.5 a
  * 02.8; seção 7.2 da especificação de UX/UI). O cargo nasce ativo
@@ -54,10 +65,14 @@ export default function NewJobTitleScreen() {
   const roles = user?.roles;
   const [permissions, setPermissions] = useState(null);
   const [availableRoles, setAvailableRoles] = useState(null);
+  // `false`, `"error"` ou `"offline"` (SPEC-007, D8).
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // Trocar a chave remonta o formulário vazio, para "Cadastrar outro cargo"
+  // (CARG 02.8), como no cadastro de propriedade.
+  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -74,8 +89,8 @@ export default function NewJobTitleScreen() {
         setPermissions(nextPermissions);
         setAvailableRoles(nextRoles);
       })
-      .catch(() => {
-        if (isMounted) setLoadError(true);
+      .catch((error) => {
+        if (isMounted) setLoadError(isJobTitleOfflineError(error) ? "offline" : "error");
       });
 
     return () => {
@@ -122,8 +137,11 @@ export default function NewJobTitleScreen() {
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
+      onCreateAnother: () => setFormKey((key) => key + 1),
     };
 
+    // A falha de rede aqui também cai em "Perfis não gravados": o cargo já
+    // existe (SPEC-007, D8).
     try {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
@@ -139,17 +157,28 @@ export default function NewJobTitleScreen() {
     setDialog(jobTitleCreatedDialog(jobTitle.name, actions));
   }
 
+  function retryLoad() {
+    setLoadError(false);
+    setReloadKey((key) => key + 1);
+  }
+
   function renderBlocked() {
+    if (loadError === "offline") {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: retryLoad }}
+          description={OFFLINE_DESCRIPTION}
+          icon="offline"
+          title={OFFLINE_TITLE}
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
     if (loadError) {
       return (
         <StateCard
-          action={{
-            label: "Tentar novamente",
-            onPress: () => {
-              setLoadError(false);
-              setReloadKey((key) => key + 1);
-            },
-          }}
+          action={{ label: "Tentar novamente", onPress: retryLoad }}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar o cadastro"
@@ -174,34 +203,36 @@ export default function NewJobTitleScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        {canShowForm ? (
-          <ReviewStepForm
-            describeReview={(values) => describeJobTitleReview(values, roleOptions)}
-            initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            readSubmitError={readJobTitleSubmitError}
-            renderDataStep={(stepProps) => (
-              <JobTitleDataFields {...stepProps} roleOptions={roleOptions} />
-            )}
-            reviewDescription="Confira os dados do cargo antes de cadastrar."
-            submitLabel="Cadastrar cargo"
-            title="Cadastrar novo cargo"
-            validate={validateNewJobTitleForm}
-          />
-        ) : (
-          <>
-            <PageHeading onBack={leaveForm} title="Cadastrar novo cargo" />
-            {renderBlocked()}
-          </>
-        )}
-      </KeyboardAwareScrollView>
+      {canShowForm ? (
+        // O formulário rola sozinho, com a barra de ação fixa (FR-007; D9).
+        <ReviewStepForm
+          key={formKey}
+          describeReview={(values) => describeJobTitleReview(values, roleOptions)}
+          fixedActionBar
+          formatProgress={formatJobTitleStepProgress}
+          initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
+          onCancel={handleCancel}
+          onDirtyChange={setIsDirty}
+          onSubmit={handleSubmit}
+          readSubmitError={readJobTitleSubmitError}
+          renderDataStep={(stepProps) => (
+            <JobTitleDataFields {...stepProps} roleOptions={roleOptions} />
+          )}
+          reviewDescription="Confira os dados do cargo antes de cadastrar."
+          submitLabel="Cadastrar cargo"
+          title="Cadastrar novo cargo"
+          validate={validateNewJobTitleForm}
+        />
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar novo cargo" />
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

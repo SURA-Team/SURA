@@ -256,6 +256,129 @@ describe("cadastro de cargo", () => {
 
     expect(texts()).toContain("Sem permissão para esta ação");
   });
+
+  // SPEC-007, história 2 (CARG 02.1 a 02.8; D8 e D9).
+  describe("SPEC-007", () => {
+    const ReviewStepForm = require("@/components/ui/ReviewStepForm").default;
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const jobTitleRolesService = require("@/services/job-title-roles/job-title-roles-service");
+    const { ApiRequestError } = require("@/services/http/errors");
+
+    afterEach(() => jest.restoreAllMocks());
+
+    function nameValue() {
+      return renderer.root.findByType(JobTitleDataFields).props.values.name;
+    }
+
+    it("\"Etapa X de 2 · cerca de 1 min\" nas duas etapas, com a barra fixa (FR-007)", async () => {
+      await render(NewJobTitleScreen);
+
+      expect(renderer.root.findByType(ReviewStepForm).props.fixedActionBar).toBe(true);
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+      await fill("Sommelier");
+      await pressButton("Próximo");
+      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
+    });
+
+    it.each(["", "   "])("nome %j bloqueia o avanço com o campo indicado (cenário 1)", async (name) => {
+      await render(NewJobTitleScreen);
+      await fill(name);
+      await pressButton("Próximo");
+
+      expect(texts()).toContain("Campo obrigatório.");
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+    });
+
+    it("conclusão com Ver cargo, Voltar à lista e Cadastrar outro cargo, que reabre vazio (cenário 3)", async () => {
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      const modal = renderer.root.findByType(AppModal).props;
+      expect(modal.title).toBe("Cargo cadastrado");
+      expect([
+        modal.primaryAction.label,
+        modal.secondaryAction.label,
+        modal.tertiaryAction.label,
+      ]).toEqual(["Ver cargo", "Voltar à lista", "Cadastrar outro cargo"]);
+      expect(texts().some((text) => /setor|CAR-\d{4}/i.test(text))).toBe(false);
+
+      await act(async () => modal.tertiaryAction.onPress());
+      await act(async () => renderer.root.findByType(AppModal).props.onRequestClose());
+      expect(nameValue()).toBe("");
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+    });
+
+    it("nome repetido não chama `replaceJobTitleRoles` (cenário 4)", async () => {
+      const replace = jest.spyOn(jobTitleRolesService, "replaceJobTitleRoles");
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("recepcionista");
+
+      expect(texts()).toContain("Já existe um cargo com este nome no SURA.");
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("falha de rede em `replaceJobTitleRoles` mostra \"Perfis não gravados\" (cenário 5)", async () => {
+      jest
+        .spyOn(jobTitleRolesService, "replaceJobTitleRoles")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      expect(texts()).toContain("Perfis não gravados");
+      expect(texts()).toContain("Ir para Vínculos");
+    });
+
+    it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+      "%s em `createJobTitle` mostra o aviso de sem conexão e mantém o preenchido",
+      async (code) => {
+        jest
+          .spyOn(jobTitlesService, "createJobTitle")
+          .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+        await render(NewJobTitleScreen);
+        await fillAndSubmit("Sommelier");
+
+        expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+        expect(texts()).toContain("Cadastrar cargo");
+        await pressButton("Voltar");
+        expect(nameValue()).toBe("Sommelier");
+      },
+    );
+
+    it("falha de rede ao carregar as permissões e os perfis mostra o estado sem conexão", async () => {
+      jest
+        .spyOn(jobTitleRolesService, "listRoles")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
+      await render(NewJobTitleScreen);
+      await act(async () => {});
+
+      expect(texts()).toContain("Sem conexão");
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(renderer.root.findAllByType(JobTitleDataFields)).toHaveLength(1);
+    });
+
+    it("`FORBIDDEN` do servidor mostra o pop-up CARG 07.1 (cenário 7)", async () => {
+      jest
+        .spyOn(jobTitlesService, "createJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      const modal = renderer.root.findByType(AppModal).props;
+      expect(modal.title).toBe("Sem permissão para esta ação");
+      expect(modal.description).toBe(
+        "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",
+      );
+    });
+
+    it("Cancelar com alterações pede a confirmação do descarte (D9, sem rascunho)", async () => {
+      await render(NewJobTitleScreen);
+      await fill("Sommelier");
+      await pressButton("Cancelar");
+
+      expect(renderer.root.findByType(AppModal).props.title).toBe("Descartar alterações?");
+    });
+  });
 });
 
 describe("detalhe e edição de cargo", () => {
