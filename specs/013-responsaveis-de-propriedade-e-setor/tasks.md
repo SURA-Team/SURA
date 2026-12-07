@@ -94,6 +94,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - [X] T024 [US1] Lista de responsáveis no modelo do formulário em `mobile/features/properties/property-form-model.js`: no máximo 5, um principal, item único principal. Atualizar `mobile/features/properties/__tests__/property-form-model.test.js`
 - [X] T025 [US1] Etapa Contato com vários responsáveis em `mobile/features/properties/components/PropertyContactStep/index.jsx`, com `Dropdown`, `Avatar`, `Badge & Chip` ("Principal") e `Text Button` ("Adicionar responsável" e "Remover"), no modelo de PROP 05.1 até a UX/UI entregar o frame (plan.md, Pendências)
 - [X] T026 [P] [US1] Detalhe com todos os responsáveis e o principal em destaque em `mobile/features/properties/components/PropertyDetails/index.jsx`, e o principal no card em `mobile/features/properties/property-presentation.js`
+- [ ] T068 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (PROP 05.1) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história de usuário 1 funciona e pode ser testada sozinha
 
@@ -118,6 +119,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - [X] T032 [US2] Evento de auditoria `PROPERTY_MANAGERS_CHANGED` em `org/domain/audit.py` e `org/application/property_service.py`, com origem, lista anterior e lista nova (ADR-008, research D8)
 - [X] T033 **Transferida para a SPEC-012 em 2026-12-06** ([#148](https://github.com/SURA-Team/SURA/pull/148)), por decisão do Tech Lead no [#150](https://github.com/SURA-Team/SURA/pull/150#issuecomment-7463237699), que a considerou não bloqueante para a entrega. A tarefa é gravar a entrada `managersChanged` no histórico da propriedade, com quem fez, quando e a lista anterior e a nova, em toda troca de responsáveis: edição, reativação, transferência e inativação de usuário (ADR-029, research D8). Ela passa a ser feita pela SPEC-012, que cria o histórico. Até lá, a auditoria registra cada troca (`PROPERTY_MANAGERS_CHANGED`, com a origem e, nas operações internas, a chave da operação)
 - [X] T034 [US2] Edição dos responsáveis no formulário de edição em `mobile/features/properties/components/PropertyEditForm/` e `mobile/app/properties/[id]/edit.jsx`, reaproveitando a etapa Contato (T025) e o conflito de edição (412) que a tela já trata
+- [ ] T069 [US2] Conferir as telas da história de usuário 2 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: as histórias de usuário 1 e 2 funcionam de forma independente
 
@@ -139,6 +141,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 
 - [X] T038 [US3] Reativação com a lista em `org/application/property_service.py` (`activate`), com as mesmas regras e a mesma conferência do cadastro (T021), e inativação que encerra todos os responsáveis (`inactivate` e `_ended_manager_metadata`)
 - [X] T039 [US3] Pop-up de reativação com vários responsáveis em `mobile/features/properties/property-dialogs.js` e `mobile/app/properties/[id]/index.jsx`, até a UX/UI entregar o frame (plan.md, Pendências)
+- [ ] T070 [US3] Conferir as telas da história de usuário 3 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: as histórias 1, 2 e 3 funcionam de forma independente
 
@@ -193,6 +196,7 @@ O contrato já existe (TASK-DOC-084), mas a rota não está implementada. A SPEC
 - [X] T059 [US5] Inativação em `users/application/user_inactivation_service.py` e `users/application/ports/inactivation.py`: `check` antes de `start`, `apply` com o `inactivationId` antes da revogação, repetido na retomada
 - [X] T060 [US5] `primaryManagers`, os dois 409 e `TransferEnvelope` em `users/api/schemas.py`, `users/api/routes.py` e `users/api/errors.py`
 - [X] T061 [US5] Mensagens dos dois 409 e do aviso de limite em `mobile/features/users/user-inactivation.js`, `mobile/features/users/user-transfer.js`, `mobile/app/users/[id]/inactivate.jsx`, `mobile/app/users/[id]/transfer.jsx` e `mobile/services/users/users-service.api.js`. O passo de escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até lá, a tela mostra a mensagem do servidor e a verificação manual vai na descrição do PR
+- [ ] T071 [US5] Conferir as telas da história de usuário 5 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 
