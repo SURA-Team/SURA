@@ -11,6 +11,7 @@ import {
   describeListChanges,
   describeParent,
   describeRolePermissions,
+  describeSectorTypes,
   formatSelectionCounter,
   groupPermissionsByModule,
   isSamePermissionSelection,
@@ -110,6 +111,17 @@ describe("seleção", () => {
         "Setores",
       ),
     ).toBe("Setores incluídos: Qualidade; retirados: Copa. A lista já mostra a versão mais recente.");
+  });
+});
+
+describe("lista de setores (VINC 04.1)", () => {
+  it("nomeia os tipos como em Vínculos: Hotéis e Sede, no singular", () => {
+    expect(describeSectorTypes(["hotel"], "Sem tipo")).toBe("Setor do tipo Hotéis");
+    expect(describeSectorTypes(["headquarters"], "Sem tipo")).toBe("Setor do tipo Sede");
+    expect(describeSectorTypes(["hotel", "headquarters"], "Sem tipo")).toBe(
+      "Setor do tipo Hotéis e Sede",
+    );
+    expect(describeSectorTypes([], "Sem tipo")).toBe("Sem tipo");
   });
 });
 

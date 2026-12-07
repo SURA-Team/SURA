@@ -18,6 +18,17 @@ export function getPropertyTypeLinkLabel(type) {
   return PROPERTY_TYPE_LINK_LABELS[type] ?? "Tipo não informado";
 }
 
+/**
+ * Linha do card da lista de setores: "Setor do tipo Hotéis", "Setor do tipo
+ * Sede" ou "Setor do tipo Hotéis e Sede", com os nomes de tipo de Vínculos
+ * (VINC 04.1; seção 6.3 da Especificação de UX/UI — Vínculos). Recebe os tipos
+ * de propriedade da presença; sem nenhum, devolve `fallback`.
+ */
+export function describeSectorTypes(propertyTypes, fallback) {
+  if (!propertyTypes?.length) return fallback;
+  return `Setor do tipo ${propertyTypes.map(getPropertyTypeLinkLabel).join(" e ")}`;
+}
+
 /** As duas seleções têm os mesmos itens, em qualquer ordem. */
 export function isSameSelection(a = [], b = []) {
   const left = new Set(a);

@@ -15,7 +15,7 @@ import {
   LinkLoadMore,
 } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
-import { countLabel } from "@/features/links/link-messages";
+import { countLabel, describeSectorTypes } from "@/features/links/link-messages";
 import {
   EMPTY_SECTOR_FILTERS,
   SECTOR_FILTER_FIELDS,
@@ -23,8 +23,8 @@ import {
 } from "@/features/sectors/sector-list-filters";
 import {
   SECTOR_WITHOUT_PRESENCE_LABEL,
-  getSectorPresenceLabel,
   getSectorStatusPresentation,
+  propertyTypesOfPresence,
 } from "@/features/sectors/sector-presentation";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -43,10 +43,9 @@ function leave() {
   else router.replace("/links");
 }
 
-/** "Setor do tipo Hotéis e sedes", ou o texto do setor sem presença. */
+/** "Setor do tipo Hotéis e Sede", ou o texto do setor sem presença. */
 function describePresence(presence) {
-  const label = getSectorPresenceLabel(presence);
-  return label === SECTOR_WITHOUT_PRESENCE_LABEL ? label : `Setor do tipo ${label}`;
+  return describeSectorTypes(propertyTypesOfPresence(presence), SECTOR_WITHOUT_PRESENCE_LABEL);
 }
 
 /** Quantos cargos cada setor da página tem; a falha de um não derruba a lista. */

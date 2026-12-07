@@ -275,7 +275,10 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   // Busca com raio 12 (VINC 15 e 16).
-  search: { flex: 0, borderRadius: 12 },
+  // O SearchField usa `flex: 1` para dividir a linha com os filtros; aqui ele
+  // fica sozinho na coluna. `flex: 0` vira `0 1 0%` no web e zera a altura,
+  // por isso as três propriedades vão explícitas.
+  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
   // "2 novos selecionados" e "Nenhum resultado": 12 px, médio, roxo.
   counter: { fontSize: 12, ...fontVariants.inter.medium, color: colors.brand.primary },
   emptyMessage: {
