@@ -36,7 +36,10 @@ from org_api.infrastructure.clients.dependency_failure_log import (
 )
 
 LOOKUP_PATH = "cnpj/v1/{document}"
-_DOCUMENT = re.compile(r"^[0-9]{14}$")
+# CNPJ ja validado pela rota, sem mascara e em maiusculas, inclusive com letras (SPEC-021,
+# pesquisa D7). Se a BrasilAPI ainda nao reconhecer o CNPJ com letras, a resposta 4xx vira
+# empresa nao encontrada.
+_DOCUMENT = re.compile(r"^[0-9A-Z]{12}[0-9]{2}$")
 
 
 class BrasilApiCompanyProvider:
@@ -57,7 +60,7 @@ class BrasilApiCompanyProvider:
     def find(self, document: str, correlation_id: str | None) -> CompanyLookup | None:
         if not _DOCUMENT.fullmatch(document):
             # O CNPJ chega validado pela rota; a checagem impede montar outro caminho.
-            raise ValueError("document deve ter 14 digitos.")
+            raise ValueError("document deve ter 14 caracteres, sem mascara.")
 
         try:
             self._circuit_breaker.before_call()

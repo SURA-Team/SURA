@@ -17,7 +17,10 @@ import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { listJobTitles } from "@/services/job-titles/job-titles-service";
-import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import {
+  JOB_TITLE_FORM_PERMISSIONS,
+  PERMISSIONS,
+} from "@/services/permissions/permissions-service";
 import { colors, fontVariants } from "@/theme";
 
 // Seis por página, como as demais listas de Estrutura Organizacional.
@@ -64,7 +67,11 @@ export default function JobTitlesScreen() {
     reload: reloadPermissions,
   } = useUserPermissionsState();
   const canRead = permissions.includes(PERMISSIONS.JOB_TITLES_READ);
-  const canCreate = permissions.includes(PERMISSIONS.JOB_TITLES_CREATE);
+  // Só oferece o cadastro a quem consegue concluí-lo: as mesmas permissões do
+  // formulário (SPEC-020, pesquisa D11).
+  const canCreate = JOB_TITLE_FORM_PERMISSIONS.every((permission) =>
+    permissions.includes(permission),
+  );
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());

@@ -11,6 +11,7 @@ infraestrutura o grava.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -26,6 +27,12 @@ from auth_api.application.password_change_service import PasswordChangeService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.authorization import UserAuthorization
 from auth_api.application.ports.user_directory import UserIdentity
+from auth_api.application.service_client_registry import ServiceClientRegistry
+from auth_api.application.service_token_service import (
+    ServiceTokenFailedError,
+    ServiceTokenService,
+)
+from auth_api.application.signing_keys import SigningKeySet, generate_private_key
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import (
@@ -65,6 +72,8 @@ RESET_PASSWORD = "Redefinida#2026"
 CHANGED_PASSWORD = "Alterada#2026"
 FIRST_ACCESS_PASSWORD = "PrimeiroAcesso#2026"
 PROTECTED_PATH = "/api/v1/auth/me"
+SERVICE_SECRET = "segredo-do-usuarios-com-mais-de-32-caracteres"
+WRONG_SERVICE_SECRET = "segredo-errado-do-usuarios-com-mais-de-32-caracteres"
 
 
 @dataclass
@@ -282,6 +291,18 @@ def sample() -> Sample:
     assert expired["success"] is False
     temporary.revoke(EXPIRING_ID, idempotency_key="cancelamento-1", **corr)
 
+    # Token de servico recusado por segredo errado (SPEC-004, FR-016).
+    service_secret_hash = hashlib.sha256(SERVICE_SECRET.encode("utf-8")).hexdigest()
+    service_tokens = ServiceTokenService(
+        registry=ServiceClientRegistry({"usuarios": [service_secret_hash]}),
+        signing_keys=SigningKeySet(generate_private_key()),
+        issuer=settings.jwt_issuer,
+        audit_repository=audit,
+        clock=clock,
+    )
+    with pytest.raises(ServiceTokenFailedError):
+        service_tokens.issue("usuarios", WRONG_SERVICE_SECRET, "arquivos", **corr)
+
     password_hashes = [
         active_hash,
         *(
@@ -300,6 +321,10 @@ def sample() -> Sample:
         reset_token,
         *tokens,
         *password_hashes,
+        SERVICE_SECRET,
+        WRONG_SERVICE_SECRET,
+        service_secret_hash,
+        hashlib.sha256(WRONG_SERVICE_SECRET.encode("utf-8")).hexdigest(),
     ]
 
     return Sample(audit.memory.list_events(), audit.json_lines(), secrets, code)
@@ -347,6 +372,10 @@ def test_EventoComIdentificadorConhecidoTemOIdentificadorDoRecurso(sample: Sampl
     for event in by_type[AuditEventType.ACCESS_FORBIDDEN]:
         assert event.resource_id == PROTECTED_PATH
         assert event.user_id == INVITED_ID
+    for event in by_type[AuditEventType.SERVICE_TOKEN_DENIED]:
+        assert event.resource_id == "usuarios"
+        assert event.reason == "invalidSecret"
+        assert event.success is False
     # O recurso nunca e o e-mail.
     for event in sample.events:
         assert event.resource_id not in {ACTIVE_EMAIL, INVITED_EMAIL, EXPIRING_EMAIL}

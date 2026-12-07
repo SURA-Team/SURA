@@ -43,6 +43,10 @@ SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
         "resettoken",
         "reset_token_hash",
         "resettokenhash",
+        # Segredo do servico no pedido do token de servico (SPEC-004, ADR-031).
+        "servicesecret",
+        "service_secret",
+        "client_secret",
         "token",
         "tokenhash",
         "token_hash",
@@ -101,6 +105,9 @@ class AuditEventType(str, Enum):
     # Sessao restrita numa rota que ela nao pode usar: o 403 `AUTH_PASSWORD_CHANGE_REQUIRED`,
     # distinto do 401 `accessTokenValidationFailed` (`RN-AUTH-29`, TASK-AUTH-021).
     ACCESS_FORBIDDEN = "accessForbidden"
+    # Pedido do token de servico recusado: servico nao cadastrado ou segredo errado. O motivo
+    # fica so em `reason`; a resposta publica e a mesma (ADR-031, SPEC-004, FR-016).
+    SERVICE_TOKEN_DENIED = "serviceTokenDenied"
 
 
 class AuditResourceType(str, Enum):
@@ -117,6 +124,8 @@ class AuditResourceType(str, Enum):
     PASSWORD_RESET_REQUEST = "passwordResetRequest"
     # O mesmo nome do org-api para o acesso negado a uma rota (TASK-AUTH-028).
     ROUTE = "route"
+    # Servico do SURA que pediu o token de servico; o identificador e o `serviceId` (SPEC-004).
+    SERVICE = "service"
 
 
 # Um tipo de recurso fixo por tipo de evento: todo evento do catalogo tem recurso.
@@ -150,6 +159,7 @@ AUDIT_EVENT_RESOURCE_TYPES: dict[AuditEventType, AuditResourceType] = {
     AuditEventType.FIRST_ACCESS_PASSWORD_CHANGED: AuditResourceType.USER,
     AuditEventType.PASSWORD_CHANGED: AuditResourceType.USER,
     AuditEventType.ACCESS_FORBIDDEN: AuditResourceType.ROUTE,
+    AuditEventType.SERVICE_TOKEN_DENIED: AuditResourceType.SERVICE,
 }
 
 # Todo evento do auth-api e de seguranca (ADR-008, TASK-AUTH-021): login, sessao, renovacao,
