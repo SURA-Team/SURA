@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping
 from typing import Any
 
@@ -46,14 +47,40 @@ class FakeClock:
         return self.now
 
 
-def _provider(auth: FakeAuthApi, clock: FakeClock) -> ServiceTokenProvider:
+def _provider(
+    auth: FakeAuthApi, clock: FakeClock, failure_backoff_seconds: float = 5
+) -> ServiceTokenProvider:
     return ServiceTokenProvider(
         service_id=SERVICE_ID,
         service_secret=SECRET,
         request_token=auth,
         clock=clock,
         refresh_margin_seconds=60,
+        failure_backoff_seconds=failure_backoff_seconds,
     )
+
+
+class GatedAuthApi(FakeAuthApi):
+    """Segura o pedido de `gated_audience` ate `release` ser liberado."""
+
+    def __init__(self, gated_audience: str) -> None:
+        super().__init__()
+        self.gated_audience = gated_audience
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, body: Mapping[str, str], correlation_id: str | None) -> Any:
+        if body["audience"] == self.gated_audience:
+            self.entered.set()
+            assert self.release.wait(timeout=5), "o teste nao liberou o pedido"
+        return super().__call__(body, correlation_id)
+
+
+def _run(target: Any, *args: Any) -> tuple[threading.Thread, list[Any]]:
+    result: list[Any] = []
+    thread = threading.Thread(target=lambda: result.append(target(*args)), daemon=True)
+    thread.start()
+    return thread, result
 
 
 def test_PedidoLevaIdentificadorSegredoDestinoECorrelacao() -> None:
@@ -118,16 +145,80 @@ def test_InvalidarForcaNovoPedidoSoDaqueleDestino() -> None:
 
 
 def test_FalhaDaAuthApiSobeENaoFicaEmCache() -> None:
-    auth = FakeAuthApi()
+    auth, clock = FakeAuthApi(), FakeClock()
     auth.error = ServiceTokenUnavailableError(status_code=401)
-    provider = _provider(auth, FakeClock())
+    provider = _provider(auth, clock)
 
     with pytest.raises(ServiceTokenUnavailableError) as raised:
         provider.token_for("usuarios")
     assert raised.value.status_code == 401
 
     auth.error = None
+    clock.now += 5
     assert provider.token_for("usuarios") == "token-2-usuarios"
+
+
+def test_DepoisDaFalhaODestinoEsperaAntesDePedirDeNovo() -> None:
+    auth, clock = FakeAuthApi(), FakeClock()
+    auth.error = ServiceTokenUnavailableError(error_type="ConnectTimeout")
+    provider = _provider(auth, clock)
+
+    with pytest.raises(ServiceTokenUnavailableError):
+        provider.token_for("usuarios")
+
+    # Durante a espera, a falha volta na hora, com o mesmo motivo, sem chamar a Auth API.
+    auth.error = None
+    clock.now += 4.9
+    with pytest.raises(ServiceTokenUnavailableError) as raised:
+        provider.token_for("usuarios")
+    assert raised.value.error_type == "ConnectTimeout"
+    assert len(auth.requests) == 1
+    # A espera e so daquele destino.
+    assert provider.token_for("estrutura-organizacional") == "token-2-estrutura-organizacional"
+
+    clock.now += 0.1
+    assert provider.token_for("usuarios") == "token-3-usuarios"
+
+
+def test_EsperaDepoisDaFalhaNaoPodeSerNegativa() -> None:
+    with pytest.raises(ValueError, match="espera"):
+        _provider(FakeAuthApi(), FakeClock(), failure_backoff_seconds=-1)
+
+
+def test_PedidoLentoDeUmDestinoNaoSeguraOCacheNemOutroDestino() -> None:
+    auth = GatedAuthApi(gated_audience="arquivos")
+    provider = _provider(auth, FakeClock())
+    assert provider.token_for("usuarios") == "token-1-usuarios"
+
+    slow, _ = _run(provider.token_for, "arquivos")
+    assert auth.entered.wait(timeout=5)
+
+    # Com o pedido de `arquivos` parado na Auth API, o cache e outro destino respondem.
+    cached, cached_result = _run(provider.token_for, "usuarios")
+    other, other_result = _run(provider.token_for, "estrutura-organizacional")
+    cached.join(timeout=2)
+    other.join(timeout=2)
+    assert cached_result == ["token-1-usuarios"]
+    assert other_result == ["token-2-estrutura-organizacional"]
+
+    auth.release.set()
+    slow.join(timeout=5)
+    assert not slow.is_alive()
+
+
+def test_ChamadasSimultaneasDoMesmoDestinoFazemUmPedidoSo() -> None:
+    auth = GatedAuthApi(gated_audience="usuarios")
+    provider = _provider(auth, FakeClock())
+
+    first, first_result = _run(provider.token_for, "usuarios")
+    assert auth.entered.wait(timeout=5)
+    second, second_result = _run(provider.token_for, "usuarios")
+
+    auth.release.set()
+    first.join(timeout=5)
+    second.join(timeout=5)
+    assert first_result == second_result == ["token-1-usuarios"]
+    assert len(auth.requests) == 1
 
 
 @pytest.mark.parametrize(

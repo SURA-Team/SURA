@@ -11,6 +11,8 @@ Com um `ServiceTokenProvider`, o aviso leva em `Authorization` o token de servic
 que so `local` e `test` aceitam. A falha na Auth API tambem nao sobe: vai para o log com
 o motivo `service_token_unavailable`, sem contar no circuit breaker do Chat, que nem foi
 chamado. O token recusado pelo Chat (HTTP 401) sai do cache, e o proximo aviso pede outro.
+O token e pedido antes do circuit breaker: se a Auth API falhar, a chamada de teste do
+circuito meio aberto nao fica reservada para sempre.
 """
 
 from __future__ import annotations
@@ -63,15 +65,11 @@ class ChatApiMemberSync:
         self._service_tokens = service_tokens
 
     def sync(self, state: ChatMemberState, correlation_id: str | None) -> None:
-        try:
-            self._circuit_breaker.before_call()
-        except CircuitOpenError:
-            self._log_failure("circuit_open", correlation_id, attempts=0)
-            return
-
         headers: dict[str, str] = {}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
+        # Antes do circuit breaker: `before_call` reserva a chamada de teste do circuito
+        # meio aberto, e so `record_success` ou `record_failure` a liberam.
         if self._service_tokens is not None:
             try:
                 token = self._service_tokens.token_for(CHAT_AUDIENCE, correlation_id)
@@ -85,6 +83,13 @@ class ChatApiMemberSync:
                 )
                 return
             headers["Authorization"] = f"Bearer {token}"
+
+        try:
+            self._circuit_breaker.before_call()
+        except CircuitOpenError:
+            self._log_failure("circuit_open", correlation_id, attempts=0)
+            return
+
         path = MEMBER_PATH.format(user_id=_encode_path_segment(state.user_id))
         body = _body(state)
 
