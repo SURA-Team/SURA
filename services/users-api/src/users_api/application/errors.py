@@ -65,11 +65,16 @@ class RoleNotFoundError(Exception):
 
 
 class InvalidFieldError(Exception):
-    """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR."""
+    """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR.
 
-    def __init__(self, field: str) -> None:
+    `reason` e o motivo da recusa nos campos da SPEC-021 (`details.reason`); nos demais,
+    fica vazio.
+    """
+
+    def __init__(self, field: str, reason: str | None = None) -> None:
         super().__init__(field)
         self.field = field
+        self.reason = reason
 
 
 class InvalidCatalogError(InvalidFieldError):

@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-024
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,21 +22,21 @@ tags:
 
 ## Contexto
 
-O [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
+O [ADR-004](ADR-004-isolamento-dos-ambientes-na-nuvem.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
 
-A pendência deixou de ser abstrata. Três tasks de infraestrutura dependem dela, e uma delas contém uma operação irreversível: a [TASK-INFRA-001](../../09-tasks/infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) exige validar o Object Lock em não produção antes de criar o bucket de produção — o que só é confiável se o ambiente de validação for reproduzido com fidelidade.
+A pendência deixou de ser abstrata. Três tasks de infraestrutura dependem dela, e uma delas contém uma operação irreversível: a [TASK-INFRA-001](../../09-tasks/infraestrutura/task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) exige validar a retenção imutável em não produção antes de criar o bucket de produção — o que só é confiável se o ambiente de validação for reproduzido com fidelidade.
 
 ## Decisão
 
 ### Ferramenta
 
-Toda a infraestrutura da AWS é descrita em **Terraform**.
+Toda a infraestrutura na nuvem é descrita em **Terraform**.
 
 A escolha é deliberadamente independente da linguagem do backend: infraestrutura é descrita de forma declarativa, e o plano de mudança é revisado antes de ser aplicado. É o padrão mais difundido no mercado, o que facilita contratar, consultar e migrar conhecimento.
 
 ### Estado
 
-O estado é remoto, em bucket S3 com bloqueio de concorrência, **um por conta**: o estado de produção vive na conta de produção, e o de não produção na conta de não produção, conforme o ADR-004.
+O estado é remoto, em bucket com bloqueio de concorrência, **um por conta**: o estado de produção vive na conta de produção, e o de não produção na conta de não produção, conforme o ADR-004.
 
 O estado é tratado como ativo crítico: versionado, criptografado e com acesso restrito. Ele descreve a infraestrutura inteira e, em alguns recursos, contém valores sensíveis.
 
@@ -48,8 +48,10 @@ Um conjunto de configuração por ambiente — desenvolvimento, homologação e 
 
 - Nenhum recurso de produção é criado ou alterado pelo console: o console é para leitura e diagnóstico;
 - o plano é revisado antes de aplicar, e o que ele indicar destruir em produção exige confirmação explícita de pessoa responsável;
-- recursos irreversíveis — como o Object Lock em modo *compliance* do [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) — são aplicados primeiro em não produção, com prazo curto, e só então em produção;
-- o ambiente de desenvolvimento local do [ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md) **não** é provisionado por Terraform: ele é composição de contêineres e não depende da AWS.
+- recursos irreversíveis — como a retenção imutável do [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) — são aplicados primeiro em não produção, com prazo curto, e só então em produção;
+- o ambiente de desenvolvimento local do [ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md) **não** é provisionado por Terraform: ele é composição de contêineres e não depende do provedor de nuvem.
+
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
 
 ## Consequências
 
@@ -58,15 +60,15 @@ Um conjunto de configuração por ambiente — desenvolvimento, homologação e 
 - o estado remoto vira dependência crítica: perdê-lo significa perder o vínculo entre a descrição e os recursos reais;
 - há curva de aprendizado para quem não usa Terraform, e a equipe é pequena;
 - a divergência entre o que está no código e o que existe de fato passa a ser um problema a monitorar, e não desaparece só por existir Terraform;
-- o Object Lock criado por Terraform herda a irreversibilidade: um prazo errado aplicado por código é tão definitivo quanto um aplicado pelo console, o que torna a validação prévia em não produção obrigatória;
+- a retenção imutável criada por Terraform herda a irreversibilidade: um prazo errado aplicado por código é tão definitivo quanto um aplicado pelo console, o que torna a validação prévia em não produção obrigatória;
 - descrever a infraestrutura de forma declarativa e independente da linguagem do backend significa que a equipe alterna entre dois modelos mentais, o que é o custo aceito em troca da difusão da ferramenta.
 
 ## Alternativas consideradas
 
-- **AWS CDK em Python:** permitiria escrever infraestrutura na mesma linguagem do backend, com abstrações de alto nível e menos troca de contexto para a equipe. Preterida por amarrar o projeto mais fortemente à AWS e por gerar CloudFormation por baixo, o que acrescenta uma camada entre o que se escreve e o que se aplica;
+- **Ferramenta de infraestrutura própria do provedor, em Python:** permitiria escrever infraestrutura na mesma linguagem do backend, com abstrações de alto nível e menos troca de contexto para a equipe. Preterida por amarrar o projeto mais fortemente ao provedor e por gerar o formato nativo dele por baixo, o que acrescenta uma camada entre o que se escreve e o que se aplica;
 - **CloudFormation direto:** nativo, sem ferramenta externa nem estado a gerenciar, e preterido pela verbosidade na escrita e na revisão;
 - **Provisionamento manual documentado:** rejeitado por tornar impossível recriar o ambiente com fidelidade, o que inviabiliza a validação prévia exigida pela TASK-INFRA-001 e contraria o ADR-004;
-- **Pulumi:** não avaliado em profundidade; resolveria o mesmo problema do CDK com menos acoplamento à AWS, e foi preterido pela adoção muito menor no mercado.
+- **Pulumi:** não avaliado em profundidade; resolveria o mesmo problema com menos acoplamento ao provedor, e foi preterido pela adoção muito menor no mercado.
 
 ## Critérios de revisão
 
@@ -74,8 +76,8 @@ Reavaliar se a equipe crescer com perfis já familiarizados com CDK, ou se a man
 
 ## Referências
 
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](ADR-004-isolamento-dos-ambientes-na-nuvem.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
 - [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
 - [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
 - [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md);

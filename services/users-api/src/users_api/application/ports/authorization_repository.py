@@ -35,14 +35,23 @@ class AuthorizationRepository(Protocol):
         """Permissoes nao descontinuadas vinculadas aos perfis informados."""
         ...
 
-    def list_roles_granting(self, permission_code: str) -> tuple[str, ...]:
-        """Perfis que concedem a permissao nao descontinuada, com ou sem escopo."""
+    def list_roles_granting(
+        self, permission_code: str, with_scope: bool | None = None
+    ) -> tuple[str, ...]:
+        """Perfis que concedem a permissao nao descontinuada.
+
+        `with_scope` nulo: com ou sem escopo; `False`: so a concessao sem escopo; `True`:
+        so a concessao com escopo `property` (SPEC-020).
+        """
         ...
 
     def list_active_users_with_roles(
-        self, role_codes: Sequence[str]
+        self, role_codes: Sequence[str], property_id: str | None = None
     ) -> list[PropertyManagerCandidate]:
-        """Usuarios `active` com algum dos perfis informados, sem repeticao."""
+        """Usuarios `active` com algum dos perfis informados, sem repeticao.
+
+        Com `property_id`, so os que tem vinculo oficial nessa propriedade (SPEC-020).
+        """
         ...
 
 

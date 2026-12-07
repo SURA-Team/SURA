@@ -14,7 +14,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.pool import StaticPool
 
-from users_api.api.dependencies import get_permission_resolver, get_user_link_repository
+from users_api.api.dependencies import (
+    get_official_link_repository,
+    get_permission_resolver,
+    get_user_link_repository,
+)
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PasswordChangeRequiredError,
@@ -27,6 +31,9 @@ from users_api.infrastructure.database import (
     UserOfficialLinkModel,
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
@@ -108,6 +115,9 @@ def api() -> Iterator[SimpleNamespace]:
         factory
     )
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        factory
+    )
 
     try:
         yield SimpleNamespace(client=TestClient(app), resolver=resolver, factory=factory)

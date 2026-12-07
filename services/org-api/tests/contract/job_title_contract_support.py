@@ -7,12 +7,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_job_title_code_sequence,
     get_job_title_repository,
     get_job_title_service,
+    get_official_link_reader,
     get_permission_resolver,
 )
 from org_api.application.job_title_service import JobTitleService
@@ -139,6 +141,8 @@ def job_title_contract_context() -> Iterator[JobTitleContractContext]:
         )
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
+    app.dependency_overrides[get_official_link_reader] = lambda: OfficialLinkStub()
     app.dependency_overrides[get_job_title_repository] = lambda: repository
     app.dependency_overrides[get_job_title_code_sequence] = lambda: sequence
     app.dependency_overrides[get_audit_trail] = lambda: audit
