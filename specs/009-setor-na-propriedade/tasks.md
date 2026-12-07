@@ -145,7 +145,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 
 - [x] T050 Atualizar `x-sura-status` nos dois contratos conforme o que foi entregue: `listPropertyUserLinks` e `lookupUsersByIds` no de Usuários; `getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers` e `listPropertyLinkedUsers` no de Estrutura Organizacional, conferidos contra o código antes de o PR sair do rascunho ([contracts/alteracoes-dos-contratos.md](contracts/alteracoes-dos-contratos.md))
 - [x] T051 [P] Atualizar a documentação técnica do aplicativo sobre o setor na propriedade, que hoje o descreve só em mock: `apps/mobile/docs/api-contract.md`, `apps/mobile/docs/mocks.md`, `apps/mobile/docs/product-status.md`, `apps/mobile/docs/architecture.md` e `apps/mobile/docs/testing.md`
-- [ ] T052 Rodar as verificações do [quickstart](quickstart.md) (ruff e pytest dos dois serviços, com os testes de integração no PostgreSQL, e `npm test` e `npm run lint` no aplicativo) e registrar o resultado no PR #145, comparado com a linha de base do T001
+- [x] T052 Rodar as verificações do [quickstart](quickstart.md) (ruff e pytest dos dois serviços, com os testes de integração no PostgreSQL, e `npm test` e `npm run lint` no aplicativo) e registrar o resultado no PR #145, comparado com a linha de base do T001
 - [ ] T053 Verificação manual, com o resultado na descrição do PR #145: estados visuais do PROP 05 e do PROP 05.1 contra os frames da UX/UI, nos modos mock e API, e SC-003 (troca em até 1 minuto, num setor de 20 colaboradores), conforme a seção "Verificação manual" de [contracts/casos-de-teste.md](contracts/casos-de-teste.md)
 - [ ] T054 Percorrer o roteiro manual do [quickstart](quickstart.md); o passo 6 só depois de T045 a T049
 
