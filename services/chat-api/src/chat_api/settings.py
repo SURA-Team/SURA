@@ -13,6 +13,10 @@ from dataclasses import dataclass, field
 
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+# Ambientes em que as rotas internas dispensam o token de servico (ADR-031). Fora deles,
+# o servico nao sobe sem `SERVICE_CLIENT_SECRET`: sem o token, toda chamada interna
+# receberia 401 (SPEC-022, T086).
+ENVS_WITHOUT_SERVICE_TOKEN = ("local", "test")
 DEFAULT_JWT_ISSUER = "sura-auth-api"
 DEFAULT_TIMEOUT_SECONDS = 2.0
 DEFAULT_MAX_RETRIES = 1
@@ -50,7 +54,7 @@ class ChatSettings:
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
     # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
-    # nao envia o token, o que so funciona em `local` e `test`.
+    # nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga recusa.
     service_client_secret: str = field(default="", repr=False)
 
 
@@ -58,12 +62,16 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
     """Carrega as configuracoes a partir das variaveis de ambiente."""
 
     source = os.environ if env is None else env
+    sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
+    service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
+    if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
+        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
 
     return ChatSettings(
         database_url=_normalize_database_url(
             _read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL)
         ),
-        sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
+        sura_env=sura_env,
         jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
         auth_api=_read_dependency(source, "AUTH_API", DEFAULT_AUTH_API_BASE_URL),
         users_api=_read_dependency(source, "USERS_API", DEFAULT_USERS_API_BASE_URL),
@@ -74,7 +82,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             "CHAT_RECONCILIATION_INTERVAL_SECONDS",
             DEFAULT_RECONCILIATION_INTERVAL_SECONDS,
         ),
-        service_client_secret=_read_string(source, "SERVICE_CLIENT_SECRET", ""),
+        service_client_secret=service_client_secret,
     )
 
 

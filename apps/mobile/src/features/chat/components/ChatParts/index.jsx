@@ -414,7 +414,9 @@ const styles = StyleSheet.create({
   radioChecked: { borderColor: colors.brand.primary },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand.primary },
   markDisabled: { opacity: 0.45 },
-  switchWrap: { alignItems: "center", gap: 4 },
+  // Alinhado à direita (CHAT 22.09): o switch não se desloca quando o rótulo
+  // troca entre "Pode publicar" e "Só lê", que têm larguras diferentes.
+  switchWrap: { alignItems: "flex-end", gap: 4 },
   switchTrack: {
     width: 46,
     height: 28,
