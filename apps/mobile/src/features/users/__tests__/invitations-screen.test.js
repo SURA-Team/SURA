@@ -142,6 +142,39 @@ describe("avisos depois das ações", () => {
   });
 });
 
+// SPEC-020, US3 cenário 4: a ação apareceu, mas o servidor recusou (permissão
+// retirada ou convite fora do alcance, pesquisa D8).
+describe("recusa do servidor", () => {
+  // A tela guarda a função da fachada; o espião fica na implementação do mock.
+  const usersMock = require("@/services/users/users-service.mock");
+
+  function forbidden() {
+    return Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
+  }
+
+  it("o 403 do reenvio mostra \"Sem permissão para esta ação\"", async () => {
+    jest.spyOn(usersMock, "resendInvitation").mockRejectedValue(forbidden());
+    await render();
+    await resendFirst();
+
+    expect(notice()).toMatchObject({
+      tone: ALERT_TONES.DANGER,
+      title: "Sem permissão para esta ação",
+    });
+  });
+
+  it("o 403 do cancelamento mostra \"Sem permissão para esta ação\"", async () => {
+    jest.spyOn(usersMock, "cancelInvitation").mockRejectedValue(forbidden());
+    await render();
+    await cancel();
+
+    expect(notice()).toMatchObject({
+      tone: ALERT_TONES.DANGER,
+      title: "Sem permissão para esta ação",
+    });
+  });
+});
+
 describe("barra fixa Convidar colaborador", () => {
   it("fica fixa abaixo da lista e abre o convite", async () => {
     await render();

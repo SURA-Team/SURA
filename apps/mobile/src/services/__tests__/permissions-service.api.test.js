@@ -20,7 +20,11 @@ const {
   setAuthenticationRecoveryHandler,
   setSessionEndedHandler,
 } = require("../http/client");
-const { PERMISSIONS, getUserPermissions } = require("../permissions/permissions-service");
+const {
+  PERMISSIONS,
+  getUserGrants,
+  getUserPermissions,
+} = require("../permissions/permissions-service");
 const { findPermissionsByRoles } = require("../mocks/fixtures/permissions-fixtures");
 const { ROLES } = require("../permissions/roles");
 
@@ -165,5 +169,43 @@ describe("getUserPermissions com a API real", () => {
     await expect(getUserPermissions({ roles: [ROLES.ADMIN] })).rejects.toMatchObject({
       code: "INVALID_RESPONSE",
     });
+  });
+});
+
+// SPEC-020, pesquisa D11: as concessões chegam com o escopo, para a interface
+// não oferecer a ação fora do alcance; o servidor continua decidindo.
+describe("getUserGrants com a API real", () => {
+  it("devolve `{ code, scope }`, sem repetir o par, e sem `scope` na concessão irrestrita", async () => {
+    global.fetch = jest.fn(async () =>
+      permissionsResponse([
+        { code: PERMISSIONS.USERS_READ, scope: "property" },
+        { code: PERMISSIONS.USERS_READ, scope: "property" },
+        { code: PERMISSIONS.USERS_READ },
+        { code: PERMISSIONS.FILES_CREATE, scope: "" },
+        { code: "" },
+        { scope: "sector" },
+      ]),
+    );
+
+    await expect(getUserGrants()).resolves.toEqual([
+      { code: PERMISSIONS.USERS_READ, scope: "property" },
+      { code: PERMISSIONS.USERS_READ },
+      { code: PERMISSIONS.FILES_CREATE },
+    ]);
+    expect(global.fetch.mock.calls[0][0]).toBe(`${API_BASE_URL}/api/v1/auth/me/permissions`);
+  });
+
+  it("rejeita a resposta sem lista, sem conceder nada (fail closed)", async () => {
+    global.fetch = jest.fn(async () => jsonResponse(200, { success: true, data: {} }));
+
+    await expect(getUserGrants()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("rejeita a falha da consulta", async () => {
+    global.fetch = jest.fn(async () =>
+      errorResponse(503, "SERVICE_UNAVAILABLE", "Serviço temporariamente indisponível."),
+    );
+
+    await expect(getUserGrants()).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 });

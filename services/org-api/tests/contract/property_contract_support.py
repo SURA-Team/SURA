@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
     get_job_title_repository,
+    get_official_link_reader,
     get_permission_resolver,
     get_photo_file_links,
     get_photo_url_resolver,
@@ -25,6 +27,7 @@ from org_api.api.dependencies import (
     get_sector_link_inspector,
     get_sector_repository,
 )
+from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -198,10 +201,14 @@ class ContractPropertyUserLinks:
 
     links: dict[str, list[PropertyUserLink]] = field(default_factory=dict)
     available: bool = True
+    # Permissao exigida num 403 do Servico de Usuarios (SPEC-020, D6).
+    forbidden: str | None = None
     calls: list[tuple[str, int, int]] = field(default_factory=list)
 
     def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
         self.calls.append((property_id, page, page_size))
+        if self.forbidden is not None:
+            raise PropertyUserLinksUnavailableError from DependencyForbiddenError(self.forbidden)
         if not self.available:
             raise PropertyUserLinksUnavailableError
 
@@ -256,9 +263,14 @@ class ContractManagerCandidates:
     candidate_ids: list[str] = field(default_factory=lambda: list(DEFAULT_MANAGER_CANDIDATES))
     available: bool = True
     calls: list[tuple[str | None, int]] = field(default_factory=list)
+    # `propertyId` de cada busca (SPEC-020, D7).
+    property_ids: list[str | None] = field(default_factory=list)
 
-    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
+    def search(
+        self, query: str | None, limit: int, property_id: str | None = None
+    ) -> Sequence[PropertyManager]:
         self.calls.append((query, limit))
+        self.property_ids.append(property_id)
         if not self.available:
             raise PropertyManagerDirectoryUnavailableError
 
@@ -401,6 +413,8 @@ def contract_context() -> Iterator[ContractContext]:
     user_links = ContractPropertyUserLinks()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
+    app.dependency_overrides[get_official_link_reader] = lambda: OfficialLinkStub()
     app.dependency_overrides[get_sector_collaborator_counter] = lambda: sector_collaborators
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_photo_url_resolver] = lambda: files

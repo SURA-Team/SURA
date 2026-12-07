@@ -16,6 +16,14 @@ from auth_api.api.dependencies import (
     authentication_required_exception_handler,
     password_change_required_exception_handler,
 )
+from auth_api.api.internal_auth import (
+    ServiceKeysNotLoadedError,
+    ServiceNotAllowedError,
+    ServiceTokenRejectedError,
+    service_keys_not_loaded_exception_handler,
+    service_not_allowed_exception_handler,
+    service_token_rejected_exception_handler,
+)
 from auth_api.api.routes import auth_router, keys_router
 from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
 from auth_api.domain.request_origin import reset_client_ip, set_client_ip
@@ -44,6 +52,10 @@ app.add_middleware(
 )
 app.add_exception_handler(AuthenticationRequiredError, authentication_required_exception_handler)
 app.add_exception_handler(PasswordChangeRequiredError, password_change_required_exception_handler)
+# Token de servico nas operacoes internas (ADR-031, SPEC-004).
+app.add_exception_handler(ServiceTokenRejectedError, service_token_rejected_exception_handler)
+app.add_exception_handler(ServiceNotAllowedError, service_not_allowed_exception_handler)
+app.add_exception_handler(ServiceKeysNotLoadedError, service_keys_not_loaded_exception_handler)
 register_validation_error_handler(app)
 
 

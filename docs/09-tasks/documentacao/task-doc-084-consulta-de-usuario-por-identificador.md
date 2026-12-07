@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-15
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -77,7 +77,7 @@ Decisão de Eduardo Kipper de 2026-11-05: criar no contrato de Usuários uma con
 
 - [ ] O Contrato OpenAPI de Usuários tem uma operação interna, com `x-sura-consumidor: estrutura-organizacional`, que recebe até 100 identificadores de usuário por chamada e devolve, para cada usuário existente, `id`, `name` e `managerCandidate`, pelo critério de `listPropertyManagerCandidates`; identificadores inexistentes não voltam e não geram erro, e mais de 100 identificadores retornam HTTP 400 com `VALIDATION_ERROR`.
 - [ ] A operação nova declara permissão ou a ausência dela, respostas de sucesso, erros com status HTTP e exemplos consistentes com o schema, e tem `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
-- [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no API Gateway e que segue o ADR-031 como o README dos contratos o aplica hoje: sem credencial do serviço chamador declarada até a TASK-USER-034, sem `PENDENTE`.
+- [ ] A operação nova está na tag `Interno`, com `security: []`, e o contrato registra, como em `listPropertyManagerCandidates`, que ela não é exposta no gateway de API e que segue o ADR-031 como o README dos contratos o aplica hoje: sem credencial do serviço chamador declarada até a TASK-USER-034, sem `PENDENTE`.
 - [ ] O Contrato OpenAPI de Estrutura Organizacional cita a operação nova na conferência do responsável de `createProperty`, `updateProperty` e `activateProperty` e na origem do `managerName`, e prevê HTTP 503 só sem resposta do Serviço de Usuários.
 - [ ] Os dois contratos passam na validação OpenAPI usada no repositório.
 
@@ -87,7 +87,7 @@ Por Eduardo Kipper em 2026-11-06, registradas na aba [Decisões do Suricato](htt
 
 - **Um ou vários identificadores:** vários por chamada, até 100. Identificadores que não existem não dão erro: só não voltam na lista. Motivo: o limite de 100 cobre uma página de listagem com folga.
 - **Para quem responde e o que devolve:** qualquer usuário, devolvendo `id`, `name` e se é candidato a responsável (`managerCandidate`). Quem não existe não volta na lista.
-- **Autenticação entre serviços:** o mesmo padrão de `listPropertyManagerCandidates`: sem credencial (`security: []`) e não exposta no API Gateway. O ADR-031 foi aceito em 2026-11-12, e o README dos contratos mantém esse padrão nas operações `Interno` até a implementação pela TASK-USER-034. Confirmado por Guilherme Fischer, executor da Task, na revisão do SURA-Team/docs-sura#236 em 2026-11-15.
+- **Autenticação entre serviços:** o mesmo padrão de `listPropertyManagerCandidates`: sem credencial (`security: []`) e não exposta no gateway de API. O ADR-031 foi aceito em 2026-11-12, e o README dos contratos mantém esse padrão nas operações `Interno` até a implementação pela TASK-USER-034. Confirmado por Guilherme Fischer, executor da Task, na revisão do SURA-Team/docs-sura#236 em 2026-11-15.
 
 ## Pendências
 
