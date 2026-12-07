@@ -27,6 +27,33 @@ describe("sectors-service.api", () => {
     );
   });
 
+  it("a lista de setores envia `status`, `sortBy=name`, `sortOrder`, `page` e `pageSize` (SPEC-006, D2)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listSectors({
+      page: 1,
+      pageSize: 10,
+      search: "  ",
+      filters: { status: "all", presence: "", type: "" },
+      sortOrder: "desc",
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/sectors?page=1&pageSize=10&sortBy=name&sortOrder=desc&status=all",
+      { authenticated: true },
+    );
+  });
+
+  it("sem `status` de quem chama, como em Vínculos, não envia `status`", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listSectors({ page: 1, pageSize: 10 });
+
+    expect(apiRequest).toHaveBeenCalledWith("/sectors?page=1&pageSize=10", {
+      authenticated: true,
+    });
+  });
+
   it("pede o ranking com a métrica e sem limite infinito", async () => {
     apiRequest.mockResolvedValue({ metric: "properties", items: [], max: 0 });
 

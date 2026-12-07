@@ -14,7 +14,7 @@ from org_api.application.errors import (
 )
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
-from org_api.domain.sector import Sector, SectorStatus
+from org_api.domain.sector import Sector
 from org_api.infrastructure.database.models.sector import SectorModel
 
 
@@ -96,8 +96,11 @@ def _escape_like(text: str) -> str:
 
 
 def _conditions(query: SectorQuery) -> list:
-    status = query.status or SectorStatus.ACTIVE
-    conditions = [SectorModel.status == status.value]
+    conditions = []
+
+    # Vazio: sem filtro de situacao, como `status=all` (SPEC-006, D1).
+    if query.statuses:
+        conditions.append(SectorModel.status.in_([status.value for status in query.statuses]))
 
     if query.sector_type is not None:
         conditions.append(SectorModel.type == query.sector_type.value)

@@ -17,6 +17,7 @@ const { getProperty } = require("../properties/properties-service");
 const {
   MOCK_SECTORS,
   SECTORS_PAGE_SIZE,
+  setMockUsersServiceAvailable,
 } = require("../mocks/fixtures/sectors-fixtures");
 const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 const {
@@ -32,6 +33,7 @@ const ACTIVE_SECTORS = MOCK_SECTORS.filter((sector) => sector.status === "active
 
 afterEach(() => {
   resetPropertyTypeSectors();
+  setMockUsersServiceAvailable(true);
 });
 
 /** Decodifica os bytes do CSV, sem descartar o BOM. */
@@ -431,5 +433,50 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
       code: "FORBIDDEN",
       details: { requiredPermission: "structures.propertyTypeSectors.update" },
     });
+  });
+});
+
+// SPEC-006, D1 e D8; data-model.md, 2.8 Mock.
+describe("filtro de situação e Serviço de Usuários fora do ar (mock)", () => {
+  const INACTIVE = MOCK_SECTORS.filter((sector) => sector.status === "inactive");
+
+  it("`status=all` devolve ativos e inativos", async () => {
+    const { items, pagination } = await listSectors({
+      pageSize: 100,
+      filters: { status: "all" },
+    });
+
+    expect(pagination.totalItems).toBe(MOCK_SECTORS.length);
+    expect(new Set(items.map((sector) => sector.status))).toEqual(
+      new Set(["active", "inactive"]),
+    );
+  });
+
+  it.each([
+    ["active", () => ACTIVE_SECTORS.length],
+    ["inactive", () => INACTIVE.length],
+  ])("`status=%s` devolve só essa situação", async (status, expected) => {
+    const { items, pagination } = await listSectors({ pageSize: 100, filters: { status } });
+
+    expect(pagination.totalItems).toBe(expected());
+    expect(items.every((sector) => sector.status === status)).toBe(true);
+  });
+
+  it("com o Serviço de Usuários fora do ar, contagens e ranking de colaboradores nulos", async () => {
+    setMockUsersServiceAvailable(false);
+
+    const { items } = await listSectors({ pageSize: 100, filters: { status: "all" } });
+    const ranking = await getSectorPresenceRanking({
+      metric: SECTOR_PRESENCE_METRICS.COLLABORATORS,
+    });
+
+    expect(items.every((sector) => sector.collaboratorsCount === null)).toBe(true);
+    expect(ranking.max).toBeNull();
+    expect(ranking.items.every((item) => item.value === null)).toBe(true);
+    // Sem os números, a lista fica na ordem por nome.
+    const names = ranking.items.map((item) => item.name);
+    expect(names).toEqual(
+      [...names].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" })),
+    );
   });
 });
