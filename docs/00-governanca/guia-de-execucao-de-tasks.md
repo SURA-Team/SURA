@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-07
 tags:
   - tipo/governanca
   - status/aprovado
@@ -65,7 +65,7 @@ flowchart TB
 
 Tudo acontece numa branch e num PR, sem revisão nem merge intermediários, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na branch da spec, o `spec.md` e o `plan.md` já guiam a implementação. Outra spec que dependa do contrato ou da regra desta espera o merge ou se empilha na branch dela, como mostra o passo a passo abaixo.
 
-- A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
+- A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais. Quem implementa uma tela abre o frame antes do código e confere a tela pronta contra ele, conforme a conferência com o Figma do item 8 de [Spec-Driven Development](../../AGENTS.md#spec-driven-development) do `AGENTS.md`.
 - Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra na branch (`feat/SPEC-005-propriedades`).
 - O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
