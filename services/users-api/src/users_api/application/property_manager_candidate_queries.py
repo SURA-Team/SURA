@@ -3,6 +3,11 @@
 Candidato e o usuario `active` cujos perfis concedem `structures.properties.manage`, com o
 mesmo calculo de `getUserAuthorization`. A busca, a ordem e o corte sao feitos aqui, e nao
 no banco, para ignorar acento sem depender da extensao `unaccent` do PostgreSQL.
+
+A concessao sem escopo (e o `admin`) vale em qualquer propriedade. A concessao so com o
+escopo `property` vale so quando `property_id` e a propriedade do vinculo oficial do
+candidato; sem `property_id`, como no cadastro de uma propriedade nova, ou sem vinculo, ela
+nao conta (ADR-007; SPEC-020, D7; DEC-016, q4).
 """
 
 from __future__ import annotations
@@ -35,19 +40,34 @@ class PropertyManagerCandidateQueries:
         self._logger = logger or _json_stdout_logger(LOGGER_NAME)
 
     def search(
-        self, query: str | None, limit: int, correlation_id: str
+        self,
+        query: str | None,
+        limit: int,
+        correlation_id: str,
+        property_id: str | None = None,
     ) -> tuple[PropertyManagerCandidate, ...]:
         """Candidatos com `query` no nome ou no e-mail, sem caixa e sem acento.
 
         `query` vazia devolve o inicio da lista. Ordena pelo nome, com desempate por `id`.
         """
 
-        roles = set(self._authorization.list_roles_granting(PROPERTY_MANAGER_PERMISSION))
+        roles = set(
+            self._authorization.list_roles_granting(PROPERTY_MANAGER_PERMISSION, with_scope=False)
+        )
         if PROPERTY_MANAGER_PERMISSION in self._authorization.list_active_permission_codes():
             # O `admin` recebe todas as permissoes registradas e nao descontinuadas (ADR-030).
             roles.add(ADMIN_ROLE_CODE)
 
         users = self._authorization.list_active_users_with_roles(sorted(roles)) if roles else []
+        if property_id is not None:
+            scoped_roles = self._authorization.list_roles_granting(
+                PROPERTY_MANAGER_PERMISSION, with_scope=True
+            )
+            if scoped_roles:
+                users += self._authorization.list_active_users_with_roles(
+                    sorted(scoped_roles), property_id
+                )
+        users = list({user.user_id: user for user in users}.values())
         needle = normalize_search_text(query or "")
         # Sem nome, o item nao cabe no schema, que exige `name`.
         matches = [

@@ -303,9 +303,12 @@ o que não foi concedido — o botão "Adicionar Propriedade" e a rota
 `structures.properties.update`. Isso não é controle de acesso: quem recusa a
 operação é o servidor.
 
-`useUserPermissionsState()` devolve também `isLoaded`, `hasError` e `reload`. A
-lista de propriedades trata a consulta que falhou como erro, com "Tentar
-novamente", e não como falta de permissão.
+`useUserPermissionsState()` devolve também `grants` (`{ code, scope? }`),
+`can(code, alvo)`, `isLoaded`, `hasError` e `reload`. `permissions` traz só os
+códigos que valem sem alvo; as ações sobre uma propriedade ou um setor usam
+`can`, com `{ propertyId, sectorId }`, conforme o escopo da
+[SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md). A lista de propriedades e a de usuários tratam a consulta que
+falhou como erro, com "Tentar novamente", e não como falta de permissão.
 
 Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
 (`install-marker.js`) e, com refresh token guardado, inicia a retomada com
@@ -438,7 +441,7 @@ Decisões já tomadas que o código ainda não aplica:
 | --- | --- |
 | Expiração da sessão, refresh, revogação e validade dos tokens | [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Redefinição de senha (código de seis dígitos por e-mail, sem deep link) | [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
-| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes AWS](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) |
+| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes na nuvem](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) |
 
 Ainda sem decisão no `docs-sura`, e que devem ser propostas lá antes de
 implementadas:

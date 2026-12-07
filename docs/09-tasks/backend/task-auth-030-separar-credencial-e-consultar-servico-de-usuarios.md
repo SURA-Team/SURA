@@ -5,7 +5,7 @@ identificador: TASK-AUTH-030
 execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-18
+atualizado_em: 2026-12-04
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-18
 tags:
@@ -36,7 +36,7 @@ Estado atual do `auth-api`:
 
 Esta entrega é uma migração de transição. Ela remove somente e-mail e situação da persistência local. As colunas e os dados de papéis permanecem temporariamente na Auth API para preservar a autorização atual enquanto a resolução de papéis e permissões no Serviço de Usuários não estiver implementada, conforme a revisão de 2026-10-02 do ADR-007. A futura `TASK-AUTH-018` ainda está em rascunho e não é fonte de requisitos desta task.
 
-Nenhum ambiente hospedado existe: a contratação da AWS está prevista na `TASK-INFRA-005`, ainda em rascunho e sem valor de decisão, e os dados locais são fictícios.
+Nenhum ambiente hospedado existe: a contratação do provedor de nuvem está prevista na `TASK-INFRA-005`, ainda em rascunho e sem valor de decisão, e os dados locais são fictícios.
 
 ## Escopo
 

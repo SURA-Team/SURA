@@ -138,8 +138,8 @@ implementa no `auth-api`:
   rate limit) e responde HTTP 503 com `SERVICE_UNAVAILABLE` quando o Serviço de Usuários
   ou o Redis não respondem;
 - `POST /api/v1/auth/authorization-cache/invalidations`: operação interna, chamada pelo
-  Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
-  com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
+  Serviço de Usuários com `userIds` ou `all`. Como as demais operações internas, exige o
+  token de serviço fora de `local` e `test` (veja "Token de serviço no `auth-api`").
 
 A entrada de cache vale até ser invalidada. Os `roles` do access token também vêm de
 `getUserAuthorization`, pelo mesmo cache, no login e em cada renovação. Sem resposta do
@@ -171,6 +171,48 @@ com exatamente `id`, `email` e `roles`, conforme o esquema `User` do contrato e 
   `AUTH_ACCESS_TOKEN_FAILED`;
 - as permissões ficam só em `GET /api/v1/auth/me/permissions`; `/me/permissions` não
   existe e responde HTTP 404.
+
+#### Token de serviço no `auth-api`
+
+A [SPEC-004](specs/004-token-de-servico/spec.md) implementa no `auth-api` o token de
+serviço do
+[ADR-031 — Autenticação entre serviços e rotas internas](docs/02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md):
+
+- `POST /api/v1/auth/service-tokens` (`issueServiceToken`) emite o token para um serviço
+  cadastrado, com o identificador e o segredo dele no corpo;
+- `GET /api/v1/.well-known/jwks.json` publica as chaves do access token e as do token de
+  serviço, com `kid` diferentes;
+- as quatro operações internas (`invalidateAuthorizationCache`, `revokeUserSessions`,
+  `issueTemporaryPassword` e `revokeTemporaryPassword`) exigem o token de serviço em
+  `Authorization` fora de `local` e `test`.
+
+Os serviços cadastrados ficam em `REGISTERED_SERVICES`
+(`services/auth-api/src/auth_api/domain/service_client.py`). A Auth API guarda só o hash
+SHA-256 de cada segredo, num JSON `{"<serviceId>": ["<hash>"]}`. As variáveis estão em
+`infra/compose/.env.example`.
+
+**Rotação da chave do token de serviço.** O access token não muda em nenhum passo.
+
+1. Gere um par RSA novo, de pelo menos 2048 bits, diferente do par do access token.
+2. Publique a chave pública anterior: no gerenciador de segredos, grave o par novo em
+   `SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID`, e a versão anterior (`AWSPREVIOUS`) continua
+   publicada; com arquivo (`local`, `test` e `development`), troque o PEM de
+   `SERVICE_TOKEN_PRIVATE_KEY_FILE` e acrescente a chave pública anterior em
+   `SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES`.
+3. Reimplante a Auth API. O `getJwks` passa a trazer as duas chaves de serviço, e os
+   tokens assinados com a anterior continuam aceitos até expirar.
+4. Depois de 15 minutos, retire a chave anterior da configuração e reimplante.
+
+**Troca do segredo de um serviço.**
+
+1. Gere o segredo novo, com pelo menos 32 bytes aleatórios (por exemplo,
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`), e calcule o hash:
+   `python -c "import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())" <segredo>`.
+2. Acrescente o hash novo ao lado do atual, no máximo dois por serviço, e reimplante a
+   Auth API.
+3. Troque o segredo no gerenciador de segredos do serviço chamador e reimplante-o.
+4. Retire o hash antigo e reimplante a Auth API. A partir daí, o segredo antigo recebe
+   HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`.
 
 Comandos úteis do backend:
 
@@ -251,7 +293,7 @@ e a TASK-AUTH-041. O `users-api` não envia e-mail no convite (TASK-USER-020).
 
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
-não usa credencial da AWS e sobe sem conexão com a internet depois que as
+não usa credencial do provedor de nuvem e sobe sem conexão com a internet depois que as
 imagens foram baixadas uma vez (`up -d --pull never` com a interface de rede desligada).
 
 #### Atualizando um ambiente existente
@@ -301,7 +343,7 @@ docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml
 #### Armazenamento de arquivos
 
 O contêiner `s3` roda o [SeaweedFS](https://github.com/seaweedfs/seaweedfs),
-compatível com a API do S3, na porta `9000`. Ele não reproduz Object Lock nem
+compatível com a API do S3, na porta `9000`. Ele não reproduz retenção imutável nem
 políticas de ciclo de vida. A imagem comunitária do MinIO deixou de ser
 publicada, por isso ele não é usado; para trocar a imagem, defina `S3_IMAGE`.
 
@@ -421,7 +463,7 @@ serviços que vão para homologação ou produção.
 
 #### Ponto de entrada único
 
-O contêiner `gateway` (Nginx) é o equivalente local do API Gateway
+O contêiner `gateway` (Nginx) é o equivalente local do gateway de API
 ([HLD geral, seção 5.2](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada)),
 entregue pela
 [TASK-INFRA-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md).

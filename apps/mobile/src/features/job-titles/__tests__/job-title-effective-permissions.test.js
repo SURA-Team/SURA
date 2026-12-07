@@ -95,12 +95,26 @@ describe("permissões efetivas nas telas de cargos", () => {
     expect(hasAction("Adicionar cargo")).toBe(false);
   });
 
-  it("oferece o cadastro quando a permissão efetiva o concede", async () => {
-    grant(PERMISSIONS.JOB_TITLES_READ, PERMISSIONS.JOB_TITLES_CREATE);
+  it("oferece o cadastro quando as permissões efetivas do formulário o concedem", async () => {
+    grant(
+      PERMISSIONS.JOB_TITLES_READ,
+      PERMISSIONS.JOB_TITLES_CREATE,
+      PERMISSIONS.ROLES_READ,
+      PERMISSIONS.JOB_TITLE_ROLES_UPDATE,
+    );
 
     await render(JobTitlesScreen);
 
     expect(hasAction("Adicionar cargo")).toBe(true);
+  });
+
+  // SPEC-020, pesquisa D11: o cadastro só aparece a quem consegue concluí-lo.
+  it("não oferece o cadastro a quem tem `structures.jobTitles.create` sem as permissões dos perfis", async () => {
+    grant(PERMISSIONS.JOB_TITLES_READ, PERMISSIONS.JOB_TITLES_CREATE);
+
+    await render(JobTitlesScreen);
+
+    expect(hasAction("Adicionar cargo")).toBe(false);
   });
 
   it("o cadastro de cargo sem `structures.jobTitles.create` mostra sem permissão, sem \"Cadastrar cargo\"", async () => {

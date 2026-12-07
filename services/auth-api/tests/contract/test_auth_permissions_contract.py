@@ -236,13 +236,15 @@ def test_UsuarioSemAcessoNoServicoDeUsuariosRetorna401(auth_http_context, authz)
     assert response.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
 
 
-def test_InvalidacaoForaDeLocalETesteRespondeComoRotaInexistente(auth_http_context, authz) -> None:
+def test_InvalidacaoForaDeLocalETesteSemTokenDeServicoRetorna401(auth_http_context, authz) -> None:
+    # SPEC-004 (ADR-031): a rota existe fora de local e test e exige o token de servico.
     settings = replace(app.dependency_overrides[get_auth_settings](), sura_env="production")
     app.dependency_overrides[get_auth_settings] = lambda: settings
 
     response = auth_http_context.Client.post(INVALIDATIONS_PATH, json={"all": True})
 
-    assert response.status_code == 404
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
 
 
 def test_AccessTokenNaoTrazClaimDePermissao(auth_http_context) -> None:
