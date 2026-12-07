@@ -264,6 +264,88 @@ describe("cadastro de setor", () => {
     expect(texts()).toContain("Setor cadastrado");
     expect(texts()).toContain("Spa foi criado e já aparece na lista de setores.");
   });
+
+  // SPEC-006, história 2 (D12; SET 02.1 a 02.8).
+  it("mostra \"Etapa 1 de 2\" e \"Etapa 2 de 2\", sem etapa de cargos (cenário 1)", async () => {
+    await render(NewSectorScreen);
+    expect(texts()).toContain("Etapa 1 de 2 · cerca de 2 min");
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Lavanderia nova");
+      fields.props.onChange("type", "support");
+    });
+    await pressButton("Próximo");
+
+    expect(texts()).toContain("Etapa 2 de 2 · cerca de 2 min");
+    expect(texts()).not.toContain("Cargos");
+  });
+
+  it("a conclusão oferece as três ações do SET 02.8 (cenário 3)", async () => {
+    const { router } = require("expo-router");
+    const createSpy = jest.spyOn(require("@/services/sectors/sectors-service"), "createSector");
+    await render(NewSectorScreen);
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Spa novo");
+      fields.props.onChange("type", "operational");
+    });
+    await pressButton("Próximo");
+    await pressButton("Cadastrar setor");
+    const modal = renderer.root.findByType(AppModal).props;
+
+    expect(createSpy.mock.calls[0][0]).toEqual({ name: "Spa novo", type: "operational" });
+    expect(modal.primaryAction.label).toBe("Vincular a propriedades");
+    expect(modal.secondaryAction.label).toBe("Ver setor");
+    expect(modal.tertiaryAction.label).toBe("Cadastrar outro setor");
+    expect(texts().some((text) => text.includes("SET-"))).toBe(false);
+
+    modal.primaryAction.onPress();
+    expect(router.replace).toHaveBeenLastCalledWith("/links/properties");
+    modal.secondaryAction.onPress();
+    expect(router.replace.mock.calls[router.replace.mock.calls.length - 1][0]).toMatch(
+      /^[/]sectors[/].+/,
+    );
+
+    await act(async () => {
+      modal.tertiaryAction.onPress();
+    });
+    expect(texts()).toContain("Etapa 1 de 2 · cerca de 2 min");
+    expect(renderer.root.findByType(SectorDataFields).props.values.name).toBe("");
+  });
+
+  it("FORBIDDEN mostra o aviso do SET 07.1 (cenário 6)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    jest
+      .spyOn(require("@/services/sectors/sectors-service"), "createSector")
+      .mockRejectedValue(new ApiRequestError("x", { status: 403, code: "FORBIDDEN" }));
+    await render(NewSectorScreen);
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Spa proibido");
+      fields.props.onChange("type", "operational");
+    });
+    await pressButton("Próximo");
+    await pressButton("Cadastrar setor");
+
+    expect(dialogTitle()).toBe("Sem permissão para esta ação");
+  });
+
+  it("falha de rede no envio mostra o aviso de sem conexão (caso de borda)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    jest
+      .spyOn(require("@/services/sectors/sectors-service"), "createSector")
+      .mockRejectedValue(new ApiRequestError("x", { status: 0, code: "NETWORK_ERROR" }));
+    await render(NewSectorScreen);
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Spa sem rede");
+      fields.props.onChange("type", "operational");
+    });
+    await pressButton("Próximo");
+    await pressButton("Cadastrar setor");
+
+    expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+  });
 });
 
 describe("rotas de setor para o perfil manager", () => {

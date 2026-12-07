@@ -74,13 +74,16 @@ export function sectorChangesDialog(changedLabels) {
 }
 
 /** SET 02.8 (seção 3.3 das Mensagens). */
-export function sectorCreatedDialog(name, { onShowSector, onBackToList }) {
+export function sectorCreatedDialog(name, { onLinkProperties, onShowSector, onCreateAnother }) {
+  // Ações do frame SET 02.8 (clarificação da SPEC-006 de 2026-11-27); título e
+  // texto das Mensagens.
   return {
     iconName: "confirmed",
     title: "Setor cadastrado",
     description: `${name} foi criado e já aparece na lista de setores.`,
-    primaryAction: { label: "Ver setor", onPress: onShowSector },
-    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    primaryAction: { label: "Vincular a propriedades", onPress: onLinkProperties },
+    secondaryAction: { label: "Ver setor", onPress: onShowSector },
+    tertiaryAction: { label: "Cadastrar outro setor", onPress: onCreateAnother },
   };
 }
 
