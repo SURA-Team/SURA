@@ -5,7 +5,7 @@ identificador: TASK-ARQ-003
 execucao: concluida
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-22
 tags:
@@ -52,7 +52,7 @@ No ambiente local, o armazenamento pode usar mock, conforme o [ADR-021](../../02
 ## Regras e referências
 
 - FEAT-ARQ-001 e FEAT-ARQ-002;
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
 - [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
 

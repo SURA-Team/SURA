@@ -3,7 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-011
 area: infraestrutura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -14,7 +14,7 @@ tags:
 
 ## Objetivo
 
-Escolher, registrar ou contratar o domínio público do SURA e o provedor de DNS, para que o API Gateway tenha endereço e certificado próprios e o envio de e-mail tenha domínio remetente autenticado.
+Escolher, registrar ou contratar o domínio público do SURA e o provedor de DNS, para que o gateway de API tenha endereço e certificado próprios e o envio de e-mail tenha domínio remetente autenticado.
 
 ## Contexto
 
@@ -22,7 +22,7 @@ Escolher, registrar ou contratar o domínio público do SURA e o provedor de DNS
 
 Nenhum documento de `docs/` define o domínio do SURA, e as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) registram como `PENDENTE` os hosts de desenvolvimento, homologação e produção. Duas tasks dependem dessa escolha:
 
-- a [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md) precisa do domínio para o endereço e o certificado do gateway;
+- a [TASK-INFRA-009](task-infra-009-provisionar-gateway-de-api-e-waf.md) precisa do domínio para o endereço e o certificado do gateway;
 - a [TASK-INFRA-007](task-infra-007-definir-o-servico-de-envio-de-e-mail.md) precisa do domínio remetente para configurar SPF, DKIM e DMARC.
 
 ## Escopo
@@ -38,12 +38,12 @@ Nenhum documento de `docs/` define o domínio do SURA, e as [Convenções dos co
 
 - Certificado TLS e associação do domínio ao gateway, tratados na TASK-INFRA-009;
 - registros de SPF, DKIM e DMARC, tratados na TASK-INFRA-007;
-- contratação da AWS, tratada na [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md).
+- contratação do provedor de nuvem, tratada na [TASK-INFRA-005](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md).
 
 ## Regras e referências
 
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 4, 7, 8.1 e 9;
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md), pendência sobre os hosts (status: em revisão; não constitui decisão aprovada).
 
@@ -51,8 +51,8 @@ Nenhum documento de `docs/` define o domínio do SURA, e as [Convenções dos co
 
 | Candidato | Descrição |
 |---|---|
-| Registro e DNS no Amazon Route 53 | Domínio registrado e zona hospedada na própria AWS |
-| Registrador nacional com DNS no Route 53 | Domínio `.com.br` registrado em registrador brasileiro, com a zona delegada ao Route 53 |
+| Registro e DNS no provedor de nuvem | Domínio registrado e zona hospedada no DNS gerenciado do provedor |
+| Registrador nacional com DNS no provedor de nuvem | Domínio `.com.br` registrado em registrador brasileiro, com a zona delegada ao DNS gerenciado do provedor |
 | Subdomínio de domínio existente da Rede Andrade | Uso de subdomínio de um domínio que a empresa já possua, com delegação ao DNS escolhido |
 
 ## Critérios de escolha
@@ -61,7 +61,7 @@ Nenhum documento de `docs/` define o domínio do SURA, e as [Convenções dos co
 - disponibilidade do DNS, já que a operação é de 24 horas (seção 3 do HLD geral);
 - configuração dos registros por código, conforme o ADR-024;
 - separação entre os nomes de produção e de não produção, conforme o ADR-004;
-- compatibilidade com certificado TLS gerenciado na AWS;
+- compatibilidade com certificado TLS gerenciado no provedor de nuvem;
 - uso do mesmo domínio, ou de subdomínio, como remetente de e-mail autenticado;
 - custo anual de registro e de hospedagem da zona;
 - risco de expiração por falta de renovação.
@@ -70,11 +70,11 @@ Nenhum documento de `docs/` define o domínio do SURA, e as [Convenções dos co
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), quando o registro ou a zona ficarem no Route 53.
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), quando o registro ou a zona ficarem no DNS gerenciado do provedor.
 
 Desbloqueia:
 
-- [TASK-INFRA-009 — Provisionar o API Gateway e o WAF por ambiente](task-infra-009-provisionar-api-gateway-e-waf.md);
+- [TASK-INFRA-009 — Provisionar o gateway de API e o WAF por ambiente](task-infra-009-provisionar-gateway-de-api-e-waf.md);
 - [TASK-INFRA-007 — Definir e contratar o serviço de envio de e-mail](task-infra-007-definir-o-servico-de-envio-de-e-mail.md).
 
 ## Registro da escolha
@@ -99,7 +99,7 @@ Preenchido na execução da task.
 - [ ] O domínio resolve pelo provedor de DNS escolhido.
 - [ ] Os hosts de produção e de não produção estão definidos e são distintos.
 - [ ] O domínio remetente de e-mail está definido e referenciado na TASK-INFRA-007.
-- [ ] Quando o DNS está na AWS, a zona está descrita em código.
+- [ ] Quando o DNS está no provedor de nuvem, a zona está descrita em código.
 
 ## Pendências
 

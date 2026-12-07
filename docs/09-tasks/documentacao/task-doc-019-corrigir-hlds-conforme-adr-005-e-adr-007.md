@@ -6,7 +6,7 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-09-28
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-28
 tags:
@@ -51,7 +51,7 @@ No [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-
 ## Fora do escopo
 
 - Criação do Overview e do HLD de Estrutura Organizacional, que não existem e constituem entrega própria;
-- divergência entre o HLD geral e o HLD do módulo quanto a ECS e EC2, que depende de decisão ainda não tomada;
+- divergência entre o HLD geral e o HLD do módulo quanto a contêineres gerenciados e EC2, que depende de decisão ainda não tomada;
 - tabelas de ADRs nos mapas de área, tratadas junto da promoção de cada ADR.
 
 ## Regras e referências

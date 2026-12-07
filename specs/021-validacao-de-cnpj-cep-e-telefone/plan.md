@@ -29,7 +29,7 @@ Não há migração, coluna nova nem dependência nova.
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` dos serviços e em `tests/unit` do `sura-common`; Jest no aplicativo.
 
-**Plataforma alvo**: serviços no ECS com Fargate (ADR-002); aplicativo Android e iOS.
+**Plataforma alvo**: serviços em contêineres gerenciados (ADR-002); aplicativo Android e iOS.
 
 **Partes afetadas**: `packages/python/sura-common`, `services/org-api`, `services/users-api` e `apps/mobile`; contratos de Estrutura Organizacional e de Usuários; redação do ADR-033.
 
