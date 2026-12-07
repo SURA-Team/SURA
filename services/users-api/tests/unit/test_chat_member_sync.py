@@ -139,6 +139,7 @@ def _chat_client(
     failure_threshold: int = 5,
     logger: logging.Logger | None = None,
     service_tokens: ServiceTokenProvider | None = None,
+    circuit_breaker: CircuitBreaker | None = None,
 ) -> ChatApiMemberSync:
     settings = load_users_settings({})
 
@@ -146,7 +147,8 @@ def _chat_client(
         client=httpx.Client(
             base_url=settings.chat_api_base_url, transport=httpx.MockTransport(handler)
         ),
-        circuit_breaker=CircuitBreaker(failure_threshold=failure_threshold, reset_timeout_seconds=30),
+        circuit_breaker=circuit_breaker
+        or CircuitBreaker(failure_threshold=failure_threshold, reset_timeout_seconds=30),
         max_retries=settings.chat_api_max_retries if retries is None else retries,
         env="test",
         logger=logger or logging.getLogger(LOGGER_NAME),
@@ -384,8 +386,12 @@ class FakeTokens:
 
 
 def _tokens(fake: FakeTokens) -> ServiceTokenProvider:
+    # Sem a espera depois de falha, testada no sura-common: aqui conta o aviso ao Chat.
     return ServiceTokenProvider(
-        service_id="usuarios", service_secret=SERVICE_SECRET, request_token=fake
+        service_id="usuarios",
+        service_secret=SERVICE_SECRET,
+        request_token=fake,
+        failure_backoff_seconds=0,
     )
 
 
@@ -449,6 +455,58 @@ def test_SemTokenDeServicoOAvisoNaoSaiNemAbreOCircuito(caplog: pytest.LogCapture
     fake.error = None
     client.sync(ChatMemberState.inactive(USER_ID, START), "corr-2")
     assert len(requests) == 1
+
+
+def test_FalhaDoTokenNoTesteDoCircuitoNaoOTrava(caplog: pytest.LogCaptureFixture) -> None:
+    # Circuito meio aberto e Auth API fora: a chamada de teste nao fica reservada (T086).
+    caplog.set_level(logging.WARNING, logger=LOGGER_NAME)
+    answers = iter(["fora", 204])
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        answer = next(answers)
+        if answer == "fora":
+            raise httpx.ConnectError("chat fora")
+        return httpx.Response(answer)
+
+    now = [0.0]
+    circuit_breaker = CircuitBreaker(
+        failure_threshold=1, reset_timeout_seconds=30, clock=lambda: now[0]
+    )
+    fake = FakeTokens()
+    tokens = _tokens(fake)
+    client = _chat_client(
+        handler, retries=0, service_tokens=tokens, circuit_breaker=circuit_breaker
+    )
+
+    client.sync(ChatMemberState.inactive(USER_ID, START), CORRELATION_ID)  # abre o circuito
+    now[0] = 31  # meio aberto
+    tokens.invalidate("chat")  # o token venceu
+    fake.error = ServiceTokenUnavailableError(error_type="ConnectTimeout")
+    client.sync(ChatMemberState.inactive(USER_ID, START), "corr-2")
+    fake.error = None
+    client.sync(ChatMemberState.inactive(USER_ID, START), "corr-3")
+
+    assert len(requests) == 2
+    assert [record["reason"] for record in _failure_logs(caplog)] == [
+        "network_error",
+        "service_token_unavailable",
+    ]
+
+
+@pytest.mark.parametrize("env", ["development", "production"])
+def test_ForaDeLocalETestOSegredoDoServicoEObrigatorio(env: str) -> None:
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET"):
+        load_users_settings({"SURA_ENV": env})
+
+    settings = load_users_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": SERVICE_SECRET})
+    assert settings.service_client_secret == SERVICE_SECRET
+
+
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_EmLocalETestOSegredoDoServicoEOpcional(env: str) -> None:
+    assert load_users_settings({"SURA_ENV": env}).service_client_secret == ""
 
 
 def test_SegredoDoServicoLidoDoAmbienteENaoApareceNoRepr() -> None:

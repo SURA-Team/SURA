@@ -132,7 +132,8 @@ def resolver(client: TestClient) -> RecordingResolver:
 
 
 def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
-    settings = load_users_settings({"SURA_ENV": env})
+    # Fora de local e test, o users-api nao sobe sem o segredo do token de servico (T086).
+    settings = load_users_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
@@ -310,7 +311,11 @@ def test_EmLocalETestOTokenDeServicoNaoEExigido(
 def test_JwkSetELidoNoCaminhoDaAuthApiSemDuplicarOPrefixo() -> None:
     # Valor do Compose: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
     settings = load_users_settings(
-        {"SURA_ENV": "production", "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1"}
+        {
+            "SURA_ENV": "production",
+            "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1",
+            "SERVICE_CLIENT_SECRET": "segredo-de-teste",
+        }
     )
     urls: list[str] = []
 

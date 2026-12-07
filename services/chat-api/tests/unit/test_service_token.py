@@ -56,7 +56,13 @@ class Capture(logging.Handler):
 
 
 def _provider(tokens: FakeTokens) -> ServiceTokenProvider:
-    return ServiceTokenProvider(service_id=SERVICE_ID, service_secret=SECRET, request_token=tokens)
+    # Sem a espera depois de falha, testada no sura-common: aqui conta a chamada interna.
+    return ServiceTokenProvider(
+        service_id=SERVICE_ID,
+        service_secret=SECRET,
+        request_token=tokens,
+        failure_backoff_seconds=0,
+    )
 
 
 def _caller(
@@ -237,6 +243,50 @@ def test_FalhaNaAuthApiViraIndisponibilidadeSemChamarODestino() -> None:
     tokens.error = None
     caller.get("users/directory", correlation_id="corr-2")
     assert len(seen) == 1
+
+
+def test_FalhaDoTokenNoTesteDoCircuitoNaoOTrava() -> None:
+    # Circuito meio aberto e Auth API fora: a chamada de teste nao fica reservada (T086).
+    statuses = iter([500, 200])
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(next(statuses), json={})
+
+    now = [0.0]
+    circuit_breaker = CircuitBreaker(
+        failure_threshold=1, reset_timeout_seconds=30, clock=lambda: now[0]
+    )
+    tokens = FakeTokens()
+    provider = _provider(tokens)
+    caller = _caller(handler, provider, circuit_breaker=circuit_breaker)
+
+    with pytest.raises(DependencyUnavailableError):
+        caller.get("users/directory", correlation_id="corr-1")  # 500: abre o circuito
+    now[0] = 31  # meio aberto
+    provider.invalidate(USERS_AUDIENCE)  # o token venceu
+    tokens.error = ServiceTokenUnavailableError(error_type="ConnectTimeout")
+    with pytest.raises(DependencyUnavailableError):
+        caller.get("users/directory", correlation_id="corr-2")
+    tokens.error = None
+    caller.get("users/directory", correlation_id="corr-3")
+
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize("env", ["development", "production", "staging"])
+def test_ForaDeLocalETestOSegredoEObrigatorio(env: str) -> None:
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET"):
+        load_chat_settings({"SURA_ENV": env})
+
+    settings = load_chat_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": SECRET})
+    assert settings.service_client_secret == SECRET
+
+
+@pytest.mark.parametrize("env", ["local", "test", "LOCAL"])
+def test_EmLocalETestOSegredoEOpcional(env: str) -> None:
+    assert load_chat_settings({"SURA_ENV": env}).service_client_secret == ""
 
 
 def test_ProvedorSemDestinoERecusado() -> None:
