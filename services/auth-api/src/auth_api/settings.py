@@ -36,6 +36,15 @@ DEFAULT_JWT_AUDIENCE = "sura"
 # `development` entra porque o .env.example o usa para a auth-api fora do Docker; nele a
 # chave vem de arquivo ou do Secrets Manager, sem chave temporaria (signing_keys.py).
 JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS = frozenset({"local", "test", "development"})
+# Token de servico (ADR-031, SPEC-004): par de chaves proprio, separado do access token, com
+# as mesmas regras de origem (pesquisa, R2). Os hashes SHA-256 dos segredos dos servicos
+# cadastrados vem de um JSON no AWS Secrets Manager ou, fora de producao, de arquivo nao
+# versionado (pesquisa, R3).
+DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID = ""
+DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_FILE = ""
+DEFAULT_SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES: tuple[str, ...] = ()
+DEFAULT_SERVICE_CLIENT_SECRET_HASHES_SECRET_ID = ""
+DEFAULT_SERVICE_CLIENT_SECRET_HASHES_FILE = ""
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
 # Chave do HMAC do codigo e do `resetToken`: sem ela, o hash de um codigo de seis
@@ -125,6 +134,13 @@ class AuthSettings:
     jwt_additional_public_key_files: tuple[str, ...] = DEFAULT_JWT_ADDITIONAL_PUBLIC_KEY_FILES
     jwt_issuer: str = DEFAULT_JWT_ISSUER
     jwt_audience: str = DEFAULT_JWT_AUDIENCE
+    service_token_private_key_secret_id: str = DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID
+    service_token_private_key_file: str = DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_FILE
+    service_token_additional_public_key_files: tuple[str, ...] = (
+        DEFAULT_SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES
+    )
+    service_client_secret_hashes_secret_id: str = DEFAULT_SERVICE_CLIENT_SECRET_HASHES_SECRET_ID
+    service_client_secret_hashes_file: str = DEFAULT_SERVICE_CLIENT_SECRET_HASHES_FILE
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     refresh_token_pepper: str = field(default=DEFAULT_REFRESH_TOKEN_PEPPER, repr=False)
     password_reset_pepper: str = field(default=DEFAULT_PASSWORD_RESET_PEPPER, repr=False)
@@ -246,6 +262,26 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         "JWT_PRIVATE_KEY_FILE",
         DEFAULT_JWT_PRIVATE_KEY_FILE,
     )
+    service_token_private_key_secret_id = _read_string(
+        source,
+        "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID",
+        DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID,
+    )
+    service_token_private_key_file = _read_string(
+        source,
+        "SERVICE_TOKEN_PRIVATE_KEY_FILE",
+        DEFAULT_SERVICE_TOKEN_PRIVATE_KEY_FILE,
+    )
+    service_client_secret_hashes_secret_id = _read_string(
+        source,
+        "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID",
+        DEFAULT_SERVICE_CLIENT_SECRET_HASHES_SECRET_ID,
+    )
+    service_client_secret_hashes_file = _read_string(
+        source,
+        "SERVICE_CLIENT_SECRET_HASHES_FILE",
+        DEFAULT_SERVICE_CLIENT_SECRET_HASHES_FILE,
+    )
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -300,6 +336,22 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         secret_id=jwt_private_key_secret_id,
         key_file=jwt_private_key_file,
     )
+    _validate_secrets_manager_source(
+        sura_env=sura_env,
+        secret_id_name="SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID",
+        secret_id=service_token_private_key_secret_id,
+        file_name="SERVICE_TOKEN_PRIVATE_KEY_FILE",
+        file_path=service_token_private_key_file,
+        description="a chave privada do token de servico",
+    )
+    _validate_secrets_manager_source(
+        sura_env=sura_env,
+        secret_id_name="SERVICE_CLIENT_SECRET_HASHES_SECRET_ID",
+        secret_id=service_client_secret_hashes_secret_id,
+        file_name="SERVICE_CLIENT_SECRET_HASHES_FILE",
+        file_path=service_client_secret_hashes_file,
+        description="os hashes dos segredos dos servicos cadastrados",
+    )
 
     return AuthSettings(
         access_token_ttl_seconds=_read_positive_int(
@@ -341,6 +393,15 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         ),
         jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
         jwt_audience=_read_string(source, "JWT_AUDIENCE", DEFAULT_JWT_AUDIENCE),
+        service_token_private_key_secret_id=service_token_private_key_secret_id,
+        service_token_private_key_file=service_token_private_key_file,
+        service_token_additional_public_key_files=_read_csv_tuple(
+            source,
+            "SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES",
+            DEFAULT_SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES,
+        ),
+        service_client_secret_hashes_secret_id=service_client_secret_hashes_secret_id,
+        service_client_secret_hashes_file=service_client_secret_hashes_file,
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
         refresh_token_pepper=refresh_token_pepper,
         password_reset_pepper=password_reset_pepper,
@@ -892,6 +953,37 @@ def _validate_jwt_private_key_source(*, sura_env: str, secret_id: str, key_file:
         raise ValueError(
             f"JWT_PRIVATE_KEY_FILE nao e aceito em SURA_ENV={sura_env}: a chave privada vem "
             "de JWT_PRIVATE_KEY_SECRET_ID (ADR-022)."
+        )
+
+
+def _validate_secrets_manager_source(
+    *,
+    sura_env: str,
+    secret_id_name: str,
+    secret_id: str,
+    file_name: str,
+    file_path: str,
+    description: str,
+) -> None:
+    """Fora de `local`, `test` e `development`, o segredo vem so do AWS Secrets Manager.
+
+    Mesma regra da chave do access token (`_validate_jwt_private_key_source`), aplicada ao
+    token de servico (ADR-031; pesquisa da SPEC-004, R2 e R3).
+    """
+
+    if sura_env in JWT_PRIVATE_KEY_FILE_ALLOWED_ENVS:
+        return
+
+    if not secret_id:
+        raise ValueError(
+            f"{secret_id_name} deve ser informado em SURA_ENV={sura_env}: {description} "
+            "fica no AWS Secrets Manager (ADR-031)."
+        )
+
+    if file_path:
+        raise ValueError(
+            f"{file_name} nao e aceito em SURA_ENV={sura_env}: {description} vem de "
+            f"{secret_id_name} (ADR-022)."
         )
 
 

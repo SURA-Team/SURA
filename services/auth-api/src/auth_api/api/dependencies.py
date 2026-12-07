@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 from typing import Annotated, NoReturn
 
@@ -54,7 +55,16 @@ from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
-from auth_api.application.signing_keys import SigningKeySet, load_signing_key_set
+from auth_api.application.service_client_registry import (
+    ServiceClientRegistry,
+    load_service_client_registry,
+)
+from auth_api.application.service_token_service import ServiceTokenService
+from auth_api.application.signing_keys import (
+    SigningKeySet,
+    load_service_signing_key_set,
+    load_signing_key_set,
+)
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.infrastructure.clients import build_users_api_user_directory
@@ -111,6 +121,12 @@ from auth_api.settings import AuthSettings, load_auth_settings
 _signing_key_set: SigningKeySet | None = None
 _signing_key_set_config: tuple[object, ...] | None = None
 _signing_key_set_lock = RLock()
+_service_signing_key_set: SigningKeySet | None = None
+_service_signing_key_set_config: tuple[object, ...] | None = None
+_service_signing_key_set_lock = RLock()
+_service_client_registry: ServiceClientRegistry | None = None
+_service_client_registry_config: tuple[str, str] | None = None
+_service_client_registry_lock = RLock()
 _session_repository: SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
@@ -182,6 +198,90 @@ def _get_or_create_signing_key_set(settings: AuthSettings) -> SigningKeySet:
             _signing_key_set_config = config
 
         return _signing_key_set
+
+
+def get_service_signing_key_set() -> SigningKeySet:
+    """Conjunto de chaves do token de servico (ADR-031, SPEC-004), separado do access token."""
+
+    return _get_or_create_service_signing_key_set(get_auth_settings())
+
+
+ServiceSigningKeyLoader = Callable[[], SigningKeySet]
+
+
+def get_service_signing_key_loader() -> ServiceSigningKeyLoader:
+    """Carga adiada do conjunto de chaves de servico, para quem precisa tratar a falha.
+
+    O `getJwks` continua publicando as chaves do access token quando a chave de servico
+    falha (FR-004), e as rotas internas so carregam as chaves quando o token e exigido,
+    com 503 na falha. Os testes substituem esta dependencia para simular a rotacao.
+    """
+
+    return get_service_signing_key_set
+
+
+def _get_or_create_service_signing_key_set(settings: AuthSettings) -> SigningKeySet:
+    global _service_signing_key_set, _service_signing_key_set_config
+
+    access_token_keys = _get_or_create_signing_key_set(settings)
+    # O conjunto do access token entra na chave do cache porque a carga recusa o `kid`
+    # de servico igual a um `kid` do access token (pesquisa da SPEC-004, R2).
+    config = (
+        settings.sura_env,
+        settings.service_token_private_key_secret_id,
+        settings.service_token_private_key_file,
+        settings.service_token_additional_public_key_files,
+        access_token_keys.public_kids,
+    )
+
+    with _service_signing_key_set_lock:
+        if _service_signing_key_set is None or _service_signing_key_set_config != config:
+            _service_signing_key_set = load_service_signing_key_set(
+                settings,
+                access_token_keys=access_token_keys,
+                secret_reader=AwsSecretsManagerReader(),
+            )
+            _service_signing_key_set_config = config
+
+        return _service_signing_key_set
+
+
+def get_service_client_registry() -> ServiceClientRegistry:
+    """Cadastro dos servicos com os hashes dos segredos (ADR-031, SPEC-004)."""
+
+    return _get_or_create_service_client_registry(get_auth_settings())
+
+
+def _get_or_create_service_client_registry(settings: AuthSettings) -> ServiceClientRegistry:
+    global _service_client_registry, _service_client_registry_config
+
+    config = (
+        settings.service_client_secret_hashes_secret_id,
+        settings.service_client_secret_hashes_file,
+    )
+
+    with _service_client_registry_lock:
+        if _service_client_registry is None or _service_client_registry_config != config:
+            _service_client_registry = load_service_client_registry(
+                settings,
+                secret_reader=AwsSecretsManagerReader(),
+            )
+            _service_client_registry_config = config
+
+        return _service_client_registry
+
+
+def get_service_token_service() -> ServiceTokenService:
+    """Caso de uso de `issueServiceToken` (ADR-031, SPEC-004)."""
+
+    settings = get_auth_settings()
+
+    return ServiceTokenService(
+        registry=_get_or_create_service_client_registry(settings),
+        signing_keys=_get_or_create_service_signing_key_set(settings),
+        issuer=settings.jwt_issuer,
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
 
 
 def get_auth_service() -> AuthService:

@@ -4,9 +4,12 @@ from datetime import UTC, datetime
 
 from auth_api.domain.audit import (
     AUDIT_EVENT_RESOURCE_TYPES,
+    SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditCategory,
     AuditEvent,
     AuditEventType,
     AuditResourceType,
+    audit_category,
     audit_resource_type,
 )
 
@@ -127,3 +130,31 @@ def test_BloqueioSemIdentidadeExistenteFicaSemUsuario() -> None:
     assert event.user_id is None
     assert event.resource_id is None
     assert "blockedUntil" not in repr(event)
+
+
+def test_ServiceTokenDeniedNoCatalogoDeSeguranca() -> None:
+    # SPEC-004, FR-016; data-model.md, `Evento de auditoria serviceTokenDenied`.
+    assert AuditEventType.SERVICE_TOKEN_DENIED.value == "serviceTokenDenied"
+    assert AuditResourceType.SERVICE.value == "service"
+    assert audit_resource_type(AuditEventType.SERVICE_TOKEN_DENIED) == AuditResourceType.SERVICE
+    assert audit_category(AuditEventType.SERVICE_TOKEN_DENIED) == AuditCategory.SECURITY
+
+
+def test_ChavesDoSegredoDeServicoSaoSensiveis() -> None:
+    # SPEC-004, SC-006: o segredo do servico nunca entra no evento.
+    assert {"servicesecret", "service_secret", "client_secret"} <= SENSITIVE_AUDIT_METADATA_KEYS
+
+
+def test_ReprDoServiceTokenDeniedNaoExpoeOSegredo() -> None:
+    event = AuditEvent(
+        event_id="audit-servico",
+        event_type=AuditEventType.SERVICE_TOKEN_DENIED,
+        resource_type=AuditResourceType.SERVICE,
+        resource_id="usuarios",
+        reason="invalidSecret",
+        success=False,
+        metadata={"serviceSecret": "segredo-do-servico-com-32-caracteres"},
+    )
+
+    assert "usuarios" in repr(event)
+    assert "segredo-do-servico-com-32-caracteres" not in repr(event)
