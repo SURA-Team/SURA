@@ -79,8 +79,7 @@ export function hasJobTitleChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
-// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório de
-// sem conexão, que as Mensagens de Estrutura Organizacional não têm (D8).
+// Texto de sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5) (D8).
 export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
 
 /** Falha de rede ou tempo esgotado (SPEC-007, D8). */

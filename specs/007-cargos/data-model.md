@@ -48,7 +48,7 @@ O estado de busca e filtro não é guardado no aparelho: ao sair e voltar, a lis
 | Nome e badge de situação | `name`, `status` | Badge sempre com texto (FR-022) |
 | "Sobre o cargo" | `description`, `updatedAt` | Sem `description`, a linha não aparece; sem `updatedAt`, a data não aparece; data no formato DD/MM/AAAA, no fuso do aparelho |
 | "Histórico recente" | `listJobTitleHistory` | Da SPEC-012 (D4) |
-| Bloco de ações | `status` e a permissão `structures.jobTitles.update` | Ativo: **Editar cargo** e **Inativar cargo**, com a explicação do efeito; inativo: **Editar cargo** e, conforme a pendência 1, **Reativar cargo**; sem a permissão, o bloco não aparece |
+| Bloco de ações | `status` e a permissão `structures.jobTitles.update` | Ativo: **Editar cargo** e **Inativar cargo**, com a explicação do efeito; inativo: **Editar cargo** e **Reativar cargo** (DEC-030 q1); sem a permissão, o bloco não aparece |
 
 `code` e `parentJobTitleId` nunca aparecem. `parentJobTitleId` só escolhe o texto do complemento dos cargos inferiores no bloqueio (D12).
 

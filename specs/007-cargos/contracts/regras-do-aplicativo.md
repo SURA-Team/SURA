@@ -51,7 +51,7 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Mostra nome, badge, descrição e "Atualizado em DD/MM/AAAA" de `updatedAt`; nenhum `CAR-`, setor, "Propriedades" ou colaboradores | Cargo completo |
 | Sem descrição, a linha não aparece; sem `updatedAt`, a data não aparece | Cargo sem os dois |
 | Com `structures.jobTitles.update` e cargo ativo: bloco com **Editar cargo** e **Inativar cargo** e a explicação do efeito | Usuário com a permissão |
-| Cargo inativo: sem **Inativar cargo**; **Reativar cargo** conforme a pendência 1 do plano | Cargo inativo |
+| Cargo inativo: sem **Inativar cargo**; com **Reativar cargo** no bloco de ações (DEC-030 q1) | Cargo inativo |
 | Sem `structures.jobTitles.update`: o bloco não aparece | Usuário só com a leitura |
 | `JOB_TITLE_NOT_FOUND` → "Cargo não encontrado" com **Voltar à lista**; erro → **Tentar novamente**; falha de rede → estado offline | Três respostas simuladas |
 | O detalhe não chama o Serviço de Usuários | Espiar as chamadas do mock de usuários ao abrir o detalhe |
@@ -62,7 +62,7 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | --- | --- |
 | Confirmação: "Inativar cargo?", a mensagem da seção 6.2 das Mensagens, **Sim, inativar** e **Manter ativo**; **Manter ativo** não chama o serviço | Abrir e cancelar |
 | Bloqueio: "Este cargo ainda tem {n} colaboradores. …" com `n = details.linkedUsersCount`; forma singular com n = 1 | n = 1 e n = 15 |
-| Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no plural ou no singular | 0, 1 e 4 |
+| Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no plural ou no singular, sem citar o aviso a quem enviou o convite até a SPEC-028 (DEC-031 q4) | 0, 1 e 4 |
 | Complemento dos cargos inferiores só com `details.effects.subordinatesCount` > 0; "abaixo do cargo superior dele" com `parentJobTitleId`, "ao topo da hierarquia" sem ele; plural ou singular | 0, 1 e 2, com e sem cargo superior |
 | **Ver colaboradores** navega para `/users?jobTitleId={id}`; **Entendi** fecha | Tocar e conferir a rota |
 | A lista de usuários aberta com `jobTitleId` aplica o filtro e mostra o chip do cargo | Abrir `/users?jobTitleId=…` |

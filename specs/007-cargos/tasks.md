@@ -14,7 +14,7 @@
 
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US4)
-- **Texto provisório (UX/UI, item N)**: a tarefa usa o texto ou a apresentação recomendados no plano, marcados no código com um comentário `PENDENTE` que cita o item N da lista numerada de "Pendências" do [plano](plan.md), igual à numeração do pedido enviado à PO e UX/UI. Quando a resposta chegar, troca-se só o texto ou o detalhe visual
+- **Texto provisório (UX/UI, item N)** (todos respondidos na DEC-031 em 2026-12-03; o texto do código segue a resposta): a tarefa usa o texto ou a apresentação recomendados no plano, marcados no código com um comentário `PENDENTE` que cita o item N da lista numerada de "Pendências" do [plano](plan.md), igual à numeração do pedido enviado à PO e UX/UI. Quando a resposta chegar, troca-se só o texto ou o detalhe visual
 - **Depende da SPEC-0NN**: a tarefa só pode ser concluída depois do merge daquela spec na `dev` e de um novo merge da `dev` nesta branch
 - **Depende da PO, item N**: a tarefa espera a resposta da PO ao item N de "Pendências" do plano, que altera o `spec.md` antes de ela começar
 - Em cada história, as tarefas que podem dar retrabalho com a resposta da PO ou da UX/UI ficam na seção "Por último", depois do resto da história
@@ -142,10 +142,10 @@
 ### Por último na história 3 (pode dar retrabalho)
 
 - [ ] T038 [US3] Tirar as ações do cartão de resumo e criar o bloco de ações no fim do detalhe, só com `structures.jobTitles.update`: **Editar cargo** sempre e, no cargo ativo, **Inativar cargo** com a explicação do efeito, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 5)** (D11; data-model.md, 2.2 Detalhe do cargo.status)
-- [ ] T039 [US3] **Depende da PO, item 1.** Se a PO mantiver o FR-023 como está, tirar do detalhe **Reativar cargo**, `confirmActivation`, os imports de `activateJobTitle` e, de apps/mobile/src/features/job-titles/job-title-dialogs.js, `jobTitleActivationConfirmDialog` e `JOB_TITLE_ALREADY_ACTIVE_DIALOG`, mantendo `activateJobTitle` nas três implementações do serviço; ajustar os testes de reativação de apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js para afirmar que o cargo inativo não oferece **Reativar cargo**. Se a PO aprovar manter a reativação, colocar **Reativar cargo** no bloco de ações do cargo inativo, com os testes atuais passando (D13)
-- [ ] T040 [US3] **Depende da SPEC-012 e da PO, item 2.** Verificação manual, depois do merge da SPEC-012: o detalhe mostra o "Histórico recente" para quem tem `structures.history.read` sem escopo (cenário 1, parte do histórico; D4), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
+- [ ] T039 [US3] Colocar **Reativar cargo** no bloco de ações do cargo inativo, só com `structures.jobTitles.update`, em apps/mobile/src/app/job-titles/[id]/index.jsx, com os testes de reativação de apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js passando (D13; DEC-030 q1 manteve a reativação; depende de T038)
+- [ ] T040 [US3] **Depende da SPEC-012** (DEC-030 q2). Verificação manual, depois do merge da SPEC-012: o detalhe mostra o "Histórico recente" para quem tem `structures.history.read` sem escopo (cenário 1, parte do histórico; D4), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
 
-**Ponto de verificação**: a história 3 funciona sozinha; T033 e T034 verdes; T039 conforme a PO; T040 depois da SPEC-012
+**Ponto de verificação**: a história 3 funciona sozinha; T033 e T034 verdes; T040 depois da SPEC-012
 
 ---
 
@@ -205,7 +205,7 @@
 
 - **US1 (P1)**: depende da Base
 - **US2 (P1)**: independente; T032 depende da SPEC-014
-- **US3 (P2)**: depende da Base (`updatedAt`); T039 depende da PO (item 1); T040, da SPEC-012 e da PO (item 2)
+- **US3 (P2)**: depende da Base (`updatedAt`); T040 depende da SPEC-012
 - **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038; T045 depende da SPEC-010
 
 ### Dependências de outras specs, da PO e da UX/UI
@@ -213,10 +213,8 @@
 | Tarefa | Espera |
 | --- | --- |
 | T032 | Merge da SPEC-014 |
-| T040 | Merge da SPEC-012 e resposta da PO, item 2 |
+| T040 | Merge da SPEC-012 |
 | T045 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
-| T039 | Resposta da PO, item 1 |
-| T025, T031, T037, T038, T047, T048 e T051 | Resposta da UX/UI para trocar o texto provisório; não bloqueiam a implementação, mas o PR só passa a pronto para revisão com elas |
 | T007, T027, T025 e T050 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
 
 ### Dentro de cada história

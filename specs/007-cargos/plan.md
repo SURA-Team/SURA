@@ -15,7 +15,7 @@ A abordagem técnica (detalhada na [pesquisa](research.md)):
 - no `org-api`, `status=all` em `listJobTitles`, com o `StatusFilter` que a SPEC-006 cria para setores (D1), e o campo `updatedAt` no `JobTitle`, lido da coluna `updated_at`, que já existe (D2);
 - no aplicativo, a mudança é sobre telas que já existem: "Mostrar mais" e barra fixa (D5), filtro de situação com "Todas" (D6), sem conexão (D8), cadastro com tempo estimado e três ações na conclusão (D9), detalhe com a data da última atualização e o bloco de ações (D11), e inativação com os botões da spec, o bloqueio só por ocupantes, os complementos de `details.effects` e **Ver colaboradores** (D12);
 - a inativação no backend é da SPEC-010 (D3), o "Histórico recente" é da SPEC-012 (D4), e o rascunho é da SPEC-014 (D10);
-- a reativação, já entregue pela TASK-ORG-024, sai do detalhe, como manda o FR-023, salvo se a PO aprovar a proposta de mantê-la (D13).
+- a reativação, já entregue pela TASK-ORG-024, fica, e **Reativar cargo** passa ao bloco de ações do cargo inativo (D13; DEC-030 q1).
 
 Não há tabela, coluna, migração, serviço, rota nem dependência nova. O contrato ganha um campo opcional de resposta.
 
@@ -154,7 +154,7 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
    2. lista: carga, filtro, barra fixa e offline (D5, D6 e D8);
    3. cadastro (D9);
    4. detalhe e inativação, com o parâmetro `jobTitleId` da lista de usuários (D11 e D12);
-   5. reativação (D13), conforme a resposta da pendência 1.
+   5. reativação no bloco de ações do cargo inativo (D13; DEC-030 q1).
 4. Rascunho do cadastro (D10), depois do merge da SPEC-014.
 5. `x-sura-status` do contrato e verificação manual do [guia de validação](quickstart.md), com o resultado na descrição do PR.
 
@@ -167,6 +167,8 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
 - **UX/UI**: os textos em "Pendências" não bloqueiam a implementação, mas o PR só passa a pronto para revisão com eles definidos ou com o texto provisório aceito pela UX/UI.
 
 ## Pendências que não bloqueiam o plano
+
+> **Respondidas em 2026-12-03** na [DEC-030](https://suricatotask.lovable.app/decisoes) (itens 1 a 3) e na [DEC-031](https://suricatotask.lovable.app/decisoes) (itens 4 a 8). Os itens 1 a 3 já entraram no `spec.md`. As respostas seguem a recomendação, com uma diferença no item 7: o complemento dos convites sai sem "e quem enviou cada um será avisado" até o aviso existir (SPEC-028). A lista abaixo fica como registro do pedido.
 
 A numeração é a do pedido enviado à PO e UX/UI (uma pessoa só), e é a que o `tasks.md` e os comentários `PENDENTE` do código citam como "item N". As perguntas estão na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes): os itens 1 a 3 na DEC-030 (q1 a q3) e os itens 4 a 8 na DEC-031 (q1 a q5). Os itens 1 e 2 alteram o `spec.md` e precisam entrar nele antes do `/speckit-implement` da parte afetada (o detalhe), porque sem eles o código diverge da spec ou um cenário fica sem teste (princípios I e VI). Os demais não bloqueiam a implementação.
 

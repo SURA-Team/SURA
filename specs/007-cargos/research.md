@@ -143,6 +143,8 @@ O plano segue a spec como está: o botão **Reativar cargo**, `confirmActivation
 
 **Proposta à PO** (pendência 1 do plano, bloqueia o `/speckit-implement` desta parte): manter a reativação já entregue e trocar o FR-023 por "Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024; os frames dela ficam com a UX/UI". Motivo: retirar uma função entregue deixa o cargo inativado por engano sem volta no aplicativo, dá trabalho para desfazer depois e contraria a regra de descrever só o que falta. Se a PO aprovar, esta decisão vira "sem mudança" e as tarefas de retirada saem do `tasks.md`.
 
+**Resposta** ([DEC-030](https://suricatotask.lovable.app/decisoes) q1, 2026-12-03): a PO aprovou a proposta. A reativação fica como está, e **Reativar cargo** passa ao bloco de ações do cargo inativo (D11); nada é retirado.
+
 ### D14. Permissões e acessibilidade
 
 **Decisão**: sem mudança de permissão. A lista e o detalhe pedem `structures.jobTitles.read`; o cadastro, as permissões de `JOB_TITLE_FORM_PERMISSIONS` (`structures.jobTitles.create`, a leitura de perfis e `users.jobTitleRoles.update`); a edição e a inativação, `structures.jobTitles.update` (FR-020 e decisão de 2026-10-28, TASK-DOC-051). A spec fala em "Administrador" no FR-015 e na história 4; o código confere a permissão, e não o perfil, como a Matriz de permissões manda.

@@ -44,10 +44,10 @@ describe("bloqueio da inativação do cargo", () => {
   it("complemento dos convites com 0, 1 e 4", () => {
     expect(block(2, 0)).toHaveLength(1);
     expect(block(2, 1)[1]).toBe(
-      "Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.",
+      "Na inativação, 1 convite pendente para o cargo será cancelado.",
     );
     expect(block(2, 4)[1]).toBe(
-      "Na inativação, 4 convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.",
+      "Na inativação, 4 convites pendentes para o cargo serão cancelados.",
     );
   });
 

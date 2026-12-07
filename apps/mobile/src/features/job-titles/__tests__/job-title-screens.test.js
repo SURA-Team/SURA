@@ -686,7 +686,7 @@ describe("inativação de cargo (SPEC-007)", () => {
 
     expect(modal().title).toBe("Não é possível inativar");
     expect(modal().description).toBe(
-      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.\n\nNa inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.",
+      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.\n\nNa inativação, 1 convite pendente para o cargo será cancelado.",
     );
     expect(modal().secondaryAction.label).toBe("Entendi");
 

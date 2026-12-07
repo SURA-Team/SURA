@@ -38,9 +38,8 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
 /**
  * CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte.
  *
- * PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 4): os botões seguem a
- * spec e o frame (**Sim, inativar** e **Manter ativo**); a seção 6.2 das
- * Mensagens diz **Inativar** e **Cancelar** (D12).
+ * Botões **Sim, inativar** e **Manter ativo**, do frame e da spec, conforme a
+ * DEC-031 q1; a seção 6.2 das Mensagens passa a seguir o mesmo texto (D12).
  */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
@@ -85,9 +84,8 @@ export const JOB_TITLE_SAVE_FAILED_DIALOG = Object.freeze({
 });
 
 /**
- * Falha de rede ou tempo esgotado ao salvar (SPEC-007, D8). PENDENTE UX/UI
- * (plano, "Pendências", item 6): texto provisório, que as Mensagens de
- * Estrutura Organizacional não têm.
+ * Falha de rede ou tempo esgotado ao salvar (SPEC-007, D8), com o texto da
+ * DEC-031 q3 (mesma resposta da DEC-029 q5).
  */
 export const JOB_TITLE_OFFLINE_DIALOG = Object.freeze({
   iconName: "alert",

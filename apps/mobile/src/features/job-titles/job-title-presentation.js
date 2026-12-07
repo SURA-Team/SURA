@@ -38,9 +38,9 @@ export function formatJobTitleUpdatedAt(updatedAt) {
   return `Atualizado em ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 7): os complementos de
-// convites e de cargos inferiores da seção 6.2 das Mensagens ainda esperam a
-// validação da TASK-UX-022.
+// Complementos de convites e de cargos inferiores conforme a DEC-031 q4: o de
+// convites sai sem "e quem enviou cada um será avisado" até o aviso existir
+// (SPEC-028); quando ele for entregue, o trecho volta.
 
 /**
  * Texto do bloqueio da inativação (CARG 03.2; seção 6.2 das Mensagens): a
@@ -61,11 +61,11 @@ export function describeJobTitleInactivationBlock(details = {}, { hasParent = fa
 
   if (invitations === 1) {
     parts.push(
-      "Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.",
+      "Na inativação, 1 convite pendente para o cargo será cancelado.",
     );
   } else if (invitations > 1) {
     parts.push(
-      `Na inativação, ${invitations} convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.`,
+      `Na inativação, ${invitations} convites pendentes para o cargo serão cancelados.`,
     );
   }
 

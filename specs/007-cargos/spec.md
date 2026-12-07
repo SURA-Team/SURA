@@ -19,7 +19,7 @@ Esta spec descreve só o que falta levar ao aplicativo e ao serviço para o cat�
 - [ADR-020 — Catálogo de cargos em rota própria](../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
 - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): `listJobTitles`, `createJobTitle`, `getJobTitle`, `inactivateJobTitle`, `activateJobTitle` e `listJobTitleHistory`; e o [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), `replaceJobTitleRoles`.
 - Tasks substituídas por esta spec (ADR-039): [TASK-ORG-041](../../docs/09-tasks/frontend/task-org-041-atualizar-a-lista-de-cargos.md), [TASK-ORG-042](../../docs/09-tasks/frontend/task-org-042-atualizar-o-cadastro-de-cargo.md), [TASK-ORG-043](../../docs/09-tasks/frontend/task-org-043-atualizar-o-detalhe-e-a-inativacao-do-cargo.md) e [TASK-DOC-070](../../docs/09-tasks/documentacao/task-doc-070-resolver-as-divergencias-das-telas-de-cargos.md).
-- Já entregue e fora desta spec: as telas de cargos da [TASK-ORG-013](../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md); a edição de cargo ([TASK-ORG-044](../../docs/09-tasks/frontend/task-org-044-atualizar-a-edicao-de-cargo.md), concluída); a árvore de cargos e o cargo superior, em Vínculos → Cargos ([TASK-ORG-048](../../docs/09-tasks/frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md)); o mecanismo de rascunho dos formulários ([TASK-ORG-064](../../docs/09-tasks/frontend/task-org-064-implementar-o-mecanismo-de-rascunho-dos-formularios.md)); os impedimentos e efeitos da inativação no serviço ([TASK-ORG-060](../../docs/09-tasks/backend/task-org-060-bloqueios-de-inativacao-e-retirada.md)); e a exclusão de cargo, que o aplicativo não oferece no MVP (decisão de Eduardo Kipper de 2026-10-13, seção 7.5 da especificação de UX/UI).
+- Já entregue e fora desta spec: as telas de cargos da [TASK-ORG-013](../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md); a edição de cargo ([TASK-ORG-044](../../docs/09-tasks/frontend/task-org-044-atualizar-a-edicao-de-cargo.md), concluída); a árvore de cargos e o cargo superior, em Vínculos → Cargos ([TASK-ORG-048](../../docs/09-tasks/frontend/task-org-048-atualizar-o-cargo-superior-em-vinculos.md)); o mecanismo de rascunho dos formulários (SPEC-014); os impedimentos e efeitos da inativação no serviço (SPEC-010); o "Histórico recente" do detalhe do cargo (SPEC-012); a reativação de cargo, já entregue pela TASK-ORG-024; e a exclusão de cargo, que o aplicativo não oferece no MVP (decisão de Eduardo Kipper de 2026-10-13, seção 7.5 da especificação de UX/UI).
 
 ### Divergências das telas já resolvidas pelo acervo
 
@@ -42,7 +42,13 @@ Os frames CARG 01, 02.1, 02.2, 02.8 e 03 ainda mostram setor e código e não mo
 
 - Q: Os dados de colaboradores (indicadores da lista, quantidade por card e seção "Colaboradores vinculados" do detalhe) entram nesta spec? → A: Não. Ficam para a SPEC-011 (Contadores e dados agregados das telas): a lista sai sem indicadores e sem quantidade por card, e o detalhe sai sem a seção de colaboradores.
 - Q: O painel "Filtrar cargos" mantém um filtro de setor, e qual? → A: Não. O filtro "Setor" sai do painel, que fica só com a situação; o filtro por tipo de setor (`sectorType`), que o contrato já tem, pode entrar depois em outra spec, se a UX/UI o desenhar.
-- Q: A reativação de cargo inativo entra nesta spec? → A: Não. Fica para uma spec própria, depois dos frames da UX/UI; até lá o cargo inativo não tem caminho de volta no aplicativo.
+- Q: A reativação de cargo inativo entra nesta spec? → A: Não. Fica para uma spec própria, depois dos frames da UX/UI; até lá o cargo inativo não tem caminho de volta no aplicativo. *(Substituída pela DEC-030 q1, abaixo.)*
+
+### Decisões de 2026-12-03 ([DEC-030](https://suricatotask.lovable.app/decisoes))
+
+- q1: a reativação de cargo, já entregue pela TASK-ORG-024, é mantida; esta spec não a altera (FR-023).
+- q2: o "Histórico recente" do detalhe do cargo fica com a SPEC-012; aqui o detalhe sai com nome, situação, descrição e data da última atualização (FR-013).
+- q3: ajustes de texto: SPEC-014 e SPEC-010 no lugar da TASK-ORG-064 e da TASK-ORG-060; `structures.jobTitles.update` no lugar de "Administrador" na inativação (decisão de 2026-10-28, TASK-DOC-051); leitura de perfis entre as permissões do cadastro; e os complementos de convites e de cargos inferiores no bloqueio da inativação.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -118,7 +124,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 3. **Dado** nome, perfil e descrição válidos, **quando** confirma em **Cadastrar cargo**, **então** o botão mostra "Enviando…", o cargo é criado ativo, os perfis são gravados e aparece "Cargo cadastrado" com as três ações, sem setor e sem código.
 4. **Dado** um nome já usado por outro cargo, **quando** confirma, **então** o cadastro é recusado com a mensagem de duplicidade no campo Nome.
 5. **Dado** que a gravação dos perfis falha depois de criado o cargo, **quando** a resposta chega, **então** a tela avisa e oferece concluir em Vínculos → Cargos.
-6. **Dado** o cadastro preenchido pela metade, **quando** o colaborador sai e volta, **então** o formulário abre vazio com o aviso "Continuar de onde parou?" e o selo "Rascunho salvo" aparece ao sair de cada campo preenchido (comportamento do mecanismo de rascunho, [TASK-ORG-064](../../docs/09-tasks/frontend/task-org-064-implementar-o-mecanismo-de-rascunho-dos-formularios.md); esta spec só o usa no cadastro de cargo).
+6. **Dado** o cadastro preenchido pela metade, **quando** o colaborador sai e volta, **então** o formulário abre vazio com o aviso "Continuar de onde parou?" e o selo "Rascunho salvo" aparece ao sair de cada campo preenchido (comportamento do mecanismo de rascunho da SPEC-014; esta spec só o usa no cadastro de cargo).
 7. **Dado** um colaborador sem `structures.jobTitles.create`, **quando** abre a lista, **então** não vê **Adicionar cargo**; se chegar ao cadastro, vê o aviso de sem permissão.
 8. **Dado** o cadastro aberto pelo botão de adicionar de Vínculos → Cargos, **quando** o colaborador o conclui, **então** é o mesmo cadastro da tela de cargos, sem setor.
 
@@ -126,7 +132,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 ### História de usuário 3 - Ver o detalhe do cargo (Prioridade: P2)
 
-O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"), data da última atualização e o histórico recente. Ações de **Editar cargo**, **Inativar cargo**, só para quem tem permissão. A reativação de cargo inativo não entra nesta spec (FR-023).
+O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo") e data da última atualização. Ações de **Editar cargo** e **Inativar cargo** e, no cargo inativo, **Reativar cargo**, já entregue (FR-023), só para quem tem permissão. O "Histórico recente" do detalhe é da SPEC-012 (DEC-030 q2).
 
 **Frames:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13884) e [CARG 07 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame mostra setor, código e "Propriedades", que não valem (tabela de divergências).
 
@@ -139,7 +145,7 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 | Estado | Comportamento |
 | --- | --- |
 | Carregamento | Esqueleto do detalhe |
-| Preenchido | Nome, situação, "Sobre o cargo", data da última atualização (`RN-ORG-165`), "Histórico recente" (seção 4.6), bloco "Inativar cargo" com a explicação do efeito |
+| Preenchido | Nome, situação, "Sobre o cargo", data da última atualização (`RN-ORG-165`), bloco de ações com a explicação do efeito (DEC-031 q2). O "Histórico recente" (seção 4.6) é da SPEC-012 |
 | Vazio | Cargo sem descrição: a seção "Sobre o cargo" não mostra texto vazio. |
 | Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e volta à lista; falha de carregamento: **Tentar novamente** |
 | Indisponível | Não se aplica: o detalhe não depende do Serviço de Usuários |
@@ -149,16 +155,16 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 
 **Cenários de aceite**:
 
-1. **Dado** um cargo ativo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, descrição, data da última atualização e o histórico recente, sem setor e sem código.
+1. **Dado** um cargo ativo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, descrição e data da última atualização, sem setor e sem código.
 2. **Dado** o detalhe de um cargo, **quando** abre, **então** não mostra a seção de colaboradores vinculados (ela fica para a SPEC-011).
-3. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa e o bloco "Inativar cargo" não é oferecido.
+3. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa, **Inativar cargo** não é oferecido e **Reativar cargo** é oferecido a quem tem `structures.jobTitles.update` (FR-023).
 4. **Dado** um colaborador sem permissão de edição, **quando** abre o detalhe, **então** **Editar cargo** não é oferecido.
 
 ---
 
 ### História de usuário 4 - Inativar um cargo (Prioridade: P2)
 
-O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmação. Com ocupantes ativos, a inativação é bloqueada e informa a quantidade. Sem ocupantes, é concluída, os convites pendentes são cancelados (quem enviou é notificado) e cada cargo diretamente abaixo passa a ter como superior o cargo superior do inativado.
+Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplicativo pede confirmação. Com ocupantes ativos, a inativação é bloqueada e informa a quantidade. Sem ocupantes, é concluída, os convites pendentes são cancelados e cada cargo diretamente abaixo passa a ter como superior o cargo superior do inativado.
 
 **Frames:** [CARG 03.1 · Inativar — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15309), [CARG 03.2 · Inativar — Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) e [CARG 07 · Sem permissão — Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame CARG 03.2 traz "Ver vínculos" e "Transfira os colaboradores", que ficam substituídos conforme a tabela de divergências.
 
@@ -173,15 +179,15 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 | Confirmação | Pop-up "Inativar cargo?" / "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.", com **Sim, inativar** e **Manter ativo** (CARG 03.1; texto da seção 6.2 das Mensagens) |
 | Carregamento | Botão de confirmação em andamento, sem toque duplo |
 | Sucesso | Aviso "Cargo inativado." (seção 3.3 das Mensagens); o detalhe passa a mostrar a situação inativa |
-| Erro de bloqueio | `JOB_TITLE_HAS_LINKED_USERS`: pop-up "Não é possível inativar", com a quantidade de ocupantes informada pelo serviço, **Ver colaboradores** (abre a tela de usuários filtrada pelo cargo) e **Entendi** (CARG 03.2) |
+| Erro de bloqueio | `JOB_TITLE_HAS_LINKED_USERS`: pop-up "Não é possível inativar", com a quantidade de ocupantes informada pelo serviço e os complementos de convites pendentes e de cargos inferiores da seção 6.2 das Mensagens (DEC-031 q4), **Ver colaboradores** (abre a tela de usuários filtrada pelo cargo) e **Entendi** (CARG 03.2) |
 | Erro | Falha genérica ou Serviço de Usuários indisponível (HTTP 503): nada é alterado, com "Não foi possível salvar. Tente novamente." |
-| Sem permissão | Só o Administrador inativa; quem não tem a permissão vê o pop-up de CARG 07 |
+| Sem permissão | Só quem tem `structures.jobTitles.update` inativa (decisão de 2026-10-28, TASK-DOC-051); quem não tem a permissão vê o pop-up de CARG 07 |
 | Offline | Mensagem de falta de conexão; nada é alterado |
 | Inicial, vazio e preenchido | Não se aplicam |
 
 **Cenários de aceite**:
 
-1. **Dado** um cargo ativo sem ocupantes, **quando** o Administrador toca em **Inativar cargo** e confirma, **então** o cargo fica inativo e deixa de ser oferecido em novos vínculos.
+1. **Dado** um cargo ativo sem ocupantes, **quando** quem tem `structures.jobTitles.update` toca em **Inativar cargo** e confirma, **então** o cargo fica inativo e deixa de ser oferecido em novos vínculos.
 2. **Dado** um cargo com ocupantes ativos, **quando** confirma a inativação, **então** a inativação é recusada com a quantidade de ocupantes e **Ver colaboradores** abre a tela de usuários filtrada pelo cargo.
 3. **Dado** um cargo com convites pendentes e sem ocupantes, **quando** é inativado, **então** a inativação é concluída e os convites passam a cancelados.
 4. **Dado** um cargo com cargos inferiores ativos e sem ocupantes, **quando** é inativado, **então** é concluída e cada cargo diretamente abaixo passa a ter como superior o cargo superior do inativado (ou o topo, se o inativado estava no topo).
@@ -224,12 +230,12 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 
 **Detalhe**
 
-- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição, data da última atualização e o "Histórico recente" (`listJobTitleHistory`, seção 4.6), e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo.
+- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição e data da última atualização, e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo. O "Histórico recente" (`listJobTitleHistory`, seção 4.6) é entregue pela SPEC-012 (DEC-030 q2).
 - **FR-014**: O detalhe DEVE funcionar sem depender do Serviço de Usuários: a lista dos colaboradores que ocupam o cargo fica para a SPEC-011 (FR-004).
 
 **Inativação**
 
-- **FR-015**: A inativação DEVE ser ação do Administrador, com confirmação (**Sim, inativar** / **Manter ativo**) e o aviso "Cargo inativado." no sucesso.
+- **FR-015**: A inativação DEVE ser ação de quem tem `structures.jobTitles.update` (decisão de 2026-10-28, TASK-DOC-051), com confirmação (**Sim, inativar** / **Manter ativo**) e o aviso "Cargo inativado." no sucesso.
 - **FR-016**: A inativação DEVE ser recusada com ocupantes ativos (`JOB_TITLE_HAS_LINKED_USERS`), informando a quantidade, com **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo, e **Entendi**. Convites pendentes e cargos inferiores ativos NÃO DEVEM bloquear (decisões do Tech Lead de 2026-10-30, 2026-10-31, 2026-11-05 e 2026-11-09; FEAT-ORG-005).
 - **FR-017**: Quando concluída, a inativação DEVE cancelar os convites pendentes do cargo e DEVE passar cada cargo diretamente abaixo a ter como superior o cargo superior do inativado, ou ao topo (ADR-030). A notificação a quem enviou o convite segue o mecanismo de notificações, ainda não documentado (pendência da FEAT-ORG-005).
 - **FR-018**: O cargo inativo NÃO DEVE ser oferecido em novos vínculos e DEVE continuar no histórico (`RN-ORG-98`).
@@ -237,10 +243,10 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 
 **Transversais**
 
-- **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read`), cadastro (`structures.jobTitles.create`, e `users.jobTitleRoles.update` para os perfis), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
+- **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read`), cadastro (`structures.jobTitles.create` e, para os perfis, `users.roles.read` e `users.jobTitleRoles.update`, conforme a SPEC-020), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
 - **FR-021**: A edição do cargo NÃO DEVE ter estado de conflito de edição, porque o cargo não tem controle otimista.
 - **FR-022**: A situação do cargo NÃO DEVE ser comunicada só por cor (o badge sempre tem texto), as mensagens de validação DEVEM estar associadas ao campo e os pop-ups DEVEM receber e devolver o foco (seção 9 da especificação de UX/UI). O layout DEVE ser responsivo (decisão de 2026-10-08).
-- **FR-023**: O aplicativo NÃO DEVE oferecer a reativação de cargo inativo nesta entrega. Ela fica para uma spec própria, depois que a UX/UI desenhar os frames (seção 7.6 da especificação de UX/UI e `RN-ORG-83`); o código `JOB_TITLE_ALREADY_ACTIVE` e a permissão de `activateJobTitle` seguem provisórios no contrato até lá (sessão de clarificação de 2026-11-27).
+- **FR-023**: Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024; os frames dela ficam com a UX/UI (seção 7.6 da especificação de UX/UI e `RN-ORG-83`). No detalhe, **Reativar cargo** fica no bloco de ações do cargo inativo (DEC-030 q1).
 
 ### Entidades principais
 
@@ -266,12 +272,12 @@ O Administrador inativa um cargo que saiu de uso. O aplicativo pede confirmaçã
 
 - O contrato atual cobre `listJobTitles` (busca, situação, ordenação e paginação), `createJobTitle`, `getJobTitle`, `inactivateJobTitle` e `listJobTitleHistory`, e o Serviço de Usuários, `replaceJobTitleRoles`; o que faltar entra no contrato no PR do plano, antes da implementação (constituição, princípio II).
 - A TASK-ORG-013 já entregou o serviço de cliente, o mock e os componentes do catálogo, que são reaproveitados; esta spec não os refaz.
-- O mecanismo de rascunho (TASK-ORG-064), o cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, das quais esta spec depende ou que ela só referencia.
+- O mecanismo de rascunho (SPEC-014), o cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, das quais esta spec depende ou que ela só referencia.
 - O texto do pop-up "Cargo cadastrado", o de "Cargo inativado." e o do aviso de perfis não gravados estão propostos nas Mensagens ou ainda sem frame; a UX/UI os valida. Onde o frame diverge da regra, vale a regra, e o ajuste do frame é da UX/UI.
 - "Ver colaboradores" abre a tela de usuários existente com o filtro por cargo; a spec não cria essa tela.
 - Os frames CARG 01 e CARG 03 ainda mostram indicadores, quantidade por card e colaboradores vinculados, que esta spec não entrega (FR-004); o ajuste dos frames é da UX/UI (TASK-UX-015). O frame CARG 01.1 também mostra o filtro "Setor", que não vale (FR-006).
 - O mecanismo e o texto da notificação ao solicitante do convite cancelado estão fora desta spec (pendência da FEAT-ORG-005).
-- A avaliação do Jurídico sobre guardar rascunhos no aparelho (LGPD) é pendência da TASK-ORG-064 e não bloqueia a definição desta spec, mas a implementação do rascunho no cadastro depende dela.
+- A avaliação do Jurídico sobre guardar rascunhos no aparelho (LGPD) é pendência da SPEC-014 e não bloqueia a definição desta spec, mas a implementação do rascunho no cadastro depende dela.
 - As `RN-ORG-100` e `RN-ORG-101` (em revisão) ainda tratam convites pendentes como impedimento, em conflito com a decisão de 2026-10-31; esta spec segue a decisão, e a conciliação das regras é da TASK-DOC-052.
 - As telas maiores que o mobile estão fora do escopo por enquanto (decisão de 2026-10-08).
 - Os frames foram tomados das listas das Tasks substituídas; não foram reabertos no Figma ao escrever esta spec.

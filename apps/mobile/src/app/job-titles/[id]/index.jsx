@@ -36,8 +36,7 @@ import {
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório do
-// estado sem conexão, que as Mensagens de Estrutura Organizacional não têm.
+// Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
 const OFFLINE_TITLE = "Sem conexão";
 const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 
