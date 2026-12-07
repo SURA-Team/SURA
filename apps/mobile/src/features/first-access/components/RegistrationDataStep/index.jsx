@@ -36,7 +36,8 @@ export default function RegistrationDataStep({ values, errors, disabled, cpfInUs
         error={errors.phone}
         keyboardType="phone-pad"
         label="Telefone"
-        maxLength={15}
+        // Cabe "+55 (12) 34567-8901" colado; a máscara reduz a 15 caracteres.
+        maxLength={19}
         onChangeText={(text) => onChange("phone", maskPhone(text))}
         placeholder="(12) 34567-8901"
         value={values.phone}

@@ -135,7 +135,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
             ...EMPTY_VALUES,
             name: "Rede Andrade Curitiba",
             type: "hotel",
-            document: "10.039.558/0001-64",
+            document: "10.039.558/0001-34",
             status: "active",
           },
         }),

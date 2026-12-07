@@ -52,8 +52,13 @@ CONTRACT_CODES = {
     "users.userRoles.update",
     "users.adminRole.assign",
 }
-PROPERTY_OR_SECTOR = {"property", "sector"}
-SCOPED = {"users.invitations.create", "users.users.transfer"}
+# SPEC-020, modelo de dados (FR-007).
+SCOPED = {
+    "users.users.read": {"property", "sector"},
+    "users.invitations.create": {"property", "sector"},
+    "users.users.transfer": {"property", "sector"},
+    "users.links.read": {"property"},
+}
 
 
 @dataclass
@@ -132,10 +137,7 @@ def test_CatalogoTemAsTrezePermissoesDoContrato() -> None:
 def test_EscoposAceitosSeguemAsDecisoes() -> None:
     for permission in PERMISSION_CATALOG:
         scopes = {scope.value for scope in permission.allowed_scopes}
-        if permission.code in SCOPED:
-            assert scopes == PROPERTY_OR_SECTOR, permission.code
-        else:
-            assert scopes == set(), permission.code
+        assert scopes == SCOPED.get(permission.code, set()), permission.code
 
 
 def test_TodaPermissaoTemDescricao() -> None:
@@ -155,8 +157,9 @@ def test_RegistraOCatalogoComOsEscoposAceitos(harness: Harness) -> None:
 
     permissions = harness.permissions()
     assert set(permissions) == CONTRACT_CODES
-    assert permissions["users.invitations.create"] == (PROPERTY_OR_SECTOR, False)
-    assert permissions["users.users.transfer"] == (PROPERTY_OR_SECTOR, False)
+    # Gravado no banco como declarado (SPEC-020, FR-007).
+    for code, scopes in SCOPED.items():
+        assert permissions[code] == (scopes, False), code
     assert permissions["users.adminRole.assign"] == (set(), False)
     assert harness.invalidator.calls == []
 

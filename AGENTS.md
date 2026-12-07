@@ -26,7 +26,7 @@ Antes de uma tarefa extensa ou com alto consumo de tokens (baixar repositórios,
 ## Fonte de verdade
 
 1. Vale como decisão o que está em `docs/` e em `specs/` na `dev` e a resposta decidida na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), citada pelo id. `specs/` guarda as specs do Spec Kit, conforme a seção [Spec-Driven Development](#spec-driven-development).
-2. Branch e PR aberto são propostas: nunca use o conteúdo deles como requisito, regra, contrato ou decisão. PR fechado sem merge não vale. A exceção é a branch da própria spec: nela, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge (regra 3 de [Spec-Driven Development](#spec-driven-development)). Para as demais specs, só valem depois do merge.
+2. Branch e PR aberto são propostas: nunca use o conteúdo deles como requisito, regra, contrato ou decisão. PR fechado sem merge não vale. A exceção é a branch da própria spec: nela, o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge (regra 3 de [Spec-Driven Development](#spec-driven-development)). Também é exceção a branch empilhada: a spec que se empilha na branch de outra usa o `plan.md` e o contrato dela antes do merge (regra 4 de [Spec-Driven Development](#spec-driven-development)). Para as demais specs, só valem depois do merge.
 3. A pasta `rascunhos/` foi descontinuada: não crie documentos nela nem a use como fonte.
 4. Uma decisão mora em um lugar só. Os outros documentos apontam para ela com link.
 
@@ -156,15 +156,14 @@ O passo a passo de cada caminho está no [Guia de execução de tasks](docs/00-g
 
 ### Ciclo
 
-As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, em rascunho desde o primeiro commit (regra 3).
+As quatro etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, em rascunho desde o primeiro commit (regra 3).
 
 | Etapa | Comando do Spec Kit | Quem faz | Resultado |
 | --- | --- | --- | --- |
 | 1. Spec | `/speckit-specify` e, se houver dúvida, `/speckit-clarify` | PO, com a UX/UI para tela, fluxo e layout, e revisão rápida do Tech Lead ou do QA | `spec.md`: problema, escopo, comportamento e critérios de aceite, sem pontas soltas na regra de negócio |
 | 2. Planejamento | `/speckit-plan`, `/speckit-tasks` e `/speckit-analyze` | Tech Lead, sozinho ou em par com um dev | `plan.md` com arquitetura, contratos e decisões técnicas; o contrato de `docs/04-contratos/` alterado; `tasks.md`; as brechas do `/speckit-analyze` já resolvidas |
-| 3. Passagem de bastão | — | Tech Lead e dev dono da spec, em cerca de 15 minutos | O dev entende o `plan.md` e o `tasks.md` antes de implementar |
-| 4. Implementação | `/speckit-implement` | Dev dono da spec, com o agente de IA | Código e testes de cada tarefa do `tasks.md`, seguindo a constituição |
-| 5. Validação | Revisão do PR e homologação | QA, na revisão de código e na homologação | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
+| 3. Implementação | `/speckit-implement` | Dev dono da spec, com o agente de IA | Código e testes de cada tarefa do `tasks.md`, seguindo a constituição |
+| 4. Validação | Revisão do PR e homologação | QA, na revisão de código e na homologação | Código revisado; entrega homologada e testes automatizados conferidos contra os critérios de aceite do `spec.md` |
 
 ### Regras
 
@@ -172,14 +171,16 @@ As cinco etapas acontecem na mesma branch `feat/<chave>-<nome>` e no mesmo PR, e
 2. **Onde fica.** Cada funcionalidade tem a pasta `specs/NNN-nome/`, criada pelo `/speckit-specify`. O número é reservado antes de abrir a spec: é o próximo livre, contando as pastas de `specs/` na `dev` e as specs com PR aberto, para que duas specs abertas ao mesmo tempo não recebam o mesmo número. Ao chamar o `/speckit-specify`, informe o número e um nome curto em minúsculas, sem acento (ex.: "use o número 005 e o nome curto `propriedades`"). A branch segue a regra de [Branches e pull requests](#branches-e-pull-requests), com a chave da tarefa no Suricato: uma só, `feat/<chave>-<nome>`, para a spec inteira.
 3. **Uma branch e um PR por spec, com a spec antes do código.** Quem abre a spec cria a branch `feat/<chave>-<nome>` e o PR em rascunho no primeiro commit. Na mesma branch entram, nesta ordem: o `spec.md`, o `plan.md` com a alteração do contrato, o `tasks.md` e o código.
    - Antes do planejamento, o Tech Lead ou o QA fazem uma revisão rápida do `spec.md` na branch, sem merge.
-   - O Tech Lead roda o `/speckit-analyze` e resolve as brechas no `plan.md` antes da passagem de bastão. O dev dono só começa o `/speckit-implement` depois dela.
+   - O Tech Lead roda o `/speckit-analyze` e resolve as brechas no `plan.md`. O dev dono só começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento.
    - Dúvidas e ajustes descobertos durante a implementação vão ao Tech Lead como proposta de ajuste do `plan.md` e alteram o `spec.md` ou o `plan.md` na mesma branch.
-   - O PR passa a pronto para revisão quando a implementação termina. O QA revisa o código e homologa a entrega, e o merge vem depois da aprovação do QA. A regra está no item 3 do ADR-039.
-4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado na branch da spec, junto com o `plan.md`, antes do código, para que frontend e backend trabalhem em paralelo com os mocks. Outra spec que dependa desse contrato espera o merge. A pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
+   - O PR passa a pronto para revisão quando a implementação termina. O QA revisa o código e homologa a entrega, e o merge vem depois da aprovação do QA. Quando o QA não puder homologar a tempo, o Tech Lead revisa e aprova no lugar dele, registrando no PR Decisão / Motivo / Como desfazer, e o QA confere depois do merge. A regra está no item 3 do ADR-039.
+4. **Contratos e ADRs continuam no acervo.** O contrato oficial fica em `docs/04-contratos/`. Quando a funcionalidade cria ou muda uma rota, um campo ou um evento, o contrato é alterado na branch da spec, junto com o `plan.md`, antes do código, para que frontend e backend trabalhem em paralelo com os mocks. Outra spec que dependa desse contrato espera o merge ou se empilha na branch dela, conforme a branch empilhada do item 3 do [ADR-039](docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md): só sobre planejamento concluído, com no máximo um nível sem merge, a base trazida por `git merge` e o PR da dependente em rascunho até o merge da base. A pasta `contracts/` da spec não o substitui. Decisão de mão única continua virando ADR em `docs/02-arquitetura/adrs/`.
 5. **Identificadores.** `FR-001`, `SC-001`, `T001` e `US1` valem só dentro da spec: as skills do Spec Kit os usam para cruzar spec, plano e tarefas. Regras, requisitos e ADRs do acervo são citados pelo identificador deles (`RN-AUTH-12`, `ADR-001`), sem renumerar.
 6. **Formato.** Os arquivos de `specs/` seguem os modelos do Spec Kit em português, em `.specify/templates/overrides/`, sem o bloco de propriedades do vault. Os modelos originais em inglês ficam em `.specify/templates/` e não são editados.
 7. **Constituição.** A [constituição do SURA](.specify/memory/constitution.md) é a fonte dos princípios de engenharia, e este arquivo fica com as regras de processo. Um princípio novo ou alterado entra na constituição, por PR; se for decisão de mão única, com ADR no mesmo PR.
 8. **Tela, fluxo e layout.** A UX/UI registra no `spec.md` o comportamento das telas, os estados e os links dos frames do Figma, sem copiar propriedades visuais. Para consultar as telas, use o MCP do Figma no Claude. `docs/05-experiencia-do-usuario/` continua guardando o que é compartilhado entre funcionalidades, como o Design System e as referências do Figma.
+   - **Conferência com o Figma.** Quem implementa uma tela, inclusive em Retoque e em Task em andamento, abre pelo MCP do Figma o frame apontado no `spec.md` ou na tarefa antes de escrever o código, e confere a tela pronta contra ele antes de pedir a revisão do PR. A tela segue o frame. Onde o frame contradiz uma regra, um contrato ou uma decisão registrada, vale a regra, e a divergência vai na descrição do PR como pedido à UX/UI. O que o frame não desenha, como um estado, um bloco ou um texto, não é preenchido por escolha de quem implementa: segue o item 3 de [Como agir](#como-agir).
+   - No `tasks.md`, cada história que cria ou altera uma tela tem uma tarefa de conferência com os frames dela, e o resultado, tela por tela, vai na descrição do PR da spec.
 9. **Critérios de aceite.** São os cenários de aceite de cada história de usuário, no formato Dado / Quando / Então, sem limite de quantidade. Cada cenário tem ao menos um teste automatizado no `tasks.md`; quando não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR da spec. Um cenário travado há mais de 3 dias úteis sai da spec e vira spec de continuação, com aprovação de quem responde pelo papel de PO num comentário.
 10. **Status no Suricato.** O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 
@@ -202,7 +203,7 @@ Os princípios de engenharia — spec, contrato, dados, segurança, auditoria, t
 | `apps/web/` | Frontend web. Não contém regra de negócio do backend e consome as APIs pelos contratos HTTP |
 | `apps/mobile/` | Aplicativo React Native (Expo), com instruções próprias em [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md) |
 | `services/<nome-do-servico>/` | Um microsserviço Python por diretório, com `pyproject.toml`, testes e empacotamento próprios |
-| `packages/python/sura-common/` | Código transversal pequeno: envelopes de resposta, erros base, logs estruturados e propagação de correlação |
+| `packages/python/sura-common/` | Código transversal pequeno: envelopes de resposta, erros base, logs estruturados, propagação de correlação e validação de CNPJ, CEP e telefone (SPEC-021). Detalhes em [`packages/python/sura-common/README.md`](packages/python/sura-common/README.md) |
 | `infra/` | Docker Compose e arquivos de contêiner do ambiente local |
 | `scripts/` | Scripts auxiliares de desenvolvimento e da sincronização com o Suricato |
 | `docs/`, `templates/`, `assets/` | Acervo de documentação, modelos de documento e imagens do acervo |

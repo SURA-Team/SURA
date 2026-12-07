@@ -20,6 +20,7 @@ from org_api.application.errors import (
     PropertyManagerNotEligibleError,
     PropertyManagerRequiredError,
     PropertyNotFoundError,
+    raise_forbidden_from,
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
@@ -30,6 +31,7 @@ from org_api.application.ports.collaborator_counter import (
 )
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.photo_file_links import (
     PhotoFileLinkError,
     PhotoFileLinks,
@@ -60,6 +62,7 @@ from org_api.application.ports.property_user_links import (
     PropertyUserLinksUnavailableError,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
+from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
 from org_api.domain.permissions import (
@@ -165,6 +168,7 @@ class PropertyService:
         type_sectors: PropertyTypeSectorRepository | None = None,
         sector_catalog: SectorCatalog | None = None,
         user_links: PropertyUserLinks | None = None,
+        official_links: OfficialLinkReader | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -181,6 +185,7 @@ class PropertyService:
         self._type_sectors = type_sectors
         self._sector_catalog = sector_catalog
         self._user_links = user_links
+        self._official_links = official_links
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -254,7 +259,7 @@ class PropertyService:
         if data.manager_id != current.data.manager_id:
             # So o responsavel novo e conferido: manter o atual nao depende do Servico de
             # Usuarios (TASK-ORG-023).
-            candidates = self._ensure_manager_candidate(data.manager_id)
+            candidates = self._ensure_manager_candidate(data.manager_id, property_id)
 
         updated = current.with_data(data, updated_at=self._clock())
         self._repository.save(updated)
@@ -289,6 +294,7 @@ class PropertyService:
                 [property_id], use_cache=False
             )
         except CollaboratorCountUnavailableError as exc:
+            raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
         linked_users = counts[property_id]
@@ -339,7 +345,7 @@ class PropertyService:
         if not current.is_inactive:
             raise PropertyNotInactiveError
 
-        candidates = self._ensure_manager_candidate(manager_id)
+        candidates = self._ensure_manager_candidate(manager_id, property_id)
         active = current.activate(manager_id, updated_at=self._clock())
         self._repository.save(active)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
@@ -347,9 +353,14 @@ class PropertyService:
         return self._view(active, candidates)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
-        """Consulta uma propriedade, inclusive inativa."""
+        """Consulta uma propriedade, inclusive inativa.
 
-        _require(principal, PROPERTIES_READ)
+        Com `structures.properties.read` so com escopo, so a propriedade do vinculo: outro
+        identificador, exista ou nao, responde 403, antes de ler o banco (SPEC-020, D3;
+        DEC-016, q1).
+        """
+
+        self._require_property(principal, property_id)
 
         return self._view(self._get_existing(property_id))
 
@@ -373,7 +384,9 @@ class PropertyService:
         ultima, como o parametro `page` do contrato.
         """
 
-        _require(principal, PROPERTIES_READ)
+        reach = resolve_property_reach(principal, PROPERTIES_READ, self._official_links)
+        # Com escopo, so a propriedade do vinculo, na pagina e no total (D4).
+        property_ids = None if reach.unrestricted else (reach.property_id or "",)
 
         search_text = normalize_search_text(search) if search else ""
 
@@ -389,6 +402,7 @@ class PropertyService:
                     descending=descending,
                     offset=offset,
                     limit=limit,
+                    property_ids=property_ids,
                 )
             )
 
@@ -435,7 +449,7 @@ class PropertyService:
         `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` nao traz o CPF.
         """
 
-        _require(principal, PROPERTIES_READ)
+        self._require_property(principal, property_id)
         self._get_existing(property_id)
 
         if self._user_links is None or self._sector_catalog is None:
@@ -444,6 +458,8 @@ class PropertyService:
         try:
             links = self._user_links.list_links(property_id, page, page_size)
         except PropertyUserLinksUnavailableError as exc:
+            # A recusa do Servico de Usuarios volta como 403, e nao 503 (D6).
+            raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
         sectors = self._sector_catalog.find_by_ids([link.sector_id for link in links.items])
@@ -460,14 +476,28 @@ class PropertyService:
         )
 
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
-        """Propriedades disponiveis para novos vinculos; a inativa fica de fora."""
+        """Propriedades disponiveis para novos vinculos; a inativa fica de fora.
 
-        _require(principal, PROPERTIES_READ)
+        Com escopo, so a propriedade do vinculo (SPEC-020).
+        """
 
-        return self._repository.list_selectable()
+        reach = resolve_property_reach(principal, PROPERTIES_READ, self._official_links)
+
+        return tuple(
+            prop
+            for prop in self._repository.list_selectable()
+            if reach.covers(prop.property_id)
+        )
+
+    def _require_property(self, principal: Principal, property_id: str) -> None:
+        """`structures.properties.read` com o alcance da propriedade (ADR-007, SPEC-020)."""
+
+        reach = resolve_property_reach(principal, PROPERTIES_READ, self._official_links)
+        if not reach.covers(property_id):
+            raise PermissionDeniedError(PROPERTIES_READ)
 
     def _ensure_manager_candidate(
-        self, manager_id: str | None
+        self, manager_id: str | None, property_id: str | None = None
     ) -> Sequence[PropertyManager] | None:
         """Confere o responsavel em `listPropertyManagerCandidates` (TASK-ORG-023).
 
@@ -479,13 +509,20 @@ class PropertyService:
         e impedida (PENDENTE no contrato de Usuarios: busca por identificador).
 
         Devolve a lista consultada, que a resposta reaproveita para o `managerName`.
+
+        `property_id` vai na edicao e na reativacao, e nao no cadastro: quem tem
+        `structures.properties.manage` so com escopo so e candidato na propriedade do
+        proprio vinculo, e numa propriedade nova o responsavel precisa ter a permissao sem
+        escopo (SPEC-020, D7; DEC-016, q4).
         """
 
         if manager_id is None or self._manager_directory is None:
             return None
 
         try:
-            candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
+            candidates = self._manager_directory.search(
+                None, MANAGER_CANDIDATES_LIMIT, property_id
+            )
         except PropertyManagerDirectoryUnavailableError as exc:
             raise DependencyUnavailableError from exc
 
@@ -533,13 +570,16 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
             sectors=self._type_sector_refs(prop),
-            manager_name=self._manager_name_or_none(prop.data.manager_id, candidates),
+            manager_name=self._manager_name_or_none(
+                prop.data.manager_id, candidates, prop.property_id
+            ),
         )
 
     def _manager_name_or_none(
         self,
         manager_id: str | None,
         candidates: Sequence[PropertyManager] | None = None,
+        property_id: str | None = None,
     ) -> str | None:
         """`managerName`: o nome do responsavel em `listPropertyManagerCandidates`.
 
@@ -557,7 +597,9 @@ class PropertyService:
 
         if candidates is None:
             try:
-                candidates = self._manager_directory.search(None, MANAGER_CANDIDATES_LIMIT)
+                candidates = self._manager_directory.search(
+                    None, MANAGER_CANDIDATES_LIMIT, property_id
+                )
             except PropertyManagerDirectoryUnavailableError:
                 return None
 

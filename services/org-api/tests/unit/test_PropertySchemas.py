@@ -79,8 +79,8 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("document", "46.905.193/0001-20"),
         ("document", "4690519300012"),
+        ("document", "46905193000121"),
         ("stateCode", "XX"),
         ("type", "hostel"),
         ("status", "suspended"),
@@ -95,20 +95,162 @@ def test_PropertyInputRecusaValorInvalido(field: str, value: str) -> None:
         PropertyInput.model_validate(_body(**{field: value}))
 
 
+# CNPJ da propriedade (SPEC-021, historia 1, cenarios 1, 3 e 5)
+
+_SCHEMAS = [PropertyInput, PropertyUpdateInput]
+
+
+def _schema_body(schema: type[PropertyUpdateInput], **overrides: Any) -> dict[str, Any]:
+    body = _body(**overrides)
+    if schema is PropertyUpdateInput:
+        del body["type"]
+    return body
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("document", "stored"),
+    [
+        ("46905193000120", "46905193000120"),
+        ("46.905.193/0001-20", "46905193000120"),
+        ("12ABC34501DE35", "12ABC34501DE35"),
+        ("12.abc.345/01de-35", "12ABC34501DE35"),
+    ],
+)
+def test_CnpjValidoEGravadoSemMascaraEEmMaiusculas(
+    schema: type[PropertyUpdateInput], document: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, document=document)).to_domain()
+
+    assert data.document == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("document", "reason"),
+    [
+        ("46905193000121", "invalid_check_digit"),
+        ("11111111111111", "invalid_check_digit"),
+        ("12ABC34501DE36", "invalid_check_digit"),
+        ("4690519300012", "invalid_format"),
+        ("12ABC34501DEA5", "invalid_format"),
+    ],
+)
+def test_CnpjInvalidoERecusadoComOMotivo(
+    schema: type[PropertyUpdateInput], document: str, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, document=document))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("document",)
+    assert item["type"] == reason
+    assert document not in item["msg"]
+
+
+# Telefone da propriedade (SPEC-021, historia 2, cenarios 3 e 4)
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "stored"),
+    [
+        ("41999998888", "41999998888"),
+        ("(41) 99999-8888", "41999998888"),
+        ("+55 41 99999-8888", "41999998888"),
+        ("4133334444", "4133334444"),
+        ("(41) 3333-4444", "4133334444"),
+    ],
+)
+def test_TelefoneValidoEGravadoSoComOsDigitos(
+    schema: type[PropertyUpdateInput], phone: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, phone=phone)).to_domain()
+
+    assert data.phone == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize("phone", [None, "", "   "])
+def test_TelefoneVazioOuAusenteNaoEValidado(
+    schema: type[PropertyUpdateInput], phone: str | None
+) -> None:
+    body = _schema_body(schema)
+    if phone is not None:
+        body["phone"] = phone
+
+    assert schema.model_validate(body).to_domain().phone is None
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("phone", "reason"),
+    [
+        ("41899998888", "invalid_format"),
+        ("5541999998888", "invalid_format"),
+        ("+1 415 555 0100", "invalid_format"),
+        ("20999998888", "invalid_area_code"),
+    ],
+)
+def test_TelefoneInvalidoERecusadoComOMotivo(
+    schema: type[PropertyUpdateInput], phone: str, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, phone=phone))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("phone",)
+    assert item["type"] == reason
+    assert phone not in item["msg"]
+
+
+# CEP da propriedade (SPEC-021, historia 3, cenarios 1, 4 e 5)
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize(
+    ("zip_code", "stored"),
+    [
+        ("80010000", "80010000"),
+        ("80010-000", "80010000"),
+        ("80.010-000", "80010000"),
+        (" 80010-000 ", "80010000"),
+        ("00000000", "00000000"),
+    ],
+)
+def test_CepValidoEGravadoComOs8Digitos(
+    schema: type[PropertyUpdateInput], zip_code: str, stored: str
+) -> None:
+    data = schema.model_validate(_schema_body(schema, zipCode=zip_code)).to_domain()
+
+    assert data.zip_code == stored
+
+
+@pytest.mark.parametrize("schema", _SCHEMAS)
+@pytest.mark.parametrize("zip_code", ["8001000", "800100000", "8001A000", "", "   "])
+def test_CepInvalidoERecusadoPorFormato(schema: type[PropertyUpdateInput], zip_code: str) -> None:
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(_schema_body(schema, zipCode=zip_code))
+
+    [item] = error.value.errors()
+    assert item["loc"] == ("zipCode",)
+    assert item["type"] == "invalid_format"
+
+
 @pytest.mark.parametrize(
     ("field", "limit"),
     [
         ("name", 255),
-        ("zipCode", 16),
         ("city", 255),
         ("addressLine", 500),
         ("managerId", 64),
-        ("phone", 32),
         ("photoFileId", 64),
         ("photoDescription", 500),
     ],
 )
 def test_PropertyInputRecusaValorAcimaDoTamanhoDaColuna(field: str, limit: int) -> None:
+    # O telefone e o CEP ficam de fora: com o formato da SPEC-021, o valor gravado tem no
+    # maximo 11 e 8 digitos, e o limite da coluna vale sobre o valor ja normalizado.
     PropertyInput.model_validate(_body(**{field: "a" * limit}))
 
     with pytest.raises(ValidationError):
