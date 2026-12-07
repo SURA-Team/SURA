@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { digitsOf } from "@/features/properties/property-form-model";
 import { lookupAddressByPostalCode } from "@/services/users/users-service";
+import { normalizePostalCode } from "@/services/validation/brazilian-formats";
 
 /** CEP começado e ainda sem os 8 dígitos (seção 5.2.1: CEP em formato inválido). */
 export function isZipCodeIncomplete(zipCode) {
@@ -105,7 +106,8 @@ export default function usePropertyAddressLookup() {
       ...Object.fromEntries(lockedFields.map((field) => [field, ""])),
     });
 
-    if (digitsOf(zipCode).length === 8) lookUp(zipCode, onChange);
+    // Só o CEP de formato válido é consultado (SPEC-021).
+    if (normalizePostalCode(zipCode).ok) lookUp(zipCode, onChange);
   }
 
   /** Volta ao estado inicial, sem consulta, como ao reabrir a seção. */

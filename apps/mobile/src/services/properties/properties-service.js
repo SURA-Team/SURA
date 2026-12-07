@@ -28,8 +28,8 @@ export async function getPropertyFormOptions() {
 }
 
 /** `{ items }` com `{ id, name, phone?, email? }`. */
-export async function listPropertyManagers({ query, limit } = {}) {
-  return implementation().listPropertyManagers({ query, limit });
+export async function listPropertyManagers({ query, limit, propertyId } = {}) {
+  return implementation().listPropertyManagers({ query, limit, propertyId });
 }
 
 /** `input` no formato de `PropertyInput`; devolve a propriedade criada. */

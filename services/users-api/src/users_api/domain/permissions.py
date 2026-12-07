@@ -27,18 +27,17 @@ JOB_TITLE_ROLES_UPDATE = "users.jobTitleRoles.update"
 USER_ROLES_UPDATE = "users.userRoles.update"
 ADMIN_ROLE_ASSIGN = "users.adminRole.assign"
 
-# Escopos aceitos (ADR-030, "Escopos aceitos por permissao"): o contrato de Usuarios da
-# `property` e `sector` ao convite e a transferencia, e nenhum escopo a
-# `users.adminRole.assign`. As demais ficam sem escopo, por decisao de Eduardo Kipper de
-# 2026-10-22 (TASK-USER-014), porque o users-api so aceita a permissao sem escopo
-# (`Principal.has_unrestricted`). A avaliacao de escopo, quando vier, amplia os escopos
-# num novo registro.
+# Escopos aceitos (ADR-030, "Escopos aceitos por permissao"; SPEC-020, modelo de dados):
+# `property` e `sector` na consulta de usuarios, no convite e na transferencia, `property`
+# nos vinculos e nenhum escopo nas demais, inclusive `users.adminRole.assign`. O registro
+# sai no mesmo deploy da avaliacao do escopo (SPEC-020, D10).
 _PROPERTY_OR_SECTOR = (PermissionScope.PROPERTY, PermissionScope.SECTOR)
+_PROPERTY = (PermissionScope.PROPERTY,)
 
 # Catalogo completo, na ordem da TASK-USER-014. A descricao de cada permissao
 # segue o texto do contrato.
 PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
-    PermissionDefinition(USERS_READ, "Listar, buscar e consultar usuários.", ()),
+    PermissionDefinition(USERS_READ, "Listar, buscar e consultar usuários.", _PROPERTY_OR_SECTOR),
     PermissionDefinition(USERS_INACTIVATE, "Inativar usuários.", ()),
     PermissionDefinition(
         USERS_TRANSFER,
@@ -50,7 +49,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
         PERSONAL_DATA_READ, "Ver CPF, endereço e documentos de outros usuários.", ()
     ),
     PermissionDefinition(
-        LINKS_READ, "Consultar os vínculos e as contagens de colaboradores.", ()
+        LINKS_READ, "Consultar os vínculos e as contagens de colaboradores.", _PROPERTY
     ),
     PermissionDefinition(
         ROLES_READ,
@@ -87,8 +86,9 @@ class Principal:
     user_id: str | None = None
 
     def has_unrestricted(self, code: str) -> bool:
-        """Permissao sem escopo. Como no org-api, a avaliacao de escopo do ADR-007 ainda
-        nao existe: uma permissao condicional nao autoriza, em modo fail closed."""
+        """Permissao sem escopo. As operacoes cuja permissao aceita escopo avaliam o alcance
+        com `scopes_of` e `domain.scope` (ADR-007, SPEC-020); nas demais, a permissao com
+        escopo nao autoriza, em modo fail closed."""
 
         return any(
             permission.code == code and permission.scope is None
@@ -98,8 +98,8 @@ class Principal:
     def scopes_of(self, code: str) -> frozenset[str | None]:
         """Escopos com que a permissao foi concedida; `None` e a concessao sem escopo.
 
-        Usado pela transferencia (TASK-USER-017), que avalia os escopos `property` e
-        `sector` (ADR-030). As demais operacoes continuam em `has_unrestricted`.
+        Base do alcance do escopo (`domain.scope`, SPEC-020) e da transferencia
+        (TASK-USER-017, ADR-030).
         """
 
         return frozenset(

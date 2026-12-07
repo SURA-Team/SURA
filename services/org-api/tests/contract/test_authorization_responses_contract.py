@@ -20,10 +20,12 @@ from pathlib import Path
 import httpx
 import pytest
 from property_contract_support import ContractContext, contract_context, property_body
+from users_api_official_link_stub import OfficialLinkStub
 
 import org_api
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_official_link_reader,
     get_org_settings,
     get_permission_resolver,
 )
@@ -146,6 +148,8 @@ def api() -> Iterator[Api]:
     )
     for context in contract_context():
         app.dependency_overrides[get_permission_resolver] = lambda: resolver
+        # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
+        app.dependency_overrides[get_official_link_reader] = lambda: OfficialLinkStub()
         yield Api(context, auth)
 
 
@@ -207,8 +211,9 @@ def test_TokenValidoSemAPermissaoRetorna403Forbidden(
     _assert_forbidden(getattr(api, method)(), required)
 
 
-def test_PermissaoSoComEscopoNaoAutorizaOperacaoIrrestrita(api: Api) -> None:
-    # Criterio 4: permissao condicional nao vale como irrestrita (ADR-007).
+def test_PermissaoSoComEscopoESemVinculoRecusa(api: Api) -> None:
+    # Com escopo e sem vinculo oficial, 403 (ADR-007; SPEC-020, FR-011). O alcance com
+    # vinculo esta em `test_properties_scope_contract.py`.
     api.auth.permissions = [{"code": PROPERTIES_READ, "scope": "property"}]
 
     _assert_forbidden(api.get(), PROPERTIES_READ)
