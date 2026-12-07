@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 from org_api.application.errors import DependencyUnavailableError, PermissionDeniedError
+from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.property_manager_directory import (
     PropertyManager,
     PropertyManagerDirectory,
     PropertyManagerDirectoryUnavailableError,
 )
+from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.permissions import PROPERTIES_READ, Principal
 from org_api.domain.property_form_options import (
     PropertyFormOptions,
@@ -19,13 +21,23 @@ from org_api.domain.property_form_options import (
 class PropertyFormService:
     """Opcoes de selecao e busca de responsaveis do cadastro e da edicao de propriedade."""
 
-    def __init__(self, manager_directory: PropertyManagerDirectory) -> None:
+    def __init__(
+        self,
+        manager_directory: PropertyManagerDirectory,
+        official_links: OfficialLinkReader | None = None,
+    ) -> None:
         self._manager_directory = manager_directory
+        self._official_links = official_links
 
     def form_options(self, principal: Principal) -> PropertyFormOptions:
-        """Tipos, situacoes e UFs, sem consultar outro servico."""
+        """Tipos, situacoes e UFs.
 
-        _require_read(principal)
+        As opcoes nao apontam para nenhuma propriedade: com `structures.properties.read`
+        so com escopo, bastam a permissao e o vinculo oficial; sem vinculo, 403 (DEC-016,
+        q5). So entao o Servico de Usuarios e consultado, para o vinculo.
+        """
+
+        resolve_property_reach(principal, PROPERTIES_READ, self._official_links)
 
         return property_form_options()
 
@@ -34,21 +46,25 @@ class PropertyFormService:
         principal: Principal,
         query: str | None,
         limit: int,
+        property_id: str | None = None,
     ) -> tuple[PropertyManager, ...]:
-        """Repassa `query` e `limit` ao Servico de Usuarios e devolve os itens na mesma ordem.
+        """Repassa `query`, `limit` e `propertyId` ao Servico de Usuarios e devolve os itens
+        na mesma ordem.
 
         Quem pode ser responsavel, a busca e a ordenacao sao do Servico de Usuarios
         (TASK-ORG-020, D2 e D4). Sem resposta dele, HTTP 503 com `SERVICE_UNAVAILABLE`.
+
+        Com `structures.properties.read` so com escopo: sem vinculo, 403; com
+        `property_id`, so a propriedade do vinculo; sem ele, como no cadastro de uma
+        propriedade nova, a consulta segue sem propriedade e traz so os candidatos com a
+        permissao sem escopo (SPEC-020, D7; DEC-016, q4 e q5).
         """
 
-        _require_read(principal)
+        reach = resolve_property_reach(principal, PROPERTIES_READ, self._official_links)
+        if property_id is not None and not reach.covers(property_id):
+            raise PermissionDeniedError(PROPERTIES_READ)
 
         try:
-            return tuple(self._manager_directory.search(query, limit))
+            return tuple(self._manager_directory.search(query, limit, property_id))
         except PropertyManagerDirectoryUnavailableError as exc:
             raise DependencyUnavailableError from exc
-
-
-def _require_read(principal: Principal) -> None:
-    if not principal.has_unrestricted(PROPERTIES_READ):
-        raise PermissionDeniedError(PROPERTIES_READ)

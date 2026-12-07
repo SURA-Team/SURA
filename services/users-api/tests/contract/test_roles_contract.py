@@ -20,6 +20,7 @@ from users_api.api.dependencies import (
 )
 from users_api.application.errors import AuthorizationCacheUnavailableError
 from users_api.domain.audit import AuditAction
+from users_api.domain.permissions import PERMISSION_CATALOG as USERS_PERMISSION_CATALOG
 from users_api.domain.permissions import (
     ROLES_CREATE,
     ROLES_DELETE,
@@ -869,3 +870,34 @@ def test_delete_sem_permissao_retorna_403(api: Api, token: str) -> None:
     assert response.status_code == 403
     assert _error(response)["details"] == {"requiredPermission": "users.roles.delete"}
     assert api.get("/api/v1/roles/gerente-de-hotel").status_code == 200
+
+
+# SPEC-020 (FR-007 e FR-008): com os escopos do catalogo registrado pelo users-api.
+
+
+@pytest.mark.parametrize("scope", ["property", "sector"])
+def test_concede_users_users_read_com_os_escopos_do_catalogo_registrado(
+    api: Api, scope: str
+) -> None:
+    declared = {
+        permission.code: [item.value for item in permission.allowed_scopes]
+        for permission in USERS_PERMISSION_CATALOG
+    }
+    with api.factory.begin() as session:
+        session.get(PermissionModel, "users.users.read").allowed_scopes = declared[
+            "users.users.read"
+        ]
+
+    response = api.put("recepcao", [{"code": "users.users.read", "scope": scope}])
+
+    assert response.status_code == 200
+    assert api.stored() == [("users.users.read", scope)]
+
+
+def test_escopo_que_a_permissao_nao_aceita_e_recusado(api: Api) -> None:
+    # `structures.jobTitles.read` nao aceita escopo (Matriz de permissoes; FR-008).
+    response = api.put("recepcao", [{"code": "structures.jobTitles.read", "scope": "property"}])
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"]["field"] == "structures.jobTitles.read"

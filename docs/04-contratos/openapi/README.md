@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/contrato
   - status/aprovado
@@ -69,9 +69,9 @@ powershell -ExecutionPolicy Bypass -File scripts/gerar-visualizacao.ps1   # Wind
 sh scripts/gerar-visualizacao.sh                                          # Git Bash, macOS e Linux
 ```
 
-O script gera um HTML por contrato registrado no `redocly.yaml` e, na branch de trabalho,
-um HTML com o prefixo `rascunho-` para cada contrato em `rascunhos/04-contratos/openapi/`.
-Todos ficam em `docs/04-contratos/visualizacao/`.
+O script gera um HTML por contrato registrado no `redocly.yaml`, em
+`docs/04-contratos/visualizacao/`. O contrato alterado numa branch é gerado a partir do
+próprio arquivo, já que a alteração é feita no caminho final, por PR.
 
 Essa pasta é ignorada pelo Git: o YAML é a fonte, e o HTML não é versionado. Gere-o de
 novo sempre que um contrato mudar, inclusive depois de atualizar a branch.
@@ -81,7 +81,7 @@ suas APIs sob licença pública.
 
 ## Base pública e versionamento
 
-Todas as rotas públicas são expostas sob `/api/v1` pelo API Gateway, conforme o
+Todas as rotas públicas são expostas sob `/api/v1` pelo gateway de API, conforme o
 [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). Os caminhos
 internos dos microsserviços podem diferir, desde que o gateway preserve o contrato
 público. Por isso, cada arquivo declara `servers: /api/v1` e os caminhos são relativos a
@@ -238,8 +238,10 @@ reutilizado.
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
 
-O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
-apenas do contrato e desta tabela.
+As operações e os escopos aceitos de cada permissão estão na
+[Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
+[Matriz de Permissões — Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
+e na [Matriz de Permissões — Arquivos](../../03-modulos/arquivos/matriz-de-permissoes.md).
 
 ## Cargo e papel de autorização
 
@@ -267,10 +269,12 @@ correspondência para quem consumia aquele documento ou os mocks do frontend.
 
 ## Escopo das permissões
 
-Uma permissão pode ser irrestrita ou condicional a um escopo, conforme a
-[matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
-e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
-`GET /auth/me/permissions` retorna objetos com `code` e `scope` opcional.
+Uma permissão pode ser irrestrita ou condicional a um escopo, conforme as matrizes de
+permissões de cada módulo e o
+[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
+`GET /auth/me/permissions` retorna objetos com `code` e `scope` opcional. Como cada serviço
+avalia o escopo da operação que executa está na
+[seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
 O vocabulário de `scope` é a enumeração fechada do ADR-007: `self`, `team`, `sector`,
 `property` e `managementChain`. Acrescentar um valor exige alteração de contrato e novo

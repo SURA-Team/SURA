@@ -291,6 +291,36 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     expect(button("Enviar arquivo")).toBeUndefined();
   });
 
+  // SPEC-020, US3 cenário 1 (FR-020): sem `files.files.create`, "Enviar arquivo"
+  // não aparece, nem no rodapé nem no vazio, e nenhuma criação é pedida.
+  it("sem files.files.create, mostra a lista sem \"Enviar arquivo\" e não cria nada", async () => {
+    const createSpy = jest.spyOn(filesMock, "createFile");
+    try {
+      signIn(ROLES.MANAGER);
+      await render(FilesScreen);
+
+      expect(cardNames()).toHaveLength(10);
+      expect(fixedUploadButton()).toBeUndefined();
+      expect(button("Enviar arquivo")).toBeUndefined();
+      expect(createSpy).not.toHaveBeenCalled();
+    } finally {
+      createSpy.mockRestore();
+    }
+  });
+
+  it("sem files.files.create, o vazio não oferece o envio", async () => {
+    const spy = jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([]));
+    try {
+      signIn(ROLES.MANAGER);
+      await render(FilesScreen);
+
+      expect(hasText("Nenhum arquivo enviado ainda")).toBe(true);
+      expect(button("Enviar arquivo")).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("sem nenhum arquivo, mostra o vazio com o envio no cartão (ARQ 01.3)", async () => {
     const spy = jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([]));
     try {

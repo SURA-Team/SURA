@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-INFRA-010
 modulo: arquivos
 area: infraestrutura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -16,13 +16,13 @@ tags:
 
 ## Objetivo
 
-Provisionar, por código, os buckets S3 do Serviço de Arquivos em cada ambiente, privados, criptografados e acessíveis apenas pelo serviço e por URL assinada.
+Provisionar, por código, os buckets do Serviço de Arquivos em cada ambiente, privados, criptografados e acessíveis apenas pelo serviço e por URL assinada.
 
 ## Contexto
 
-Área de Infraestrutura, a serviço do módulo de Arquivos. O [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) decide buckets privados, separados por ambiente, com criptografia em repouso e acesso público bloqueado. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws) prevê "buckets S3 independentes por ambiente".
+Área de Infraestrutura, a serviço do módulo de Arquivos. O [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) decide buckets privados, separados por ambiente, com criptografia em repouso e acesso público bloqueado. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-nuvem) prevê "buckets independentes por ambiente".
 
-Nenhuma task provisiona esses buckets. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) trata apenas dos buckets de auditoria. A [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) precisa deles para ser implantada nos ambientes AWS, e a [TASK-INFRA-006](task-infra-006-definir-o-servico-de-varredura-antimalware.md) usa o bucket de não produção para o teste de varredura.
+Nenhuma task provisiona esses buckets. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) trata apenas dos buckets de auditoria. A [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) precisa deles para ser implantada nos ambientes na nuvem, e a [TASK-INFRA-006](task-infra-006-definir-o-servico-de-varredura-antimalware.md) usa o bucket de não produção para o teste de varredura.
 
 ## Escopo
 
@@ -39,9 +39,9 @@ Nenhuma task provisiona esses buckets. A [TASK-INFRA-001](task-infra-001-arquiva
 
 ## Regras e referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 6.2 e 8.1.
 
@@ -49,12 +49,12 @@ Nenhuma task provisiona esses buckets. A [TASK-INFRA-001](task-infra-001-arquiva
 
 Bloqueada por:
 
-- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md);
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md);
 - [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](task-infra-004-estruturar-a-infraestrutura-em-terraform.md).
 
 Desbloqueia:
 
-- [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), na implantação nos ambientes AWS;
+- [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), na implantação nos ambientes na nuvem;
 - [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](task-infra-006-definir-o-servico-de-varredura-antimalware.md), no teste com o bucket de não produção.
 
 ## Requisitos técnicos
