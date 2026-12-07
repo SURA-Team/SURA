@@ -365,39 +365,44 @@ export default function EditPropertySectorScreen() {
                 }
               />
             </Card>
-
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              disabled={isSaving}
-              label="Cancelar"
-              onPress={requestLeave}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.button}
-              textStyle={styles.buttonText}
-            />
-            {isConflict ? (
-              <Button
-                label="Recarregar"
-                onPress={reloadAfterConflict}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.button}
-                textStyle={styles.buttonText}
-              />
-            ) : (
-              <Button
-                disabled={!isDirty || Boolean(problem)}
-                label="Salvar alterações"
-                loading={isSaving}
-                loadingLabel="Enviando…"
-                onPress={handleSave}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.button}
-                textStyle={styles.buttonText}
-              />
-            )}
           </>
         )}
       </ScrollView>
+
+      {/* Barra fixa no rodapé, como no frame do PROP 05.1. */}
+      {loadState === "ready" ? (
+        <View style={styles.footer}>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={isSaving}
+            label="Cancelar"
+            onPress={requestLeave}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.cancelButton}
+            textStyle={styles.buttonText}
+          />
+          {isConflict ? (
+            <Button
+              label="Recarregar"
+              onPress={reloadAfterConflict}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.footerButton}
+              textStyle={styles.buttonText}
+            />
+          ) : (
+            <Button
+              disabled={!isDirty || Boolean(problem)}
+              label="Salvar alterações"
+              loading={isSaving}
+              loadingLabel="Enviando…"
+              onPress={handleSave}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.footerButton}
+              textStyle={styles.buttonText}
+            />
+          )}
+        </View>
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -438,4 +443,25 @@ const styles = StyleSheet.create({
   },
   button: { borderRadius: 8 },
   buttonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  footer: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    // Mesma barra de ações da lista de propriedades.
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  cancelButton: { borderRadius: 8, paddingHorizontal: 16 },
+  footerButton: { flex: 1, borderRadius: 8 },
 });

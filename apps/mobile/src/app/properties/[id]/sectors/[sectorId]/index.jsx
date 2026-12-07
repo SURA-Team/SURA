@@ -160,7 +160,8 @@ export default function PropertySectorScreen() {
             <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
               <View style={styles.nameRow}>
                 <Text style={styles.sectorName}>{sectorName}</Text>
-                {/* Sem colaboradores, o selo não aparece (casos de borda da spec). */}
+                {/* Selo da situação, como no frame do PROP 05; sem a situação (Usuários
+                    fora do ar), não aparece. */}
                 {data.link?.status === "withCollaborators" ? (
                   <StatusBadge
                     background={colors.palette.green[50]}
@@ -168,19 +169,17 @@ export default function PropertySectorScreen() {
                     label="Com colaboradores"
                   />
                 ) : null}
+                {data.link?.status === "withoutCollaborators" ? (
+                  <StatusBadge label="Sem colaboradores" />
+                ) : null}
               </View>
               {propertyName ? (
                 <Text style={styles.body}>{`Propriedade selecionada: ${propertyName}`}</Text>
               ) : null}
-              <View style={styles.tiles}>
-                <Tile
-                  label="colaboradores"
-                  value={typeof data.collaboratorsCount === "number" ? data.collaboratorsCount : "—"}
-                />
-                <Tile label="cargos ativos" value={data.jobTitles?.length ?? 0} />
-              </View>
               {canEditManagers ? (
                 <Button
+                  iconLeft="edit"
+                  iconSize={16}
                   label="Editar setor"
                   onPress={() =>
                     router.push(propertySectorRoute(propertyId, sectorId, propertyName, "edit"))
@@ -190,6 +189,16 @@ export default function PropertySectorScreen() {
                   textStyle={styles.actionText}
                 />
               ) : null}
+            </Card>
+
+            <Card elevated style={styles.gap10} title="Resumo do setor" variant={CARD_VARIANTS.WARM}>
+              <View style={styles.tiles}>
+                <Tile
+                  label="Colaboradores"
+                  value={typeof data.collaboratorsCount === "number" ? data.collaboratorsCount : "—"}
+                />
+                <Tile label="Cargos ativos" value={data.jobTitles?.length ?? 0} />
+              </View>
             </Card>
 
             <Card
@@ -272,7 +281,13 @@ const styles = StyleSheet.create({
   gap4: { gap: 4 },
   gap8: { gap: 8 },
   gap10: { gap: 10 },
-  nameRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
+  nameRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
   sectorName: {
     ...typography.h4,
     ...fontVariants.inter.semiBold,

@@ -201,6 +201,26 @@ describe("PROP 05 no modo API", () => {
     expect(button("Ver todos")).toBeUndefined();
   });
 
+  it("setor sem colaboradores mostra o selo \"Sem colaboradores\" e o resumo, como no frame (T055)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve({
+      detail: {
+        ...DETAIL,
+        link: { status: "withoutCollaborators", propertyType: "hotel" },
+        collaboratorsCount: 0,
+      },
+      team: collaboratorsPage(0, 0),
+    });
+
+    await render();
+
+    expect(texts()).toContain("Sem colaboradores");
+    expect(texts()).not.toContain("Com colaboradores");
+    expect(texts()).toContain("Resumo do setor");
+    expect(texts()).toContain("Colaboradores");
+    expect(texts()).toContain("Cargos ativos");
+  });
+
   it("\"Ver todos\" só aparece com mais de 5 e abre a lista completa (US1-3)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     serve();
