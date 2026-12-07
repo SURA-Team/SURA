@@ -45,7 +45,7 @@ Se muda comportamento, regra ou dado, deixa de ser Retoque.
 | Tech Lead | Faz a revisão rápida do `spec.md`, quando o QA não a fizer. Escreve o `plan.md` e altera o contrato, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas no `plan.md` |
 | QA | Faz a revisão rápida do `spec.md`, quando o Tech Lead não a fizer. Faz a revisão de código do PR da spec, homologa a entrega e confere os testes automatizados contra os cenários de aceite do `spec.md` |
 | Dev dono da spec ou responsável pela Task | Na Task, cria a branch e abre o PR em rascunho no primeiro commit. Na spec, depois que o Tech Lead conclui o planejamento, implementa as tarefas do `tasks.md` com o agente de IA, escreve os testes e leva as dúvidas ao Tech Lead. Executa, marca o PR como pronto, indica os revisores e faz o merge depois da aprovação |
-| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, a revisão de código e a homologação são do QA |
+| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, a revisão de código e a homologação são do QA; quando o QA não puder homologar a tempo, o Tech Lead revisa e aprova no lugar dele, e o QA confere depois do merge (item 3 do ADR-039) |
 | Agente de IA | Ajuda a escrever, roda as skills do Spec Kit e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
 
 ## 4. Spec
