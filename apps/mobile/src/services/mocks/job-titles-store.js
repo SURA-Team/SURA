@@ -1,4 +1,4 @@
-import { MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
+import { MOCK_JOB_TITLE_LINKED_USERS, MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
 
 // Catálogo de cargos vigente no mock de cliente (ADR-021): os das fixtures mais
 // os cadastrados e editados na execução atual. A edição de cargo não tem
@@ -7,6 +7,26 @@ import { MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
 
 const createdJobTitles = [];
 const jobTitleOverrides = new Map();
+// Cargos cujos convites pendentes foram cancelados na inativação (D12).
+const cancelledInvitations = new Set();
+
+/** Ocupantes ativos e convites pendentes do cargo, com os cancelamentos. */
+export function jobTitleUsage(id) {
+  const usage = MOCK_JOB_TITLE_LINKED_USERS[id] ?? {
+    linkedUsersCount: 0,
+    pendingInvitationsCount: 0,
+  };
+
+  return {
+    linkedUsersCount: usage.linkedUsersCount,
+    pendingInvitationsCount: cancelledInvitations.has(id) ? 0 : usage.pendingInvitationsCount,
+  };
+}
+
+/** Cancela os convites pendentes do cargo (inativação; D12). */
+export function cancelJobTitleInvitations(id) {
+  cancelledInvitations.add(id);
+}
 
 /** Cargos vigentes, sem os setores que os listam (`sector-job-titles-store`). */
 export function allJobTitleRecords() {
@@ -60,4 +80,5 @@ export function saveJobTitleRecord(current, changes) {
 export function resetJobTitles() {
   createdJobTitles.length = 0;
   jobTitleOverrides.clear();
+  cancelledInvitations.clear();
 }

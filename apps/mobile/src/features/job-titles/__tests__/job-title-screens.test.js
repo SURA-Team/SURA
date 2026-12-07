@@ -620,3 +620,155 @@ describe("reativação de cargo", () => {
     expect(texts()).toContain("Auditor Noturno");
   });
 });
+
+// SPEC-007, história 4 (CARG 03.1 e 03.2; D8 e D12;
+// contracts/regras-do-aplicativo.md, seção 5).
+describe("inativação de cargo (SPEC-007)", () => {
+  const AppModal = require("@/components/ui/AppModal").default;
+  const { router } = require("expo-router");
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+  const mock = require("@/services/job-titles/job-titles-service.mock");
+  const {
+    setMockJobTitleUsersServiceAvailable,
+  } = require("@/services/mocks/fixtures/job-titles-fixtures");
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    setMockJobTitleUsersServiceAvailable(true);
+  });
+
+  function modal() {
+    return renderer.root.findByType(AppModal).props;
+  }
+
+  async function openConfirmation(id) {
+    await render(JobTitleDetailsScreen, { params: { id } });
+    await act(async () => {});
+    await pressButton("Inativar cargo");
+  }
+
+  async function confirm() {
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
+    await act(async () => {});
+  }
+
+  it("confirma com Sim, inativar e Manter ativo e mostra \"Cargo inativado.\" (cenário 1)", async () => {
+    await openConfirmation("job-title-concierge");
+
+    expect(modal().title).toBe("Inativar cargo?");
+    expect(modal().primaryAction.label).toBe("Sim, inativar");
+    expect(modal().primaryAction.closeOnPress).toBe(false);
+    expect(modal().secondaryAction.label).toBe("Manter ativo");
+
+    await confirm();
+
+    expect(texts()).toContain("Cargo inativado.");
+    expect(texts()).toContain("Inativo");
+  });
+
+  it("Manter ativo não chama o serviço (cenário 5)", async () => {
+    const inactivate = jest.spyOn(jobTitlesService, "inactivateJobTitle");
+    await openConfirmation("job-title-concierge");
+
+    await act(async () => modal().secondaryAction.onPress?.());
+    await act(async () => modal().onRequestClose());
+
+    expect(inactivate).not.toHaveBeenCalled();
+    expect(texts()).toContain("Ativo");
+  });
+
+  it("bloqueio com a mensagem, os complementos e Ver colaboradores (cenário 2)", async () => {
+    await openConfirmation("job-title-room-attendant");
+    await confirm();
+
+    expect(modal().title).toBe("Não é possível inativar");
+    expect(modal().description).toBe(
+      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.\n\nNa inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.",
+    );
+    expect(modal().secondaryAction.label).toBe("Entendi");
+
+    await act(async () => modal().primaryAction.onPress());
+    expect(router.push).toHaveBeenCalledWith("/users?jobTitleId=job-title-room-attendant");
+  });
+
+  it("o complemento dos cargos inferiores usa o cargo superior do cargo carregado", async () => {
+    jest.spyOn(jobTitlesService, "inactivateJobTitle").mockRejectedValueOnce(
+      new ApiRequestError("Ocupado.", {
+        status: 409,
+        code: "JOB_TITLE_HAS_LINKED_USERS",
+        details: {
+          linkedUsersCount: 1,
+          effects: { pendingInvitationsCount: 0, subordinatesCount: 2 },
+        },
+      }),
+    );
+    await openConfirmation("job-title-reception-manager");
+    await confirm();
+
+    expect(modal().description).toContain(
+      "Na inativação, 2 cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.",
+    );
+  });
+
+  it("`FORBIDDEN` mostra CARG 07 (cenário 6)", async () => {
+    jest
+      .spyOn(jobTitlesService, "inactivateJobTitle")
+      .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
+    await openConfirmation("job-title-concierge");
+    await confirm();
+
+    expect(modal().title).toBe("Sem permissão para esta ação");
+  });
+
+  it("sem a permissão de edição, não há ação de inativar (cenário 6)", async () => {
+    await render(JobTitleDetailsScreen, {
+      roles: ["employee"],
+      params: { id: "job-title-concierge" },
+    });
+    await act(async () => {});
+
+    expect(texts()).not.toContain("Inativar cargo");
+  });
+
+  it("503 mostra \"Não foi possível salvar. Tente novamente.\", recarrega e continua ativo", async () => {
+    const get = jest.spyOn(jobTitlesService, "getJobTitle");
+    await openConfirmation("job-title-concierge");
+    const loads = get.mock.calls.length;
+    setMockJobTitleUsersServiceAvailable(false);
+
+    await confirm();
+
+    expect(modal().description).toBe("Não foi possível salvar. Tente novamente.");
+    expect(get.mock.calls.length).toBeGreaterThan(loads);
+    expect(texts()).toContain("Ativo");
+  });
+
+  it("`JOB_TITLE_ALREADY_INACTIVE` recarrega e mostra \"Cargo já inativo\"", async () => {
+    await openConfirmation("job-title-concierge");
+    // Outra pessoa inativou o cargo enquanto a confirmação estava aberta.
+    await mock.inactivateJobTitle("job-title-concierge", { roles: ["admin"] });
+
+    await confirm();
+
+    expect(modal().title).toBe("Cargo já inativo");
+    expect(texts()).toContain("Inativo");
+  });
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s mostra o aviso de sem conexão e não muda a situação",
+    async (code) => {
+      jest
+        .spyOn(jobTitlesService, "inactivateJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await openConfirmation("job-title-concierge");
+      await confirm();
+
+      expect(modal().title).toBe("Sem conexão");
+      expect(texts()).toContain("Ativo");
+      expect(texts()).not.toContain("Cargo inativado.");
+    },
+  );
+});

@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import useServiceContext from "@/features/users/useServiceContext";
 import {
   buildUserFilterChips,
   EMPTY_USER_FILTERS,
+  initialUserFilters,
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
@@ -41,17 +42,26 @@ export default function UsersScreen() {
   const canRead = permissions.includes(PERMISSIONS.USERS_READ);
   const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
 
+  // "Ver colaboradores" da propriedade ou do cargo abre a lista com
+  // `propertyId` ou `jobTitleId` na rota.
+  const params = useLocalSearchParams();
+  const [initialFilters] = useState(() => initialUserFilters(params));
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   // A busca só vai ao serviço quando a pessoa para de digitar.
   const debouncedSearch = useDebouncedValue(search);
   const [filtersVisible, setFiltersVisible] = useState(false);
-  // As opções do filtro só são buscadas quando o painel é aberto.
-  const [filtersRequested, setFiltersRequested] = useState(false);
-  const [draftFilters, setDraftFilters] = useState(EMPTY_USER_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState({});
+  // As opções do filtro só são buscadas quando o painel é aberto, ou quando a
+  // lista já abre filtrada, para o chip mostrar o nome.
+  const [filtersRequested, setFiltersRequested] = useState(
+    initialFilters !== EMPTY_USER_FILTERS,
+  );
+  const [draftFilters, setDraftFilters] = useState(initialFilters);
+  const [appliedFilters, setAppliedFilters] = useState(
+    () => toServiceFilters(initialFilters).filters,
+  );
   // O rascunho que foi aplicado: é dele que saem os chips.
-  const [appliedDraft, setAppliedDraft] = useState(EMPTY_USER_FILTERS);
+  const [appliedDraft, setAppliedDraft] = useState(initialFilters);
   const [dateError, setDateError] = useState("");
 
   // Recarrega a cada foco: ao voltar de uma inativação ou de um convite a

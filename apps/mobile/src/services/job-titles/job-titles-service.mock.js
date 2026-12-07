@@ -8,12 +8,14 @@ import {
   JOB_TITLES_MAX_PAGE_SIZE,
   JOB_TITLES_PAGE_SIZE,
   MOCK_JOB_TITLE_ERROR_NAME,
-  MOCK_JOB_TITLE_LINKED_USERS,
+  isMockJobTitleUsersServiceAvailable,
 } from "../mocks/fixtures/job-titles-fixtures";
 import {
   addJobTitleRecord,
   allJobTitleRecords,
+  cancelJobTitleInvitations,
   findJobTitleRecord,
+  jobTitleUsage,
   saveJobTitleRecord,
 } from "../mocks/job-titles-store";
 import { sectorIdsListingJobTitle } from "../mocks/sector-job-titles-store";
@@ -294,8 +296,13 @@ export async function updateJobTitleParent(id, { parentJobTitleId } = {}, { role
 }
 
 /**
- * `inactivateJobTitle`. Recusada com ocupantes ativos ou convites pendentes
- * (RN-ORG-84 e RN-ORG-100) ou com cargos inferiores ativos (ADR-030). O cargo
+ * `inactivateJobTitle`, conforme o contrato (TASK-DOC-066; SPEC-007, D12). Só os
+ * ocupantes ativos bloqueiam (RN-ORG-84), com 409 `JOB_TITLE_HAS_LINKED_USERS`,
+ * `details.linkedUsersCount` e, à parte, `details.effects` com os convites que
+ * seriam cancelados e os cargos diretamente abaixo, presentes mesmo com 0. Sem
+ * ocupantes, inativa: cancela os convites pendentes do cargo e passa cada cargo
+ * diretamente abaixo ao cargo superior do inativado, ou ao topo. Com o Serviço
+ * de Usuários fora do ar, 503 `SERVICE_UNAVAILABLE`, e nada muda. O cargo
  * inativo continua nas listas dos setores, sem poder ser escolhido de novo.
  */
 export async function inactivateJobTitle(id, { roles } = {}) {
@@ -312,27 +319,36 @@ export async function inactivateJobTitle(id, { roles } = {}) {
     });
   }
 
-  const linked = MOCK_JOB_TITLE_LINKED_USERS[current.id];
-  if (linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0)) {
+  if (!isMockJobTitleUsersServiceAvailable()) {
+    throw new ApiRequestError("Serviço indisponível.", {
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+  }
+
+  const usage = jobTitleUsage(current.id);
+  const subordinates = allJobTitleRecords().filter(
+    (jobTitle) => jobTitle.parentJobTitleId === current.id,
+  );
+
+  if (usage.linkedUsersCount > 0) {
     throw new ApiRequestError("O cargo possui ocupantes ativos.", {
       status: 409,
       code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { ...linked },
+      details: {
+        linkedUsersCount: usage.linkedUsersCount,
+        effects: {
+          pendingInvitationsCount: usage.pendingInvitationsCount,
+          subordinatesCount: subordinates.length,
+        },
+      },
     });
   }
 
-  const subordinatesCount = allJobTitleRecords().filter(
-    (jobTitle) =>
-      jobTitle.parentJobTitleId === current.id && jobTitle.status === JOB_TITLE_STATUS.ACTIVE,
-  ).length;
-
-  if (subordinatesCount > 0) {
-    throw new ApiRequestError("O cargo possui cargos inferiores ativos.", {
-      status: 409,
-      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-      details: { subordinatesCount },
-    });
-  }
+  cancelJobTitleInvitations(current.id);
+  subordinates.forEach((jobTitle) =>
+    saveJobTitleRecord(jobTitle, { parentJobTitleId: current.parentJobTitleId ?? null }),
+  );
 
   return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
 }

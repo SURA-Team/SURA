@@ -35,7 +35,13 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
   };
 }
 
-/** CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
+/**
+ * CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ *
+ * PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 4): os botões seguem a
+ * spec e o frame (**Sim, inativar** e **Manter ativo**); a seção 6.2 das
+ * Mensagens diz **Inativar** e **Cancelar** (D12).
+ */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
     iconName: "alert",
@@ -43,27 +49,52 @@ export function jobTitleInactivationConfirmDialog(onConfirm) {
     description:
       "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.",
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * CARG 03.2. "Ver vínculos" fica de fora até a especificação definir o
- * destino.
+ * CARG 03.2, com a mensagem e os complementos de
+ * `describeJobTitleInactivationBlock`. **Ver colaboradores** abre a lista de
+ * usuários filtrada pelo cargo (SPEC-007, D12).
  */
-export function jobTitleInactivationBlockedDialog(description) {
+export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
   return {
     iconName: "alert",
     title: "Não é possível inativar",
     description,
-    primaryAction: { label: "Entendi" },
+    primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
+    secondaryAction: { label: "Entendi" },
   };
 }
+
+/**
+ * 503 na inativação: o Serviço de Usuários não respondeu, e nada mudou (seção
+ * 3.2 das Mensagens; SPEC-007, D12).
+ */
+export const JOB_TITLE_SAVE_FAILED_DIALOG = Object.freeze({
+  iconName: "error",
+  title: "Não foi possível inativar",
+  description: "Não foi possível salvar. Tente novamente.",
+  primaryAction: { label: "Entendi" },
+});
+
+/**
+ * Falha de rede ou tempo esgotado ao salvar (SPEC-007, D8). PENDENTE UX/UI
+ * (plano, "Pendências", item 6): texto provisório, que as Mensagens de
+ * Estrutura Organizacional não têm.
+ */
+export const JOB_TITLE_OFFLINE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Sem conexão",
+  description: "Verifique a internet e tente novamente.",
+  primaryAction: { label: "Entendi" },
+});
 
 /** `JOB_TITLE_ALREADY_INACTIVE`. Texto provisório, no padrão da propriedade. */
 export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({

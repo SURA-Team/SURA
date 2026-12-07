@@ -13,6 +13,8 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import {
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
   JOB_TITLE_ALREADY_INACTIVE_DIALOG,
+  JOB_TITLE_OFFLINE_DIALOG,
+  JOB_TITLE_SAVE_FAILED_DIALOG,
   jobTitleActivationConfirmDialog,
   jobTitleForbiddenDialog,
   jobTitleInactivationBlockedDialog,
@@ -20,7 +22,6 @@ import {
 } from "@/features/job-titles/job-title-dialogs";
 import {
   describeJobTitleInactivationBlock,
-  describeJobTitleSubordinatesBlock,
   getJobTitleStatusPresentation,
 } from "@/features/job-titles/job-title-presentation";
 import useAuth from "@/hooks/useAuth";
@@ -97,6 +98,8 @@ export default function JobTitleDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
+  // A confirmação fica com o botão em andamento até a resposta, sem segundo
+  // envio (`closeOnPress: false` no `AppModal`; SPEC-007, D12).
   async function confirmInactivation() {
     try {
       const result = await inactivateJobTitle(jobTitleId, { roles });
@@ -109,32 +112,44 @@ export default function JobTitleDetailsScreen() {
       switch (error?.code) {
         case "JOB_TITLE_HAS_LINKED_USERS":
           setDialog(
-            jobTitleInactivationBlockedDialog(describeJobTitleInactivationBlock(error.details)),
-          );
-          return;
-        case "JOB_TITLE_HAS_ACTIVE_SUBORDINATES":
-          setDialog(
-            jobTitleInactivationBlockedDialog(describeJobTitleSubordinatesBlock(error.details)),
+            jobTitleInactivationBlockedDialog(
+              describeJobTitleInactivationBlock(error.details, {
+                hasParent: Boolean(jobTitle?.parentJobTitleId),
+              }),
+              {
+                onShowUsers: () =>
+                  router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`),
+              },
+            ),
           );
           return;
         case "JOB_TITLE_ALREADY_INACTIVE": {
-          const latest = await getJobTitle(jobTitleId, { roles }).catch(() => null);
-          if (latest) setJobTitle(latest);
+          await reloadJobTitle();
           setDialog(JOB_TITLE_ALREADY_INACTIVE_DIALOG);
           return;
         }
         case "FORBIDDEN":
           setDialog(jobTitleForbiddenDialog("inativar"));
           return;
+        case "NETWORK_ERROR":
+        case "REQUEST_TIMEOUT":
+          // O cargo não é mostrado como inativo (D8).
+          setDialog(JOB_TITLE_OFFLINE_DIALOG);
+          return;
+        case "SERVICE_UNAVAILABLE":
+          // 503: nada mudou no servidor; recarrega para mostrar a situação atual.
+          await reloadJobTitle();
+          setDialog(JOB_TITLE_SAVE_FAILED_DIALOG);
+          return;
         default:
-          setDialog({
-            iconName: "error",
-            title: "Não foi possível inativar",
-            description: "Não foi possível salvar. Tente novamente.",
-            primaryAction: { label: "Entendi" },
-          });
+          setDialog(JOB_TITLE_SAVE_FAILED_DIALOG);
       }
     }
+  }
+
+  async function reloadJobTitle() {
+    const latest = await getJobTitle(jobTitleId, { roles }).catch(() => null);
+    if (latest) setJobTitle(latest);
   }
 
   // Seção 7.6: sem `If-Match`, porque o cargo não tem controle otimista.
