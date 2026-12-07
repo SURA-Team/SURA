@@ -10,6 +10,9 @@ from typing import Any
 import pytest
 from property_contract_support import ContractContext
 
+# CNPJs com digito verificador valido, um por propriedade criada (SPEC-021).
+_CNPJS = ["00000000000191", "00000000000272", "00000000000353", "00000000000434", "00000000000515"]
+
 
 def _list(api: ContractContext, **params: Any) -> dict[str, Any]:
     response = api.client.get("/api/v1/properties", params=params, headers=api.headers())
@@ -49,7 +52,7 @@ def test_BuscaPorNomeNaoDiferenciaMaiusculasNemAcentos(api: ContractContext) -> 
 
 
 def test_TextoComLetrasNaoEncontraPropriedadesPeloNumeroDoCnpj(api: ContractContext) -> None:
-    api.create(name="Hotel Centro", document="22222222000122")
+    api.create(name="Hotel Centro", document="22222222000191")
 
     assert _names(_list(api, search="Hotel 2")) == []
 
@@ -141,7 +144,7 @@ def test_RegiaoForaDoVocabularioRetorna400ValidationError(
 def test_OrdenaPorNomeAscendentePorPadraoEPodeInverter(api: ContractContext) -> None:
     api.create(name="Hotel B", document="46905193000120")
     api.create(name="Hotel A", document="11222333000181")
-    api.create(name="Hotel C", document="22333444000155")
+    api.create(name="Hotel C", document="22333444000181")
 
     assert _names(_list(api)) == ["Hotel A", "Hotel B", "Hotel C"]
     assert _names(_list(api, sortOrder="desc")) == ["Hotel C", "Hotel B", "Hotel A"]
@@ -157,7 +160,7 @@ def test_OrdenaPorDataDeCriacao(api: ContractContext) -> None:
 
 def test_RespostaInformaPaginaTamanhoTotalDeItensETotalDePaginas(api: ContractContext) -> None:
     for index in range(5):
-        api.create(name=f"Hotel {index}", document=f"{index + 1:014d}")
+        api.create(name=f"Hotel {index}", document=_CNPJS[index])
 
     pagination = _list(api, page=2, pageSize=2)["pagination"]
 
@@ -166,7 +169,7 @@ def test_RespostaInformaPaginaTamanhoTotalDeItensETotalDePaginas(api: ContractCo
 
 def test_PaginaAlemDaUltimaDevolveAUltimaPagina(api: ContractContext) -> None:
     for index in range(5):
-        api.create(name=f"Hotel {index}", document=f"{index + 1:014d}")
+        api.create(name=f"Hotel {index}", document=_CNPJS[index])
 
     data = _list(api, page=9, pageSize=2)
 

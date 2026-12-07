@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-006
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-15
+atualizado_em: 2026-11-26
 tags:
   - tipo/feature
   - status/aprovado
@@ -22,7 +22,7 @@ O histórico é um registro próprio do Serviço de Estrutura Organizacional, se
 
 ## Atores
 
-- Colaborador com a permissão `structures.history.read`, com escopo `property`. No MVP, só o Administrador recebe essa permissão, por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md). Os perfis de cada ação ficam na [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md).
+- Colaborador com a permissão `structures.history.read`, com escopo `property`. No MVP, só o Administrador recebe essa permissão, por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md). As permissões de cada ação ficam na [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md).
 
 ## Pré-condições
 

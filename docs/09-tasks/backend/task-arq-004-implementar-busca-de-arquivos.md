@@ -5,7 +5,7 @@ identificador: TASK-ARQ-004
 execucao: concluida
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-12-04
 aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-22
 tags:
@@ -52,7 +52,7 @@ A [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-a
 
 - [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md).
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md).
 
 ## Requisitos técnicos
 

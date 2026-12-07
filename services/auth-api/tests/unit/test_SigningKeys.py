@@ -16,6 +16,7 @@ from auth_api.application.signing_keys import (
     compute_kid,
     generate_private_key,
     load_private_key_pem,
+    load_service_signing_key_set,
     load_signing_key_set,
 )
 from auth_api.infrastructure.clients.aws_secrets_manager_reader import (
@@ -310,3 +311,214 @@ def test_FalhaNoSecretsManagerNaoVazaDetalheNaMensagem(caplog: pytest.LogCapture
     assert erro.value.__cause__ is None
     assert "detalhe-interno-da-aws" not in caplog.text
     assert any(getattr(r, "error_type", None) == "RuntimeError" for r in caplog.records)
+
+
+# --- Token de servico (SPEC-004, ADR-031; data-model.md, `Par de chaves de servico`) ---
+
+
+def _ChavesDoAccessToken() -> SigningKeySet:
+    return SigningKeySet(generate_private_key())
+
+
+def test_ServicoCarregaChavePrivadaEChavesAdicionaisDeArquivo(
+    chave: rsa.RSAPrivateKey, tmp_path: Path
+) -> None:
+    anterior = generate_private_key()
+    arquivo_privado = tmp_path / "servico.pem"
+    arquivo_anterior = tmp_path / "servico-anterior.pem"
+    arquivo_privado.write_bytes(PemPrivado(chave))
+    arquivo_anterior.write_bytes(PemPublico(anterior))
+
+    conjunto = load_service_signing_key_set(
+        AuthSettings(
+            sura_env="development",
+            service_token_private_key_file=str(arquivo_privado),
+            service_token_additional_public_key_files=(str(arquivo_anterior),),
+        ),
+        access_token_keys=_ChavesDoAccessToken(),
+    )
+
+    assert conjunto.kid == compute_kid(chave.public_key())
+    assert conjunto.public_kids == (compute_kid(chave.public_key()), compute_kid(anterior.public_key()))
+
+
+def test_ServicoNaoUsaAConfiguracaoDoAccessToken(chave: rsa.RSAPrivateKey, tmp_path: Path) -> None:
+    # So JWT_PRIVATE_KEY_FILE configurado: o token de servico nao herda a chave do access token.
+    arquivo = tmp_path / "access.pem"
+    arquivo.write_bytes(PemPrivado(chave))
+
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_PRIVATE_KEY_FILE"):
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", jwt_private_key_file=str(arquivo)),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+
+def test_ServicoSecretsManagerTemPrioridadeEUsaAWSPREVIOUS(chave: rsa.RSAPrivateKey, tmp_path: Path) -> None:
+    anterior = generate_private_key()
+    arquivo = tmp_path / "servico.pem"
+    arquivo.write_bytes(PemPrivado(generate_private_key()))
+    leitor = FakeSecretReader(
+        PemPrivado(chave).decode("utf-8"),
+        Anterior=PemPrivado(anterior).decode("utf-8"),
+    )
+
+    conjunto = load_service_signing_key_set(
+        AuthSettings(
+            sura_env="development",
+            service_token_private_key_secret_id="sura/auth/service-token",
+            service_token_private_key_file=str(arquivo),
+        ),
+        access_token_keys=_ChavesDoAccessToken(),
+        secret_reader=leitor,
+    )
+
+    assert leitor.SecretIds == ["sura/auth/service-token"]
+    assert conjunto.kid == compute_kid(chave.public_key())
+    assert set(conjunto.public_kids) == {
+        compute_kid(chave.public_key()),
+        compute_kid(anterior.public_key()),
+    }
+
+
+def test_ServicoSecretIdSemLeitorFalhaCitandoOTokenDeServico() -> None:
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID"):
+        load_service_signing_key_set(
+            AuthSettings(service_token_private_key_secret_id="sura/auth/service-token"),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+
+def test_ServicoProducaoSemChaveFalha() -> None:
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID"):
+        load_service_signing_key_set(
+            AuthSettings(sura_env="production"),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+
+def test_ServicoDevelopmentSemChaveNaoUsaChaveTemporaria() -> None:
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_PRIVATE_KEY_FILE") as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development"),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+    assert "token de servico" in str(erro.value)
+
+
+@pytest.mark.parametrize("ambiente", ["local", "test"])
+def test_ServicoLocalETestUsamChaveTemporariaPropriaDoProcesso(ambiente: str) -> None:
+    access = load_signing_key_set(AuthSettings(sura_env=ambiente))
+    primeiro = load_service_signing_key_set(AuthSettings(sura_env=ambiente), access_token_keys=access)
+    segundo = load_service_signing_key_set(AuthSettings(sura_env=ambiente), access_token_keys=access)
+
+    # Estavel no processo e diferente da chave temporaria do access token (FR-004).
+    assert primeiro.kid == segundo.kid
+    assert primeiro.kid != access.kid
+
+
+def test_ServicoComAMesmaChaveDoAccessTokenERecusado(chave: rsa.RSAPrivateKey, tmp_path: Path) -> None:
+    arquivo = tmp_path / "mesma.pem"
+    arquivo.write_bytes(PemPrivado(chave))
+
+    with pytest.raises(SigningKeyError, match="kid") as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(arquivo)),
+            access_token_keys=SigningKeySet(chave),
+        )
+
+    assert str(arquivo) not in str(erro.value)
+
+
+def test_ServicoComKidIgualAUmaChaveAdicionalDoAccessTokenERecusado(
+    chave: rsa.RSAPrivateKey, tmp_path: Path
+) -> None:
+    arquivo = tmp_path / "servico.pem"
+    arquivo.write_bytes(PemPrivado(chave))
+    access = SigningKeySet(generate_private_key(), (chave.public_key(),))
+
+    with pytest.raises(SigningKeyError, match="kid"):
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(arquivo)),
+            access_token_keys=access,
+        )
+
+
+def test_ServicoArquivoAusenteCitaSoAConfiguracao(tmp_path: Path) -> None:
+    caminho = tmp_path / "nao-existe.pem"
+
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_PRIVATE_KEY_FILE") as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(caminho)),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+    assert str(caminho) not in str(erro.value)
+
+
+def test_ServicoChaveAdicionalAusenteCitaSoAConfiguracao(chave: rsa.RSAPrivateKey, tmp_path: Path) -> None:
+    arquivo = tmp_path / "servico.pem"
+    arquivo.write_bytes(PemPrivado(chave))
+    caminho = tmp_path / "nao-existe.pem"
+
+    with pytest.raises(SigningKeyError, match="SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES") as erro:
+        load_service_signing_key_set(
+            AuthSettings(
+                sura_env="development",
+                service_token_private_key_file=str(arquivo),
+                service_token_additional_public_key_files=(str(caminho),),
+            ),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+    assert str(caminho) not in str(erro.value)
+
+
+def test_ServicoPemInvalidoNaoEcoaOConteudoECitaOTokenDeServico(tmp_path: Path) -> None:
+    arquivo = tmp_path / "servico.pem"
+    arquivo.write_bytes(b"-----BEGIN PRIVATE KEY-----\nconteudo-secreto\n-----END PRIVATE KEY-----\n")
+
+    with pytest.raises(SigningKeyError) as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(arquivo)),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+    assert "conteudo-secreto" not in str(erro.value)
+    assert "token de servico" in str(erro.value)
+    assert "access token" not in str(erro.value)
+    assert erro.value.__cause__ is None
+
+
+def test_ServicoChaveFracaERecusadaCitandoOTokenDeServico(tmp_path: Path) -> None:
+    arquivo = tmp_path / "fraca.pem"
+    arquivo.write_bytes(PemPrivado(rsa.generate_private_key(public_exponent=65537, key_size=1024)))
+
+    with pytest.raises(SigningKeyError, match="2048") as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(arquivo)),
+            access_token_keys=_ChavesDoAccessToken(),
+        )
+
+    assert "token de servico" in str(erro.value)
+
+
+def test_ServicoMensagensDeErroNaoTrazemMaterialDaChave(
+    chave: rsa.RSAPrivateKey, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    arquivo = tmp_path / "mesma.pem"
+    pem = PemPrivado(chave)
+    arquivo.write_bytes(pem)
+    numeros = chave.private_numbers()
+
+    with caplog.at_level(logging.DEBUG), pytest.raises(SigningKeyError) as erro:
+        load_service_signing_key_set(
+            AuthSettings(sura_env="development", service_token_private_key_file=str(arquivo)),
+            access_token_keys=SigningKeySet(chave),
+        )
+
+    for texto in (str(erro.value), caplog.text):
+        assert "BEGIN PRIVATE KEY" not in texto
+        assert str(numeros.d) not in texto
+        assert pem.decode("ascii").splitlines()[1] not in texto

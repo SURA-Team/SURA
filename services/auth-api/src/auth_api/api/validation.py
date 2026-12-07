@@ -114,7 +114,7 @@ class StrictQueryRoute(APIRoute):
     """Rota que recusa parametros de consulta desconhecidos (ADR-011).
 
     A verificacao entra como a ultima dependencia da rota: as dependencias da propria rota,
-    como a que esconde operacoes internas fora do ambiente local com HTTP 404, rodam antes.
+    como a que exige o token de servico nas operacoes internas (ADR-031), rodam antes.
     """
 
     def __init__(self, path: str, endpoint: Any, **kwargs: Any) -> None:
