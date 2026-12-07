@@ -141,7 +141,7 @@ Nas seleções dos setores do tipo e dos cargos do setor, "+ Adicionar setor" e 
 
 > **Decisão:** pela UX/UI (Bee) em 2026-12-07, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato, as seleções mostram só os itens vinculados, e o "+ Adicionar" abre a lista completa dos frames VINC 15, 16 e 16.1, com o "+ Cadastrar novo" dentro dela ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md), FR-002 e FR-018). A decisão revê a q4 da DOC-071, de 2026-11-10, que levava o botão das seleções direto ao cadastro e tirava esses frames, e a volta do cadastro com o item marcado na seleção, da sessão de clarificação de 2026-11-27 da SPEC-008: o item recém-cadastrado volta escolhido na lista completa. O VINC 17 continua fora, pela DOC-071 q4.
 
-> **PENDENTE:** pela [DEC-046](https://suricatotask.lovable.app/decisoes), aguardam a UX/UI a paginação da lista completa ("Mostrar mais <n>"), a confirmação de descarte ao sair dela com itens escolhidos e os textos dos estados vazios (seleção sem nenhum item vinculado e lista completa sem nenhum item ativo). Até a resposta, o aplicativo segue as recomendações registradas na decisão.
+> **Decisão:** pela UX/UI (Bee) em 2026-12-07, na [DEC-046](https://suricatotask.lovable.app/decisoes) do Suricato, a lista completa mostra "Mostrando <x> de <n> setores" (ou cargos) com o botão "Mostrar mais <n>", como nas listas VINC 04.1 e 05.1 (q1); "Cancelar" e o voltar com itens escolhidos pedem "Descartar alterações?", e sem escolha voltam direto (q2); e os estados vazios sem frame usam os textos do [Conteúdo e Mensagens — Vínculos](../conteudo-e-mensagens/mensagens-de-vinculos.md), seção 2 (q3).
 
 ### 5.4 Conflito de edição
 

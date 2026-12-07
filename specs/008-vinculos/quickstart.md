@@ -55,7 +55,7 @@ Entre com um usuário `admin` do mock e abra **Vínculos**.
 | 22 | Entrar com usuário só de leitura | Seleções sem barra, caixas desabilitadas, sem **Limpar seleção** e sem "+ Adicionar" | — |
 | 23 | Entrar com usuário que edita os setores do tipo sem `structures.sectors.create` | **+ Adicionar setor** abre a lista completa, sem **+ Cadastrar novo setor** | VINC 15 |
 
-Os textos dos estados vazios, a paginação da lista completa e o descarte do passo 5 seguem as recomendações da [DEC-046](https://suricatotask.lovable.app/decisoes), ainda sem resposta da UX/UI; confira-os de novo depois dela.
+Os textos dos estados vazios, a paginação da lista completa e o descarte do passo 5 seguem a [DEC-046](https://suricatotask.lovable.app/decisoes), respondida pela UX/UI em 2026-12-07 com as recomendações.
 
 ## 3. Roteiro no modo API (depois da SPEC-010)
 

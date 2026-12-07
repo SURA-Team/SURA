@@ -87,8 +87,8 @@ export default function LinkAddList({
   const pickedItems = Object.values(picked);
   const pickedCount = pickedItems.length;
 
-  // PENDENTE: DEC-046 q2 (item 7 do plano da SPEC-008): sair com itens
-  // escolhidos pede "Descartar alterações?", como nas seleções.
+  // Sair com itens escolhidos pede "Descartar alterações?", como nas seleções
+  // (DEC-046 q2, UX/UI, 2026-12-07).
   const { leave, requestLeave } = useLeaveGuard({ isDirty: pickedCount > 0, fallback, setDialog });
 
   // Sem a passagem aberta pela seleção, não há para onde levar os itens.
@@ -164,7 +164,7 @@ export default function LinkAddList({
 
     if (list.items.length === 0) {
       // VINC 16.1 com a busca; sem a busca, nenhum item ativo cadastrado.
-      // PENDENTE: DEC-046 q3 (item 7 do plano da SPEC-008) para o texto sem a busca.
+      // O texto sem a busca é o da DEC-046 q3 (UX/UI, 2026-12-07).
       return (
         <>
           <Text style={styles.counter}>Nenhum resultado</Text>
@@ -197,7 +197,7 @@ export default function LinkAddList({
             );
           })}
         </View>
-        {/* PENDENTE: DEC-046 q1 (item 7 do plano da SPEC-008): "Mostrar mais N". */}
+        {/* "Mostrar mais N": DEC-046 q1 (UX/UI, 2026-12-07). */}
         <LinkLoadMore
           entity={entity}
           failed={list.loadMoreFailed}

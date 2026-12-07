@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-07
 tags:
   - tipo/ux
   - status/aprovado
@@ -44,12 +44,16 @@ Textos dos frames de Setores (VINC 04.1.1 a 04.1.5), de Tipos (VINC 02.3 e 02.4)
 | --- | --- | --- | --- |
 | Carregando | — | **Carregando <setores, cargos, perfis…>…** | — |
 | Lista vazia | **Nenhum <setor, cargo ou perfil> cadastrado ainda** | **Cadastre o primeiro <setor> para começar a organizar os vínculos.** | **Adicionar <setor>** |
-| Seleção vazia, setores do tipo | **Nenhum setor disponível** | **Cadastre um setor para vincular ao tipo <Hotéis ou Sede>.** | **Adicionar setor** |
+| Seleção vazia, setores do tipo | **Nenhum setor no tipo** | **Adicione os setores usados nas propriedades do tipo <Hotéis ou Sede>.** | **Adicionar setor** |
+| Seleção vazia, cargos do setor | **Nenhum cargo no setor** | **Adicione os cargos que existem neste setor.** | **Adicionar cargo** |
+| Lista completa sem nenhum item ativo, sem busca (VINC 15 e VINC 16) | **Nenhum resultado** | **Nenhum <setor ou cargo> cadastrado.** | **+ Cadastrar novo <setor ou cargo>** |
 | Seleção vazia, cargo superior | **Nenhum cargo disponível** | **Cadastre um cargo para escolher o cargo superior.** | **Adicionar cargo** |
 | Seleção vazia, permissões do perfil | **Nenhuma permissão disponível** | **Este perfil ainda não tem permissões para marcar.** (ver seção 10) | — |
 | Nenhum resultado | **Nenhum <setor> encontrado** | **Não encontramos <setores> para "<termo>". Revise a busca ou limpe os filtros.** | **Limpar busca** |
 | Erro de carregamento | **Não foi possível carregar os <setores, cargos, perfis, tipos de vínculo…>** | **Verifique sua conexão e tente novamente.** | **Tentar novamente** |
 | Sem permissão | **Você não tem acesso a esta área** | **Fale com um administrador para liberar a visualização de <setores>.**; nos tipos, **…liberar o acesso aos tipos de vínculo.**; nas permissões, **…liberar o acesso às permissões do perfil.** | **Voltar ao início** |
+
+Os textos da seleção vazia de setores do tipo e de cargos do setor e da lista completa sem nenhum item ativo, que os frames não desenham, são da UX/UI (Bee), de 2026-12-07, na [DEC-046](https://suricatotask.lovable.app/decisoes) do Suricato (q3). Na lista completa, a busca sem resultado segue o VINC 16.1.
 
 Na escolha do tipo de vínculo, o rodapé é **Você vê só os tipos que pode consultar ou editar.**, e os cartões mostram **Pode editar** ou **Só consulta**.
 

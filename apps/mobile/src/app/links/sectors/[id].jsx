@@ -276,7 +276,7 @@ export default function LinkSectorJobTitlesScreen() {
     if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="cargos" />;
 
     if (choices.length === 0) {
-      // PENDENTE: DEC-046 q3 (item 7 do plano da SPEC-008).
+      // Seleção vazia: texto da DEC-046 q3 (UX/UI, 2026-12-07).
       return (
         <StateCard
           action={canAdd ? { label: "Adicionar cargo", onPress: openAddList, primary: true } : undefined}
