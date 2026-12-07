@@ -3,11 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
+import { BUTTON_STYLES } from "@/components/ui/Button";
 import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
+import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
 import {
   jobTitleCreatedDialog,
   jobTitleForbiddenDialog,
@@ -39,10 +41,16 @@ import { colors } from "@/theme";
 // O máximo de `pageSize` no contrato de Usuários; os perfis cabem numa página.
 const ROLES_PAGE_SIZE = 100;
 
-/** "Etapa X de 2 · cerca de 1 min", acima do indicador (FR-007; SPEC-007, D9). */
+/**
+ * Texto acima do indicador (FR-007; SPEC-007, D9): "cerca de 1 min" na etapa
+ * "Dados" e "última etapa" na revisão (VINC 07.3 e 07.4).
+ */
 function formatJobTitleStepProgress(stepIndex, totalSteps) {
-  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 1 min`;
+  const hint = stepIndex === totalSteps - 1 ? "última etapa" : "cerca de 1 min";
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · ${hint}`;
 }
+
+const TITLE = "Cadastrar cargo";
 
 // Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
 const OFFLINE_TITLE = "Sem conexão";
@@ -206,10 +214,12 @@ export default function NewJobTitleScreen() {
         // O formulário rola sozinho, com a barra de ação fixa (FR-007; D9).
         <ReviewStepForm
           key={formKey}
-          describeReview={(values) => describeJobTitleReview(values, roleOptions)}
+          cancelButtonStyle={BUTTON_STYLES.CLEAR}
           fixedActionBar
           formatProgress={formatJobTitleStepProgress}
           initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
+          nextIconRight="arrow-right"
+          nextLabel="Continuar: Revisão"
           onCancel={handleCancel}
           onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}
@@ -217,9 +227,12 @@ export default function NewJobTitleScreen() {
           renderDataStep={(stepProps) => (
             <JobTitleDataFields {...stepProps} roleOptions={roleOptions} />
           )}
-          reviewDescription="Confira os dados do cargo antes de cadastrar."
+          renderReview={(values) => (
+            <JobTitleReview {...describeJobTitleReview(values, roleOptions)} />
+          )}
           submitLabel="Cadastrar cargo"
-          title="Cadastrar novo cargo"
+          subtitle="Preencha as informações para criar um novo cargo."
+          title={TITLE}
           validate={validateNewJobTitleForm}
         />
       ) : (
@@ -228,7 +241,7 @@ export default function NewJobTitleScreen() {
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeading onBack={leaveForm} title="Cadastrar novo cargo" />
+          <PageHeading onBack={leaveForm} title={TITLE} />
           {renderBlocked()}
         </KeyboardAwareScrollView>
       )}

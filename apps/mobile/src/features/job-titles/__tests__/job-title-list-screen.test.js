@@ -318,4 +318,70 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       renderer.root.findAll((node) => node.props.label === "Adicionar cargo" && node.props.onPress),
     ).toHaveLength(1);
   });
+
+  // CARG 01 e seção 4.4 da especificação de UX/UI (TASK-DOC-056): "N cargos" e
+  // o controle "Ordenar", com "Nome" e "Data" e a seta da direção (FR-001).
+  function pressable(accessibilityLabel) {
+    return renderer.root.findAll(
+      (node) =>
+        node.props.accessibilityLabel === accessibilityLabel &&
+        typeof node.props.onPress === "function",
+    )[0];
+  }
+
+  async function tap(accessibilityLabel) {
+    await act(async () => {
+      pressable(accessibilityLabel).props.onPress();
+    });
+    await act(async () => {});
+  }
+
+  function lastQuery() {
+    const { calls } = jobTitlesService.listJobTitles.mock;
+    return calls[calls.length - 1][0];
+  }
+
+  it("mostra \"N cargos\" e abre em Nome, crescente", async () => {
+    await render();
+
+    expect(texts()).toContain(`${TOTAL} cargos`);
+    expect(texts()).toContain("Nome");
+    expect(pressable("Ordem crescente")).toBeDefined();
+  });
+
+  it("a seta inverte a ordem: Nome de Z a A", async () => {
+    await render();
+    const ascending = cardNames();
+
+    await tap("Ordem crescente");
+
+    expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name", sortOrder: "desc" }));
+    expect(pressable("Ordem decrescente")).toBeDefined();
+    expect(cardNames()[0]).not.toBe(ascending[0]);
+  });
+
+  it("o critério troca entre Nome e Data, mantendo a seta", async () => {
+    await render();
+
+    await tap("Ordenar por Nome");
+
+    expect(lastQuery()).toEqual(
+      expect.objectContaining({ sortBy: "createdAt", sortOrder: "asc", page: 1 }),
+    );
+    expect(texts()).toContain("Data");
+
+    await tap("Ordenar por Data");
+    expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name" }));
+  });
+
+  it("o card inteiro abre o detalhe do cargo (CARG 01)", async () => {
+    await render();
+    const [first] = renderer.root.findAllByType(JobTitleCard);
+
+    await act(async () => {
+      first.findByProps({ accessibilityRole: "button" }).props.onPress();
+    });
+
+    expect(router.push).toHaveBeenCalledWith(`/job-titles/${first.props.jobTitle.id}`);
+  });
 });

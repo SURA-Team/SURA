@@ -127,7 +127,7 @@ describe("card do cargo", () => {
   const JobTitleCard = require("@/features/job-titles/components/JobTitleCard").default;
   const { Text } = require("react-native");
 
-  it("nome longo com emoji em até duas linhas, com badge e descrição, sem `CAR-` nem setor", async () => {
+  it("nome longo com emoji em até duas linhas, com badge, sem descrição, `CAR-` nem setor (CARG 01)", async () => {
     const name = `${"Coordenador de experiência do hóspede 🌟 ".repeat(3)}`.slice(0, 120);
     await act(async () => {
       renderer = create(
@@ -146,7 +146,9 @@ describe("card do cargo", () => {
 
     const nameText = renderer.root.findAllByType(Text).find((node) => node.props.children === name);
     expect(nameText.props.numberOfLines).toBe(2);
-    expect(texts()).toEqual(expect.arrayContaining(["Ativo", "Acolhe os hóspedes."]));
+    expect(texts()).toContain("Ativo");
+    expect(texts()).not.toContain("Acolhe os hóspedes.");
+    expect(texts()).not.toContain("Ver detalhes");
     expect(showsInternalCode()).toBe(false);
     expect(texts().some((text) => /setor|colaborador/i.test(text))).toBe(false);
   });
@@ -163,7 +165,7 @@ describe("cadastro de cargo", () => {
 
   async function fillAndSubmit(name, roleCodes) {
     await fill(name, roleCodes);
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar cargo");
   }
 
@@ -190,10 +192,10 @@ describe("cadastro de cargo", () => {
   it("não avança sem perfil", async () => {
     await render(NewJobTitleScreen);
     await fill("Sommelier", []);
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
 
     expect(texts()).toContain("Selecione um perfil.");
-    expect(texts()).not.toContain("Cadastrar cargo");
+    expect(texts()).not.toContain("Etapa 2 de 2 · última etapa");
   });
 
   it("cadastra em duas etapas, e o cargo aparece no catálogo com o perfil", async () => {
@@ -203,8 +205,11 @@ describe("cadastro de cargo", () => {
     await act(async () => roleOption("Governança").props.onPress());
     await act(async () => roleOption("Recepção").props.onPress());
     expect(roleOption("Governança").props.accessibilityState.checked).toBe(false);
-    await pressButton("Próximo");
-    expect(texts()).toContain("Recepção");
+    await pressButton("Continuar: Revisão");
+    // CARG 02.2: o nome em destaque, o perfil abaixo dele e o bloco "Ativo".
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Perfil: Recepção", "Ativo", "Descrição e responsabilidades"]),
+    );
     await pressButton("Cadastrar cargo");
 
     expect(texts()).toContain("Cargo cadastrado");
@@ -276,14 +281,14 @@ describe("cadastro de cargo", () => {
       expect(renderer.root.findByType(ReviewStepForm).props.fixedActionBar).toBe(true);
       expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
       await fill("Sommelier");
-      await pressButton("Próximo");
-      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
+      await pressButton("Continuar: Revisão");
+      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
     });
 
     it.each(["", "   "])("nome %j bloqueia o avanço com o campo indicado (cenário 1)", async (name) => {
       await render(NewJobTitleScreen);
       await fill(name);
-      await pressButton("Próximo");
+      await pressButton("Continuar: Revisão");
 
       expect(texts()).toContain("Campo obrigatório.");
       expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
@@ -573,7 +578,7 @@ describe("reativação de cargo", () => {
 
   it("pede confirmação e reativa o cargo", async () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
 
     expect(dialog().props.title).toBe("Reativar cargo?");
 
@@ -588,7 +593,7 @@ describe("reativação de cargo", () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
     await activateJobTitle(INACTIVE_JOB_TITLE, { roles: ["admin"] });
 
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
 
     expect(dialog().props.title).toBe("Cargo já ativo");
@@ -602,7 +607,7 @@ describe("reativação de cargo", () => {
     );
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
 
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
 
     expect(dialog().props.title).toBe("Sem permissão para esta ação");
@@ -611,7 +616,7 @@ describe("reativação de cargo", () => {
 
   it("a lista mostra o cargo ativo depois da reativação", async () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
     act(() => renderer.unmount());
 
@@ -645,7 +650,7 @@ describe("inativação de cargo (SPEC-007)", () => {
   async function openConfirmation(id) {
     await render(JobTitleDetailsScreen, { params: { id } });
     await act(async () => {});
-    await pressButton("Inativar cargo");
+    await pressButton("Inativar");
   }
 
   async function confirm() {
@@ -662,6 +667,10 @@ describe("inativação de cargo (SPEC-007)", () => {
     expect(modal().primaryAction.label).toBe("Sim, inativar");
     expect(modal().primaryAction.closeOnPress).toBe(false);
     expect(modal().secondaryAction.label).toBe("Manter ativo");
+    // CARG 03.1: a caixa só com a linha do histórico; a de colaboradores exige
+    // uma contagem que o contrato não tem (TASK-UX-015).
+    expect(texts()).toContain("Histórico mantido · dá para reativar depois");
+    expect(texts().some((text) => /colaborador vinculado/i.test(text))).toBe(false);
 
     await confirm();
 
@@ -815,17 +824,6 @@ describe("detalhe do cargo (SPEC-007)", () => {
     await act(async () => {});
   }
 
-  function actionsCard() {
-    return renderer.root
-      .findAllByType(Card)
-      .find((card) => card.props.title === "Ações do cargo");
-  }
-
-  function textsIn(node) {
-    return node
-      .findAll((child) => typeof child.props.children === "string")
-      .map((child) => child.props.children);
-  }
 
   it("cargo ativo mostra nome, situação, descrição e data, sem código, setor nem Propriedades (cenário 1)", async () => {
     await openDetails("job-title-concierge");
@@ -835,9 +833,14 @@ describe("detalhe do cargo (SPEC-007)", () => {
       expect.arrayContaining([
         "Concierge",
         "Ativo",
+        "CARGO",
+        "Resumo do cargo",
+        "Atualizado em",
+        "04/11/2026",
         "Sobre o cargo",
+        "Propósito e principais entregas.",
+        "DESCRIÇÃO",
         "Orienta hóspedes sobre serviços e passeios.",
-        "Atualizado em 04/11/2026",
       ]),
     );
     expect(shown).not.toContain("Situação");
@@ -858,11 +861,11 @@ describe("detalhe do cargo (SPEC-007)", () => {
 
   it("cargo inativo mostra a situação inativa, sem Inativar cargo e com Reativar cargo (cenário 3; FR-023)", async () => {
     await openDetails("job-title-night-auditor");
-    const block = textsIn(actionsCard());
+    const shown = texts();
 
-    expect(texts()).toContain("Inativo");
-    expect(block).not.toContain("Inativar cargo");
-    expect(block).toEqual(
+    expect(shown).toContain("Inativo");
+    expect(shown).not.toContain("Inativar cargo");
+    expect(shown).toEqual(
       expect.arrayContaining(["Editar cargo", "Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]),
     );
   });
@@ -876,26 +879,27 @@ describe("detalhe do cargo (SPEC-007)", () => {
       .mockResolvedValue([{ code: "structures.jobTitles.read" }]);
   }
 
-  it("sem structures.jobTitles.update, não há bloco de ações nem Editar cargo (cenário 4)", async () => {
+  it("sem structures.jobTitles.update, não há Editar cargo nem bloco de inativação (cenário 4)", async () => {
     onlyReadPermission();
     await openDetails("job-title-concierge");
 
     expect(texts()).toContain("Concierge");
-    expect(actionsCard()).toBeUndefined();
     expect(texts()).not.toContain("Editar cargo");
     expect(texts()).not.toContain("Inativar cargo");
+    expect(texts()).not.toContain(JOB_TITLE_INACTIVATION_MESSAGE);
   });
 
-  it("com a permissão e cargo ativo, o bloco no fim tem Editar cargo, Inativar cargo e a explicação do efeito", async () => {
+  it("com a permissão e cargo ativo, Editar cargo fica no card do cargo e o bloco Inativar cargo vem no fim (CARG 03)", async () => {
     await openDetails("job-title-concierge");
-    const cards = renderer.root.findAllByType(Card);
-    const block = textsIn(actionsCard());
+    const shown = texts();
 
-    expect(cards[cards.length - 1]).toBe(actionsCard());
-    expect(block).toEqual(
-      expect.arrayContaining(["Editar cargo", "Inativar cargo", JOB_TITLE_INACTIVATION_MESSAGE]),
+    expect(shown.indexOf("Editar cargo")).toBeLessThan(shown.indexOf("Resumo do cargo"));
+    expect(shown.indexOf("Inativar cargo")).toBeGreaterThan(shown.indexOf("Sobre o cargo"));
+    expect(shown[shown.length - 1]).toBe("Inativar");
+    expect(shown.lastIndexOf(JOB_TITLE_INACTIVATION_MESSAGE)).toBeGreaterThan(
+      shown.lastIndexOf("Inativar cargo"),
     );
-    expect(block).not.toContain("Reativar cargo");
+    expect(shown).not.toContain("Reativar cargo");
   });
 
   it("Editar cargo abre a edição", async () => {
@@ -914,12 +918,13 @@ describe("detalhe do cargo (SPEC-007)", () => {
 
     await openDetails("job-title-concierge");
 
-    expect(texts()).not.toContain("Descrição");
+    expect(texts()).not.toContain("Sobre o cargo");
+    expect(texts()).not.toContain("DESCRIÇÃO");
     expect(texts()).not.toContain("Não informado");
-    expect(texts()).toContain("Atualizado em 04/11/2026");
+    expect(texts()).toContain("04/11/2026");
   });
 
-  it("cargo sem descrição e sem updatedAt não mostra \"Sobre o cargo\"", async () => {
+  it("cargo sem descrição e sem updatedAt não mostra \"Sobre o cargo\" nem \"Resumo do cargo\"", async () => {
     const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
     jest
       .spyOn(jobTitlesService, "getJobTitle")
@@ -928,6 +933,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
     await openDetails("job-title-concierge");
 
     expect(texts()).not.toContain("Sobre o cargo");
+    expect(texts()).not.toContain("Resumo do cargo");
     expect(texts()).toContain("Concierge");
   });
 

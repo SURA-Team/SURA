@@ -85,7 +85,10 @@ function sectorTypesOf(jobTitle) {
 }
 
 /**
- * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020).
+ * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020)
+ * ou pela data de cadastro (`sortBy=createdAt`). O cargo do mock não guarda a
+ * data de cadastro: a posição invertida no store conta como a ordem de
+ * cadastro, e os cadastrados na execução são os mais novos.
  * Sem `status`, os inativos ficam de fora, e `all` traz ativos e inativos
  * (SPEC-007, D1); `search` procura trecho do nome;
  * `sectorType` considera os setores que listam o cargo (TASK-ORG-017);
@@ -102,6 +105,7 @@ export async function listJobTitles(
     status,
     sectorType,
     descendantOf,
+    sortBy = "name",
     sortOrder = "asc",
   } = {},
   { roles } = {},
@@ -126,7 +130,13 @@ export async function listJobTitles(
   }
 
   const descendants = descendantOf ? descendantIdsOf(descendantOf) : null;
-  const filtered = allJobTitleRecords().filter((jobTitle) => {
+  // `allJobTitleRecords` traz primeiro os cadastrados na execução, do mais novo
+  // ao mais antigo: a posição invertida serve de ordem de cadastro.
+  const records = allJobTitleRecords();
+  const createdRank = new Map(
+    records.map((jobTitle, index) => [jobTitle.id, records.length - index]),
+  );
+  const filtered = records.filter((jobTitle) => {
     const matchesStatus =
       status === JOB_TITLE_STATUS_FILTER.ALL ||
       (status ? jobTitle.status === status : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE);
@@ -137,7 +147,10 @@ export async function listJobTitles(
 
     return matchesStatus && matchesSearch && matchesSectorType && matchesDescendant;
   }).sort((a, b) => {
-    const order = a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+    const order =
+      sortBy === "createdAt"
+        ? createdRank.get(a.id) - createdRank.get(b.id)
+        : a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
     return sortOrder === "desc" ? -order : order;
   });
 

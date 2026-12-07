@@ -32,7 +32,7 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 
 | Regra | Caso de teste |
 | --- | --- |
-| Mostra "Etapa 1 de 2 · cerca de 1 min" e "Etapa 2 de 2 · cerca de 1 min", com a barra de ação fixa | Avançar da etapa Dados para a Revisão |
+| Mostra "Etapa 1 de 2 · cerca de 1 min" e "Etapa 2 de 2 · última etapa" (VINC 07.3 e 07.4), com a barra de ação fixa | Avançar da etapa Dados para a Revisão |
 | Nome vazio ou só com espaços e nenhum perfil impedem o avanço, com a mensagem associada ao campo | Formulário vazio |
 | O perfil `admin` não aparece entre as opções | `listRoles` com `admin` |
 | Envio: botão "Enviando…" e sem segundo envio enquanto a resposta não chega | Dois toques seguidos |

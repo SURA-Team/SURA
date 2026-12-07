@@ -91,7 +91,7 @@
 ### Por último na história 1 (pode dar retrabalho)
 
 - [X] T025 [US1] Tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` como estado offline na lista, com `StateCard`, ícone `offline` e **Tentar novamente**, mantendo a busca, no padrão de apps/mobile/src/features/users/components/LoadStates/index.jsx, em apps/mobile/src/app/job-titles/index.jsx; se a SPEC-006 já tiver recebido merge, usar a constante e a função de classificação do erro que ela criou — **texto provisório (UX/UI, item 6)** (D8)
-- [ ] T058 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (CARG 01, CARG 01.1, CARG 01.2, CARG 01.3, CARG 01.4, CARG 01.5, CARG 01.6, CARG 01.7, CARG 01.8, CARG 01.9) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [X] T058 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (CARG 01, CARG 01.1, CARG 01.2, CARG 01.3, CARG 01.4, CARG 01.5, CARG 01.6, CARG 01.8, CARG 01.9) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 1 funciona sozinha; T014 a T017 e T018 verdes
 
@@ -118,7 +118,7 @@
 ### Por último na história 2 (depende de outra spec)
 
 - [ ] T032 [US2] **Depende da SPEC-014.** Ligar o cadastro de cargo ao mecanismo de rascunho da SPEC-014 em apps/mobile/src/app/job-titles/new.jsx, com nome, perfis e descrição: "Rascunho salvo" ao sair de um campo preenchido, "Continuar de onde parou?" ao reabrir e **Cancelar** sem pop-up de descarte, mantendo o rascunho; acrescentar em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js os testes do selo e da volta ao cadastro (cenário 6; FR-007) (D10). Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge há mais de 3 dias úteis, o cenário 6 sai para uma spec de continuação, com a aprovação de quem responde pelo papel de PO
-- [ ] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 02.1, CARG 02.2, CARG 02.5, CARG 02.6, CARG 02.7, CARG 02.8, CARG 07.1, VINC 07.3, VINC 07.4) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [X] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 02.1, CARG 02.2, CARG 02.5, CARG 02.6, CARG 02.7, CARG 02.8, CARG 07.1, VINC 07.3, VINC 07.4) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028 verdes
 
@@ -146,7 +146,7 @@
 - [X] T038 [US3] Tirar as ações do cartão de resumo e criar o bloco de ações no fim do detalhe, só com `structures.jobTitles.update`: **Editar cargo** sempre e, no cargo ativo, **Inativar cargo** com a explicação do efeito, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 5)** (D11; data-model.md, 2.2 Detalhe do cargo.status)
 - [X] T039 [US3] Colocar **Reativar cargo** no bloco de ações do cargo inativo, só com `structures.jobTitles.update`, em apps/mobile/src/app/job-titles/[id]/index.jsx, com os testes de reativação de apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js passando (D13; DEC-030 q1 manteve a reativação; depende de T038)
 - [ ] T040 [US3] **Depende da SPEC-012** (DEC-030 q2). Verificação manual, depois do merge da SPEC-012: o detalhe mostra o "Histórico recente" para quem tem `structures.history.read` sem escopo (cenário 1, parte do histórico; D4), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
-- [ ] T060 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (CARG 03, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [X] T060 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (CARG 03, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 3 funciona sozinha; T033 e T034 verdes; T040 depois da SPEC-012
 
@@ -177,7 +177,7 @@
 ### Por último na história 4 (pode dar retrabalho)
 
 - [X] T051 [US4] Trocar os botões de `jobTitleInactivationConfirmDialog` por **Sim, inativar** e **Manter ativo** em apps/mobile/src/features/job-titles/job-title-dialogs.js, com o comentário `PENDENTE` da divergência com a seção 6.2 das Mensagens — **texto provisório (UX/UI, item 4)** (D12)
-- [ ] T061 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (CARG 03.1, CARG 03.2, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [X] T061 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (CARG 03.1, CARG 03.2, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 4 funciona sozinha no modo de mock; T041 a T044 verdes; T045 depois da SPEC-010
 

@@ -1,62 +1,62 @@
-import { StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
- * Card do catálogo de cargos (CARG 01). O frame mostra o setor e os
- * colaboradores do cargo: o cargo do catálogo não tem setor (RN-ORG-201), e a
- * contagem de colaboradores fica para a SPEC-011 (SPEC-007, D7). O código
- * interno não aparece (RN-ORG-88).
+ * Card do catálogo de cargos (CARG 01): ícone, nome e seta, com a situação
+ * embaixo, à direita. Tocar no card abre o detalhe. O frame mostra o setor e
+ * os colaboradores do cargo: o cargo do catálogo não tem setor (RN-ORG-201), e
+ * a contagem de colaboradores fica para a SPEC-011 (SPEC-007, FR-002 e
+ * FR-004). O código interno não aparece (RN-ORG-88).
  */
 export default function JobTitleCard({ jobTitle, onPress }) {
   const status = getJobTitleStatusPresentation(jobTitle.status);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
+    <Pressable
+      accessibilityHint="Abre os detalhes do cargo"
+      accessibilityLabel={`${jobTitle.name}, ${status.label}`}
+      accessibilityRole="button"
+      onPress={() => onPress?.(jobTitle)}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+    >
+      <View style={styles.header}>
+        <View style={styles.iconBox}>
+          <Icon color={colors.brand.primary} name="briefcase" size={20} />
+        </View>
         <Text numberOfLines={2} style={styles.name}>
           {jobTitle.name}
         </Text>
+        <Icon color={colors.palette.grey[700]} name="chevron-right" size={20} />
+      </View>
+      <View style={styles.footer}>
         <StatusBadge background={status.background} color={status.color} label={status.label} />
       </View>
-
-      {jobTitle.description ? (
-        <Text numberOfLines={2} style={styles.description}>
-          {jobTitle.description}
-        </Text>
-      ) : null}
-
-      {onPress ? (
-        <Button
-          accessibilityLabel={`Ver detalhes de ${jobTitle.name}`}
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          label="Ver detalhes"
-          onPress={() => onPress(jobTitle)}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.detailsButton}
-        />
-      ) : null}
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: 15,
+    padding: 16,
     gap: 12,
     borderWidth: 1,
     borderColor: colors.border.default,
-    borderRadius: 17,
+    borderRadius: 16,
     backgroundColor: colors.surface.default,
     ...shadows.card,
   },
-  headerRow: {
-    flexDirection: "row",
+  cardPressed: { opacity: 0.85 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  iconBox: {
+    width: 40,
+    height: 40,
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.palette.primary[50],
   },
   name: {
     ...typography.h6,
@@ -64,10 +64,5 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text.primary,
   },
-  description: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  detailsButton: { borderRadius: 12 },
+  footer: { flexDirection: "row", justifyContent: "flex-end" },
 });

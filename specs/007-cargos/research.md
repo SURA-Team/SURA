@@ -82,7 +82,7 @@ As regras e os casos de teste estão em [contracts/regras-do-aplicativo.md](cont
 
 ### D7. Card do cargo
 
-**Decisão**: o card (`features/job-titles/components/JobTitleCard`) continua com nome, situação, descrição (até duas linhas, quando houver) e **Ver detalhes**. Não muda: já não mostra setor, código nem quantidade de colaboradores (FR-002 e FR-004). O comentário do componente passa a citar a SPEC-011 no lugar de "o Serviço de Usuários ainda não tem a contagem". Nome longo, emoji e caracteres não latinos quebram linha em até duas linhas, sem cortar o badge (caso de borda), o que entra num teste de renderização.
+**Decisão**: o card (`features/job-titles/components/JobTitleCard`) segue o CARG 01: ícone, nome, seta e situação, com o card inteiro tocável, sem descrição nem **Ver detalhes** (conferência com o Figma de 2026-12-07; até então, o card tinha a descrição e **Ver detalhes**). Não muda: já não mostra setor, código nem quantidade de colaboradores (FR-002 e FR-004). O comentário do componente passa a citar a SPEC-011 no lugar de "o Serviço de Usuários ainda não tem a contagem". Nome longo, emoji e caracteres não latinos quebram linha em até duas linhas, sem cortar o badge (caso de borda), o que entra num teste de renderização.
 
 ### D8. Sem conexão
 

@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
+import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
@@ -18,11 +19,17 @@ import {
   hasActiveJobTitleListFilters,
 } from "@/features/job-titles/job-title-list-filters";
 import {
+  JOB_TITLE_DEFAULT_SORT,
   JOB_TITLE_LIST_PAGE_SIZE,
+  describeJobTitleSort,
+  formatJobTitleTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
+  getJobTitleSortCriterionLabel,
   hasMoreJobTitles,
   mergeJobTitlePages,
+  toggleJobTitleSortCriterion,
+  toggleJobTitleSortOrder,
 } from "@/features/job-titles/job-title-list-pages";
 import useAuth from "@/hooks/useAuth";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -35,9 +42,6 @@ import {
 } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// A lista é sempre por nome, de A a Z (SPEC-007, D5).
-const SORT = Object.freeze({ sortBy: "name", sortOrder: "asc" });
-
 // Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
 const OFFLINE_TITLE = "Sem conexão";
 const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
@@ -49,8 +53,10 @@ function isOfflineError(error) {
 
 /**
  * Catálogo de cargos (TASK-ORG-013 e SPEC-007; CARG 01 a 01.9). Abre em
- * "Todas", de A a Z, e carrega 10 cargos por vez com "Mostrar mais", como a
- * lista de propriedades (SPEC-007, D5 e D6).
+ * "Todas", por nome de A a Z, e carrega 10 cargos por vez com "Mostrar mais",
+ * como a lista de propriedades (SPEC-007, D5 e D6). O controle "Ordenar" troca
+ * o critério entre "Nome" e "Data" e a direção da seta (FR-001; seção 4.4 da
+ * especificação de UX/UI); a ordem escolhida não é guardada.
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
  * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
@@ -77,6 +83,7 @@ export default function JobTitlesScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
+  const [sort, setSort] = useState(JOB_TITLE_DEFAULT_SORT);
   // Total que o painel vai mostrar, para "Ver N cargos", guardado com a
   // consulta que o contou: vale só enquanto ela não muda.
   const [preview, setPreview] = useState({ query: null, total: null });
@@ -93,7 +100,7 @@ export default function JobTitlesScreen() {
 
   function listPage(page, pageSize = JOB_TITLE_LIST_PAGE_SIZE) {
     return listJobTitles(
-      { page, pageSize, search: debouncedSearch, status: appliedFilters.status, ...SORT },
+      { page, pageSize, search: debouncedSearch, status: appliedFilters.status, ...sort },
       { roles },
     );
   }
@@ -106,7 +113,7 @@ export default function JobTitlesScreen() {
 
     let isMounted = true;
     const requestId = ++requestIdRef.current;
-    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters });
+    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
     if (queryKey !== queryKeyRef.current) {
       queryKeyRef.current = queryKey;
       loadedPagesRef.current = 1;
@@ -124,7 +131,7 @@ export default function JobTitlesScreen() {
             pageSize: JOB_TITLE_LIST_PAGE_SIZE,
             search: debouncedSearch,
             status: appliedFilters.status,
-            ...SORT,
+            ...sort,
           },
           { roles },
         ),
@@ -151,7 +158,7 @@ export default function JobTitlesScreen() {
     return () => {
       isMounted = false;
     };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, roles]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, roles, sort]);
 
   useFocusEffect(loadList);
 
@@ -166,7 +173,7 @@ export default function JobTitlesScreen() {
     const query = previewQuery;
 
     listJobTitles(
-      { page: 1, pageSize: 1, search: debouncedSearch, status: draftFilters.status, ...SORT },
+      { page: 1, pageSize: 1, search: debouncedSearch, status: draftFilters.status },
       { roles },
     )
       .then((response) => {
@@ -236,6 +243,8 @@ export default function JobTitlesScreen() {
   const isFiltering = Boolean(debouncedSearch) || hasActiveJobTitleListFilters(appliedFilters);
   const isEmpty = loadState === "ready" && totalItems === 0 && !isFiltering;
   const isWithoutResults = loadState === "ready" && totalItems === 0 && isFiltering;
+  const hasList =
+    !permissionsFailed && loadState === "ready" && totalItems > 0;
 
   function renderContent() {
     if (loadState === "offline") {
@@ -281,7 +290,7 @@ export default function JobTitlesScreen() {
                 }
               : undefined
           }
-          description="Cadastre o primeiro cargo para os setores poderem escolhê-lo."
+          description="Cadastre o primeiro cargo para começar a organizar a estrutura da rede."
           icon="sector"
           title="Nenhum cargo cadastrado ainda"
         />
@@ -351,7 +360,7 @@ export default function JobTitlesScreen() {
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
-          subtitle="Consulte e mantenha o catálogo de cargos da rede."
+          subtitle="Gerencie cargos e vínculos com setores."
           title="Cargos"
         />
 
@@ -397,6 +406,43 @@ export default function JobTitlesScreen() {
                 applyFilters({ ...appliedFilters, [key]: JOB_TITLE_LIST_DEFAULT_FILTERS[key] })
               }
             />
+            {/* CARG 01 e 01.8: o total e a ordem ficam acima da lista. */}
+            {hasList && !filtersVisible ? (
+              <View style={styles.listHeader}>
+                <Text style={styles.listTotal}>{formatJobTitleTotal(totalItems)}</Text>
+                <View
+                  accessibilityLabel={describeJobTitleSort(sort)}
+                  style={styles.sortControl}
+                >
+                  <Pressable
+                    accessibilityHint="Alterna a ordem entre nome e data"
+                    accessibilityLabel={`Ordenar por ${getJobTitleSortCriterionLabel(sort)}`}
+                    accessibilityRole="button"
+                    hitSlop={4}
+                    onPress={() => setSort(toggleJobTitleSortCriterion)}
+                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.sortText}>{getJobTitleSortCriterionLabel(sort)}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityHint="Inverte a direção da ordem"
+                    accessibilityLabel={
+                      sort.sortOrder === "asc" ? "Ordem crescente" : "Ordem decrescente"
+                    }
+                    accessibilityRole="button"
+                    hitSlop={4}
+                    onPress={() => setSort(toggleJobTitleSortOrder)}
+                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
+                  >
+                    <Icon
+                      color={colors.brand.primary}
+                      name={sort.sortOrder === "asc" ? "arrow-up" : "arrow-down"}
+                      size={16}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
             {renderContent()}
           </>
         )}
@@ -433,6 +479,22 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
+  listHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  listTotal: {
+    ...fontVariants.inter.semiBold,
+    flexShrink: 1,
+    fontSize: 14,
+    color: colors.palette.grey[900],
+  },
+  sortControl: { flexDirection: "row", alignItems: "center" },
+  sortButton: { paddingHorizontal: 4, paddingVertical: 12 },
+  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  pressed: { opacity: 0.7 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

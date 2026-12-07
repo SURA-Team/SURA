@@ -36,6 +36,21 @@ A TASK-DOC-070 pedia a classificação das divergências entre os frames revisad
 
 Os frames CARG 01, 02.1, 02.2, 02.8 e 03 ainda mostram setor e código e não mostram os perfis; os ajustes de frame são da UX/UI (TASK-UX-015) e não são feitos por esta spec. Onde o frame diverge da regra acima, vale a regra.
 
+### Divergências encontradas na conferência com o Figma (2026-12-07)
+
+Na conferência das telas com os frames (item 8 de Spec-Driven Development do `AGENTS.md`), as telas passaram a seguir os frames. Onde o frame contradiz uma regra ou não desenha o que a regra pede, vale o que está abaixo até a UX/UI ajustar o frame (TASK-UX-015):
+
+| Frame | O que o frame mostra | O que a tela faz | Fonte |
+| --- | --- | --- | --- |
+| CARG 03 | Subtítulo "Resumo, equipe e atividade recente." | A tela fica sem subtítulo: a equipe é da SPEC-011 e o histórico, da SPEC-012 | FR-004 e FR-013 |
+| CARG 03 | "Atualizado em" no formato DD/MM/AA | dd/mm/aaaa, como nas demais especificações de UX/UI | Especificações de UX/UI de Usuários e de Arquivos |
+| CARG 03 | Sem reativação | No cargo inativo, o bloco "Reativar cargo", com o texto da seção 6.4 das Mensagens, no lugar do bloco de inativação | FR-023; DEC-030 q1 |
+| CARG 03.1 | Título com o nome do cargo e a linha "Nenhum colaborador vinculado a este cargo" | Título e texto da seção 6.2 das Mensagens; a caixa só com "Histórico mantido · dá para reativar depois", porque o contrato não tem a contagem prévia | FR-015; DEC-031 q2 |
+| CARG 03.2 | Título "Não dá para inativar {nome}" | Título e texto da seção 6.2 das Mensagens | FR-016 |
+| CARG 02.2 e VINC 07.4 | Sem os perfis | O perfil aparece no card do nome, abaixo dele | `RN-ORG-107`, ADR-030 |
+| CARG 02.8 | "{nome} cadastrado!", com o setor | "Cargo cadastrado", com o texto da seção 3.3 das Mensagens | FR-011 |
+| CARG 01 | Seta "Nome ↓" na ordem padrão, de A a Z | Seta para cima na ordem de A a Z, como manda a seção 4.4 | Seção 4.4 da especificação de UX/UI |
+
 ## Clarificações
 
 ### Sessão 2026-11-27
@@ -58,7 +73,7 @@ Frames de referência na página REVIEW TELAS do Figma, [seção CARGOS → Mobi
 
 O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálogo ordenado por nome, com um card por cargo (nome e situação). Pode buscar por trecho do nome, filtrar pela situação e carregar mais itens.
 
-**Frames:** [CARG 01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13999), [CARG 01.1 · Filtros abertos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14542), [CARG 01.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14323), [CARG 01.3 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14367), [CARG 01.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14406), [CARG 01.5 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14451), [CARG 01.6 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14512), [CARG 01.7 · Filtro de situação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14816), [CARG 01.8 · Filtrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15427) e [CARG 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15556). Componentes do Design System conforme a seção 10 da especificação de UX/UI (por exemplo, Pagination, Button, badge de situação).
+**Frames:** [CARG 01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13999), [CARG 01.1 · Filtros abertos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14542), [CARG 01.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14323), [CARG 01.3 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14367), [CARG 01.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14406), [CARG 01.5 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14451), [CARG 01.6 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14512), [CARG 01.8 · Filtrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15427) e [CARG 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15556). O CARG 01.7 (Filtro de situação) não existe mais na página REVIEW TELAS; o filtro de situação está no CARG 01.1 e no 01.9. Componentes do Design System conforme a seção 10 da especificação de UX/UI (por exemplo, Pagination, Button, badge de situação).
 
 **Por que esta prioridade**: é a porta de entrada do catálogo e a única história que só lê; entrega valor sozinha, mesmo sem o cadastro.
 
@@ -212,7 +227,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 **Lista**
 
-- **FR-001**: O aplicativo DEVE listar os cargos do catálogo ordenados por nome, de A a Z, paginados por "Mostrar mais", com "Mostrando X de Y cargos" e o botão fixo **Adicionar cargo** para quem pode cadastrar (ADR-020, seção 4.4 da especificação de UX/UI).
+- **FR-001**: O aplicativo DEVE listar os cargos do catálogo, abrindo ordenados por nome, de A a Z, paginados por "Mostrar mais", com "N cargos" e o controle "Ordenar" acima da lista, "Mostrando X de Y cargos" e o botão fixo **Adicionar cargo** para quem pode cadastrar (ADR-020, seção 4.4 da especificação de UX/UI). O controle "Ordenar" troca o critério entre "Nome" e "Data" (`sortBy` com `name` ou `createdAt`) e a direção pela seta (`sortOrder`), e a ordem escolhida não é guardada (decisão da TASK-DOC-056; conferência com o Figma de 2026-12-07).
 - **FR-002**: Cada card DEVE mostrar nome e situação, e NÃO DEVE mostrar setor, código do cargo (`RN-ORG-88`, `RN-ORG-201`) nem quantidade de colaboradores (FR-004).
 - **FR-003**: A lista DEVE oferecer busca por trecho do nome, sem diferenciar maiúsculas de minúsculas, e o filtro de situação "Todas" (padrão), "Ativas" e "Inativas" (`RN-ORG-167` a `RN-ORG-170`), com **Limpar** e **Limpar filtros**.
 - **FR-004**: A lista NÃO DEVE mostrar indicadores nem a quantidade de colaboradores por card, e o detalhe NÃO DEVE mostrar a seção "Colaboradores vinculados". Esses dados ficam para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais contadores entram no MVP (sessão de clarificação de 2026-11-27).

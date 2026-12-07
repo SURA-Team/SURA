@@ -58,7 +58,7 @@ Em modo mock e em modo API, com um usuário Administrador e outro só com `struc
 
 ### Cadastro (história 2)
 
-- CARG 02.1 e 02.2: "Etapa X de 2 · cerca de 1 min", perfis sem o `admin`, revisão com nome, perfis, situação "Ativo" e descrição.
+- CARG 02.1 e 02.2: "Etapa 1 de 2 · cerca de 1 min" e "Etapa 2 de 2 · última etapa", perfis sem o `admin`, revisão com o card do nome, do perfil e de "Ativo" e o card "Descrição e responsabilidades".
 - CARG 02.5 (validação), 02.6 (enviando), 02.7 (nome duplicado) e 02.8 (três ações).
 - Perfis não gravados: no modo mock, falha simulada em `replaceJobTitleRoles`.
 - CARG 07.1: usuário sem as permissões do cadastro.

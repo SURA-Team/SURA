@@ -113,16 +113,15 @@ export function readJobTitleSubmitError(error) {
   return { message: "Não foi possível salvar. Tente novamente." };
 }
 
-/** Linhas da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
+/** Dados da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
 export function describeJobTitleReview(values, roleOptions = []) {
   const roleNames = roleOptions
     .filter((option) => values.roles?.includes(option.value))
     .map((option) => option.label);
 
-  return [
-    ["Nome do cargo", values.name.trim()],
-    ["Perfil do cargo", roleNames.join(", ")],
-    ["Situação", "Ativo"],
-    ["Descrição do cargo", values.description.trim()],
-  ];
+  return {
+    name: values.name.trim(),
+    roleNames,
+    description: values.description.trim(),
+  };
 }

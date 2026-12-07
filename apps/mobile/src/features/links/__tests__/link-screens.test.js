@@ -584,7 +584,7 @@ describe("Vínculos → cadastro de cargo", () => {
     await render(NewJobTitleScreen);
     await act(async () => {});
 
-    expect(texts()).toContain("Cadastrar novo cargo");
+    expect(texts()).toContain("Cadastrar cargo");
     expect(texts().some((text) => /setor/i.test(text))).toBe(false);
   });
 });

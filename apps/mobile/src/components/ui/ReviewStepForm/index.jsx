@@ -47,6 +47,13 @@ function noticeOf(errors) {
  * @param {boolean} [fixedActionBar] o próprio componente rola o conteúdo e deixa
  *   os botões numa barra fixa no rodapé (SPEC-006, D12). Quem usa não o põe
  *   dentro de outra rolagem. Sem ele, os botões ficam no fim do conteúdo.
+ * @param {string} [subtitle] texto abaixo do título, só na etapa "Dados".
+ * @param {string} [nextLabel] rótulo do botão que leva à revisão; padrão "Próximo".
+ * @param {string} [nextIconRight] ícone à direita desse botão.
+ * @param {string} [cancelButtonStyle] estilo do botão "Cancelar"/"Voltar";
+ *   padrão contornado.
+ * @param {(values) => ReactNode} [renderReview] conteúdo próprio da etapa
+ *   "Revisão", no lugar da lista de `describeReview`.
  */
 export default function ReviewStepForm({
   title,
@@ -63,6 +70,11 @@ export default function ReviewStepForm({
   onDirtyChange,
   formatProgress,
   fixedActionBar = false,
+  subtitle,
+  nextLabel = "Próximo",
+  nextIconRight,
+  cancelButtonStyle = BUTTON_STYLES.OUTLINE,
+  renderReview,
 }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
@@ -152,7 +164,7 @@ export default function ReviewStepForm({
   const actions = (
     <View style={styles.actions}>
       <Button
-        buttonStyle={BUTTON_STYLES.OUTLINE}
+        buttonStyle={cancelButtonStyle}
         disabled={isSubmitting}
         label={isReview ? "Voltar" : "Cancelar"}
         onPress={isReview ? goBack : onCancel}
@@ -161,7 +173,8 @@ export default function ReviewStepForm({
         textStyle={styles.actionText}
       />
       <Button
-        label={isReview ? submitLabel : "Próximo"}
+        iconRight={isReview ? undefined : nextIconRight}
+        label={isReview ? submitLabel : nextLabel}
         loading={isSubmitting}
         loadingLabel="Enviando…"
         onPress={isReview ? handleSubmit : goToReview}
@@ -174,7 +187,7 @@ export default function ReviewStepForm({
 
   const content = (
     <>
-      <PageHeading onBack={goBack} title={title} />
+      <PageHeading onBack={goBack} subtitle={isReview ? undefined : subtitle} title={title} />
       {formatProgress ? (
         <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
       ) : null}
@@ -185,7 +198,9 @@ export default function ReviewStepForm({
         steps={STEPS}
       />
 
-      {isReview ? (
+      {isReview && renderReview ? (
+        renderReview(values)
+      ) : isReview ? (
         <FormSection description={reviewDescription} title={reviewTitle}>
           {describeReview(values).map(([label, value]) => (
             <LabeledValue key={label} label={label} value={value} />

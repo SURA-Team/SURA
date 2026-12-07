@@ -30,12 +30,22 @@ export function getJobTitleStatusPresentation(status) {
  * (SPEC-007, D11; data-model.md, 2.2).
  */
 export function formatJobTitleUpdatedAt(updatedAt) {
+  const date = formatJobTitleUpdatedDate(updatedAt);
+  return date ? `Atualizado em ${date}` : "";
+}
+
+/**
+ * Só a data, "DD/MM/AAAA", para o indicador "Atualizado em" do card "Resumo do
+ * cargo" (CARG 03). O frame mostra o ano com dois dígitos; o acervo usa
+ * dd/mm/aaaa, e o ajuste do frame fica com a UX/UI (TASK-UX-015).
+ */
+export function formatJobTitleUpdatedDate(updatedAt) {
   if (!updatedAt) return "";
   const date = new Date(updatedAt);
   if (Number.isNaN(date.getTime())) return "";
 
   const pad = (value) => String(value).padStart(2, "0");
-  return `Atualizado em ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
 // Complementos de convites e de cargos inferiores conforme a DEC-031 q4: o de
