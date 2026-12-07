@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import PageHeading from "@/components/ui/PageHeading";
 import LinkCard from "@/features/links/components/LinkCard";
@@ -67,21 +68,26 @@ const LINK_TYPE_CARDS = [
   },
 ];
 
+// Situação do aviso de administrador único (VINC 08).
+const SINGLE_ADMIN = Object.freeze({
+  UNKNOWN: "unknown",
+  SINGLE: "single",
+  SEVERAL: "several",
+  ERROR: "error",
+});
+
 /**
  * Há um só administrador ativo? `listUsers` com `role=admin` e
  * `status=active`: o aviso aparece quando `totalItems` é 1 (ADR-030 e seção 6.1
- * da especificação). A falha da consulta não mostra o aviso nem derruba a tela.
+ * da especificação). A falha da consulta é propagada: a tela mostra o estado de
+ * erro, e não o silêncio (SPEC-020, US4, FR-021).
  */
 async function hasSingleAdmin(context) {
-  try {
-    const response = await listUsers(
-      { page: 1, pageSize: 1, filters: { role: "admin", status: "active" } },
-      context,
-    );
-    return response.pagination.totalItems === 1;
-  } catch {
-    return false;
-  }
+  const response = await listUsers(
+    { page: 1, pageSize: 1, filters: { role: "admin", status: "active" } },
+    context,
+  );
+  return response.pagination.totalItems === 1;
 }
 
 /**
@@ -98,9 +104,28 @@ export default function LinksScreen() {
     reload: reloadPermissions,
   } = useLinkPermissionsState();
   const [counts, setCounts] = useState({});
-  const [showSingleAdmin, setShowSingleAdmin] = useState(false);
+  const [singleAdmin, setSingleAdmin] = useState(SINGLE_ADMIN.UNKNOWN);
+  const isMountedRef = useRef(true);
 
   const visibleCards = LINK_TYPE_CARDS.filter((card) => canSeeLinkType(permissions, card.type));
+
+  // Consulta só o aviso de administrador único; "Tentar novamente" repete só ela.
+  const loadSingleAdmin = useCallback(() => {
+    hasSingleAdmin(context)
+      .then((single) => {
+        if (isMountedRef.current) setSingleAdmin(single ? SINGLE_ADMIN.SINGLE : SINGLE_ADMIN.SEVERAL);
+      })
+      .catch(() => {
+        if (isMountedRef.current) setSingleAdmin(SINGLE_ADMIN.ERROR);
+      });
+  }, [context]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Recarrega a cada foco: as contagens mudam com os cadastros. O aviso de
   // administrador único volta a cada acesso enquanto a situação durar.
@@ -123,16 +148,12 @@ export default function LinksScreen() {
         .catch(() => {});
     });
 
-    if (isAdmin(context.roles)) {
-      hasSingleAdmin(context).then((single) => {
-        if (isMounted) setShowSingleAdmin(single);
-      });
-    }
+    if (isAdmin(context.roles)) loadSingleAdmin();
 
     return () => {
       isMounted = false;
     };
-  }, [context, permissions, permissionsLoaded]);
+  }, [context, loadSingleAdmin, permissions, permissionsLoaded]);
 
   useFocusEffect(loadSummary);
 
@@ -185,12 +206,33 @@ export default function LinksScreen() {
           VINC 08: fixo, sem ação de fechar. PENDENTE na especificação (6.1): o
           destino de "Ver perfis", por isso o link não aparece.
         */}
-        {showSingleAdmin ? (
+        {singleAdmin === SINGLE_ADMIN.SINGLE ? (
           <InlineAlert
             description="O SURA precisa de ao menos dois. Dê o perfil de administrador a mais uma pessoa."
             title="Só existe um administrador"
             tone={ALERT_TONES.WARNING}
           />
+        ) : null}
+
+        {/*
+          Falha da consulta do aviso (SPEC-020, US4, FR-021): o mesmo aviso, no
+          tom de erro, com "Tentar novamente". Desenho decidido pela UX/UI na
+          DEC-019, em 2026-11-27.
+        */}
+        {singleAdmin === SINGLE_ADMIN.ERROR ? (
+          <View style={styles.singleAdminError}>
+            <InlineAlert
+              title="Não foi possível verificar os administradores."
+              tone={ALERT_TONES.DANGER}
+            />
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Tentar novamente"
+              onPress={loadSingleAdmin}
+              size={BUTTON_SIZES.SMALL}
+              style={styles.singleAdminRetry}
+            />
+          </View>
         ) : null}
 
         <PageHeading subtitle="Escolha o que você quer organizar." title="Vínculos" />
@@ -213,6 +255,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
+  singleAdminError: { gap: 8 },
+  singleAdminRetry: { alignSelf: "flex-start" },
   // VINC 02 revisado: 14 px, na cor da descrição dos cartões.
   footer: {
     fontSize: 14,

@@ -5,7 +5,7 @@ identificador: TASK-USER-006
 execucao: concluida
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-22
+atualizado_em: 2026-11-26
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-22
 tags:
@@ -78,7 +78,7 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Pendências
 
-> **PENDENTE:** definir o escopo de cada perfil na consulta de usuários. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta". Falta também a Task que implementa a avaliação de escopo do ADR-007 no Serviço de Usuários. Até lá, só `users.users.read` sem escopo consulta: com escopo, a listagem e o detalhe retornam HTTP 403 com `FORBIDDEN` (fail closed). Por decisão de Eduardo Kipper em 2026-10-22, registrada na [revisão do docs-sura#155](https://github.com/SURA-Team/docs-sura/pull/155#pullrequestreview-5615644711), saiu desta Task o critério "Um usuário fora do escopo do colaborador não é devolvido na listagem nem no detalhe".
+O escopo da consulta de usuários segue a [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md) (`users.users.read` aceita `property` e `sector`), e a avaliação dele no Serviço de Usuários é da [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../specs/020-escopo-de-permissoes/spec.md). Por decisão de Eduardo Kipper em 2026-10-22, registrada na [revisão do docs-sura#155](https://github.com/SURA-Team/docs-sura/pull/155#pullrequestreview-5615644711), saiu desta Task o critério "Um usuário fora do escopo do colaborador não é devolvido na listagem nem no detalhe".
 
 > **PENDENTE:** definir no contrato de Estrutura Organizacional a operação que informa o responsável do Setor × Propriedade (`RN-ORG-114`). Até lá, o gestor do detalhe é o responsável da propriedade (`RN-ORG-115`), por decisão de João Emanuel Danielski em 2026-10-21, e é omitido quando a propriedade não tem responsável. O gestor do Setor × Propriedade saiu do critério do detalhe por decisão de Eduardo Kipper em 2026-10-22, registrada na [revisão do docs-sura#155](https://github.com/SURA-Team/docs-sura/pull/155#pullrequestreview-5615644711).
 

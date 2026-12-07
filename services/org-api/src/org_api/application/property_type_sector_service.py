@@ -14,6 +14,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     PropertyTypeSectorRemovalBlockedError,
     UnknownSectorsError,
+    raise_forbidden_from,
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.property_type_sector_inspector import (
@@ -146,7 +147,9 @@ class PropertyTypeSectorService:
         try:
             blocked = self._inspector.inspect_removal(property_type, removed)
         except SectorLinkCountUnavailableError as exc:
-            # Sem a contagem, a retirada nao e aplicada (fail closed, TASK-USER-012).
+            # Sem a contagem, a retirada nao e aplicada (fail closed, TASK-USER-012). A
+            # recusa do Servico de Usuarios volta como 403 (SPEC-020, D6).
+            raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
         if blocked:
             raise PropertyTypeSectorRemovalBlockedError({"sectors": _blocked_details(blocked)})

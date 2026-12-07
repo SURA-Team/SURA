@@ -14,12 +14,14 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from fastapi.testclient import TestClient
+from users_api_official_link_stub import OfficialLinkStub
 from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_job_title_code_sequence,
     get_job_title_repository,
+    get_official_link_reader,
     get_permission_resolver,
     get_property_repository,
     get_property_type_sector_repository,
@@ -188,6 +190,8 @@ def integration_context() -> Iterator[IntegrationContext]:
     users_client = users.client()
 
     app.dependency_overrides[get_permission_resolver] = _Resolver
+    # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
+    app.dependency_overrides[get_official_link_reader] = lambda: OfficialLinkStub()
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sectors
     # Uma sequencia por teste, para que o primeiro setor de cada um seja SET-0001.

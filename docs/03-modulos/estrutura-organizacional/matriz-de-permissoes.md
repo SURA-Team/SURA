@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-26
 tags:
   - tipo/referencia
   - status/aprovado
@@ -35,7 +35,7 @@ Cada permissão concedida a um perfil é um par formado pelo código da permiss�
 - com escopo, a permissão vale apenas dentro dele. O vocabulário é fechado: `self`, `team`, `sector`, `property` e `managementChain`;
 - o escopo só pode ser um dos que a permissão aceita, declarados pelo serviço dono no catálogo de permissões (`allowedScopes`). A coluna "Escopos aceitos" das tabelas abaixo mostra esses valores. "Nenhum" indica que a permissão só pode ser concedida sem escopo.
 
-A regra de avaliação do escopo no backend e no aplicativo é definida na [TASK-DOC-075 — Definir a avaliação do escopo das permissões no backend e no aplicativo](../../09-tasks/documentacao/task-doc-075-definir-a-avaliacao-do-escopo-das-permissoes.md).
+A regra de avaliação do escopo no backend e no aplicativo está na [seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
 O `admin` recebe implicitamente todas as permissões registradas, sem escopo, inclusive as registradas depois, e as permissões dele não são editáveis, conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
 
@@ -80,27 +80,11 @@ Inativar e reativar usam a mesma permissão da edição em propriedades, setores
 
 Por decisão de Eduardo Kipper de 2026-10-28, registrada na TASK-DOC-051, `structures.properties.read` e `structures.properties.manage` aceitam o escopo opcional `property`. Concedida com esse escopo, `structures.properties.read` limita a consulta à propriedade de quem a recebe, inclusive os colaboradores vinculados a ela. Já `structures.properties.manage` torna a pessoa candidata a responsável apenas da própria propriedade. Concedidas sem escopo, as duas valem para todas as propriedades. Por decisão de Eduardo Kipper de 2026-11-06, `structures.history.read` também aceita o escopo `property` (seção 9). As demais permissões `structures.*` não aceitam escopo.
 
-Hoje, todas as permissões `structures.*` ainda são registradas sem escopos aceitos (`allowedScopes: []`), porque o `org-api` não avalia escopo, conforme a decisão D6 da [TASK-ORG-020 — Implementar as opções do formulário e a busca de responsáveis de propriedade](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md). Enquanto o catálogo do `org-api` não registrar `property` nessas duas permissões, elas só podem ser concedidas sem escopo.
-
-> **PENDENTE:** registrar `allowedScopes: [property]` em `structures.properties.read`, `structures.properties.manage` e `structures.propertySectorManagers.update` (ADR-036) no catálogo do `org-api` e no Contrato OpenAPI de Estrutura Organizacional, e avaliar o escopo nas operações correspondentes, conforme a regra a ser definida na TASK-DOC-075. A avaliação do escopo no `org-api` está prevista na TASK-USER-035; a mudança no catálogo e no contrato, na TASK-DOC-081.
+O catálogo do `org-api` e o Contrato OpenAPI de Estrutura Organizacional registram o escopo `property` em `structures.properties.read`, `structures.properties.manage`, `structures.propertySectorManagers.update` (ADR-036) e `structures.history.read` desde a [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../specs/020-escopo-de-permissoes/spec.md), que também avalia o escopo nas operações.
 
 ## 5. Permissões de Usuários usadas pela Estrutura Organizacional
 
-As permissões abaixo são do Serviço de Usuários, dono dos dados de colaboradores, perfis e convites, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). A Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários. Elas aparecem aqui porque as telas da Estrutura Organizacional dependem delas. A fonte completa delas é a [Matriz de Permissões — Usuários](../usuarios/matriz-de-permissoes.md), inclusive as travas de cargo inferior e de `admin` da transferência e da inativação. A redução desta seção a uma referência àquela matriz fica na [TASK-DOC-081 — Registrar os escopos aceitos nos contratos de Usuários e de Estrutura Organizacional](../../09-tasks/documentacao/task-doc-081-registrar-os-escopos-aceitos-nos-contratos.md).
-
-| Permissão | O que permite | Operações | Escopos aceitos |
-| --- | --- | --- | --- |
-| `users.roles.read` | Listar e consultar perfis, ver as permissões de um perfil e ver os perfis de um cargo. | `listRoles`, `getRole`, `listPermissions` e `getJobTitleRoles` | Nenhum |
-| `users.roles.create` | Cadastrar perfil. | `createRole` | Nenhum |
-| `users.roles.update` | Editar um perfil e substituir as permissões dele. | `updateRole` e `replaceRolePermissions` | Nenhum |
-| `users.jobTitleRoles.update` | Substituir os perfis de um cargo. | `replaceJobTitleRoles` | Nenhum |
-| `users.invitations.create` | Convidar funcionário e consultar, reenviar e cancelar os convites. O escopo trava os campos do vínculo no convite. | `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation` | `property` e `sector` |
-| `users.users.transfer` | Transferir o usuário de propriedade ou de setor. | `transferUser` | `property` e `sector` |
-| `users.users.inactivate` | Encerrar o vínculo organizacional do usuário. | `inactivateUser` | Nenhum |
-
-Os escopos aceitos de `users.invitations.create` e `users.users.transfer` seguem o contrato, conforme a [TASK-USER-014 — Registrar o catálogo de permissões de Usuários](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md).
-
-`users.roles.*`, `users.jobTitleRoles.update` e `users.users.inactivate` não aceitam escopo e só podem ser concedidas sem restrição, por decisão de Eduardo Kipper de 2026-10-22, confirmada em 2026-10-28 na TASK-DOC-051. Perfis valem para todo o sistema, e o encerramento do vínculo não pode ser limitado à propriedade ou ao setor de quem o executa. A decisão resolve, para essas permissões, a pendência de escopos da TASK-USER-014.
+As telas da Estrutura Organizacional dependem de permissões do Serviço de Usuários, dono dos dados de colaboradores, perfis e convites, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). A Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários. Essas permissões, as operações e os escopos aceitos delas estão na [Matriz de Permissões — Usuários](../usuarios/matriz-de-permissoes.md), inclusive as travas de cargo inferior e de `admin` do convite, da transferência e da inativação.
 
 Convites pendentes vinculados a uma propriedade, um setor ou um cargo impedem que eles sejam inativados (`RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100`). Consultar, reenviar e cancelar ficam restritos aos convites enviados pela própria pessoa, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md).
 
