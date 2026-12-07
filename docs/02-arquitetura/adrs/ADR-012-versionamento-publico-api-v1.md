@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-012
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -34,7 +34,7 @@ A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-e
 
 | Superfície | Caminho |
 |---|---|
-| Rotas públicas, pelo API Gateway | `/api/v1/auth/login` |
+| Rotas públicas, pelo gateway de API | `/api/v1/auth/login` |
 | APIs REST internas entre serviços | `/api/v1/...` |
 | API WebSocket do Chat | `/api/v1/...` |
 

@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ARQ-001
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-12-04
 aprovado_por: Henrique Gravi
 aprovado_em: 2026-10-13
 tags:
@@ -24,11 +24,11 @@ Implementar no Serviço de Arquivos o envio em duas etapas, a emissão de URLs a
 
 ## Contexto
 
-Módulo de Arquivos. O [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o fluxo que Estrutura Organizacional passa a consumir, e o [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já havia fixado buckets privados e URLs assinadas.
+Módulo de Arquivos. O [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o fluxo que Estrutura Organizacional passa a consumir, e o [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) já havia fixado buckets privados e URLs assinadas.
 
 Esta é a primeira task do módulo de Arquivos, que ainda não possui documentação própria.
 
-O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md). A implantação nos ambientes AWS depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas onde ficam os buckets.
+O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md). A implantação nos ambientes na nuvem depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md), que cria as contas onde ficam os buckets.
 
 ## Escopo
 
@@ -48,7 +48,7 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetur
 ## Regras e referências
 
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
 - [HLD geral do SURA, seção 6.2](../../02-arquitetura/hld/hld-geral-sura.md#62-arquivos).
 
@@ -58,7 +58,7 @@ Bloqueada por:
 
 - [TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que define as rotas;
 - [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o armazenamento compatível com S3 na máquina local;
-- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](../infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md), para a implantação nos ambientes AWS.
+- [TASK-INFRA-005 — Contratar o provedor de nuvem e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-o-provedor-de-nuvem-e-configurar-as-contas.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](../infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md), para a implantação nos ambientes na nuvem.
 
 Desbloqueia:
 
@@ -74,7 +74,7 @@ Desbloqueia:
 | URL de leitura | 15 minutos |
 | Janela do órfão | 24 horas |
 
-- O binário não trafega pelos contêineres do serviço: vai direto ao S3 pela URL assinada;
+- O binário não trafega pelos contêineres do serviço: vai direto ao armazenamento de objetos pela URL assinada;
 - a autorização do acesso ao arquivo é do Serviço de Arquivos, e não do consumidor.
 
 ## Critérios de aceite

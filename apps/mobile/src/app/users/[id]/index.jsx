@@ -18,14 +18,19 @@ export default function UserDetailsScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const { permissions, can, isLoading: isLoadingPermissions } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
   const { user: currentUser } = useAuth();
-  const transferAccess = {
-    canTransfer: permissions.includes(PERMISSIONS.USERS_TRANSFER),
+  // A transferência é conferida com o vínculo do usuário como alvo: com escopo,
+  // só dentro do alcance de quem transfere (SPEC-020, pesquisa D11).
+  const transferAccessFor = (target) => ({
+    canTransfer: can(PERMISSIONS.USERS_TRANSFER, {
+      propertyId: target?.officialLink?.property?.id,
+      sectorId: target?.officialLink?.sector?.id,
+    }),
     canReadRoles: permissions.includes(PERMISSIONS.ROLES_READ),
     isAdmin: isAdmin(currentUser?.roles),
-  };
+  });
   const leaveDetails = useBackTo("/users");
 
   // A cada foco: ao voltar da inativação ou da transferência, a tela mostra o
@@ -50,7 +55,7 @@ export default function UserDetailsScreen() {
     return (
       <UserDetails
         canInactivate={canInactivateUser(user, canInactivate)}
-        canTransfer={canTransferUser(user, transferAccess)}
+        canTransfer={canTransferUser(user, transferAccessFor(user))}
         onInactivate={() => router.push(`/users/${user.id}/inactivate`)}
         onTransfer={() => router.push(`/users/${user.id}/transfer`)}
         user={user}

@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-23
+atualizado_em: 2026-12-04
 tags:
   - tipo/governanca
   - status/aprovado
@@ -36,12 +36,12 @@ O SURA é um sistema interno da Rede Andrade. O contexto atualmente conhecido in
 - backend em Python;
 - banco de dados PostgreSQL;
 - arquitetura orientada a serviços, com definição arquitetural ainda em evolução;
-- API Gateway central para acesso dos clientes;
+- gateway de API central para acesso dos clientes;
 - APIs REST para comunicação síncrona;
 - WebSocket para mensagens em tempo real do Chat;
 - autenticação própria baseada em JWT;
 - ambientes de desenvolvimento, homologação e produção;
-- hospedagem planejada na AWS, região `sa-east-1`;
+- hospedagem planejada em nuvem, com o provedor ainda em avaliação (ADR-044);
 - exigência de auditoria e logs nos módulos;
 - tratamento de dados com criticidade relacionada à LGPD;
 - disponibilidade esperada de 24 horas;
@@ -316,7 +316,7 @@ Antes de gerar um identificador:
 Não invente uma solução para preencher lacunas. Use o padrão:
 
 ```markdown
-> **PENDENTE:** definir a estratégia de isolamento dos ambientes na AWS.
+> **PENDENTE:** definir a estratégia de isolamento dos ambientes na nuvem.
 ```
 
 Quando possível, informe o impacto da pendência e quem decide, conforme o [ADR-032](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). A decisão pendente não vira tarefa com pontos nem ADR `Proposto`: peça à pessoa que a registre na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com título, contexto e perguntas redigidos pelo agente.
