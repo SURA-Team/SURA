@@ -106,3 +106,34 @@ export function formatSectorPropertiesCount(count, presence) {
 export function formatCollaboratorsCount(count) {
   return pluralize(count, "colaborador", "colaboradores");
 }
+
+/**
+ * Se o nome mudou, comparando sem os espaços nas pontas: só a troca de nome
+ * abre "Antes de confirmar" (SPEC-006, D16). A unicidade continua no servidor.
+ */
+export function hasSectorNameChanged(savedName, typedName) {
+  return String(savedName ?? "").trim() !== String(typedName ?? "").trim();
+}
+
+/**
+ * Campos em que a versão aberta difere da atual, relida depois do HTTP 412:
+ * `{ field, label, before, after }` para nome e tipo (SPEC-006, D16).
+ */
+export function describeSectorVersionChanges(opened, current) {
+  if (!opened || !current) return [];
+
+  const changes = [];
+  if (opened.name !== current.name) {
+    changes.push({ field: "name", label: "Nome", before: opened.name, after: current.name });
+  }
+  if (opened.type !== current.type) {
+    changes.push({
+      field: "type",
+      label: "Tipo",
+      before: getSectorTypeLabel(opened.type),
+      after: getSectorTypeLabel(current.type),
+    });
+  }
+
+  return changes;
+}

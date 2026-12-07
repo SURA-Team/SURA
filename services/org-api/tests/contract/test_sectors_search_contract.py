@@ -75,6 +75,31 @@ def test_ComFiltroInativoSoOsInativosSaem(api: ContractContext) -> None:
     assert _names(_list(api, status="active")) == ["Recepção"]
 
 
+def test_ComStatusAllAtivosEInativosSaemComOTotalDosDois(api: ContractContext) -> None:
+    """"Todas", o padrao da lista do aplicativo (DEC-012; SPEC-006, D1)."""
+
+    _create(api, "Recepção")
+    inactive = _create(api, "Governança")
+    _inactivate(api, inactive["id"])
+
+    data = _list(api, status="all")
+
+    assert _names(data) == ["Governança", "Recepção"]
+    assert data["pagination"]["totalItems"] == 2
+    assert {item["status"] for item in data["items"]} == {"active", "inactive"}
+    assert _names(_list(api)) == ["Recepção"]
+
+
+def test_StatusForaDoFiltroRetorna400NoCampoStatus(api: ContractContext) -> None:
+    response = api.client.get(
+        "/api/v1/sectors", params={"status": "todos"}, headers=api.headers()
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] == "status"
+
+
 def test_FiltroDeTipo(api: ContractContext) -> None:
     _create(api, "Recepção", "operational")
     _create(api, "Financeiro", "administrative")

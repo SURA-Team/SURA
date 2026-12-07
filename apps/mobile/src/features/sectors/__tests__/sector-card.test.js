@@ -44,3 +44,30 @@ describe("SectorCard", () => {
     expect(texts).not.toContain("SET-0001");
   });
 });
+
+// SPEC-006, D8: com o Serviço de Usuários fora do ar, o card esconde o indicador.
+describe("cartão sem a contagem de colaboradores", () => {
+  it("`collaboratorsCount` nulo esconde o indicador, sem texto \"null\"", () => {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(SectorCard, {
+          sector: {
+            id: "sector-x",
+            name: "Manutenção",
+            type: "support",
+            presence: ["hotels"],
+            propertiesCount: 30,
+            collaboratorsCount: null,
+            status: "active",
+          },
+        }),
+      );
+    });
+    const texts = textsOf(renderer);
+
+    expect(texts).not.toContain("Colaboradores");
+    expect(texts.some((text) => text.includes("null"))).toBe(false);
+    act(() => renderer.unmount());
+  });
+});

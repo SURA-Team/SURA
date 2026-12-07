@@ -28,6 +28,11 @@ import {
 import { createSector, getSectorFormOptions } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
 
+/** "Etapa X de 2 · cerca de 2 min", acima do indicador (seção 4.5). */
+function formatSectorStepProgress(stepIndex, totalSteps) {
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 2 min`;
+}
+
 /**
  * Cadastro de setor (TASK-ORG-013; SET 02.1, 02.3 e 02.5 a 02.8).
  *
@@ -44,6 +49,9 @@ export default function NewSectorScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // Trocar a chave remonta o formulário vazio, para "Cadastrar outro setor"
+  // (SET 02.8), como no cadastro de propriedade.
+  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -94,8 +102,10 @@ export default function NewSectorScreen() {
     setIsDirty(false);
     setDialog(
       sectorCreatedDialog(sector.name, {
+        // Vínculos → Propriedades, onde se escolhe o tipo (SPEC-006, D12).
+        onLinkProperties: () => router.replace("/links/properties"),
         onShowSector: () => router.replace(`/sectors/${sector.id}`),
-        onBackToList: leaveForm,
+        onCreateAnother: () => setFormKey((key) => key + 1),
       }),
     );
   }
@@ -135,34 +145,36 @@ export default function NewSectorScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        {canShowForm ? (
-          <ReviewStepForm
-            describeReview={describeSectorReview}
-            initialValues={INITIAL_SECTOR_FORM_VALUES}
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            readSubmitError={readSectorSubmitError}
-            renderDataStep={(stepProps) => (
-              <SectorDataFields {...stepProps} typeOptions={options.types} />
-            )}
-            reviewDescription="Confira os dados do setor antes de cadastrar."
-            submitLabel="Cadastrar setor"
-            title="Cadastrar novo setor"
-            validate={validateSectorForm}
-          />
-        ) : (
-          <>
-            <PageHeading onBack={leaveForm} title="Cadastrar novo setor" />
-            {renderBlocked()}
-          </>
-        )}
-      </KeyboardAwareScrollView>
+      {canShowForm ? (
+        // O formulário rola sozinho, com a barra de ação fixa (SPEC-006, D12).
+        <ReviewStepForm
+          key={formKey}
+          describeReview={describeSectorReview}
+          fixedActionBar
+          formatProgress={formatSectorStepProgress}
+          initialValues={INITIAL_SECTOR_FORM_VALUES}
+          onCancel={handleCancel}
+          onDirtyChange={setIsDirty}
+          onSubmit={handleSubmit}
+          readSubmitError={readSectorSubmitError}
+          renderDataStep={(stepProps) => (
+            <SectorDataFields {...stepProps} typeOptions={options.types} />
+          )}
+          reviewDescription="Confira os dados do setor antes de cadastrar."
+          submitLabel="Cadastrar setor"
+          title="Cadastrar novo setor"
+          validate={validateSectorForm}
+        />
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar novo setor" />
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

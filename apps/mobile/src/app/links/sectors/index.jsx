@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
@@ -15,8 +15,8 @@ import { countLabel } from "@/features/links/link-messages";
 import { findPageOutOfRange } from "@/features/properties/property-list-filters";
 import {
   EMPTY_SECTOR_FILTERS,
-  SECTOR_FILTER_FIELDS,
   buildSectorFilterChips,
+  buildSectorFilterFields,
 } from "@/features/sectors/sector-list-filters";
 import {
   SECTOR_WITHOUT_PRESENCE_LABEL,
@@ -27,7 +27,11 @@ import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { getSectorJobTitles, listSectors } from "@/services/sectors/sectors-service";
+import {
+  getSectorFormOptions,
+  getSectorJobTitles,
+  listSectors,
+} from "@/services/sectors/sectors-service";
 import { colors, fontVariants } from "@/theme";
 
 // Seis por página, como as demais listas de Estrutura Organizacional.
@@ -82,6 +86,25 @@ export default function LinkSectorsScreen() {
   const [response, setResponse] = useState(null);
   const [jobTitleCounts, setJobTitleCounts] = useState({});
   const [loadState, setLoadState] = useState("loading");
+  // Tipos de setor do servidor, para o filtro (SPEC-006, D7); sem eles, o
+  // filtro de tipo fica só com "Todos os tipos".
+  const [typeOptions, setTypeOptions] = useState([]);
+  const filterFields = buildSectorFilterFields(typeOptions);
+
+  useEffect(() => {
+    if (!permissionsLoaded || !canRead) return undefined;
+
+    let isMounted = true;
+    getSectorFormOptions()
+      .then((options) => {
+        if (isMounted) setTypeOptions(options?.types ?? []);
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [canRead, permissionsLoaded]);
 
   // Recarrega a cada foco: ao voltar da seleção, as contagens mudam.
   const loadList = useCallback(() => {
@@ -246,7 +269,7 @@ export default function LinkSectorsScreen() {
             />
             {filtersVisible ? (
               <FilterPanel
-                fields={SECTOR_FILTER_FIELDS}
+                fields={filterFields}
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -260,7 +283,7 @@ export default function LinkSectorsScreen() {
               />
             ) : null}
             <FilterChips
-              chips={buildSectorFilterChips(appliedFilters)}
+              chips={buildSectorFilterChips(appliedFilters, filterFields)}
               onClear={() => applyFilters(EMPTY_SECTOR_FILTERS)}
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />

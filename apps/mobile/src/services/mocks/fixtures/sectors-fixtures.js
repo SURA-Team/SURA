@@ -35,6 +35,19 @@ export const SECTOR_STATUS = Object.freeze({
 // nome no cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
+// Interruptor do Serviço de Usuários fora do ar no mock de setores (SPEC-006,
+// D8): contagens e ranking de colaboradores nulos, como o `org-api` devolve.
+// Só os testes o ligam; o padrão é disponível.
+let mockUsersServiceAvailable = true;
+
+export function setMockUsersServiceAvailable(available) {
+  mockUsersServiceAvailable = Boolean(available);
+}
+
+export function isMockUsersServiceAvailable() {
+  return mockUsersServiceAvailable;
+}
+
 // Salvar a edição com este nome simula outra pessoa salvando antes: a resposta
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";

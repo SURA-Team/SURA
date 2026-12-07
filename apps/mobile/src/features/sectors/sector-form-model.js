@@ -48,6 +48,10 @@ export function hasSectorChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
+// PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 7): texto provisório de
+// sem conexão, que as Mensagens de Estrutura Organizacional não têm (D11).
+export const SECTOR_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+
 export function readSectorSubmitError(error) {
   if (!(error instanceof ApiRequestError)) {
     return { message: "Não foi possível salvar. Tente novamente." };
@@ -66,23 +70,11 @@ export function readSectorSubmitError(error) {
     return { message: "Confira os campos preenchidos e tente de novo." };
   }
 
-  if (error.status === 0) {
-    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+  if (error.status === 0 || error.code === "NETWORK_ERROR") {
+    return { message: SECTOR_OFFLINE_MESSAGE };
   }
 
   return { message: "Não foi possível salvar. Tente novamente." };
-}
-
-/** Campos que a outra pessoa mudou, para o "Ver alterações" do conflito. */
-export function describeSectorChanges(before, after) {
-  if (!before || !after) return [];
-
-  const changes = [];
-  if (before.name !== after.name) changes.push("nome");
-  if (before.type !== after.type) changes.push("tipo");
-  if (before.status !== after.status) changes.push("situação");
-
-  return changes;
 }
 
 /** Linhas da etapa "Revisão". */

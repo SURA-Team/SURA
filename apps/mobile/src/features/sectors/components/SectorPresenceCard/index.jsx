@@ -73,6 +73,10 @@ export default function SectorPresenceCard({
   onMetricChange,
 }) {
   const leader = ranking?.items[0];
+  // PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 6): com o Serviço de
+  // Usuários fora do ar, `max` vem nulo; as barras ficam vazias, sem número e
+  // sem "Maior alcance" (D8), até a UX/UI confirmar a apresentação.
+  const withoutCounts = ranking?.max === null;
 
   function renderContent() {
     if (hasError) {
@@ -99,13 +103,15 @@ export default function SectorPresenceCard({
 
     return (
       <>
-        <StatusBadge
-          accessibilityLabel={`Maior alcance: ${formatValue(ranking.metric, leader)}, ${leader.name}`}
-          background={colors.surface.tintStrong}
-          color={colors.brand.primary}
-          label={`Maior alcance: ${formatValue(ranking.metric, leader)}`}
-          style={styles.leaderBadge}
-        />
+        {withoutCounts ? null : (
+          <StatusBadge
+            accessibilityLabel={`Maior alcance: ${formatValue(ranking.metric, leader)}, ${leader.name}`}
+            background={colors.surface.tintStrong}
+            color={colors.brand.primary}
+            label={`Maior alcance: ${formatValue(ranking.metric, leader)}`}
+            style={styles.leaderBadge}
+          />
+        )}
 
         {ranking.metric === SECTOR_PRESENCE_METRICS.PROPERTIES ? <Legend /> : null}
 
@@ -124,9 +130,11 @@ export default function SectorPresenceCard({
                   <Text numberOfLines={1} style={styles.rowName}>
                     {item.name}
                   </Text>
-                  <Text style={[styles.rowValue, { color: series.text }]}>
-                    {formatValue(ranking.metric, item)}
-                  </Text>
+                  {item.value === null ? null : (
+                    <Text style={[styles.rowValue, { color: series.text }]}>
+                      {formatValue(ranking.metric, item)}
+                    </Text>
+                  )}
                 </View>
                 <ProgressBar
                   color={series.bar}

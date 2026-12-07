@@ -14,6 +14,7 @@ import {
   SECTOR_STATUS,
   SECTOR_TYPE_OPTIONS,
   SECTORS_PAGE_SIZE,
+  isMockUsersServiceAvailable,
 } from "../mocks/fixtures/sectors-fixtures";
 import { findJobTitleRecord } from "../mocks/job-titles-store";
 import {
@@ -69,6 +70,8 @@ function present(sector) {
 
   return {
     ...sector,
+    // Com o Serviço de Usuários fora do ar, a contagem sai nula (SPEC-006, D8).
+    collaboratorsCount: isMockUsersServiceAvailable() ? sector.collaboratorsCount : null,
     presence: types.map((type) => PRESENCE_BY_PROPERTY_TYPE[type]),
     propertiesCount: MOCK_PROPERTIES.filter((property) => types.includes(property.type))
       .length,
@@ -93,7 +96,8 @@ function compareByName(a, b) {
 
 /**
  * Busca, filtros e ordenação de `listSectors` e de `exportSectorsReport`. Sem
- * `status`, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); `presence`
+ * `status`, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); `all` traz
+ * ativos e inativos (DEC-012; SPEC-006, D1); `presence`
  * seleciona os setores cuja lista contém o valor. Ordem padrão: nome, `asc`.
  */
 function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
@@ -107,9 +111,9 @@ function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
       const matchesPresence =
         !filters.presence || sector.presence.includes(filters.presence);
       const matchesType = !filters.type || sector.type === filters.type;
-      const matchesStatus = filters.status
-        ? sector.status === filters.status
-        : sector.status !== SECTOR_STATUS.INACTIVE;
+      let matchesStatus = sector.status !== SECTOR_STATUS.INACTIVE;
+      if (filters.status === "all") matchesStatus = true;
+      else if (filters.status) matchesStatus = sector.status === filters.status;
 
       return matchesSearch && matchesPresence && matchesType && matchesStatus;
     })
@@ -180,17 +184,22 @@ export async function getSectorPresenceRanking({
     (sector) => sector.status === SECTOR_STATUS.ACTIVE,
   );
 
-  const items = rankBy(active, field).slice(0, safeLimit).map((sector) => ({
+  // Sem o Serviço de Usuários, os colaboradores saem nulos e a lista fica na
+  // ordem por nome, como no `org-api` (TASK-ORG-026; SPEC-006, D8).
+  const withoutCounts =
+    safeMetric === SECTOR_PRESENCE_METRICS.COLLABORATORS && !isMockUsersServiceAvailable();
+  const ranked = withoutCounts ? [...active].sort(compareByName) : rankBy(active, field);
+  const items = ranked.slice(0, safeLimit).map((sector) => ({
     id: sector.id,
     name: sector.name,
     presence: sector.presence,
-    value: sector[field],
+    value: withoutCounts ? null : sector[field],
   }));
 
   return {
     metric: safeMetric,
     items,
-    max: items.reduce((max, item) => Math.max(max, item.value), 0),
+    max: withoutCounts ? null : items.reduce((max, item) => Math.max(max, item.value), 0),
   };
 }
 

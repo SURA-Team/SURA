@@ -68,3 +68,53 @@ describe("rótulos", () => {
     expect(getSectorStatusPresentation("x").label).toBe("Inativo");
   });
 });
+
+// SPEC-006, história 4 (D16); seção 5 de
+// specs/006-setores/contracts/regras-do-aplicativo.md.
+describe("edição: troca de nome e comparação de versões", () => {
+  const {
+    describeSectorVersionChanges,
+    hasSectorNameChanged,
+  } = require("../sector-presentation");
+
+  it("só o tipo mudou: sem pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "Recepção")).toBe(false);
+  });
+
+  it("nome com espaço a mais nas pontas: sem pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "  Recepção ")).toBe(false);
+  });
+
+  it("nome novo: pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "Recepção Central")).toBe(true);
+  });
+
+  it("lista só os campos que diferem, com o valor anterior e o novo", () => {
+    expect(
+      describeSectorVersionChanges(
+        { name: "Recepção", type: "operational" },
+        { name: "Recepção", type: "support" },
+      ),
+    ).toEqual([
+      {
+        field: "type",
+        label: "Tipo",
+        before: getSectorTypeLabel("operational"),
+        after: getSectorTypeLabel("support"),
+      },
+    ]);
+    expect(
+      describeSectorVersionChanges(
+        { name: "Recepção", type: "operational" },
+        { name: "Recepção Central", type: "operational" },
+      ),
+    ).toEqual([{ field: "name", label: "Nome", before: "Recepção", after: "Recepção Central" }]);
+  });
+
+  it("sem diferença, ou sem a versão atual, nenhum campo", () => {
+    const sector = { name: "Recepção", type: "operational" };
+
+    expect(describeSectorVersionChanges(sector, { ...sector })).toEqual([]);
+    expect(describeSectorVersionChanges(sector, null)).toEqual([]);
+  });
+});
