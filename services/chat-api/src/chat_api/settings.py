@@ -49,6 +49,9 @@ class ChatSettings:
     org_api: DependencySettings = DependencySettings(DEFAULT_ORG_API_BASE_URL)
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
+    # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
+    # nao envia o token, o que so funciona em `local` e `test`.
+    service_client_secret: str = field(default="", repr=False)
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -71,6 +74,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             "CHAT_RECONCILIATION_INTERVAL_SECONDS",
             DEFAULT_RECONCILIATION_INTERVAL_SECONDS,
         ),
+        service_client_secret=_read_string(source, "SERVICE_CLIENT_SECRET", ""),
     )
 
 

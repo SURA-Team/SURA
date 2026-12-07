@@ -97,7 +97,7 @@ Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a pr
 
 - O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
 - Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
-- Ainda sem token de serviço (ADR-031): a SPEC-004 já emite o token, mas o envio pelo `users-api` está pendente (T086 da SPEC-022); `local` e `test` dispensam a credencial. O `X-Correlation-ID` da requisição é repassado.
+- Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
 
 ## Como rodar
 

@@ -2,8 +2,8 @@
 
 `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory`
 (`GET /users/directory/lookup`) sao operacoes internas sem credencial de usuario: o
-chamador e o Chat (ADR-031). O Chat ainda nao envia o token de servico (T086), e
-`local` e `test` o dispensam. As respostas trazem so `id`, `name`, `status`,
+chamador e o Chat, com o token de servico para `usuarios` (ADR-031, T086), que
+`InternalHttpCaller` envia. As respostas trazem so `id`, `name`, `status`,
 `photoFileId`, `propertyId` e `jobTitleId`.
 """
 
