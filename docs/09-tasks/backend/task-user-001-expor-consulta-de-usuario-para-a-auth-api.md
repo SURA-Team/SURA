@@ -7,7 +7,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-18
+atualizado_em: 2026-12-04
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-18
 tags:
@@ -43,13 +43,13 @@ O serviço ainda não existe no repositório de backend, e o módulo não possui
 - Cadastro, atualização, transferência e inativação de usuários, incluindo as operações do [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
 - Overview e HLD do módulo de Usuários;
 - consultas de vínculos e contagens para Estrutura Organizacional, tratadas na [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md);
-- provisionamento na AWS.
+- provisionamento na nuvem.
 
 ## Regras e referências
 
 - [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md);
 - [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
 - [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) e [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md), convenções das respostas;
 - [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 5.3, 5.4 e 6.1.

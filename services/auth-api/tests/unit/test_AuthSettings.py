@@ -4,6 +4,13 @@ import pytest
 
 from auth_api.settings import AuthSettings, load_auth_settings
 
+# Token de servico (SPEC-004, ADR-031): fora de `local`, `test` e `development`, a chave e
+# os hashes dos segredos vem so do AWS Secrets Manager.
+_SERVICE_TOKEN_SECRETS_ENV = {
+    "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID": "sura/auth-api/service-token-private-key",
+    "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID": "sura/auth-api/service-client-secret-hashes",
+}
+
 
 @pytest.mark.parametrize(
     ("Sessao", "Refresh"),
@@ -47,6 +54,11 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         jwt_additional_public_key_files=(),
         jwt_issuer="sura-auth-api",
         jwt_audience="sura",
+        service_token_private_key_secret_id="",
+        service_token_private_key_file="",
+        service_token_additional_public_key_files=(),
+        service_client_secret_hashes_secret_id="",
+        service_client_secret_hashes_file="",
         refresh_secret="dev-only-refresh-secret",
         database_url="",
         user_repository_backend="memory",
@@ -337,6 +349,7 @@ def test_SuraEnvLeVariavelDeAmbiente() -> None:
                 "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
                 "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
                 "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
+                **_SERVICE_TOKEN_SECRETS_ENV,
             }
         )
         assert settings.sura_env == env_value
@@ -367,6 +380,7 @@ def test_ProductionComPostgresEhAceito() -> None:
             "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
             "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
             "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
+            **_SERVICE_TOKEN_SECRETS_ENV,
         }
     )
 
@@ -615,6 +629,7 @@ _PRODUCTION_ENV = {
     "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
     "SMTP_HOST": "smtp.exemplo.com",
     "JWT_PRIVATE_KEY_SECRET_ID": "sura/auth-api/jwt-private-key",
+    **_SERVICE_TOKEN_SECRETS_ENV,
 }
 
 
@@ -659,3 +674,135 @@ def test_SemLinkDeDownloadComNoopSobeNoLocalENoTeste(env_value: str) -> None:
 def test_LinkDeDownloadPrecisaSerUrlHttp() -> None:
     with pytest.raises(ValueError, match="APP_DOWNLOAD_URL deve ser uma URL"):
         load_auth_settings({"APP_DOWNLOAD_URL": "sura.local/app"})
+
+
+# --------------------------------------------------------------------------------------
+# Token de servico (SPEC-004, T001): chave de assinatura propria e hashes dos segredos
+# dos servicos cadastrados (ADR-031; pesquisa, R2 e R3)
+# --------------------------------------------------------------------------------------
+
+
+def test_TokenDeServicoUsaPadroesVazios() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.service_token_private_key_secret_id == ""
+    assert settings.service_token_private_key_file == ""
+    assert settings.service_token_additional_public_key_files == ()
+    assert settings.service_client_secret_hashes_secret_id == ""
+    assert settings.service_client_secret_hashes_file == ""
+
+
+def test_TokenDeServicoLeVariaveisDeAmbiente() -> None:
+    settings = load_auth_settings(
+        {
+            "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID": "sura/auth-api/service-token-private-key",
+            "SERVICE_TOKEN_PRIVATE_KEY_FILE": " segredos/auth-service-token-private-key.pem ",
+            "SERVICE_TOKEN_ADDITIONAL_PUBLIC_KEY_FILES": (
+                "segredos/servico-anterior-1.pem, segredos/servico-anterior-2.pem"
+            ),
+            "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID": "sura/auth-api/service-client-secret-hashes",
+            "SERVICE_CLIENT_SECRET_HASHES_FILE": "segredos/service-client-secret-hashes.json",
+        }
+    )
+
+    assert settings.service_token_private_key_secret_id == "sura/auth-api/service-token-private-key"
+    assert settings.service_token_private_key_file == "segredos/auth-service-token-private-key.pem"
+    assert settings.service_token_additional_public_key_files == (
+        "segredos/servico-anterior-1.pem",
+        "segredos/servico-anterior-2.pem",
+    )
+    assert (
+        settings.service_client_secret_hashes_secret_id
+        == "sura/auth-api/service-client-secret-hashes"
+    )
+    assert settings.service_client_secret_hashes_file == "segredos/service-client-secret-hashes.json"
+
+
+@pytest.mark.parametrize("env_value", ["local", "test", "development"])
+def test_TokenDeServicoAceitaArquivosForaDeProducao(env_value: str) -> None:
+    settings = load_auth_settings(
+        {
+            **_PRODUCTION_ENV,
+            "SURA_ENV": env_value,
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
+            "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID": "",
+            "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID": "",
+            "SERVICE_TOKEN_PRIVATE_KEY_FILE": "segredos/auth-service-token-private-key.pem",
+            "SERVICE_CLIENT_SECRET_HASHES_FILE": "segredos/service-client-secret-hashes.json",
+        }
+    )
+
+    assert settings.service_token_private_key_file == "segredos/auth-service-token-private-key.pem"
+    assert settings.service_client_secret_hashes_file == "segredos/service-client-secret-hashes.json"
+
+
+@pytest.mark.parametrize("env_value", ["local", "test", "development"])
+def test_TokenDeServicoSobeSemOrigemForaDeProducao(env_value: str) -> None:
+    # Sem arquivo nem segredo, a carga da chave decide (T006): temporaria so em `local`
+    # e `test`. Sem hashes, todo servico e recusado na emissao (data-model.md).
+    settings = load_auth_settings(
+        {
+            **_PRODUCTION_ENV,
+            "SURA_ENV": env_value,
+            "APP_DOWNLOAD_URL": "https://sura.local/app",
+            "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID": "",
+            "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID": "",
+        }
+    )
+
+    assert settings.service_token_private_key_secret_id == ""
+    assert settings.service_client_secret_hashes_secret_id == ""
+
+
+def test_ProductionSemSegredoDaChaveDoTokenDeServicoFalha() -> None:
+    with pytest.raises(ValueError, match="SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID"):
+        load_auth_settings(
+            {
+                **_PRODUCTION_ENV,
+                "APP_DOWNLOAD_URL": "https://sura.local/app",
+                "SERVICE_TOKEN_PRIVATE_KEY_SECRET_ID": "",
+            }
+        )
+
+
+def test_ProductionComArquivoDaChaveDoTokenDeServicoFalha() -> None:
+    with pytest.raises(ValueError, match="SERVICE_TOKEN_PRIVATE_KEY_FILE"):
+        load_auth_settings(
+            {
+                **_PRODUCTION_ENV,
+                "APP_DOWNLOAD_URL": "https://sura.local/app",
+                "SERVICE_TOKEN_PRIVATE_KEY_FILE": "segredos/auth-service-token-private-key.pem",
+            }
+        )
+
+
+def test_ProductionSemSegredoDosHashesDosServicosFalha() -> None:
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET_HASHES_SECRET_ID"):
+        load_auth_settings(
+            {
+                **_PRODUCTION_ENV,
+                "APP_DOWNLOAD_URL": "https://sura.local/app",
+                "SERVICE_CLIENT_SECRET_HASHES_SECRET_ID": "",
+            }
+        )
+
+
+def test_ProductionComArquivoDosHashesDosServicosFalha() -> None:
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET_HASHES_FILE"):
+        load_auth_settings(
+            {
+                **_PRODUCTION_ENV,
+                "APP_DOWNLOAD_URL": "https://sura.local/app",
+                "SERVICE_CLIENT_SECRET_HASHES_FILE": "segredos/service-client-secret-hashes.json",
+            }
+        )
+
+
+def test_ProductionComSegredosDoTokenDeServicoEhAceito() -> None:
+    settings = load_auth_settings({**_PRODUCTION_ENV, "APP_DOWNLOAD_URL": "https://sura.local/app"})
+
+    assert settings.service_token_private_key_secret_id == "sura/auth-api/service-token-private-key"
+    assert (
+        settings.service_client_secret_hashes_secret_id
+        == "sura/auth-api/service-client-secret-hashes"
+    )

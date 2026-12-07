@@ -5,7 +5,7 @@ identificador: TASK-ARQ-007
 modulo: arquivos
 area: frontend
 execucao: concluida
-atualizado_em: 2026-10-23
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-23
 tags:
@@ -26,7 +26,7 @@ Fazer o aplicativo enviar ao armazenamento o conteúdo real da imagem escolhida,
 
 Categoria: frontend. Módulo: Arquivos.
 
-No teste de 2026-10-22, num Galaxy S24 pelo Expo Go, com o catálogo `files` registrado, `createFile` passou a responder 201, mas o envio do binário falhou. Um proxy de diagnóstico na frente do S3 mostrou que o aplicativo mandava um `PUT` com `Content-Type` vazio e corpo de 14 bytes, o texto `File not found`. O S3 recusou com `SignatureDoesNotMatch`. Do computador, o mesmo fluxo (`createFile` e `PUT` na URL assinada) respondeu 200.
+No teste de 2026-10-22, num Galaxy S24 pelo Expo Go, com o catálogo `files` registrado, `createFile` passou a responder 201, mas o envio do binário falhou. Um proxy de diagnóstico na frente do armazenamento de objetos mostrou que o aplicativo mandava um `PUT` com `Content-Type` vazio e corpo de 14 bytes, o texto `File not found`. O armazenamento recusou com `SignatureDoesNotMatch`. Do computador, o mesmo fluxo (`createFile` e `PUT` na URL assinada) respondeu 200.
 
 A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `readLocalFile` faz `fetch(uri).blob()` no `file://` da imagem recortada e não confere `response.ok`. No Android, o corpo de erro volta como se fosse o arquivo, e o `sizeBytes` enviado a `createFile` também sai errado (14). A leitura é usada pela foto da propriedade e pelas telas de Arquivos ([TASK-ARQ-005](../../09-tasks/frontend/task-arq-005-telas-de-arquivos.md)).
 
@@ -48,7 +48,7 @@ A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `re
 
 - O registro do catálogo `files`, na [TASK-ARQ-006](../backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md);
 - o vínculo da foto no `org-api`, na [TASK-ORG-022](../backend/task-org-022-vincular-foto-da-propriedade-no-servico-de-arquivos.md);
-- o acesso ao S3 a partir do aparelho, na [TASK-INFRA-019](../infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md).
+- o acesso ao armazenamento de objetos a partir do aparelho, na [TASK-INFRA-019](../infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md).
 
 ## Regras e referências
 
