@@ -1,33 +1,35 @@
 """Detalhe e listagem de usuarios (TASK-USER-006, FEAT-USER-004, FEAT-USER-008).
 
-Toda consulta exige `users.users.read` sem escopo e, antes de tudo, detecta os convites
-vencidos, como as operacoes de convite (TASK-USER-005).
+Toda consulta exige `users.users.read` e, antes de tudo, detecta os convites vencidos,
+como as operacoes de convite (TASK-USER-005). Com a permissao so com escopo, a consulta
+fica no alcance do vinculo oficial de quem consulta (ADR-007, SPEC-020): sem vinculo, 403;
+o inativo fica fora de qualquer escopo; o identificador inexistente tambem responde 403,
+para a resposta nao revelar se o usuario existe (DEC-016, q1).
 
 Os nomes do vinculo oficial e o gestor vem de Estrutura Organizacional no momento da
 consulta, uma vez por identificador distinto; sem Estrutura, 503 (decisao de 2026-10-21).
 O gestor e o responsavel da propriedade do vinculo (RN-ORG-115).
 
 PENDENTE: o responsavel do Setor x Propriedade (RN-ORG-114), que o contrato de Estrutura
-ainda nao expoe; a avaliacao de escopo do ADR-007 (criterio 4), sem a qual so a permissao
-sem escopo consulta (fail closed); e CPF, endereco e documentos, que ainda nao existem no
-servico.
+ainda nao expoe; e CPF, endereco e documentos, que ainda nao existem no servico.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
-from users_api.application.errors import UserNotFoundError
+from users_api.application.errors import PermissionDeniedError, UserNotFoundError
 from users_api.application.invitation_service import expire_overdue
-from users_api.application.permission_checks import require_unrestricted
+from users_api.application.permission_checks import resolve_reach
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.invitation import (
     InvitationRepository,
     StructureDirectory,
 )
+from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.domain.invitation import NamedRef, OfficialLinkNames
 from users_api.domain.permissions import USERS_READ, Principal
@@ -60,12 +62,14 @@ class UserQueries:
         invitations: InvitationRepository,
         structure: StructureDirectory,
         audit_trail: AuditTrail,
+        links: OfficialLinkRepository,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._users = users
         self._invitations = invitations
         self._structure = structure
         self._audit_trail = audit_trail
+        self._links = links
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def get(
@@ -77,10 +81,13 @@ class UserQueries:
     ) -> UserView:
         """Detalhe; o usuario inativo tambem e consultado."""
 
-        require_unrestricted(principal, USERS_READ)
+        reach = resolve_reach(principal, USERS_READ, self._links)
         self._expire(correlation_id)
 
         record = self._users.get(user_id)
+        if not reach.unrestricted and (record is None or not reach.covers(record.link)):
+            # Inexistente, fora do alcance ou inativo, sem vinculo (D3 e D5).
+            raise PermissionDeniedError(USERS_READ)
         if record is None:
             raise UserNotFoundError
         [view] = self._present((record,), access_token, correlation_id)
@@ -99,8 +106,10 @@ class UserQueries:
         """Pagina de usuarios. Pagina alem da ultima devolve a ultima, como o parametro
         `page` do contrato."""
 
-        require_unrestricted(principal, USERS_READ)
+        reach = resolve_reach(principal, USERS_READ, self._links)
         self._expire(correlation_id)
+        if not reach.unrestricted:
+            search = replace(search, reach=reach)
 
         effective_page = page
         result = self._users.list(search, (page - 1) * page_size, page_size)

@@ -3,7 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-003
 area: infraestrutura
-atualizado_em: 2026-10-10
+atualizado_em: 2026-12-04
 aprovado_por: Henrique Gravi
 aprovado_em: 2026-10-10
 tags:
@@ -18,7 +18,7 @@ execucao: concluida
 
 ## Objetivo
 
-Entregar uma composição de contêineres que suba o ambiente de desenvolvimento local completo, incluindo os mocks de dependências ausentes, sem exigir conexão nem credencial da AWS.
+Entregar uma composição de contêineres que suba o ambiente de desenvolvimento local completo, incluindo os mocks de dependências ausentes, sem exigir conexão nem credencial do provedor de nuvem.
 
 ## Contexto
 
@@ -37,7 +37,7 @@ O ADR-022 define os componentes e os limites do ambiente local, mas a composiç�
 
 ## Fora do escopo
 
-- Infraestrutura da AWS, tratada na [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) e na [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md);
+- Infraestrutura na nuvem, tratada na [TASK-INFRA-001](task-infra-001-arquivar-auditoria-com-retencao-imutavel.md) e na [TASK-INFRA-002](task-infra-002-provisionar-redis-gerenciado.md);
 - infraestrutura como código dos ambientes hospedados, definida no [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) e tratada na [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md);
 - escrita dos contratos OpenAPI que alimentam os mocks;
 - pipeline de CI/CD.
@@ -47,20 +47,20 @@ O ADR-022 define os componentes e os limites do ambiente local, mas a composiç�
 - [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
 - [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), quanto à proibição de dado pessoal produtivo;
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), quanto à imagem Docker também usada localmente.
+- [ADR-004 — Isolamento dos ambientes na nuvem](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md), quanto à proibição de dado pessoal produtivo;
+- [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md), quanto à imagem Docker também usada localmente.
 
 ## Requisitos técnicos
 
 - O arquivo de configuração com valores reais não é versionado; o de exemplo é;
-- nenhum contêiner exige credencial da AWS nem acesso à internet para subir;
+- nenhum contêiner exige credencial do provedor de nuvem nem acesso à internet para subir;
 - cada serviço conecta a um banco lógico próprio, com usuário que não alcança os demais;
 - o mock não pode ser alcançável a partir de configuração destinada a homologação ou produção;
 - os dados de carga inicial do ambiente local são fictícios.
 
 ## Critérios de aceite
 
-- [x] Um comando sobe o ambiente completo em máquina sem credencial da AWS.
+- [x] Um comando sobe o ambiente completo em máquina sem credencial do provedor de nuvem.
 - [x] O ambiente sobe com a interface de rede desconectada.
 - [x] Cada serviço possui banco lógico próprio, e o usuário de um serviço não consegue ler o banco de outro.
 - [x] Uma consulta entre bancos de serviços diferentes falha por permissão.
