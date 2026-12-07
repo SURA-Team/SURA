@@ -20,11 +20,10 @@ import {
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// PENDENTE UX/UI (SPEC-005, FR-016): explicação provisória do bloco "Inativar
-// propriedade", com o efeito descrito na confirmação (seção 4.4 das Mensagens),
-// até a conferência com o frame PROP 03.
+// Explicação do bloco "Inativar propriedade", com o texto do frame PROP 03
+// (página REVIEW TELAS; conferência da T074).
 const INACTIVATE_BLOCK_DESCRIPTION =
-  "A propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.";
+  "Ela sai das listas e não recebe novos vínculos. O histórico é mantido e você pode reativar depois.";
 
 /** Abre a ligação ou o e-mail; se o aparelho não puder, o texto segue visível (D11). */
 function openContact(url) {
@@ -109,7 +108,7 @@ export default function PropertyDetails({
     [
       "Localização",
       [
-        { label: "Endereço", value: property.addressLine },
+        { label: "Endereço completo", value: property.addressLine },
         { label: "Cidade e estado", value: location },
       ],
     ],
@@ -118,7 +117,7 @@ export default function PropertyDetails({
       [
         { label: "Responsável", value: property.managerName },
         {
-          label: "Telefone",
+          label: "Telefone de contato",
           value: phone,
           onPress: () => openContact(`tel:${String(property.phone).replace(/\D/g, "")}`),
           accessibilityLabel: `Ligar para ${phone}`,

@@ -197,9 +197,17 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     await pressButton("Inativar");
     await pressModal("primaryAction");
 
-    expect(texts()).toContain("Propriedade inativada.");
+    // Conclusão do PROP 03.3.
+    expect(openModal().title).toBe("Propriedade inativada");
+    expect(openModal().description).toBe(
+      "Hotel Para Inativar foi inativada e não aparece mais nas listas ativas.",
+    );
+    expect(openModal().primaryAction.label).toBe("Ver propriedades");
     expect(texts()).toContain("Inativa");
     expect(texts()).not.toContain("Inativar propriedade");
+
+    await pressModal("primaryAction");
+    expect(router.replace).toHaveBeenCalledWith("/properties");
   });
 
   it("já inativa recarrega a situação e avisa (cenário 8)", async () => {

@@ -28,9 +28,36 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
  *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
+ * @param {"default" | "info" | "success"} [hintTone] `HINT_TONES`. "info" e
+ *   "success" mostram a dica com ícone e cor, como o "Buscando o endereço…" e o
+ *   "Endereço encontrado" do CEP (USR 03.12 e 03.2).
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
  */
+export const HINT_TONES = Object.freeze({
+  DEFAULT: "default",
+  INFO: "info",
+  SUCCESS: "success",
+});
+
+const HINT_TONE_STYLES = {
+  [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
+  [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
+};
+
+/** Dica abaixo do campo; com tom, ganha o ícone e a cor dele. */
+function FieldHint({ hint, tone }) {
+  const toneStyle = HINT_TONE_STYLES[tone];
+  if (!toneStyle) return <Text style={styles.hintText}>{hint}</Text>;
+
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.hintRow}>
+      <Icon color={toneStyle.color} name={toneStyle.icon} size={14} />
+      <Text style={[styles.hintText, styles.hintToneText, { color: toneStyle.color }]}>{hint}</Text>
+    </View>
+  );
+}
+
 export default function TextField({
   label,
   value,
@@ -39,6 +66,7 @@ export default function TextField({
   error,
   errorTone = "error",
   hint,
+  hintTone = HINT_TONES.DEFAULT,
   multiline = false,
   locked = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
@@ -93,7 +121,7 @@ export default function TextField({
       {error ? (
         <FieldError message={error} tone={errorTone} />
       ) : hint ? (
-        <Text style={styles.hintText}>{hint}</Text>
+        <FieldHint hint={hint} tone={hintTone} />
       ) : null}
     </View>
   );
@@ -140,6 +168,8 @@ export const fieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,
     ...fontVariants.inter.regular,

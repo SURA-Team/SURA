@@ -48,6 +48,20 @@ export function inactivationBlockedDialog(description, { onShowCollaborators } =
   };
 }
 
+/**
+ * PROP 03.3: inativação concluída (SPEC-005, história 3, cenário 6). "Ver
+ * propriedades" volta à lista; fechar mantém o detalhe, já com a situação
+ * inativa.
+ */
+export function inactivatedDialog(name, { onShowProperties } = {}) {
+  return {
+    iconName: "confirmed",
+    title: "Propriedade inativada",
+    description: `${name} foi inativada e não aparece mais nas listas ativas.`,
+    primaryAction: { label: "Ver propriedades", onPress: onShowProperties },
+  };
+}
+
 /** `PROPERTY_ALREADY_INACTIVE` (seção 4.4 das Mensagens). */
 export const ALREADY_INACTIVE_DIALOG = Object.freeze({
   iconName: "alert",

@@ -149,6 +149,8 @@ describe("endereço da propriedade pelo CEP", () => {
       expect.anything(),
     );
     expect(field("CEP").props.hint).toBe("Endereço encontrado");
+    // Com ícone e cor, como no autocadastro (USR 03.2 e 03.12).
+    expect(field("CEP").props.hintTone).toBe("success");
     expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "SP — São Paulo" }));
     expect(field("Cidade").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Logradouro").props).toEqual(
@@ -166,6 +168,8 @@ describe("endereço da propriedade pelo CEP", () => {
     await type("CEP", "01310100");
 
     expect(field("CEP").props.hint).toBe("Buscando o endereço…");
+    // Com ícone e cor, como no autocadastro (USR 03.2 e 03.12).
+    expect(field("CEP").props.hintTone).toBe("info");
     expect(saveButton().props.disabled).toBe(true);
 
     await act(async () => answer(FOUND));

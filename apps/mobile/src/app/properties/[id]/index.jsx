@@ -18,6 +18,7 @@ import {
   forbiddenDialog,
   inactivationBlockedDialog,
   inactivationConfirmDialog,
+  inactivatedDialog,
 } from "@/features/properties/property-dialogs";
 import {
   describeInactivationBlock,
@@ -119,8 +120,12 @@ export default function PropertyDetailsScreen() {
       });
 
       setRecord(result);
-      setDialog(null);
-      setNotice("Propriedade inativada.");
+      // Conclusão do PROP 03.3 no lugar do aviso curto.
+      setDialog(
+        inactivatedDialog(result.property?.name ?? record.property.name, {
+          onShowProperties: () => router.replace("/properties"),
+        }),
+      );
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {

@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
-import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES, HINT_TONES } from "@/components/ui/TextField";
 import { PROPERTY_FIELD_MESSAGES, maskZipCode } from "@/features/properties/property-form-model";
 import {
   ADDRESS_LOOKUP_STATE,
@@ -14,6 +14,11 @@ import { colors, fontVariants, typography } from "@/theme";
 const LOOKUP_HINTS = Object.freeze({
   [ADDRESS_LOOKUP_STATE.LOADING]: "Buscando o endereço…",
   [ADDRESS_LOOKUP_STATE.FOUND]: "Endereço encontrado",
+});
+// Cor e ícone de cada dica, como no autocadastro (USR 03.12 e 03.2).
+const LOOKUP_HINT_TONES = Object.freeze({
+  [ADDRESS_LOOKUP_STATE.LOADING]: HINT_TONES.INFO,
+  [ADDRESS_LOOKUP_STATE.FOUND]: HINT_TONES.SUCCESS,
 });
 export const ZIP_CODE_NOT_FOUND_MESSAGE = "CEP não encontrado. Preencha o endereço abaixo.";
 
@@ -82,6 +87,7 @@ export default function PropertyAddressStep({
         error={errors.zipCode ?? zipCodeNotice}
         errorTone={errors.zipCode || isIncomplete ? "error" : "warning"}
         hint={LOOKUP_HINTS[lookupState]}
+        hintTone={LOOKUP_HINT_TONES[lookupState]}
         keyboardType="number-pad"
         label="CEP"
         onChangeText={changeZipCode}
