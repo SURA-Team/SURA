@@ -36,6 +36,7 @@ from users_api.infrastructure.database import (
     RoleModel,
     RolePermissionModel,
     UserModel,
+    UserOfficialLinkModel,
     UserRoleModel,
     create_database_engine,
     create_session_factory,
@@ -84,7 +85,6 @@ NOT_ACTIVE = [
 ]
 CANDIDATES = [
     {"id": "user-ana", "name": "Ana Prado", "email": "ana.prado@exemplo.com"},
-    {"id": "user-bruna", "name": "Bruna Souza", "email": "bruna.souza@exemplo.com"},
     {"id": "user-luciana", "name": "Luciana Ávila", "email": "luciana.avila@exemplo.com"},
     {"id": "user-pedro", "name": "Pedro Lima", "email": "pedro.santana@exemplo.com"},
     {"id": "user-zelia", "name": "Zélia Moura", "email": "zelia.moura@exemplo.com"},
@@ -200,6 +200,16 @@ def harness() -> Iterator[Harness]:
             session.add_all(
                 UserRoleModel(user_id=i, role_code=role) for i, *_, roles in users for role in roles
             )
+            # user-bruna tem `structures.properties.manage` so com escopo, e vinculo na
+            # property-1 (SPEC-020, D7).
+            session.add(
+                UserOfficialLinkModel(
+                    user_id="user-bruna",
+                    property_id="property-1",
+                    sector_id="sector-reception",
+                    job_title_id="jt-gerente",
+                )
+            )
         yield harness
     finally:
         logger.removeHandler(logs)
@@ -247,16 +257,42 @@ def test_sem_limit_devolve_no_maximo_8_itens(harness: Harness) -> None:
         _assert_candidate_schema(item)
 
 
-# Criterio 2: so `active` com a permissao, com ou sem escopo.
+# Criterio 2: so `active` com a permissao. A concessao so com escopo vale so na propriedade
+# do vinculo oficial (SPEC-020, D7; DEC-016, q4).
 
 
-def test_so_aparecem_ativos_com_a_permissao_com_ou_sem_escopo(harness: Harness) -> None:
+def test_sem_property_id_so_aparecem_ativos_com_a_permissao_sem_escopo(harness: Harness) -> None:
     ids = {item["id"] for item in harness.items(limit=50)}
 
     # user-bruna tem a permissao so com escopo; user-mariana e user-carlos, nenhuma.
     assert ids == {candidate["id"] for candidate in CANDIDATES}
-    assert "user-bruna" in ids
+    assert "user-bruna" not in ids
     assert {"user-mariana", "user-carlos"}.isdisjoint(ids)
+
+
+def test_com_escopo_e_candidato_so_na_propriedade_do_vinculo(harness: Harness) -> None:
+    in_own = {item["id"] for item in harness.items(limit=50, propertyId="property-1")}
+    in_other = {item["id"] for item in harness.items(limit=50, propertyId="property-2")}
+
+    assert in_own == {candidate["id"] for candidate in CANDIDATES} | {"user-bruna"}
+    assert in_other == {candidate["id"] for candidate in CANDIDATES}
+
+
+def test_com_escopo_e_sem_vinculo_nao_e_candidato_em_nenhuma(harness: Harness) -> None:
+    with harness.factory.begin() as session:
+        session.delete(session.get(UserOfficialLinkModel, "user-bruna"))
+
+    assert "user-bruna" not in {
+        item["id"] for item in harness.items(limit=50, propertyId="property-1")
+    }
+
+
+@pytest.mark.parametrize("value", ["", "x" * 65])
+def test_property_id_invalido_retorna_400(harness: Harness, value: str) -> None:
+    response = harness.client.get(PATH, params={"propertyId": value})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 # Criterio 3: o `admin` aparece, mesmo sem outro perfil que conceda a permissao.

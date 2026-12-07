@@ -7,7 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-26
 tags:
   - tipo/adr
   - status/aprovado
@@ -62,7 +62,7 @@ Sob o prefixo do [ADR-012](ADR-012-versionamento-publico-api-v1.md), os caminhos
 - o perfil `admin`, com código `admin`, existe desde a instalação do Serviço de Usuários, sem depender de cadastro;
 - o contrato não enumera os valores possíveis de `roles`, e o aplicativo não trata um código desconhecido como erro.
 
-Os perfis avaliados pela [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) — Recursos Humanos, Gestor, Usuário, Suporte, Coordenação e Direção — deixam de ser códigos fixos do contrato e passam a ser perfis a cadastrar, se necessários. O ator "Sistema" da matriz representa ação automática, não é perfil humano e não recebe código.
+Os perfis avaliados pela versão anterior da [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) — Recursos Humanos, Gestor, Usuário, Suporte, Coordenação e Direção — deixam de ser códigos fixos do contrato e passam a ser perfis a cadastrar, se necessários. A matriz atual descreve as permissões de cada ação, e não perfis (TASK-DOC-051). O ator "Sistema" da matriz representa ação automática, não é perfil humano e não recebe código.
 
 O termo `role` fica reservado ao perfil de autorização em todo o SURA; cargo organizacional usa `jobTitle`, conforme o [ADR-020](ADR-020-catalogo-cargos-rota-propria.md).
 

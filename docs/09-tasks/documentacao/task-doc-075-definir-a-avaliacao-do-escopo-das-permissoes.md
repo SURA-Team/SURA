@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-075
 modulo:
   - estrutura-organizacional
@@ -10,7 +10,7 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -18,6 +18,8 @@ tags:
 ---
 
 # TASK-DOC-075 — Definir a avaliação do escopo das permissões no backend e no aplicativo
+
+Substituída pela spec specs/020-escopo-de-permissoes/ (ADR-039).
 
 ## Objetivo
 

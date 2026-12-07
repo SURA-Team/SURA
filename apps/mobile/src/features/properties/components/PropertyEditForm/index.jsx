@@ -66,6 +66,7 @@ export default function PropertyEditForm({
   onSubmit,
   onCancel,
   onDirtyChange,
+  propertyId,
 }) {
   const [values, setValues] = useState(savedValues);
   const [valuesSource, setValuesSource] = useState(savedValues);
@@ -192,6 +193,7 @@ export default function PropertyEditForm({
         notice={getFormErrorNotice(errors)}
         onChange={updateValue}
         options={options}
+        propertyId={propertyId}
         values={values}
       />
 

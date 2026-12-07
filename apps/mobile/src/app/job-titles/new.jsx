@@ -29,6 +29,7 @@ import {
 } from "@/services/job-title-roles/job-title-roles-service";
 import { createJobTitle } from "@/services/job-titles/job-titles-service";
 import {
+  JOB_TITLE_FORM_PERMISSIONS,
   PERMISSIONS,
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
@@ -85,11 +86,9 @@ export default function NewJobTitleScreen() {
   const isLoading = !loadError && (permissions === null || availableRoles === null);
   // Cadastrar cargo pede também ler e gravar os perfis (seção 8 da
   // especificação; ADR-030).
-  const canCreate = [
-    PERMISSIONS.JOB_TITLES_CREATE,
-    PERMISSIONS.ROLES_READ,
-    PERMISSIONS.JOB_TITLE_ROLES_UPDATE,
-  ].every((permission) => permissions?.includes(permission));
+  const canCreate = JOB_TITLE_FORM_PERMISSIONS.every((permission) =>
+    permissions?.includes(permission),
+  );
   const roleOptions = useMemo(() => toRoleOptions(availableRoles ?? []), [availableRoles]);
 
   function leaveForm() {

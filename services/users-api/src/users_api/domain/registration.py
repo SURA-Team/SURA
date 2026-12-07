@@ -12,8 +12,6 @@ from typing import Final
 
 # `RegistrationInput.cpf`: 11 digitos, sem mascara.
 CPF_PATTERN = r"^[0-9]{11}$"
-# `Address.postalCode` do autocadastro: 8 digitos, sem hifen.
-REGISTRATION_POSTAL_CODE_PATTERN = r"^[0-9]{8}$"
 # `Address.state`: sigla da UF.
 STATE_PATTERN = r"^[A-Z]{2}$"
 

@@ -43,6 +43,7 @@ from users_api.infrastructure.database import (
     RoleModel,
     RolePermissionModel,
     UserModel,
+    UserOfficialLinkModel,
     UserRoleModel,
 )
 
@@ -90,28 +91,42 @@ class PostgresAuthorizationRepository:
                 for code, scope in rows
             ]
 
-    def list_roles_granting(self, permission_code: str) -> tuple[str, ...]:
+    def list_roles_granting(
+        self, permission_code: str, with_scope: bool | None = None
+    ) -> tuple[str, ...]:
+        statement = _active_role_permissions(RolePermissionModel.role_code).where(
+            RolePermissionModel.permission_code == permission_code
+        )
+        if with_scope is False:
+            statement = statement.where(RolePermissionModel.scope.is_(None))
+        elif with_scope is True:
+            statement = statement.where(
+                RolePermissionModel.scope == PermissionScope.PROPERTY.value
+            )
+
         with self._session_factory() as session:
-            return tuple(
-                session.scalars(
-                    _active_role_permissions(RolePermissionModel.role_code)
-                    .where(RolePermissionModel.permission_code == permission_code)
-                    .distinct()
+            return tuple(session.scalars(statement.distinct()))
+
+    def list_active_users_with_roles(
+        self, role_codes: Sequence[str], property_id: str | None = None
+    ) -> list[PropertyManagerCandidate]:
+        conditions = [
+            UserModel.status == UserStatus.ACTIVE.value,
+            UserModel.id.in_(
+                select(UserRoleModel.user_id).where(UserRoleModel.role_code.in_(role_codes))
+            ),
+        ]
+        if property_id is not None:
+            conditions.append(
+                UserModel.id.in_(
+                    select(UserOfficialLinkModel.user_id).where(
+                        UserOfficialLinkModel.property_id == property_id
+                    )
                 )
             )
 
-    def list_active_users_with_roles(
-        self, role_codes: Sequence[str]
-    ) -> list[PropertyManagerCandidate]:
         with self._session_factory() as session:
-            users = session.scalars(
-                select(UserModel).where(
-                    UserModel.status == UserStatus.ACTIVE.value,
-                    UserModel.id.in_(
-                        select(UserRoleModel.user_id).where(UserRoleModel.role_code.in_(role_codes))
-                    ),
-                )
-            )
+            users = session.scalars(select(UserModel).where(*conditions))
 
             return [
                 PropertyManagerCandidate(
