@@ -42,6 +42,8 @@ const SearchField = require("@/components/ui/SearchField").default;
 const TextField = require("@/components/ui/TextField").default;
 const { PublishSwitch } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
+const { ColleagueResults } = require("@/features/chat/components/ColleaguePicker");
+const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView").default;
 const Composer = require("@/features/chat/components/Composer").default;
 const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
 const {
@@ -206,6 +208,23 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     expect(buttonWithLabel("Criar canal")).toBeDefined();
   });
 
+  it("\"Quem pode publicar\" vem logo abaixo dos selecionados, antes da lista de colegas (CHAT 22.09)", async () => {
+    await render(CreateConversationScreen, ADMIN, undefined, "channel");
+
+    // Ordem dos blocos da tela: o cartão do nome e dos selecionados, "Quem pode
+    // publicar" e só depois a lista de colegas, para quem cria não rolar a lista
+    // inteira até escolher quem publica.
+    const blocks = React.Children.toArray(
+      renderer.root.findByType(KeyboardAwareScrollView).props.children,
+    );
+    const publishersAt = blocks.findIndex(
+      (block) => React.Children.toArray(block.props?.children)[0]?.props?.children === "QUEM PODE PUBLICAR",
+    );
+    const resultsAt = blocks.findIndex((block) => block.type === ColleagueResults);
+    expect(publishersAt).toBeGreaterThan(-1);
+    expect(resultsAt).toBeGreaterThan(publishersAt);
+  });
+
   it("(cenário 4.1) cria o canal com quem publica sempre dentro dos participantes", async () => {
     const createChannel = jest.spyOn(chatService, "createChannel");
 
@@ -257,6 +276,35 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     expect(forCarlos.viewer.canPublish).toBe(true);
   });
 
+  it("com `?kind=channel`, \"Criar\" espera as permissões, para o canal não virar grupo", async () => {
+    let release;
+    jest.spyOn(permissionsService, "getUserGrants").mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const createGroup = jest.spyOn(chatService, "createGroup");
+
+    await render(CreateConversationScreen, ADMIN, undefined, "channel");
+    await act(async () => {
+      renderer.root.findByType(TextField).props.onChangeText("Recepção");
+    });
+    await search("Rafael");
+    await pick(RAFAEL_ID);
+
+    // Enquanto as permissões carregam, o toque não cria nada.
+    expect(buttonWithLabel("Criar grupo").props.disabled).toBe(true);
+    await press(buttonWithLabel("Criar grupo"));
+    expect(createGroup).not.toHaveBeenCalled();
+
+    await act(async () => {
+      release([{ code: PERMISSIONS.CHAT_CHANNELS_CREATE }]);
+    });
+    await settle();
+
+    expect(buttonWithLabel("Criar canal").props.disabled).toBe(false);
+  });
+
   it("a recusa 403 do servidor vira aviso, sem criar o canal", async () => {
     // A sessão diz que pode, mas o servidor (pelos papéis) recusa.
     jest
@@ -300,6 +348,10 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
     expect(rowOf(ADMIN.id).props.publication).toBe("Publica");
     expect(rowOf(HR.id).props.publication).toBe("Publica");
     expect(rowOf(MANAGER.id).props.publication).toBe("Só lê");
+    // No canal manual, o dono leva a etiqueta "Dono", como no grupo (DEC-026 q4).
+    const adminTags = rowOf(ADMIN.id).findAllByType(Text).map((node) => node.props.children);
+    expect(adminTags).toContain("Dono");
+    expect(adminTags).not.toContain("Gerencia");
     // O dono sempre publica: não há o que liberar nele.
     expect(rowOf(ADMIN.id).props.onTogglePublication).toBeUndefined();
 

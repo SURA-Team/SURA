@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-12-01
+# atualizado_em: 2026-12-07
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020 e SPEC-022
-# Origem da alteração: SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory` (`GET /users/directory/lookup`) e schema `UserDirectoryEntry`, para o Serviço de Chat mostrar nome, foto, cargo e propriedade dos colegas, sem e-mail nem telefone, e reconciliar a participação nos canais automáticos (DEC-003 q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# Origem da alteração: SPEC-022 (T086, DEC-032 q1): `listUserDirectory` e `lookupUserDirectory` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `users-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory` (`GET /users/directory/lookup`) e schema `UserDirectoryEntry`, para o Serviço de Chat mostrar nome, foto, cargo e propriedade dos colegas, sem e-mail nem telefone, e reconciliar a participação nos canais automáticos (DEC-003 q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -1567,7 +1567,8 @@ paths:
       tags: [Interno]
       summary: Listar e buscar colaboradores ativos para o Chat
       operationId: listUserDirectory
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
@@ -1575,10 +1576,7 @@ paths:
         mostra nome, foto, cargo e propriedade dos colegas a todo colaborador autenticado
         (DEC-003 q3). A autenticação do serviço chamador segue o ADR-031: token de serviço
         em `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
       description: |
         **Consumo interno.** Chamada apenas pelo Serviço de Chat, na busca de colegas
         (`searchChatDirectory`) e na reconciliação da participação nos canais automáticos
@@ -1623,19 +1621,25 @@ paths:
                     properties:
                       items:
                         type: array
+                        maxItems: 100
                         items:
                           $ref: '#/components/schemas/UserDirectoryEntry'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
 
   /users/directory/lookup:
     get:
       tags: [Interno]
       summary: Consultar colaboradores do Chat por identificador
       operationId: lookupUserDirectory
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
@@ -1643,10 +1647,7 @@ paths:
         como em `listUserDirectory`. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
         `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
       description: |
         **Consumo interno.** Chamada apenas pelo Serviço de Chat, para mostrar os
         participantes das conversas, conferir se um colega está ativo antes de incluí-lo
@@ -1699,6 +1700,10 @@ paths:
                           $ref: '#/components/schemas/UserDirectoryEntry'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
 
   /users/identity:
     get:
@@ -2971,6 +2976,22 @@ components:
         perfis a partir do token e resolve as permissões pela Auth API, conforme o
         ADR-007; o cliente não envia perfis nem permissões no corpo ou na query.
 
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador no header
+        `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
+        Fora de `local` e `test`, é obrigatório; nesses dois ambientes não é exigido, por
+        configuração. O `aud` do token é o identificador deste serviço, `usuarios`.
+
+        O serviço recusa com HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` o token ausente,
+        inválido, expirado, com `aud` de outro serviço ou sem `tokenUse: service`, como
+        um access token de usuário, e com HTTP 403 `FORBIDDEN` o token válido de um
+        serviço que não está em `x-sura-consumidor` da operação.
+
   parameters:
 
     Page:
@@ -4095,6 +4116,38 @@ components:
               message: Um ou mais campos são inválidos.
               details:
                 field: pageSize
+
+    ServiceTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido ou expirado, com
+        `aud` de outro serviço ou sem `tokenUse: service`, como um access token de usuário
+        (ADR-031 e ADR-019). O chamador pede outro token em `issueServiceToken`, do
+        contrato de Autenticação e Acessos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
 
     AccessTokenFailed:
       description: '`AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão encerrada.'

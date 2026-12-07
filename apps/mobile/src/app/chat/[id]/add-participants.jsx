@@ -1,10 +1,12 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import PageHeading from "@/components/ui/PageHeading";
+import SkeletonList from "@/components/ui/SkeletonList";
+import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
 import { ColleagueResults, SelectedColleagues } from "@/features/chat/components/ColleaguePicker";
 import {
@@ -40,6 +42,10 @@ import { colors } from "@/theme";
  *
  * Só o dono chega aqui pelo detalhe, mas a regra é do servidor: a recusa vira
  * aviso. Sem conexão, a adição fica bloqueada até a conexão voltar.
+ *
+ * A busca só aparece depois que a conversa carrega, para os textos dizerem
+ * "grupo" ou "canal" certo; se ela não carregar, a tela mostra a falha com
+ * "Tentar novamente", como a escolha do novo dono.
  */
 export default function AddParticipantsScreen() {
   const { id } = useLocalSearchParams();
@@ -47,15 +53,39 @@ export default function AddParticipantsScreen() {
   const context = useServiceContext();
   const leave = useBackTo(`/chat/${encodeURIComponent(conversationId ?? "")}/details`);
   const picker = useColleaguePicker(context);
-  const { data: conversation } = useServiceLoad(
-    useCallback(() => getConversation(conversationId, context), [context, conversationId]),
-  );
+  const {
+    data: conversation,
+    error: loadError,
+    isLoading,
+    reload,
+  } = useServiceLoad(useCallback(() => getConversation(conversationId, context), [context, conversationId]));
   const participants = useParticipantPages(conversationId, context, { enabled: Boolean(conversation) });
-  const noun = conversation ? conversationNounOf(conversation) : "grupo";
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [isOfflineBlocked, setIsOfflineBlocked] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isLoading || loadError || !conversation) {
+    return (
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <PageHeading backAccessibilityLabel="Voltar aos participantes" onBack={leave} title="Adicionar participantes" />
+          {isLoading ? (
+            <SkeletonList count={4} label="Carregando a conversa…" />
+          ) : (
+            <ChatLoadFailure
+              errorTitle="Não foi possível carregar a conversa"
+              failure={loadFailureOf(loadError)}
+              onBack={() => router.dismissTo("/chat")}
+              onRetry={reload}
+            />
+          )}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  const noun = conversationNounOf(conversation);
 
   const isSearchOffline = loadFailureOf(picker.results.error) === LOAD_FAILURE.OFFLINE;
   const isBlocked = isOfflineBlocked || isSearchOffline;

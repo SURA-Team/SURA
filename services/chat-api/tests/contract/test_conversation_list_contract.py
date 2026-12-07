@@ -292,3 +292,25 @@ def test_cenario_1_4_colega_inativado_fica_inativo_e_so_leitura(chat_app: ChatTe
     assert direct["counterpart"]["status"] == "inactive"
     assert direct["readOnly"] is True
     assert direct["viewer"]["canPublish"] is False
+
+
+def test_participantes_do_canal_geral_quem_consulta_ve_a_propria_publicacao(
+    chat_app: ChatTestApp,
+) -> None:
+    """`canPublish` segue `viewer.canPublish` na linha de quem consulta (revisao do #159).
+
+    As permissoes dos demais nao chegam ao Chat; no canal geral, eles saem sem publicar.
+    """
+
+    _sync(chat_app, "u-1", None)
+    _sync(chat_app, "u-2", None)
+    general = _by_kind(_list(chat_app, "u-1")["items"])["general"]["id"]
+
+    response = chat_app.client.get(
+        f"{LIST}/{general}/participants",
+        headers=token("u-1", PUBLISH_GENERAL),
+    )
+
+    assert response.status_code == 200, response.text
+    publica = {i["profile"]["id"]: i["canPublish"] for i in response.json()["data"]["items"]}
+    assert publica == {"u-1": True, "u-2": False}

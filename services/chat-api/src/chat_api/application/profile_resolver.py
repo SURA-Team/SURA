@@ -11,12 +11,16 @@ Indisponibilidade:
 - sem Usuarios, `DependencyUnavailableError` (HTTP 503): nao ha o que mostrar;
 - sem Estrutura Organizacional ou sem Arquivos, o perfil volta sem cargo, propriedade ou
   foto.
+
+As URLs das fotos que faltam no cache sao pedidas em paralelo, porque `issueFileReadUrl`
+recebe um arquivo por chamada (contrato de Arquivos).
 """
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from threading import Lock
@@ -24,6 +28,7 @@ from threading import Lock
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.ports.directory import (
     DirectoryEntry,
+    DirectoryPage,
     FileReadUrls,
     StructureLookup,
     StructureRef,
@@ -33,6 +38,8 @@ from chat_api.application.ports.directory import (
 PROFILE_CACHE_SECONDS = 60.0
 NAME_CACHE_SECONDS = 60.0
 PHOTO_URL_CACHE_SECONDS = 600.0
+# Chamadas simultaneas a Arquivos por consulta: a pagina de participantes tem ate 100.
+PHOTO_URL_WORKERS = 8
 ACTIVE = "active"
 INACTIVE = "inactive"
 
@@ -81,6 +88,38 @@ class TtlCache[K, V]:
     def put(self, key: K, value: V) -> None:
         with self._lock:
             self._items[key] = (self._clock() + self._ttl, value)
+
+
+class FreshUserLookup:
+    """`UserDirectory` para as regras de quem esta ativo agora, sem o cache dos perfis.
+
+    Consulta o Servico de Usuarios a cada chamada e guarda a resposta no cache dos
+    perfis. A criacao do grupo, do canal e da conversa 1 pra 1 confere os colaboradores
+    antes de gravar; com a resposta guardada, a conversa criada e montada sem nova
+    consulta. Assim, o Servico de Usuarios fora do ar depois da gravacao nao vira 503 de
+    uma criacao ja feita, que a nova tentativa repetiria (revisao do PR SURA#159).
+    """
+
+    def __init__(self, users: UserDirectory, profiles: ProfileResolver) -> None:
+        self._users = users
+        self._profiles = profiles
+
+    def list_active(
+        self,
+        *,
+        search: str | None,
+        page: int,
+        page_size: int,
+        correlation_id: str | None,
+    ) -> DirectoryPage:
+        return self._users.list_active(
+            search=search, page=page, page_size=page_size, correlation_id=correlation_id
+        )
+
+    def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[DirectoryEntry]:
+        entries = self._users.lookup(ids, correlation_id)
+        self._profiles.remember(entries)
+        return entries
 
 
 def profile_status(user_status: str) -> str:
@@ -240,15 +279,25 @@ class ProfileResolver:
     ) -> dict[str, str]:
         file_ids = {e.photo_file_id for e in entries if e.photo_file_id}
         urls = self._photo_urls.get_many(file_ids)
-        for file_id in sorted(file_ids - urls.keys()):
-            try:
-                url = self._files.issue_read_url(file_id, access_token, correlation_id)
-            except DependencyUnavailableError:
-                # Sem Arquivos, as fotos que faltam saem sem URL; nao insiste nas demais.
-                break
-            if url is not None:
-                self._photo_urls.put(file_id, url)
-                urls[file_id] = url
+        missing = sorted(file_ids - urls.keys())
+        if missing:
+            with ThreadPoolExecutor(max_workers=min(PHOTO_URL_WORKERS, len(missing))) as pool:
+                pending = {
+                    file_id: pool.submit(
+                        self._files.issue_read_url, file_id, access_token, correlation_id
+                    )
+                    for file_id in missing
+                }
+            for file_id, future in pending.items():
+                try:
+                    url = future.result()
+                except DependencyUnavailableError:
+                    # Sem Arquivos, a foto sai sem URL. O circuit breaker do cliente faz
+                    # as chamadas seguintes falharem logo.
+                    continue
+                if url is not None:
+                    self._photo_urls.put(file_id, url)
+                    urls[file_id] = url
         return {
             e.id: urls[e.photo_file_id]
             for e in entries

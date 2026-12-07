@@ -141,3 +141,30 @@ def test_criacao_entra_no_historico_e_na_auditoria(chat_app: ChatTestApp) -> Non
     [event] = [e for e in chat_app.audit.list_events() if e.action.value == "ConversationCreated"]
     assert event.resource_id == conversation_id and event.user_id == "dono"
     assert event.category.value == "registration_changes"
+
+
+def test_usuarios_fora_do_ar_depois_de_gravar_nao_vira_503(chat_app: ChatTestApp) -> None:
+    """O grupo criado e montado com a consulta feita antes de gravar (revisao do #159).
+
+    Com 503 depois da gravacao, a nova tentativa criaria o grupo em dobro.
+    """
+
+    _seed(chat_app, "u-2")
+    original = chat_app.users.lookup
+
+    def consultar_e_cair(ids, correlation_id):  # type: ignore[no-untyped-def]
+        resposta = original(ids, correlation_id)
+        chat_app.users.down = True
+        return resposta
+
+    chat_app.users.lookup = consultar_e_cair  # type: ignore[method-assign]
+
+    response = _create(chat_app, {"name": "Turno", "participantIds": ["u-2"]})
+
+    assert response.status_code == 201, response.text
+    assert response.json()["data"]["owner"]["id"] == "dono"
+    with chat_app.session_factory() as session:
+        grupos = session.execute(
+            text("SELECT count(*) FROM conversations WHERE type = 'group'")
+        ).scalar_one()
+    assert grupos == 1

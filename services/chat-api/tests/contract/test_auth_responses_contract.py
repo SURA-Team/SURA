@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from collections.abc import Callable, Iterator
 from typing import Annotated
 
@@ -24,6 +25,7 @@ from fastapi import APIRouter, Body, Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 from sura_common.responses import build_success_response
 
+from chat_api.api import access_audit
 from chat_api.api.dependencies import (
     get_audit_trail,
     get_permission_resolver,
@@ -317,3 +319,42 @@ def test_health_check() -> None:
     response = TestClient(create_app()).get("/health")
     assert response.status_code == 200
     assert response.json() == {"success": True, "data": {"service": "chat-api", "status": "ok"}}
+
+
+def test_falha_da_trilha_vai_ao_log_json_com_a_correlacao(
+    make_client: Callable[[Handler], TestClient],
+    audit: InMemoryAuditTrail,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A falha ao gravar o acesso negado sai em JSON, com a correlacao (revisao do #159)."""
+
+    def falhar(event: object) -> None:
+        raise RuntimeError("trilha fora do ar")
+
+    monkeypatch.setattr(audit, "record", falhar)
+    linhas: list[str] = []
+
+    class Captura(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            linhas.append(record.getMessage())
+
+    logger = logging.getLogger("teste.chat_api.access_audit")
+    logger.handlers = [Captura()]
+    logger.propagate = False
+    logger.setLevel(logging.INFO)
+    monkeypatch.setattr(access_audit, "audit_failure_logger", lambda: logger)
+
+    response = make_client(_permissions_ok).get(
+        "/api/v1/chat/probe", headers={"X-Correlation-ID": "corr-123"}
+    )
+
+    # A resposta da operacao nao muda.
+    _assert_error(response, 401, "AUTH_ACCESS_TOKEN_FAILED")
+    [linha] = linhas
+    registro = json.loads(linha)
+    assert registro["level"] == "WARNING"
+    assert registro["service"] == "chat-api"
+    assert registro["eventType"] == "audit_failure"
+    assert registro["action"] == "AccessTokenValidationFailed"
+    assert registro["errorType"] == "RuntimeError"
+    assert registro["correlationId"] == "corr-123"

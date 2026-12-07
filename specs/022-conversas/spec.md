@@ -18,6 +18,7 @@ O módulo de Chat ainda não tem Overview, Feature Spec nem contrato. Esta é a 
   - **DEC-003** — canais automáticos e quem conversa com quem: canal geral e canal por propriedade automáticos (q1), quem publica no canal geral (q2), quem inicia conversa (q3, ajustada pela DEC-015) e quem cria grupos e canais manuais (q4).
   - **DEC-007 q2** — o que acontece com as conversas de um colaborador inativado.
   - **DEC-015** — perfil restrito e solicitações de conversa. O comportamento fica na [SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md); esta spec só aponta para ela.
+  - **DEC-036** — a busca na lista de conversas e o aviso de propriedade inativada na conversa ficam fora desta spec (ver [Premissas](#premissas)).
 - [HLD geral do SURA, seção 5.3](../../docs/02-arquitetura/hld/hld-geral-sura.md#53-microsserviços): o Serviço de Chat é dono de conversas, participantes, mensagens e histórico.
 - [ADR-007 — Modelo de autorização](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md): as permissões novas desta spec são registradas pelo Serviço de Chat e vinculadas aos perfis em Vínculos → Perfis.
 - [ADR-016 — Mutações de colaboradores pelo Serviço de Usuários](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md): lotação, transferência e inativação vêm do Serviço de Usuários.
@@ -36,7 +37,7 @@ O colaborador procura um colega pelo nome e abre uma conversa privada com ele. O
 **Cenários de aceite**:
 
 1. **Dado** um colaborador ativo, **quando** ele busca um colega ativo pelo nome, **então** vê nome, foto, cargo e propriedade do colega, sem telefone nem e-mail.
-2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador abre a conversa com o colega, **então** é criada uma única conversa 1 pra 1 entre os dois, que passa a aparecer para o colega na primeira mensagem (SPEC-024). Quando quem recebe não tem perfil restrito, a conversa chega a ele por Solicitações, conforme a SPEC-023.
+2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador abre a conversa com o colega, **então** é criada uma única conversa 1 pra 1 entre os dois, que passa a aparecer para o colega na primeira mensagem (SPEC-024). Como a conversa nova chega a quem recebe, por Solicitações, e o perfil restrito seguem a SPEC-023 (DEC-015).
 3. **Dado** que já existe conversa 1 pra 1 entre os dois, **quando** um deles abre a conversa com o outro de novo, **então** o Chat abre a conversa existente, sem criar outra.
 4. **Dado** um colega inativado, **quando** o colaborador o procura para iniciar conversa, **então** não consegue iniciar conversa nova (DEC-007 q2).
 ---
@@ -134,7 +135,7 @@ Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](htt
 | Canal geral | Sem permissão | Sem o campo de escrever; leitura disponível. As reações são da SPEC-030 | [CHAT 22.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5811) |
 | Canal manual | Sem liberação para publicar | Sem o campo de escrever, como no canal geral (cenário 4.3) | [CHAT 22.25](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2941-5884) |
 | Canal da propriedade | Propriedade inativada | Só leitura, com o histórico preservado, sem participantes nem mensagens novas | [CHAT 22.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5898) |
-| Conversa 1 pra 1 | Colega inativo | Nome com "(inativo)" e sem o campo de escrever; não é possível iniciar conversa nova com ele (cenário 1.4) | [CHAT 22.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5978); na busca, [CHAT 22.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-5294) |
+| Conversa 1 pra 1 | Colega inativo | Nome com "(inativo)" e sem o campo de escrever; não é possível iniciar conversa nova com ele (cenário 1.4). Ele não aparece na busca de colegas, que traz só colegas ativos (DEC-026 q1) | [CHAT 22.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-5978) |
 | Qualquer tela | Offline e indisponível | Aviso de sem conexão; criação de conversa e de grupo bloqueadas até reconectar | [CHAT 22.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6011); na criação de grupo, [CHAT 22.29](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2941-5992) |
 | Qualquer tela | Erro | Mensagem de falha com opção de tentar de novo | [CHAT 22.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2891-6144) |
 
@@ -184,3 +185,4 @@ Os frames estão na página "SPEC 022 — CONVERSAS" do [WIREFRAME no Figma](htt
 - Os nomes das permissões (publicar no canal geral, criar canal, gerenciar canal) ficam no `plan.md`, seguindo o padrão das matrizes de permissões do acervo.
 - Não há limite de participantes por grupo definido; se o plano precisar de um, ele vira pergunta ao PO.
 - Fora desta spec: perfil restrito e Solicitações (SPEC-023) e criptografia ponta a ponta, que está fora do MVP no quadro.
+- Pela DEC-036, a busca na lista de conversas (CHAT 22.01 e 22.21) fica com a [SPEC-033](../033-busca-no-historico/spec.md), e o aviso de propriedade inativada na conversa (CHAT 22.19) fica com a [SPEC-026](../026-historico-de-mensagens/spec.md).

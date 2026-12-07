@@ -59,8 +59,9 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     # Diretorio de colaboradores do Chat (SPEC-022).
     "listUserDirectory": _CHAT,
     "lookupUserDirectory": _CHAT,
+    # O Chat tambem registra o proprio catalogo (SPEC-022, T086).
     "registerPermissionCatalog": frozenset(
-        {"autenticacao-e-acessos", "usuarios", "estrutura-organizacional", "arquivos"}
+        {"autenticacao-e-acessos", "usuarios", "estrutura-organizacional", "arquivos", "chat"}
     ),
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})

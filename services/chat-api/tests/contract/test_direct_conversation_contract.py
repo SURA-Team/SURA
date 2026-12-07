@@ -143,3 +143,22 @@ def test_sem_usuarios_responde_503(chat_app: ChatTestApp) -> None:
 
 def test_sem_token_responde_401(chat_app: ChatTestApp) -> None:
     assert chat_app.client.post(URL, json={"userId": "u-2"}).status_code == 401
+
+
+def test_usuarios_fora_do_ar_depois_de_gravar_nao_vira_503(chat_app: ChatTestApp) -> None:
+    """A conversa criada e montada com a consulta feita antes de gravar (revisao do #159)."""
+
+    _seed(chat_app)
+    original = chat_app.users.lookup
+
+    def consultar_e_cair(ids, correlation_id):  # type: ignore[no-untyped-def]
+        resposta = original(ids, correlation_id)
+        chat_app.users.down = True
+        return resposta
+
+    chat_app.users.lookup = consultar_e_cair  # type: ignore[method-assign]
+
+    response = _open(chat_app, "u-1", "u-2")
+
+    assert response.status_code == 201, response.text
+    assert response.json()["data"]["counterpart"]["name"] == "Bruno Costa"

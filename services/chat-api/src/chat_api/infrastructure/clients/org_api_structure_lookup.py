@@ -2,7 +2,8 @@
 
 `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds`
 (`GET /job-titles/lookup`) sao operacoes internas sem credencial de usuario, com o Chat
-como consumidor (ADR-031). Devolvem itens em qualquer situacao; o identificador sem
+como consumidor e o token de servico para `estrutura-organizacional` (ADR-031, T086),
+que `InternalHttpCaller` envia. Devolvem itens em qualquer situacao; o identificador sem
 registro fica de fora.
 """
 

@@ -6,8 +6,11 @@ estado, entao a retentativa e segura. A falha nunca sobe: vai para o log como
 `chat_member_sync_failed`, com a correlacao e sem dado pessoal, e o Chat corrige a
 diferenca no acesso e na reconciliacao.
 
-Sem token de servico ate a SPEC-004 (ADR-031): `local` e `test` dispensam a credencial no
-Chat, como nas demais rotas internas chamadas pelo users-api.
+Com um `ServiceTokenProvider`, o aviso leva em `Authorization` o token de servico do
+`usuarios` para o `chat` (ADR-031; SPEC-022, T086). Sem ele, o aviso sai sem o token, o
+que so `local` e `test` aceitam. A falha na Auth API tambem nao sobe: vai para o log com
+o motivo `service_token_unavailable`, sem contar no circuit breaker do Chat, que nem foi
+chamado. O token recusado pelo Chat (HTTP 401) sai do cache, e o proximo aviso pede outro.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from typing import Any
 
 import httpx
 from sura_common.logging import build_log_record
+from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 from sura_common.tracing import CORRELATION_ID_HEADER
 
 from users_api.application.ports.chat_member_sync import ChatMemberState
@@ -33,6 +37,7 @@ from users_api.infrastructure.clients.circuit_breaker import (
 from users_api.infrastructure.clients.files_api_profile_photo_links import (
     _encode_path_segment,
 )
+from users_api.infrastructure.clients.service_token import CHAT_AUDIENCE
 
 MEMBER_PATH = "chat/members/{user_id}"
 SYNC_FAILED_EVENT = "chat_member_sync_failed"
@@ -48,12 +53,14 @@ class ChatApiMemberSync:
         max_retries: int = 2,
         env: str = "local",
         logger: logging.Logger | None = None,
+        service_tokens: ServiceTokenProvider | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
         self._max_retries = max_retries
         self._env = env
         self._logger = logger or _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
+        self._service_tokens = service_tokens
 
     def sync(self, state: ChatMemberState, correlation_id: str | None) -> None:
         try:
@@ -65,6 +72,19 @@ class ChatApiMemberSync:
         headers: dict[str, str] = {}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
+        if self._service_tokens is not None:
+            try:
+                token = self._service_tokens.token_for(CHAT_AUDIENCE, correlation_id)
+            except ServiceTokenUnavailableError as exc:
+                self._log_failure(
+                    "service_token_unavailable",
+                    correlation_id,
+                    attempts=0,
+                    statusCode=exc.status_code,
+                    errorType=exc.error_type,
+                )
+                return
+            headers["Authorization"] = f"Bearer {token}"
         path = MEMBER_PATH.format(user_id=_encode_path_segment(state.user_id))
         body = _body(state)
 
@@ -89,6 +109,8 @@ class ChatApiMemberSync:
                 # O Chat respondeu e recusou (400 ou 401): repetir nao muda o resultado.
                 break
 
+        if status_code == httpx.codes.UNAUTHORIZED and self._service_tokens is not None:
+            self._service_tokens.invalidate(CHAT_AUDIENCE)
         if status_code is not None and status_code < 500:
             # Resposta do Chat nao conta como indisponibilidade no circuito.
             self._circuit_breaker.record_success()

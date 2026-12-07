@@ -32,6 +32,7 @@ src/chat_api/
 - O Chat não guarda nome, foto, cargo nem propriedade dos colaboradores: o `ProfileResolver` os busca em Usuários, Estrutura Organizacional e Arquivos, com cache em memória de 60 segundos (perfis e nomes) e de 10 minutos (URL da foto).
 - Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`.
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api`. A rota interna `syncChatMember` aceita só o token de serviço do `usuarios`, dispensado em `local` e `test`.
+- Com `SERVICE_CLIENT_SECRET`, o Chat envia o próprio token de serviço (ADR-031, T086) às rotas internas de Usuários, Estrutura Organizacional e Arquivos e ao registro do catálogo, um token por destino, pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. No `issueFileReadUrl`, o access token de quem consulta vai então em `X-Forwarded-Authorization`. Sem o segredo, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 
 ## Como rodar
 

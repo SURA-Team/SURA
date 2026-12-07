@@ -6,12 +6,15 @@
 - Qualquer participante sai; o dono indica o novo dono enquanto houver outros
   participantes (FR-010b). O grupo nunca fica sem dono.
 - Os colegas sao conferidos agora no Servico de Usuarios: so entram os ativos, e nada e
-  gravado se algum for recusado.
+  gravado se algum for recusado. Dentro da transacao, sob a trava de cada colega, quem a
+  inativacao ja tirou do Chat (`chat_members`) tambem e recusado (FR-011).
 - Ordem das conferencias (R9 e ADR-019): conversa visivel (404), permissao (403), regra
   da conversa (409).
 - Cada mudanca grava o historico na mesma transacao (ADR-029) e emite o evento de
   "Alteracoes de cadastro" no log estruturado (ADR-008; R11), sem dado pessoal.
-- Uma trava por conversa serializa as mudancas simultaneas de participacao.
+- Uma trava por conversa serializa as mudancas simultaneas de participacao. As travas
+  dos colaboradores vem antes da trava da conversa, como na inativacao
+  (`member_sync_service.py`).
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from chat_api.application.errors import (
     InvalidFieldError,
     PermissionDeniedError,
 )
-from chat_api.application.member_sync_service import utc_now
+from chat_api.application.member_sync_service import promote_owner, utc_now
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import Repositories, UnitOfWork
@@ -42,6 +45,7 @@ from chat_api.domain.conversation import (
     normalize_name,
 )
 from chat_api.domain.history import HistoryAction, HistoryEntry, HistoryReason
+from chat_api.domain.member import MemberStatus
 from chat_api.domain.participation import (
     InvalidSuccessorError,
     LeftReason,
@@ -92,6 +96,7 @@ class GroupAndChannelService:
 
         at = self._clock()
         with self._unit_of_work() as repos:
+            _lock_members_and_require_active(repos, user_id, colleagues)
             conversation = repos.conversations.create(
                 ConversationShape(ConversationType.GROUP, name=normalized),
                 created_by=user_id,
@@ -135,6 +140,7 @@ class GroupAndChannelService:
 
         at = self._clock()
         with self._unit_of_work() as repos:
+            _lock_members_and_require_active(repos, user_id, colleagues)
             conversation = repos.conversations.create(
                 ConversationShape(
                     ConversationType.CHANNEL, ChannelKind.MANUAL, name=normalized
@@ -235,6 +241,7 @@ class GroupAndChannelService:
         at = self._clock()
         added: list[str] = []
         with self._unit_of_work() as repos:
+            _lock_members_and_require_active(repos, None, new_ids)
             repos.conversations.lock_conversation(conversation.id)
             self._require_manager_still(repos, principal, conversation)
             for new_id in new_ids:
@@ -338,7 +345,7 @@ class GroupAndChannelService:
                 ),
             )
             if successor is not None:
-                _promote(repos, conversation, successor)
+                promote_owner(repos.conversations, conversation, successor)
                 repos.history.append(
                     conversation.id,
                     HistoryEntry(
@@ -451,14 +458,32 @@ def _check_manager(
     raise ConversationActionNotAllowedError
 
 
-def _promote(repos: Repositories, conversation: Conversation, successor: str) -> None:
-    repos.conversations.update_current_participation(
-        conversation.id,
-        successor,
-        role=ParticipantRole.OWNER,
-        # No canal manual, o novo dono passa a publicar.
-        can_publish=True if conversation.shape.channel_kind is ChannelKind.MANUAL else None,
-    )
+def _lock_members_and_require_active(
+    repos: Repositories, user_id: str | None, colleagues: Sequence[str]
+) -> None:
+    """Repete, dentro da transacao, a conferencia de quem esta ativo (FR-011).
+
+    A consulta ao Servico de Usuarios (`_require_active`) acontece antes da transacao. Se
+    a inativacao de alguem chegar ao Chat nesse intervalo, so `chat_members` sabe dela, e
+    a reconciliacao nao a repete, porque so revisa quem esta ativo ali. A trava de cada
+    colaborador, a mesma de `syncChatMember`, segura a inativacao ate o fim desta
+    transacao; quem ja esta `inactive` e recusado, como na consulta. As travas seguem a
+    ordem dos identificadores e vem antes da trava da conversa, como na inativacao.
+    """
+
+    ids = ([user_id] if user_id is not None else []) + list(colleagues)
+    for uid in sorted(set(ids)):
+        repos.members.lock(uid)
+    if user_id is not None and _is_inactive(repos, user_id):
+        raise ConversationActionNotAllowedError
+    unavailable = [uid for uid in colleagues if _is_inactive(repos, uid)]
+    if unavailable:
+        raise ConversationUserUnavailableError(unavailable)
+
+
+def _is_inactive(repos: Repositories, user_id: str) -> bool:
+    stored = repos.members.get(user_id)
+    return stored is not None and stored.status is MemberStatus.INACTIVE
 
 
 def _record_creation(

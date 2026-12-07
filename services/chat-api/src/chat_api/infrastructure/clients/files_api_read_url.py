@@ -1,9 +1,10 @@
 """URL assinada de leitura da foto de perfil pelo `issueFileReadUrl` (contrato de Arquivos).
 
 Uma chamada por arquivo, com timeout, retentativa e circuit breaker (HLD 5.4). O Chat e
-consumidor da operacao desde a SPEC-022. Ate a emissao do token de servico (SPEC-004,
-T086), o files-api le o access token do usuario em `Authorization` em `local` e `test`,
-como faz com o org-api; por isso o token de quem consulta e repassado quando existe.
+consumidor da operacao desde a SPEC-022. O access token de quem consulta e repassado
+quando existe: com o token de servico do Chat em `Authorization` (ADR-031, T086), ele vai
+em `X-Forwarded-Authorization`; sem o token de servico, o que so `local` e `test`
+aceitam, vai em `Authorization`, como antes do ADR-031.
 A URL vale 15 minutos e nao e guardada alem disso (ADR-015).
 """
 
@@ -19,6 +20,9 @@ from chat_api.infrastructure.clients.dependency_failure_log import HTTP_STATUS
 from chat_api.infrastructure.clients.internal_http import InternalHttpCaller
 
 READ_URL_PATH = "files/{file_id}/read-url"
+# Header do access token do usuario quando `Authorization` leva o token de servico
+# (contrato de Arquivos, `issueFileReadUrl`).
+USER_TOKEN_HEADER = "X-Forwarded-Authorization"
 # 404 (`FILE_NOT_FOUND`) e 409 (`FILE_IN_QUARANTINE`): nao ha conteudo a servir, e a foto
 # sai sem URL, sem falha do servico. 400 recusa aquele identificador: a foto tambem sai
 # sem URL, e o log aponta o caso.
@@ -38,7 +42,10 @@ class FilesApiReadUrlClient:
         if not file_id:
             return None
 
-        headers = {"Authorization": f"Bearer {access_token}"} if access_token else {}
+        headers: dict[str, str] = {}
+        if access_token:
+            header = USER_TOKEN_HEADER if self._caller.sends_service_token else "Authorization"
+            headers[header] = f"Bearer {access_token}"
         response = self._caller.get(
             READ_URL_PATH.format(file_id=_encode_path_segment(file_id)),
             headers=headers,

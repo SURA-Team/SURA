@@ -14,6 +14,10 @@ modelo de dados:
 Tudo numa transacao por colaborador, com o historico na mesma transacao (ADR-029) e uma
 trava por colaborador, para que avisos simultaneos nao se misturem. As entradas e saidas
 automaticas vao so para o historico, sem evento de auditoria (pesquisa R11).
+
+Ordem das travas: primeiro a do colaborador, depois a de cada grupo ou canal manual, na
+ordem dos identificadores. A criacao e a adicao de participantes seguem a mesma ordem
+(`group_and_channel_service.py`), para que uma nao espere pela outra em ciclo.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from chat_api.application.errors import OwnerPromotionFailedError
 from chat_api.application.ports.repositories import (
     ConversationRepository,
     CurrentParticipation,
@@ -29,7 +34,12 @@ from chat_api.application.ports.repositories import (
     Repositories,
     UnitOfWork,
 )
-from chat_api.domain.conversation import ChannelKind, ConversationType, ParticipantRole
+from chat_api.domain.conversation import (
+    ChannelKind,
+    Conversation,
+    ConversationType,
+    ParticipantRole,
+)
 from chat_api.domain.history import HistoryAction, HistoryEntry, HistoryReason
 from chat_api.domain.member import (
     AutomaticReason,
@@ -242,7 +252,19 @@ def _inactivate(
     at: datetime,
     correlation_id: str | None,
 ) -> tuple[str, ...]:
-    """Sai de grupos e canais; a conversa 1 pra 1 fica (DEC-007 q2)."""
+    """Sai de grupos e canais; a conversa 1 pra 1 fica (DEC-007 q2).
+
+    Os grupos e canais manuais ficam travados ate o fim da transacao, antes da escolha do
+    sucessor: a saida, a adicao, a remocao e outra inativacao no mesmo grupo esperam, e o
+    sucessor escolhido continua vigente ate a promocao (FR-010b). Sob a trava, o papel do
+    colaborador e lido de novo, porque o dono que saiu pode te-lo indicado como sucessor
+    depois da leitura de `current`.
+    """
+
+    for conversation_id in sorted(
+        item.conversation.id for item in current if item.conversation.shape.is_managed
+    ):
+        conversations.lock_conversation(conversation_id)
 
     departed: list[str] = []
     for item in current:
@@ -251,10 +273,14 @@ def _inactivate(
             continue
 
         successor: str | None = None
-        if item.participation.role is ParticipantRole.OWNER and conversation.shape.is_managed:
-            successor = successor_on_inactivation(
-                user_id, conversations.list_current_participations(conversation.id)
-            )
+        if conversation.shape.is_managed:
+            participation = conversations.get_current_participation(conversation.id, user_id)
+            if participation is None:
+                continue
+            if participation.role is ParticipantRole.OWNER:
+                successor = successor_on_inactivation(
+                    user_id, conversations.list_current_participations(conversation.id)
+                )
 
         if not conversations.close_participation(
             conversation.id, user_id, at, LeftReason.INACTIVATED
@@ -274,12 +300,7 @@ def _inactivate(
 
         if successor is not None:
             # O dono vigente e unico: o novo so e promovido depois do encerramento.
-            conversations.update_current_participation(
-                conversation.id,
-                successor,
-                role=ParticipantRole.OWNER,
-                can_publish=True if conversation.shape.channel_kind is ChannelKind.MANUAL else None,
-            )
+            promote_owner(conversations, conversation, successor)
             history.append(
                 conversation.id,
                 HistoryEntry(
@@ -292,3 +313,22 @@ def _inactivate(
             )
 
     return tuple(departed)
+
+
+def promote_owner(
+    conversations: ConversationRepository, conversation: Conversation, successor: str
+) -> None:
+    """Promove o sucessor a dono; no canal manual, ele passa a publicar.
+
+    Chamada sob a trava da conversa, com o sucessor escolhido entre os vigentes. Se a
+    promocao nao atingir o periodo vigente dele, a transacao e desfeita
+    (`OwnerPromotionFailedError`): o grupo nunca fica sem dono (FR-010b).
+    """
+
+    if not conversations.update_current_participation(
+        conversation.id,
+        successor,
+        role=ParticipantRole.OWNER,
+        can_publish=True if conversation.shape.channel_kind is ChannelKind.MANUAL else None,
+    ):
+        raise OwnerPromotionFailedError

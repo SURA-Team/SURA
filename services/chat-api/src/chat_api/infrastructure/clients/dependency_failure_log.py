@@ -23,6 +23,9 @@ NETWORK_ERROR = "network_error"
 HTTP_STATUS = "http_status"
 INVALID_RESPONSE = "invalid_response"
 MISSING_SUBJECT = "missing_subject"
+# A Auth API nao emitiu o token de servico para a chamada interna (ADR-031). O
+# `statusCode`, quando ha, e o da Auth API.
+SERVICE_TOKEN_UNAVAILABLE = "service_token_unavailable"
 
 
 def build_dependency_failure_record(
