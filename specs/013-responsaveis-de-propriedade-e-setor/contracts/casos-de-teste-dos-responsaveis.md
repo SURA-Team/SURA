@@ -42,7 +42,7 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | 2.5 | `If-Match` desatualizado: 412; a troca de responsáveis incrementa a versão | C, I | `org-api` |
 | 2.6 | Sem `structures.properties.update`: 403; o aplicativo não oferece a edição | C, J | `org-api`, `apps/mobile` |
 | 2.7 | P5 mais um: 400; o aplicativo não oferece "Adicionar responsável" com 5 | U, C, J | `org-api`, `apps/mobile` |
-| FR-009 | Toda mudança da lista grava `managersChanged` no histórico e `PROPERTY_MANAGERS_CHANGED` na auditoria | U, I | `org-api` |
+| FR-009 | Toda mudança da lista grava `PROPERTY_MANAGERS_CHANGED` na auditoria. O registro `managersChanged` no histórico é da SPEC-012, por decisão do Tech Lead de 2026-12-06 (FR-009 do spec.md) | U, I | `org-api` |
 
 ## História 3: reativação
 
@@ -79,14 +79,20 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | Caso | Camada | Serviço |
 | --- | --- | --- |
 | `applyUserPropertyManagerChange` repetido com a mesma chave e o mesmo corpo devolve o resultado gravado, sem aplicar de novo | U, I | `org-api` |
-| Mesma chave e outro corpo: 409 `OPERATION_ID_CONFLICT` | U, C | `org-api` |
+| Mesma chave com outra operação (outro `userId`, tipo, origem ou destino): 409 `OPERATION_ID_CONFLICT` | U, C | `org-api` |
+| Mesma chave e mesma operação, com outro `requestedBy` ou sem `primaryManagers` (retomada da inativação por outra pessoa): devolve o resultado gravado, sem 409 (research, D5) | U, C | `org-api`, `users-api` |
 | Transferência na mesma propriedade (troca de setor): `effects` vazio, sem chamar `apply` | U | `users-api` |
 | `check` ou `apply` sem resposta: `transferUser` responde 503, e nada muda no `users-api` | U, C | `users-api` |
 | Inativação com `apply` sem resposta: 503; a nova chamada retoma com o mesmo `inactivationId` | U, I | `users-api` |
 | Ordem da transferência: invalidação da Auth API, `apply` e commit; falha na Auth API não chama `apply` | U | `users-api` |
 | Token de serviço ausente ou de outro serviço: 401 nas duas operações internas (ADR-031) | C | `org-api` |
-| Migração: propriedade ativa com `manager_id` vira uma linha principal; propriedade inativa fica sem linhas; `downgrade` recria a coluna com o principal | I | `org-api` |
+| Migração: propriedade não inativa (`active` ou `implementation`) com `manager_id` vira uma linha principal; propriedade inativa fica sem linhas; `downgrade` recria a coluna com o principal | I | `org-api` |
 
 ## Verificação manual
 
 O passo de escolha do novo principal na inativação e na transferência depende do desenho da UX/UI (spec, Telas e estados). Até lá, o aplicativo mostra a mensagem do 409. Quando o frame existir, a verificação desse passo vai na descrição do PR.
+
+| Caso | Como verificar |
+| --- | --- |
+| Telas das histórias 1, 2, 3 e 5 contra os frames do spec.md | Conferência com o Figma (T068 a T071), registrada tela por tela na descrição do PR |
+| `lookupUsersByIds` pelo gateway | `GET /api/v1/users/lookup` pelo ponto de entrada responde 404, como as demais rotas internas do `users-api` (ADR-031); a regra fica em `infra/compose/gateway/nginx.conf`, sem teste automatizado |
