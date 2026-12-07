@@ -45,6 +45,8 @@ Resultado esperado: tudo verde, inclusive os testes de contrato de cada operaç�
 
 Suba o Compose pelo `README.md` da raiz, com `chat-api`, `users-api`, `org-api`, `files-api` e `auth-api`. Entre pelo gateway (`http://localhost:8080/api/v1`) com três colaboradores ativos: **A** e **B** lotados na propriedade 1 e **C** na propriedade 2. Dê `chat.channels.create` só ao perfil de **A**, em Vínculos → Perfis.
 
+Suba o Compose com `SURA_ENV=local` no `infra/compose/.env`. O `chat-api` envia o token de serviço do [ADR-031](../../docs/02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md) só quando `SERVICE_CLIENT_SECRET` está definido (T086 no [tasks.md](tasks.md)), e o Compose não o define, nem os hashes dos segredos na `auth-api`. Com o `SURA_ENV=development` do `.env.example`, o `org-api` exige o token nas rotas internas `properties/lookup` e `job-titles/lookup` e responde 401, e o perfil chega sem cargo e sem propriedade, como o contrato prevê quando o serviço dono não responde. O passo "Diretório" só mostra os dois campos com `SURA_ENV=local`, que dispensa o token.
+
 | Passo | Ação | Esperado | Cenário |
 | --- | --- | --- | --- |
 | Canais automáticos | **A** chama `GET /chat/conversations` | Canal geral e canal da propriedade 1, com `viewer.canPublish` falso no geral | H2-1, H2-6 |
@@ -59,7 +61,7 @@ Suba o Compose pelo `README.md` da raiz, com `chat-api`, `users-api`, `org-api`,
 | Canal sem permissão | **B** chama `POST /chat/channels` | 403 `FORBIDDEN` com `requiredPermission: chat.channels.create` | H4-2 |
 | Canal manual | **A** cria canal com **B** e **C**, `publisherIds` só com **B** | `viewer.canPublish` verdadeiro para **B** e falso para **C** | H4-1, H4-3 |
 | Não participante | **C** consulta um grupo de que não participa | 404 `CONVERSATION_NOT_FOUND` | FR-012 |
-| Inativação | Inative **B** no `users-api` | **B** sai do geral, do canal da propriedade e dos grupos; o grupo em que **B** era dono passa ao participante mais antigo; na conversa 1 pra 1 de **A**, `counterpart.status: inactive` e `readOnly` verdadeiro; nova conversa com **B** recebe 409 `CONVERSATION_USER_UNAVAILABLE` | H2-4, H3-7, H1-4 |
+| Inativação | Inative **B** no `users-api` | **B** sai do geral, do canal da propriedade e dos grupos; o grupo em que **B** era dono passa ao participante mais antigo; na conversa 1 pra 1 de **A**, `counterpart.status: inactive` e `readOnly` verdadeiro; nova conversa com **B** recebe 409 `CONVERSATION_USER_UNAVAILABLE` para quem ainda não tem conversa com **B**, como **C**; **A**, que já tem, recebe 200 com a conversa existente só leitura (`createDirectConversation`) | H2-4, H3-7, H1-4 |
 
 ## 4. Falha do Chat e reconciliação
 

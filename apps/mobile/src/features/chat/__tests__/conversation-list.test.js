@@ -30,7 +30,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
-const SkeletonList = require("@/components/ui/SkeletonList").default;
+const { ListLoadingCaption, SkeletonRows } = require("@/features/chat/components/ChatParts");
 const ConversationRow = require("@/features/chat/components/ConversationRow").default;
 const {
   CONVERSATION_KIND,
@@ -215,13 +215,42 @@ describe("ordem e paginação", () => {
 });
 
 describe("estados", () => {
-  it("carregamento mostra a lista em esqueleto", async () => {
+  it("carregamento mostra o cartão em esqueleto e \"Carregando conversas…\" abaixo (CHAT 22.02)", async () => {
     jest.spyOn(chatService, "listConversations").mockReturnValue(new Promise(() => {}));
 
     await render(CARLOS);
 
-    expect(renderer.root.findByType(SkeletonList).props.label).toBe("Carregando conversas…");
+    expect(renderer.root.findByType(ListLoadingCaption).props.label).toBe("Carregando conversas…");
+    expect(renderer.root.findAllByType(SkeletonRows)).toHaveLength(1);
     expect(rows()).toHaveLength(0);
+  });
+
+  it("ao carregar mais, as conversas que chegaram ficam, com o esqueleto abaixo (CHAT 22.02)", async () => {
+    const summary = (id) => ({
+      id,
+      type: "group",
+      name: `Grupo ${id}`,
+      readOnly: false,
+      lastActivityAt: "2026-12-01T12:00:00Z",
+      viewer: { role: "member", canPublish: true, canManageParticipants: false, canLeave: true },
+    });
+    jest
+      .spyOn(chatService, "listConversations")
+      .mockResolvedValueOnce({ items: [summary("a"), summary("b")], nextCursor: "cursor-1" })
+      .mockReturnValueOnce(new Promise(() => {}));
+
+    await render(CARLOS);
+    expect(renderer.root.findAllByType(ListLoadingCaption)).toHaveLength(0);
+
+    await act(async () => {
+      buttonWithLabel("Carregar mais conversas").props.onPress();
+    });
+
+    expect(rows().map((row) => row.props.conversation.id)).toEqual(["a", "b"]);
+    expect(rows()[1].props.isLast).toBe(false);
+    expect(renderer.root.findAllByType(SkeletonRows)).toHaveLength(1);
+    expect(renderer.root.findByType(ListLoadingCaption).props.label).toBe("Carregando conversas…");
+    expect(buttonWithLabel("Carregar mais conversas")).toBeUndefined();
   });
 
   it("erro mostra a falha com Tentar novamente", async () => {

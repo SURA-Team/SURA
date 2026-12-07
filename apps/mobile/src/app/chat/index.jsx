@@ -3,10 +3,16 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
-import { ActionBar, ListCard, OfflineBanner, SectionLabel } from "@/features/chat/components/ChatParts";
+import {
+  ActionBar,
+  ListCard,
+  ListLoadingCaption,
+  OfflineBanner,
+  SectionLabel,
+  SkeletonRows,
+} from "@/features/chat/components/ChatParts";
 import ConversationRow from "@/features/chat/components/ConversationRow";
 import {
   CONVERSATION_KIND,
@@ -37,6 +43,11 @@ function hasOnlyAutomaticChannels(items) {
  * "Nova conversa", fixo no rodapé, abre a busca de colegas, de onde também se
  * cria o grupo e, com `chat.channels.create`, o canal (CHAT 22.04 e 22.06).
  *
+ * Carregando, as conversas que já chegaram ficam no cartão, com linhas em
+ * esqueleto abaixo delas e "Carregando conversas…" (CHAT 22.02): na primeira
+ * carga, o cartão só tem o esqueleto; ao tentar de novo ou ao carregar mais, a
+ * lista já na tela continua.
+ *
  * Sem conexão, a lista já carregada continua na tela com a faixa de aviso, e a
  * criação fica bloqueada até reconectar (CHAT 22.21, DEC-017 q4). Nada é
  * guardado no aparelho.
@@ -60,11 +71,21 @@ export default function ConversationListScreen() {
   const isOffline = failure === LOAD_FAILURE.OFFLINE;
   // Com a lista já na tela, a falha de uma nova carga não a tira de lá.
   const keepsList = Boolean(error) && items.length > 0;
+  const isFetching = isLoading || isLoadingMore;
 
   function renderContent() {
-    if (isLoading) return <SkeletonList count={4} label="Carregando conversas…" />;
+    if (isLoading && items.length === 0) {
+      return (
+        <>
+          <ListCard accessibilityLabel="Conversas">
+            <SkeletonRows count={4} />
+          </ListCard>
+          <ListLoadingCaption label="Carregando conversas…" />
+        </>
+      );
+    }
 
-    if (error && !keepsList) {
+    if (!isLoading && error && !keepsList) {
       return (
         <ChatLoadFailure
           errorTitle="Não foi possível carregar as conversas"
@@ -86,7 +107,7 @@ export default function ConversationListScreen() {
       );
     }
 
-    const loadMoreFailure = loadFailureOf(loadMoreError);
+    const loadMoreFailure = isFetching ? null : loadFailureOf(loadMoreError);
 
     return (
       <>
@@ -101,13 +122,15 @@ export default function ConversationListScreen() {
           {items.map((conversation, index) => (
             <ConversationRow
               conversation={conversation}
-              isLast={index === items.length - 1}
+              isLast={index === items.length - 1 && !isFetching}
               key={conversation.id}
               onPress={openConversation}
             />
           ))}
+          {isFetching ? <SkeletonRows count={3} /> : null}
         </ListCard>
-        {hasOnlyAutomaticChannels(items) && !hasMore ? (
+        {isFetching ? <ListLoadingCaption label="Carregando conversas…" /> : null}
+        {hasOnlyAutomaticChannels(items) && !hasMore && !isFetching ? (
           <StateCard
             description="Você já participa do canal geral e do canal da sua propriedade. Procure um colega pelo nome para conversar."
             icon="edit"
@@ -129,12 +152,10 @@ export default function ConversationListScreen() {
             tone={ALERT_TONES.DANGER}
           />
         ) : null}
-        {hasMore ? (
+        {hasMore && !isFetching ? (
           <Button
             buttonStyle={BUTTON_STYLES.OUTLINE}
             label={loadMoreFailure ? "Tentar novamente" : "Carregar mais conversas"}
-            loading={isLoadingMore}
-            loadingLabel="Carregando…"
             onPress={loadMore}
             size={BUTTON_SIZES.MEDIUM}
             style={styles.loadMore}

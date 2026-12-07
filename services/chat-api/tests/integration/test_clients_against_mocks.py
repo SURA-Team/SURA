@@ -4,15 +4,22 @@ Rodam com os mocks no ar e o Toxiproxy no layout do Compose (`infra/compose`):
 `docker compose up -d toxiproxy` publica a API de controle em 8474 e os mocks de
 Estrutura, Usuarios e Arquivos em 8666, 8667 e 8668. Os mocks servem as rotas sem
 `/api/v1`. Defina `CHAT_TEST_TOXIPROXY_URL=http://127.0.0.1:8474` para rodar.
+
+As operacoes internas declaram o token de servico (`security: serviceToken`), e o Prism
+recusa com 401 a chamada sem `Authorization`. Por isso os clientes enviam um token de
+servico de teste, como fazem com `SERVICE_CLIENT_SECRET` (T086); o Prism so confere que
+ele existe.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
+from sura_common.service_auth import ServiceTokenProvider
 
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.profile_resolver import ProfileResolver
@@ -31,6 +38,11 @@ PROXIES = {
     "org-api": ("mock-org", f"http://{MOCK_HOST}:8666"),
     "users-api": ("mock-usuarios", f"http://{MOCK_HOST}:8667"),
     "files-api": ("mock-arquivos", f"http://{MOCK_HOST}:8668"),
+}
+AUDIENCES = {
+    "org-api": "estrutura-organizacional",
+    "users-api": "usuarios",
+    "files-api": "arquivos",
 }
 TIMEOUT_SECONDS = 0.5
 
@@ -52,6 +64,17 @@ def toxiproxy() -> Iterator[httpx.Client]:
     control.close()
 
 
+def _test_service_tokens() -> ServiceTokenProvider:
+    def request_token(body: Any, correlation_id: str | None) -> Any:
+        return {"data": {"serviceToken": "token-de-servico-de-teste", "expiresIn": 900}}
+
+    return ServiceTokenProvider(
+        service_id="chat",
+        service_secret="segredo-de-teste-com-mais-de-32-caracteres",
+        request_token=request_token,
+    )
+
+
 def _caller(dependency: str, *, failure_threshold: int = 5) -> InternalHttpCaller:
     _, base_url = PROXIES[dependency]
     return InternalHttpCaller(
@@ -61,6 +84,8 @@ def _caller(dependency: str, *, failure_threshold: int = 5) -> InternalHttpCalle
             failure_threshold=failure_threshold, reset_timeout_seconds=30
         ),
         max_retries=1,
+        service_tokens=_test_service_tokens(),
+        audience=AUDIENCES[dependency],
     )
 
 

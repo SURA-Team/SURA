@@ -76,9 +76,9 @@ powershell -ExecutionPolicy Bypass -File scripts/gerar-visualizacao.ps1   # Wind
 sh scripts/gerar-visualizacao.sh                                          # Git Bash, macOS e Linux
 ```
 
-O script gera um HTML por contrato registrado no `redocly.yaml` e, na branch de trabalho,
-um HTML com o prefixo `rascunho-` para cada contrato em `rascunhos/04-contratos/openapi/`.
-Todos ficam em `docs/04-contratos/visualizacao/`.
+O script gera um HTML por contrato registrado no `redocly.yaml`, em
+`docs/04-contratos/visualizacao/`. O contrato alterado numa branch é gerado a partir do
+próprio arquivo, já que a alteração é feita no caminho final, por PR.
 
 Essa pasta é ignorada pelo Git: o YAML é a fonte, e o HTML não é versionado. Gere-o de
 novo sempre que um contrato mudar, inclusive depois de atualizar a branch.

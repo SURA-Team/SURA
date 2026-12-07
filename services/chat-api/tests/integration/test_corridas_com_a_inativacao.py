@@ -272,6 +272,28 @@ def test_criacao_e_inativacao_do_colega_ao_mesmo_tempo(chat_app: ChatTestApp) ->
     assert _grupos(chat_app) == 0
 
 
+def test_criacao_de_canal_e_inativacao_do_colega_ao_mesmo_tempo(chat_app: ChatTestApp) -> None:
+    for user_id in ("dono", "u-y", "u-x"):
+        chat_app.users.put(user_id, "active")
+    aplicado = _inativar_logo_depois_da_consulta(chat_app, "u-x")
+
+    response = chat_app.client.post(
+        "/api/v1/chat/channels",
+        json={"name": "Avisos", "participantIds": ["u-y", "u-x"], "publisherIds": ["u-x"]},
+        headers=token("dono", "chat.channels.create"),
+    )
+
+    assert aplicado == ["u-x"]
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "CONVERSATION_USER_UNAVAILABLE"
+    assert response.json()["error"]["details"] == {"unavailableUserIds": ["u-x"]}
+    with chat_app.session_factory() as session:
+        canais = session.execute(
+            text("SELECT count(*) FROM conversations WHERE channel_kind = 'manual'")
+        ).scalar_one()
+    assert canais == 0
+
+
 def test_criacao_e_inativacao_de_quem_cria_ao_mesmo_tempo(chat_app: ChatTestApp) -> None:
     for user_id in ("dono", "u-y"):
         chat_app.users.put(user_id, "active")

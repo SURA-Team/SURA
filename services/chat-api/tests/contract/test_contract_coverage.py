@@ -58,7 +58,7 @@ EXPECTED = {
         {"200", "400", "401", "403", "404", "503"},
     ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
-    "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401"}),
+    "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
 }
 
 

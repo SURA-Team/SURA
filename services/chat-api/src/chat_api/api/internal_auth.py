@@ -3,8 +3,7 @@
 Mesmo desenho do files-api. Fora de `local` e `test`, a operacao interna exige em
 `Authorization` o token de servico emitido pela Auth API e so aceita os servicos listados
 em `x-sura-consumidor` do contrato de Chat. Em `local` e `test` o token de servico nao e
-exigido, como nas demais rotas internas, enquanto a emissao dele (SPEC-004) nao estiver na
-`dev`.
+exigido, como nas demais rotas internas (ADR-031).
 
 `syncChatMember` nao tem usuario: o chamador e o Servico de Usuarios, dono da lotacao e
 da situacao do colaborador (ADR-016). Por isso, diferente do files-api, o access token do

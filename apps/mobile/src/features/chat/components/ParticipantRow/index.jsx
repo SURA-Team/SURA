@@ -7,9 +7,9 @@ import { colors, fontVariants, typography } from "@/theme";
 /**
  * Participante no detalhe do grupo ou canal (CHAT 22.11 a 22.13): foto ou
  * iniciais (Avatar do Design System), nome ("Você" para a própria pessoa),
- * cargo e propriedade, e, à direita, a etiqueta "Dono", no canal manual
- * "Publica" ou "Só lê", e o "Remover" de quem gerencia. Nunca telefone nem
- * e-mail (DEC-003 q3).
+ * cargo e propriedade, e, à direita, a etiqueta "Dono" no grupo e no canal
+ * manual (DEC-026 q4), no canal manual "Publica" ou "Só lê", e o "Remover" de
+ * quem gerencia. Nunca telefone nem e-mail (DEC-003 q3).
  *
  * @param {string} [publication] no canal manual, "Publica" ou "Só lê".
  * @param {() => void} [onTogglePublication] liberar ou retirar a publicação,
