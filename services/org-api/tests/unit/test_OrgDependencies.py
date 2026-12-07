@@ -213,3 +213,20 @@ def test_ClienteDosVinculosDaFotoUsaTimeoutEOCircuitoDoServicoDeArquivos(
     assert links_client._max_retries == 2
     assert links_client._circuit_breaker._failure_threshold == 1
     assert links_client._circuit_breaker is read_client._circuit_breaker
+
+
+def test_ClienteDoVinculoOficialECompartilhadoPeloServico(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SPEC-020: o cliente de `getUserOfficialLink` e criado uma vez so, como os demais."""
+
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: load_org_settings({}))
+    dependencies.get_official_link_client.cache_clear()
+
+    try:
+        primeiro = dependencies.get_official_link_client()
+        segundo = dependencies.get_official_link_client()
+    finally:
+        dependencies.get_official_link_client.cache_clear()
+
+    assert primeiro is segundo

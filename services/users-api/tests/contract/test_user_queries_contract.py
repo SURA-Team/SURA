@@ -1,8 +1,8 @@
 """`getUser` e `listUsers` do contrato de Usuarios (TASK-USER-006).
 
 Estrutura Organizacional entra por um fake do `StructureDirectory` (ADR-021), como na
-TASK-USER-005. O criterio 4 (escopo do ADR-007) fica PENDENTE: so a permissao sem escopo
-consulta.
+TASK-USER-005. O escopo do ADR-007 esta em `test_user_queries_scope_contract.py`
+(SPEC-020).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from sqlalchemy.pool import StaticPool
 from users_api.api.dependencies import (
     get_audit_trail,
     get_invitation_repository,
+    get_official_link_repository,
     get_permission_resolver,
     get_structure_directory,
     get_user_directory,
@@ -47,6 +48,9 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_invitation_repository import (
     PostgresInvitationRepository,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.main import app
@@ -229,6 +233,9 @@ def api() -> Iterator[Api]:
     structure, audit = Structure(), InMemoryAuditTrail()
     app.dependency_overrides[get_permission_resolver] = lambda: Resolver()
     app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        factory
+    )
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_audit_trail] = lambda: audit
@@ -385,10 +392,9 @@ def test_estrutura_recusa_quem_consulta_retorna_403(api: Api) -> None:
     assert _error(response)["details"] == {"requiredPermission": "structures.properties.read"}
 
 
-# O escopo do ADR-007 (criterio 4) esta PENDENTE: a permissao condicional nao autoriza.
-@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
-def test_detalhe_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
-    response = api.get(f"{PATH}/user-ana", token)
+# A permissao com escopo esta em `test_user_queries_scope_contract.py` (SPEC-020).
+def test_detalhe_sem_permissao_retorna_403(api: Api) -> None:
+    response = api.get(f"{PATH}/user-ana", "sem-permissao")
 
     assert response.status_code == 403
     assert _error(response)["details"] == {"requiredPermission": USERS_READ}
@@ -644,9 +650,8 @@ def test_estrutura_indisponivel_na_lista_retorna_503(api: Api) -> None:
     assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
 
 
-@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
-def test_lista_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
-    response = api.get(token=token)
+def test_lista_sem_permissao_retorna_403(api: Api) -> None:
+    response = api.get(token="sem-permissao")
 
     assert response.status_code == 403
     assert _error(response)["details"] == {"requiredPermission": USERS_READ}

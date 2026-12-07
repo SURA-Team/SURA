@@ -12,6 +12,11 @@ import {
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import {
+  normalizeCnpj,
+  normalizePhone,
+  normalizePostalCode,
+} from "../validation/brazilian-formats";
+import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
   MOCK_PROPERTY_CONFLICT_NAME,
   MOCK_PROPERTY_ERROR_NAME,
@@ -243,11 +248,12 @@ export async function listPropertyManagers({
   };
 }
 
-function validationError(field) {
+/** `details.reason` só nos campos da SPEC-021 (CNPJ, CEP e telefone). */
+function validationError(field, reason) {
   return new ApiRequestError("Um ou mais campos são inválidos.", {
     status: 400,
     code: "VALIDATION_ERROR",
-    details: { field },
+    details: reason ? { field, reason } : { field },
   });
 }
 
@@ -288,9 +294,11 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
 
   // RN-ORG-198: obrigatórios; telefone, e-mail, observações e foto opcionais.
   if (!values.name) throw validationError("name");
-  if (digitsOf(values.document).length !== 14 || /\D/.test(values.document)) {
-    throw validationError("document");
-  }
+  // CNPJ com máscara e letras minúsculas aceito e gravado na forma do
+  // servidor; dígito verificador conferido (SPEC-021).
+  const document = normalizeCnpj(values.document);
+  if (!document.ok) throw validationError("document", document.reason);
+  values.document = document.value;
   if (
     allowedFields.includes("type") &&
     !PROPERTY_TYPE_OPTIONS.some((option) => option.value === values.type)
@@ -298,12 +306,21 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
     throw validationError("type");
   }
   if (!allowedStatuses.includes(values.status)) throw validationError("status");
-  if (!/^\d{8}$/.test(values.zipCode)) throw validationError("zipCode");
+  // CEP com ou sem máscara, gravado com os 8 dígitos (SPEC-021).
+  const zipCode = normalizePostalCode(values.zipCode);
+  if (!zipCode.ok) throw validationError("zipCode", zipCode.reason);
+  values.zipCode = zipCode.value;
   if (!findRegionByState(values.stateCode)) throw validationError("stateCode");
   if (!values.city) throw validationError("city");
   if (!values.addressLine) throw validationError("addressLine");
   if (!MOCK_PROPERTY_MANAGERS.some((manager) => manager.id === values.managerId)) {
     throw validationError("managerId");
+  }
+  // Telefone opcional; quando informado, gravado só com os dígitos (SPEC-021).
+  if (values.phone) {
+    const phone = normalizePhone(values.phone);
+    if (!phone.ok) throw validationError("phone", phone.reason);
+    values.phone = phone.value;
   }
   if (values.email && !EMAIL_PATTERN.test(values.email)) {
     throw validationError("email");
