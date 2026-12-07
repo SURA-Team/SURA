@@ -33,8 +33,10 @@ Esta spec descreve só o que falta. O comportamento já decidido e entregue fica
 
 ### Sessão 2026-12-07
 
-- P: Como a tela obtém, antes da confirmação, a quantidade de convites pendentes a cancelar? → R: Por uma consulta prévia de impacto, só leitura, para a inativação e a retirada de vínculo, que devolve o que bloqueia, os convites a cancelar e os cargos a reorganizar (DOC-066 c5, Eduardo Kipper, 2026-11-06). O desenho da operação fica no `plan.md`; se o aplicativo passa a mostrar o número nesta entrega depende da DEC-048 q2.
+- P: Como a tela obtém, antes da confirmação, a quantidade de convites pendentes a cancelar? → R: Por uma consulta prévia de impacto, só leitura, para a inativação e a retirada de vínculo, que devolve o que bloqueia, os convites a cancelar e os cargos a reorganizar (DOC-066 c5, Eduardo Kipper, 2026-11-06). O desenho da operação fica no `plan.md`.
 - P: O 409 de `inactivateSector` e a confirmação informam quantos cargos sairiam da lista do setor? → R: Sim, nos dois: à parte, em `details.effects` da recusa, e na consulta prévia. Decisão de Eduardo Kipper em 2026-12-07.
+- P: O aviso a quem enviou o convite cancelado fica nesta spec? → R: Não. Esta spec cancela os convites e guarda em cada um o motivo e a ação que o cancelou; o aviso vai para a spec de Notificações (SPEC-028). Até lá, as telas não dizem que quem convidou será avisado (DEC-048 q1, Bee, 2026-12-07).
+- P: A exibição, no aplicativo, da quantidade de convites que serão cancelados fica nesta spec? → R: Sim. Esta spec entrega a consulta prévia e mostra a quantidade nas cinco confirmações: inativar propriedade, setor ou cargo, retirar setor do tipo e retirar cargo da lista do setor (DEC-048 q2, Bee, 2026-12-07).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -60,21 +62,21 @@ Quem gerencia a estrutura organizacional inativa uma propriedade, um setor ou um
 
 ---
 
-### História de usuário 2 - Cancelar os convites pendentes afetados e avisar quem os enviou (Prioridade: P1)
+### História de usuário 2 - Cancelar os convites pendentes afetados (Prioridade: P1)
 
-Ao concluir uma inativação ou retirada sem impedimentos, os convites pendentes afetados passam à situação cancelado, com o motivo e a operação de origem registrados, e quem enviou cada convite é notificado no aplicativo, com o motivo.
+Ao concluir uma inativação ou retirada sem impedimentos, os convites pendentes afetados passam à situação cancelado, com o motivo e a operação de origem registrados, para que o aviso a quem enviou cada convite, da SPEC-028, use esses dados depois (DEC-048 q1).
 
-**Por que esta prioridade**: sem o cancelamento, convites ficam apontando para propriedade, setor ou cargo inativo ou retirado, e quem convidou não sabe que o convite deixou de valer.
+**Por que esta prioridade**: sem o cancelamento, convites ficam apontando para propriedade, setor ou cargo inativo ou retirado, e não fica registrado por que o convite deixou de valer.
 
-**Teste independente**: pode ser testada inativando uma propriedade sem usuários ativos e com convites pendentes, e conferindo a situação dos convites, o registro de motivo e origem e a notificação de cada remetente.
+**Teste independente**: pode ser testada inativando uma propriedade sem usuários ativos e com convites pendentes, e conferindo a situação dos convites, e o registro de motivo e origem.
 
 **Cenários de aceite**:
 
-1. **Dado** uma propriedade sem usuários ativos e com convites pendentes, **quando** é inativada, **então** os convites passam a cancelado e cada remetente é notificado.
-2. **Dado** um setor ou um cargo inativado, ou um setor retirado do tipo, ou um cargo retirado da lista do setor, sem impedimentos e com convites pendentes (`invited` ou `invitation_expired`), **quando** a operação é concluída, **então** os convites afetados são cancelados e notificados.
+1. **Dado** uma propriedade sem usuários ativos e com convites pendentes, **quando** é inativada, **então** os convites passam a cancelado, com o motivo e a origem registrados.
+2. **Dado** um setor ou um cargo inativado, ou um setor retirado do tipo, ou um cargo retirado da lista do setor, sem impedimentos e com convites pendentes (`invited` ou `invitation_expired`), **quando** a operação é concluída, **então** os convites afetados são cancelados.
 3. **Dado** convites já cancelados ou de usuários em outras situações, **quando** a operação é concluída, **então** eles não são alterados nem contados.
 4. **Dado** um cancelamento em lote, **quando** ele é concluído, **então** o sistema devolve a quantidade cancelada e registra, em cada convite, o motivo e a operação de Estrutura Organizacional que o originou.
-5. **Dado** uma operação que cancela convites, **quando** ela falha ou é recusada, **então** nenhum convite é cancelado nem notificado.
+5. **Dado** uma operação que cancela convites, **quando** ela falha ou é recusada, **então** nenhum convite é cancelado.
 
 ---
 
@@ -97,15 +99,15 @@ Inativar um setor retira todos os cargos da lista dele, sem inativá-los nem alt
 
 ### História de usuário 4 - A pessoa vê o aviso de convites a cancelar e o detalhe dos bloqueios (Prioridade: P2)
 
-Antes de confirmar, a pessoa vê quantos convites pendentes serão cancelados e que quem enviou cada um será notificado. Ao ser bloqueada, vê o motivo com as contagens que bloqueiam, separadas do que seria cancelado, e a ação que leva ao que resolve o bloqueio. É a parte de UX/UI da entrega: especificação, textos e frames.
+Antes de confirmar, a pessoa vê no aplicativo quantos convites pendentes serão cancelados, pela consulta prévia (FR-017). Ao ser bloqueada, vê o motivo com as contagens que bloqueiam, separadas do que seria cancelado, e a ação que leva ao que resolve o bloqueio. Inclui a especificação de UX/UI, os textos e os frames, e a exibição da quantidade de convites nas cinco confirmações do aplicativo (DEC-048 q2).
 
 **Por que esta prioridade**: o bloqueio e o cancelamento só são aceitáveis para a pessoa se ela entender o que vai acontecer antes de confirmar. Depende das histórias 1 e 2 para valer contra a API real.
 
-**Teste independente**: pode ser verificada nas especificações, nas mensagens e nos frames, com os critérios de validação de cada caso novo.
+**Teste independente**: no aplicativo, abrindo cada uma das cinco confirmações com a consulta prévia (real ou o mock do contrato, ADR-021) e conferindo a quantidade mostrada; nas especificações, nas mensagens e nos frames, com os critérios de validação de cada caso novo.
 
 **Cenários de aceite**:
 
-1. **Dado** a confirmação de inativação de propriedade, setor ou cargo, de retirada de setor do tipo ou de retirada de cargo da lista do setor, **quando** há convites pendentes a cancelar, **então** a tela informa a quantidade, que eles serão cancelados e que quem enviou cada um será notificado no aplicativo.
+1. **Dado** a confirmação de inativação de propriedade, setor ou cargo, de retirada de setor do tipo ou de retirada de cargo da lista do setor, **quando** há convites pendentes a cancelar, **então** o aplicativo informa a quantidade, obtida da consulta prévia, e que eles serão cancelados, sem dizer que quem enviou será avisado (DEC-048 q1 e q2).
 2. **Dado** o bloqueio da inativação da propriedade, **quando** ele é exibido, **então** mostra os usuários e, separados, os convites que seriam cancelados.
 3. **Dado** o bloqueio da inativação do setor, **quando** ele é exibido, **então** a pessoa vê os tipos de propriedade que bloquearam e a ação **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (DOC-066 a14 e b6).
 4. **Dado** a retirada de setor do tipo bloqueada, **quando** o bloqueio é exibido, **então** lista as propriedades que impediram a retirada e não cita convites como impedimento.
@@ -137,10 +139,11 @@ Os frames novos ou alterados entram na seção de frames que faltam desenhar de 
 - Convites pendentes nas propriedades do tipo que não têm usuários ativos: o total em `details.effects.pendingInvitationsCount` da retirada de setor do tipo e de cargo do setor inclui todos os convites que seriam cancelados, inclusive os que não aparecem na lista de bloqueios.
 - Propriedade, setor ou cargo desconhecido pelo Serviço de Usuários: as contagens devolvem zero, e não erro.
 - Convite que expira ou é cancelado pelo remetente entre a confirmação e a conclusão: o cancelamento em lote conta só os que ainda estavam pendentes.
-- Falha parcial no cancelamento em lote depois de a estrutura ser alterada: quem chama não vê estado intermediário (Premissa sobre atomicidade), e o desenho fica no `plan.md`. A falha do aviso a quem convidou depende da DEC-048 q1 (dúvida 1).
+- Falha parcial no cancelamento em lote depois de a estrutura ser alterada: quem chama não vê estado intermediário (Premissa sobre atomicidade), e o desenho fica no `plan.md`.
 - Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 - Retirada de um cargo da lista do setor sem ocupantes ativos, só com convites: não bloqueia e cancela os convites.
-- A mesma operação repetida depois de concluída: não cancela de novo nem notifica de novo.
+- A mesma operação repetida depois de concluída: não cancela de novo.
+- Quantidade da consulta prévia diferente da cancelada na conclusão, porque um convite expirou, foi aceito ou foi cancelado entre as duas: vale o cancelamento da conclusão; o que a confirmação mostra nesse caso é da UX/UI (FR-018).
 
 ## Requisitos *(obrigatório)*
 
@@ -162,10 +165,10 @@ Usuários
 
 - **FR-010**: O Serviço de Usuários DEVE devolver `pendingInvitationsCount` em cada item de `countPropertyUserLinks`, contando os usuários em `invited` ou `invitation_expired` cujo vínculo do convite está na propriedade; não conta `invitation_cancelled`, `active` nem convites em `collaboratorsCount`; propriedade sem convites ou desconhecida devolve 0.
 - **FR-011**: O Serviço de Usuários DEVE contar os ocupantes ativos e os convites pendentes por cargo e por par setor e cargo, no mesmo critério de `countPropertyUserLinks` e `countSectorUserLinks`.
-- **FR-012**: O Serviço de Usuários DEVE cancelar de uma vez os convites pendentes de uma propriedade, de um setor e de um cargo em um setor, devolver a quantidade cancelada e registrar em cada convite o motivo e a operação de Estrutura Organizacional de origem, para a notificação e para a auditoria.
+- **FR-012**: O Serviço de Usuários DEVE cancelar de uma vez os convites pendentes de uma propriedade, de um setor e de um cargo em um setor, devolver a quantidade cancelada e registrar em cada convite o motivo e a operação de Estrutura Organizacional de origem, para a auditoria e para o aviso a quem enviou, da SPEC-028 (DEC-048 q1).
 - **FR-013**: As operações de contagem e de cancelamento em lote DEVEM ser internas, de uso exclusivo de Estrutura Organizacional, autenticadas entre serviços conforme o ADR-031, e as de contagem DEVEM ser somente leitura.
-- **FR-014**: Quando uma operação de Estrutura Organizacional é concluída, o sistema DEVE cancelar os convites pendentes afetados (FR-012) e notificar, no aplicativo, quem enviou cada convite, com o motivo.
-- **FR-015**: O cancelamento e a notificação NÃO DEVEM ocorrer quando a operação é recusada.
+- **FR-014**: Quando uma operação de Estrutura Organizacional é concluída, o sistema DEVE cancelar os convites pendentes afetados (FR-012).
+- **FR-015**: O cancelamento NÃO DEVE ocorrer quando a operação é recusada.
 
 Contrato e documentação
 
@@ -174,32 +177,32 @@ Contrato e documentação
 
 UX/UI
 
-- **FR-018**: A UX/UI DEVE especificar, para cada ação que cancela convites (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a confirmação com a quantidade de convites a cancelar e o aviso de que quem enviou cada um será notificado, e DEVE definir se há aviso depois da ação concluída e o texto dele.
+- **FR-018**: A UX/UI DEVE especificar, para cada ação que cancela convites (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a confirmação com a quantidade de convites a cancelar, e DEVE definir o estado da confirmação quando a consulta prévia falha, se há aviso depois da ação concluída e o texto dele. Até o aviso da SPEC-028 existir, nenhum texto DEVE dizer que quem enviou o convite será avisado (DEC-048 q1).
 - **FR-019**: Na recusa da inativação do setor, a pessoa DEVE ver os tipos de propriedade que bloquearam e a ação **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (DOC-066 a14 e b6); a UX/UI DEVE definir onde os tipos aparecem, na mensagem ou num detalhe (DOC-066 a11).
 - **FR-020**: Os frames PROP 03.2, SET 03.2 e CARG 03.2 DEVEM ter o título "Não é possível inativar"; PROP 03.2 e CARG 03.2 DEVEM ter a ação **Ver colaboradores**; SET 03.2 NÃO DEVE citar cargos ativos como motivo; VINC 12.1 DEVE listar as propriedades que impediram a retirada e NÃO DEVE citar convites como impedimento.
 - **FR-021**: As Mensagens de Estrutura Organizacional e de Vínculos DEVEM ser revistas (seções 4.4, 4.5, 5.2 e 6.2 das primeiras e 5.1 das segundas), de modo que nenhum texto de bloqueio ou retirada cite convites como impedimento, e os textos propostos em 2026-11-07 DEVEM ser validados.
 - **FR-022**: O estado de cada tela da tabela "Telas e estados" DEVE estar descrito nas especificações de UX/UI, com os critérios de validação dos casos novos.
 
-Notificação
+Aplicativo
 
-- **FR-023**: O sistema DEVE notificar no aplicativo quem enviou cada convite cancelado, com o motivo; o canal, o serviço que envia e o texto ainda não estão decididos (ver dúvida 1).
+- **FR-023**: *(retirado: o aviso a quem enviou o convite cancelado vai para a SPEC-028, DEC-048 q1.)*
+- **FR-024**: O aplicativo DEVE mostrar, nas cinco confirmações (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a quantidade de convites pendentes que serão cancelados, obtida da consulta prévia (FR-017), nos estados definidos pela UX/UI (FR-018) (DEC-048 q2).
 
 ### Entidades principais
 
 - **Convite pendente**: usuário em `invited` ou `invitation_expired`, com o vínculo indicado no convite (propriedade, setor, cargo), o remetente e, depois de cancelado, o motivo e a operação de Estrutura Organizacional de origem.
 - **Impedimento**: situação que recusa a operação: usuários com vínculo ativo, ocupantes ativos, vínculo do setor com tipo de propriedade, cargo em lista de setor.
 - **Efeito**: o que a operação concluída faz sem bloquear: convites cancelados, cargos retirados da lista do setor, cargos inferiores que mudam de superior; informado à parte em `details.effects`.
-- **Notificação de convite cancelado**: aviso no aplicativo ao remetente, com o motivo.
 
 ## Critérios de sucesso *(obrigatório)*
 
 ### Resultados mensuráveis
 
 - **SC-001**: Em 100% das tentativas com um dos impedimentos da lista, a operação é recusada sem nenhuma alteração gravada, com as contagens corretas (inclusive as de valor zero).
-- **SC-002**: Em 100% das operações concluídas, nenhum convite pendente do alcance da operação permanece pendente, e cada remetente recebe uma notificação por convite cancelado.
-- **SC-003**: Cada cenário de aceite das histórias 1 a 3 tem ao menos um teste automatizado, e cada impedimento e cada efeito de cada uma das seis operações tem teste de contrato.
+- **SC-002**: Em 100% das operações concluídas, nenhum convite pendente do alcance da operação permanece pendente, e cada convite cancelado tem o motivo e a origem registrados.
+- **SC-003**: Cada cenário de aceite das histórias 1 a 3 e o cenário 1 da história 4, no aplicativo, tem ao menos um teste automatizado, e cada impedimento e cada efeito de cada uma das seis operações tem teste de contrato.
 - **SC-004**: Nenhum texto de bloqueio ou de retirada nas Mensagens cita convites, responsabilidades ou cargos ativos como impedimento.
-- **SC-005**: Em validação com a UX/UI, a pessoa que abre qualquer das confirmações consegue dizer, antes de confirmar, quantos convites serão cancelados e que o remetente será notificado.
+- **SC-005**: Em validação com a UX/UI, a pessoa que abre qualquer das confirmações consegue dizer, antes de confirmar, quantos convites serão cancelados.
 - **SC-006**: Com o Serviço de Usuários indisponível, 100% das tentativas das seis operações terminam em 503, sem efeito.
 
 ## Premissas
@@ -210,13 +213,10 @@ Notificação
 - O cancelamento dos convites e a alteração da estrutura são vistos por quem chama como uma operação só, sem estado intermediário observável; o desenho (transação, ordem, compensação) é do plano.
 - As telas, os fluxos e o layout são decididos pela UX/UI. Os frames PROP 03.2, SET 03.2, CARG 03.2 e VINC 12.1 foram conferidos na TASK-UX-022 em 2026-10-30; esta spec não os redesenha, só registra o que falta alterar neles.
 - O destino de **Ver colaboradores** está decidido (DOC-066 a13 a a15 e b8), e a implementação dele no aplicativo fica com as specs das telas.
-- Se o aviso a quem enviou o convite cancelado fica nesta spec depende da DEC-048 q1; o plano não segue às tarefas com ela em aberto.
-- As telas de inativação e de retirada no aplicativo são das specs SPEC-005 (Propriedades), SPEC-006 (Setores), SPEC-007 (Cargos) e SPEC-008 (Vínculos), ainda em PR, que substituem as Tasks TASK-ORG-031, TASK-ORG-038, TASK-ORG-043, TASK-ORG-046 e TASK-ORG-047 e dependem desta entrega no backend. Se a exibição dos convites a cancelar nas confirmações fica nesta spec depende da DEC-048 q2.
+- O aviso a quem enviou o convite cancelado é da SPEC-028 (DEC-048 q1); esta spec só deixa gravados o motivo e a origem de cada cancelamento.
+- As telas de inativação e de retirada no aplicativo são das specs SPEC-005 (Propriedades), SPEC-006 (Setores), SPEC-007 (Cargos) e SPEC-008 (Vínculos), ainda em PR, que substituem as Tasks TASK-ORG-031, TASK-ORG-038, TASK-ORG-043, TASK-ORG-046 e TASK-ORG-047 e dependem desta entrega no backend. A exibição dos convites a cancelar nas cinco confirmações é desta spec (DEC-048 q2). A quantidade de cargos que saem da lista na confirmação do setor também é exigida pela SPEC-006 (FR-013), contada pela lista do detalhe; aqui ela vem da consulta prévia.
 - A conciliação das regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` com a TASK-DOC-066 é da TASK-DOC-052.
 
 ## Dúvidas em aberto
 
-As duas dúvidas são de escopo e estão com a PO na [DEC-048](https://suricatotask.lovable.app/decisoes), aberta em 2026-12-07. O planejamento pode começar: o cancelamento no backend, com o motivo e a origem gravados em cada convite (FR-012), é o mesmo com qualquer resposta.
-
-1. [NEEDS CLARIFICATION: DEC-048 q1 — o aviso a quem enviou o convite cancelado sai desta spec e vai para a SPEC-028 (Notificações)? Recomendação: sim, como DEC-028 q3, DEC-031 q4 e DEC-033 q4. Com "sim", saem desta spec a notificação de FR-014 e da história 2, FR-023, a segunda metade de SC-002 e a entidade "Notificação de convite cancelado", e os textos de FR-018, da história 4 e de SC-005 deixam de dizer que quem enviou será notificado.]
-2. [NEEDS CLARIFICATION: DEC-048 q2 — a exibição, no aplicativo, dos convites a cancelar nas confirmações fica nesta spec? Recomendação: sim. Com "sim", a história 4 passa a valer também no aplicativo, com teste de cada confirmação contra a consulta prévia (FR-017); com "não", ela continua só na especificação, nas mensagens e nos frames.]
+Nenhuma. As dúvidas de 2026-11-23 foram resolvidas na sessão de esclarecimento de 2026-12-07.

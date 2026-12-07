@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Sem marcadores [NEEDS CLARIFICATION] (2 em aberto, de escopo, na DEC-048; ver "Dúvidas em aberto" do spec.md)
+- [x] Sem marcadores [NEEDS CLARIFICATION]
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhe de tecnologia
@@ -32,5 +32,5 @@
 ## Observações
 
 - Sessão de esclarecimento de 2026-12-07: a consulta prévia segue a DOC-066 c5, e os cargos que saem da lista do setor entram no 409 e na consulta prévia (Eduardo Kipper).
-- Os 2 marcadores em aberto (aviso a quem convidou e exibição dos convites a cancelar no aplicativo) estão na DEC-048, com a PO. Não impedem o `/speckit-plan`, mas o plano não segue ao `/speckit-tasks` com eles em aberto.
+- DEC-048 decidida pela PO em 2026-12-07: o aviso a quem convidou vai para a SPEC-028 (q1), e a exibição dos convites a cancelar nas cinco confirmações do aplicativo fica nesta spec (q2). Spec pronta para o `/speckit-plan`.
 - Os frames PROP 03.1, SET 03.1 e CARG 03.1 têm link; VINC 14 e VINC 12.2 ainda não, e a confirmação da retirada de cargo da lista do setor não tem frame.
