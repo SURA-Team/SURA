@@ -90,6 +90,7 @@
 
 - [X] T024 [P] [US1] Testes do Serviço de Usuários fora do ar: em apps/mobile/src/features/sectors/__tests__/sector-presence-card.test.js (arquivo novo), métrica Colaboradores com `max` nulo mostra os setores em ordem alfabética, barras vazias, sem número, sem "Maior alcance" e sem nenhum texto "null" (cenário 2); em apps/mobile/src/features/sectors/__tests__/sector-card.test.js, `collaboratorsCount` nulo esconde o indicador (caso de borda; contracts/regras-do-aplicativo.md, seção 2)
 - [X] T025 [US1] Tratar `value` e `max` nulos em apps/mobile/src/features/sectors/components/SectorPresenceCard/index.jsx e `collaboratorsCount` nulo em apps/mobile/src/features/sectors/components/SectorCard/index.jsx, com a apresentação de D8 — **texto provisório (UX/UI, item 6)** (D8; data-model.md, 2.2 Painel de presença.value, 2.2 Painel de presença.max e 2.3 Card e detalhe do setor.collaboratorsCount)
+- [ ] T066 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (SET 01, SET 01.1, SET 01.2, SET 01.3, SET 01.4, SET 01.5, SET 01.6) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 1 funciona sozinha; T012 a T016 e T024 verdes
 
@@ -116,6 +117,7 @@
 ### Por último na história 2 (depende de outra spec)
 
 - [ ] T032 [US2] **Depende da SPEC-014.** Ligar o cadastro de setor ao mecanismo de rascunho da SPEC-014 em apps/mobile/src/app/sectors/new.jsx: "Rascunho salvo" ao sair de um campo preenchido, "Continuar de onde parou?" ao reabrir e rascunho mantido em "Cancelar"; acrescentar em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js os testes do selo (cenário 1) e da volta ao cadastro com o que foi preenchido (cenário 5) (D13; data-model.md, 2.7 Rascunho do cadastro). Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge há mais de 3 dias úteis, os cenários 1 (parte do rascunho) e 5 saem para uma spec de continuação, com a aprovação de quem responde pelo papel de PO
+- [ ] T067 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (SET 02.1, SET 02.3, SET 02.5, SET 02.6, SET 02.8, SET 02.7, SET 07.1) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028 verdes
 
@@ -149,6 +151,7 @@
 - [ ] T044 [P] [US3] Testes do bloco de ações em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js: com `structures.sectors.update`, **Editar setor** e **Inativar setor** (ou **Reativar**) ficam num bloco no fim da tela, com a explicação do efeito; sem a permissão, o bloco não aparece (cenário 3)
 - [ ] T045 [US3] Tirar **Editar** e **Inativar** do card de resumo e criar o bloco de ações no fim do detalhe, com **Editar setor**, **Inativar setor** e **Reativar**, em apps/mobile/src/features/sectors/components/SectorDetails/index.jsx e apps/mobile/src/app/sectors/[id]/index.jsx — **texto provisório (UX/UI, item 4)** (D14)
 - [ ] T046 [US3] Tratar 412 na inativação com "Ver alterações": mostrar o que a outra pessoa alterou e oferecer **Cancelar** ou confirmar de novo sobre a versão atual, com o `ETag` dela, em apps/mobile/src/app/sectors/[id]/index.jsx, usando a comparação de T053 e com teste em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js — **texto provisório (UX/UI, item 8)** (D15 e D16; caso de borda da versão desatualizada; depende de T053)
+- [ ] T068 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (SET 03, SET 03.3, SET 03.1, SET 03.2, SET 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 3 funciona sozinha no modo de mock; T033 a T036 e T044 verdes; T037 depois da SPEC-010
 
@@ -176,6 +179,7 @@
 
 - [X] T053 [P] [US4] Criar em apps/mobile/src/features/sectors/sector-presentation.js a comparação de `name` e `type` entre a versão aberta e a atual, com o valor anterior e o novo de cada campo que difere, e testá-la em apps/mobile/src/features/sectors/__tests__/sector-presentation.test.js; se a SPEC-005 já tiver recebido merge, usar a função de comparação dela em vez de criar outra (D16; data-model.md, 2.6 Versões na edição em conflito)
 - [X] T054 [US4] Trocar `sectorChangesDialog` por "Ver alterações" com os campos que diferem, o valor anterior e o novo, e as escolhas "Descartar minhas alterações" (fica com a versão atual) e "Revisar sobre a versão atual" (mantém as mudanças do colaborador, destaca os campos em conflito e salva com o `ETag` novo), em apps/mobile/src/features/sectors/sector-dialogs.js e apps/mobile/src/app/sectors/[id]/edit.jsx, com testes em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js — **texto provisório (UX/UI, item 8)** (cenário 4; D16; data-model.md, 2.6 Versões na edição em conflito; contracts/regras-do-aplicativo.md, seção 5; depende de T053)
+- [ ] T069 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (SET 04.1, SET 04, SET 04.5, SET 04.6, SET 04.7, SET 07.2) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 4 funciona sozinha; T047, T048, T053 e T054 verdes; T049 depois da SPEC-012
 
@@ -198,6 +202,7 @@
 
 - [ ] T059 [US5] Em apps/mobile/src/app/sectors/index.jsx, exportar com os filtros e a busca aplicados (inclusive `status=all`), mostrar "Gerando relatório…" no botão bloqueado durante a geração, tratar `NETWORK_ERROR` com o aviso de sem conexão — **texto provisório (UX/UI, item 7)** — e manter a ação visível nos estados sem resultados, vazio e erro de carregamento, como mostram os frames SET 01.2 a 01.4 (D9, D10 e D11; data-model.md, 2.1 Estado da lista de setores.search e 2.1 Estado da lista de setores.filters.status)
 - [ ] T060 [US5] Acrescentar "Tentar novamente" à mensagem de falha da exportação, com os textos da seção 5.3 das Mensagens de Estrutura Organizacional, em apps/mobile/src/features/sectors/sector-dialogs.js e apps/mobile/src/app/sectors/index.jsx (D10)
+- [ ] T070 [US5] Conferir as telas da história de usuário 5 com os frames do spec.md (SET 01.2) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 5 funciona sozinha; T055 a T057 verdes; T058 feito
 
