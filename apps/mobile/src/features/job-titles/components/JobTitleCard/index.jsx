@@ -6,9 +6,9 @@ import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Card do catálogo de cargos (CARG 01). O frame mostra o setor e os
- * colaboradores do cargo: o cargo do catálogo não tem setor (RN-ORG-201), e o
- * Serviço de Usuários ainda não tem a contagem. O código interno não aparece
- * (RN-ORG-88).
+ * colaboradores do cargo: o cargo do catálogo não tem setor (RN-ORG-201), e a
+ * contagem de colaboradores fica para a SPEC-011 (SPEC-007, D7). O código
+ * interno não aparece (RN-ORG-88).
  */
 export default function JobTitleCard({ jobTitle, onPress }) {
   const status = getJobTitleStatusPresentation(jobTitle.status);

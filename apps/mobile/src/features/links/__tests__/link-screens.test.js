@@ -530,6 +530,37 @@ describe("Setores → cargos do setor", () => {
   });
 });
 
+// SPEC-007, D6: a lista de cargos ganhou "Todas" (`status=all`), mas Vínculos →
+// Cargos continua só com os ativos por padrão, sem `status` e sem "Todas".
+describe("Vínculos → Cargos: filtro de situação", () => {
+  const JobTitlesLinksScreen = require("../../../app/links/job-titles/index").default;
+  const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+  const FilterPanel = require("@/components/ui/FilterPanel").default;
+
+  it("abre só com os ativos e sem a opção \"Todas\"", async () => {
+    await render(JobTitlesLinksScreen);
+    const searchFor = async (value) => {
+      await act(async () => {
+        renderer.root.findByType(SearchFilterBar).props.onChangeText(value);
+      });
+      await act(async () => {});
+    };
+
+    await searchFor("Recep");
+    expect(texts()).toContain("Recepcionista");
+    // O único inativo das fixtures não aparece sem `status`.
+    await searchFor("Auditor");
+    expect(texts()).not.toContain("Auditor Noturno");
+
+    await act(async () => {
+      renderer.root.findByType(SearchFilterBar).props.onFilterPress();
+    });
+    const [statusField] = renderer.root.findByType(FilterPanel).props.fields;
+    expect(statusField.options.map((option) => option.label)).not.toContain("Todas");
+    expect(statusField.options.map((option) => option.value)).not.toContain("all");
+  });
+});
+
 describe("Cargos → perfis e cargo superior", () => {
   it("escolhe um único perfil, sem o admin", async () => {
     await render(JobTitleScreen, { params: { id: "job-title-concierge" } });

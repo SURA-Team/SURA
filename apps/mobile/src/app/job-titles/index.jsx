@@ -1,17 +1,29 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
-import { findPageOutOfRange } from "@/features/properties/property-list-filters";
+import {
+  JOB_TITLE_LIST_DEFAULT_FILTERS,
+  JOB_TITLE_LIST_FILTER_FIELDS,
+  buildJobTitleFilterChips,
+  formatJobTitlePreviewLabel,
+  hasActiveJobTitleListFilters,
+} from "@/features/job-titles/job-title-list-filters";
+import {
+  JOB_TITLE_LIST_PAGE_SIZE,
+  formatLoadMoreLabel,
+  formatLoadedSummary,
+  hasMoreJobTitles,
+  mergeJobTitlePages,
+} from "@/features/job-titles/job-title-list-pages";
 import useAuth from "@/hooks/useAuth";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -21,41 +33,30 @@ import {
   JOB_TITLE_FORM_PERMISSIONS,
   PERMISSIONS,
 } from "@/services/permissions/permissions-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
-// Seis por página, como as demais listas de Estrutura Organizacional.
-const PAGE_SIZE = 6;
+// A lista é sempre por nome, de A a Z (SPEC-007, D5).
+const SORT = Object.freeze({ sortBy: "name", sortOrder: "asc" });
 
-const EMPTY_FILTERS = Object.freeze({ status: "" });
+// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório do
+// estado sem conexão, que as Mensagens de Estrutura Organizacional não têm.
+const OFFLINE_TITLE = "Sem conexão";
+const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 
-// "Situação" é o `status` de `listJobTitles` (RN-ORG-168): "Ativas", o padrão,
-// omite `status`, e não há "Todas" (seção 4.1, TASK-ORG-027). PENDENTE na
-// especificação (seção 7.1): o filtro "Setor" do frame não existe no contrato,
-// que tem `sectorType`, sem base definida até a TASK-ORG-017.
-const STATUS_FIELD = Object.freeze({
-  key: "status",
-  label: "Situação",
-  placeholder: "Ativas",
-  options: [
-    { label: "Ativas", value: "" },
-    { label: "Inativas", value: "inactive" },
-  ],
-});
-
-function buildChips(filters) {
-  if (!filters.status) return [];
-
-  const option = STATUS_FIELD.options.find((item) => item.value === filters.status);
-  return [{ key: "status", label: `Situação: ${option?.label ?? filters.status}` }];
+/** Falha de rede ou tempo esgotado: estado sem conexão (SPEC-007, D8). */
+function isOfflineError(error) {
+  return error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT";
 }
 
 /**
- * Catálogo de cargos (TASK-ORG-013; CARG 01 a 01.9). Paginado e ordenado por
- * nome, com busca por trecho do nome (ADR-020).
+ * Catálogo de cargos (TASK-ORG-013 e SPEC-007; CARG 01 a 01.9). Abre em
+ * "Todas", de A a Z, e carrega 10 cargos por vez com "Mostrar mais", como a
+ * lista de propriedades (SPEC-007, D5 e D6).
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
- * vazio, nenhum resultado, erro de carregamento e sem permissão. Os
- * indicadores do CARG 01 ficam de fora: o contrato não tem as contagens.
+ * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
+ * Os indicadores e a quantidade de colaboradores do CARG 01 ficam para a
+ * SPEC-011 (D7): abrir, buscar e filtrar não chamam o Serviço de Usuários.
  */
 export default function JobTitlesScreen() {
   const { user } = useAuth();
@@ -72,76 +73,154 @@ export default function JobTitlesScreen() {
   const canCreate = JOB_TITLE_FORM_PERMISSIONS.every((permission) =>
     permissions.includes(permission),
   );
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
-  const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
-  const [response, setResponse] = useState(null);
+  const [draftFilters, setDraftFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
+  // Total que o painel vai mostrar, para "Ver N cargos", guardado com a
+  // consulta que o contou: vale só enquanto ela não muda.
+  const [preview, setPreview] = useState({ query: null, total: null });
+  // Cargos carregados até aqui, o total e as páginas da última resposta.
+  const [items, setItems] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [pages, setPages] = useState({ loaded: 1, total: 1 });
   const [loadState, setLoadState] = useState("loading");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  const loadedPagesRef = useRef(1);
+  const requestIdRef = useRef(0);
+  const queryKeyRef = useRef(null);
 
-  // Recarrega a cada foco: ao voltar do cadastro, a lista mostra o novo.
-  // "Tentar novamente" chama o mesmo carregamento.
+  function listPage(page, pageSize = JOB_TITLE_LIST_PAGE_SIZE) {
+    return listJobTitles(
+      { page, pageSize, search: debouncedSearch, status: appliedFilters.status, ...SORT },
+      { roles },
+    );
+  }
+
+  // Recarrega a cada foco: ao voltar do cadastro, a lista mostra o novo. As
+  // páginas já abertas por "Mostrar mais" são pedidas de novo, para a lista não
+  // encolher. "Tentar novamente" chama o mesmo carregamento.
   const loadList = useCallback(() => {
     if (!permissionsLoaded || !canRead) return undefined;
 
     let isMounted = true;
+    const requestId = ++requestIdRef.current;
+    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters });
+    if (queryKey !== queryKeyRef.current) {
+      queryKeyRef.current = queryKey;
+      loadedPagesRef.current = 1;
+    }
+    const pageNumbers = Array.from({ length: loadedPagesRef.current }, (_, index) => index + 1);
     setLoadState("loading");
+    setLoadMoreFailed(false);
+    setLoadingMore(false);
 
-    listJobTitles(
-      {
-        page,
-        pageSize: PAGE_SIZE,
-        search: debouncedSearch,
-        status: appliedFilters.status || undefined,
-      },
-      { roles },
+    Promise.all(
+      pageNumbers.map((page) =>
+        listJobTitles(
+          {
+            page,
+            pageSize: JOB_TITLE_LIST_PAGE_SIZE,
+            search: debouncedSearch,
+            status: appliedFilters.status,
+            ...SORT,
+          },
+          { roles },
+        ),
+      ),
     )
-      .then((nextResponse) => {
-        if (!isMounted) return;
+      .then((responses) => {
+        if (!isMounted || requestId !== requestIdRef.current) return;
 
-        // A página aberta deixou de existir: pede a última, que recarrega.
-        const lastPage = findPageOutOfRange(nextResponse.pagination, page);
-        if (lastPage !== null) {
-          setPage(lastPage);
-          return;
-        }
-
-        setResponse(nextResponse);
+        setItems(
+          responses.reduce((loaded, response) => mergeJobTitlePages(loaded, response.items), []),
+        );
+        const { pagination } = responses[responses.length - 1];
+        setTotalItems(pagination.totalItems);
+        setPages({ loaded: responses.length, total: pagination.totalPages });
         setLoadState("ready");
       })
       .catch((error) => {
-        if (!isMounted) return;
-        setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
+        if (!isMounted || requestId !== requestIdRef.current) return;
+        if (error?.code === "FORBIDDEN") setLoadState("forbidden");
+        else if (isOfflineError(error)) setLoadState("offline");
+        else setLoadState("error");
       });
 
     return () => {
       isMounted = false;
     };
-  }, [appliedFilters, canRead, debouncedSearch, page, permissionsLoaded, roles]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, roles]);
 
   useFocusEffect(loadList);
 
-  function handleSearchChange(value) {
-    setSearch(value);
-    setPage(1);
+  const previewQuery = JSON.stringify({ search: debouncedSearch, filters: draftFilters });
+
+  // Com o painel aberto, conta o que a escolha dele vai mostrar, antes de
+  // aplicar. Só o total interessa: pede um item (D6).
+  useEffect(() => {
+    if (!filtersVisible || !canRead) return undefined;
+
+    let isCurrent = true;
+    const query = previewQuery;
+
+    listJobTitles(
+      { page: 1, pageSize: 1, search: debouncedSearch, status: draftFilters.status, ...SORT },
+      { roles },
+    )
+      .then((response) => {
+        if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
+      })
+      .catch(() => {
+        if (isCurrent) setPreview({ query, total: null });
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, roles]);
+  const previewTotal = preview.query === previewQuery ? preview.total : null;
+
+  // "Mostrar mais": pede a página seguinte e a junta às já carregadas. A falha
+  // mantém os itens e oferece "Tentar novamente" só para essa página.
+  function handleLoadMore() {
+    const nextPage = loadedPagesRef.current + 1;
+    const requestId = requestIdRef.current;
+    setLoadingMore(true);
+    setLoadMoreFailed(false);
+
+    listPage(nextPage)
+      .then((response) => {
+        if (requestId !== requestIdRef.current) return;
+
+        loadedPagesRef.current = nextPage;
+        setItems((current) => mergeJobTitlePages(current, response.items));
+        setTotalItems(response.pagination.totalItems);
+        setPages({ loaded: nextPage, total: response.pagination.totalPages });
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setLoadMoreFailed(true);
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoadingMore(false);
+      });
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    setPage(1);
   }
 
   function handleClearFilters() {
-    applyFilters(EMPTY_FILTERS);
+    applyFilters(JOB_TITLE_LIST_DEFAULT_FILTERS);
   }
 
-  // "Limpar busca" limpa a busca e os filtros (seção 4.1 da especificação).
+  // "Limpar busca" limpa a busca e o filtro (seção 4.1 da especificação).
   function handleClearSearch() {
     setSearch("");
-    applyFilters(EMPTY_FILTERS);
+    applyFilters(JOB_TITLE_LIST_DEFAULT_FILTERS);
   }
 
   const handleHardwareBack = useCallback(() => {
@@ -155,13 +234,23 @@ export default function JobTitlesScreen() {
   // A consulta das permissões que falhou é erro, não falta de permissão.
   const isForbidden =
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
-  const isFiltering = Boolean(debouncedSearch) || Boolean(appliedFilters.status);
-  const isEmpty =
-    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
-  const isWithoutResults =
-    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const isFiltering = Boolean(debouncedSearch) || hasActiveJobTitleListFilters(appliedFilters);
+  const isEmpty = loadState === "ready" && totalItems === 0 && !isFiltering;
+  const isWithoutResults = loadState === "ready" && totalItems === 0 && isFiltering;
 
   function renderContent() {
+    if (loadState === "offline") {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: loadList }}
+          description={OFFLINE_DESCRIPTION}
+          icon="offline"
+          title={OFFLINE_TITLE}
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
     if (permissionsFailed || loadState === "error") {
       return (
         <StateCard
@@ -218,7 +307,7 @@ export default function JobTitlesScreen() {
     return (
       <>
         <View style={styles.list}>
-          {response.items.map((jobTitle) => (
+          {items.map((jobTitle) => (
             <JobTitleCard
               jobTitle={jobTitle}
               key={jobTitle.id}
@@ -226,7 +315,31 @@ export default function JobTitlesScreen() {
             />
           ))}
         </View>
-        <Pagination {...response.pagination} itemLabel="cargos" onPageChange={setPage} />
+        <View style={styles.loadMore}>
+          {/* Anuncia a nova contagem a tecnologias assistivas a cada carga (D14). */}
+          <Text accessibilityLiveRegion="polite" style={styles.loadedSummary}>
+            {formatLoadedSummary(items.length, totalItems)}
+          </Text>
+          {loadMoreFailed ? (
+            <StateCard
+              action={{ label: "Tentar novamente", onPress: handleLoadMore }}
+              description="Verifique sua conexão e tente novamente."
+              icon="alert-circle"
+              title="Não foi possível carregar os cargos"
+              tone={STATE_CARD_TONES.WARNING}
+            />
+          ) : hasMoreJobTitles(pages.loaded, pages.total) ? (
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label={formatLoadMoreLabel(pages.loaded, totalItems)}
+              loading={loadingMore}
+              onPress={handleLoadMore}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.loadMoreButton}
+              textStyle={styles.loadMoreButtonText}
+            />
+          ) : null}
+        </View>
       </>
     );
   }
@@ -255,14 +368,17 @@ export default function JobTitlesScreen() {
           <>
             <SearchFilterBar
               filtersVisible={filtersVisible}
-              onChangeText={handleSearchChange}
+              onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar cargo"
               value={search}
             />
             {filtersVisible ? (
               <FilterPanel
-                fields={[STATUS_FIELD]}
+                applyLabel={formatJobTitlePreviewLabel(previewTotal)}
+                clearButtonStyle={BUTTON_STYLES.OUTLINE}
+                fields={JOB_TITLE_LIST_FILTER_FIELDS}
+                fillApply
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -276,26 +392,33 @@ export default function JobTitlesScreen() {
               />
             ) : null}
             <FilterChips
-              chips={buildChips(appliedFilters)}
+              chips={buildJobTitleFilterChips(appliedFilters)}
               onClear={handleClearFilters}
-              onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
+              onRemove={(key) =>
+                applyFilters({ ...appliedFilters, [key]: JOB_TITLE_LIST_DEFAULT_FILTERS[key] })
+              }
             />
-            {/* CARG 01.3: no estado vazio o botão fica dentro do cartão. */}
-            {canCreate && !isEmpty ? (
-              <Button
-                iconLeft="plus"
-                iconSize={16}
-                label="Adicionar cargo"
-                onPress={() => router.push("/job-titles/new")}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.addButton}
-                textStyle={styles.addButtonText}
-              />
-            ) : null}
             {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (D5). Não aparece no vazio,
+          que traz o botão no cartão (CARG 01.3), nem sem permissão de leitura
+          (CARG 01.6). */}
+      {canCreate && !isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="plus"
+            iconSize={20}
+            label="Adicionar cargo"
+            onPress={() => router.push("/job-titles/new")}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.addButton}
+            textStyle={styles.addButtonText}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -311,6 +434,35 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
-  addButton: { borderRadius: 8 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  loadMore: { gap: 12 },
+  loadedSummary: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    textAlign: "center",
+    color: colors.palette.grey[600],
+  },
+  loadMoreButton: {
+    borderRadius: 8,
+    borderColor: colors.palette.primary[50],
+    backgroundColor: colors.palette.primary[50],
+  },
+  loadMoreButtonText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    color: colors.brand.primary,
+  },
 });

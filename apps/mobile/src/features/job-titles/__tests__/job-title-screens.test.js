@@ -122,6 +122,36 @@ describe("catálogo de cargos", () => {
   });
 });
 
+// SPEC-007, FR-002 e FR-022; contracts/regras-do-aplicativo.md, seção 2.
+describe("card do cargo", () => {
+  const JobTitleCard = require("@/features/job-titles/components/JobTitleCard").default;
+  const { Text } = require("react-native");
+
+  it("nome longo com emoji em até duas linhas, com badge e descrição, sem `CAR-` nem setor", async () => {
+    const name = `${"Coordenador de experiência do hóspede 🌟 ".repeat(3)}`.slice(0, 120);
+    await act(async () => {
+      renderer = create(
+        React.createElement(JobTitleCard, {
+          jobTitle: {
+            id: "job-title-x",
+            code: "CAR-0099",
+            name,
+            description: "Acolhe os hóspedes.",
+            status: "active",
+          },
+          onPress: () => {},
+        }),
+      );
+    });
+
+    const nameText = renderer.root.findAllByType(Text).find((node) => node.props.children === name);
+    expect(nameText.props.numberOfLines).toBe(2);
+    expect(texts()).toEqual(expect.arrayContaining(["Ativo", "Acolhe os hóspedes."]));
+    expect(showsInternalCode()).toBe(false);
+    expect(texts().some((text) => /setor|colaborador/i.test(text))).toBe(false);
+  });
+});
+
 describe("cadastro de cargo", () => {
   async function fill(name, roleCodes = ["recepcao"]) {
     const fields = renderer.root.findByType(JobTitleDataFields);

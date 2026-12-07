@@ -1,0 +1,34 @@
+// Textos da carga acumulada da lista de cargos (SPEC-007, cenário 2 da história
+// 1; contracts/regras-do-aplicativo.md, seção 1).
+import {
+  JOB_TITLE_LIST_PAGE_SIZE,
+  formatLoadMoreLabel,
+  formatLoadedSummary,
+  hasMoreJobTitles,
+  mergeJobTitlePages,
+} from "../job-title-list-pages";
+
+describe("lista de cargos: carga de 10 em 10", () => {
+  it("carrega 10 por vez", () => {
+    expect(JOB_TITLE_LIST_PAGE_SIZE).toBe(10);
+  });
+
+  it("\"Mostrar mais 10\", depois \"Mostrar mais 3\" e some na última página (total 23)", () => {
+    expect(formatLoadMoreLabel(1, 23)).toBe("Mostrar mais 10");
+    expect(formatLoadMoreLabel(2, 23)).toBe("Mostrar mais 3");
+    expect(hasMoreJobTitles(2, 3)).toBe(true);
+    expect(hasMoreJobTitles(3, 3)).toBe(false);
+  });
+
+  it("\"Mostrando X de Y cargos\" acumulado, e no singular com total 1", () => {
+    expect(formatLoadedSummary(10, 23)).toBe("Mostrando 10 de 23 cargos");
+    expect(formatLoadedSummary(20, 23)).toBe("Mostrando 20 de 23 cargos");
+    expect(formatLoadedSummary(1, 1)).toBe("Mostrando 1 de 1 cargo");
+  });
+
+  it("junta as páginas sem repetir um cargo já carregado", () => {
+    const merged = mergeJobTitlePages([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }]);
+
+    expect(merged.map((item) => item.id)).toEqual(["a", "b", "c"]);
+  });
+});
