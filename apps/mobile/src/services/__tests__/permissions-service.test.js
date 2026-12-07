@@ -1,7 +1,7 @@
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
-const { getUserPermissions } = require("../permissions/permissions-service");
+const { getUserGrants, getUserPermissions } = require("../permissions/permissions-service");
 const {
   MOCK_DEFAULT_PERMISSIONS,
 } = require("../mocks/fixtures/permissions-fixtures");
@@ -102,5 +102,21 @@ describe("getUserPermissions", () => {
         expect(permissions).not.toContain(UPDATE_PERMISSION);
       },
     );
+  });
+});
+
+describe("getUserGrants no mock", () => {
+  it("devolve as permissões do papel como concessões sem escopo", async () => {
+    const grants = await getUserGrants({ roles: [ROLES.ADMIN] });
+    const permissions = await getUserPermissions({ roles: [ROLES.ADMIN] });
+
+    expect(grants.map((grant) => grant.code)).toEqual(permissions);
+    expect(grants.every((grant) => grant.scope === undefined)).toBe(true);
+  });
+
+  it("dá os responsáveis do setor na propriedade a quem altera os setores do tipo", async () => {
+    const permissions = await getUserPermissions({ roles: [ROLES.HR] });
+
+    expect(permissions).toContain("structures.propertySectorManagers.update");
   });
 });
