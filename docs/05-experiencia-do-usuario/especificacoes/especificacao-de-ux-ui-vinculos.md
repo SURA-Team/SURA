@@ -231,6 +231,8 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 **Lista:** "Cargos", com "Buscar cargo", "Filtros", "Cargos cadastrados" e cartões com nome, "Cargo superior: <cargo>" ou "Sem cargo superior", situação e a quantidade de perfis ("1 perfil", "<n> perfis") (`listJobTitles`). Um cargo sem perfil, por falha na segunda etapa do cadastro, mostra "Sem perfil" no lugar da quantidade.
 
+> **Decisão:** pela UX/UI (Bee) em 2026-11-15, na decisão DOC-071 do Suricato (q3), o cartão do cargo mostra o cargo superior, ou "Sem cargo superior", e o perfil atribuído, como nesta seção; a UX corrige o VINC 05.1 (7.1).
+
 **Seleção:** "Cargo superior — <cargo>" ("Defina quem fica acima deste cargo."), com dois blocos independentes, nesta ordem:
 
 | Bloco | Conteúdo | Gravação |
@@ -266,7 +268,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 > O VINC 13.1 mostra um único texto, "Escolha outro cargo. Este já está acima do cargo que você está editando.", com o próprio cargo escolhido. O texto descreve a situação ao contrário: a recusa por ciclo ocorre quando o cargo escolhido está **abaixo** do cargo editado. As Mensagens propõem um texto para cada recusa, na seção 6.2.
 
-> **Decisão:** pela UX/UI em 2026-11-16, na decisão [DEC-014](https://suricatotask.lovable.app/decisoes) do Suricato, o seletor de cargo superior oculta o próprio cargo e os cargos abaixo dele na árvore (`listJobTitles` com `descendantOf`), como pede a [TASK-ORG-067](../../09-tasks/frontend/task-org-067-excluir-descendentes-do-seletor-de-cargo-superior.md). A opção "Sem cargo superior" continua (DOC-071). As duas primeiras recusas da tabela acima só ocorrem se a árvore mudar depois de a tela carregar, e a mensagem continua no campo.
+> **Decisão:** pela UX/UI em 2026-11-16, na decisão [DEC-014](https://suricatotask.lovable.app/decisoes) do Suricato, o seletor de cargo superior oculta o próprio cargo e os cargos abaixo dele na árvore (`listJobTitles` com `descendantOf`), como pede a [TASK-ORG-067](../../09-tasks/frontend/task-org-067-excluir-descendentes-do-seletor-de-cargo-superior.md). A opção "Sem cargo superior" continua, pela UX/UI (Bee) em 2026-11-10, na DOC-071 (q2). As duas primeiras recusas da tabela acima só ocorrem se a árvore mudar depois de a tela carregar, e a mensagem continua no campo.
 
 ### 6.5 Perfis
 
