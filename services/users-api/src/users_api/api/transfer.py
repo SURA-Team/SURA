@@ -6,8 +6,7 @@ Fica num modulo proprio, com o schema, as dependencias e o tratamento do
 
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import Annotated, cast
+from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Path, Request, status
 from fastapi.responses import JSONResponse
@@ -19,6 +18,7 @@ from users_api.api.dependencies import (
     get_audit_trail,
     get_authorization_cache_invalidator,
     get_correlation_id,
+    get_job_title_hierarchy,
     get_principal,
     get_session_factory,
     get_structure_directory,
@@ -41,12 +41,6 @@ from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.user_transfer_service import UserTransferService
 from users_api.domain.permissions import Principal
 from users_api.domain.transfer import TransferRequest
-from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
-    OrgApiJobTitleHierarchy,
-)
-from users_api.infrastructure.clients.org_api_structure_directory import (
-    OrgApiStructureDirectory,
-)
 from users_api.infrastructure.postgres_transfer_repository import (
     PostgresTransferRepository,
 )
@@ -94,12 +88,6 @@ class TransferInput(BaseModel):
 
 def get_transfer_repository() -> TransferRepository:
     return PostgresTransferRepository(get_session_factory())
-
-
-@lru_cache
-def get_job_title_hierarchy() -> JobTitleHierarchy:
-    # Mesmo cliente e circuit breaker da validacao do vinculo.
-    return OrgApiJobTitleHierarchy(cast(OrgApiStructureDirectory, get_structure_directory()))
 
 
 def get_user_transfer_service(

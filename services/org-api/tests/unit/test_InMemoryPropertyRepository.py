@@ -158,3 +158,15 @@ def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> No
     assert [prop.property_id for prop in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
         "p-sede"
     ]
+
+
+def test_ListPageFiltraPeloAlcanceDoEscopo() -> None:
+    # SPEC-020, D4: o alcance vale igual na pagina e no total.
+    repository = InMemoryPropertyRepository()
+    repository.save(_property("p-1", "Hotel A", "11111111000111"))
+    repository.save(_property("p-2", "Hotel B", "22222222000122"))
+
+    page = repository.list_page(property_query(property_ids=("p-1",)))
+
+    assert [prop.property_id for prop in page.items] == ["p-1"]
+    assert page.total_items == 1

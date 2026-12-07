@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-035
 modulo:
   - usuarios
@@ -9,13 +9,15 @@ area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
 ---
 
 # TASK-USER-035 — Avaliar o escopo das permissões no org-api e no users-api
+
+Substituída pela spec specs/020-escopo-de-permissoes/ (ADR-039).
 
 ## Objetivo
 

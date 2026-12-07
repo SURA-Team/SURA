@@ -8,7 +8,16 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Select, and_, exists, func, not_, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    exists,
+    func,
+    not_,
+    or_,
+    select,
+)
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from users_api.domain.registration import PersonalAddress
@@ -28,6 +37,7 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_invitation_repository import inviter_of
 from users_api.infrastructure.postgres_user_link_repository import FULL_NAME
+from users_api.infrastructure.scope_conditions import reach_condition
 
 _Inviter = aliased(UserModel)
 
@@ -93,6 +103,9 @@ def _conditions(search: UserSearch) -> list[ColumnElement[bool]]:
         conditions.append(UserModel.status != UserStatus.INACTIVE.value)
     else:
         conditions.append(UserModel.status == search.status.value)
+
+    if search.reach is not None and not search.reach.unrestricted:
+        conditions.append(reach_condition(search.reach))
 
     if search.text is not None:
         pattern = f"%{_escape_like(search.text)}%"

@@ -16,6 +16,7 @@ from sqlalchemy.pool import StaticPool
 from users_api.api.dependencies import (
     get_audit_trail,
     get_invitation_repository,
+    get_official_link_repository,
     get_permission_resolver,
     get_structure_directory,
     get_temporary_password_issuer,
@@ -49,6 +50,9 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_invitation_repository import (
     PostgresInvitationRepository,
+)
+from users_api.infrastructure.postgres_official_link_repository import (
+    PostgresOfficialLinkRepository,
 )
 from users_api.main import app
 
@@ -162,6 +166,9 @@ def api() -> Iterator[Api]:
     structure, issuer, audit = FakeStructure(), FakeIssuer(), InMemoryAuditTrail()
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
+    app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
+        factory
+    )
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_temporary_password_issuer] = lambda: issuer
     app.dependency_overrides[get_audit_trail] = lambda: audit
