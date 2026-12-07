@@ -5,7 +5,7 @@ identificador: TASK-ARQ-002
 execucao: concluida
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-18
+atualizado_em: 2026-12-04
 aprovado_por: Henrique Gravi
 aprovado_em: 2026-10-18
 tags:
@@ -117,6 +117,6 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 
 > **PENDENTE (resolvida em parte):** definir como a URL assinada de escrita deixa de valer depois do envio. O ponto foi levantado na revisão de código da TASK-ARQ-001. Com os buckets separados implementados no PR de código, a URL de escrita só alcança a chave do envio no bucket de quarentena, e o reenvio durante a validade não altera o conteúdo reprocessado, o varrido nem o liberado. Essa resolução depende do registro dos buckets separados (pendência abaixo). Continua pendente definir se um reenvio depois da verificação deve disparar uma nova verificação ou ser ignorado, e se a URL deve ser invalidada após o primeiro envio.
 
-> **PENDENTE (levantada na execução):** a separação do conteúdo em dois buckets, um de quarentena e outro de liberados, foi implementada no PR de código, mas não está registrada em documento aprovado. O ADR-023 define a quarentena como situação do arquivo, sem dizer onde o conteúdo fica. Avaliar registro em ADR, junto com a política de ciclo de vida do bucket de quarentena na AWS.
+> **PENDENTE (levantada na execução):** a separação do conteúdo em dois buckets, um de quarentena e outro de liberados, foi implementada no PR de código, mas não está registrada em documento aprovado. O ADR-023 define a quarentena como situação do arquivo, sem dizer onde o conteúdo fica. Avaliar registro em ADR, junto com a política de ciclo de vida do bucket de quarentena no provedor de nuvem.
 
 > **PENDENTE (levantada na execução):** o "formato padronizado" do reprocessamento não está definido para PNG e WebP. O PR de código reprocessa toda imagem para JPEG, o que descarta a transparência do PNG.

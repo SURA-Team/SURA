@@ -72,7 +72,7 @@ info:
 servers:
   - url: /api/v1
     description: |
-      Base pública exposta pelo API Gateway, conforme ADR-012.
+      Base pública exposta pelo gateway de API, conforme ADR-012.
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
 
 tags:

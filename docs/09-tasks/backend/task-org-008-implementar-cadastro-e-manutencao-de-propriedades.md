@@ -5,7 +5,7 @@ identificador: TASK-ORG-008
 execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-14
 tags:
@@ -152,7 +152,7 @@ Convites pendentes na inativação: esta entrega não tratou os convites pendent
 > - **O que destrava:** Task que implemente o histórico funcional de Estrutura Organizacional.
 > - **O que muda quando destravar:** tabela de histórico, com permissão só de inclusão e leitura, gravada na mesma transação de cadastro, edição e inativação; a FEAT-ORG-001 já exige que essas ações fiquem registradas no histórico.
 
-> **PENDENTE:** separação entre auditoria e log técnico no CloudWatch Logs, a mesma pendência da TASK-AUTH-034. O evento é identificado por `eventType: audit`.
+> **PENDENTE:** separação entre auditoria e log técnico no serviço de logs centralizado, a mesma pendência da TASK-AUTH-034. O evento é identificado por `eventType: audit`.
 > - **O que destrava:** definição de infraestrutura na TASK-INFRA-001.
 > - **O que muda quando destravar:** o formato do registro, se a definição exigir outro identificador ou destino.
 
