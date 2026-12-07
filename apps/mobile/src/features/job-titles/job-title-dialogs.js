@@ -5,6 +5,16 @@
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 
+/**
+ * Mensagens das confirmações de inativação (seção 6.2 das Mensagens) e de
+ * reativação (seção 6.4). O bloco de ações do detalhe as usa como explicação
+ * do efeito, para o mesmo efeito ter um só texto (DEC-031 q2 e DEC-029 q2).
+ */
+export const JOB_TITLE_INACTIVATION_MESSAGE =
+  "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.";
+export const JOB_TITLE_ACTIVATION_MESSAGE =
+  "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.";
+
 /** CARG 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
 export function jobTitleForbiddenDialog(action) {
   return {
@@ -45,8 +55,7 @@ export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
     iconName: "alert",
     title: "Inativar cargo?",
-    description:
-      "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.",
+    description: JOB_TITLE_INACTIVATION_MESSAGE,
     primaryAction: {
       label: "Sim, inativar",
       buttonStyle: BUTTON_STYLES.DANGER,
@@ -141,8 +150,7 @@ export function jobTitleActivationConfirmDialog(onConfirm) {
   return {
     iconName: "alert",
     title: "Reativar cargo?",
-    description:
-      "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.",
+    description: JOB_TITLE_ACTIVATION_MESSAGE,
     primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
     secondaryAction: { label: "Cancelar" },
   };

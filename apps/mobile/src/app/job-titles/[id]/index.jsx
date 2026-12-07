@@ -11,8 +11,10 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
+  JOB_TITLE_ACTIVATION_MESSAGE,
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
   JOB_TITLE_ALREADY_INACTIVE_DIALOG,
+  JOB_TITLE_INACTIVATION_MESSAGE,
   JOB_TITLE_OFFLINE_DIALOG,
   JOB_TITLE_SAVE_FAILED_DIALOG,
   jobTitleActivationConfirmDialog,
@@ -22,6 +24,7 @@ import {
 } from "@/features/job-titles/job-title-dialogs";
 import {
   describeJobTitleInactivationBlock,
+  formatJobTitleUpdatedAt,
   getJobTitleStatusPresentation,
 } from "@/features/job-titles/job-title-presentation";
 import useAuth from "@/hooks/useAuth";
@@ -52,10 +55,15 @@ function loadStateForError(error) {
  * Detalhe do cargo, inativação (TASK-ORG-013; CARG 03, 03.1 e 03.2) e
  * reativação (TASK-ORG-024; seção 7.6 da especificação de UX/UI).
  *
+ * SPEC-007, história 3: o resumo mostra só nome e situação; "Sobre o cargo", a
+ * descrição e a data da última atualização (FR-013); as ações ficam num bloco
+ * no fim, só com `structures.jobTitles.update` (DEC-031 q2), e a reativação
+ * continua nele, no cargo inativo (FR-023; DEC-030 q1).
+ *
  * Sem controle otimista (TASK-DOC-042). O código interno não aparece
- * (RN-ORG-88). Ficam de fora "Colaboradores vinculados" e "Histórico recente",
- * cujo recorte é `posterior`, o setor, que o cargo do catálogo não tem
- * (RN-ORG-201), e a exclusão, que a tela não oferece no MVP.
+ * (RN-ORG-88). Ficam de fora "Colaboradores vinculados" (SPEC-011), o
+ * "Histórico recente" (SPEC-012; DEC-030 q2), o setor, que o cargo do catálogo
+ * não tem (RN-ORG-201), e a exclusão, que a tela não oferece no MVP (FR-019).
  */
 export default function JobTitleDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -197,6 +205,8 @@ export default function JobTitleDetailsScreen() {
   function renderDetails(jobTitle) {
     const status = getJobTitleStatusPresentation(jobTitle.status);
     const isInactive = jobTitle.status === JOB_TITLE_STATUS.INACTIVE;
+    const updatedAtLabel = formatJobTitleUpdatedAt(jobTitle.updatedAt);
+    const description = jobTitle.description?.trim();
 
     return (
       <View style={styles.container}>
@@ -207,52 +217,65 @@ export default function JobTitleDetailsScreen() {
             </Text>
             <StatusBadge background={status.background} color={status.color} label={status.label} />
           </View>
+        </View>
 
-          {canUpdate ? (
-            <View style={styles.actions}>
-              {!isInactive ? (
-                <Button
-                  accessibilityHint="Pede confirmação antes de inativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconColor={colors.palette.red[700]}
-                  iconLeft="minus-circle"
-                  iconSize={16}
-                  label="Inativar cargo"
-                  onPress={() => setDialog(jobTitleInactivationConfirmDialog(confirmInactivation))}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={[styles.actionButton, styles.inactivateButton]}
-                  textStyle={[styles.actionText, styles.inactivateText]}
-                />
-              ) : (
-                <Button
-                  accessibilityHint="Pede confirmação antes de reativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconLeft="check-circle"
-                  iconSize={16}
-                  label="Reativar cargo"
-                  onPress={() => setDialog(jobTitleActivationConfirmDialog(confirmActivation))}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={styles.actionButton}
-                  textStyle={styles.actionText}
-                />
-              )}
+        {description || updatedAtLabel ? (
+          <Card elevated title="Sobre o cargo">
+            {description ? <LabeledValue label="Descrição" value={description} /> : null}
+            {updatedAtLabel ? <Text style={styles.updatedAt}>{updatedAtLabel}</Text> : null}
+          </Card>
+        ) : null}
+
+        {/* Aqui a SPEC-012 encaixa o "Histórico recente" (DEC-030 q2). */}
+
+        {canUpdate ? (
+          <Card elevated title="Ações do cargo">
+            <View style={styles.actionsBlock}>
               <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
                 iconLeft="edit"
                 iconSize={16}
-                label="Editar"
+                label="Editar cargo"
                 onPress={() => router.push(`/job-titles/${jobTitleId}/edit`)}
                 size={BUTTON_SIZES.MEDIUM}
                 style={styles.actionButton}
                 textStyle={styles.actionText}
               />
+              {isInactive ? (
+                <>
+                  <Text style={styles.actionExplanation}>{JOB_TITLE_ACTIVATION_MESSAGE}</Text>
+                  <Button
+                    accessibilityHint="Pede confirmação antes de reativar"
+                    buttonStyle={BUTTON_STYLES.OUTLINE}
+                    iconLeft="check-circle"
+                    iconSize={16}
+                    label="Reativar cargo"
+                    onPress={() => setDialog(jobTitleActivationConfirmDialog(confirmActivation))}
+                    size={BUTTON_SIZES.MEDIUM}
+                    style={styles.actionButton}
+                    textStyle={styles.actionText}
+                  />
+                </>
+              ) : (
+                <>
+                  <Text style={styles.actionExplanation}>{JOB_TITLE_INACTIVATION_MESSAGE}</Text>
+                  <Button
+                    accessibilityHint="Pede confirmação antes de inativar"
+                    buttonStyle={BUTTON_STYLES.OUTLINE}
+                    iconColor={colors.palette.red[700]}
+                    iconLeft="minus-circle"
+                    iconSize={16}
+                    label="Inativar cargo"
+                    onPress={() => setDialog(jobTitleInactivationConfirmDialog(confirmInactivation))}
+                    size={BUTTON_SIZES.MEDIUM}
+                    style={[styles.actionButton, styles.inactivateButton]}
+                    textStyle={[styles.actionText, styles.inactivateText]}
+                  />
+                </>
+              )}
             </View>
-          ) : null}
-        </View>
-
-        <Card elevated title="Sobre o cargo">
-          <LabeledValue label="Descrição" value={jobTitle.description} />
-          <LabeledValue label="Situação" value={status.label} />
-        </Card>
+          </Card>
+        ) : null}
       </View>
     );
   }
@@ -381,8 +404,19 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.palette.grey[900],
   },
-  actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
-  actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
+  updatedAt: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    paddingVertical: 10,
+    color: colors.palette.grey[700],
+  },
+  actionsBlock: { gap: 12 },
+  actionExplanation: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[700],
+  },
+  actionButton: { minHeight: 44, borderRadius: 8, paddingHorizontal: 16 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   inactivateButton: { borderColor: colors.palette.red[700] },
   inactivateText: { color: colors.palette.red[900] },

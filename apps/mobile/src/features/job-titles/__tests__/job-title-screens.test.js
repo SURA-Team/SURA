@@ -796,3 +796,168 @@ describe("detalhe sem conexão (SPEC-007)", () => {
     },
   );
 });
+
+// SPEC-007, história 3 (CARG 03 e 07; D11 e D13; T034;
+// contracts/regras-do-aplicativo.md, seção 4).
+describe("detalhe do cargo (SPEC-007)", () => {
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const usersService = require("@/services/users/users-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+  const {
+    JOB_TITLE_ACTIVATION_MESSAGE,
+    JOB_TITLE_INACTIVATION_MESSAGE,
+  } = require("@/features/job-titles/job-title-dialogs");
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function openDetails(id, roles) {
+    await render(JobTitleDetailsScreen, { roles, params: { id } });
+    await act(async () => {});
+  }
+
+  function actionsCard() {
+    return renderer.root
+      .findAllByType(Card)
+      .find((card) => card.props.title === "Ações do cargo");
+  }
+
+  function textsIn(node) {
+    return node
+      .findAll((child) => typeof child.props.children === "string")
+      .map((child) => child.props.children);
+  }
+
+  it("cargo ativo mostra nome, situação, descrição e data, sem código, setor nem Propriedades (cenário 1)", async () => {
+    await openDetails("job-title-concierge");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        "Concierge",
+        "Ativo",
+        "Sobre o cargo",
+        "Orienta hóspedes sobre serviços e passeios.",
+        "Atualizado em 04/11/2026",
+      ]),
+    );
+    expect(shown).not.toContain("Situação");
+    expect(showsInternalCode()).toBe(false);
+    expect(shown.some((text) => /setor|propriedades/i.test(text))).toBe(false);
+  });
+
+  it("não mostra colaboradores vinculados nem chama o Serviço de Usuários (cenário 2; SC-006)", async () => {
+    const spies = Object.keys(usersService)
+      .filter((key) => typeof usersService[key] === "function")
+      .map((key) => jest.spyOn(usersService, key));
+
+    await openDetails("job-title-concierge");
+
+    expect(texts().some((text) => /colaboradores vinculados/i.test(text))).toBe(false);
+    spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it("cargo inativo mostra a situação inativa, sem Inativar cargo e com Reativar cargo (cenário 3; FR-023)", async () => {
+    await openDetails("job-title-night-auditor");
+    const block = textsIn(actionsCard());
+
+    expect(texts()).toContain("Inativo");
+    expect(block).not.toContain("Inativar cargo");
+    expect(block).toEqual(
+      expect.arrayContaining(["Editar cargo", "Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]),
+    );
+  });
+
+  // Nenhum perfil do mock só lê cargos: a sessão do `admin` passa a receber só a
+  // leitura, e o serviço de cargos continua respondendo.
+  function onlyReadPermission() {
+    const permissionsService = require("@/services/permissions/permissions-service");
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue([{ code: "structures.jobTitles.read" }]);
+  }
+
+  it("sem structures.jobTitles.update, não há bloco de ações nem Editar cargo (cenário 4)", async () => {
+    onlyReadPermission();
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Concierge");
+    expect(actionsCard()).toBeUndefined();
+    expect(texts()).not.toContain("Editar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+  });
+
+  it("com a permissão e cargo ativo, o bloco no fim tem Editar cargo, Inativar cargo e a explicação do efeito", async () => {
+    await openDetails("job-title-concierge");
+    const cards = renderer.root.findAllByType(Card);
+    const block = textsIn(actionsCard());
+
+    expect(cards[cards.length - 1]).toBe(actionsCard());
+    expect(block).toEqual(
+      expect.arrayContaining(["Editar cargo", "Inativar cargo", JOB_TITLE_INACTIVATION_MESSAGE]),
+    );
+    expect(block).not.toContain("Reativar cargo");
+  });
+
+  it("Editar cargo abre a edição", async () => {
+    const { router } = require("expo-router");
+    await openDetails("job-title-concierge");
+    await pressButton("Editar cargo");
+
+    expect(router.push).toHaveBeenCalledWith("/job-titles/job-title-concierge/edit");
+  });
+
+  it("cargo sem descrição não mostra linha vazia (estado vazio)", async () => {
+    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockResolvedValue({ ...actual, description: "" });
+
+    await openDetails("job-title-concierge");
+
+    expect(texts()).not.toContain("Descrição");
+    expect(texts()).not.toContain("Não informado");
+    expect(texts()).toContain("Atualizado em 04/11/2026");
+  });
+
+  it("cargo sem descrição e sem updatedAt não mostra \"Sobre o cargo\"", async () => {
+    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockResolvedValue({ ...actual, description: null, updatedAt: undefined });
+
+    await openDetails("job-title-concierge");
+
+    expect(texts()).not.toContain("Sobre o cargo");
+    expect(texts()).toContain("Concierge");
+  });
+
+  it("JOB_TITLE_NOT_FOUND mostra \"Cargo não encontrado\" com Voltar à lista", async () => {
+    await openDetails("job-title-inexistente");
+
+    expect(texts()).toContain("Cargo não encontrado");
+    expect(texts()).toContain("Voltar à lista");
+  });
+
+  it("erro de carregamento oferece Tentar novamente, que carrega o cargo", async () => {
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockRejectedValueOnce(new ApiRequestError("Falhou.", { status: 500, code: "INTERNAL_ERROR" }));
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Não foi possível carregar o cargo");
+    await pressButton("Tentar novamente");
+    await act(async () => {});
+    expect(texts()).toContain("Concierge");
+  });
+
+  it("nenhuma ação de excluir, com ou sem permissão (FR-019)", async () => {
+    await openDetails("job-title-concierge");
+    expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
+    act(() => renderer.unmount());
+
+    onlyReadPermission();
+    await openDetails("job-title-concierge");
+    expect(texts()).toContain("Concierge");
+    expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
+  });
+});
