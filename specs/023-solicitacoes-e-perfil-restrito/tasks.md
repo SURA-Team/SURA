@@ -124,6 +124,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [ ] T034 [US1] Tela: Solicitações com carregamento, vazio e preenchido (frames 23.02 a 23.04) e Solicitações Arquivadas com vazio e preenchido, sem contador (frames 23.11 e 23.12), em apps/mobile/src/app/chat/requests/index.jsx, apps/mobile/src/app/chat/requests/archived.jsx, apps/mobile/src/features/chat/useConversationRequests.js e apps/mobile/src/features/chat/components/RequestRow/
 - [ ] T035 [US1] Tela: solicitação aberta com aceitar, excluir e arquivar no lugar do campo de escrever, com a confirmação antes de excluir e de arquivar (frames 23.07 a 23.10), e a solicitação de remetente inativo, sem resposta possível (frame 23.13), em apps/mobile/src/app/chat/[id]/index.jsx e apps/mobile/src/features/chat/components/RequestActions/
 - [ ] T036 [P] [US1] Testes de tela da história 1 com o mock de cliente (contador, pastas, ações com confirmação, remetente inativo), em apps/mobile/src/features/chat/__tests__/requests.test.js
+- [ ] T074 [US1] Conferir as telas da história de usuário 1 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: aqui, a história de usuário 1 já funciona e pode ser testada sozinha
 
@@ -157,6 +158,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [ ] T044 [US2] Mapear o 403 do perfil restrito para `FORBIDDEN` com `requiredPermission` e gravar o acesso negado, em services/chat-api/src/chat_api/api/errors.py e services/chat-api/src/chat_api/api/access_audit.py
 - [ ] T045 [US2] Tela: aviso de que a pessoa restrita recebe mensagens pela liderança, no diretório e na conversa sem campo de escrever (frames 23.14 e 23.15), em apps/mobile/src/features/chat/components/ColleagueRow/, apps/mobile/src/app/chat/new.jsx, apps/mobile/src/app/chat/[id]/index.jsx e apps/mobile/src/features/chat/components/RestrictedNotice/
 - [ ] T046 [P] [US2] Testes de tela da história 2 com o mock de cliente (aviso no diretório e na conversa, campo de escrever ausente), em apps/mobile/src/features/chat/__tests__/restricted-profile.test.js
+- [ ] T075 [US2] Conferir as telas da história de usuário 2 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: aqui, as histórias de usuário 1 e 2 funcionam de forma independente
 
@@ -185,6 +187,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [ ] T050 [US3] Aceitar e validar `search` e `propertyType` na rota, em services/chat-api/src/chat_api/api/routes/conversation_requests.py
 - [ ] T051 [US3] Tela: barra de busca com espera de 300 ms depois da última tecla, filtro Sede ou Hotel e vazio com "limpar" (frames 23.05 e 23.06), em apps/mobile/src/app/chat/requests/index.jsx e apps/mobile/src/features/chat/useConversationRequests.js
 - [ ] T052 [P] [US3] Testes de tela da busca, do filtro e do vazio com "limpar", em apps/mobile/src/features/chat/__tests__/requests.test.js
+- [ ] T076 [US3] Conferir as telas da história de usuário 3 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: aqui, as histórias 1, 2 e 3 funcionam de forma independente
 
@@ -222,6 +225,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [ ] T061 [US4] Tela: conversa só leitura com o histórico visível e, para a pessoa restrita, a ação de autorizar a continuação com o sucesso (frames 23.16 a 23.18), em apps/mobile/src/app/chat/[id]/index.jsx e apps/mobile/src/features/chat/components/RestrictedNotice/
 - [ ] T062 [US4] Tela: a pessoa restrita fora das opções na escolha de participantes do grupo, por `excludeRestricted` (frame 23.19), em apps/mobile/src/features/chat/useColleaguePicker.js e apps/mobile/src/app/chat/[id]/add-participants.jsx
 - [ ] T063 [P] [US4] Testes de tela da conversa só leitura, da autorização e da escolha de participantes, em apps/mobile/src/features/chat/__tests__/restricted-profile.test.js e apps/mobile/src/features/chat/__tests__/group.test.js
+- [ ] T077 [US4] Conferir as telas da história de usuário 4 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: aqui, as histórias 1 a 4 funcionam de forma independente
 
