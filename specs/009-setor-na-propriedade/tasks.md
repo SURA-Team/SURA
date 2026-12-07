@@ -97,6 +97,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [x] T031 [US1] Atualizar o PROP 05 em `mobile/app/properties/[id]/sectors/[sectorId]/index.jsx`: retirar "Inativar" e "Exportar dados", mostrar 5 colaboradores com nome e cargo, "Ver todos", "Editar responsável" só com `can(PROPERTY_SECTOR_MANAGERS_UPDATE, {propertyId})` e "Ver histórico" oculto no modo API (pesquisa, D9)
 - [x] T032 [US1] Criar a lista "Ver todos" em `mobile/app/properties/[id]/sectors/[sectorId]/collaborators.jsx`, com o padrão de `mobile/features/properties/property-list-pages.js` e 10 por página, e declará-la em `mobile/app/properties/_layout.jsx`
 - [x] T033 [US1] Abrir o setor no modo API e ocultar os setores `withoutCollaborators` em `mobile/app/properties/[id]/index.jsx` e `mobile/features/properties/components/PropertyDetails/index.jsx` (DOC-068, q5)
+- [ ] T055 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (PROP 05) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha
 
@@ -132,6 +133,7 @@ description: "Lista de tarefas da SPEC-009 — Setor dentro da propriedade"
 - [x] T047 [US2] Acrescentar o efeito no responsável do setor ao caso de uso de `check` e `apply` da SPEC-013 no `org-api`, com a retirada por usuário do T014, as regras do `data-model.md` e `PropertySectorManagersEnded` com `userTransferred` ou `userInactivated`, o `requestedBy` e o `operationId` (pesquisa, D3 e D10)
 - [x] T048 [US2] Enviar `destinationSectorId` em `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` na transferência, em `users/application/user_transfer_service.py` e no cliente do `org-api` que a SPEC-013 criar, com o teste de contrato no `users-api` (caso US2-9)
 - [x] T049 [US2] Trocar a implementação da porta do T018 para ler o principal de `property_managers` da SPEC-013, se ela entrou depois do T018, e rodar de novo T021 e T034. Dispensada pelo empilhamento de 2026-12-04: o T018 já nasce lendo `property_managers`
+- [ ] T056 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (PROP 05.1) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
 
