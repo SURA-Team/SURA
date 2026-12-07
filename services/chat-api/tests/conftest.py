@@ -1,0 +1,49 @@
+"""Fixtures compartilhadas dos testes do chat-api."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+
+import pytest
+from chat_app import ChatTestApp, build_chat_app
+from chat_database import (
+    POSTGRES_URL_ENV,
+    migrate_from_scratch,
+    new_engine,
+    postgres_url,
+    truncate_except_general_channel,
+)
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+
+@pytest.fixture(scope="session")
+def chat_engine() -> Iterator[Engine]:
+    """Banco migrado do zero uma vez por sessao; pula sem `CHAT_TEST_POSTGRES_URL`."""
+
+    if not os.environ.get(POSTGRES_URL_ENV):
+        pytest.skip(f"Defina {POSTGRES_URL_ENV} para rodar contra um PostgreSQL de verdade.")
+    engine = new_engine()
+    migrate_from_scratch(engine, postgres_url())
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def clean_engine(chat_engine: Engine) -> Engine:
+    truncate_except_general_channel(chat_engine)
+    return chat_engine
+
+
+@pytest.fixture
+def session(clean_engine: Engine) -> Iterator[Session]:
+    with Session(clean_engine, expire_on_commit=False) as db_session:
+        yield db_session
+
+
+@pytest.fixture
+def chat_app(clean_engine: Engine) -> ChatTestApp:
+    """App real com o banco de teste limpo e dubles das outras dependencias."""
+
+    return build_chat_app(clean_engine)
