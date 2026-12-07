@@ -37,6 +37,8 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const NewPropertyScreen = require("../../../app/properties/new").default;
 const PropertyForm = require("@/features/properties/components/PropertyForm").default;
+const InlineAlert = require("@/components/ui/InlineAlert").default;
+const { ALERT_TONES } = require("@/components/ui/InlineAlert");
 const { INITIAL_PROPERTY_FORM_VALUES: EMPTY_VALUES } = require("@/features/properties/property-form-model");
 
 let renderer;
@@ -79,6 +81,15 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     // ADR-037 e SPEC-005, história 1, cenário 4.
     expect(texts()).toContain("A propriedade entra como Ativa.");
     expect(texts().join(" ")).not.toContain("Em implantação");
+  });
+
+  it("o aviso de que entra como Ativa é a caixa de informação do PROP 02.1", async () => {
+    await render();
+    const alert = renderer.root.findByType(InlineAlert).props;
+
+    expect(alert.tone).toBe(ALERT_TONES.INFO);
+    // Sem o "Você pode mudar depois" do frame (Especificação de UX/UI, 5.2).
+    expect(alert.title).toBe("A propriedade entra como Ativa.");
   });
 
   it("indica os campos opcionais do contato (PROP 02.9)", async () => {

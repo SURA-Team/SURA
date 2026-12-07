@@ -1,12 +1,11 @@
-import { StyleSheet, Text } from "react-native";
 import FormSection from "@/components/ui/FormSection";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import { maskDocument } from "@/features/properties/property-form-model";
 import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Dados básicos (PROP 02.1, 02.5, 02.7 e 04.1).
@@ -17,7 +16,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * Na edição, o tipo é só leitura (ADR-017). A situação não é escolhida: a
  * propriedade entra como Ativa no cadastro (PROP 02.1), e na edição a situação
  * aparece só para leitura, porque muda apenas por inativar e reativar
- * (PROP 04.1; ADR-037).
+ * (PROP 04.1 e 04.5; ADR-037). No cadastro, o aviso é a caixa de informação
+ * do PROP 02.1, sem o "Você pode mudar depois" (Especificação de UX/UI, 5.2).
  */
 export default function PropertyDataStep({
   values,
@@ -88,16 +88,8 @@ export default function PropertyDataStep({
           value={PROPERTY_STATUS_LABELS[values.status] ?? ""}
         />
       ) : (
-        <Text style={styles.statusNote}>A propriedade entra como Ativa.</Text>
+        <InlineAlert title="A propriedade entra como Ativa." tone={ALERT_TONES.INFO} />
       )}
     </FormSection>
   );
 }
-
-const styles = StyleSheet.create({
-  statusNote: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-});
