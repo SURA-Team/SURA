@@ -7,6 +7,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 
+from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -298,3 +299,43 @@ def test_ConsultaSemCachePedeAoServicoDeUsuariosEAtualizaOCache() -> None:
     counter.count_active_collaborators(["p-1"])
 
     assert calls == [["p-1"], ["p-1"]]
+
+
+def _forbidden(required: str = "users.links.read") -> httpx.Response:
+    return httpx.Response(
+        403,
+        json={
+            "success": False,
+            "error": {
+                "code": "FORBIDDEN",
+                "message": "Sem permissão.",
+                "details": {"requiredPermission": required},
+            },
+        },
+    )
+
+
+def test_403DoServicoDeUsuariosVemComAPermissaoExigida() -> None:
+    # SPEC-020, D6; DEC-016, q3: as operacoes que dependem da consulta respondem 403.
+    with pytest.raises(CollaboratorCountUnavailableError) as error:
+        _counter(_client(lambda _: _forbidden())).count_active_collaborators(["p-1"])
+
+    cause = error.value.__cause__
+    assert isinstance(cause, DependencyForbiddenError)
+    assert cause.required_permission == "users.links.read"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(403, json={"success": False}),
+        httpx.Response(403, json={"error": {"code": "OUTRO", "details": {"requiredPermission": "x"}}}),
+        httpx.Response(403, text="sem json"),
+        httpx.Response(401, json={"error": {"code": "FORBIDDEN", "details": {"requiredPermission": "x"}}}),
+    ],
+)
+def test_RecusaSemOFormatoDoAdr019ContinuaIndisponibilidade(response: httpx.Response) -> None:
+    with pytest.raises(CollaboratorCountUnavailableError) as error:
+        _counter(_client(lambda _: response)).count_active_collaborators(["p-1"])
+
+    assert not isinstance(error.value.__cause__, DependencyForbiddenError)

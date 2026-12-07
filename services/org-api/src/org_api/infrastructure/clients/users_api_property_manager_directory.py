@@ -59,6 +59,7 @@ class UsersApiPropertyManagerClient:
         query: str | None,
         limit: int,
         correlation_id: str | None,
+        property_id: str | None = None,
     ) -> tuple[PropertyManager, ...]:
         """Uma busca com circuit breaker e retentativa; qualquer falha vira indisponibilidade."""
 
@@ -71,6 +72,8 @@ class UsersApiPropertyManagerClient:
         params: list[tuple[str, str]] = [("limit", str(limit))]
         if query is not None:
             params.insert(0, ("query", query))
+        if property_id is not None:
+            params.append(("propertyId", property_id))
 
         response = self._get_with_retry(params, correlation_id)
 
@@ -140,8 +143,10 @@ class UsersApiPropertyManagerDirectory:
         self._client = client
         self._correlation_id = correlation_id
 
-    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
-        return self._client.search(query, limit, self._correlation_id)
+    def search(
+        self, query: str | None, limit: int, property_id: str | None = None
+    ) -> Sequence[PropertyManager]:
+        return self._client.search(query, limit, self._correlation_id, property_id)
 
 
 def _parse_candidates(body: Any) -> tuple[PropertyManager, ...]:

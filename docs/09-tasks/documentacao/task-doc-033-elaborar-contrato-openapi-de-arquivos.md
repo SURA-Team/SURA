@@ -5,7 +5,7 @@ identificador: TASK-DOC-033
 execucao: concluida
 modulo: arquivos
 area: documentacao
-atualizado_em: 2026-10-06
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-06
 tags:
@@ -48,7 +48,7 @@ Sem ele, a TASK-ARQ-001 não tem rotas para implementar, a TASK-ARQ-002 não tem
 
 ## Regras e referências
 
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
 - [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) (status: em revisão; não constitui decisão aprovada);
