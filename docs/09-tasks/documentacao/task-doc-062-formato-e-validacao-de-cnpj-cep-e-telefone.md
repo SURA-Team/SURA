@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-062
 modulo:
   - estrutura-organizacional
@@ -9,13 +9,15 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-DOC-062 — Registrar as regras de formato e validação de CNPJ, CEP e telefone
+
+Substituída pela spec specs/021-validacao-de-cnpj-cep-e-telefone/ (ADR-039).
 
 ## Objetivo
 

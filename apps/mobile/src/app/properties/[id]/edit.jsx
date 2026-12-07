@@ -268,6 +268,7 @@ export default function EditPropertyScreen() {
               onSectionChange={setSection}
               onSubmit={handleSubmit}
               options={formOptions}
+              propertyId={property.id}
               savedValues={savedValues}
               section={section}
             />
