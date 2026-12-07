@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-004
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -12,7 +12,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-004 — Isolamento dos ambientes AWS
+# ADR-004 — Isolamento dos ambientes na nuvem
 
 | Campo     | Valor          |
 | --------- | -------------- |
@@ -26,16 +26,18 @@ O SURA possuirá desenvolvimento, homologação e produção, tratará dados pes
 
 ## Decisão
 
-Utilizar uma **conta AWS exclusiva para produção** e uma **conta AWS de não produção** para desenvolvimento e homologação.
+Utilizar uma **conta exclusiva para produção** e uma **conta de não produção** para desenvolvimento e homologação. Conta é a unidade de isolamento e de cobrança do provedor de nuvem, que pode ter outro nome, como projeto ou assinatura.
 
 Na conta de não produção, desenvolvimento e homologação terão:
 
-- VPCs e recursos separados;
+- redes privadas e recursos separados;
 - bancos, buckets, segredos e chaves independentes;
 - nomes, tags e permissões explícitos por ambiente;
 - proibição de dados pessoais produtivos, salvo processo formal de anonimização.
 
-O acesso entre contas será concedido por funções IAM temporárias e auditáveis. A infraestrutura deverá ser reproduzível por código.
+O acesso entre contas será concedido por credenciais temporárias e auditáveis. A infraestrutura deverá ser reproduzível por código.
+
+Revisto em 2026-12-04, por decisão de Eduardo Kipper: a decisão passa a ser descrita pela capacidade, e não pelo produto de um provedor de nuvem, conforme o [ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md).
 
 ## Consequências
 
@@ -57,7 +59,7 @@ O acesso entre contas será concedido por funções IAM temporárias e auditáve
 
 - **Uma conta para todos os ambientes:** rejeitada pelo risco de impacto sobre produção;
 - **Uma conta por ambiente desde o início:** tecnicamente mais isolada, mas adiada para reduzir complexidade operacional inicial;
-- **Produção fora da AWS:** rejeitada por divergir da plataforma definida para o projeto.
+- **Produção num provedor diferente do usado pelos demais ambientes:** rejeitada por divergir da plataforma definida para o projeto.
 
 ## Critérios de revisão
 
@@ -67,7 +69,7 @@ Separar desenvolvimento e homologação em contas próprias quando exigido por a
 
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
+- [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md)
 
 ---
 

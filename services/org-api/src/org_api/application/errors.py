@@ -15,6 +15,29 @@ class PermissionDeniedError(Exception):
         self.required_permission = required_permission
 
 
+class DependencyForbiddenError(Exception):
+    """O Servico de Usuarios recusou a consulta com 403 `FORBIDDEN`, por permissao ou por
+    escopo, para o token de quem fez a requisicao.
+
+    Vem como causa (`__cause__`) do erro de indisponibilidade do port: nas operacoes que
+    dependem da consulta, `raise_forbidden_from` a devolve como 403, com a permissao exigida
+    recebida, e nao como 503 (SPEC-020, D6; DEC-016, q3). Nos dados opcionais, como as
+    contagens da listagem, continua valendo a ausencia do dado.
+    """
+
+    def __init__(self, required_permission: str) -> None:
+        super().__init__(required_permission)
+        self.required_permission = required_permission
+
+
+def raise_forbidden_from(exc: BaseException) -> None:
+    """Lanca PermissionDeniedError se a indisponibilidade foi um 403 do Servico de Usuarios."""
+
+    cause = exc.__cause__
+    if isinstance(cause, DependencyForbiddenError):
+        raise PermissionDeniedError(cause.required_permission) from exc
+
+
 class PropertyNotFoundError(Exception):
     """Propriedade inexistente (HTTP 404, `PROPERTY_NOT_FOUND`)."""
 

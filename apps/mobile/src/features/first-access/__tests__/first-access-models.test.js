@@ -5,6 +5,7 @@ const {
   STEP,
   describePhotoFile,
   getRegistrationErrorFeedback,
+  isPostalCodeComplete,
   maskCpf,
   maskPhone,
   maskPostalCode,
@@ -37,6 +38,13 @@ describe("máscaras", () => {
   it("formatam enquanto se digita", () => {
     expect(maskPhone("41999998888")).toBe("(41) 99999-8888");
     expect(maskPhone("4133334444")).toBe("(41) 3333-4444");
+    // Prefixo +55, colado ou digitado (SPEC-021, US2); sem o "+", 55 é DDD.
+    expect(maskPhone("+55 41 99999-8888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+5541999998888")).toBe("(41) 99999-8888");
+    expect(maskPhone("+")).toBe("+");
+    expect(maskPhone("+55")).toBe("+55");
+    expect(maskPhone("+554")).toBe("(4");
+    expect(maskPhone("55999998888")).toBe("(55) 99999-8888");
     expect(maskCpf("52998224725")).toBe("529.982.247-25");
     expect(maskCpf("5299")).toBe("529.9");
     expect(maskPostalCode("80010000")).toBe("80010-000");
@@ -56,6 +64,32 @@ describe("validação das etapas", () => {
       phone: MESSAGES.PHONE,
       cpf: MESSAGES.CPF,
     });
+  });
+
+  // SPEC-021, história 2, cenário 1: DDD da lista da Anatel e o 9 do celular.
+  it.each(["(20) 99999-8888", "(41) 89999-8888", "(01) 3333-4444", "(41) 9999-888"])(
+    "recusa o telefone %p e bloqueia o avanço",
+    (phone) => {
+      expect(validateDataStep({ ...FILLED, phone })).toEqual({ phone: "Informe um telefone com DDD." });
+    },
+  );
+
+  it.each(["(41) 99999-8888", "(41) 3333-4444", "(55) 99999-8888"])("aceita o telefone %p", (phone) => {
+    expect(validateDataStep({ ...FILLED, phone })).toEqual({});
+  });
+
+  // SPEC-021, história 3, cenários 1, 2 e 5.
+  it.each(["8001-000", "8001A-000", "80010-0000"])("recusa o CEP %p e não o consulta", (postalCode) => {
+    expect(validateAddressStep({ ...FILLED, postalCode })).toEqual({
+      postalCode: MESSAGES.POSTAL_CODE_INVALID,
+    });
+    expect(isPostalCodeComplete(postalCode)).toBe(false);
+  });
+
+  it("consulta o CEP de 8 dígitos e aceita o que o ViaCEP não encontra", () => {
+    expect(isPostalCodeComplete("80010-000")).toBe(true);
+    // CEP de formato válido, com o endereço digitado à mão.
+    expect(validateAddressStep({ ...FILLED, postalCode: "00000-000" })).toEqual({});
   });
 
   it("exige CEP completo e cidade com UF", () => {

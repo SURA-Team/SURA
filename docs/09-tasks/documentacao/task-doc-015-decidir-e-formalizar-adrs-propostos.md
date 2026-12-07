@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-DOC-015
 execucao: concluida
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-23
 tags:
@@ -37,9 +37,9 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 | ADR | Situação dos decisores no documento |
 | --- | --- |
 | [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Papéis ou grupo indicados |
-| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Papéis ou grupo indicados |
-| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Papéis ou grupo indicados |
-| [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Papéis ou grupo indicados |
+| [ADR-002 — Execução dos microsserviços em contêineres gerenciados](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-em-conteineres-gerenciados.md) | Papéis ou grupo indicados |
+| [ADR-003 — Armazenamento de arquivos em buckets privados](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) | Papéis ou grupo indicados |
+| [ADR-004 — Isolamento dos ambientes na nuvem](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-na-nuvem.md) | Papéis ou grupo indicados |
 | [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Lacuna inicial resolvida — Eduardo Kipper |
 | [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Lacuna inicial resolvida — Eduardo Kipper |
 | [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Lacuna inicial resolvida — Eduardo Kipper |

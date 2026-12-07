@@ -47,6 +47,8 @@ async function loadInvitationSummary(context) {
   };
 }
 
+const FORBIDDEN_MESSAGE = "Sem permissão para esta ação";
+
 // Textos de cada ação: o aviso de sucesso, com o tom dele, e o de falha. O
 // convite cancelado é informativo, não de sucesso (USR 08, TASK-USER-025).
 const ACTIONS = Object.freeze({
@@ -127,6 +129,11 @@ export default function InvitationsScreen() {
     } catch (actionError) {
       if (actionError?.code === "USER_INVALID_STATE") {
         setNotice({ tone: ALERT_TONES.DANGER, title: INVALID_STATE_MESSAGE });
+        refreshAfterAction();
+      } else if (actionError?.code === "FORBIDDEN") {
+        // Permissão retirada ou convite fora do alcance: o servidor decide
+        // (SPEC-020, US3 cenário 4; pesquisa D8).
+        setNotice({ tone: ALERT_TONES.DANGER, title: FORBIDDEN_MESSAGE });
         refreshAfterAction();
       } else {
         setNotice({ tone: ALERT_TONES.DANGER, ...failure });
