@@ -1,8 +1,8 @@
 """URL assinada de leitura da foto de perfil pelo `issueFileReadUrl` (contrato de Arquivos).
 
 Uma chamada por arquivo, com timeout, retentativa e circuit breaker (HLD 5.4). O Chat e
-consumidor da operacao desde a SPEC-022. Ate a emissao do token de servico (SPEC-004,
-T086), o files-api le o access token do usuario em `Authorization` em `local` e `test`,
+consumidor da operacao desde a SPEC-022. Enquanto o Chat nao envia o token de servico
+(T086), o files-api le o access token do usuario em `Authorization` em `local` e `test`,
 como faz com o org-api; por isso o token de quem consulta e repassado quando existe.
 A URL vale 15 minutos e nao e guardada alem disso (ADR-015).
 """
