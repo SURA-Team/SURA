@@ -7,7 +7,11 @@ import pytest
 
 from org_api.domain.job_title import JobTitleStatus
 from org_api.domain.sector import SectorStatus
-from org_api.domain.status_filter import StatusFilter, sector_statuses, selected_statuses
+from org_api.domain.status_filter import (
+    StatusFilter,
+    sector_statuses,
+    selected_statuses,
+)
 
 
 def test_StatusFilterTemOsValoresDoContrato() -> None:

@@ -36,10 +36,16 @@ import {
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
+// PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 6): texto provisório do
+// estado sem conexão, que as Mensagens de Estrutura Organizacional não têm.
+const OFFLINE_TITLE = "Sem conexão";
+const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
+
 /** Estado da tela para uma falha ao carregar o cargo. */
 function loadStateForError(error) {
   if (error?.code === "JOB_TITLE_NOT_FOUND") return "not-found";
   if (error?.code === "FORBIDDEN") return "forbidden";
+  if (error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT") return "offline";
   return "error";
 }
 
@@ -275,6 +281,24 @@ export default function JobTitleDetailsScreen() {
           description="Fale com um administrador para liberar a visualização de cargos."
           icon="lock"
           title="Você não tem acesso a esta área"
+        />
+      );
+    }
+
+    if (loadState === "offline") {
+      return (
+        <StateCard
+          action={{
+            label: "Tentar novamente",
+            onPress: () => {
+              setLoadState("loading");
+              loadDetails();
+            },
+          }}
+          description={OFFLINE_DESCRIPTION}
+          icon="offline"
+          title={OFFLINE_TITLE}
+          tone={STATE_CARD_TONES.WARNING}
         />
       );
     }

@@ -57,7 +57,9 @@ def test_UpdatedAtConverteOutroFusoParaUtc() -> None:
 
 
 def test_UpdatedAtSemFusoETratadoComoUtc() -> None:
-    job_title = replace(make_job_title(1), updated_at=datetime(2026, 10, 15, 12, 0))
+    # Sem fuso de proposito: o banco pode devolver o instante sem `tzinfo`.
+    naive = datetime(2026, 10, 15, 12, 0)  # noqa: DTZ001
+    job_title = replace(make_job_title(1), updated_at=naive)
 
     assert present_job_title(job_title)["updatedAt"] == "2026-10-15T12:00:00Z"
 

@@ -24,6 +24,20 @@ export function getJobTitleStatusPresentation(status) {
   );
 }
 
+/**
+ * "Atualizado em DD/MM/AAAA" a partir de `updatedAt`, no fuso do aparelho; sem
+ * `updatedAt` ou com valor inválido, vazio, e a tela não mostra a linha
+ * (SPEC-007, D11; data-model.md, 2.2).
+ */
+export function formatJobTitleUpdatedAt(updatedAt) {
+  if (!updatedAt) return "";
+  const date = new Date(updatedAt);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const pad = (value) => String(value).padStart(2, "0");
+  return `Atualizado em ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
 // PENDENTE UX/UI (SPEC-007, plano, "Pendências", item 7): os complementos de
 // convites e de cargos inferiores da seção 6.2 das Mensagens ainda esperam a
 // validação da TASK-UX-022.

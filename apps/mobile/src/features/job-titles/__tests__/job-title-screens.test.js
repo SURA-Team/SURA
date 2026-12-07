@@ -772,3 +772,27 @@ describe("inativação de cargo (SPEC-007)", () => {
     },
   );
 });
+
+// SPEC-007, história 3: falha de rede no carregamento do detalhe (D8; T037).
+describe("detalhe sem conexão (SPEC-007)", () => {
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s mostra o estado sem conexão, e Tentar novamente carrega o cargo",
+    async (code) => {
+      jest
+        .spyOn(jobTitlesService, "getJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await render(JobTitleDetailsScreen, { params: { id: "job-title-concierge" } });
+      await act(async () => {});
+
+      expect(texts()).toContain("Sem conexão");
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(texts()).toContain("Concierge");
+    },
+  );
+});

@@ -1,6 +1,28 @@
 // Mensagens do bloqueio da inativação do cargo (SPEC-007, cenário 2 da história
 // 4; seção 6.2 das Mensagens; contracts/regras-do-aplicativo.md, seção 5).
-import { describeJobTitleInactivationBlock } from "../job-title-presentation";
+import {
+  describeJobTitleInactivationBlock,
+  formatJobTitleUpdatedAt,
+} from "../job-title-presentation";
+
+// SPEC-007, história 3 (data-model.md, 2.2 Detalhe do cargo.updatedAt).
+describe("data da última atualização", () => {
+  it("\"Atualizado em DD/MM/AAAA\" no fuso do aparelho", () => {
+    const value = "2026-11-04T13:00:00.000Z";
+    const local = new Date(value);
+    const expected = `Atualizado em ${String(local.getDate()).padStart(2, "0")}/${String(
+      local.getMonth() + 1,
+    ).padStart(2, "0")}/${local.getFullYear()}`;
+
+    expect(formatJobTitleUpdatedAt(value)).toBe(expected);
+  });
+
+  it("sem `updatedAt` ou com valor inválido, nada", () => {
+    expect(formatJobTitleUpdatedAt(undefined)).toBe("");
+    expect(formatJobTitleUpdatedAt(null)).toBe("");
+    expect(formatJobTitleUpdatedAt("ontem")).toBe("");
+  });
+});
 
 function block(linkedUsersCount, pendingInvitationsCount = 0, subordinatesCount = 0, options) {
   return describeJobTitleInactivationBlock(

@@ -130,14 +130,14 @@
 
 ### Testes da história de usuário 3 ⚠️
 
-- [ ] T033 [P] [US3] Testes da apresentação em apps/mobile/src/features/job-titles/__tests__/job-title-presentation.test.js (arquivo novo): "Atualizado em DD/MM/AAAA" a partir de `updatedAt`, no fuso do aparelho; sem `updatedAt`, nada (data-model.md, 2.2 Detalhe do cargo.updatedAt)
+- [X] T033 [P] [US3] Testes da apresentação em apps/mobile/src/features/job-titles/__tests__/job-title-presentation.test.js (arquivo novo): "Atualizado em DD/MM/AAAA" a partir de `updatedAt`, no fuso do aparelho; sem `updatedAt`, nada (data-model.md, 2.2 Detalhe do cargo.updatedAt)
 - [ ] T034 [P] [US3] Testes do detalhe em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js: cargo ativo com nome, badge, descrição e "Atualizado em", sem `CAR-`, setor nem "Propriedades" (cenário 1, menos o histórico); nenhuma seção de colaboradores vinculados e nenhuma chamada ao serviço de usuários (cenário 2; SC-006); cargo inativo com badge inativo e sem **Inativar cargo** (cenário 3); sem `structures.jobTitles.update`, sem o bloco de ações e sem **Editar cargo** (cenário 4); cargo sem descrição não mostra linha vazia (estado vazio); `JOB_TITLE_NOT_FOUND` com **Voltar à lista**, erro com **Tentar novamente** e falha de rede com o estado offline (estados de erro e offline); com a permissão e cargo ativo, bloco no fim com **Editar cargo**, **Inativar cargo** e a explicação do efeito; nenhuma ação de excluir, com ou sem permissão (FR-019) (contracts/regras-do-aplicativo.md, seção 4)
 
 ### Implementação da história de usuário 3
 
-- [ ] T035 [P] [US3] Criar em apps/mobile/src/features/job-titles/job-title-presentation.js a formatação da data da última atualização a partir de `updatedAt` (D11; data-model.md, 2.2 Detalhe do cargo.updatedAt)
+- [X] T035 [P] [US3] Criar em apps/mobile/src/features/job-titles/job-title-presentation.js a formatação da data da última atualização a partir de `updatedAt` (D11; data-model.md, 2.2 Detalhe do cargo.updatedAt)
 - [ ] T036 [US3] Em apps/mobile/src/app/job-titles/[id]/index.jsx, deixar o cartão de resumo só com nome e badge; em "Sobre o cargo", mostrar a descrição só quando houver e a data de T035, e tirar a linha "Situação"; deixar, depois de "Sobre o cargo", o ponto em que a SPEC-012 encaixa o "Histórico recente" (D4 e D11; data-model.md, 2.2 Detalhe do cargo.name, 2.2 Detalhe do cargo.status e 2.2 Detalhe do cargo.description; depende de T035)
-- [ ] T037 [US3] Tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` no carregamento do detalhe com o estado offline e **Tentar novamente**, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 6)** (D8)
+- [X] T037 [US3] Tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` no carregamento do detalhe com o estado offline e **Tentar novamente**, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 6)** (D8)
 
 ### Por último na história 3 (pode dar retrabalho)
 
@@ -183,10 +183,10 @@
 
 **Objetivo**: contrato sincronizado, verificações completas e textos provisórios rastreáveis
 
-- [ ] T052 Passar `listJobTitles` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateJobTitle` continua `AJUSTE_APROVADO` até a SPEC-010 e `listJobTitleHistory`, `APROVADO_NAO_IMPLEMENTADO` até a SPEC-012 (plano, "Contratos e decisões do acervo")
-- [ ] T053 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à PO e UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 1, 2 e 4 a 7 de "Pendências" do plano)
-- [ ] T054 [P] Conferir em apps/mobile/src que nenhuma tela de cargo mostra `CAR-` nem setor do cargo, e que `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não aparece mais no código (SC-003; D12)
-- [ ] T055 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
+- [X] T052 Passar `listJobTitles` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateJobTitle` continua `AJUSTE_APROVADO` até a SPEC-010 e `listJobTitleHistory`, `APROVADO_NAO_IMPLEMENTADO` até a SPEC-012 (plano, "Contratos e decisões do acervo")
+- [X] T053 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à PO e UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 1, 2 e 4 a 7 de "Pendências" do plano)
+- [X] T054 [P] Conferir em apps/mobile/src que nenhuma tela de cargo mostra `CAR-` nem setor do cargo, e que `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não aparece mais no código (SC-003; D12)
+- [X] T055 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
 - [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho) e os cenários que esperam a SPEC-010, a SPEC-012 ou a SPEC-014
 - [ ] T057 Depois do merge de cada dependência (SPEC-010, SPEC-012 e SPEC-014) na `dev`, fazer o merge da `dev` nesta branch, concluir T032, T040 e T045 e repetir T055
 
