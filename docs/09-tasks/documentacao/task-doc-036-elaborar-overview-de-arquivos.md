@@ -5,7 +5,7 @@ identificador: TASK-DOC-036
 execucao: concluida
 modulo: arquivos
 area: documentacao
-atualizado_em: 2026-10-16
+atualizado_em: 2026-12-04
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-16
 tags:
@@ -30,7 +30,7 @@ Hoje `docs/03-modulos/arquivos/` tem apenas a pasta `features/`, vazia. O módul
 
 As decisões aprovadas sobre o módulo estão em três ADRs:
 
-- o [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) mantém metadados, vínculos e permissões no banco do Serviço de Arquivos e o conteúdo em buckets privados;
+- o [ADR-003 — Armazenamento de arquivos em buckets privados](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md) mantém metadados, vínculos e permissões no banco do Serviço de Arquivos e o conteúdo em buckets privados;
 - o [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o envio em duas etapas e o vínculo por `fileId`;
 - o [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) define a quarentena e as etapas de verificação.
 

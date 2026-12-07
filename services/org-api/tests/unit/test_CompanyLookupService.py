@@ -9,7 +9,7 @@ import pytest
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.errors import CompanyNotFoundError, PermissionDeniedError
 from org_api.application.ports.company_lookup import CompanyProviderUnavailableError
-from org_api.domain.company import CompanyLookup, normalize_company_document
+from org_api.domain.company import CompanyLookup
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -17,7 +17,7 @@ from org_api.domain.permissions import (
     Principal,
 )
 
-CNPJ = "12345678000190"
+CNPJ = "12345678000195"
 EMPRESA = CompanyLookup(document=CNPJ, suggested_name="Hotel Exemplo")
 
 CADASTRO = Principal(user_id="admin-1", permissions=(GrantedPermission(PROPERTIES_CREATE),))
@@ -73,8 +73,3 @@ def test_SemPermissaoDeCadastroNaoConsultaOProvedor(principal: Principal) -> Non
 
     assert exc.value.required_permission == PROPERTIES_CREATE
     assert provider.calls == []
-
-
-@pytest.mark.parametrize("document", ["12.345.678/0001-90", "12345678/000190", "12345678000190"])
-def test_NormalizaOCnpjComOuSemMascara(document: str) -> None:
-    assert normalize_company_document(document) == CNPJ

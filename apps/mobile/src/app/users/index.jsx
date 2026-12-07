@@ -32,7 +32,12 @@ const TITLE = "Usuários";
 
 export default function UsersScreen() {
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canRead = permissions.includes(PERMISSIONS.USERS_READ);
   const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
 
@@ -118,6 +123,16 @@ export default function UsersScreen() {
         <View style={styles.centered}>
           <Loading accessibilityLabel="Carregando usuários" />
         </View>
+      </UsersScreenFrame>
+    );
+  }
+
+  // A consulta das permissões que falhou é erro, e não falta de acesso
+  // (SPEC-020, FR-022).
+  if (permissionsFailed) {
+    return (
+      <UsersScreenFrame subtitle="Gerencie os usuários da rede." title={TITLE}>
+        <LoadErrorState onRetry={reloadPermissions} title="Não foi possível carregar os usuários" />
       </UsersScreenFrame>
     );
   }
