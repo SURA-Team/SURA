@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-04
 tags:
   - tipo/contrato
   - status/aprovado
@@ -69,9 +69,9 @@ powershell -ExecutionPolicy Bypass -File scripts/gerar-visualizacao.ps1   # Wind
 sh scripts/gerar-visualizacao.sh                                          # Git Bash, macOS e Linux
 ```
 
-O script gera um HTML por contrato registrado no `redocly.yaml` e, na branch de trabalho,
-um HTML com o prefixo `rascunho-` para cada contrato em `rascunhos/04-contratos/openapi/`.
-Todos ficam em `docs/04-contratos/visualizacao/`.
+O script gera um HTML por contrato registrado no `redocly.yaml`, em
+`docs/04-contratos/visualizacao/`. O contrato alterado numa branch é gerado a partir do
+próprio arquivo, já que a alteração é feita no caminho final, por PR.
 
 Essa pasta é ignorada pelo Git: o YAML é a fonte, e o HTML não é versionado. Gere-o de
 novo sempre que um contrato mudar, inclusive depois de atualizar a branch.
@@ -81,7 +81,7 @@ suas APIs sob licença pública.
 
 ## Base pública e versionamento
 
-Todas as rotas públicas são expostas sob `/api/v1` pelo API Gateway, conforme o
+Todas as rotas públicas são expostas sob `/api/v1` pelo gateway de API, conforme o
 [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). Os caminhos
 internos dos microsserviços podem diferir, desde que o gateway preserve o contrato
 público. Por isso, cada arquivo declara `servers: /api/v1` e os caminhos são relativos a

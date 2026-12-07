@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-007
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/feature
   - status/aprovado
@@ -100,7 +100,7 @@ O [ADR-009](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoe
 
 > **PENDENTE:** validar os limites e as janelas por rota. Os valores atuais são padrões da implementação e não constam de requisito, regra ou ADR aprovado.
 
-> **PENDENTE:** confirmar se o limite de requisições deve ser aplicado no serviço, no API Gateway ou em ambos, conforme a arquitetura de entrada ainda pendente na [seção 3.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#31-visão-lógica).
+> **PENDENTE:** confirmar se o limite de requisições deve ser aplicado no serviço, no gateway de API ou em ambos, conforme a arquitetura de entrada ainda pendente na [seção 3.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#31-visão-lógica).
 
 ---
 

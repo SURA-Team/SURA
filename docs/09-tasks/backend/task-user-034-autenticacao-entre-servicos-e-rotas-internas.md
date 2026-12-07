@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - arquivos
 area: backend
-atualizado_em: 2026-11-18
+atualizado_em: 2026-12-04
 tags:
   - tipo/task
   - status/aprovado
@@ -26,7 +26,7 @@ Implementar a autenticação entre serviços e a política de exposição das ro
 Categoria: backend. Módulos: Usuários e Arquivos. Origem: levantamento de impactos da revisão de telas de 2026-10-28.
 
 - A autenticação entre serviços está PENDENTE em todos os contratos e no [README dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md) (status: em revisão).
-- As rotas de consumo interno do `users-api` não exigem principal (`api/routes.py:356-487`). `listPropertyManagerCandidates`, por exemplo, não é exposta no API Gateway enquanto não exigir credencial, conforme o próprio contrato.
+- As rotas de consumo interno do `users-api` não exigem principal (`api/routes.py:356-487`). `listPropertyManagerCandidates`, por exemplo, não é exposta no gateway de API enquanto não exigir credencial, conforme o próprio contrato.
 - As rotas internas do `files-api` (`issueFileReadUrl`, `linkFile` e `unlinkFile`) respondem HTTP 404 fora de `local` e `test` (`api/routes/files.py:96-111`). Por isso, a foto da propriedade e a foto de perfil não são vinculadas em homologação e produção.
 
 A TASK-DOC-074 propõe o ADR-031 com o mecanismo de autenticação serviço a serviço e a política de exposição por ambiente.
@@ -50,7 +50,7 @@ Conforme o ADR-031 aceito:
 ## Fora do escopo
 
 - A definição do mecanismo, no ADR-031;
-- a exposição das rotas internas no API Gateway, se o ADR-031 a tratar em Task de infraestrutura própria.
+- a exposição das rotas internas no gateway de API, se o ADR-031 a tratar em Task de infraestrutura própria.
 
 ## Regras e referências
 

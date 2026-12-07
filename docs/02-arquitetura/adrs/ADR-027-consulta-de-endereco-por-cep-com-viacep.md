@@ -7,7 +7,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-04
 tags:
   - tipo/adr
   - status/aprovado
@@ -44,7 +44,7 @@ O aplicativo não chama o ViaCEP diretamente. O **Serviço de Usuários** expõe
 
 - timeout, retentativa e circuit breaker seguem a seção 5.4 do HLD geral;
 - o provedor pode ser trocado sem publicar uma nova versão do aplicativo;
-- o aplicativo fala só com o API Gateway, como as demais rotas.
+- o aplicativo fala só com o gateway de API, como as demais rotas.
 
 Na propriedade, o **Serviço de Estrutura Organizacional** expõe a mesma consulta, `lookupPropertyAddressByPostalCode` (`GET /properties/address-lookup`), com as mesmas regras deste ADR, e é ele quem chama o ViaCEP (DOC-058, q2). A consulta do Serviço de Usuários continua servindo ao autocadastro e ao perfil do usuário.
 
