@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Opções de filtro e situação "Todas" vindas do servidor
 
-**Branch da spec**: `docs/SPEC-019-opcoes-de-filtro-do-servidor`
+**Branch da spec**: `feat/SPEC-019-opcoes-de-filtro-do-servidor`
 
 **Tarefa no Suricato**: SPEC-019
 
