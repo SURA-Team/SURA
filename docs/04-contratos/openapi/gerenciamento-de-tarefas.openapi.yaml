@@ -1,0 +1,633 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Gerenciamento de Tarefas
+# Status: aprovado
+# atualizado_em: 2026-12-04
+# Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Gerenciamento de Tarefas
+  version: 0.1.0
+  description: |
+    Contrato das operações do Serviço de Gerenciamento de Tarefas (`tasks-api`) do SURA —
+    Sistema Unificado Rede Andrade: criação de tarefa e de lembrete, consulta de uma
+    tarefa e escolha do responsável entre os colegas ativos da mesma propriedade.
+
+    Elaborado na SPEC-035, a partir da DEC-023 e da DEC-024 do Suricato, registradas no
+    ADR-047 e no ADR-046. As especificações do módulo ficam em `specs/`, e as decisões
+    técnicas, no `plan.md` de cada spec.
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Spec: `specs/035-criar-e-atribuir-tarefa/spec.md`
+      - Plano e decisões técnicas: `specs/035-criar-e-atribuir-tarefa/plan.md` e `research.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3 e 5.4
+      - ADR-047 — Quem atribui e quem vê tarefas
+      - ADR-046 — Guarda e troca automática de responsável das tarefas
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` lista os módulos que consomem uma operação de consumo
+    interno, marcada também com a tag `Interno`.
+
+    Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, e o serviço
+    declara e registra as próprias permissões no catálogo `tasks`, conforme o ADR-007.
+    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-047, as duas são concedidas a todos
+    os perfis, porque todo colaborador cria lembrete para si e atribui tarefa a colegas
+    ativos da mesma propriedade:
+
+      - `tasks.tasks.create` — criar lembrete e tarefa e listar os colegas para a escolha
+        do responsável;
+      - `tasks.tasks.read` — consultar as próprias tarefas.
+
+    A permissão não amplia as regras: a mesma propriedade e quem vê a tarefa valem para
+    todos, inclusive para o `admin`. A identidade e as permissões vêm do access token,
+    conferido na Autenticação e Acessos; sem a conferência, a operação é recusada com
+    HTTP 503 (*fail closed*, ADR-007).
+
+    **Quem vê.** A tarefa é vista só por quem a criou e pelo responsável. O lembrete,
+    tarefa em que quem criou é o responsável, só por quem o criou. O gestor organizacional
+    do responsável vê as tarefas atribuídas à equipe pelo Painel da equipe, em operação
+    própria, fora deste contrato (DEC-023 q2). Para qualquer outra pessoa, a tarefa não
+    existe: HTTP 404 `TASK_NOT_FOUND`.
+
+    **Histórico.** A criação e toda alteração ficam no histórico funcional do serviço
+    (ADR-029) e na trilha de auditoria (ADR-008). Nenhuma operação altera ou apaga o
+    histórico, e no MVP nenhuma o devolve.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Prefixo único do SURA, público e interno, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Tarefas
+    description: Criação e consulta de tarefas e lembretes e escolha do responsável.
+
+paths:
+
+  /tasks:
+    post:
+      tags: [Tarefas]
+      summary: Criar tarefa ou lembrete
+      operationId: createTask
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-047]
+      description: |
+        Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`, e nada é criado.
+
+        Cria uma tarefa com status `todo`. Sem `assigneeId`, ou com o `id` de quem cria,
+        a tarefa é um lembrete (`reminder: true`).
+
+        **Responsável.** Com `assigneeId` de outra pessoa, o servidor confere que ela
+        existe, está ativa e tem a mesma propriedade do vínculo oficial de quem cria.
+        Fora disso, HTTP 400 `VALIDATION_ERROR` com `details.field = assigneeId` e
+        `details.reason = assignee_not_eligible`, a mesma razão para os três casos, e
+        nada é criado.
+
+        **Prazo.** `dueDate` com `dueTime` opcional, no horário local. O prazo no passado
+        é aceito, e a tarefa nasce com `overdue: true`.
+
+        **Origem.** `source` guarda só a referência à mensagem do Chat. Nenhum conteúdo
+        da conversa é gravado além do título e da descrição enviados. A leitura da
+        mensagem pelo link é autorizada pelo Serviço de Chat.
+
+        **Repetição.** `Idempotency-Key` identifica o pedido. Um pedido repetido com a
+        mesma chave, pela mesma pessoa, devolve HTTP 200 com a tarefa já criada, sem
+        criar outra, e o corpo do pedido repetido é ignorado. O aplicativo gera uma chave
+        ao abrir o formulário e a mantém nas novas tentativas.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Chave do pedido, gerada pelo cliente (UUID recomendado).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+            examples:
+              lembrete:
+                summary: Lembrete só com título
+                value:
+                  title: Conferir o estoque de amenities
+              atribuida:
+                summary: Tarefa atribuída a um colega, com prazo e hora
+                value:
+                  title: Arrumar o quarto 204
+                  description: Hóspede chega às 14h.
+                  assigneeId: usr-42
+                  dueDate: '2026-12-05'
+                  dueTime: '13:00'
+              doChat:
+                summary: Tarefa criada a partir de uma mensagem do Chat
+                value:
+                  title: Trocar a lâmpada do corredor do 2º andar
+                  description: Trocar a lâmpada do corredor do 2º andar, perto do 210.
+                  assigneeId: usr-42
+                  source:
+                    type: chatMessage
+                    conversationId: 7d1f0c1e-2b4a-4e0f-9c55-3a1d2b6f8e90
+                    messageId: 0b8e5c3a-91d2-4f6b-8a7e-5c4d3e2f1a0b
+      responses:
+        '201':
+          description: Tarefa criada.
+          headers:
+            Location:
+              description: Caminho da tarefa criada, `/api/v1/tasks/{taskId}`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '200':
+          description: Pedido repetido com a mesma `Idempotency-Key`; devolve a tarefa já criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/{taskId}:
+    get:
+      tags: [Tarefas]
+      summary: Consultar tarefa
+      operationId: getTask
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-047]
+      description: |
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Com ela, devolve a tarefa a quem
+        a criou e ao responsável. Para qualquer outra pessoa,
+        para a tarefa inexistente e para o lembrete excluído na inativação, devolve
+        HTTP 404 `TASK_NOT_FOUND`, sem distinguir os casos. Quando a tarefa existe e
+        quem pede não a vê, o serviço registra o evento de segurança da recusa (ADR-008).
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Tarefa encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/assignee-options:
+    get:
+      tags: [Tarefas]
+      summary: Listar colegas para a escolha do responsável
+      operationId: listAssigneeOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-047]
+      description: |
+        Sem `tasks.tasks.create`, HTTP 403 `FORBIDDEN`.
+
+        Colegas ativos da mesma propriedade do vínculo oficial de quem pede, ordenados
+        pelo nome. Quem pede não aparece na lista: o aplicativo mostra a opção do
+        lembrete à parte. Sem vínculo oficial, a lista vem vazia.
+
+        **Busca.** `search` compara com o nome, sem diferença de maiúsculas e acentos.
+
+        **Foto e cargo.** `photoUrl` é uma URL assinada de leitura de curta validade
+        (ADR-003 e ADR-015). Sem a foto, ou com o Serviço de Arquivos indisponível, o
+        campo fica ausente. Sem o nome do cargo, ou com Estrutura Organizacional
+        indisponível, `jobTitleName` fica ausente. Nos dois casos, a lista é devolvida.
+        Sem o Serviço de Usuários, HTTP 503.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome, de 2 a 100 caracteres.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de colegas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssigneeOptionPage'
+              examples:
+                preenchida:
+                  summary: Colegas da propriedade
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: usr-42
+                          name: Ana Souza
+                          jobTitleName: Camareira
+                          photoUrl: https://arquivos.exemplo/assinada/abc
+                        - id: usr-57
+                          name: Bruno Lima
+                          jobTitleName: Recepcionista
+                      pagination:
+                        page: 1
+                        pageSize: 50
+                        totalItems: 2
+                        totalPages: 1
+                vazia:
+                  summary: Nenhum colega ativo na propriedade
+                  value:
+                    success: true
+                    data:
+                      items: []
+                      pagination:
+                        page: 1
+                        pageSize: 50
+                        totalItems: 0
+                        totalPages: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém a
+        identidade de quem pede a partir do token.
+
+  parameters:
+
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      description: Identificador opaco da tarefa, devolvido por `createTask`.
+      schema:
+        type: string
+        maxLength: 64
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Itens por página. Padrão 50, máximo 100.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 50
+
+  schemas:
+
+    TaskStatus:
+      type: string
+      enum: [todo, inProgress, done]
+      description: |
+        `todo` (A fazer), `inProgress` (Em andamento) ou `done` (Concluída). Toda tarefa
+        nasce `todo`; as mudanças de status são de outra spec.
+
+    TaskSource:
+      type: object
+      required: [type, conversationId, messageId]
+      additionalProperties: false
+      description: |
+        Referência à mensagem do Chat de onde a tarefa veio. Só identificadores, sem
+        conteúdo da conversa.
+      properties:
+        type:
+          type: string
+          enum: [chatMessage]
+        conversationId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        messageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+
+    TaskInput:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: |
+            Uma linha, sem quebra. Os espaços das pontas são retirados; vazio ou só com
+            espaços é recusado.
+        description:
+          type: string
+          maxLength: 4000
+          description: Opcional. Vazia equivale a ausente.
+        assigneeId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: |
+            Responsável. Ausente ou igual a quem cria, a tarefa é um lembrete.
+        dueDate:
+          type: string
+          format: date
+          description: Data do prazo, no horário local. Pode estar no passado.
+        dueTime:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Hora do prazo (`HH:MM`), no horário local. Só com `dueDate`.
+        source:
+          $ref: '#/components/schemas/TaskSource'
+
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - reminder
+        - createdById
+        - assigneeId
+        - overdue
+        - createdAt
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        title:
+          type: string
+        description:
+          type: string
+          description: Ausente quando não informada.
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        reminder:
+          type: boolean
+          description: Verdadeiro quando quem criou é o responsável.
+        createdById:
+          type: string
+          maxLength: 64
+        assigneeId:
+          type: string
+          maxLength: 64
+        dueDate:
+          type: string
+          format: date
+        dueTime:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        overdue:
+          type: boolean
+          description: |
+            Verdadeiro quando a tarefa não está concluída e o prazo venceu. Sem hora,
+            vence no fim do dia do prazo. Calculado na consulta.
+        source:
+          $ref: '#/components/schemas/TaskSource'
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          description: Ausente enquanto a tarefa não está concluída.
+
+    TaskEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Task'
+
+    AssigneeOption:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+        jobTitleName:
+          type: string
+          description: Ausente sem cargo ou com Estrutura Organizacional indisponível.
+        photoUrl:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura, de curta validade. Ausente sem foto ou com o Serviço
+            de Arquivos indisponível.
+
+    AssigneeOptionPage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items, pagination]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              maxItems: 100
+              items:
+                $ref: '#/components/schemas/AssigneeOption'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
+        cabeçalho obrigatório ausente, ou parâmetro inválido ou desconhecido (ADR-011).
+        `details.field` identifica o campo, e `details.reason`, quando houver, o motivo,
+        sem devolver o valor recebido. Razões deste contrato: `required` (título vazio
+        ou só com espaços), `invalid_format`, `due_time_without_date` e
+        `assignee_not_eligible` (responsável inexistente, inativo ou de outra
+        propriedade).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tituloVazio:
+              summary: Título vazio
+              value:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: title
+                    reason: required
+            responsavel:
+              summary: Responsável que não pode receber a tarefa
+              value:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: assigneeId
+                    reason: assignee_not_eligible
+
+    AccessTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou
+        sessão encerrada (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — o usuário autenticado não possui a permissão exigida.
+        `details.requiredPermission` informa qual permissão bloqueou a operação (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: tasks.tasks.create
+
+    TaskNotFound:
+      description: |
+        `TASK_NOT_FOUND` — tarefa inexistente, que quem pede não vê ou lembrete excluído.
+        A resposta é a mesma nos três casos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: TASK_NOT_FOUND
+              message: Tarefa não encontrada.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — a identidade de quem pede não pôde ser conferida, ou o
+        Serviço de Usuários não respondeu quando era necessário. Nada é criado (*fail
+        closed*, ADR-007 e ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível. Tente novamente.
+
+security:
+  - bearerAuth: []

@@ -586,6 +586,50 @@ aparecem, como no contrato, e os em verificação também ficam de fora enquanto
 pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
 de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
 
+### Chat (SPEC-022)
+
+`src/services/chat/chat-service.js` segue as 12 operações públicas do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
+com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
+operação interna `syncChatMember` não existe no app. O mock
+(`chat-service.mock.js`) guarda tudo em memória e monta os dados de
+`src/services/mocks/fixtures/chat-fixtures.js`:
+
+- **Colegas:** as contas de teste ativas e os colaboradores ativos e inativos das
+  fixtures de Usuários, com cargo e propriedade. O diretório só devolve nome,
+  cargo e propriedade, nunca e-mail nem telefone.
+- **Canais automáticos:** cada colaborador ativo participa do canal geral e do
+  canal da propriedade em que está lotado; o canal da propriedade é criado na
+  primeira vez.
+- **Conversas de exemplo**, vistas por `admin@sura.test`: canal geral, canal da
+  Sede Curitiba (`property-1`), conversa 1 pra 1 com Carlos Menezes, conversa 1
+  pra 1 só leitura com João Pereira (inativo), o grupo "Turno da noite" (dono),
+  o grupo "Equipe de Manaus" (de `gestor@sura.test`) e o canal manual
+  "Gerentes regionais" (dono; `rh@sura.test` liberado para publicar).
+
+Permissões por papel, só no mock:
+
+| Conta | `chat.generalChannel.publish` | `chat.channels.create` | `chat.channels.manage` |
+| --- | --- | --- | --- |
+| `admin@sura.test` | Sim | Sim | Sim |
+| `rh@sura.test` | Sim | Sim | Não |
+| `gestor@sura.test` e `gestor-setor@sura.test` | Não | Sim | Não |
+| Demais contas | Não | Não | Não |
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Conversa que a pessoa não vê | Abrir uma conversa inexistente ou de que a conta não participa | HTTP 404 `CONVERSATION_NOT_FOUND` |
+| Colega inativo | Abrir conversa ou adicionar `user-4` (João Pereira) | HTTP 409 `CONVERSATION_USER_UNAVAILABLE`, com `details.unavailableUserIds`; a conversa já existente volta só leitura |
+| Ação que a conversa não admite | Sair do canal geral, do canal da propriedade ou da conversa 1 pra 1; gerenciar grupo de outro dono | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Dono sai sem sucessor | Sair de "Turno da noite" como `admin@sura.test` sem `newOwnerId` | HTTP 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` |
+| Canal manual sem permissão | Criar canal sem `chat.channels.create`, ou gerenciar canal de outro dono sem `chat.channels.manage` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Conta inativa | Entrar com `inativo@sura.test` | Lista vazia; abrir ou criar conversa responde `CONVERSATION_ACTION_NOT_ALLOWED` |
+
+A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
+mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
+1 pra 1 nova aparece só para quem a abriu, porque o mock não envia mensagens
+(SPEC-024).
+
 ## Organização do código
 
 ```text
@@ -602,6 +646,7 @@ src/services/mocks/
   fixtures/job-titles-fixtures.js     catálogo de cargos
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
   fixtures/files-fixtures.js          arquivos, responsáveis pelo envio e cenários
+  fixtures/chat-fixtures.js           colegas e conversas de exemplo do Chat
   property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
   sectors-store.js                    setores vigentes (fixtures, cadastrados e editados) e sua versão
   sector-job-titles-store.js          lista de cargos de cada setor e sua versão
@@ -646,6 +691,11 @@ src/services/files/
   local-file.js                       leitura do arquivo escolhido no aparelho, com `expo-file-system` (conteúdo e tamanho)
   local-file.web.js                   leitura do arquivo escolhido no navegador
   local-file-error.js                 erro `FILE_READ_FAILED` da leitura
+src/services/chat/
+  chat-service.js                     fachada pública: escolhe entre API e mock
+  chat-service.api.js                 implementação real (contrato de Chat)
+  chat-service.mock.js                implementação mockada
+  chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
