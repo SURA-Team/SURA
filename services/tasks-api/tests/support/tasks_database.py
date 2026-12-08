@@ -40,6 +40,9 @@ def migrate_from_scratch(engine: Engine, database_url: str) -> None:
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))
+        # Como no `public` de um banco novo: todos usam o esquema, e as permissoes de cada
+        # tabela vem da migracao. Sem isso, os papeis do servico nem enxergam as tabelas.
+        connection.execute(text("GRANT USAGE ON SCHEMA public TO PUBLIC"))
 
     config = Config(str(SERVICE_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
