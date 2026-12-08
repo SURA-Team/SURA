@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Bloqueios de inativação e cancelamento de convites
 
-**Branch da spec**: `docs/SPEC-010-bloqueios-de-inativacao`
+**Branch da spec**: `feat/SPEC-010-bloqueios-de-inativacao`
 
 **Tarefa no Suricato**: SPEC-010 — Bloqueios de inativação e cancelamento de convites
 
