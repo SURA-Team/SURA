@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-12-07
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020 e SPEC-022
-# Origem da alteração: SPEC-022 (T086, DEC-032 q1): `listUserDirectory` e `lookupUserDirectory` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `users-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory` (`GET /users/directory/lookup`) e schema `UserDirectoryEntry`, para o Serviço de Chat mostrar nome, foto, cargo e propriedade dos colegas, sem e-mail nem telefone, e reconciliar a participação nos canais automáticos (DEC-003 q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
+# atualizado_em: 2026-12-08
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022 e SPEC-010
+# Origem da alteração: SPEC-010 — Bloqueios de inativação e cancelamento de convites (`specs/010-bloqueios-de-inativacao/`, plano D3, D4, D11, D12 e D14): operações internas novas `cancelPendingInvitations` (`POST /users/invitations/pending-cancellations`), que cancela em lote os convites pendentes no alcance de uma operação de Estrutura Organizacional, com o motivo e a origem gravados (FR-012, DEC-048 q1), e `countStructureUserLinks` (`GET /users/structure-link-counts`), que conta colaboradores e convites pendentes por setor, por cargo e por setor e cargo (FR-011), ambas com `APROVADO_NAO_IMPLEMENTADO`; parâmetro `ForwardedAuthorization` e schemas `PendingInvitationCancellationInput`, `PendingInvitationTarget` e `StructureUserLinkCount`; `countPropertyUserLinks` e `countSectorUserLinks` declaram o token de serviço do ADR-031 e o cabeçalho `X-Forwarded-Authorization`, que o `users-api` já exige fora de `local` e `test`; a pendência de `countPropertyUserLinks` passa da TASK-USER-009 à SPEC-010. O cancelamento sem ser quem convidou segue o ADR-026 revisto pela SPEC-010. Só acréscimos. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `listUserDirectory` e `lookupUserDirectory` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `users-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory` (`GET /users/directory/lookup`) e schema `UserDirectoryEntry`, para o Serviço de Chat mostrar nome, foto, cargo e propriedade dos colegas, sem e-mail nem telefone, e reconciliar a participação nos canais automáticos (DEC-003 q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
 openapi: 3.0.3
 
@@ -985,8 +985,10 @@ paths:
       summary: Contar os colaboradores de uma ou mais propriedades
       operationId: countPropertyUserLinks
       x-sura-status: AJUSTE_APROVADO
+      security:
+        - serviceToken: []
       x-sura-pendencia: >-
-        O `users-api` ainda não devolve `pendingInvitationsCount` (conferido na `dev` em 2026-11-17); a implementação é da TASK-USER-009.
+        O `users-api` ainda não devolve `pendingInvitationsCount` (conferido na `dev` em 2026-12-08); a implementação é da SPEC-010 (`specs/010-bloqueios-de-inativacao/`), que substituiu a TASK-USER-009.
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -1000,6 +1002,10 @@ paths:
         propriedade do vínculo oficial de quem faz a requisição. Basta um fora do
         alcance, ou o solicitante sem vínculo oficial, para retornar `FORBIDDEN`, sem
         contagem parcial (DEC-016, q3).
+
+        **Credenciais.** Conforme o ADR-031, o token de serviço de Estrutura
+        Organizacional vai em `Authorization`, e o access token do usuário, cuja
+        permissão é conferida, em `X-Forwarded-Authorization`.
 
         Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
         vínculo de `listPropertyUserLinks`: `collaboratorsCount` conta os usuários cujo
@@ -1043,6 +1049,7 @@ paths:
           style: form
           explode: true
           example: [property-1, property-2]
+        - $ref: '#/components/parameters/ForwardedAuthorization'
       responses:
         '200':
           description: Contagem de colaboradores por propriedade.
@@ -1089,6 +1096,8 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e os convites pendentes por setor e propriedade
       operationId: countSectorUserLinks
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
@@ -1103,6 +1112,8 @@ paths:
         propriedade do vínculo oficial de quem faz a requisição; basta um fora do
         alcance, ou o solicitante sem vínculo oficial, para retornar `FORBIDDEN` (plano
         da SPEC-020).
+
+        **Credenciais.** Como em `countPropertyUserLinks` (ADR-031).
 
         Somente leitura, sem efeito colateral e idempotente. Devolve um item para cada
         par formado por um `sectorId` e um `propertyId` informados, sem repetição, na
@@ -1161,6 +1172,7 @@ paths:
           style: form
           explode: true
           example: [property-1, property-2]
+        - $ref: '#/components/parameters/ForwardedAuthorization'
       responses:
         '200':
           description: Contagem de colaboradores e convites pendentes por setor e propriedade.
@@ -1209,6 +1221,248 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/structure-link-counts:
+    get:
+      tags: [Interno]
+      summary: Contar colaboradores e convites pendentes por setor, por cargo ou por setor e cargo
+      operationId: countStructureUserLinks
+      security:
+        - serviceToken: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        aplicar os bloqueios e informar os efeitos de `inactivateSector`,
+        `inactivateJobTitle`, `deleteJobTitle` e `replaceSectorJobTitles` (SPEC-010,
+        FR-011). Os clientes não chamam esta operação.
+
+        **Escopo.** A contagem não pertence a uma propriedade. Concedida só com escopo,
+        `users.links.read` não dá acesso a ela, e a resposta é `FORBIDDEN`; só quem tem a
+        permissão sem escopo a consulta, como nos históricos do setor e do cargo
+        (SPEC-020).
+
+        **Credenciais.** Como em `countPropertyUserLinks` (ADR-031): token de serviço em
+        `Authorization` e access token do usuário em `X-Forwarded-Authorization`.
+
+        Somente leitura, sem efeito colateral e idempotente. Informe `sectorId`,
+        `jobTitleId` ou os dois:
+
+        | Parâmetros | Itens devolvidos |
+        |---|---|
+        | Só `sectorId` | Um item para o setor, em todas as propriedades e cargos |
+        | Só `jobTitleId` | Um item por cargo, em todos os setores e propriedades |
+        | `sectorId` e `jobTitleId` | Um item por cargo, só no setor informado |
+
+        Em cada item:
+
+        - `linkedUsersCount` conta os usuários cujo vínculo oficial vigente corresponde ao
+          item e cuja situação é `active`, `registration_pending` ou `blocked`, o mesmo
+          critério de colaborador de `countSectorUserLinks`;
+        - `pendingInvitationsCount` conta os usuários em `invited` ou `invitation_expired`
+          cujo vínculo indicado no convite corresponde ao item, no mesmo sentido de
+          `countSectorUserLinks`. Convites em `invitation_cancelled` não entram em nenhuma
+          das duas contagens.
+
+        O critério é o mesmo dos alvos de `cancelPendingInvitations`, para que a contagem
+        informada antes da operação seja a dos convites que ela cancela. Um setor ou cargo
+        sem vínculos, ou desconhecido pelo Serviço de Usuários, devolve as duas contagens
+        com 0, e não erro (ADR-001). Os itens seguem a ordem dos `jobTitleId` informados,
+        sem repetição.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a
+        operação responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED` (ADR-026).
+      parameters:
+        - name: sectorId
+          in: query
+          required: false
+          description: |
+            Identificador do setor em Estrutura Organizacional. Obrigatório quando
+            `jobTitleId` não é informado.
+          schema:
+            type: string
+            minLength: 1
+          example: sector-reception
+        - name: jobTitleId
+          in: query
+          required: false
+          description: |
+            Identificador do cargo em Estrutura Organizacional. Repita o parâmetro para
+            consultar mais de um cargo, até 100. Obrigatório quando `sectorId` não é
+            informado.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [job-title-receptionist, job-title-concierge]
+        - $ref: '#/components/parameters/ForwardedAuthorization'
+      responses:
+        '200':
+          description: Contagem de colaboradores e convites pendentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StructureUserLinkCount'
+              example:
+                success: true
+                data:
+                  items:
+                    - sectorId: sector-reception
+                      jobTitleId: job-title-receptionist
+                      linkedUsersCount: 4
+                      pendingInvitationsCount: 1
+                    - sectorId: sector-reception
+                      jobTitleId: job-title-concierge
+                      linkedUsersCount: 0
+                      pendingInvitationsCount: 2
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/invitations/pending-cancellations:
+    post:
+      tags: [Interno]
+      summary: Cancelar em lote os convites pendentes afetados por uma operação de Estrutura Organizacional
+      operationId: cancelPendingInvitations
+      security:
+        - serviceToken: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é Estrutura Organizacional, que já
+        verificou a permissão da operação de origem (`structures.properties.update`,
+        `structures.sectors.update`, `structures.jobTitles.update`,
+        `structures.propertyTypeSectors.update` ou `structures.sectorJobTitles.update`).
+        O cancelamento não exige ser quem convidou, conforme o ADR-026 revisto pela
+        SPEC-010. O access token do usuário em `X-Forwarded-Authorization` é obrigatório
+        só para identificar quem fez a operação na auditoria. A autenticação do serviço
+        chamador segue o ADR-031.
+      x-sura-regras: [RN-ORG-13, RN-ORG-84, RN-ORG-203]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, ao concluir
+        `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`,
+        `replacePropertyTypeSectors` e `replaceSectorJobTitles`, antes de confirmar a
+        alteração da estrutura (SPEC-010, FR-012 e FR-014). Os clientes não chamam esta
+        operação.
+
+        **Alcance.** Cancela os convites pendentes (`invited` e `invitation_expired`)
+        cujo vínculo indicado no convite corresponde a algum dos alvos. Um alvo informa
+        pelo menos um de `propertyIds`, `sectorId` e `jobTitleId`, e o convite corresponde
+        quando o vínculo bate com todos os campos informados. Usuários em outras situações
+        não mudam nem entram na quantidade.
+
+        **Ordem.** Para cada convite do alcance, o Serviço de Usuários solicita à Auth API
+        a revogação da senha temporária e das sessões abertas com ela
+        (`revokeTemporaryPassword`) e só depois de todas as confirmações passa os convites
+        a `invitation_cancelled`, conforme o ADR-026 revisto. Se a Auth API falhar, a
+        resposta é 503 e nenhuma situação muda; as senhas já revogadas continuam
+        revogadas, e quem convidou pode reenviar o convite.
+
+        **Registro.** Cada convite cancelado guarda `reason`, a origem e a
+        `operationKey`, para a auditoria e para o aviso a quem enviou o convite, da
+        SPEC-028 (DEC-048 q1). O histórico do convite ganha o evento `cancelled`, com os
+        mesmos dados.
+
+        **Idempotente pela `operationKey`.** Repetir a solicitação com a mesma chave e o
+        mesmo conteúdo, inclusive depois de um timeout, retoma o que ficou pendente e
+        devolve a quantidade de convites cancelados com a chave, somando as chamadas
+        anteriores. A mesma chave com outro `reason`, outra origem ou outros alvos é
+        recusada com `IDEMPOTENCY_KEY_CONFLICT`.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedAuthorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PendingInvitationCancellationInput'
+            example:
+              operationKey: 6f1d2c3e-8a4b-4f0e-9d21-7c5b3a1e9f40
+              reason: sector_removed_from_property_type
+              origin:
+                operation: replacePropertyTypeSectors
+                resourceType: property_type
+                resourceId: hotel
+              targets:
+                - sectorId: sector-reception
+                  propertyIds: [property-1, property-2]
+      responses:
+        '200':
+          description: Convites cancelados, ou nenhum convite pendente no alcance.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [operationKey, cancelledCount]
+                    additionalProperties: false
+                    properties:
+                      operationKey:
+                        type: string
+                      cancelledCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Convites cancelados com esta `operationKey`, somando as chamadas anteriores com a mesma chave.
+              example:
+                success: true
+                data:
+                  operationKey: 6f1d2c3e-8a4b-4f0e-9d21-7c5b3a1e9f40
+                  cancelledCount: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+        '409':
+          description: |
+            `IDEMPOTENCY_KEY_CONFLICT` — a `operationKey` já foi usada com outro `reason`,
+            outra origem ou outros alvos. Nada é alterado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: IDEMPOTENCY_KEY_CONFLICT
+                  message: A chave da operação já foi usada com outro conteúdo.
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -3031,6 +3285,20 @@ components:
         minLength: 1
       example: property-1
 
+    ForwardedAuthorization:
+      name: X-Forwarded-Authorization
+      in: header
+      required: false
+      description: |
+        `Bearer <access token do usuário>` em nome de quem o serviço chamador age,
+        conforme o ADR-031. O serviço de destino valida o token como qualquer access
+        token (ADR-005) e confere nele a permissão da operação, quando houver. Nos
+        ambientes `local` e `test`, sem o token de serviço, o access token pode vir em
+        `Authorization`.
+      schema:
+        type: string
+      example: Bearer eyJhbGciOiJSUzI1NiJ9.exemplo
+
     UserId:
       name: id
       in: path
@@ -3936,6 +4204,112 @@ components:
             indicado no convite está no setor e na propriedade. Não entram em
             `linkedUsersCount`.
           example: 1
+
+    StructureUserLinkCount:
+      type: object
+      required: [sectorId, jobTitleId, linkedUsersCount, pendingInvitationsCount]
+      additionalProperties: false
+      properties:
+        sectorId:
+          type: string
+          nullable: true
+          description: Setor informado na consulta, ou nulo quando ela não informou setor.
+          example: sector-reception
+        jobTitleId:
+          type: string
+          nullable: true
+          description: Cargo do item, ou nulo quando a consulta informou só o setor.
+          example: job-title-receptionist
+        linkedUsersCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente correspondente ao item e situação
+            `active`, `registration_pending` ou `blocked`.
+          example: 4
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite corresponde ao item. Não entram em `linkedUsersCount`.
+          example: 1
+
+    PendingInvitationTarget:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: |
+        Alvo do cancelamento. Informe pelo menos um campo; o convite corresponde ao alvo
+        quando o vínculo indicado nele bate com todos os campos informados.
+      properties:
+        propertyIds:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: string
+            minLength: 1
+          description: O convite está em uma destas propriedades.
+        sectorId:
+          type: string
+          minLength: 1
+          description: O convite está neste setor.
+        jobTitleId:
+          type: string
+          minLength: 1
+          description: O convite é para este cargo.
+
+    PendingInvitationCancellationInput:
+      type: object
+      required: [operationKey, reason, origin, targets]
+      additionalProperties: false
+      properties:
+        operationKey:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: |
+            Chave única da operação de Estrutura Organizacional, gerada por ela a cada
+            requisição e repetida nas novas tentativas da mesma requisição.
+        reason:
+          type: string
+          enum:
+            - property_inactivated
+            - sector_inactivated
+            - job_title_inactivated
+            - sector_removed_from_property_type
+            - job_title_removed_from_sector
+          description: Motivo do cancelamento, gravado em cada convite.
+        origin:
+          type: object
+          required: [operation, resourceType, resourceId]
+          additionalProperties: false
+          description: Operação de Estrutura Organizacional que originou o cancelamento.
+          properties:
+            operation:
+              type: string
+              enum:
+                - inactivateProperty
+                - inactivateSector
+                - inactivateJobTitle
+                - replacePropertyTypeSectors
+                - replaceSectorJobTitles
+            resourceType:
+              type: string
+              enum: [property, sector, job_title, property_type]
+            resourceId:
+              type: string
+              minLength: 1
+              maxLength: 255
+        targets:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PendingInvitationTarget'
 
     PropertyJobTitles:
       type: object

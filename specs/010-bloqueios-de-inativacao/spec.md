@@ -62,7 +62,7 @@ Quem gerencia a estrutura organizacional inativa uma propriedade, um setor ou um
 6. **Dado** um cargo retirado da lista de um setor com ocupantes ativos do cargo nesse setor, **quando** a lista de cargos do setor é substituída, **então** o sistema recusa com `JOB_TITLE_HAS_LINKED_USERS` (`RN-ORG-203`).
 7. **Dado** qualquer uma das operações sem impedimento, **quando** ela é pedida, **então** é concluída.
 8. **Dado** qualquer recusa, **quando** a resposta é devolvida, **então** as contagens com valor zero aparecem.
-9. **Dado** que o Serviço de Usuários não responde, **quando** qualquer das seis operações é pedida, **então** o sistema recusa com 503 `SERVICE_UNAVAILABLE` e nada é aplicado.
+9. **Dado** que o Serviço de Usuários não responde, **quando** qualquer das seis operações é pedida, **então** o sistema recusa com 503 `SERVICE_UNAVAILABLE` e nada é aplicado; a substituição da lista de setores do tipo ou de cargos do setor que só acrescenta itens não depende do Serviço de Usuários e é concluída, como o contrato já prevê.
 
 ---
 
@@ -143,7 +143,7 @@ Os frames novos ou alterados entram na seção de frames que faltam desenhar de 
 - Convites pendentes nas propriedades do tipo que não têm usuários ativos: o total em `details.effects.pendingInvitationsCount` da retirada de setor do tipo e de cargo do setor inclui todos os convites que seriam cancelados, inclusive os que não aparecem na lista de bloqueios.
 - Propriedade, setor ou cargo desconhecido pelo Serviço de Usuários: as contagens devolvem zero, e não erro.
 - Convite que expira ou é cancelado pelo remetente entre a confirmação e a conclusão: o cancelamento em lote conta só os que ainda estavam pendentes.
-- Falha no cancelamento em lote: a operação é recusada com 503 e a estrutura fica sem alteração. Falha na gravação final da estrutura depois do cancelamento: os convites ficam cancelados, e o caso fica registrado para correção manual (Esclarecimentos, sessão 2026-12-08).
+- Falha no cancelamento em lote: a operação é recusada com 503 e a estrutura fica sem alteração. Estrutura não gravada depois do cancelamento, por falha na gravação final ou na confirmação do Serviço de Usuários: os convites ficam cancelados, e o caso fica registrado para correção manual (Esclarecimentos, sessão 2026-12-08).
 - Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 - Retirada de um cargo da lista do setor sem ocupantes ativos, só com convites: não bloqueia e cancela os convites.
 - A mesma operação repetida depois de concluída: não cancela de novo.
@@ -161,7 +161,7 @@ Estrutura Organizacional
 - **FR-004**: O sistema DEVE recusar `replacePropertyTypeSectors` quando o setor retirado tem usuários ativos em alguma propriedade do tipo (`SECTOR_HAS_LINKED_USERS`) e `replaceSectorJobTitles` quando o cargo retirado tem ocupantes ativos no setor (`JOB_TITLE_HAS_LINKED_USERS`, `RN-ORG-203`).
 - **FR-005**: Toda recusa DEVE devolver as contagens que bloqueiam e, à parte, em `details.effects`, o que seria cancelado ou reorganizado; as contagens com valor zero DEVEM aparecer.
 - **FR-006**: Toda recusa DEVE deixar o registro sem alteração, e as operações de propriedade, setor e listas de vínculo DEVEM manter o controle otimista por `If-Match` do contrato.
-- **FR-007**: As operações DEVEM obter as contagens de usuários, convites e ocupantes do Serviço de Usuários; nenhum valor pode ser fixo em zero ou "sem uso". Com o Serviço de Usuários indisponível, DEVEM recusar com 503 `SERVICE_UNAVAILABLE`, sem aplicar nada.
+- **FR-007**: As operações DEVEM obter as contagens de usuários, convites e ocupantes do Serviço de Usuários; nenhum valor pode ser fixo em zero ou "sem uso". Com o Serviço de Usuários indisponível, DEVEM recusar com 503 `SERVICE_UNAVAILABLE`, sem aplicar nada, exceto a substituição de lista que só acrescenta itens, que não depende dele.
 - **FR-008**: `inactivateSector`, ao concluir, DEVE retirar todos os cargos da lista do setor, sem inativá-los nem alterá-los nos demais setores, e NÃO DEVE devolver `activeResponsibilitiesCount`. A recusa de `inactivateSector` e a consulta prévia (FR-017) DEVEM informar, à parte, quantos cargos sairiam da lista do setor.
 - **FR-009**: `inactivateJobTitle` e `deleteJobTitle` DEVEM fazer cada cargo diretamente abaixo herdar o cargo superior do cargo removido, ou passar ao topo; a recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` DEVE deixar de existir.
 
@@ -207,7 +207,7 @@ Aplicativo
 - **SC-003**: Cada cenário de aceite das histórias 1 a 3 e o cenário 1 da história 4, no aplicativo, tem ao menos um teste automatizado, e cada impedimento e cada efeito de cada uma das seis operações tem teste de contrato.
 - **SC-004**: Nenhum texto de bloqueio ou de retirada nas Mensagens cita convites, responsabilidades ou cargos ativos como impedimento.
 - **SC-005**: Em validação com a UX/UI, a pessoa que abre qualquer das confirmações consegue dizer, antes de confirmar, quantos convites serão cancelados.
-- **SC-006**: Com o Serviço de Usuários indisponível, 100% das tentativas das seis operações terminam em 503, sem efeito.
+- **SC-006**: Com o Serviço de Usuários indisponível, 100% das tentativas das seis operações terminam em 503, sem efeito, exceto a substituição de lista que só acrescenta itens.
 
 ## Premissas
 

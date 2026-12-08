@@ -6,14 +6,16 @@ decisao: aceito
 modulo:
   - autenticacao-e-acessos
   - usuarios
+  - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-08
 tags:
   - tipo/adr
   - status/aprovado
   - decisao/aceito
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - modulo/estrutura-organizacional
   - area/arquitetura
 ---
 
@@ -23,8 +25,8 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-10-06 |
-| Decisores | Tech Lead |
-| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
+| Decisores | Tech Lead; Eduardo Kipper, na revisão de 2026-12-08 (SPEC-010) |
+| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado). Em 2026-12-08, pela SPEC-010 (`specs/010-bloqueios-de-inativacao/`), acrescenta a seção "Cancelamento pela Estrutura Organizacional": cancelamento em lote sem ser quem convidou, revogação antes da mudança de situação, motivo e origem gravados e conclusão da operação de Estrutura Organizacional só depois da confirmação. O restante permanece |
 
 ## Contexto
 
@@ -89,6 +91,17 @@ Se a Auth API falhar ou estiver indisponível, o convite não é apresentado com
 
 Reenvio e cancelamento só são aceitos enquanto o usuário estiver na situação `convidado` ou `convite expirado`. O reenvio de um convite expirado o devolve a `convidado`.
 
+### Cancelamento pela Estrutura Organizacional
+
+Revisão de 2026-12-08, pela SPEC-010. Pelas decisões da TASK-DOC-066, a inativação de propriedade, setor ou cargo e a retirada de setor do tipo ou de cargo da lista do setor cancelam os convites pendentes afetados. Esse cancelamento segue estas regras:
+
+- **Quem cancela.** O cancelamento é pedido por Estrutura Organizacional, pela operação interna `cancelPendingInvitations` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), com o token de serviço do [ADR-031](ADR-031-autenticacao-entre-servicos-e-rotas-internas.md). Não exige ser quem convidou nem a permissão `users.invitations.create`: a autorização é a da operação de Estrutura Organizacional, já conferida por ela. Quem fez essa operação é identificado pelo token encaminhado e registrado na auditoria.
+- **Revogação antes da situação.** Para cada convite do alcance, o Serviço de Usuários registra o cancelamento como pendente, chama o comando de revogação da credencial temporária e só depois de todas as confirmações passa os convites a `convite cancelado`. Se a Auth API falhar, nenhuma situação muda, a operação de Estrutura Organizacional é recusada, e as credenciais já revogadas continuam revogadas: quem convidou recupera o convite pelo reenvio. O cancelamento individual continua com a ordem anterior.
+- **Registro.** Cada cancelamento guarda o motivo, a operação de origem, o recurso de Estrutura Organizacional e a chave da operação, que tornam a repetição idempotente e servem à auditoria e ao aviso a quem enviou o convite, da SPEC-028 (decisão DEC-048 q1 do Suricato).
+- **Uma operação só.** Estrutura Organizacional só conclui a operação dela depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, recusa com 503 e não altera nada. Se a gravação final de Estrutura Organizacional falhar depois do cancelamento, os convites ficam cancelados, e o caso fica registrado em auditoria e log, com a chave da operação, para correção manual. Decisão de Eduardo Kipper de 2026-12-08, no esclarecimento da SPEC-010.
+
+**Como desfazer.** As colunas novas de `invitation_cancellations` são anuláveis e podem ser retiradas por migração sem perda dos cancelamentos individuais. A permissão para cancelar sem ser quem convidou depende só da operação interna: retirar `cancelPendingInvitations` faz Estrutura Organizacional voltar a não cancelar convites, sem mudar o cancelamento individual.
+
 ### Troca obrigatória no primeiro acesso
 
 O login com a senha temporária abre uma **sessão restrita**:
@@ -142,6 +155,7 @@ Este ADR complementa o ADR-025 sem revogar nenhuma de suas decisões:
 - O contrato interno da Auth API ganha os comandos de emissão e de revogação da credencial temporária.
 - O contrato público da Auth API passa a informar a troca obrigatória no login e na renovação (`passwordChangeRequired`) e ganha os códigos `AUTH_PASSWORD_CHANGE_REQUIRED` (403) e `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401).
 - O catálogo de erros passa a ter uma exceção à regra do 403 do ADR-019.
+- Desde a revisão de 2026-12-08, um convite pode ser cancelado sem pedido de quem convidou, pela Estrutura Organizacional, e o Serviço de Usuários grava o motivo e a origem de cada cancelamento. A operação de Estrutura Organizacional passa a depender da Auth API, pela revogação das credenciais.
 - `changePassword` passa a ser o caminho do primeiro acesso. Isso antecipa a necessidade da [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
 - O Serviço de Usuários não envia e-mail no convite. O envio do e-mail de download, implementado antes da revisão de 2026-10-23, é retirado na [TASK-USER-020](../../09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md), e o e-mail único é implementado na [TASK-AUTH-041](../../09-tasks/backend/task-auth-041-enviar-e-mail-unico-do-convite.md). As duas Tasks chegam juntas à `dev`, para que o convidado não receba o link duas vezes nem nenhuma.
 - A Auth API passa a manter o link de download do aplicativo na própria configuração, por ambiente, e não inicia em homologação nem em produção sem ele. No ambiente local e no de teste, o `.env` e o `.env.example` trazem um link fictício fixo.
@@ -167,6 +181,13 @@ Sobre o primeiro acesso:
 - **Operação própria de primeiro acesso, separada de `changePassword`:** rejeitada por duplicar a validação da política de senha e a tela do aplicativo sem ganho funcional.
 - **Senha temporária de uso único:** rejeitada porque uma falha do aplicativo entre o login e a troca deixaria o convidado sem acesso até um reenvio.
 
+Sobre o cancelamento pela Estrutura Organizacional (revisão de 2026-12-08):
+
+- **Mesma ordem do cancelamento individual, com a situação antes da revogação:** rejeitada porque toda falha da Auth API deixaria convites cancelados com a estrutura sem alteração.
+- **Cancelar primeiro e devolver o convite a pendente se a estrutura falhar:** rejeitada porque reativaria uma credencial já revogada, contra este ADR.
+- **Cancelar depois de concluir a operação de Estrutura Organizacional, com nova tentativa, rotina ou fila:** rejeitada porque mudaria o 503 já previsto no contrato de Estrutura Organizacional, e a fila exigiria ADR de mensageria.
+- **Exigir `users.invitations.create` de quem inativa:** rejeitada porque quem inativa não é quem enviou os convites.
+
 Sobre a transição para o cadastro pendente:
 
 - **Auth API informa a troca ao Serviço de Usuários por chamada síncrona:** rejeitada por criar uma escrita da Auth API no Serviço de Usuários e um novo ponto de falha na troca de senha, sem ganho sobre a transição na primeira requisição.
@@ -189,4 +210,7 @@ Sobre a transição para o cadastro pendente:
 - [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md);
 - [ADR-025 — Dados de usuário na autenticação](ADR-025-dados-de-usuario-na-autenticacao.md);
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-01`;
-- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operações `login` e `changePassword`.
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operações `login` e `changePassword`;
+- [ADR-031 — Autenticação entre serviços e exposição das rotas internas](ADR-031-autenticacao-entre-servicos-e-rotas-internas.md);
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `cancelPendingInvitations`;
+- plano da SPEC-010, `specs/010-bloqueios-de-inativacao/plan.md`.
