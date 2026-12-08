@@ -67,8 +67,7 @@ O responsável marca o andamento da tarefa: de A fazer para Em andamento e para 
 2. **Dado** uma tarefa enviada, **quando** quem criou toca no círculo, **então** ela também fica Concluída (decisão da PO de 2026-12-02).
 3. **Dado** o detalhe de uma tarefa, **quando** o responsável muda o status para Em andamento, **então** o status muda para quem criou e para o responsável.
 4. **Dado** uma tarefa concluída, **quando** o responsável ou quem criou a reabre, **então** ela volta para A fazer, a data de conclusão é limpa, e a reabertura entra no histórico (decisão da PO de 2026-12-02).
-5. **Dado** a conclusão de uma tarefa atribuída, **quando** ela acontece, **então** quem criou é avisado. O aviso é da spec Prazos e avisos.
-6. **Dado** um terceiro, **quando** tenta mudar o status direto na API, **então** o servidor recusa.
+5. **Dado** um terceiro, **quando** tenta mudar o status direto na API, **então** o servidor recusa.
 
 ---
 
@@ -118,7 +117,6 @@ O responsável que não pode fazer a tarefa a devolve a quem criou, com um motiv
 5. **Dado** uma tarefa devolvida, **quando** quem criou a conclui, **então** ela fica Concluída.
 6. **Dado** a devolução, **quando** ela acontece, **então** entra no histórico, com quem devolveu, o motivo, a data e a hora.
 7. **Dado** um lembrete, **quando** o colaborador abre o detalhe, **então** não há a opção "Devolver".
-8. **Dado** a devolução, **quando** ela acontece, **então** quem criou é avisado. O aviso é da spec Prazos e avisos.
 
 ---
 

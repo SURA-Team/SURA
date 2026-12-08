@@ -57,8 +57,7 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 | 2.2 | Quem criou conclui a tarefa enviada: 200 | U, C |
 | 2.3 | Responsável muda para `inProgress` e volta para `todo`: 200; quem criou tenta `inProgress`: 409 `TASK_ACTION_NOT_ALLOWED` | U, C |
 | 2.4 | Reabrir (`done` → `todo`) pelo responsável e por quem criou: `completedAt` limpo e item `status_changed` com `from = done`; `done` → `inProgress`: 409 | U, C, I |
-| 2.5 | O aviso a quem criou é da SPEC-037: nenhuma tarefa nesta spec. Conferir que a conclusão grava o histórico de que a SPEC-037 vai precisar | — (dependência) |
-| 2.6 | Terceiro chama `changeTaskStatus`: 404 `TASK_NOT_FOUND`, nada muda. Sem `tasks.tasks.update`: 403 com `requiredPermission` | C |
+| 2.5 | Terceiro chama `changeTaskStatus`: 404 `TASK_NOT_FOUND`, nada muda. Sem `tasks.tasks.update`: 403 com `requiredPermission` | C |
 
 ### História 3 — Ver o detalhe e editar
 
@@ -84,7 +83,6 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 | 4.5 | Quem criou conclui a devolvida: 200 `done` | U, C |
 | 4.6 | Item `returned` no histórico, com quem devolveu, o motivo em `changes`, `occurred_at` e `assigneeId` com `to` nulo; `TaskReturned` na auditoria sem o motivo | U, I |
 | 4.7 | Lembrete: o detalhe não mostra Devolver; `returnTask` no lembrete dá 409. Também 409 na concluída e para quem criou | C, A |
-| 4.8 | O aviso a quem criou é da SPEC-037: nenhuma tarefa nesta spec | — (dependência) |
 
 ### História 5 — Excluir um lembrete
 
@@ -106,7 +104,7 @@ Camadas: **U** unitário, **C** contrato (`TestClient` contra o contrato oficial
 | Muitos itens | 120 itens abertos num bloco: três páginas de 50, sem repetir nem pular, na ordem dos grupos; a lista pede a página seguinte ao rolar | I, A |
 | Tarefa passada ao gestor pela inativação | Aparece em `received` do gestor e em `sent` de quem criou | I |
 | Devolvida com quem criou inativado (ADR-046) | A reconciliação passa ao gestor ativo de quem criou, limpa a devolução, grava `creator_inactivated`; sem gestor, nada muda e o log registra `task_without_active_owner`; a devolvida fica fora do passo do responsável | U, I |
-| Permissões (D2) | Sem `tasks.tasks.update`, as quatro operações de alteração dão 403 com `requiredPermission = tasks.tasks.update`; sem `tasks.tasks.read`, `listMyTasks` dá 403; o catálogo registrado tem três permissões; o comando de concessão acrescenta só a terceira a quem já tem as duas; o aplicativo esconde as ações sem a permissão | U, C, I (`users-api`), A |
+| Permissões (D2) | Sem `tasks.tasks.update`, as quatro operações de alteração dão 403 com `requiredPermission = tasks.tasks.update`; sem `tasks.tasks.read`, `listMyTasks` dá 403; o catálogo registrado tem três permissões; o comando de concessão acrescenta só a terceira a quem já tem as duas. O aplicativo não esconde ações pela permissão, porque todos os perfis a recebem (D2): no 403, mostra o aviso de erro que já tem | U, C, I (`users-api`) |
 | Restrições do banco | Devolução incompleta (só `returned_at`), `assignee_id` nulo sem devolução, `deletion_reason` fora da lista e `version` 0 são recusados | I |
 | Pessoas (D10) | Arquivos indisponível: pessoa sem `photoUrl`, 200; Usuários indisponível: sem `createdBy` e `assignee`, 200; quem criou inativado ainda aparece com o nome | C |
 | Contrato | Toda operação do contrato tem rota com o mesmo `operationId`, e `GET /tasks/assignee-options` não é capturada por `/tasks/{taskId}` | C |

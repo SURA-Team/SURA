@@ -77,7 +77,7 @@ As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). Três dela
 - **No contrato:** `getTask`, `updateTask` e `changeTaskStatus` devolvem o `ETag` `"v<version>"`, o mesmo padrão do ADR-017 e do `org-api` (`api/etag.py`). `Task` e os itens de `listMyTasks` trazem `version`, para o círculo da lista concluir sem consultar o detalhe.
 - **Nas alterações:** `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask` exigem `If-Match`. A ausência dá 428 `PRECONDITION_REQUIRED`, e a divergência, 412 `PRECONDITION_FAILED` (FR-012).
 - **Gravação:** `UPDATE ... WHERE id = :id AND version = :esperada`. Zero linhas atualizadas com a tarefa existente é 412.
-- **Toque duplo** (caso de borda): `changeTaskStatus` com o status que a tarefa já tem devolve 200, sem nova versão nem histórico, antes de conferir o `If-Match`. Concluir duas vezes conclui uma vez só.
+- **Toque duplo** (caso de borda): `changeTaskStatus` com o status que a tarefa já tem devolve 200, sem nova versão nem histórico, antes de conferir o `If-Match`. Concluir duas vezes conclui uma vez só. Nos pedidos simultâneos, a gravação do segundo falha pela versão; o caso de uso lê a tarefa de novo e, se o status já é o pedido, devolve 200 em vez de 412 (análise de 2026-12-08).
 - **Pedido que não muda nada** (`updateTask` com os mesmos valores): 200, sem nova versão nem histórico.
 - **Aplicativo:** no 412, consulta a tarefa de novo, mostra o aviso do frame 36.15 com a tarefa atualizada e, na edição, mantém o que foi digitado.
 
@@ -153,7 +153,7 @@ As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). Três dela
 
 **Decisão** (Tech Lead, 2026-12-08; revisão do ADR-019): quem vê a tarefa e tem `tasks.tasks.update`, mas não pode fazer a ação pelo papel dele ou pelo estado da tarefa, recebe 409 `TASK_ACTION_NOT_ALLOWED`. Os casos estão no contrato (`TaskActionNotAllowed`).
 
-**Motivo:** segue o `CONVERSATION_ACTION_NOT_ALLOWED` do Chat. O 403 do ADR-019 é para permissão ausente e exige `requiredPermission`, e o 404 é para quem não vê. O aplicativo já esconde as ações; o código cobre a chamada direta (cenários 2.6, 3.3 e 5.3, SC-003).
+**Motivo:** segue o `CONVERSATION_ACTION_NOT_ALLOWED` do Chat. O 403 do ADR-019 é para permissão ausente e exige `requiredPermission`, e o 404 é para quem não vê. O aplicativo já esconde as ações; o código cobre a chamada direta (cenários 2.5, 3.3 e 5.3, SC-003).
 
 **Alternativas descartadas:** 403 `FORBIDDEN` sem `requiredPermission`, porque contraria o ADR-019; 404 para o responsável que tenta editar, porque ele vê a tarefa.
 

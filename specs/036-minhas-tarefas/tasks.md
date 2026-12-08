@@ -157,13 +157,13 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
   - quem criou conclui a enviada: 200 (cenário 2.2);
   - o responsável vai a `inProgress` e volta a `todo`; quem criou tenta `inProgress`: 409 (cenário 2.3);
   - reabrir pelos dois limpa `completedAt`; `done` → `inProgress`: 409 (cenário 2.4);
-  - um terceiro: 404, e nada muda; sem `tasks.tasks.update`: 403 (cenário 2.6);
+  - um terceiro: 404, e nada muda; sem `tasks.tasks.update`: 403 (cenário 2.5);
   - `If-Match` antigo: 412; ausente: 428; o mesmo status com `If-Match` antigo: 200 sem nova versão (casos "Concorrência" e "Toque duplo").
-- [ ] T035 [P] [US2] Teste de integração em `services/tasks-api/tests/integration/test_change_task_status.py`: a conclusão grava `tasks.completed_at` e um item `status_changed` com `status` e `completedAt`, e a reabertura grava o item com `from = done` (cenários 2.4 e 2.5, SC-005); dois pedidos simultâneos de conclusão com a mesma versão geram uma conclusão, um item de histórico e um evento (caso "Toque duplo"); quem criou troca o responsável e o responsável conclui com a versão antiga: 412 (caso "Concorrência")
+- [ ] T035 [P] [US2] Teste de integração em `services/tasks-api/tests/integration/test_change_task_status.py`: a conclusão grava `tasks.completed_at` e um item `status_changed` com `status` e `completedAt`, e a reabertura grava o item com `from = done` (cenário 2.4, SC-005); dois pedidos simultâneos de conclusão com a mesma versão recebem os dois 200 e geram uma conclusão, um item de histórico e um evento (caso "Toque duplo"); quem criou troca o responsável e o responsável conclui com a versão antiga: 412 (caso "Concorrência")
 
 ### Implementação da história de usuário 2
 
-- [ ] T036 [US2] Implementar o caso de uso `ChangeTaskStatus` em `services/tasks-api/src/tasks_api/application/change_task_status.py` (D7): lê a tarefa; quem não vê recebe "não encontrada", com `TaskAccessDenied`, como `GetTask`; o mesmo status devolve a tarefa sem gravar, antes de conferir a versão (D4); senão, sem versão vira "versão ausente"; `can_change_status` (T011); preenche ou limpa `tasks.completed_at`; grava com `save_if_version` (T016) e o item `status_changed` (T013) na mesma transação; emite `TaskStatusChanged` depois do commit. Teste unitário em `services/tasks-api/tests/unit/test_change_task_status.py` (depende de T011, T013 e T016)
+- [ ] T036 [US2] Implementar o caso de uso `ChangeTaskStatus` em `services/tasks-api/src/tasks_api/application/change_task_status.py` (D7): lê a tarefa; quem não vê recebe "não encontrada", com `TaskAccessDenied`, como `GetTask`; o mesmo status devolve a tarefa sem gravar, antes de conferir a versão (D4); senão, sem versão vira "versão ausente"; `can_change_status` (T011); preenche ou limpa `tasks.completed_at`; grava com `save_if_version` (T016) e o item `status_changed` (T013) na mesma transação; emite `TaskStatusChanged` depois do commit. Se a gravação falhar por versão, lê a tarefa de novo: com o status já igual ao pedido, devolve 200 com ela (toque duplo simultâneo, D4); senão, "versão divergente". Teste unitário em `services/tasks-api/tests/unit/test_change_task_status.py` (depende de T011, T013 e T016)
 - [ ] T037 [US2] Criar o schema `TaskStatusInput` e a rota `PUT /tasks/{taskId}/status` (`changeTaskStatus`, permissão `tasks.tasks.update`, `If-Match`, 200 com `ETag`) em `services/tasks-api/src/tasks_api/api/schemas.py` e `services/tasks-api/src/tasks_api/api/routes/tasks.py`. Retirar o `xfail` de `changeTaskStatus` (T002) (depende de T022 e T036)
 
 ### Aplicativo — concluir e status (história 2)
@@ -174,7 +174,7 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 - [ ] T041 [P] [US2] Testes em `apps/mobile/src/features/tasks/__tests__/complete-task.test.js`: o responsável conclui pelo círculo, e o item vai para Concluídas com o aviso (cenário 2.1); quem criou conclui pelo círculo em Enviadas (cenário 2.2); o toque duplo chama `changeTaskStatus` uma vez (caso "Toque duplo"); offline, o círculo fica indisponível; e, no `TaskStatusControl`, o responsável vê Em andamento e quem criou não (cenário 2.3), e os dois veem Reabrir na concluída (cenário 2.4). SC-002: concluir pela lista é um toque, sem abrir o detalhe
 - [ ] T042 [US2] Conferir, a partir da tabela "Estados das telas" de `specs/036-minhas-tarefas/spec.md`, as telas da história de usuário 2 (item da lista com o aviso de conclusão, frame 36.10) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição, e registrar o resultado na descrição do PR. O "Desfazer" no aviso é pedido à UX/UI (spec): sem a decisão dela, não implementar
 
-> Os cenários 2.5 e 4.8 (avisos a quem criou) são da SPEC-037. Não há tarefa nesta lista; T035 confere que o histórico de que ela vai precisar é gravado.
+> Os avisos a quem criou, na conclusão e na devolução, são da SPEC-037 (spec, Premissas). Não há tarefa nesta lista; T035 e T054 conferem que o histórico de que ela vai precisar é gravado.
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de ponta a ponta: a lista e a conclusão pelo círculo.
 
@@ -196,8 +196,9 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
   - o lembrete com um colega vira tarefa (cenário 3.5), e a enviada com quem criou vira lembrete (cenário 3.6);
   - título vazio ou só com espaços: 400 `title`/`required` (cenário 3.7);
   - prazo de ontem: 200, `overdue = true` e `dueGroup` de atrasada na lista (cenário 3.8);
-  - corpo vazio: 400 `empty_update`; `status` no corpo: 400; `dueTime` sem prazo gravado nem enviado: 400; `If-Match` antigo: 412; ausente: 428; os mesmos valores: 200 sem nova versão.
-- [ ] T045 [P] [US3] Teste de integração em `services/tasks-api/tests/integration/test_update_task.py`: um item `updated` por pedido, com o anterior e o novo de cada campo alterado (cenário 3.2, SC-004); depois da troca, o antigo responsável recebe 404 no `getTask` e não vê a tarefa em `received`, e o novo a vê (cenários 3.4 e 3.6); a troca grava a propriedade e o setor do novo responsável e os de quem criou (`data-model.md`, `tasks.assignee_property_id`, `tasks.assignee_sector_id`, `tasks.created_by_property_id` e `tasks.created_by_sector_id`); a escolha de si mesmo deixa a propriedade e o setor do responsável nulos
+  - corpo vazio: 400 `empty_update`; `status` no corpo: 400; `dueTime` sem prazo gravado nem enviado: 400; `If-Match` antigo: 412; ausente: 428; os mesmos valores: 200 sem nova versão;
+  - sem `tasks.tasks.update`: 403 com `requiredPermission` (SC-003, caso "Permissões (D2)").
+- [ ] T045 [P] [US3] Teste de integração em `services/tasks-api/tests/integration/test_update_task.py`: um item `updated` por pedido, com o anterior e o novo de cada campo alterado (cenário 3.2, SC-004); depois da troca, o antigo responsável recebe 404 no `getTask` e não vê a tarefa em `received`, e o novo a vê (cenários 3.4 e 3.6); a troca grava a propriedade e o setor do novo responsável e os de quem criou ([modelo de dados da SPEC-035](../035-criar-e-atribuir-tarefa/data-model.md), `tasks.assignee_property_id`, `tasks.assignee_sector_id`, `tasks.created_by_property_id` e `tasks.created_by_sector_id`); a escolha de si mesmo deixa a propriedade e o setor do responsável nulos
 
 ### Implementação da história de usuário 3
 
@@ -238,7 +239,8 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
   - quem criou escolhe a si mesmo: vira lembrete (cenário 4.4);
   - quem criou conclui a devolvida: 200 `done` (cenário 4.5);
   - no lembrete, na concluída e pedido por quem criou: 409 (cenário 4.7);
-  - `If-Match` antigo: 412; ausente: 428.
+  - `If-Match` antigo: 412; ausente: 428;
+  - sem `tasks.tasks.update`: 403 com `requiredPermission` (SC-003, caso "Permissões (D2)").
 - [ ] T054 [P] [US4] Teste de integração em `services/tasks-api/tests/integration/test_return_task.py`: a devolução grava `tasks.returned_by`, `tasks.returned_at` e `tasks.return_reason`, deixa `tasks.assignee_id` nulo e grava o item `returned` com quem devolveu, o motivo em `changes`, `occurred_at` e `assigneeId` com `to` nulo; o `TaskReturned` sai sem o motivo (cenário 4.6)
 - [ ] T055 [P] [US4] Testes da reconciliação com a devolvida, em `services/tasks-api/tests/unit/test_reassignment.py` e `services/tasks-api/tests/integration/test_reconcile_assignees.py` (da SPEC-035): a devolvida fica fora do passo do responsável; com quem criou inativo e gestor ativo, passa ao gestor, limpa a devolução e grava `assignee_changed_by_system` com o motivo `creator_inactivated`; sem gestor, nada muda e o log registra `task_without_active_owner`; quem criou transferido não muda a devolvida (caso "Devolvida com quem criou inativado", D13, ADR-046)
 
@@ -246,7 +248,7 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 
 - [ ] T056 [US4] Implementar o caso de uso `ReturnTask` em `services/tasks-api/src/tasks_api/application/return_task.py` (D5): quem não vê recebe "não encontrada"; `can_return` (T011); `normalize_return_reason` (T009); sem versão vira "versão ausente"; deixa nulos `tasks.assignee_id`, `tasks.assignee_property_id` e `tasks.assignee_sector_id`, preenche os dados da devolução e volta `status` para `todo`; grava com `save_if_version` e o item `returned` na mesma transação; emite `TaskReturned`. Teste unitário em `services/tasks-api/tests/unit/test_return_task.py` (depende de T009, T011, T013 e T016)
 - [ ] T057 [US4] Criar o schema `TaskReturnInput` e a rota `POST /tasks/{taskId}/return` (`returnTask`, permissão `tasks.tasks.update`, `If-Match`, 204) em `services/tasks-api/src/tasks_api/api/schemas.py` e `services/tasks-api/src/tasks_api/api/routes/tasks.py`. Retirar o `xfail` de `returnTask` (T002) (depende de T022 e T056)
-- [ ] T058 [US4] Na reconciliação da SPEC-035, acrescentar o passo da devolvida (D13): em `services/tasks-api/src/tasks_api/domain/reassignment.py`, a decisão "quem criou inativado, tarefa devolvida aberta" (passar ao gestor ativo de quem criou e limpar a devolução, ou não mudar e avisar `task_without_active_owner`); em `services/tasks-api/src/tasks_api/application/reconcile_assignees.py`, pular as tarefas sem responsável no passo do responsável, consultar quem criou das devolvidas abertas no lote de `lookup` e resolver o gestor com `tasks.created_by_property_id` e `tasks.created_by_sector_id` (`data-model.md`, "Transições") (depende de T016)
+- [ ] T058 [US4] Na reconciliação da SPEC-035, acrescentar o passo da devolvida (D13): em `services/tasks-api/src/tasks_api/domain/reassignment.py`, a decisão "quem criou inativado, tarefa devolvida aberta" (passar ao gestor ativo de quem criou e limpar a devolução, ou não mudar e avisar `task_without_active_owner`); em `services/tasks-api/src/tasks_api/application/reconcile_assignees.py`, pular as tarefas sem responsável no passo do responsável, consultar quem criou das devolvidas abertas no lote de `lookup` e resolver o gestor com `tasks.created_by_property_id` e `tasks.created_by_sector_id` ([modelo de dados da SPEC-035](../035-criar-e-atribuir-tarefa/data-model.md); a transição está em `data-model.md`, "Transições") (depende de T016)
 
 ### Aplicativo — devolução (história 4)
 
@@ -292,7 +294,7 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 - [ ] T073 Rodar todas as verificações da seção 1 do quickstart.md (`ruff`, `pytest` do `tasks-api` com os testes de integração e do `users-api`, o lint do Redocly e `npm test` e `npm run lint` em `apps/mobile`) e corrigir o que falhar
 - [ ] T074 Percorrer as seções 2 e 3 de `specs/036-minhas-tarefas/quickstart.md` no ambiente local e no aplicativo (verificação manual) e anotar o resultado de cada passo na descrição do PR
 - [ ] T075 Preparar a descrição do PR a partir de `specs/036-minhas-tarefas/plan.md` e `specs/036-minhas-tarefas/contracts/README.md`:
-  - os cenários cobertos e onde está o teste de cada um; os cenários 2.5 e 4.8, que são da SPEC-037;
+  - os cenários cobertos e onde está o teste de cada um; os avisos a quem criou, que são da SPEC-037;
   - as decisões do Tech Lead de 2026-12-08 no formato Decisão / Motivo / Como desfazer (D2, D5 e D13), com as revisões do ADR-047, do ADR-046 e do ADR-019;
   - os passos de implantação: registrar o catálogo `tasks` com as três permissões e rodar `python -m users_api.grant_permissions_to_all_roles` em cada ambiente;
   - o resultado da conferência com o Figma, tela por tela (T033, T042, T052, T062 e T069);
