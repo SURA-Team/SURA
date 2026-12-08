@@ -109,7 +109,7 @@ O responsável que não pode fazer a tarefa a devolve a quem criou, com um motiv
 **Cenários de aceite**:
 
 1. **Dado** uma tarefa recebida, não concluída, **quando** o responsável escolhe "Devolver", escreve o motivo e confirma, **então**:
-   - a tarefa fica sem responsável e marcada "Devolvida";
+   - a tarefa fica sem responsável e marcada "Devolvida", com o status A fazer;
    - ela aparece em Enviadas para quem criou, com o motivo;
    - ela deixa de aparecer para quem devolveu.
 2. **Dado** a devolução sem motivo, **quando** o responsável tenta confirmar, **então** é recusada com aviso no campo.
@@ -150,6 +150,7 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
   - o formulário de edição mantém o que foi digitado.
 - **Muitos itens**: a lista carrega aos poucos ao rolar, dentro de cada bloco.
 - **Tarefa que passou ao gestor pela inativação do responsável** (SPEC-035, DEC-024): aparece em Recebidas para o gestor e continua em Enviadas para quem criou.
+- **Tarefa devolvida cujo criador é inativado**: passa ao gestor organizacional de quem criou e deixa de estar devolvida. Sem gestor ativo, fica como está (revisão de 2026-12-08 do ADR-046, decisão do Tech Lead).
 - **Fora desta spec, por ser de outras specs do módulo**: os avisos de conclusão, devolução, atribuição e prazo; o Painel da equipe; a busca e os filtros, inclusive das concluídas antigas.
 - **Fora do MVP (DEC-022 e recorte da PO)**: quadro kanban, etiquetas, prioridades, comentários, anexos, subtarefas e vários responsáveis.
 
@@ -196,7 +197,7 @@ Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9
 - **FR-006**: Só o responsável DEVE poder mudar o status entre A fazer e Em andamento.
 - **FR-007**: Só quem criou DEVE poder editar o título, a descrição, o prazo e o responsável. O servidor DEVE recusar a tentativa de outra pessoa (decisão da PO de 2026-12-02).
 - **FR-008**: A troca de responsável DEVE seguir a regra de colegas da SPEC-035. Escolher a si mesmo DEVE transformar a tarefa em lembrete, e escolher um colega DEVE transformar o lembrete em tarefa (decisão da PO de 2026-12-02).
-- **FR-009**: O responsável DEVE poder devolver a tarefa não concluída a quem criou, com motivo obrigatório. A tarefa devolvida fica sem responsável, marcada "Devolvida", com o motivo, até quem criou atribuí-la ou concluí-la (decisão da PO de 2026-12-02).
+- **FR-009**: O responsável DEVE poder devolver a tarefa não concluída a quem criou, com motivo obrigatório. A tarefa devolvida fica sem responsável, marcada "Devolvida", com o motivo, até quem criou atribuí-la ou concluí-la (decisão da PO de 2026-12-02). Na devolução, o status volta para A fazer (decisão do Tech Lead de 2026-12-08, no planejamento).
 - **FR-010**: Quem criou DEVE poder excluir um lembrete, com confirmação. A tarefa atribuída NÃO DEVE poder ser excluída. A exclusão NÃO DEVE apagar o histórico (decisão da PO de 2026-12-02).
 - **FR-011**: Toda alteração desta spec DEVE entrar no histórico da tarefa e na trilha de auditoria, como manda a SPEC-035. Isso vale para status, conclusão, reabertura, edição, troca de responsável, devolução e exclusão.
 - **FR-012**: O servidor DEVE recusar a alteração feita sobre uma versão da tarefa que já mudou, e o cliente DEVE mostrar a tarefa atualizada.

@@ -2,27 +2,29 @@
 #
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
-# atualizado_em: 2026-12-04
+# atualizado_em: 2026-12-08
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
+# Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; nenhuma operação estava implementada nem tinha consumidor publicado.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Gerenciamento de Tarefas
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato das operações do Serviço de Gerenciamento de Tarefas (`tasks-api`) do SURA —
     Sistema Unificado Rede Andrade: criação de tarefa e de lembrete, consulta de uma
-    tarefa e escolha do responsável entre os colegas ativos da mesma propriedade.
+    tarefa, escolha do responsável entre os colegas ativos da mesma propriedade, a lista
+    Minhas tarefas, a edição, a mudança de status, a devolução e a exclusão do lembrete.
 
     Elaborado na SPEC-035, a partir da DEC-023 e da DEC-024 do Suricato, registradas no
-    ADR-047 e no ADR-046. As especificações do módulo ficam em `specs/`, e as decisões
-    técnicas, no `plan.md` de cada spec.
+    ADR-047 e no ADR-046, e ampliado na SPEC-036. As especificações do módulo ficam em
+    `specs/`, e as decisões técnicas, no `plan.md` de cada spec.
 
     Documentos relacionados:
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
-      - Spec: `specs/035-criar-e-atribuir-tarefa/spec.md`
-      - Plano e decisões técnicas: `specs/035-criar-e-atribuir-tarefa/plan.md` e `research.md`
+      - Specs: `specs/035-criar-e-atribuir-tarefa/spec.md` e `specs/036-minhas-tarefas/spec.md`
+      - Plano e decisões técnicas: `plan.md` e `research.md` de cada spec
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3 e 5.4
       - ADR-047 — Quem atribui e quem vê tarefas
       - ADR-046 — Guarda e troca automática de responsável das tarefas
@@ -34,13 +36,16 @@ info:
 
     Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, e o serviço
     declara e registra as próprias permissões no catálogo `tasks`, conforme o ADR-007.
-    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-047, as duas são concedidas a todos
-    os perfis, porque todo colaborador cria lembrete para si e atribui tarefa a colegas
-    ativos da mesma propriedade:
+    Nenhuma aceita escopo. Pela DEC-023 q1 e pelo ADR-047, as três são concedidas a todos
+    os perfis, porque todo colaborador cria lembrete para si, atribui tarefa a colegas
+    ativos da mesma propriedade e conduz as próprias tarefas:
 
       - `tasks.tasks.create` — criar lembrete e tarefa e listar os colegas para a escolha
         do responsável;
-      - `tasks.tasks.read` — consultar as próprias tarefas.
+      - `tasks.tasks.read` — consultar as próprias tarefas e a lista Minhas tarefas;
+      - `tasks.tasks.update` — alterar as próprias tarefas: editar, mudar o status,
+        concluir, reabrir, devolver e excluir o lembrete (revisão de 2026-12-08 do
+        ADR-047, SPEC-036).
 
     A permissão não amplia as regras: a mesma propriedade e quem vê a tarefa valem para
     todos, inclusive para o `admin`. A identidade e as permissões vêm do access token,
@@ -48,10 +53,24 @@ info:
     HTTP 503 (*fail closed*, ADR-007).
 
     **Quem vê.** A tarefa é vista só por quem a criou e pelo responsável. O lembrete,
-    tarefa em que quem criou é o responsável, só por quem o criou. O gestor organizacional
-    do responsável vê as tarefas atribuídas à equipe pelo Painel da equipe, em operação
-    própria, fora deste contrato (DEC-023 q2). Para qualquer outra pessoa, a tarefa não
-    existe: HTTP 404 `TASK_NOT_FOUND`.
+    tarefa em que quem criou é o responsável, só por quem o criou. A tarefa devolvida,
+    sem responsável, só por quem a criou. O gestor organizacional do responsável vê as
+    tarefas atribuídas à equipe pelo Painel da equipe, em operação própria, fora deste
+    contrato (DEC-023 q2). Para qualquer outra pessoa, a tarefa não existe: HTTP 404
+    `TASK_NOT_FOUND`.
+
+    **Quem altera.** Com `tasks.tasks.update`, quem vê a tarefa só faz o que o papel dele
+    permite: quem criou edita título, descrição, prazo e responsável e exclui o lembrete;
+    o responsável muda o status entre `todo` e `inProgress` e devolve; os dois concluem e
+    reabrem. A ação que não cabe a quem pede, ou que a tarefa não admite no estado em que
+    está, é recusada com HTTP 409 `TASK_ACTION_NOT_ALLOWED`.
+
+    **Concorrência.** As operações que alteram a tarefa exigem controle otimista
+    (ADR-017): o cliente envia em `If-Match` o `ETag` da leitura, no formato `"v<version>"`,
+    o mesmo valor de `version` da tarefa. A divergência devolve HTTP 412
+    `PRECONDITION_FAILED`, e o cliente consulta a tarefa de novo; a ausência devolve HTTP
+    428 `PRECONDITION_REQUIRED`. Toda alteração, inclusive a feita pelo sistema na
+    inativação e na transferência, incrementa a versão.
 
     **Histórico.** A criação e toda alteração ficam no histórico funcional do serviço
     (ADR-029) e na trilha de auditoria (ADR-008). Nenhuma operação altera ou apaga o
@@ -67,11 +86,112 @@ servers:
 
 tags:
   - name: Tarefas
-    description: Criação e consulta de tarefas e lembretes e escolha do responsável.
+    description: |
+      Criação, consulta, lista, edição, status, devolução e exclusão de tarefas e
+      lembretes e escolha do responsável.
 
 paths:
 
   /tasks:
+    get:
+      tags: [Tarefas]
+      summary: Listar Minhas tarefas, por bloco
+      operationId: listMyTasks
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-047]
+      description: |
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`.
+
+        Devolve os itens de um bloco de Minhas tarefas de quem pede (DEC-022 q2 e q3),
+        nunca o lembrete excluído:
+
+          - `reminders` (Lembretes): quem pede criou e é o responsável;
+          - `received` (Recebidas): quem pede é o responsável, e outra pessoa criou;
+          - `sent` (Enviadas): quem pede criou, e o responsável é outra pessoa ou ninguém
+            (tarefa devolvida).
+
+        **Abertas (`section = open`).** As não concluídas, na ordem dos grupos `overdue`
+        (Atrasadas), `today` (Hoje), `upcoming` (Próximas) e `noDueDate` (Sem prazo), e,
+        dentro de cada grupo, do prazo mais cedo ao mais tarde; o prazo sem hora conta como
+        o fim do dia. Cada item traz o grupo em `dueGroup`, calculado no fuso de referência
+        do serviço.
+
+        **Concluídas (`section = completed`).** Só as concluídas nos últimos 30 dias, da
+        mais recente para a mais antiga. As mais antigas não aparecem aqui.
+
+        **Contagens.** `counts` traz, para o bloco inteiro, a quantidade de itens de cada
+        grupo e a de concluídas nos últimos 30 dias, para os títulos dos grupos e para o
+        estado vazio, independentemente da página.
+
+        **Pessoas.** Em `received`, o item traz `createdBy`; em `sent`, `assignee`, ausente
+        na tarefa devolvida. O nome vem do Serviço de Usuários, e `photoUrl` é uma URL
+        assinada de curta validade (ADR-003 e ADR-015). Com algum desses serviços
+        indisponível, o campo da pessoa ou a foto ficam ausentes, e a lista é devolvida.
+      parameters:
+        - name: box
+          in: query
+          required: true
+          description: Bloco de Minhas tarefas.
+          schema:
+            $ref: '#/components/schemas/TaskBox'
+        - name: section
+          in: query
+          required: false
+          description: Abertas ou concluídas nos últimos 30 dias.
+          schema:
+            type: string
+            enum: [open, completed]
+            default: open
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página do bloco.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListPage'
+              examples:
+                recebidas:
+                  summary: Recebidas, abertas
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: 3f6c1a52-8e0b-4b8e-9a51-1f2d3c4b5a69
+                          title: Arrumar o quarto 204
+                          status: inProgress
+                          reminder: false
+                          returned: false
+                          dueDate: '2026-12-07'
+                          dueTime: '13:00'
+                          overdue: true
+                          dueGroup: overdue
+                          version: 3
+                          createdBy:
+                            id: usr-7
+                            name: Carla Mendes
+                      counts:
+                        overdue: 1
+                        today: 0
+                        upcoming: 0
+                        noDueDate: 0
+                        completed: 2
+                      pagination:
+                        page: 1
+                        pageSize: 50
+                        totalItems: 1
+                        totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
     post:
       tags: [Tarefas]
       summary: Criar tarefa ou lembrete
@@ -178,14 +298,22 @@ paths:
       description: |
         Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Com ela, devolve a tarefa a quem
         a criou e ao responsável. Para qualquer outra pessoa,
-        para a tarefa inexistente e para o lembrete excluído na inativação, devolve
+        para a tarefa inexistente e para o lembrete excluído, devolve
         HTTP 404 `TASK_NOT_FOUND`, sem distinguir os casos. Quando a tarefa existe e
         quem pede não a vê, o serviço registra o evento de segurança da recusa (ADR-008).
+
+        A resposta traz o `ETag` da versão atual, para o `If-Match` das alterações, e as
+        pessoas em `createdBy` e `assignee`, com nome e foto, como em `listMyTasks`. Com o
+        Serviço de Usuários ou o de Arquivos indisponível, a pessoa ou a foto ficam
+        ausentes, e a tarefa é devolvida.
       parameters:
         - $ref: '#/components/parameters/TaskId'
       responses:
         '200':
           description: Tarefa encontrada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -198,6 +326,230 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/TaskNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    patch:
+      tags: [Tarefas]
+      summary: Editar tarefa
+      operationId: updateTask
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-017, ADR-029, ADR-047]
+      description: |
+        Sem `tasks.tasks.update`, HTTP 403 `FORBIDDEN`. Quem não vê a tarefa recebe 404
+        `TASK_NOT_FOUND`. Só quem criou edita: para o responsável, HTTP 409
+        `TASK_ACTION_NOT_ALLOWED`, e nada muda.
+
+        Altera só os campos enviados. `description`, `dueDate` e `dueTime` aceitam `null`
+        para limpar; limpar `dueDate` limpa também `dueTime`. O título segue a regra de
+        `createTask`. O prazo no passado é aceito, e a tarefa fica atrasada.
+
+        **Responsável.** Um colega passa pela mesma conferência de `createTask`, com
+        HTTP 400 `assignee_not_eligible` fora dela. Escolher a si mesmo torna a tarefa um
+        lembrete; escolher um colega torna o lembrete uma tarefa. A tarefa devolvida deixa
+        de ser devolvida ao receber um responsável. O responsável anterior deixa de vê-la.
+        Manter o responsável atual não consulta o Serviço de Usuários.
+
+        Exige `If-Match` (ADR-017). O pedido que não muda nada devolve a tarefa sem nova
+        versão e sem histórico. Cada campo alterado entra no histórico, com o valor
+        anterior e o novo.
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdateInput'
+            examples:
+              prazo:
+                summary: Novo prazo, sem hora
+                value:
+                  dueDate: '2026-12-10'
+                  dueTime: null
+              responsavel:
+                summary: Troca do responsável
+                value:
+                  assigneeId: usr-57
+      responses:
+        '200':
+          description: Tarefa alterada, ou sem mudança.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '409':
+          $ref: '#/components/responses/TaskActionNotAllowed'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      tags: [Tarefas]
+      summary: Excluir lembrete
+      operationId: deleteTask
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-017, ADR-029, ADR-046, ADR-047]
+      description: |
+        Sem `tasks.tasks.update`, HTTP 403 `FORBIDDEN`. Quem não vê a tarefa recebe 404
+        `TASK_NOT_FOUND`.
+
+        Exclui só o lembrete, por quem o criou. A tarefa atribuída, inclusive a devolvida,
+        não se exclui: HTTP 409 `TASK_ACTION_NOT_ALLOWED`, e nada muda.
+
+        O lembrete sai de toda leitura, mas a linha e o histórico ficam até o fim do prazo
+        de guarda, contado da exclusão (ADR-046). Exige `If-Match` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Lembrete excluído.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '409':
+          $ref: '#/components/responses/TaskActionNotAllowed'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/{taskId}/status:
+    put:
+      tags: [Tarefas]
+      summary: Mudar o status, concluir ou reabrir
+      operationId: changeTaskStatus
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-017, ADR-029, ADR-047]
+      description: |
+        Sem `tasks.tasks.update`, HTTP 403 `FORBIDDEN`. Quem não vê a tarefa recebe 404
+        `TASK_NOT_FOUND`.
+
+        Transições aceitas; as demais dão HTTP 409 `TASK_ACTION_NOT_ALLOWED`, e nada muda:
+
+          - `todo` ↔ `inProgress`: só o responsável;
+          - `todo` ou `inProgress` → `done` (concluir): o responsável ou quem criou. Grava
+            `completedAt`;
+          - `done` → `todo` (reabrir): o responsável ou quem criou. Limpa `completedAt`.
+
+        Na tarefa devolvida, sem responsável, quem criou conclui e reabre.
+
+        **Toque duplo.** O pedido com o status que a tarefa já tem devolve HTTP 200 com a
+        tarefa, sem nova versão nem histórico, mesmo com `If-Match` desatualizado. Fora
+        desse caso, exige `If-Match` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStatusInput'
+            example:
+              status: done
+      responses:
+        '200':
+          description: Status alterado, ou já era o pedido.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '409':
+          $ref: '#/components/responses/TaskActionNotAllowed'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/{taskId}/return:
+    post:
+      tags: [Tarefas]
+      summary: Devolver tarefa a quem criou
+      operationId: returnTask
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
+      x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-017, ADR-029, ADR-047]
+      description: |
+        Sem `tasks.tasks.update`, HTTP 403 `FORBIDDEN`. Quem não vê a tarefa recebe 404
+        `TASK_NOT_FOUND`.
+
+        Só o responsável devolve, e só a tarefa não concluída que outra pessoa criou. O
+        lembrete, a tarefa concluída e o pedido de quem criou dão HTTP 409
+        `TASK_ACTION_NOT_ALLOWED`, e nada muda. Sem motivo, ou só com espaços, HTTP 400
+        com `details.field = reason`.
+
+        A tarefa fica sem responsável, marcada como devolvida, com o motivo, e o status
+        volta para `todo`. Quem devolveu deixa de vê-la, por isso a resposta não tem corpo.
+        A devolução entra no histórico, com quem devolveu, o motivo, a data e a hora.
+        Exige `If-Match` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskReturnInput'
+            example:
+              reason: Estou de folga até sexta.
+      responses:
+        '204':
+          description: Tarefa devolvida.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '409':
+          $ref: '#/components/responses/TaskActionNotAllowed'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -291,7 +643,29 @@ components:
         Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém a
         identidade de quem pede a partir do token.
 
+  headers:
+
+    ETag:
+      description: |
+        Versão atual da tarefa, no formato `"v<version>"`. Deve ser reenviada em
+        `If-Match` nas operações que alteram a tarefa (ADR-017).
+      schema:
+        type: string
+      example: '"v3"'
+
   parameters:
+
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: |
+        `ETag` obtido na leitura da tarefa, ou `"v<version>"` com a `version` de um item
+        de `listMyTasks`. A ausência retorna HTTP 428, e a divergência com a versão atual
+        retorna HTTP 412 (ADR-017).
+      schema:
+        type: string
+      example: '"v3"'
 
     TaskId:
       name: taskId
@@ -334,7 +708,8 @@ components:
       enum: [todo, inProgress, done]
       description: |
         `todo` (A fazer), `inProgress` (Em andamento) ou `done` (Concluída). Toda tarefa
-        nasce `todo`; as mudanças de status são de outra spec.
+        nasce `todo`; o status muda por `changeTaskStatus`, e a devolução o volta para
+        `todo`.
 
     TaskSource:
       type: object
@@ -396,10 +771,11 @@ components:
         - title
         - status
         - reminder
+        - returned
         - createdById
-        - assigneeId
         - overdue
         - createdAt
+        - version
       additionalProperties: false
       properties:
         id:
@@ -415,12 +791,22 @@ components:
         reminder:
           type: boolean
           description: Verdadeiro quando quem criou é o responsável.
+        returned:
+          type: boolean
+          description: Verdadeiro na tarefa devolvida, que fica sem responsável.
+        returnInfo:
+          $ref: '#/components/schemas/TaskReturnInfo'
         createdById:
           type: string
           maxLength: 64
         assigneeId:
           type: string
           maxLength: 64
+          description: Ausente na tarefa devolvida.
+        createdBy:
+          $ref: '#/components/schemas/TaskPerson'
+        assignee:
+          $ref: '#/components/schemas/TaskPerson'
         dueDate:
           type: string
           format: date
@@ -441,6 +827,11 @@ components:
           type: string
           format: date-time
           description: Ausente enquanto a tarefa não está concluída.
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Versão atual, a mesma do `ETag` (`"v<version>"`).
 
     TaskEnvelope:
       type: object
@@ -452,6 +843,196 @@ components:
           enum: [true]
         data:
           $ref: '#/components/schemas/Task'
+
+    TaskBox:
+      type: string
+      enum: [reminders, received, sent]
+      description: |
+        Bloco de Minhas tarefas: `reminders` (Lembretes), `received` (Recebidas) ou `sent`
+        (Enviadas) (DEC-022 q2 e q3).
+
+    TaskDueGroup:
+      type: string
+      enum: [overdue, today, upcoming, noDueDate]
+      description: |
+        Grupo do item aberto: `overdue` (Atrasadas), `today` (Hoje), `upcoming` (Próximas)
+        ou `noDueDate` (Sem prazo). A tarefa de hoje com a hora já passada é `overdue`.
+
+    TaskPerson:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: |
+        Pessoa ligada à tarefa. Ausente quando o Serviço de Usuários não responde.
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+        photoUrl:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura, de curta validade. Ausente sem foto ou com o Serviço
+            de Arquivos indisponível.
+
+    TaskReturnInfo:
+      type: object
+      required: [returnedById, returnedAt, reason]
+      additionalProperties: false
+      description: Devolução vigente. Presente só na tarefa devolvida.
+      properties:
+        returnedById:
+          type: string
+          maxLength: 64
+        returnedBy:
+          $ref: '#/components/schemas/TaskPerson'
+        returnedAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          maxLength: 500
+
+    TaskListItem:
+      type: object
+      required: [id, title, status, reminder, returned, overdue, version]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        reminder:
+          type: boolean
+        returned:
+          type: boolean
+        dueDate:
+          type: string
+          format: date
+        dueTime:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        overdue:
+          type: boolean
+        dueGroup:
+          $ref: '#/components/schemas/TaskDueGroup'
+        completedAt:
+          type: string
+          format: date-time
+          description: Presente só na seção `completed`.
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        createdBy:
+          $ref: '#/components/schemas/TaskPerson'
+        assignee:
+          $ref: '#/components/schemas/TaskPerson'
+
+    TaskListCounts:
+      type: object
+      required: [overdue, today, upcoming, noDueDate, completed]
+      additionalProperties: false
+      properties:
+        overdue:
+          type: integer
+          format: int32
+        today:
+          type: integer
+          format: int32
+        upcoming:
+          type: integer
+          format: int32
+        noDueDate:
+          type: integer
+          format: int32
+        completed:
+          type: integer
+          format: int32
+          description: Concluídas nos últimos 30 dias.
+
+    TaskListPage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items, counts, pagination]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              maxItems: 100
+              items:
+                $ref: '#/components/schemas/TaskListItem'
+            counts:
+              $ref: '#/components/schemas/TaskListCounts'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+
+    TaskUpdateInput:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      description: |
+        Só os campos enviados mudam. O corpo vazio é recusado com HTTP 400. `status` não
+        é aceito: o status muda por `changeTaskStatus`.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Mesma regra de `TaskInput.title`.
+        description:
+          type: string
+          nullable: true
+          maxLength: 4000
+          description: '`null` ou vazia limpa a descrição.'
+        assigneeId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Novo responsável. Igual a quem criou, a tarefa vira lembrete.
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: '`null` limpa o prazo e a hora.'
+        dueTime:
+          type: string
+          nullable: true
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Só com prazo, enviado agora ou já gravado. `null` limpa a hora.
+
+    TaskStatusInput:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+
+    TaskReturnInput:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: |
+            Motivo da devolução, mostrado a quem criou. Os espaços das pontas são
+            retirados; vazio ou só com espaços é recusado.
 
     AssigneeOption:
       type: object
@@ -540,10 +1121,10 @@ components:
         `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
         cabeçalho obrigatório ausente, ou parâmetro inválido ou desconhecido (ADR-011).
         `details.field` identifica o campo, e `details.reason`, quando houver, o motivo,
-        sem devolver o valor recebido. Razões deste contrato: `required` (título vazio
-        ou só com espaços), `invalid_format`, `due_time_without_date` e
-        `assignee_not_eligible` (responsável inexistente, inativo ou de outra
-        propriedade).
+        sem devolver o valor recebido. Razões deste contrato: `required` (título ou
+        motivo da devolução vazio ou só com espaços), `invalid_format`,
+        `due_time_without_date`, `assignee_not_eligible` (responsável inexistente,
+        inativo ou de outra propriedade) e `empty_update` (edição sem nenhum campo).
       content:
         application/json:
           schema:
@@ -600,10 +1181,54 @@ components:
               details:
                 requiredPermission: tasks.tasks.create
 
+    TaskActionNotAllowed:
+      description: |
+        `TASK_ACTION_NOT_ALLOWED` — a tarefa não admite a ação para quem a pediu, ou no
+        estado em que está: editar sem ser quem criou, mudar entre `todo` e `inProgress`
+        sem ser o responsável, devolver o lembrete ou a tarefa concluída, excluir a
+        tarefa atribuída ou reabrir para outro status que não `todo`. O aplicativo já
+        esconde essas ações; o código cobre a chamada direta à API (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: TASK_ACTION_NOT_ALLOWED
+              message: Esta ação não está disponível para esta tarefa.
+
+    PreconditionFailed:
+      description: |
+        `PRECONDITION_FAILED` — o `If-Match` informado não corresponde à versão atual da
+        tarefa. Ela foi alterada desde a leitura; o cliente a consulta de novo antes de
+        tentar outra vez (ADR-017).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: PRECONDITION_FAILED
+              message: A tarefa foi alterada por outra pessoa. Recarregue e tente novamente.
+
+    PreconditionRequired:
+      description: '`PRECONDITION_REQUIRED` — o header `If-Match` é obrigatório nesta operação (ADR-017).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: PRECONDITION_REQUIRED
+              message: Informe a versão da tarefa no header If-Match.
+
     TaskNotFound:
       description: |
-        `TASK_NOT_FOUND` — tarefa inexistente, que quem pede não vê ou lembrete excluído.
-        A resposta é a mesma nos três casos.
+        `TASK_NOT_FOUND` — tarefa inexistente, que quem pede não vê (inclusive a que ele
+        devolveu) ou lembrete excluído. A resposta é a mesma nos três casos.
       content:
         application/json:
           schema:
