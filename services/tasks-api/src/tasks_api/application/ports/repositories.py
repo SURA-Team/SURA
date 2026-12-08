@@ -8,6 +8,7 @@ historico so recebe inclusao e leitura (D12).
 from __future__ import annotations
 
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from typing import Protocol
 
 from tasks_api.domain.history import HistoryEntry
@@ -42,18 +43,19 @@ class HistoryRepository(Protocol):
         ...
 
 
-class UnitOfWork(Protocol):
-    """Transacao unica para a tarefa e o historico."""
+@dataclass(frozen=True, slots=True)
+class Repositories:
+    """Os repositorios de uma mesma transacao."""
 
     tasks: TaskRepository
     history: HistoryRepository
 
-    def commit(self) -> None: ...
 
-    def rollback(self) -> None: ...
+class UnitOfWork(Protocol):
+    """Abre a transacao: confirma ao sair do bloco sem erro e desfaz tudo se houver erro.
 
+    A tarefa e o item do historico sao gravados juntos (ADR-029); a auditoria sai depois
+    do bloco, ja confirmado.
+    """
 
-class UnitOfWorkFactory(Protocol):
-    """Abre uma unidade de trabalho; sair do bloco sem `commit` desfaz tudo."""
-
-    def __call__(self) -> AbstractContextManager[UnitOfWork]: ...
+    def __call__(self) -> AbstractContextManager[Repositories]: ...

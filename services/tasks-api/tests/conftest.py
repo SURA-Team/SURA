@@ -16,6 +16,9 @@ from tasks_database import (
     truncate_all,
 )
 
+from tasks_api.infrastructure.database import create_session_factory
+from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+
 
 @pytest.fixture(scope="session")
 def tasks_engine() -> Iterator[Engine]:
@@ -39,3 +42,8 @@ def clean_engine(tasks_engine: Engine) -> Engine:
 def session(clean_engine: Engine) -> Iterator[Session]:
     with Session(clean_engine, expire_on_commit=False) as db_session:
         yield db_session
+
+
+@pytest.fixture
+def unit_of_work(clean_engine: Engine) -> PostgresUnitOfWork:
+    return PostgresUnitOfWork(create_session_factory(clean_engine))
