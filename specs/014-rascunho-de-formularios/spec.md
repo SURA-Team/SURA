@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Rascunho dos formulários
 
-**Branch da spec**: `docs/SPEC-014-rascunho-de-formularios`
+**Branch da spec**: `feat/SPEC-014-rascunho-de-formularios`
 
 **Tarefa no Suricato**: SPEC-014 — Rascunho dos formulários
 
