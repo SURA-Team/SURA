@@ -14,23 +14,38 @@ export function forbiddenDialog(action) {
   };
 }
 
+/** Itens da caixa do PROP 03.1, mostrados por `InactivationImpacts`. */
+export const INACTIVATION_IMPACTS = Object.freeze({
+  NO_ACTIVE_COLLABORATORS: "Nenhum colaborador ativo vinculado",
+  HISTORY_KEPT: "Histórico mantido · dá para reativar depois",
+});
+
 /**
- * PROP 03.1. A confirmação não se fecha sozinha: `onConfirm` decide entre
- * fechar e trocar pelo pop-up da recusa.
+ * PROP 03.1, com o texto do frame da página REVIEW TELAS (DEC-049, q1). A
+ * confirmação não se fecha sozinha: `onConfirm` decide entre fechar e trocar
+ * pelo pop-up da recusa.
+ *
+ * "Nenhum colaborador ativo vinculado" só aparece quando a contagem de
+ * colaboradores é zero: com colaboradores, ou sem a contagem (Serviço de
+ * Usuários fora), o app não sabe se a frase é verdadeira, e quem decide é o
+ * servidor, com o bloqueio do PROP 03.2.
  */
-export function inactivationConfirmDialog(onConfirm) {
+export function inactivationConfirmDialog(name, onConfirm, { collaboratorsCount } = {}) {
   return {
     iconName: "alert",
-    title: "Inativar propriedade?",
-    description:
-      "Esta propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
+    title: `Inativar ${name}?`,
+    description: "Ela deixa de aparecer nas listas e não recebe novos vínculos.",
+    impacts: [
+      ...(collaboratorsCount === 0 ? [INACTIVATION_IMPACTS.NO_ACTIVE_COLLABORATORS] : []),
+      INACTIVATION_IMPACTS.HISTORY_KEPT,
+    ],
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativa" },
   };
 }
 
@@ -151,7 +166,10 @@ export function sectorRemovalBlockedDialog(description) {
   };
 }
 
-/** PROP 04.8. */
+/**
+ * "Descartar alterações?" compartilhado com setores e cargos. Na edição da
+ * propriedade vale o `propertyEditDiscardChangesDialog` (PROP 04.8).
+ */
 export function discardChangesDialog(onDiscard) {
   return {
     iconName: "alert",
@@ -167,7 +185,16 @@ export function discardChangesDialog(onDiscard) {
   };
 }
 
-/** PROP 04.7. */
+/**
+ * PROP 04.8, com o botão do frame da página REVIEW TELAS (DEC-049, q1), como o
+ * `jobTitleDiscardChangesDialog` dos cargos.
+ */
+export function propertyEditDiscardChangesDialog(onDiscard) {
+  const dialog = discardChangesDialog(onDiscard);
+  return { ...dialog, primaryAction: { ...dialog.primaryAction, label: "Sim, descartar" } };
+}
+
+/** PROP 04.7, com os botões do frame da página REVIEW TELAS (DEC-049, q1). */
 export function removePhotoDialog(onRemove) {
   return {
     iconName: "alert",
@@ -175,11 +202,11 @@ export function removePhotoDialog(onRemove) {
     description:
       "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.",
     primaryAction: {
-      label: "Remover foto",
+      label: "Sim, remover foto",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onRemove,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter foto" },
   };
 }
 

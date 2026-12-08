@@ -7,6 +7,7 @@ import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import InactivationImpacts from "@/features/properties/components/InactivationImpacts";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import {
   ALREADY_INACTIVE_DIALOG,
@@ -290,7 +291,13 @@ export default function PropertyDetailsScreen() {
         canManage={canUpdate}
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onActivate={openActivation}
-        onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
+        onInactivate={() =>
+          setDialog(
+            inactivationConfirmDialog(record.property.name, confirmInactivation, {
+              collaboratorsCount: record.property.collaboratorsCount,
+            }),
+          )
+        }
         onOpenSector={
           isPropertySectorDetailAvailable()
             ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
@@ -300,6 +307,9 @@ export default function PropertyDetailsScreen() {
       />
     );
   }
+
+  // `impacts` é a caixa do PROP 03.1; o resto vai para o `AppModal`.
+  const { impacts, ...dialogProps } = dialog ?? {};
 
   return (
     <View style={styles.screen}>
@@ -325,7 +335,7 @@ export default function PropertyDetailsScreen() {
               onConfirm: confirmActivation,
               canConfirm: Boolean(activation.manager),
             })
-          : (dialog ?? {}))}
+          : dialogProps)}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
         visible={Boolean(activation || dialog)}
       >
@@ -347,6 +357,8 @@ export default function PropertyDetailsScreen() {
               selected={activation.manager}
             />
           </>
+        ) : impacts ? (
+          <InactivationImpacts items={impacts} />
         ) : null}
       </AppModal>
     </View>

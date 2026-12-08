@@ -12,7 +12,7 @@ import PropertyEditForm from "@/features/properties/components/PropertyEditForm"
 import {
   changesDialog,
   conflictDialog,
-  discardChangesDialog,
+  propertyEditDiscardChangesDialog,
   forbiddenDialog,
 } from "@/features/properties/property-dialogs";
 import {
@@ -128,7 +128,7 @@ export default function EditPropertyScreen() {
   }, [propertyId]);
 
   const handleCancel = useCallback(() => {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+    if (isDirty) setDialog(propertyEditDiscardChangesDialog(leaveForm));
     else leaveForm();
   }, [isDirty, leaveForm]);
 

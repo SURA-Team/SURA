@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
@@ -11,7 +11,6 @@ import {
   getPropertyImageSource,
 } from "@/features/properties/property-images";
 import {
-  formatDate,
   formatDocument,
   formatPhone,
   getPropertyStatusPresentation,
@@ -30,9 +29,8 @@ function openContact(url) {
   Linking.openURL(url).catch(() => {});
 }
 
-// Quantos setores e entradas do histórico aparecem antes de expandir.
+// Quantos setores aparecem antes de expandir.
 const VISIBLE_SECTORS = 3;
-const VISIBLE_HISTORY = 3;
 
 function SummaryTile({ label, value }) {
   return (
@@ -43,27 +41,14 @@ function SummaryTile({ label, value }) {
   );
 }
 
-function HistoryItem({ entry, isLast }) {
-  return (
-    <View style={styles.historyItem}>
-      <View style={styles.timeline}>
-        <View style={styles.timelineDot} />
-        {!isLast ? <View style={styles.timelineLine} /> : null}
-      </View>
-      <View style={styles.historyTexts}>
-        <Text style={styles.historyDate}>{formatDate(entry.occurredAt)}</Text>
-        <Text style={styles.historyDescription}>{entry.description}</Text>
-      </View>
-    </View>
-  );
-}
-
 /**
  * Detalhe da propriedade (PROP 03; seção 5.3 da especificação de UX/UI).
  *
  * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, o resumo
  * aparece sem ela e sem erro; sem `collaboratorsCount` (Serviço de Usuários
- * fora), a contagem de colaboradores é omitida.
+ * fora), a contagem de colaboradores é omitida. Sem o quadro "Situação", sem o
+ * card "Histórico recente" e sem descrição em "Informações cadastrais", como no
+ * frame (DEC-049, q2).
  *
  * @param {boolean} [canManage] mostra "Editar" e "Inativar", ou "Reativar" na
  *   propriedade inativa (seção 5.8 da especificação de UX/UI).
@@ -82,16 +67,13 @@ export default function PropertyDetails({
   onOpenSector,
 }) {
   const [showAllSectors, setShowAllSectors] = useState(false);
-  const [showAllHistory, setShowAllHistory] = useState(false);
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
   const photoSource = getPropertyImageSource(property);
   const sectors = property.sectors ?? [];
-  const history = property.history ?? [];
   const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
   const hiddenSectors = sectors.length - visibleSectors.length;
-  const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
   const phone = property.phone ? formatPhone(property.phone) : "";
@@ -196,11 +178,10 @@ export default function PropertyDetails({
           ) : null}
           <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
           <SummaryTile label="Setores" value={sectors.length} />
-          <SummaryTile label="Situação" value={status.label} />
         </View>
       </Card>
 
-      <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
+      <Card elevated title="Informações cadastrais">
         {detailGroups.map(([group, items]) => (
           <View key={group} style={styles.detailGroup}>
             <View style={styles.divider} />
@@ -245,33 +226,6 @@ export default function PropertyDetails({
           </View>
         ) : (
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
-        )}
-      </Card>
-
-      {/* Histórico: fora do recorte do MVP na especificação; o frame o desenha
-          e o contrato traz `history`, então a tela só o exibe. */}
-      <Card
-        headerRight={
-          history.length > VISIBLE_HISTORY && !showAllHistory ? (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowAllHistory(true)}>
-              <Text style={styles.link}>Ver mais</Text>
-            </Pressable>
-          ) : null
-        }
-        title="Histórico recente"
-      >
-        {visibleHistory.length > 0 ? (
-          <View style={styles.history}>
-            {visibleHistory.map((entry, index) => (
-              <HistoryItem
-                entry={entry}
-                isLast={index === visibleHistory.length - 1}
-                key={`${entry.occurredAt}-${entry.description}`}
-              />
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.emptyText}>Nenhuma alteração registrada.</Text>
         )}
       </Card>
 
@@ -370,38 +324,5 @@ const styles = StyleSheet.create({
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
-  },
-  link: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
-    textDecorationLine: "underline",
-  },
-  history: { paddingLeft: 4 },
-  historyItem: { flexDirection: "row", gap: 12 },
-  timeline: { width: 16, alignItems: "center" },
-  timelineDot: {
-    width: 8,
-    height: 8,
-    marginTop: 4,
-    borderRadius: 4,
-    backgroundColor: colors.brand.primary,
-  },
-  timelineLine: {
-    width: 2,
-    flex: 1,
-    marginTop: 4,
-    backgroundColor: colors.palette.primary[100],
-  },
-  historyTexts: { flex: 1, gap: 2, paddingBottom: 16 },
-  historyDate: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  historyDescription: {
-    ...typography.p,
-    ...fontVariants.inter.medium,
-    color: colors.palette.grey[900],
   },
 });

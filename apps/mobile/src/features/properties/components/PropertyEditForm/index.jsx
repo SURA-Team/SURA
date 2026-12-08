@@ -8,7 +8,7 @@ import PropertyContactStep from "@/features/properties/components/PropertyContac
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import InlineNotice from "@/components/ui/InlineNotice";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
+import { propertyEditDiscardChangesDialog } from "@/features/properties/property-dialogs";
 import {
   findStepByField,
   getFormErrorNotice,
@@ -241,7 +241,7 @@ export default function PropertyEditForm({
 
       {/* PROP 04.8: trocar de seção com algo por salvar pede o descarte. */}
       <AppModal
-        {...discardChangesDialog(() => openSection(pendingSection))}
+        {...propertyEditDiscardChangesDialog(() => openSection(pendingSection))}
         onRequestClose={() => setPendingSection(null)}
         visible={Boolean(pendingSection)}
       />

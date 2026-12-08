@@ -2,8 +2,11 @@
 const {
   changesDialog,
   conflictDialog,
+  discardChangesDialog,
   inactivationBlockedDialog,
   inactivationConfirmDialog,
+  propertyEditDiscardChangesDialog,
+  removePhotoDialog,
 } = require("../property-dialogs");
 
 describe("conflito de edição", () => {
@@ -40,17 +43,34 @@ describe("conflito de edição", () => {
 
 // SPEC-005, história 3; seção 4.4 das Mensagens de Estrutura Organizacional.
 describe("inativação", () => {
-  it("pede a confirmação do PROP 03.1 (cenário 4)", () => {
+  it("pede a confirmação do PROP 03.1 com o texto do frame (cenário 4; DEC-049, q1)", () => {
     const onConfirm = jest.fn();
-    const dialog = inactivationConfirmDialog(onConfirm);
+    const dialog = inactivationConfirmDialog("Hotel Praia Grande", onConfirm, {
+      collaboratorsCount: 0,
+    });
 
-    expect(dialog.title).toBe("Inativar propriedade?");
-    expect(dialog.description).toBe(
-      "Esta propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
-    );
-    expect(dialog.primaryAction).toMatchObject({ label: "Inativar", onPress: onConfirm });
-    expect(dialog.secondaryAction.label).toBe("Cancelar");
+    expect(dialog.title).toBe("Inativar Hotel Praia Grande?");
+    expect(dialog.description).toBe("Ela deixa de aparecer nas listas e não recebe novos vínculos.");
+    expect(dialog.impacts).toEqual([
+      "Nenhum colaborador ativo vinculado",
+      "Histórico mantido · dá para reativar depois",
+    ]);
+    expect(dialog.primaryAction).toMatchObject({
+      label: "Sim, inativar",
+      onPress: onConfirm,
+      closeOnPress: false,
+    });
+    expect(dialog.secondaryAction.label).toBe("Manter ativa");
   });
+
+  it.each([[3], [undefined]])(
+    "sem contagem zero (%s), não afirma que não há colaboradores ativos",
+    (collaboratorsCount) => {
+      const dialog = inactivationConfirmDialog("Hotel", jest.fn(), { collaboratorsCount });
+
+      expect(dialog.impacts).toEqual(["Histórico mantido · dá para reativar depois"]);
+    },
+  );
 
   it("o bloqueio oferece \"Ver colaboradores\" e \"Entendi\" (cenário 5; DOC-066, a13)", () => {
     const onShowCollaborators = jest.fn();
@@ -93,5 +113,28 @@ describe("\"Ver alterações\" com as duas escolhas", () => {
       label: "Descartar minhas alterações",
       onPress: onDiscard,
     });
+  });
+});
+
+// PROP 04.7 e 04.8 com os botões do frame da página REVIEW TELAS (DEC-049, q1).
+describe("remover foto e descartar na edição", () => {
+  it("remover foto usa \"Sim, remover foto\" e \"Manter foto\"", () => {
+    const onRemove = jest.fn();
+    const dialog = removePhotoDialog(onRemove);
+
+    expect(dialog.title).toBe("Remover foto?");
+    expect(dialog.primaryAction).toMatchObject({ label: "Sim, remover foto", onPress: onRemove });
+    expect(dialog.secondaryAction.label).toBe("Manter foto");
+  });
+
+  it("descartar na edição da propriedade usa \"Sim, descartar\" e o compartilhado não muda", () => {
+    const onDiscard = jest.fn();
+
+    expect(propertyEditDiscardChangesDialog(onDiscard)).toMatchObject({
+      title: "Descartar alterações?",
+      primaryAction: { label: "Sim, descartar", onPress: onDiscard },
+      secondaryAction: { label: "Continuar editando" },
+    });
+    expect(discardChangesDialog(onDiscard).primaryAction.label).toBe("Descartar");
   });
 });

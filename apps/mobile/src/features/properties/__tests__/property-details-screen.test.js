@@ -109,6 +109,10 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     const hidden = property.sectors.length - 3;
     expect(shown).toContain(`+${hidden} ${hidden === 1 ? "setor" : "setores"}`);
     expect(shown).toContain("Inativar propriedade");
+    // O que o frame não tem sai do detalhe (DEC-049, q2).
+    expect(shown).not.toContain("Situação");
+    expect(shown).not.toContain("Histórico recente");
+    expect(shown).not.toContain("Dados cadastrais e principais contatos.");
   });
 
   it("telefone e e-mail abrem a ligação e o e-mail (cenário 2)", async () => {
@@ -142,12 +146,21 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(shown).not.toContain("Não foi possível carregar a propriedade");
   });
 
-  it("\"Inativar\" abre a confirmação do PROP 03.1 (cenário 4)", async () => {
-    await render(activeWith().id);
+  it("\"Inativar\" abre a confirmação do PROP 03.1 (cenário 4; DEC-049, q1)", async () => {
+    const property = withRecord({ collaboratorsCount: 0 });
+    await render(property.id);
 
     await pressButton("Inativar");
 
-    expect(openModal().title).toBe("Inativar propriedade?");
+    expect(openModal().title).toBe(`Inativar ${property.name}?`);
+    expect(openModal().primaryAction.label).toBe("Sim, inativar");
+    expect(openModal().secondaryAction.label).toBe("Manter ativa");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Nenhum colaborador ativo vinculado",
+        "Histórico mantido · dá para reativar depois",
+      ]),
+    );
   });
 
   it("o bloqueio mostra as duas quantidades e \"Ver colaboradores\" abre os usuários da propriedade (cenário 5)", async () => {
