@@ -3429,7 +3429,7 @@ paths:
       summary: Resolver o gestor organizacional de uma propriedade e um setor
       operationId: resolveOrganizationalManager
       security: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [gerenciamento-de-tarefas]
       x-sura-regras: [RN-ORG-113, RN-ORG-114, RN-ORG-115, RN-ORG-116]
       x-sura-permissao: >-
