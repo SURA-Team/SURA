@@ -12,8 +12,9 @@ from users_api.domain.user import UserDirectoryEntry
 
 
 class ChatDirectory(Protocol):
-    def list_active(self) -> tuple[UserDirectoryEntry, ...]:
-        """Todos os usuarios com situacao `active`, sem ordem garantida."""
+    def list_active(self, property_id: str | None = None) -> tuple[UserDirectoryEntry, ...]:
+        """Os usuarios com situacao `active`, sem ordem garantida. Com `property_id`, so
+        os cujo vinculo oficial vigente e dessa propriedade (SPEC-035)."""
         ...
 
     def find_by_ids(self, user_ids: Sequence[str]) -> tuple[UserDirectoryEntry, ...]:
