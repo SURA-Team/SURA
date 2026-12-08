@@ -1,7 +1,7 @@
 """O historico nao se altera nem se apaga pelo servico (T066; cenario 4.2, D12, ADR-029).
 
 Confere as permissoes de banco da migracao: `sura_tarefas_app` so le e inclui em
-`task_history`; `sura_tarefas_expurgo` pode apagar (D14).
+`task_history`; `sura_tarefas_expurgo` pode apagar (D14), e a rotina de expurgo roda com ele (T080).
 
 Os comandos rodam com `SET ROLE`, que vale as permissoes do papel sem precisar da senha
 dele. Para isso, o teste usa:
@@ -24,11 +24,14 @@ from datetime import UTC, datetime
 from types import ModuleType
 
 import pytest
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Connection, Engine, event, text
 from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import Session, sessionmaker
 from tasks_database import SERVICE_ROOT, requires_postgres
 
+from tasks_api.infrastructure.audit import InMemoryAuditTrail
 from tasks_api.infrastructure.database import create_database_engine
+from tasks_api.jobs.purge_expired import ExpiredTaskPurge
 
 pytestmark = requires_postgres
 
@@ -172,3 +175,29 @@ def test_expurgo_apaga_o_historico(role_engine: Engine, clean_engine: Engine) ->
 def test_expurgo_tambem_nao_altera_o_historico(role_engine: Engine) -> None:
     with pytest.raises(ProgrammingError):
         _as_role(role_engine, PURGE_ROLE, "UPDATE task_history SET actor_id = 'outra-pessoa'")
+
+
+def test_rotina_de_expurgo_roda_com_o_papel_dele(role_engine: Engine, clean_engine: Engine) -> None:
+    # T080: a rotina so usa o que `sura_tarefas_expurgo` pode (SELECT e DELETE).
+    with clean_engine.begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE tasks SET status = 'done', completed_at = :old"
+            ),
+            {"old": datetime(2020, 1, 1, tzinfo=UTC)},
+        )
+    session_factory = sessionmaker(bind=role_engine)
+
+    @event.listens_for(session_factory, "after_begin")
+    def _set_role(session: Session, transaction: object, connection: Connection) -> None:
+        connection.execute(text(f"SET LOCAL ROLE {PURGE_ROLE}"))
+
+    report = ExpiredTaskPurge(
+        session_factory,
+        InMemoryAuditTrail(),
+        retention_years=5,
+        now=lambda: datetime(2026, 12, 8, tzinfo=UTC),
+    ).run(None)
+
+    assert report.purged == 1
+    assert _history_count(clean_engine) == 0

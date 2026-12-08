@@ -1,5 +1,8 @@
 """Caso de uso e rotina da reconciliacao, em memoria (SPEC-035, T079; D10).
 
+Nome diferente do teste de integracao, `test_reconcile_assignees.py`, porque o pytest
+nao coleta dois modulos com o mesmo nome.
+
 Usuarios ou Estrutura Organizacional indisponivel: nada muda, e a rotina sai com 1.
 """
 
