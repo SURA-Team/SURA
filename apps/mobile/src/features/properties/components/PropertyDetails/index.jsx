@@ -304,10 +304,14 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Os três quadros lado a lado, como no PROP 03. Cada um parte da largura do
+  // próprio texto e divide o espaço que sobra, para "Colaboradores" não
+  // quebrar no meio da palavra em telas estreitas.
+  tiles: { flexDirection: "row", gap: 8 },
   tile: {
     flexGrow: 1,
-    flexBasis: "45%",
+    flexShrink: 0,
+    flexBasis: "auto",
     padding: 12,
     gap: 6,
     borderWidth: 1,
