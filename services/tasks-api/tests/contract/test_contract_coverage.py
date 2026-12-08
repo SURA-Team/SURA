@@ -33,8 +33,8 @@ EXPECTED = {
     ),
 }
 
-# Rota criada na Fase 4 (listAssigneeOptions, T059); createTask e getTask vieram na T040.
-NOT_IMPLEMENTED = {"listAssigneeOptions"}
+# Todas as rotas existem: createTask e getTask vieram na T040, listAssigneeOptions na T059.
+NOT_IMPLEMENTED: set[str] = set()
 
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str]]]:

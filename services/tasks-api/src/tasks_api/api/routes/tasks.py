@@ -1,4 +1,5 @@
-"""Rotas `createTask` e `getTask` do contrato de Gerenciamento de Tarefas (T040)."""
+"""Rotas `createTask`, `getTask` (T040) e `listAssigneeOptions` (T059) do contrato de
+Gerenciamento de Tarefas."""
 
 from __future__ import annotations
 
@@ -10,17 +11,25 @@ from fastapi import APIRouter, Body, Depends, Header, Path, Request, status
 from fastapi.responses import JSONResponse
 
 from tasks_api.api.dependencies import (
+    get_access_token,
     get_clock,
     get_correlation_id,
     get_create_task,
     get_get_task,
+    get_list_assignee_options,
     get_tasks_settings,
     require_permission,
 )
-from tasks_api.api.schemas import TaskInput, present_task
+from tasks_api.api.schemas import (
+    AssigneeOptionsQuery,
+    TaskInput,
+    present_assignee_options,
+    present_task,
+)
 from tasks_api.api.validation import NoQuery, validate_query
 from tasks_api.application.create_task import CreateTask, CreateTaskCommand
 from tasks_api.application.get_task import GetTask
+from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.domain.permissions import TASKS_CREATE, TASKS_READ, Principal
 from tasks_api.settings import TasksSettings
 
@@ -69,6 +78,29 @@ def create_task(
         content=content,
         headers={"Location": f"{API_PREFIX}/tasks/{result.task.id}"},
     )
+
+
+# Antes de `/tasks/{taskId}`, para `assignee-options` nao virar identificador de tarefa.
+@router.get("/tasks/assignee-options", operation_id="listAssigneeOptions", response_model=None)
+def list_assignee_options(
+    request: Request,
+    principal: Annotated[Principal, Depends(require_permission(TASKS_CREATE))],
+    use_case: Annotated[ListAssigneeOptions, Depends(get_list_assignee_options)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: CorrelationIdDep,
+) -> JSONResponse:
+    """Colegas ativos da propriedade de quem pede, sem ele mesmo (D5)."""
+
+    query = validate_query(AssigneeOptionsQuery, request)
+    view = use_case(
+        principal,
+        search=query.search,
+        page=query.page,
+        page_size=query.pageSize,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return JSONResponse(content=present_assignee_options(view).to_json())
 
 
 @router.get("/tasks/{taskId}", operation_id="getTask", response_model=None)

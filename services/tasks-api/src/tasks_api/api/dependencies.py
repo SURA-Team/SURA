@@ -1,7 +1,9 @@
 """Dependencias FastAPI do tasks-api: configuracao, banco, identidade, permissao,
 auditoria e casos de uso.
 
-Os clientes de Usuarios, Estrutura e Arquivos entram na Fase 4 da SPEC-035.
+Os clientes de Usuarios, Estrutura e Arquivos levam o token de servico do tasks-api
+quando `SERVICE_CLIENT_SECRET` esta configurado (ADR-031), com um circuit breaker por
+dependencia para todo o processo.
 """
 
 from __future__ import annotations
@@ -14,17 +16,22 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from tasks_api.application.create_task import CreateTask, utc_now
 from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
+from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.job_titles import JobTitles
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
+from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.domain.permissions import Principal
 from tasks_api.infrastructure.audit import StructuredLogAuditTrail
 from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -32,6 +39,16 @@ from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
 )
 from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from tasks_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
+from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
+from tasks_api.infrastructure.clients.org_api_job_titles import OrgApiJobTitlesClient
+from tasks_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
+    ORG_AUDIENCE,
+    USERS_AUDIENCE,
+    build_service_token_provider,
+)
+from tasks_api.infrastructure.clients.users_api_directory import UsersApiDirectoryClient
 from tasks_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -68,27 +85,6 @@ def get_audit_trail() -> AuditTrail:
     return StructuredLogAuditTrail(env=get_tasks_settings().sura_env)
 
 
-def get_clock() -> Callable[[], datetime]:
-    """Relogio do servico; os testes trocam para fixar o instante."""
-
-    return utc_now
-
-
-def get_create_task(
-    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
-    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
-    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
-) -> CreateTask:
-    return CreateTask(unit_of_work, audit_trail, now=clock)
-
-
-def get_get_task(
-    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
-    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
-) -> GetTask:
-    return GetTask(unit_of_work, audit_trail)
-
-
 def build_http_client(dependency: DependencySettings) -> httpx.Client:
     """Cliente HTTP sincrono de uma dependencia, com a URL-base e o timeout configurados."""
 
@@ -100,6 +96,88 @@ def build_circuit_breaker(dependency: DependencySettings) -> CircuitBreaker:
         failure_threshold=dependency.circuit_failure_threshold,
         reset_timeout_seconds=dependency.circuit_reset_seconds,
     )
+
+
+@lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor por processo, para o token em cache valer entre requisicoes (ADR-031)."""
+
+    return build_service_token_provider(get_tasks_settings())
+
+
+def build_internal_caller(
+    name: str, dependency: DependencySettings, env: str, audience: str
+) -> InternalHttpCaller:
+    """Chamadas a um servico, com um circuit breaker unico para todo o processo.
+
+    `audience` e o identificador do servico de destino, o `aud` do token de servico.
+    """
+
+    service_tokens = get_service_token_provider()
+
+    return InternalHttpCaller(
+        dependency=name,
+        client=build_http_client(dependency),
+        circuit_breaker=build_circuit_breaker(dependency),
+        max_retries=dependency.max_retries,
+        failure_log=DependencyFailureLog(name, env=env),
+        service_tokens=service_tokens,
+        audience=audience if service_tokens is not None else None,
+    )
+
+
+@lru_cache
+def get_user_directory() -> UserDirectory:
+    settings = get_tasks_settings()
+    return UsersApiDirectoryClient(
+        build_internal_caller("users-api", settings.users_api, settings.sura_env, USERS_AUDIENCE)
+    )
+
+
+@lru_cache
+def get_job_titles() -> JobTitles:
+    settings = get_tasks_settings()
+    return OrgApiJobTitlesClient(
+        build_internal_caller("org-api", settings.org_api, settings.sura_env, ORG_AUDIENCE)
+    )
+
+
+@lru_cache
+def get_photo_urls() -> PhotoUrls:
+    settings = get_tasks_settings()
+    return FilesApiReadUrlClient(
+        build_internal_caller("files-api", settings.files_api, settings.sura_env, FILES_AUDIENCE)
+    )
+
+
+def get_clock() -> Callable[[], datetime]:
+    """Relogio do servico; os testes trocam para fixar o instante."""
+
+    return utc_now
+
+
+def get_create_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> CreateTask:
+    return CreateTask(unit_of_work, audit_trail, users, now=clock)
+
+
+def get_list_assignee_options(
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+) -> ListAssigneeOptions:
+    return ListAssigneeOptions(users, job_titles, photos)
+
+
+def get_get_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> GetTask:
+    return GetTask(unit_of_work, audit_trail)
 
 
 @lru_cache

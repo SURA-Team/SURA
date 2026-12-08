@@ -5,8 +5,7 @@ sao dubles em memoria (`stubs.py`). O access token de teste tem a forma `user-1`
 `user-1|tasks.tasks.create,tasks.tasks.read`: o usuario e as permissoes que a Auth API
 devolveria; `recusado` faz a Auth API recusar o token.
 
-Os dubles de Usuarios, Estrutura e Arquivos ficam prontos aqui e sao ligados as
-dependencias do app quando os clientes reais entrarem (Fase 4).
+Os dubles de Usuarios, Estrutura e Arquivos substituem os clientes reais (T060).
 """
 
 from __future__ import annotations
@@ -20,8 +19,11 @@ from stubs import FakeJobTitles, FakeManagers, FakePhotoUrls, FakeUsers
 
 from tasks_api.api.dependencies import (
     get_audit_trail,
+    get_job_titles,
     get_permission_resolver,
+    get_photo_urls,
     get_session_factory,
+    get_user_directory,
 )
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -89,12 +91,16 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
     app.dependency_overrides[get_session_factory] = lambda: session_factory
     app.dependency_overrides[get_permission_resolver] = lambda: auth
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    users, job_titles, photos = FakeUsers(), FakeJobTitles(), FakePhotoUrls()
+    app.dependency_overrides[get_user_directory] = lambda: users
+    app.dependency_overrides[get_job_titles] = lambda: job_titles
+    app.dependency_overrides[get_photo_urls] = lambda: photos
     return TasksTestApp(
         client=TestClient(app),
         auth=auth,
-        users=FakeUsers(),
-        job_titles=FakeJobTitles(),
-        photos=FakePhotoUrls(),
+        users=users,
+        job_titles=job_titles,
+        photos=photos,
         managers=FakeManagers(),
         audit=audit,
         session_factory=session_factory,

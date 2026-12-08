@@ -14,11 +14,13 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
+    Field,
     StringConstraints,
     field_validator,
 )
 
 from tasks_api.api.validation import StrictModel
+from tasks_api.application.list_assignee_options import AssigneeOptionPageView
 from tasks_api.domain.task import (
     DESCRIPTION_MAX_LENGTH,
     SourceType,
@@ -151,3 +153,78 @@ _STATUS: dict[TaskStatus, Literal["todo", "inProgress", "done"]] = {
 
 def _timestamp(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+# `listAssigneeOptions` (T059)
+
+# `int32` do contrato: o maior valor de `page`.
+MAX_PAGE = 2_147_483_647
+ASSIGNEE_OPTIONS_PAGE_SIZE = 50
+
+
+class AssigneeOptionsQuery(StrictModel):
+    """Parametros de `listAssigneeOptions`: `search` de 2 a 100 caracteres, `page` a
+    partir de 1 e `pageSize` de 1 a 100, com padrao de 50."""
+
+    search: Annotated[str, StringConstraints(min_length=2, max_length=100)] | None = None
+    page: int = Field(default=1, ge=1, le=MAX_PAGE)
+    pageSize: int = Field(default=ASSIGNEE_OPTIONS_PAGE_SIZE, ge=1, le=100)
+
+
+class AssigneeOption(BaseModel):
+    """`AssigneeOption` do contrato."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    jobTitleName: str | None = None
+    photoUrl: str | None = None
+
+
+class Pagination(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    page: int
+    pageSize: int
+    totalItems: int
+    totalPages: int
+
+
+class AssigneeOptionData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AssigneeOption]
+    pagination: Pagination
+
+
+class AssigneeOptionPage(BaseModel):
+    """`AssigneeOptionPage` do contrato."""
+
+    success: Literal[True] = True
+    data: AssigneeOptionData
+
+    def to_json(self) -> dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+def present_assignee_options(view: AssigneeOptionPageView) -> AssigneeOptionPage:
+    return AssigneeOptionPage(
+        data=AssigneeOptionData(
+            items=[
+                AssigneeOption(
+                    id=item.id,
+                    name=item.name,
+                    jobTitleName=item.job_title_name,
+                    photoUrl=item.photo_url,
+                )
+                for item in view.items
+            ],
+            pagination=Pagination(
+                page=view.page,
+                pageSize=view.page_size,
+                totalItems=view.total_items,
+                totalPages=view.total_pages,
+            ),
+        )
+    )
