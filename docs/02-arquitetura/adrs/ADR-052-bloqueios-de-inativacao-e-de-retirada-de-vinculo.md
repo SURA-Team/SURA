@@ -1,11 +1,11 @@
 ---
 tipo: adr
 status: aprovado
-identificador: ADR-047
+identificador: ADR-052
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-08
 tags:
   - tipo/adr
   - status/aprovado
@@ -14,7 +14,7 @@ tags:
   - area/arquitetura
 ---
 
-# ADR-047 — Bloqueios de inativação e de retirada de vínculo
+# ADR-052 — Bloqueios de inativação e de retirada de vínculo
 
 | Campo | Valor |
 | --- | --- |
