@@ -52,7 +52,7 @@ As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). Três dela
   - `sent`: `created_by = eu` e (`assignee_id <> eu` ou `assignee_id` nulo). A devolvida fica aqui.
 - **Seções:**
   - `open` (padrão): não concluídas, ordenadas pelo grupo e, dentro dele, pelo prazo (D11). Cada item traz `dueGroup`;
-  - `completed`: `status = done` e `completed_at` nos últimos 30 dias, da mais recente para a mais antiga. O aplicativo só a pede quando a pessoa abre o grupo Concluídas.
+  - `completed`: `status = done` e `completed_at >= agora − 30 dias`, contados como instante e não como dia do calendário, da mais recente para a mais antiga. O aplicativo só a pede quando a pessoa abre o grupo Concluídas.
 - **Contagens:** cada resposta traz `counts` do bloco inteiro (`overdue`, `today`, `upcoming`, `noDueDate` e `completed`), numa consulta de agregação. Elas servem aos títulos dos grupos, ao grupo Concluídas recolhido e ao estado vazio, sem carregar todas as páginas.
 - **Paginação:** a de Usuários e da SPEC-035, padrão 50 e máximo 100. A página segue a ordem de grupos, e o aplicativo desenha o título de cada grupo quando o primeiro item dele chega.
 
@@ -78,7 +78,7 @@ As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). Três dela
 - **Nas alterações:** `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask` exigem `If-Match`. A ausência dá 428 `PRECONDITION_REQUIRED`, e a divergência, 412 `PRECONDITION_FAILED` (FR-012).
 - **Gravação:** `UPDATE ... WHERE id = :id AND version = :esperada`. Zero linhas atualizadas com a tarefa existente é 412.
 - **Toque duplo** (caso de borda): `changeTaskStatus` com o status que a tarefa já tem devolve 200, sem nova versão nem histórico, antes de conferir o `If-Match`. Concluir duas vezes conclui uma vez só. Nos pedidos simultâneos, a gravação do segundo falha pela versão; o caso de uso lê a tarefa de novo e, se o status já é o pedido, devolve 200 em vez de 412 (análise de 2026-12-08).
-- **Pedido que não muda nada** (`updateTask` com os mesmos valores): 200, sem nova versão nem histórico.
+- **Pedido que não muda nada** (`updateTask` com os mesmos valores): 200, sem nova versão nem histórico, mesmo com `If-Match` desatualizado, porque não há o que gravar. Sem `If-Match`, continua 428.
 - **Aplicativo:** no 412, consulta a tarefa de novo, mostra o aviso do frame 36.15 com a tarefa atualizada e, na edição, mantém o que foi digitado.
 
 **Motivo:** o FR-012 pede recusar a alteração sobre uma versão que já mudou, e o padrão já existe no acervo (códigos transversais do ADR-019). A versão incrementada pela reconciliação cobre o caso de borda "quem criou troca o responsável enquanto o responsável conclui", e também a troca automática.
@@ -215,7 +215,7 @@ As decisões D1 a D15 são técnicas, do Tech Lead (ADR-039, item 4). Três dela
 **Decisão** (Tech Lead, 2026-12-08):
 
 - **Ações novas em `task_history.action`:** `updated`, `status_changed`, `returned` e `deleted`, todas com `actor_type = user`. Na reconciliação, `assignee_changed_by_system` ganha o motivo `creator_inactivated` (D13).
-- **`changes`:** a lista `{ field, from, to }` da SPEC-035 com os campos que mudaram: `title`, `description`, `dueDate`, `dueTime`, `assigneeId`, `status`, `completedAt`, `returnedById` e `returnReason`. O motivo da devolução entra em `changes`, porque é texto de quem devolveu e precisa ser mostrado; a coluna `reason`, de 32 caracteres, continua só para os motivos do sistema.
+- **`changes`:** a lista `{ field, from, to }` da SPEC-035 com os campos que mudaram: `title`, `description`, `dueDate`, `dueTime`, `assigneeId`, `status`, `completedAt`, `returnedById`, `returnReason` e `deletedAt` (na exclusão do lembrete, de nulo para o momento da exclusão). O motivo da devolução entra em `changes`, porque é texto de quem devolveu e precisa ser mostrado; a coluna `reason`, de 32 caracteres, continua só para os motivos do sistema.
 - **Auditoria:** `TaskUpdated`, `TaskStatusChanged`, `TaskReturned` e `ReminderDeleted`, na categoria `registration_changes`, só com identificadores, sem título, descrição nem motivo (SPEC-035, D12). A recusa de leitura continua `TaskAccessDenied`; a ação recusada (409) e o 412 não geram evento, porque quem pede vê a tarefa.
 - **Mesma transação:** o item do histórico é gravado com a alteração; a auditoria sai depois do commit, como na SPEC-035.
 

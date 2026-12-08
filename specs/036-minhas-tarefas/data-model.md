@@ -50,7 +50,7 @@ Visível a: quem criou e o responsável, com `deleted_at` nulo. A devolvida, só
 | --- | --- | --- |
 | `action` | Valores novos | `updated`, `status_changed`, `returned` e `deleted`, além dos da SPEC-035 (D12) |
 | `reason` | Valor novo | `creator_inactivated`, na troca do sistema da tarefa devolvida (D13) |
-| `changes` | Campos novos | `assigneeId` com `to` nulo na devolução; `completedAt`; `returnedById` e `returnReason` na devolução |
+| `changes` | Campos novos | `assigneeId` com `to` nulo na devolução; `completedAt`; `returnedById` e `returnReason` na devolução; `deletedAt`, de nulo para o momento da exclusão, no lembrete excluído (SC-004) |
 
 Nenhuma permissão de banco muda: o serviço continua só incluindo e lendo o histórico, e só a rotina de guarda apaga (SPEC-035, D12).
 
@@ -67,7 +67,7 @@ As da SPEC-035 continuam valendo, agora com `version + 1` em cada troca automát
 | Concluir | Responsável ou quem criou | `status = done`, `completed_at` = agora | `status_changed`, com `status` e `completedAt` | `TaskStatusChanged` |
 | Reabrir | Responsável ou quem criou | `status = todo`, `completed_at` nulo | `status_changed`, com `status` e `completedAt` | `TaskStatusChanged` |
 | Devolver | Responsável, tarefa de outra pessoa, não concluída | `assignee_id`, propriedade e setor do responsável nulos; dados da devolução; `status = todo` | `returned`, com `assigneeId`, `status`, `returnedById` e `returnReason` | `TaskReturned` |
-| Excluir o lembrete | Quem criou | `deleted_at`, `deletion_reason = deleted_by_creator` | `deleted` | `ReminderDeleted` |
+| Excluir o lembrete | Quem criou | `deleted_at`, `deletion_reason = deleted_by_creator` | `deleted`, com `deletedAt` | `ReminderDeleted` |
 | Quem criou inativado, tarefa devolvida aberta | Sistema | `assignee_id` = gestor ativo de quem criou; dados da devolução limpos. Sem gestor, nada muda, e o caso vai para o log | `assignee_changed_by_system`, motivo `creator_inactivated` | `TaskAssigneeChangedBySystem` |
 | Pedido sem mudança, ou mesmo status | Qualquer um que possa | Nada, nem `version` | Nada | Nada |
 

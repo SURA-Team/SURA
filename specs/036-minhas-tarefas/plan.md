@@ -170,7 +170,7 @@ apps/mobile/src/
 ├── features/tasks/
 │   ├── my-tasks-model.js                           # blocos, páginas e grupos vindos do servidor
 │   ├── task-actions-model.js                       # ações visíveis pelo papel da resposta; If-Match
-│   └── components/                                 # TaskListItem, TaskStatusBadge, ReturnTaskSheet
+│   └── components/                                 # TaskListItem, TaskStatusBadge, TaskStatusControl, ReturnTaskSheet
 └── services/tasks/                                 # cinco funções novas na fachada real e no mock
 ```
 
