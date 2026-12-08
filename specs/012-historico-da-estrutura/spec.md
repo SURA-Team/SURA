@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Histórico de propriedades, setores e cargos
 
-**Branch da spec**: `docs/SPEC-012-historico-da-estrutura`
+**Branch da spec**: `feat/SPEC-012-historico-da-estrutura`
 
 **Tarefa no Suricato**: SPEC-012
 
