@@ -88,14 +88,31 @@ LOCAL_ROLES: tuple[tuple[str, str], ...] = (
 
 # Concessao sem escopo. A permissao e de Estrutura Organizacional, e a carga nao registra
 # o catalogo dela, para nao descontinuar as demais `structures.*` (TASK-USER-011).
+# As de Tarefas vao a todos os perfis locais, como o comando
+# `grant_permissions_to_all_roles` faz nos demais ambientes (SPEC-035, D3).
+TASKS_PERMISSIONS: tuple[str, ...] = ("tasks.tasks.create", "tasks.tasks.read")
 LOCAL_ROLE_PERMISSIONS: tuple[tuple[str, str], ...] = (
     (PROPERTY_MANAGER_ROLE_CODE, PROPERTY_MANAGER_PERMISSION),
+    *(
+        (role_code, permission_code)
+        for role_code, _ in LOCAL_ROLES
+        for permission_code in TASKS_PERMISSIONS
+    ),
 )
 MISSING_PERMISSION_MESSAGE = (
     f"Carga inicial local: a permissão {PROPERTY_MANAGER_PERMISSION} não está registrada, e o "
     f"perfil {PROPERTY_MANAGER_ROLE_CODE} ficou sem ela; rode antes o registro do catálogo de "
     "Estrutura Organizacional (TASK-ORG-020) e repita a carga."
 )
+MISSING_TASKS_PERMISSION_MESSAGE = (
+    "Carga inicial local: as permissões de Tarefas não estão registradas, e os perfis locais "
+    "ficaram sem elas; rode antes o registro do catálogo de Tarefas "
+    "(python -m tasks_api.register_permission_catalog) e repita a carga."
+)
+MISSING_PERMISSION_MESSAGES: dict[str, str] = {
+    PROPERTY_MANAGER_PERMISSION: MISSING_PERMISSION_MESSAGE,
+    **{code: MISSING_TASKS_PERMISSION_MESSAGE for code in TASKS_PERMISSIONS},
+}
 
 # Perfis dos cargos usados nos vinculos acima, para o convite copiar (ADR-030).
 LOCAL_JOB_TITLE_ROLES: tuple[tuple[str, str], ...] = (
@@ -199,9 +216,13 @@ def _grant_local_permissions(session: Session) -> None:
     registered = set(
         session.scalars(select(PermissionModel.code).where(PermissionModel.discontinued.is_(False)))
     )
+    warned: set[str] = set()
     for role_code, permission_code in LOCAL_ROLE_PERMISSIONS:
         if permission_code not in registered:
-            print(MISSING_PERMISSION_MESSAGE)
+            message = MISSING_PERMISSION_MESSAGES[permission_code]
+            if message not in warned:
+                print(message)
+                warned.add(message)
             continue
 
         granted = session.scalar(
