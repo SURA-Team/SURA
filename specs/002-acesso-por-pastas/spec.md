@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Acesso por pastas em Arquivos
 
-**Branch da spec**: `docs/SPEC-002-acesso-por-pastas`
+**Branch da spec**: `feat/SPEC-002-acesso-por-pastas`
 
 **Tarefa no Suricato**: SPEC-002 — Acesso por pastas em Arquivos
 
