@@ -26,10 +26,11 @@
 
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
-- [ ] Estados das telas e frames do Figma registrados (constituição, princípio VII): os estados estão descritos, mas ainda não há frames do Chat no Figma; a UX/UI preenche a coluna Frame
+- [x] Estados das telas e frames do Figma registrados (constituição, princípio VII): frames da página SPEC 025 — STATUS DE ENTREGA E LEITURA, registrados em 2026-12-01
 - [x] Sem detalhe de implementação na spec
 
 ## Notas
 
 - As decisões usadas vêm da aba Decisões do Suricato, citadas pelo id, e das respostas da PO de 2026-11-24 registradas na spec.
 - Os links para as outras specs do Chat (SPEC-022 a SPEC-034) só resolvem depois do merge de cada uma.
+- Pendente com a UX/UI: o estado de erro e o offline da tela "Informações da mensagem", que a tabela de estados ainda não traz.
