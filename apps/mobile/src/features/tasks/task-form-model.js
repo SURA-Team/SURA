@@ -1,0 +1,183 @@
+import * as Crypto from "expo-crypto";
+import { ApiRequestError } from "@/services/http/errors";
+import {
+  TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_ERROR_CODES,
+  TASK_TITLE_MAX_LENGTH,
+  TASK_VALIDATION_REASONS,
+} from "@/services/tasks/tasks-service";
+
+// Modelo do formulário "Nova tarefa" (SPEC-035, história 1; frames TAR 35.01 a
+// 35.09). O aplicativo só ajuda a preencher: quem decide é o servidor
+// (constituição, princípio VIII), inclusive o atraso (`overdue`).
+//
+// O prazo é digitado com máscara, `DD/MM/AAAA` e `HH:MM` opcional (D15), e vira
+// `dueDate` e `dueTime` do contrato. A chave do pedido (`Idempotency-Key`) é
+// gerada ao abrir o formulário e mantida nas novas tentativas (D8): um toque
+// duplo, ou uma nova tentativa depois de erro, não cria outra tarefa.
+
+export { TASK_DESCRIPTION_MAX_LENGTH, TASK_TITLE_MAX_LENGTH };
+
+/** Erros de campo que a tela transforma em mensagem. */
+export const TASK_FORM_ERRORS = Object.freeze({
+  TITLE_REQUIRED: "title_required",
+  TITLE_INVALID: "title_invalid",
+  DATE_INVALID: "date_invalid",
+  TIME_INVALID: "time_invalid",
+  TIME_WITHOUT_DATE: "time_without_date",
+  DESCRIPTION_INVALID: "description_invalid",
+});
+
+/** Como a tela trata a falha de `createTask`. */
+export const TASK_FAILURE = Object.freeze({
+  OFFLINE: "offline",
+  FORBIDDEN: "forbidden",
+  VALIDATION: "validation",
+  SESSION_ENDED: "session_ended",
+  SERVER: "server",
+});
+
+/** Estado inicial, com a chave do pedido gerada uma vez por formulário. */
+export function createInitialTaskForm(newKey = () => Crypto.randomUUID()) {
+  return {
+    title: "",
+    description: "",
+    dueDate: "",
+    dueTime: "",
+    idempotencyKey: newKey(),
+  };
+}
+
+/** O título é de uma linha: a quebra de linha colada vira espaço. */
+export function singleLineTitle(text) {
+  return String(text ?? "").replace(/\r\n|\r|\n/g, " ");
+}
+
+function digitsOf(text, max) {
+  return String(text ?? "").replace(/\D/g, "").slice(0, max);
+}
+
+/** Máscara `DD/MM/AAAA` enquanto digita. */
+export function maskDate(text) {
+  const digits = digitsOf(text, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+/** Máscara `HH:MM` enquanto digita. */
+export function maskTime(text) {
+  const digits = digitsOf(text, 4);
+  if (digits.length <= 2) return digits;
+
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+/** `DD/MM/AAAA` para `YYYY-MM-DD`; `null` para data incompleta ou inexistente. */
+export function toContractDate(text) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(text ?? ""));
+  if (!match) return null;
+  const [, dd, mm, yyyy] = match;
+  const day = Number(dd);
+  const month = Number(mm);
+  const year = Number(yyyy);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const exists =
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+
+  return exists ? `${yyyy}-${mm}-${dd}` : null;
+}
+
+/** `HH:MM` válido de 00:00 a 23:59; `null` para hora incompleta ou inexistente. */
+export function toContractTime(text) {
+  return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(text ?? "")) ? text : null;
+}
+
+/** Erros dos campos antes do envio; vazio quando o formulário pode ir ao servidor. */
+export function validateTaskForm(form) {
+  const errors = {};
+  if (!form.title.trim()) errors.title = TASK_FORM_ERRORS.TITLE_REQUIRED;
+  else if (form.title.trim().length > TASK_TITLE_MAX_LENGTH) {
+    errors.title = TASK_FORM_ERRORS.TITLE_INVALID;
+  }
+  if (form.description.length > TASK_DESCRIPTION_MAX_LENGTH) {
+    errors.description = TASK_FORM_ERRORS.DESCRIPTION_INVALID;
+  }
+  if (form.dueDate && !toContractDate(form.dueDate)) errors.dueDate = TASK_FORM_ERRORS.DATE_INVALID;
+  if (form.dueTime && !toContractTime(form.dueTime)) {
+    errors.dueTime = TASK_FORM_ERRORS.TIME_INVALID;
+  } else if (form.dueTime && !form.dueDate) {
+    errors.dueTime = TASK_FORM_ERRORS.TIME_WITHOUT_DATE;
+  }
+
+  return errors;
+}
+
+/** Corpo de `createTask` (`TaskInput`), sem campos vazios. */
+export function buildTaskInput(form) {
+  const input = { title: form.title.trim() };
+  if (form.description.trim()) input.description = form.description;
+  const dueDate = toContractDate(form.dueDate);
+  if (dueDate) input.dueDate = dueDate;
+  const dueTime = toContractTime(form.dueTime);
+  if (dueDate && dueTime) input.dueTime = dueTime;
+
+  return input;
+}
+
+function pad(value) {
+  return String(value).padStart(2, "0");
+}
+
+/**
+ * Prazo já vencido pelo relógio do aparelho (frame 35.04): só para avisar, sem
+ * impedir de salvar. Sem hora, vence no fim do dia, como no servidor (D7).
+ */
+export function isPastDue(form, now = new Date()) {
+  const dueDate = toContractDate(form.dueDate);
+  if (!dueDate) return false;
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const dueTime = toContractTime(form.dueTime);
+  if (!dueTime) return dueDate < today;
+
+  return `${dueDate}T${dueTime}` < `${today}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+const VALIDATION_FIELD_ERRORS = Object.freeze({
+  title: {
+    [TASK_VALIDATION_REASONS.REQUIRED]: TASK_FORM_ERRORS.TITLE_REQUIRED,
+    default: TASK_FORM_ERRORS.TITLE_INVALID,
+  },
+  description: { default: TASK_FORM_ERRORS.DESCRIPTION_INVALID },
+  dueDate: { default: TASK_FORM_ERRORS.DATE_INVALID },
+  dueTime: {
+    [TASK_VALIDATION_REASONS.DUE_TIME_WITHOUT_DATE]: TASK_FORM_ERRORS.TIME_WITHOUT_DATE,
+    default: TASK_FORM_ERRORS.TIME_INVALID,
+  },
+});
+
+/** Erro de campo a partir do 400 do servidor; `null` quando o campo não é do formulário. */
+export function fieldErrorOf(error) {
+  const { field, reason } = error?.details ?? {};
+  const byReason = VALIDATION_FIELD_ERRORS[field];
+  if (!byReason) return null;
+
+  return { field, error: byReason[reason] ?? byReason.default };
+}
+
+/** Classifica a falha de `createTask`. */
+export function taskFailureOf(error) {
+  if (!(error instanceof ApiRequestError)) return TASK_FAILURE.SERVER;
+  if (error.code === "SESSION_ENDED") return TASK_FAILURE.SESSION_ENDED;
+  // Sem conexão só quando o pedido não saiu. O tempo esgotado pode ter chegado
+  // ao servidor: vira erro com "Tentar novamente", e a mesma chave evita a
+  // tarefa em dobro (D8).
+  if (error.code === "NETWORK_ERROR") return TASK_FAILURE.OFFLINE;
+  if (error.status === 403 && error.code === TASK_ERROR_CODES.FORBIDDEN) return TASK_FAILURE.FORBIDDEN;
+  if (error.status === 400 && error.code === TASK_ERROR_CODES.VALIDATION_ERROR) {
+    return TASK_FAILURE.VALIDATION;
+  }
+
+  return TASK_FAILURE.SERVER;
+}
