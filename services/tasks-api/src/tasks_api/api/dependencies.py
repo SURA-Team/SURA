@@ -1,12 +1,13 @@
-"""Dependencias FastAPI do tasks-api: configuracao, banco, identidade, permissao e auditoria.
+"""Dependencias FastAPI do tasks-api: configuracao, banco, identidade, permissao,
+auditoria e casos de uso.
 
-Os clientes de Usuarios, Estrutura e Arquivos e os casos de uso entram nas fases
-seguintes da SPEC-035.
+Os clientes de Usuarios, Estrutura e Arquivos entram na Fase 4 da SPEC-035.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from functools import lru_cache
 from typing import Annotated
 
@@ -15,7 +16,9 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from tasks_api.application.create_task import CreateTask, utc_now
 from tasks_api.application.errors import PermissionDeniedError
+from tasks_api.application.get_task import GetTask
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -63,6 +66,27 @@ def get_unit_of_work(
 @lru_cache
 def get_audit_trail() -> AuditTrail:
     return StructuredLogAuditTrail(env=get_tasks_settings().sura_env)
+
+
+def get_clock() -> Callable[[], datetime]:
+    """Relogio do servico; os testes trocam para fixar o instante."""
+
+    return utc_now
+
+
+def get_create_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> CreateTask:
+    return CreateTask(unit_of_work, audit_trail, now=clock)
+
+
+def get_get_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> GetTask:
+    return GetTask(unit_of_work, audit_trail)
 
 
 def build_http_client(dependency: DependencySettings) -> httpx.Client:

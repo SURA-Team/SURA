@@ -29,7 +29,11 @@ from tasks_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from tasks_api.domain.audit import AuditAction
-from tasks_api.domain.task import InvalidTaskFieldError
+from tasks_api.domain.task import (
+    REASON_INVALID_FORMAT,
+    REASON_REQUIRED,
+    InvalidTaskFieldError,
+)
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -64,9 +68,14 @@ def error_response(
 
 
 def validation_error_response(errors: list[Any]) -> JSONResponse:
-    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor (ADR-011)."""
+    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor (ADR-011).
 
-    return field_error_response(_first_field(errors))
+    O motivo segue as razoes do contrato: `required` para o campo ausente e
+    `invalid_format` para o valor fora do formato. O campo desconhecido vai sem motivo.
+    """
+
+    field, error_type = _first_field_and_type(errors)
+    return field_error_response(field, _reason(error_type))
 
 
 def field_error_response(field: str | None, reason: str | None = None) -> JSONResponse:
@@ -174,6 +183,24 @@ def register_error_handlers(app: FastAPI) -> None:
 
 
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
+
+
+# Tipos de erro do Pydantic que nao viram motivo: o campo desconhecido e o JSON invalido.
+_TYPES_WITHOUT_REASON = {"extra_forbidden", "json_invalid"}
+
+
+def _reason(error_type: str | None) -> str | None:
+    if error_type is None or error_type in _TYPES_WITHOUT_REASON:
+        return None
+    if error_type == "missing":
+        return REASON_REQUIRED
+    return REASON_INVALID_FORMAT
+
+
+def _first_field_and_type(errors: list[Any]) -> tuple[str | None, str | None]:
+    field = _first_field(errors)
+    error_type = errors[0].get("type") if errors else None
+    return field, error_type
 
 
 def _first_field(errors: list[Any]) -> str | None:

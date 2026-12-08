@@ -1,6 +1,6 @@
 """Tratadores de erro do tasks-api em um app de teste (SPEC-035, T005).
 
-As rotas reais entram nas fases 3 e 4; aqui conta so a conversao para o envelope.
+Aqui conta so a conversao para o envelope; as rotas reais tem testes de contrato.
 """
 
 from __future__ import annotations
@@ -9,12 +9,17 @@ from fastapi import FastAPI, Query
 from fastapi.testclient import TestClient
 
 from tasks_api.api.errors import register_error_handlers
+from tasks_api.api.validation import StrictModel
 from tasks_api.application.errors import (
     DependencyUnavailableError,
     InvalidFieldError,
     TaskNotFoundError,
 )
 from tasks_api.domain.task import normalize_title
+
+
+class Body(StrictModel):
+    title: str
 
 
 def _client() -> TestClient:
@@ -24,6 +29,14 @@ def _client() -> TestClient:
     @app.get("/limite")
     def limit(page_size: int = Query(alias="pageSize", le=100)) -> dict[str, int]:
         return {"pageSize": page_size}
+
+    @app.get("/obrigatorio")
+    def required(search: str = Query()) -> dict[str, str]:
+        return {"search": search}
+
+    @app.post("/corpo")
+    def body(payload: Body) -> dict[str, str]:
+        return {"title": payload.title}
 
     @app.get("/fora")
     def unavailable() -> None:
@@ -51,7 +64,21 @@ def test_validacao_devolve_400_com_o_campo_sem_o_valor() -> None:
     body = response.json()
     assert body["success"] is False
     assert body["error"]["code"] == "VALIDATION_ERROR"
-    assert body["error"]["details"] == {"field": "pageSize"}
+    assert body["error"]["details"] == {"field": "pageSize", "reason": "invalid_format"}
+    assert "valor-secreto" not in response.text
+
+
+def test_campo_ausente_leva_o_motivo_required() -> None:
+    response = _client().get("/obrigatorio")
+
+    assert response.json()["error"]["details"] == {"field": "search", "reason": "required"}
+
+
+def test_campo_desconhecido_vai_sem_motivo() -> None:
+    response = _client().post("/corpo", json={"title": "x", "extra": "valor-secreto"})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "extra"}
     assert "valor-secreto" not in response.text
 
 
