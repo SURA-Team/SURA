@@ -34,6 +34,8 @@ class SourceType(StrEnum):
 REASON_REQUIRED = "required"
 REASON_INVALID_FORMAT = "invalid_format"
 REASON_DUE_TIME_WITHOUT_DATE = "due_time_without_date"
+# Responsavel inexistente, inativo ou de outra propriedade, sem distinguir os casos (D5).
+REASON_ASSIGNEE_NOT_ELIGIBLE = "assignee_not_eligible"
 
 
 class InvalidTaskFieldError(ValueError):
