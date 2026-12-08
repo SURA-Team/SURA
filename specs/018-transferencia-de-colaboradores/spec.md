@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Transferência de colaboradores
 
-**Branch da spec**: `docs/SPEC-018-transferencia-de-colaboradores`
+**Branch da spec**: `feat/SPEC-018-transferencia-de-colaboradores`
 
 **Tarefa no Suricato**: SPEC-018 (chave provisória `SPEC-018` enquanto o Suricato não der chave à tarefa criada à mão)
 
