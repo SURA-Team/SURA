@@ -630,6 +630,31 @@ mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
 1 pra 1 nova aparece só para quem a abriu, porque o mock não envia mensagens
 (SPEC-024).
 
+### Tarefas (SPEC-035)
+
+`src/services/tasks/tasks-service.js` segue `createTask` e `getTask` do
+[Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
+com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
+(`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
+guarda as criadas em memória:
+
+- **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
+  como no backend (ADR-047).
+- **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
+  lembrete (`reminder: true`). A atribuição a um colega entra com a história 2.
+- **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
+  corpo repetido é ignorado.
+- **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
+  servidor, vale o fuso `TASKS_TIME_ZONE`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Título vazio ou só com espaços | Salvar sem título | HTTP 400 `VALIDATION_ERROR`, `details.field = title`, `details.reason = required` |
+| Hora sem data | Enviar `dueTime` sem `dueDate` | HTTP 400 `VALIDATION_ERROR`, `details.reason = due_time_without_date` |
+| Data ou hora inexistente | `dueDate` 2026-02-31 ou `dueTime` 24:00 | HTTP 400 `VALIDATION_ERROR`, `details.reason = invalid_format` |
+| Colega como responsável | Enviar `assigneeId` de outra conta | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` (até a história 2) |
+| Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
+
 ## Organização do código
 
 ```text
@@ -696,6 +721,11 @@ src/services/chat/
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
   chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
+src/services/tasks/
+  tasks-service.js                    fachada pública: escolhe entre API e mock
+  tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
+  tasks-service.mock.js               implementação mockada
+  tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
