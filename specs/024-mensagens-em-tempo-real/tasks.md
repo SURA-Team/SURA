@@ -194,7 +194,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 - [X] T069 [P] Atualizar o README do `chat-api` (variáveis `CHAT_REALTIME_*`, como testar o tempo real pelo gateway local, e que a conexão do `LISTEN` precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, sem regras de negócio) em services/chat-api/README.md
 - [X] T070 [P] Rodar as verificações da área alterada: `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, e as verificações do aplicativo de apps/mobile/AGENTS.md
 - [ ] T071 Validar o [quickstart.md](quickstart.md) de ponta a ponta, com os cenários manuais 1 a 16, e registrar o resultado e as verificações manuais dos frames na descrição do PR
-- [ ] T072 Listar na descrição do PR os documentos que citam os arquivos alterados (AGENTS.md, "Documentos", item 6), as dependências com a SPEC-023, a SPEC-025, a SPEC-026 e a SPEC-028 e o que a infraestrutura na nuvem precisa pelo ADR-043
+- [X] T072 Listar na descrição do PR os documentos que citam os arquivos alterados (AGENTS.md, "Documentos", item 6), as dependências com a SPEC-023, a SPEC-025, a SPEC-026 e a SPEC-028 e o que a infraestrutura na nuvem precisa pelo ADR-043
 
 ---
 
