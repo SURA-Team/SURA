@@ -38,6 +38,10 @@ Esta spec descreve só o que falta. O comportamento já decidido e entregue fica
 - P: O aviso a quem enviou o convite cancelado fica nesta spec? → R: Não. Esta spec cancela os convites e guarda em cada um o motivo e a ação que o cancelou; o aviso vai para a spec de Notificações (SPEC-028). Até lá, as telas não dizem que quem convidou será avisado (DEC-048 q1, Bee, 2026-12-07).
 - P: A exibição, no aplicativo, da quantidade de convites que serão cancelados fica nesta spec? → R: Sim. Esta spec entrega a consulta prévia e mostra a quantidade nas cinco confirmações: inativar propriedade, setor ou cargo, retirar setor do tipo e retirar cargo da lista do setor (DEC-048 q2, Bee, 2026-12-07).
 
+### Sessão 2026-12-08
+
+- P: Como a alteração da estrutura e o cancelamento dos convites, feitos em serviços diferentes, aparecem a quem chama como uma operação só? → R: A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; se ele falhar ou não responder, a operação é recusada com 503 e nada é aplicado, como o contrato já prevê e as SPEC-005 a SPEC-008 seguem. Exceção rara: se a gravação final da estrutura falhar depois de os convites terem sido cancelados, os convites ficam cancelados e a estrutura fica sem alteração; o caso fica registrado, com a operação de origem e o identificador de correlação, para correção manual. Decisão de Eduardo Kipper em 2026-12-08. Opções não escolhidas: cancelar primeiro e desfazer o cancelamento se a estrutura falhar, que devolveria o convite de cancelado a pendente e tocaria na credencial temporária do ADR-026; e cancelar depois de concluir, por nova tentativa, rotina ou fila, que mudaria o 503 do contrato e o que as SPEC-005 a SPEC-008 já seguem. O desenho fica no `plan.md`.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Inativar ou retirar o vínculo com os bloqueios corretos (Prioridade: P1)
@@ -76,7 +80,7 @@ Ao concluir uma inativação ou retirada sem impedimentos, os convites pendentes
 2. **Dado** um setor ou um cargo inativado, ou um setor retirado do tipo, ou um cargo retirado da lista do setor, sem impedimentos e com convites pendentes (`invited` ou `invitation_expired`), **quando** a operação é concluída, **então** os convites afetados são cancelados.
 3. **Dado** convites já cancelados ou de usuários em outras situações, **quando** a operação é concluída, **então** eles não são alterados nem contados.
 4. **Dado** um cancelamento em lote, **quando** ele é concluído, **então** o sistema devolve a quantidade cancelada e registra, em cada convite, o motivo e a operação de Estrutura Organizacional que o originou.
-5. **Dado** uma operação que cancela convites, **quando** ela falha ou é recusada, **então** nenhum convite é cancelado.
+5. **Dado** uma operação que cancela convites, **quando** ela falha ou é recusada, **então** nenhum convite é cancelado, salvo a exceção da gravação final da estrutura (Esclarecimentos, sessão 2026-12-08).
 
 ---
 
@@ -139,7 +143,7 @@ Os frames novos ou alterados entram na seção de frames que faltam desenhar de 
 - Convites pendentes nas propriedades do tipo que não têm usuários ativos: o total em `details.effects.pendingInvitationsCount` da retirada de setor do tipo e de cargo do setor inclui todos os convites que seriam cancelados, inclusive os que não aparecem na lista de bloqueios.
 - Propriedade, setor ou cargo desconhecido pelo Serviço de Usuários: as contagens devolvem zero, e não erro.
 - Convite que expira ou é cancelado pelo remetente entre a confirmação e a conclusão: o cancelamento em lote conta só os que ainda estavam pendentes.
-- Falha parcial no cancelamento em lote depois de a estrutura ser alterada: quem chama não vê estado intermediário (Premissa sobre atomicidade), e o desenho fica no `plan.md`.
+- Falha no cancelamento em lote: a operação é recusada com 503 e a estrutura fica sem alteração. Falha na gravação final da estrutura depois do cancelamento: os convites ficam cancelados, e o caso fica registrado para correção manual (Esclarecimentos, sessão 2026-12-08).
 - Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 - Retirada de um cargo da lista do setor sem ocupantes ativos, só com convites: não bloqueia e cancela os convites.
 - A mesma operação repetida depois de concluída: não cancela de novo.
@@ -210,7 +214,7 @@ Aplicativo
 - Os convites pendentes são os usuários em `invited` ou `invitation_expired`, como em FEAT-USER-012, `inviteUser` e `listInvitations`.
 - A TASK-DOC-066, a TASK-USER-003, a TASK-USER-005, a TASK-USER-012 e a TASK-ORG-057 estão concluídas, e o contrato de Estrutura Organizacional já traz os impedimentos e `details.effects`.
 - A autenticação das chamadas internas entre serviços segue o ADR-031, que cobre a pendência da TASK-DOC-086 sobre como Estrutura Organizacional se autentica no Serviço de Usuários.
-- O cancelamento dos convites e a alteração da estrutura são vistos por quem chama como uma operação só, sem estado intermediário observável; o desenho (transação, ordem, compensação) é do plano.
+- O cancelamento dos convites e a alteração da estrutura são vistos por quem chama como uma operação só: a operação só é concluída depois de o cancelamento ser confirmado, com a exceção rara da gravação final da estrutura (Esclarecimentos, sessão 2026-12-08); o desenho é do plano.
 - As telas, os fluxos e o layout são decididos pela UX/UI. Os frames PROP 03.2, SET 03.2, CARG 03.2 e VINC 12.1 foram conferidos na TASK-UX-022 em 2026-10-30; esta spec não os redesenha, só registra o que falta alterar neles.
 - O destino de **Ver colaboradores** está decidido (DOC-066 a13 a a15 e b8), e a implementação dele no aplicativo fica com as specs das telas.
 - O aviso a quem enviou o convite cancelado é da SPEC-028 (DEC-048 q1); esta spec só deixa gravados o motivo e a origem de cada cancelamento.
