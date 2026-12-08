@@ -32,6 +32,18 @@ class TaskRepository(Protocol):
 
     def get_by_idempotency_key(self, created_by: str, idempotency_key: str) -> Task | None: ...
 
+    def list_open(self) -> list[Task]:
+        """As tarefas abertas e nao excluidas, para a reconciliacao (D10)."""
+        ...
+
+    def get_for_update(self, task_id: str) -> Task | None:
+        """A tarefa com a linha travada ate o fim da transacao (`SELECT ... FOR UPDATE`)."""
+        ...
+
+    def update(self, task: Task) -> None:
+        """Grava responsavel, propriedade e setor guardados, exclusao e `updated_at`."""
+        ...
+
 
 class HistoryRepository(Protocol):
     """Historico da tarefa (`task_history`): sem metodo de alteracao nem de exclusao."""

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -53,6 +53,42 @@ class PostgresTaskRepository:
             )
         ).scalar_one_or_none()
         return _to_task(row) if row is not None else None
+
+    def list_open(self) -> list[Task]:
+        """Pelo indice parcial das abertas; na ordem de criacao, para a passagem ser estavel."""
+
+        rows = self._session.execute(
+            select(TaskModel)
+            .where(TaskModel.status != TaskStatus.DONE.value, TaskModel.deleted_at.is_(None))
+            .order_by(TaskModel.created_at, TaskModel.id)
+        ).scalars()
+        return [_to_task(row) for row in rows]
+
+    def get_for_update(self, task_id: str) -> Task | None:
+        try:
+            key = uuid.UUID(task_id)
+        except ValueError:
+            return None
+        row = self._session.execute(
+            select(TaskModel).where(TaskModel.id == key).with_for_update()
+        ).scalar_one_or_none()
+        return _to_task(row) if row is not None else None
+
+    def update(self, task: Task) -> None:
+        self._session.execute(
+            update(TaskModel)
+            .where(TaskModel.id == uuid.UUID(task.id))
+            .values(
+                assignee_id=task.assignee_id,
+                assignee_property_id=task.assignee_property_id,
+                assignee_sector_id=task.assignee_sector_id,
+                created_by_property_id=task.created_by_property_id,
+                created_by_sector_id=task.created_by_sector_id,
+                deleted_at=task.deleted_at,
+                deletion_reason=task.deletion_reason,
+                updated_at=task.updated_at,
+            )
+        )
 
 
 def _to_row(task: Task) -> dict[str, object]:

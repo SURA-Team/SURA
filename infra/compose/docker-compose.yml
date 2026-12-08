@@ -692,6 +692,29 @@ services:
       retries: 5
       start_period: 20s
 
+  # Reconciliação do responsável inativado ou transferido (SPEC-035, D10), como o
+  # chat-member-reconciliation: uma passagem a cada TASKS_RECONCILIATION_INTERVAL_SECONDS.
+  tasks-assignee-reconciliation:
+    init: true
+    build: *tasks-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m tasks_api.jobs.reconcile_assignees; sleep \"$${TASKS_RECONCILIATION_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_RECONCILIATION_INTERVAL_SECONDS: ${TASKS_RECONCILIATION_INTERVAL_SECONDS:-900}
+    depends_on:
+      tasks-api:
+        condition: service_healthy
+      users-api:
+        condition: service_healthy
+      org-api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Registro do catálogo de permissões de Tarefas no Serviço de Usuários real (ADR-007 e
   # D3), como o chat-api-catalogo; roda uma vez a cada subida e encerra. A carga do
   # users-api espera por ele para conceder as duas permissões aos perfis locais.

@@ -25,6 +25,7 @@ from tasks_api.application.get_task import GetTask
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.job_titles import JobTitles
+from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -42,6 +43,7 @@ from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFa
 from tasks_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 from tasks_api.infrastructure.clients.org_api_job_titles import OrgApiJobTitlesClient
+from tasks_api.infrastructure.clients.org_api_manager import OrgApiManagerClient
 from tasks_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
     ORG_AUDIENCE,
@@ -138,6 +140,16 @@ def get_user_directory() -> UserDirectory:
 def get_job_titles() -> JobTitles:
     settings = get_tasks_settings()
     return OrgApiJobTitlesClient(
+        build_internal_caller("org-api", settings.org_api, settings.sura_env, ORG_AUDIENCE)
+    )
+
+
+@lru_cache
+def get_organizational_managers() -> OrganizationalManagers:
+    """Gestor organizacional, para a reconciliacao (D11); o mesmo `org-api` dos cargos."""
+
+    settings = get_tasks_settings()
+    return OrgApiManagerClient(
         build_internal_caller("org-api", settings.org_api, settings.sura_env, ORG_AUDIENCE)
     )
 

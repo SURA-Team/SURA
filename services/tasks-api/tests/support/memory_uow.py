@@ -13,7 +13,7 @@ from tasks_api.application.ports.repositories import (
     Repositories,
 )
 from tasks_api.domain.history import HistoryEntry
-from tasks_api.domain.task import Task
+from tasks_api.domain.task import Task, TaskStatus
 
 
 class MemoryTasks:
@@ -41,6 +41,20 @@ class MemoryTasks:
             ),
             None,
         )
+
+
+    def list_open(self) -> list[Task]:
+        return [
+            task
+            for task in self.rows.values()
+            if task.status is not TaskStatus.DONE and task.deleted_at is None
+        ]
+
+    def get_for_update(self, task_id: str) -> Task | None:
+        return self.rows.get(task_id)
+
+    def update(self, task: Task) -> None:
+        self.rows[task.id] = task
 
 
 class MemoryHistory:
