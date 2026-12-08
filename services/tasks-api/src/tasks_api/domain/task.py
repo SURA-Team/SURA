@@ -30,12 +30,19 @@ class SourceType(StrEnum):
     CHAT_MESSAGE = "chatMessage"
 
 
-class InvalidTaskFieldError(ValueError):
-    """Campo da tarefa recusado; o 400 informa o campo, nunca o valor (ADR-011)."""
+# Motivos de `details.reason` no contrato (`ValidationError`).
+REASON_REQUIRED = "required"
+REASON_INVALID_FORMAT = "invalid_format"
+REASON_DUE_TIME_WITHOUT_DATE = "due_time_without_date"
 
-    def __init__(self, field: str) -> None:
-        super().__init__(f"Campo invalido: {field}")
+
+class InvalidTaskFieldError(ValueError):
+    """Campo da tarefa recusado; o 400 informa o campo e o motivo, nunca o valor (ADR-011)."""
+
+    def __init__(self, field: str, reason: str) -> None:
+        super().__init__(f"Campo invalido: {field} ({reason})")
         self.field = field
+        self.reason = reason
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,10 +90,12 @@ def normalize_title(title: str) -> str:
     """
 
     if "".join(title.splitlines()) != title:
-        raise InvalidTaskFieldError("title")
+        raise InvalidTaskFieldError("title", REASON_INVALID_FORMAT)
     normalized = title.strip()
-    if not normalized or len(normalized) > TITLE_MAX_LENGTH:
-        raise InvalidTaskFieldError("title")
+    if not normalized:
+        raise InvalidTaskFieldError("title", REASON_REQUIRED)
+    if len(normalized) > TITLE_MAX_LENGTH:
+        raise InvalidTaskFieldError("title", REASON_INVALID_FORMAT)
     return normalized
 
 
@@ -96,7 +105,7 @@ def normalize_description(description: str | None) -> str | None:
     if description is None or description == "":
         return None
     if len(description) > DESCRIPTION_MAX_LENGTH:
-        raise InvalidTaskFieldError("description")
+        raise InvalidTaskFieldError("description", REASON_INVALID_FORMAT)
     return description
 
 
@@ -106,7 +115,7 @@ def validate_due(due_date: date | None, due_time: time | None) -> time | None:
     if due_time is None:
         return None
     if due_date is None:
-        raise InvalidTaskFieldError("dueTime")
+        raise InvalidTaskFieldError("dueTime", REASON_DUE_TIME_WITHOUT_DATE)
     return due_time.replace(second=0, microsecond=0, tzinfo=None)
 
 

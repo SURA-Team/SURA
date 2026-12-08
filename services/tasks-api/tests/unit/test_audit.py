@@ -37,10 +37,18 @@ def test_alteracoes_sao_da_categoria_de_cadastro(action: AuditAction) -> None:
     assert _event(action).category is AuditCategory.REGISTRATION_CHANGES
 
 
-def test_leitura_recusada_e_da_categoria_de_seguranca() -> None:
-    event = _event(AuditAction.TASK_ACCESS_DENIED)
+@pytest.mark.parametrize(
+    ("action", "value"),
+    [
+        (AuditAction.TASK_ACCESS_DENIED, "TaskAccessDenied"),
+        (AuditAction.ACCESS_TOKEN_VALIDATION_FAILED, "AccessTokenValidationFailed"),
+        (AuditAction.ACCESS_FORBIDDEN, "AccessForbidden"),
+    ],
+)
+def test_acessos_negados_sao_da_categoria_de_seguranca(action: AuditAction, value: str) -> None:
+    event = _event(action)
 
-    assert event.action.value == "TaskAccessDenied"
+    assert event.action.value == value
     assert event.category is AuditCategory.SECURITY
 
 

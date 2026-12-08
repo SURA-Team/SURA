@@ -41,12 +41,20 @@ def test_titulo_com_espacos_nas_pontas_e_aparado() -> None:
     assert normalize_title("  Conferir o estoque  ") == "Conferir o estoque"
 
 
-@pytest.mark.parametrize("title", ["", "   ", "\t", "Linha 1\nLinha 2", "Titulo\r", "\nTitulo"])
-def test_titulo_vazio_so_espacos_ou_com_quebra_e_recusado(title: str) -> None:
+@pytest.mark.parametrize("title", ["", "   ", "\t"])
+def test_titulo_vazio_ou_so_espacos_e_recusado_como_obrigatorio(title: str) -> None:
     with pytest.raises(InvalidTaskFieldError) as exc_info:
         normalize_title(title)
 
-    assert exc_info.value.field == "title"
+    assert (exc_info.value.field, exc_info.value.reason) == ("title", "required")
+
+
+@pytest.mark.parametrize("title", ["Linha 1\nLinha 2", "Titulo\r", "\nTitulo", "a b"])
+def test_titulo_com_quebra_de_linha_e_recusado(title: str) -> None:
+    with pytest.raises(InvalidTaskFieldError) as exc_info:
+        normalize_title(title)
+
+    assert (exc_info.value.field, exc_info.value.reason) == ("title", "invalid_format")
 
 
 def test_titulo_no_limite_e_aceito_e_acima_e_recusado() -> None:
@@ -79,7 +87,7 @@ def test_hora_sem_data_e_recusada() -> None:
     with pytest.raises(InvalidTaskFieldError) as exc_info:
         validate_due(None, time(15, 0))
 
-    assert exc_info.value.field == "dueTime"
+    assert (exc_info.value.field, exc_info.value.reason) == ("dueTime", "due_time_without_date")
 
 
 def test_hora_perde_os_segundos() -> None:

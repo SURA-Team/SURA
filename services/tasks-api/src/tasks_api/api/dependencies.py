@@ -1,15 +1,71 @@
-"""Dependencias FastAPI do tasks-api.
+"""Dependencias FastAPI do tasks-api: configuracao, identidade, permissao e auditoria.
 
-Por enquanto so o identificador de correlacao; o usuario autenticado, as permissoes e os
-servicos de aplicacao entram nas fases seguintes da SPEC-035.
+Os clientes de Usuarios, Estrutura e Arquivos e os casos de uso entram nas fases
+seguintes da SPEC-035.
 """
 
 from __future__ import annotations
 
-from fastapi import Request
+from collections.abc import Callable
+from functools import lru_cache
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, Header, Request
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from tasks_api.application.errors import PermissionDeniedError
+from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PermissionResolver,
+)
+from tasks_api.domain.permissions import Principal
+from tasks_api.infrastructure.audit import StructuredLogAuditTrail
+from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
+    AuthApiPermissionResolver,
+)
+from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
+from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from tasks_api.settings import DependencySettings, TasksSettings, load_tasks_settings
+
 CORRELATION_ID_STATE = "correlation_id"
+PRINCIPAL_STATE = "principal"
+
+
+@lru_cache
+def get_tasks_settings() -> TasksSettings:
+    return load_tasks_settings()
+
+
+@lru_cache
+def get_audit_trail() -> AuditTrail:
+    return StructuredLogAuditTrail(env=get_tasks_settings().sura_env)
+
+
+def build_http_client(dependency: DependencySettings) -> httpx.Client:
+    """Cliente HTTP sincrono de uma dependencia, com a URL-base e o timeout configurados."""
+
+    return httpx.Client(base_url=dependency.base_url, timeout=dependency.timeout_seconds)
+
+
+def build_circuit_breaker(dependency: DependencySettings) -> CircuitBreaker:
+    return CircuitBreaker(
+        failure_threshold=dependency.circuit_failure_threshold,
+        reset_timeout_seconds=dependency.circuit_reset_seconds,
+    )
+
+
+@lru_cache
+def get_permission_resolver() -> PermissionResolver:
+    settings = get_tasks_settings()
+
+    return AuthApiPermissionResolver(
+        client=build_http_client(settings.auth_api),
+        circuit_breaker=build_circuit_breaker(settings.auth_api),
+        max_retries=settings.auth_api.max_retries,
+        failure_log=DependencyFailureLog("auth-api", env=settings.sura_env),
+    )
 
 
 def get_correlation_id(request: Request) -> str:
@@ -25,3 +81,66 @@ def get_correlation_id(request: Request) -> str:
         setattr(request.state, CORRELATION_ID_STATE, correlation_id)
 
     return correlation_id
+
+
+def get_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str:
+    """Bearer token da requisicao; sem ele, responde 401 sem consultar dependencias."""
+
+    access_token = extract_bearer_token(authorization)
+    if access_token is None:
+        raise AccessTokenRejectedError
+
+    return access_token
+
+
+def get_principal(
+    request: Request,
+    resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    access_token: Annotated[str, Depends(get_access_token)],
+) -> Principal:
+    """Resolve o usuario autenticado pela Auth API (ADR-007 e D3).
+
+    O token e validado pela Auth API em `getCurrentUserPermissions`, como no org-api. Sem
+    a claim `sub`, o servico nao sabe quem cria nem quem pede a tarefa: a requisicao e
+    recusada com 401 (fail closed), como no Chat. Fica na requisicao para o evento do 403
+    identificar o usuario.
+    """
+
+    principal = resolver.resolve(access_token, correlation_id)
+    setattr(request.state, PRINCIPAL_STATE, principal)
+    if principal.user_id is None:
+        raise AccessTokenRejectedError
+
+    return principal
+
+
+def require_permission(permission: str) -> Callable[..., Principal]:
+    """Dependencia que exige a permissao, sem escopo, e devolve o usuario autenticado.
+
+    Sem token ou com token recusado, 401; sem a permissao, 403 `FORBIDDEN` com
+    `details.requiredPermission` (ADR-019); Auth API indisponivel, 503 (D3).
+    """
+
+    def dependency(
+        principal: Annotated[Principal, Depends(get_principal)],
+    ) -> Principal:
+        if not principal.has_unrestricted(permission):
+            raise PermissionDeniedError(permission)
+        return principal
+
+    return dependency
+
+
+def extract_bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+
+    scheme, _, token = authorization.strip().partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
+        return None
+
+    return token

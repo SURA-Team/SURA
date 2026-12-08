@@ -30,6 +30,10 @@ class AuditAction(str, Enum):
     TASKS_PURGED = "TasksPurged"
     # Leitura recusada, na categoria `security`.
     TASK_ACCESS_DENIED = "TaskAccessDenied"
+    # Acesso negado na rota, na categoria `security`, como no Chat e na Estrutura: o 401
+    # e o 403 sao eventos distintos (`RN-AUTH-28`, `RN-AUTH-29`).
+    ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
+    ACCESS_FORBIDDEN = "AccessForbidden"
 
 
 ACTION_CATEGORIES: dict[AuditAction, AuditCategory] = {
@@ -38,6 +42,8 @@ ACTION_CATEGORIES: dict[AuditAction, AuditCategory] = {
     AuditAction.REMINDER_DELETED_BY_SYSTEM: AuditCategory.REGISTRATION_CHANGES,
     AuditAction.TASKS_PURGED: AuditCategory.REGISTRATION_CHANGES,
     AuditAction.TASK_ACCESS_DENIED: AuditCategory.SECURITY,
+    AuditAction.ACCESS_TOKEN_VALIDATION_FAILED: AuditCategory.SECURITY,
+    AuditAction.ACCESS_FORBIDDEN: AuditCategory.SECURITY,
 }
 
 # Conteudo da tarefa que nunca vai para a auditoria (D12).

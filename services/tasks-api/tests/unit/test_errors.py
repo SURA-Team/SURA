@@ -9,7 +9,12 @@ from fastapi import FastAPI, Query
 from fastapi.testclient import TestClient
 
 from tasks_api.api.errors import register_error_handlers
-from tasks_api.application.errors import DependencyUnavailableError
+from tasks_api.application.errors import (
+    DependencyUnavailableError,
+    InvalidFieldError,
+    TaskNotFoundError,
+)
+from tasks_api.domain.task import normalize_title
 
 
 def _client() -> TestClient:
@@ -23,6 +28,18 @@ def _client() -> TestClient:
     @app.get("/fora")
     def unavailable() -> None:
         raise DependencyUnavailableError("users-api")
+
+    @app.get("/responsavel")
+    def not_eligible() -> None:
+        raise InvalidFieldError("assigneeId", "assignee_not_eligible")
+
+    @app.get("/titulo")
+    def empty_title() -> None:
+        normalize_title("   ")
+
+    @app.get("/tarefa")
+    def missing() -> None:
+        raise TaskNotFoundError
 
     return TestClient(app)
 
@@ -44,3 +61,28 @@ def test_dependencia_fora_devolve_503() -> None:
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
     assert "users-api" not in response.text
+
+
+def test_erro_de_campo_leva_o_motivo() -> None:
+    response = _client().get("/responsavel")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {
+        "field": "assigneeId",
+        "reason": "assignee_not_eligible",
+    }
+
+
+def test_titulo_vazio_do_dominio_vira_400_required() -> None:
+    response = _client().get("/titulo")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "title", "reason": "required"}
+
+
+def test_tarefa_nao_encontrada_devolve_404() -> None:
+    response = _client().get("/tarefa")
+
+    assert response.status_code == 404
+    error = response.json()["error"]
+    assert (error["code"], error["message"]) == ("TASK_NOT_FOUND", "Tarefa não encontrada.")
