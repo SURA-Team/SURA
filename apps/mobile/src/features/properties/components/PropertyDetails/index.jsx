@@ -135,13 +135,11 @@ export default function PropertyDetails({
             </Text>
             <StatusBadge background={status.background} color={status.color} label={status.label} />
           </View>
-          <View style={styles.metaBlock}>
-            <Text style={styles.meta}>
-              <Text style={styles.metaType}>{typeLabel}</Text>
-              {location ? `  •  ${location}` : ""}
-            </Text>
-            <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
-          </View>
+          {/* O CNPJ fica só em Identificação, como no PROP 03. */}
+          <Text style={styles.meta}>
+            <Text style={styles.metaType}>{typeLabel}</Text>
+            {location ? `  •  ${location}` : ""}
+          </Text>
           {canManage ? (
             <View style={styles.actions}>
               {isInactive ? (
@@ -182,9 +180,10 @@ export default function PropertyDetails({
       </Card>
 
       <Card elevated title="Informações cadastrais">
+        <View style={styles.divider} />
+        {/* Cada grupo numa caixa, com o título em roxo (PROP 03). */}
         {detailGroups.map(([group, items]) => (
           <View key={group} style={styles.detailGroup}>
-            <View style={styles.divider} />
             <Text accessibilityRole="header" style={styles.groupTitle}>
               {group}
             </Text>
@@ -232,7 +231,13 @@ export default function PropertyDetails({
       {/* Bloco "Inativar propriedade" no fim do detalhe (FR-016; história 3,
           cenário 4). */}
       {canManage && !isInactive ? (
-        <Card description={INACTIVATE_BLOCK_DESCRIPTION} title="Inativar propriedade">
+        <View style={styles.attentionZone}>
+          <View style={styles.attentionTexts}>
+            <Text accessibilityRole="header" style={styles.attentionTitle}>
+              Inativar propriedade
+            </Text>
+            <Text style={styles.attentionDescription}>{INACTIVATE_BLOCK_DESCRIPTION}</Text>
+          </View>
           <Button
             accessibilityHint="Pede confirmação antes de inativar"
             buttonStyle={BUTTON_STYLES.OUTLINE}
@@ -242,10 +247,10 @@ export default function PropertyDetails({
             label="Inativar"
             onPress={onInactivate}
             size={BUTTON_SIZES.MEDIUM}
-            style={[styles.actionButton, styles.inactivateButton]}
+            style={styles.inactivateButton}
             textStyle={[styles.actionText, styles.inactivateText]}
           />
-        </Card>
+        </View>
       ) : null}
     </View>
   );
@@ -272,30 +277,59 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.palette.grey[900],
   },
-  metaBlock: { gap: 4 },
   meta: {
     ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
   metaType: { ...fontVariants.inter.semiBold, color: colors.palette.grey[900] },
-  document: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
   actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
   actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  inactivateButton: { borderColor: colors.palette.red[700] },
+  // Zona de atenção do PROP 03: fundo e borda avermelhados, botão do tamanho
+  // do texto.
+  attentionZone: {
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.wireframe.attentionBorder,
+    borderRadius: 16,
+    backgroundColor: colors.wireframe.attentionSurface,
+  },
+  attentionTexts: { gap: 8 },
+  attentionTitle: {
+    ...typography.p,
+    ...fontVariants.inter.bold,
+    color: colors.palette.red[900],
+  },
+  attentionDescription: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.red[900],
+  },
+  inactivateButton: {
+    alignSelf: "flex-start",
+    height: 44,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    borderColor: colors.palette.red[700],
+    backgroundColor: colors.surface.default,
+  },
   inactivateText: { color: colors.palette.red[900] },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   details: { gap: 2 },
-  detailGroup: { gap: 8, paddingTop: 4 },
+  detailGroup: {
+    gap: 2,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 12,
+    backgroundColor: colors.palette.grey[50],
+  },
   groupTitle: {
-    ...typography.p,
+    ...typography.small,
     ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[900],
+    color: colors.brand.primary,
   },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
