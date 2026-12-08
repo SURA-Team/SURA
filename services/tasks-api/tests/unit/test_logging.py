@@ -249,3 +249,11 @@ def test_provedor_sem_destino_e_recusado() -> None:
             circuit_breaker=CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
             service_tokens=_provider(FakeTokens()),
         )
+
+
+def test_identificador_do_servico_e_o_do_plano() -> None:
+    from tasks_api.infrastructure.clients.service_token import (
+        SERVICE_ID as TASKS_SERVICE_ID,
+    )
+
+    assert TASKS_SERVICE_ID == SERVICE_ID
