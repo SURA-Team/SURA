@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Envio e pré-visualização de arquivo
 
-**Branch da spec**: `docs/SPEC-001-envio-e-previa-de-arquivo`
+**Branch da spec**: `feat/SPEC-001-envio-e-previa-de-arquivo`
 
 **Tarefa no Suricato**: SPEC-001 — Envio e pré-visualização de arquivo (chave provisória `SPEC-001`, enquanto o Suricato não der chave à tarefa criada à mão)
 
