@@ -18,6 +18,9 @@ import {
 
 export { TASK_DESCRIPTION_MAX_LENGTH, TASK_TITLE_MAX_LENGTH };
 
+/** Tipos de origem de `TaskSource` (D9). */
+export const TASK_SOURCE_TYPES = Object.freeze({ CHAT_MESSAGE: "chatMessage" });
+
 /** Erros de campo que a tela transforma em mensagem. */
 export const TASK_FORM_ERRORS = Object.freeze({
   TITLE_REQUIRED: "title_required",
@@ -41,14 +44,20 @@ export const TASK_FAILURE = Object.freeze({
 /**
  * Estado inicial, com a chave do pedido gerada uma vez por formulário.
  * `assignee` é o colega escolhido (`AssigneeOption`), ou `null` para o lembrete.
+ * `source` é a mensagem do Chat de origem (`TaskSource`), ou `null` (D9).
+ *
+ * Aberto a partir do Chat (história 3), `prefill` traz o texto da mensagem,
+ * que vira o título e a descrição (`taskTextsFromMessage`), e a origem.
  */
-export function createInitialTaskForm(newKey = () => Crypto.randomUUID()) {
+export function createInitialTaskForm(newKey = () => Crypto.randomUUID(), prefill = {}) {
+  const texts = prefill.text ? taskTextsFromMessage(prefill.text) : { title: "", description: "" };
+
   return {
-    title: "",
-    description: "",
+    ...texts,
     assignee: null,
     dueDate: "",
     dueTime: "",
+    source: prefill.source ?? null,
     idempotencyKey: newKey(),
   };
 }
@@ -56,6 +65,39 @@ export function createInitialTaskForm(newKey = () => Crypto.randomUUID()) {
 /** O título é de uma linha: a quebra de linha colada vira espaço. */
 export function singleLineTitle(text) {
   return String(text ?? "").replace(/\r\n|\r|\n/g, " ");
+}
+
+/**
+ * Texto da mensagem do Chat no formulário (cenário 3.3): o título recebe o
+ * começo, em uma linha e com até `TASK_TITLE_MAX_LENGTH` caracteres, e a
+ * descrição recebe o texto inteiro. Texto curto vai inteiro aos dois.
+ */
+export function taskTextsFromMessage(text) {
+  const full = String(text ?? "");
+  const title = singleLineTitle(full).trim().slice(0, TASK_TITLE_MAX_LENGTH).trimEnd();
+
+  return { title, description: full };
+}
+
+const SOURCE_ID_MAX_LENGTH = 64;
+
+function sourceId(value) {
+  // Parâmetro de rota repetido chega como lista: vale o primeiro.
+  const id = Array.isArray(value) ? value[0] : value;
+
+  return typeof id === "string" && id.length > 0 && id.length <= SOURCE_ID_MAX_LENGTH ? id : null;
+}
+
+/**
+ * Origem da tarefa a partir dos parâmetros da rota (`conversationId` e
+ * `messageId`); `null` quando falta um deles ou o formato não serve (D9).
+ */
+export function chatSourceOf({ conversationId, messageId } = {}) {
+  const conversation = sourceId(conversationId);
+  const message = sourceId(messageId);
+  if (!conversation || !message) return null;
+
+  return { type: TASK_SOURCE_TYPES.CHAT_MESSAGE, conversationId: conversation, messageId: message };
 }
 
 function digitsOf(text, max) {
@@ -129,6 +171,8 @@ export function buildTaskInput(form) {
   if (dueDate) input.dueDate = dueDate;
   const dueTime = toContractTime(form.dueTime);
   if (dueDate && dueTime) input.dueTime = dueTime;
+  // Só a referência à mensagem, sem o texto da conversa (D9).
+  if (form.source) input.source = form.source;
 
   return input;
 }

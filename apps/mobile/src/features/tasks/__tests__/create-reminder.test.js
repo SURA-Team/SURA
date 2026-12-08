@@ -17,6 +17,7 @@ let mockKeySequence = 0;
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock("expo-crypto", () => ({
   randomUUID: jest.fn(() => {

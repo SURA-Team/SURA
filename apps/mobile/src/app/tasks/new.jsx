@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -12,8 +13,10 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import TextField, { fieldStyles } from "@/components/ui/TextField";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
 import AssigneePicker from "@/features/tasks/components/AssigneePicker";
+import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
 import {
   buildTaskInput,
+  chatSourceOf,
   createInitialTaskForm,
   fieldErrorOf,
   isPastDue,
@@ -42,6 +45,9 @@ import { colors, fontVariants, typography } from "@/theme";
 const TEXTS = Object.freeze({
   title: "Nova tarefa",
   subtitle: "Anote algo para você ou peça a um colega.",
+  // Frame 35.15: aberta a partir de uma mensagem do Chat.
+  subtitleFromChat: "A partir de uma mensagem do Chat.",
+  titleFromChatHint: "Começo da mensagem. Ajuste se quiser.",
   titlePlaceholder: "Ex.: Conferir o estoque de amenities",
   descriptionPlaceholder: "Detalhes que ajudam a fazer a tarefa",
   self: "Eu (lembrete)",
@@ -103,6 +109,12 @@ const ERROR_MESSAGES = Object.freeze({
  * Sem `tasks.tasks.create`, a tela mostra o aviso de acesso negado; o 403 do
  * servidor mostra o mesmo aviso. No sucesso, o aviso flutuante e a volta para
  * a tela de onde a criação foi aberta (DEC-034 q2).
+ *
+ * Aberta a partir do Chat (história 3; frame 35.15), recebe na rota `text`,
+ * `conversationId` e `messageId`: o título e a descrição vêm preenchidos com o
+ * texto, que pode ser mudado, e a origem aparece abaixo da descrição e vai no
+ * `source` de `createTask`. Salvar volta para a conversa; cancelar não cria
+ * nada (cenários 3.1, 3.3, 3.4 e 3.8).
  */
 export default function NewTaskScreen() {
   const { can, isLoading, hasError, reload } = usePermissionsState();
@@ -110,7 +122,15 @@ export default function NewTaskScreen() {
   const context = useServiceContext();
   const leave = useBackTo("/home");
   const connection = useConnection();
-  const [form, setForm] = useState(() => createInitialTaskForm());
+  // Aberta a partir do Chat (história 3; SPEC-030, história 5): o texto da
+  // mensagem e a origem chegam como parâmetros da rota.
+  const params = useLocalSearchParams();
+  const [form, setForm] = useState(() =>
+    createInitialTaskForm(undefined, {
+      text: Array.isArray(params.text) ? params.text[0] : params.text,
+      source: chatSourceOf(params),
+    }),
+  );
   const [errors, setErrors] = useState({});
   const [hasServerError, setHasServerError] = useState(false);
   const [isForbidden, setIsForbidden] = useState(false);
@@ -237,7 +257,11 @@ export default function NewTaskScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading onBack={leave} subtitle={TEXTS.subtitle} title={TEXTS.title} />
+        <PageHeading
+          onBack={leave}
+          subtitle={form.source ? TEXTS.subtitleFromChat : TEXTS.subtitle}
+          title={TEXTS.title}
+        />
         {isOffline ? <OfflineBanner message={TEXTS.offline} /> : null}
         {hasServerError ? (
           <View style={styles.serverError}>
@@ -256,6 +280,7 @@ export default function NewTaskScreen() {
             autoCapitalize="sentences"
             editable={!isSubmitting}
             error={ERROR_MESSAGES[errors.title]}
+            hint={form.source ? TEXTS.titleFromChatHint : undefined}
             label="TÍTULO"
             maxLength={TASK_TITLE_MAX_LENGTH}
             onChangeText={(value) => update("title", singleLineTitle(value))}
@@ -272,6 +297,7 @@ export default function NewTaskScreen() {
             placeholder={TEXTS.descriptionPlaceholder}
             value={form.description}
           />
+          <TaskSourceLink source={form.source} />
           <View style={styles.field}>
             <Text style={fieldStyles.label}>RESPONSÁVEL</Text>
             <View

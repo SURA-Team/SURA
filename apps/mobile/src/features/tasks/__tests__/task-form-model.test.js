@@ -2,6 +2,7 @@
 import * as Crypto from "expo-crypto";
 import {
   buildTaskInput,
+  chatSourceOf,
   createInitialTaskForm,
   fieldErrorOf,
   isPastDue,
@@ -10,7 +11,9 @@ import {
   singleLineTitle,
   TASK_FAILURE,
   TASK_FORM_ERRORS,
+  TASK_TITLE_MAX_LENGTH,
   taskFailureOf,
+  taskTextsFromMessage,
   toContractDate,
   toContractTime,
   validateTaskForm,
@@ -36,6 +39,7 @@ describe("estado inicial e chave do pedido", () => {
       assignee: null,
       dueDate: "",
       dueTime: "",
+      source: null,
       idempotencyKey: "chave-1",
     });
     expect(newKey).toHaveBeenCalledTimes(1);
@@ -179,5 +183,62 @@ describe("falhas do servidor", () => {
       ),
     ).toEqual({ field: "assigneeId", error: TASK_FORM_ERRORS.ASSIGNEE_NOT_ELIGIBLE });
     expect(fieldErrorOf(apiError(400, "VALIDATION_ERROR", { field: "Idempotency-Key" }))).toBeNull();
+  });
+});
+
+// T083: texto da mensagem do Chat no formulário (história 3; cenário 3.3).
+describe("texto da mensagem do Chat", () => {
+  const SOURCE = { type: "chatMessage", conversationId: "conv-1", messageId: "msg-1" };
+
+  it("(cenário 3.3) texto longo vai cortado ao título, sem quebra de linha, e inteiro à descrição", () => {
+    const text = `Pessoal, o hóspede do 304\npediu late checkout. ${"Detalhes da conversa. ".repeat(20)}`;
+
+    const { title, description } = taskTextsFromMessage(text);
+
+    expect(text.length).toBeGreaterThan(TASK_TITLE_MAX_LENGTH);
+    expect(title.length).toBeLessThanOrEqual(TASK_TITLE_MAX_LENGTH);
+    expect(title).not.toMatch(/[\r\n]/);
+    expect(title.startsWith("Pessoal, o hóspede do 304 pediu late checkout.")).toBe(true);
+    expect(title).toBe(title.trim());
+    expect(description).toBe(text);
+  });
+
+  it("texto curto vai inteiro aos dois", () => {
+    expect(taskTextsFromMessage("Trocar a lâmpada do 204")).toEqual({
+      title: "Trocar a lâmpada do 204",
+      description: "Trocar a lâmpada do 204",
+    });
+  });
+
+  it("o título cortado cabe na validação do formulário", () => {
+    const form = createInitialTaskForm(() => "chave-1", { text: "a".repeat(500), source: SOURCE });
+
+    expect(form.title).toHaveLength(TASK_TITLE_MAX_LENGTH);
+    expect(form.description).toHaveLength(500);
+    expect(validateTaskForm(form)).toEqual({});
+  });
+
+  it("abre com a origem, que vai no corpo do pedido", () => {
+    const form = createInitialTaskForm(() => "chave-1", { text: "Repor toalhas", source: SOURCE });
+
+    expect(buildTaskInput(form)).toEqual({
+      title: "Repor toalhas",
+      description: "Repor toalhas",
+      source: SOURCE,
+    });
+  });
+
+  it("sem origem, o corpo não leva `source`", () => {
+    expect(buildTaskInput(formWith({ title: "Repor toalhas" }))).toEqual({ title: "Repor toalhas" });
+  });
+
+  it("monta a origem só com os dois identificadores válidos", () => {
+    expect(chatSourceOf({ conversationId: "conv-1", messageId: "msg-1" })).toEqual(SOURCE);
+    expect(chatSourceOf({ conversationId: ["conv-1", "outra"], messageId: "msg-1" })).toEqual(SOURCE);
+    expect(chatSourceOf({ conversationId: "conv-1" })).toBeNull();
+    expect(chatSourceOf({ messageId: "msg-1" })).toBeNull();
+    expect(chatSourceOf({ conversationId: "", messageId: "msg-1" })).toBeNull();
+    expect(chatSourceOf({ conversationId: "c".repeat(65), messageId: "msg-1" })).toBeNull();
+    expect(chatSourceOf()).toBeNull();
   });
 });
