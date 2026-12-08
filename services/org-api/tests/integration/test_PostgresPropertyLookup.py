@@ -19,6 +19,7 @@ from alembic import command
 from alembic.config import Config
 
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -67,7 +68,7 @@ def _property(number: int) -> Property:
             city="Curitiba",
             zip_code="80000100",
             address_line="Rua A, 1",
-            manager_id="user-10",
+            managers=(PropertyManagerAssignment("user-10", primary=True, started_at=NOW),),
         ),
         created_at=NOW,
         updated_at=NOW,
