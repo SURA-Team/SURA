@@ -30,6 +30,11 @@ import { ROLES } from "../../permissions/roles";
 // Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
 // administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
 // do envio) e o colaborador comum nao acessa Arquivos.
+//
+// No Chat (SPEC-022), a escolha tambem e so do mock: o administrador publica no
+// canal geral, cria e gerencia canais; o RH publica no canal geral e cria
+// canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
+// exige apenas autenticacao.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -54,6 +59,9 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.personalData.read",
     "files.files.read",
     "files.files.create",
+    "chat.generalChannel.publish",
+    "chat.channels.create",
+    "chat.channels.manage",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -77,6 +85,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.personalData.read",
     "files.files.read",
     "files.files.create",
+    "chat.generalChannel.publish",
+    "chat.channels.create",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
@@ -84,6 +94,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.read",
     "users.invitations.create",
     "files.files.read",
+    "chat.channels.create",
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",

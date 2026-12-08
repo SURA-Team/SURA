@@ -1,0 +1,135 @@
+"""Regras puras dos periodos de participacao (modelo de dados da SPEC-022).
+
+Cada participacao e um periodo, com `joined_at` e `left_at`. Quem sai e volta ganha um
+periodo novo (DEC-017 q2 e q3). Aqui ficam a abertura e o encerramento do periodo e a
+sucessao do dono, sem banco: os repositorios gravam o resultado.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from datetime import datetime
+from enum import StrEnum
+
+from chat_api.domain.conversation import ParticipantRole
+
+
+class LeftReason(StrEnum):
+    LEFT = "left"
+    REMOVED = "removed"
+    TRANSFERRED = "transferred"
+    INACTIVATED = "inactivated"
+
+
+class ParticipationClosedError(ValueError):
+    """O periodo ja foi encerrado."""
+
+
+class InvalidSuccessorError(ValueError):
+    """O novo dono indicado nao e um participante vigente da conversa, alem do dono."""
+
+
+class SuccessorRequiredError(ValueError):
+    """O dono saiu sem indicar o novo dono e restam outros participantes (FR-010b)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Participation:
+    """Periodo de participacao de um colaborador numa conversa."""
+
+    user_id: str
+    role: ParticipantRole
+    can_publish: bool
+    joined_at: datetime
+    left_at: datetime | None = None
+    left_reason: LeftReason | None = None
+    removed_by: str | None = None
+    # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9). Na entrada, o repositorio
+    # grava o `last_seq` da conversa naquele momento: quem entra so ve dali em diante
+    # (DEC-017 q3). Depois, so avanca.
+    last_read_seq: int = 0
+
+    @property
+    def is_current(self) -> bool:
+        return self.left_at is None
+
+    def close(
+        self,
+        at: datetime,
+        reason: LeftReason,
+        removed_by: str | None = None,
+    ) -> Participation:
+        """Encerra o periodo. `removed_by` so vale na remocao."""
+
+        if not self.is_current:
+            raise ParticipationClosedError
+        if removed_by is not None and reason is not LeftReason.REMOVED:
+            raise ValueError("removed_by so vale com o motivo removed.")
+        return replace(
+            self,
+            left_at=max(at, self.joined_at),
+            left_reason=reason,
+            removed_by=removed_by,
+        )
+
+    def promote_to_owner(self, *, publishes: bool) -> Participation:
+        """Torna o participante dono. No canal manual, o novo dono passa a publicar."""
+
+        if not self.is_current:
+            raise ParticipationClosedError
+        return replace(
+            self, role=ParticipantRole.OWNER, can_publish=self.can_publish or publishes
+        )
+
+
+def open_period(
+    user_id: str,
+    at: datetime,
+    *,
+    role: ParticipantRole = ParticipantRole.MEMBER,
+    can_publish: bool = False,
+) -> Participation:
+    """Abre um periodo novo, sempre numa linha nova.
+
+    O `last_read_seq` do periodo e o `last_seq` da conversa na entrada, gravado pelo
+    repositorio na mesma instrucao que abre o periodo (DEC-017 q3).
+    """
+
+    return Participation(user_id=user_id, role=role, can_publish=can_publish, joined_at=at)
+
+
+def successor_on_leave(
+    owner_id: str,
+    current: Sequence[Participation],
+    new_owner_id: str | None,
+) -> str | None:
+    """Sucessor do dono que sai por vontade propria (FR-010b, pesquisa R7).
+
+    Sem outros participantes vigentes, o dono sai sem sucessor (devolve None). Com outros,
+    `new_owner_id` e obrigatorio e precisa ser um deles.
+    """
+
+    others = {p.user_id for p in current if p.is_current and p.user_id != owner_id}
+    if not others:
+        return None
+    if new_owner_id is None:
+        raise SuccessorRequiredError
+    if new_owner_id not in others:
+        raise InvalidSuccessorError
+    return new_owner_id
+
+
+def successor_on_inactivation(
+    owner_id: str, current: Sequence[Participation]
+) -> str | None:
+    """Sucessor do dono inativado: o participante vigente com o `joined_at` mais antigo.
+
+    O desempate pelo identificador deixa o resultado deterministico. Sem outros
+    participantes vigentes, nao ha sucessor.
+    """
+
+    candidates = [p for p in current if p.is_current and p.user_id != owner_id]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda p: (p.joined_at, p.user_id)).user_id

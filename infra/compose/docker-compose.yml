@@ -172,6 +172,31 @@ services:
       retries: 5
       start_period: 10s
 
+  # Mock do contrato do Chat (SPEC-022), para o aplicativo e para quem consome o Chat
+  # enquanto o chat-api real não está no ar (ADR-021). Acesso pelo Toxiproxy, na 8670.
+  mock-chat:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/chat.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/chat/conversations', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.12.0
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
@@ -183,6 +208,7 @@ services:
       - "127.0.0.1:8667:8667"
       - "127.0.0.1:8668:8668"
       - "127.0.0.1:8669:8669"
+      - "127.0.0.1:8670:8670"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
@@ -193,6 +219,8 @@ services:
       mock-arquivos:
         condition: service_healthy
       mock-auth:
+        condition: service_healthy
+      mock-chat:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -233,6 +261,9 @@ services:
       ORG_API_BASE_URL: ${USERS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       # Servico de Arquivos: vinculo da foto de perfil no autocadastro (TASK-USER-021).
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+      # Chat: aviso syncChatMember depois do autocadastro, da transferencia e da
+      # inativacao (SPEC-022). Para o mock pelo Toxiproxy, USERS_CHAT_API_BASE_URL no .env.
+      CHAT_API_BASE_URL: ${USERS_CHAT_API_BASE_URL:-http://chat-api:8040/api/v1}
       # Sem e-mail no convite: o e-mail unico, com a senha e o link de download, e da
       # auth-api (ADR-026, TASK-USER-020).
     depends_on:
@@ -497,6 +528,94 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Serviço de Chat (SPEC-022). Sem porta publicada: o acesso é pelo gateway, na porta
+  # interna 8040. As migrations rodam no chat-api-init, antes de o serviço subir.
+  chat-api-init:
+    build: &chat-api-build
+      context: ../..
+      dockerfile: infra/docker/chat-api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment: &chat-api-environment
+      # As rotas internas (syncChatMember) dispensam o token de serviço só em local e test
+      # (ADR-031), até a SPEC-004.
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_chat:${CHAT_DB_PASSWORD:?Defina CHAT_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_chat
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env CHAT_AUTH_API_BASE_URL, CHAT_USERS_API_BASE_URL,
+      # CHAT_ORG_API_BASE_URL e CHAT_FILES_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${CHAT_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${CHAT_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      ORG_API_BASE_URL: ${CHAT_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
+      FILES_API_BASE_URL: ${CHAT_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+      # Endereço da conexão em tempo real devolvido no ticket (SPEC-024, ADR-043): o do
+      # gateway local, que repassa o WebSocket ao chat-api. Para testar em aparelho físico,
+      # defina no .env com o IP da máquina (veja o .env.example).
+      CHAT_REALTIME_PUBLIC_URL: ${CHAT_REALTIME_PUBLIC_URL:-ws://localhost:${GATEWAY_PORT:-8080}/api/v1/chat/realtime}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  chat-api:
+    build: *chat-api-build
+    environment: *chat-api-environment
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # chat-api de subir (as operações que dependem dela respondem 503 ou degradam).
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8040/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Registro do catálogo de permissões do Chat no Serviço de Usuários real (ADR-007 e
+  # ADR-030), como o org-api-catalogo; roda uma vez a cada subida e encerra. Uma falha
+  # aparece no log deste serviço e no código de saída dele.
+  chat-api-catalogo:
+    build: *chat-api-build
+    command: ["python", "-m", "chat_api.jobs.register_permission_catalog"]
+    environment:
+      SURA_ENV: local
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
+
+  # Reconciliação da participação nos canais automáticos com o Serviço de Usuários
+  # (pesquisa da SPEC-022, R3), como o files-quarantine: cada execução faz uma passagem e
+  # termina, e o laço a repete a cada CHAT_RECONCILIATION_INTERVAL_SECONDS. A primeira
+  # passagem também faz a carga inicial dos colaboradores já cadastrados.
+  # init: true repassa o SIGTERM ao laço.
+  chat-member-reconciliation:
+    init: true
+    build: *chat-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m chat_api.jobs.reconcile_members; sleep \"$${CHAT_RECONCILIATION_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *chat-api-environment
+      CHAT_RECONCILIATION_INTERVAL_SECONDS: ${CHAT_RECONCILIATION_INTERVAL_SECONDS:-900}
+    depends_on:
+      chat-api:
+        condition: service_healthy
+      users-api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -526,6 +645,9 @@ services:
         condition: service_started
       # Pelo mesmo motivo, o users-api só precisa ser iniciado junto (TASK-INFRA-019).
       users-api:
+        condition: service_started
+      # E o chat-api também (SPEC-022).
+      chat-api:
         condition: service_started
 
   web:
