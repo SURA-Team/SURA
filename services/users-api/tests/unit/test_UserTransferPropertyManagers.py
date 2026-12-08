@@ -149,6 +149,13 @@ class Fakes:
         return {user_id: self.user_names[user_id] for user_id in user_ids if user_id in self.user_names}
 
 
+class NoChat:
+    """Chat de mentira: o aviso de `syncChatMember` (SPEC-022) nao e o assunto aqui."""
+
+    def sync(self, state, correlation_id: str | None) -> None:
+        pass
+
+
 class Hierarchy:
     def __init__(self, fakes: Fakes) -> None:
         self._fakes = fakes
@@ -180,6 +187,7 @@ def _service(fakes: Fakes, logger: logging.Logger | None = None) -> tuple[UserTr
         Hierarchy(fakes),
         fakes,
         audit,
+        NoChat(),
         clock=lambda: NOW,
         property_managers=fakes,
         names=fakes,

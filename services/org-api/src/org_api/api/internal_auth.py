@@ -1,16 +1,16 @@
-"""Autenticacao do servico chamador nas operacoes internas do org-api (ADR-031; SPEC-013,
-T055), no padrao do `users-api`.
+"""Autenticacao do servico chamador nas operacoes internas (ADR-031; SPEC-013 e SPEC-022).
 
 Fora de `local` e `test`, a operacao interna exige em `Authorization` o token de servico
-emitido pela Auth API e so aceita os servicos de `x-sura-consumidor` do contrato de
-Estrutura Organizacional. Como manda o ADR-031, sem codigo novo no catalogo: token
-ausente, invalido, expirado ou com `aud` de outro servico responde HTTP 401
-`AUTH_ACCESS_TOKEN_FAILED`, e o servico fora de `x-sura-consumidor`, HTTP 403
-`FORBIDDEN`. As rotas internas nunca sao expostas no API Gateway.
+emitido pela Auth API e so aceita os servicos listados em `x-sura-consumidor` do contrato
+de Estrutura Organizacional. Em `local` e `test` o token de servico nao e exigido, como no
+`files-api` e no `users-api`.
 
-Nenhum servico do SURA obtem o token de servico hoje: ate a TASK-USER-034, o Servico de
-Usuarios chama estas operacoes sem ele, e elas so sao alcancadas pela rede interna
-(plan.md da SPEC-013, "Acompanhamento de complexidade").
+As operacoes protegidas aqui nao exigem credencial de usuario (`x-sura-permissao` do
+contrato): o token de servico e a unica credencial conferida.
+
+Ate a TASK-USER-034, o Servico de Usuarios chama sem o token as operacoes de responsaveis
+da SPEC-013, que so sao alcancadas pela rede interna (plan.md da SPEC-013,
+"Acompanhamento de complexidade").
 """
 
 from __future__ import annotations
@@ -36,10 +36,15 @@ from org_api.settings import OrgSettings
 
 # Identificador deste servico em `x-sura-consumidor` e no `aud` do token de servico.
 SERVICE_IDENTIFIER = "estrutura-organizacional"
-# Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional.
+_CHAT = frozenset({"chat"})
+_USERS = frozenset({"usuarios"})
+# Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
+# protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
-    "checkUserPropertyManagerChange": frozenset({"usuarios"}),
-    "applyUserPropertyManagerChange": frozenset({"usuarios"}),
+    "lookupPropertiesByIds": _CHAT,
+    "lookupJobTitlesByIds": _CHAT,
+    "checkUserPropertyManagerChange": _USERS,
+    "applyUserPropertyManagerChange": _USERS,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 # Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
@@ -47,8 +52,7 @@ JWKS_PATH = ".well-known/jwks.json"
 
 
 class ServiceNotAllowedError(Exception):
-    """Token de servico valido, mas o servico nao consome a operacao (HTTP 403,
-    `FORBIDDEN`; ADR-031)."""
+    """Token de servico valido, mas o servico nao consome a operacao (HTTP 403)."""
 
 
 def build_jwks_fetcher(
@@ -95,8 +99,12 @@ def require_internal_consumer(operation_id: str) -> Callable[..., None]:
         if settings.sura_env in SERVICE_TOKEN_EXEMPT_ENVIRONMENTS:
             return
 
+        service_token = _extract_bearer_token(authorization)
+        if service_token is None:
+            raise AccessTokenRejectedError
+
         try:
-            caller = verifier.verify(_bearer_token(authorization))
+            caller = verifier.verify(service_token)
         except ServiceTokenError:
             raise AccessTokenRejectedError from None
         except ServiceKeysUnavailableError:
@@ -108,11 +116,13 @@ def require_internal_consumer(operation_id: str) -> Callable[..., None]:
     return dependency
 
 
-def _bearer_token(authorization: str | None) -> str:
-    """O token depois de `Bearer`; ausente ou em outro formato, e recusado."""
+def _extract_bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
 
-    scheme, _, token = (authorization or "").strip().partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
-        raise AccessTokenRejectedError
+    scheme, _, token = authorization.strip().partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
+        return None
 
-    return token.strip()
+    return token

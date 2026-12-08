@@ -29,6 +29,7 @@ from users_api.api.dependencies import (
     get_access_token,
     get_address_lookup_service,
     get_authorization_queries,
+    get_chat_directory_queries,
     get_correlation_id,
     get_identity_queries,
     get_invitation_service,
@@ -68,6 +69,8 @@ from users_api.api.schemas import (
     RolePermissionsInput,
     RoleUpdateInput,
     SectorLinkCountsQuery,
+    UserDirectoryLookupQuery,
+    UserDirectoryQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
     UserListQuery,
@@ -75,6 +78,7 @@ from users_api.api.schemas import (
 )
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
@@ -105,6 +109,7 @@ from users_api.domain.property_managers import PrimaryManagerChoice
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
+    UserDirectoryEntry,
     UserIdentity,
     UserLink,
     UserLookupItem,
@@ -139,6 +144,7 @@ CandidateQueriesDep = Annotated[
 ]
 LookupQueriesDep = Annotated[UserLookupQueries, Depends(get_user_lookup_queries)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
+ChatDirectoryQueriesDep = Annotated[ChatDirectoryQueries, Depends(get_chat_directory_queries)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
@@ -587,6 +593,46 @@ def lookup_users_by_ids(
     return build_success_response({"items": [_present_lookup_item(item) for item in items]})
 
 
+# Antes de qualquer `/{id}`, para `directory` nao virar identificador.
+@router.get(
+    "/directory",
+    operation_id="listUserDirectory",
+    dependencies=[Depends(require_internal_consumer("listUserDirectory"))],
+)
+def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
+    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3)."""
+
+    query = _validate_query(UserDirectoryQuery, request)
+    result = queries.list_active(query.search, query.page, query.pageSize)
+
+    return build_success_response(
+        {
+            "items": [_present_directory_entry(entry) for entry in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
+
+
+@router.get(
+    "/directory/lookup",
+    operation_id="lookupUserDirectory",
+    dependencies=[Depends(require_internal_consumer("lookupUserDirectory"))],
+)
+def lookup_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
+    """Colaboradores do Chat por identificador, em qualquer situacao (SPEC-022)."""
+
+    query = _validate_list_query(UserDirectoryLookupQuery, request)
+
+    return build_success_response(
+        {"items": [_present_directory_entry(entry) for entry in queries.lookup(query.id)]}
+    )
+
+
 @router.get(
     "/{id}/identity",
     operation_id="getUserIdentity",
@@ -807,7 +853,7 @@ def list_users(
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
 # `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
-# `property-manager-candidates` e `lookup`.
+# `property-manager-candidates`, `lookup` e `directory`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -1033,6 +1079,23 @@ def _present_lookup_item(item: UserLookupItem) -> dict[str, Any]:
         data["name"] = item.name
 
     return data | {"managerCandidate": item.manager_candidate}
+
+
+def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
+    """`UserDirectoryEntry` do contrato: nunca e-mail, telefone, CPF ou endereco. Os campos
+    opcionais so aparecem quando preenchidos."""
+
+    item = {"id": entry.user_id}
+    if entry.name is not None:
+        item["name"] = entry.name
+    item["status"] = entry.status.value
+    optional = {
+        "photoFileId": entry.photo_file_id,
+        "propertyId": entry.property_id,
+        "jobTitleId": entry.job_title_id,
+    }
+
+    return item | {key: value for key, value in optional.items() if value is not None}
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

@@ -90,6 +90,13 @@ def factory(monkeypatch: pytest.MonkeyPatch) -> Iterator[sessionmaker[Session]]:
         command.downgrade(_alembic(), "base")
 
 
+class NoChat:
+    """Chat de mentira: o aviso de `syncChatMember` (SPEC-022) nao e o assunto aqui."""
+
+    def sync(self, state, correlation_id: str | None) -> None:
+        pass
+
+
 @dataclass
 class Doubles:
     """Org-api e Auth API: as respostas sao roteirizadas, e as chamadas ficam registradas."""
@@ -119,6 +126,7 @@ def _service(factory: sessionmaker[Session], doubles: Doubles) -> UserInactivati
         PostgresInactivationRepository(factory),
         doubles,
         InMemoryAuditTrail(),
+        NoChat(),
         clock=lambda: NOW,
         property_managers=doubles,
         names=PostgresUserRepository(factory),

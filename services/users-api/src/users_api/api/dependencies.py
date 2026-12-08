@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
@@ -31,6 +32,8 @@ from users_api.application.ports.authorization_repository import (
     PermissionCatalogRepository,
     RoleRepository,
 )
+from users_api.application.ports.chat_directory import ChatDirectory
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
@@ -81,6 +84,7 @@ from users_api.infrastructure.clients.auth_api_temporary_password_issuer import 
 from users_api.infrastructure.clients.auth_api_temporary_password_revoker import (
     AuthApiTemporaryPasswordRevoker,
 )
+from users_api.infrastructure.clients.chat_api_member_sync import ChatApiMemberSync
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
@@ -94,6 +98,7 @@ from users_api.infrastructure.clients.org_api_property_managers import (
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
 )
+from users_api.infrastructure.clients.service_token import build_service_token_provider
 from users_api.infrastructure.clients.viacep_address_provider import (
     ViaCepAddressProvider,
 )
@@ -104,6 +109,7 @@ from users_api.infrastructure.database import (
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
 )
+from users_api.infrastructure.postgres_chat_directory import PostgresChatDirectory
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
 )
@@ -309,15 +315,42 @@ def get_property_managers() -> PropertyManagers:
     )
 
 
+@lru_cache
+def get_chat_member_sync() -> ChatMemberSync:
+    """Aviso de situacao e lotacao ao Chat (`syncChatMember`, SPEC-022)."""
+
+    settings = get_users_settings()
+
+    return ChatApiMemberSync(
+        client=httpx.Client(
+            base_url=settings.chat_api_base_url,
+            timeout=settings.chat_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.chat_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.chat_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.chat_api_max_retries,
+        env=settings.sura_env,
+        service_tokens=build_service_token_provider(settings),
+    )
+
+
 def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
     names: Annotated[UserRepository, Depends(get_user_repository)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> UserInactivationService:
     return UserInactivationService(
-        repository, revoker, audit_trail, property_managers=property_managers, names=names
+        repository,
+        revoker,
+        audit_trail,
+        chat_members,
+        property_managers=property_managers,
+        names=names,
     )
 
 
@@ -427,6 +460,16 @@ def get_invitation_service(
 
 def get_user_directory() -> UserDirectory:
     return PostgresUserDirectory(get_session_factory())
+
+
+def get_chat_directory() -> ChatDirectory:
+    return PostgresChatDirectory(get_session_factory())
+
+
+def get_chat_directory_queries(
+    directory: Annotated[ChatDirectory, Depends(get_chat_directory)],
+) -> ChatDirectoryQueries:
+    return ChatDirectoryQueries(directory)
 
 
 def get_user_queries(
