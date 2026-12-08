@@ -1,0 +1,87 @@
+"""Cada rota do tasks-api confere com o contrato de Gerenciamento de Tarefas (SPEC-035, T025).
+
+No modelo de `chat-api/tests/contract/test_contract_coverage.py`. Os valores esperados
+ficam escritos no teste: uma mudanca no contrato ou nas rotas que nao seja feita nos dois
+lados quebra este teste.
+
+As operacoes ainda sem rota estao em `NOT_IMPLEMENTED` e sao esperadas de falhar
+(`xfail` estrito): cada tarefa que criar a rota retira a operacao da lista (T040 e T059).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from tasks_api.main import API_PREFIX, create_app
+
+CONTRACT = (
+    Path(__file__).resolve().parents[4]
+    / "docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml"
+)
+
+# operationId -> (metodo, caminho, codigos de resposta)
+EXPECTED = {
+    "createTask": ("post", "/tasks", {"200", "201", "400", "401", "403", "503"}),
+    "getTask": ("get", "/tasks/{taskId}", {"200", "400", "401", "403", "404", "503"}),
+    "listAssigneeOptions": (
+        "get",
+        "/tasks/assignee-options",
+        {"200", "400", "401", "403", "503"},
+    ),
+}
+
+# Rotas criadas nas Fases 3 (createTask e getTask, T040) e 4 (listAssigneeOptions, T059).
+NOT_IMPLEMENTED = {"createTask", "getTask", "listAssigneeOptions"}
+
+
+def _contract_operations() -> dict[str, tuple[str, str, set[str]]]:
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    operations = {}
+    for path, item in contract["paths"].items():
+        for method, operation in item.items():
+            if method == "parameters":
+                continue
+            operations[operation["operationId"]] = (method, path, set(operation["responses"]))
+    return operations
+
+
+def _app_operations() -> dict[str, tuple[str, str]]:
+    schema = create_app().openapi()
+    operations = {}
+    for path, item in schema["paths"].items():
+        for method, operation in item.items():
+            if "operationId" in operation and path.startswith(API_PREFIX):
+                operations[operation["operationId"]] = (method, path.removeprefix(API_PREFIX))
+    return operations
+
+
+def test_o_contrato_tem_exatamente_as_operacoes_esperadas() -> None:
+    contract = _contract_operations()
+    assert set(contract) == set(EXPECTED)
+    for operation_id, (method, path, codes) in EXPECTED.items():
+        assert contract[operation_id] == (method, path, codes), operation_id
+
+
+@pytest.mark.parametrize(
+    "operation_id",
+    [
+        pytest.param(
+            operation_id,
+            marks=pytest.mark.xfail(
+                operation_id in NOT_IMPLEMENTED, reason="rota ainda nao criada", strict=True
+            ),
+        )
+        for operation_id in EXPECTED
+    ],
+)
+def test_cada_operacao_do_contrato_tem_rota_no_servico(operation_id: str) -> None:
+    method, path, _ = EXPECTED[operation_id]
+
+    assert _app_operations().get(operation_id) == (method, path)
+
+
+def test_nenhuma_rota_fora_do_contrato() -> None:
+    assert set(_app_operations()) <= set(EXPECTED)

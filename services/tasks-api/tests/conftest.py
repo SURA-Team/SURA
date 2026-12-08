@@ -8,6 +8,7 @@ from collections.abc import Iterator
 import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+from tasks_app import TasksTestApp, build_tasks_app
 from tasks_database import (
     POSTGRES_URL_ENV,
     migrate_from_scratch,
@@ -47,3 +48,10 @@ def session(clean_engine: Engine) -> Iterator[Session]:
 @pytest.fixture
 def unit_of_work(clean_engine: Engine) -> PostgresUnitOfWork:
     return PostgresUnitOfWork(create_session_factory(clean_engine))
+
+
+@pytest.fixture
+def tasks_app(clean_engine: Engine) -> TasksTestApp:
+    """App real com o banco de teste limpo e dubles das outras dependencias."""
+
+    return build_tasks_app(clean_engine)

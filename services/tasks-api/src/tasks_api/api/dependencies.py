@@ -1,4 +1,4 @@
-"""Dependencias FastAPI do tasks-api: configuracao, identidade, permissao e auditoria.
+"""Dependencias FastAPI do tasks-api: configuracao, banco, identidade, permissao e auditoria.
 
 Os clientes de Usuarios, Estrutura e Arquivos e os casos de uso entram nas fases
 seguintes da SPEC-035.
@@ -12,6 +12,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, Header, Request
+from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from tasks_api.application.errors import PermissionDeniedError
@@ -20,6 +21,7 @@ from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.domain.permissions import Principal
 from tasks_api.infrastructure.audit import StructuredLogAuditTrail
 from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -27,6 +29,11 @@ from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
 )
 from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from tasks_api.infrastructure.database import (
+    create_database_engine,
+    create_session_factory,
+)
+from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from tasks_api.settings import DependencySettings, TasksSettings, load_tasks_settings
 
 CORRELATION_ID_STATE = "correlation_id"
@@ -36,6 +43,21 @@ PRINCIPAL_STATE = "principal"
 @lru_cache
 def get_tasks_settings() -> TasksSettings:
     return load_tasks_settings()
+
+
+@lru_cache
+def get_session_factory() -> sessionmaker[Session]:
+    settings = get_tasks_settings()
+    if not settings.database_url:
+        raise RuntimeError("DATABASE_URL deve ser informado para o tasks-api.")
+
+    return create_session_factory(create_database_engine(settings.database_url))
+
+
+def get_unit_of_work(
+    session_factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+) -> UnitOfWork:
+    return PostgresUnitOfWork(session_factory)
 
 
 @lru_cache
