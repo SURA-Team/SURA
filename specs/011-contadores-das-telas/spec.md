@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Contadores e dados agregados das telas
 
-**Branch da spec**: `docs/SPEC-011-contadores-das-telas`
+**Branch da spec**: `feat/SPEC-011-contadores-das-telas`
 
 **Tarefa no Suricato**: SPEC-011 — Contadores e dados agregados das telas
 
