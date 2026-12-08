@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Usuários — lista, convite, detalhe e inativação
 
-**Branch da spec**: `docs/SPEC-015-usuarios-lista-convite-e-detalhe`
+**Branch da spec**: `feat/SPEC-015-usuarios-lista-convite-e-detalhe`
 
 **Tarefa no Suricato**: SPEC-015 — Usuários: lista, convite, detalhe e inativação
 
