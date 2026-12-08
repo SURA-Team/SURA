@@ -16,7 +16,7 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-022 q2**: quem atribuiu acompanha pelo bloco "Enviadas".
   - **DEC-022 q3**: os blocos são Lembretes, Recebidas e Enviadas.
-  - **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-045): quem vê cada tarefa, como na SPEC-035.
+  - **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 ([ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)): quem vê cada tarefa, como na SPEC-035.
   - **DEC-024**, mão única, decidida pelo Tech Lead com as respostas da PO e confirmada em 2026-12-04 (ADR-046): guarda, inativação e transferência. Estas regras são da SPEC-035.
 - [ADR-029 — Histórico funcional separado da auditoria](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md): toda alteração desta spec entra no histórico da tarefa.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md):
@@ -218,7 +218,7 @@ Esta spec usa a **Tarefa**, o **Lembrete** e o **Registro do histórico** da SPE
 
 ## Premissas
 
-- As regras de quem vê (SPEC-035, DEC-023, confirmada em 2026-12-04 e registrada no ADR-045) valem aqui. A troca de responsável, a devolução e a passagem entre lembrete e tarefa só mudam quem vê pela mesma regra: quem criou e o responsável. Por isso não criam regra nova de permissão.
+- As regras de quem vê (SPEC-035, DEC-023, confirmada em 2026-12-04 e registrada no [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)) valem aqui. A troca de responsável, a devolução e a passagem entre lembrete e tarefa só mudam quem vê pela mesma regra: quem criou e o responsável. Por isso não criam regra nova de permissão.
 - O prazo vence no fim do dia quando não tem hora. O fuso de referência fica no `plan.md`.
 - Duas regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
   - o prazo sem hora vence no fim do dia (FR-003);
