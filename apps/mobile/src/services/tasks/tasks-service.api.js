@@ -1,4 +1,6 @@
 import { apiRequest } from "../http/client";
+import { toQueryString } from "../http/query-string";
+import { ASSIGNEE_OPTIONS_PAGE_SIZE } from "./tasks-types";
 
 // Implementação real do contrato `gerenciamento-de-tarefas.openapi.yaml`
 // (SPEC-035). Quem pergunta não vai para o servidor, que obtém o colaborador e
@@ -21,4 +23,16 @@ export async function createTask(input, idempotencyKey) {
 /** `getTask`: a tarefa no formato `Task`. */
 export async function getTask(taskId) {
   return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, { authenticated: true });
+}
+
+/** `listAssigneeOptions`: página de `AssigneeOption`; sem `search`, todos os colegas. */
+export async function listAssigneeOptions({
+  search = "",
+  page = 1,
+  pageSize = ASSIGNEE_OPTIONS_PAGE_SIZE,
+} = {}) {
+  return apiRequest(
+    `/tasks/assignee-options${toQueryString({ search: search.trim(), page, pageSize })}`,
+    { authenticated: true },
+  );
 }

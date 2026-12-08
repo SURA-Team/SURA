@@ -1,7 +1,8 @@
-// Cliente e mock do Serviço de Gerenciamento de Tarefas (SPEC-035, T041), pelo
-// contrato `gerenciamento-de-tarefas.openapi.yaml`: rota, cabeçalho
+// Cliente e mock do Serviço de Gerenciamento de Tarefas (SPEC-035, T041 e
+// T061), pelo contrato `gerenciamento-de-tarefas.openapi.yaml`: rota, cabeçalho
 // `Idempotency-Key` e corpo de `createTask` e `getTask`; repetição pela mesma
-// chave; validação do `TaskInput`; e quem vê a tarefa.
+// chave; validação do `TaskInput`; quem vê a tarefa; e os colegas de
+// `listAssigneeOptions`.
 jest.mock("../storage/token-storage", () => ({
   getAccessToken: jest.fn(async () => "access-1"),
 }));
@@ -15,14 +16,21 @@ process.env.EXPO_PUBLIC_API_BASE_URL = API_BASE_URL;
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const tasks = require("../tasks/tasks-service");
-const { resetTasksMock } = require("../tasks/tasks-service.mock");
+const {
+  resetTasksMock,
+  setTasksMockScenario,
+  TASKS_MOCK_SCENARIOS,
+} = require("../tasks/tasks-service.mock");
 const { ApiRequestError } = require("../http/errors");
 const { ROLES } = require("../permissions/roles");
 
 const { TASK_ERROR_CODES, TASK_STATUS } = tasks;
 
+// Das fixtures do Chat: user-2 e user-3 são ativos da property-4; user-5, da
+// property-2; user-1 está na property-1.
 const ANA = { roles: [ROLES.EMPLOYEE], userId: "user-2" };
 const BRUNO = { roles: [ROLES.EMPLOYEE], userId: "user-3" };
+const OUTRA_PROPRIEDADE = { roles: [ROLES.EMPLOYEE], userId: "user-5" };
 
 async function expectApiError(promise, expected) {
   const error = await promise.catch((caught) => caught);
@@ -79,6 +87,18 @@ describe("tasks-service pela API", () => {
 
     expect(calls[0].url).toBe(`${API_BASE_URL}/api/v1/tasks/t%201`);
     expect(calls[0].method).toBe("GET");
+  });
+
+  it("lista os colegas com a busca e a página na query", async () => {
+    respond(200, { success: true, data: { items: [], pagination: {} } });
+
+    await tasks.listAssigneeOptions({ search: "  ana ", page: 2 });
+    await tasks.listAssigneeOptions({ search: "   " });
+
+    expect(calls[0].url).toBe(
+      `${API_BASE_URL}/api/v1/tasks/assignee-options?search=ana&page=2&pageSize=50`,
+    );
+    expect(calls[1].url).toBe(`${API_BASE_URL}/api/v1/tasks/assignee-options?page=1&pageSize=50`);
   });
 
   it("transforma o erro do contrato em ApiRequestError", async () => {
@@ -154,7 +174,8 @@ describe("tasks-service pelo mock", () => {
     [{ title: "Abrir", dueTime: "08:00" }, "dueTime", "due_time_without_date"],
     [{ title: "Abrir", dueDate: "2026-02-31" }, "dueDate", "invalid_format"],
     [{ title: "Abrir", dueDate: "2026-12-05", dueTime: "24:00" }, "dueTime", "invalid_format"],
-    [{ title: "Abrir", assigneeId: "user-3" }, "assigneeId", "assignee_not_eligible"],
+    [{ title: "Abrir", assigneeId: "user-5" }, "assigneeId", "assignee_not_eligible"],
+    [{ title: "Abrir", assigneeId: "nao-existe" }, "assigneeId", "assignee_not_eligible"],
   ])("recusa %j em %s com %s", async (input, field, reason) => {
     await expectApiError(tasks.createTask(input, "chave-1", ANA), {
       status: 400,
@@ -181,5 +202,59 @@ describe("tasks-service pelo mock", () => {
       code: TASK_ERROR_CODES.TASK_NOT_FOUND,
     });
     await expectApiError(tasks.getTask("nao-existe", ANA), { status: 404 });
+  });
+
+  it("atribui ao colega ativo da mesma propriedade, que também vê a tarefa", async () => {
+    const task = await tasks.createTask({ title: "Repor toalhas", assigneeId: "user-3" }, "k", ANA);
+
+    expect(task).toMatchObject({ reminder: false, createdById: "user-2", assigneeId: "user-3" });
+    await expect(tasks.getTask(task.id, BRUNO)).resolves.toEqual(task);
+    await expectApiError(tasks.getTask(task.id, OUTRA_PROPRIEDADE), { status: 404 });
+  });
+
+  it("lista os colegas ativos da propriedade, sem quem pede, pelo nome", async () => {
+    const page = await tasks.listAssigneeOptions({}, ANA);
+
+    expect(page.items.map((item) => item.id)).not.toContain("user-2");
+    expect(page.items).toContainEqual({ id: "user-3", name: "Fernanda Lima", jobTitleName: "Governanta" });
+    const names = page.items.map((item) => item.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "pt-BR")));
+    expect(page.pagination).toEqual({
+      page: 1,
+      pageSize: 50,
+      totalItems: page.items.length,
+      totalPages: 1,
+    });
+    for (const item of page.items) expect(item).not.toHaveProperty("photoUrl");
+  });
+
+  it("busca pelo nome sem diferença de acentos e pagina", async () => {
+    const found = await tasks.listAssigneeOptions({ search: "OTAVIO" }, ANA);
+    const second = await tasks.listAssigneeOptions({ page: 2, pageSize: 1 }, ANA);
+
+    expect(found.items.map((item) => item.name)).toEqual(["Otávio Prates"]);
+    expect(second.items).toHaveLength(1);
+    expect(second.pagination.page).toBe(2);
+  });
+
+  it("recusa a busca curta e quem não pode criar", async () => {
+    await expectApiError(tasks.listAssigneeOptions({ search: "a" }, ANA), {
+      status: 400,
+      details: { field: "search" },
+    });
+    await expectApiError(tasks.listAssigneeOptions({}, { roles: ["sem-papel"], userId: "user-2" }), {
+      status: 403,
+    });
+  });
+
+  it("tem as variações vazia e de erro", async () => {
+    setTasksMockScenario(TASKS_MOCK_SCENARIOS.EMPTY);
+    await expect(tasks.listAssigneeOptions({}, ANA)).resolves.toEqual({
+      items: [],
+      pagination: { page: 1, pageSize: 50, totalItems: 0, totalPages: 0 },
+    });
+
+    setTasksMockScenario(TASKS_MOCK_SCENARIOS.ERROR);
+    await expectApiError(tasks.listAssigneeOptions({}, ANA), { status: 503 });
   });
 });

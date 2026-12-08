@@ -25,3 +25,9 @@ export const TASK_VALIDATION_REASONS = Object.freeze({
   DUE_TIME_WITHOUT_DATE: "due_time_without_date",
   ASSIGNEE_NOT_ELIGIBLE: "assignee_not_eligible",
 });
+
+/** Página padrão de `listAssigneeOptions` (contrato, `pageSize`). */
+export const ASSIGNEE_OPTIONS_PAGE_SIZE = 50;
+/** Tamanho do parâmetro `search` de `listAssigneeOptions`. */
+export const ASSIGNEE_SEARCH_MIN_LENGTH = 2;
+export const ASSIGNEE_SEARCH_MAX_LENGTH = 100;

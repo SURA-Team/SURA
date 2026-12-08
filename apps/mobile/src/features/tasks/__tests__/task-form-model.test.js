@@ -33,6 +33,7 @@ describe("estado inicial e chave do pedido", () => {
     expect(createInitialTaskForm(newKey)).toEqual({
       title: "",
       description: "",
+      assignee: null,
       dueDate: "",
       dueTime: "",
       idempotencyKey: "chave-1",
@@ -111,6 +112,12 @@ describe("corpo do pedido", () => {
     });
   });
 
+  it("com colega leva o assigneeId; sem colega, não", () => {
+    expect(buildTaskInput(formWith({ title: "Repor", assignee: { id: "user-3", name: "Fernanda" } })))
+      .toEqual({ title: "Repor", assigneeId: "user-3" });
+    expect(buildTaskInput(formWith({ title: "Repor", assignee: null }))).toEqual({ title: "Repor" });
+  });
+
   it("com descrição, data e hora", () => {
     expect(
       buildTaskInput(
@@ -166,6 +173,11 @@ describe("falhas do servidor", () => {
         apiError(400, "VALIDATION_ERROR", { field: "dueTime", reason: "due_time_without_date" }),
       ),
     ).toEqual({ field: "dueTime", error: TASK_FORM_ERRORS.TIME_WITHOUT_DATE });
+    expect(
+      fieldErrorOf(
+        apiError(400, "VALIDATION_ERROR", { field: "assigneeId", reason: "assignee_not_eligible" }),
+      ),
+    ).toEqual({ field: "assigneeId", error: TASK_FORM_ERRORS.ASSIGNEE_NOT_ELIGIBLE });
     expect(fieldErrorOf(apiError(400, "VALIDATION_ERROR", { field: "Idempotency-Key" }))).toBeNull();
   });
 });

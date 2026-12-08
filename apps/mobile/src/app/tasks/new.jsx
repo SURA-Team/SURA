@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
@@ -10,6 +11,7 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import TextField, { fieldStyles } from "@/components/ui/TextField";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
+import AssigneePicker from "@/features/tasks/components/AssigneePicker";
 import {
   buildTaskInput,
   createInitialTaskForm,
@@ -35,7 +37,7 @@ import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { createTask } from "@/services/tasks/tasks-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Textos dos frames TAR 35.01 a 35.09 e 35.21. Os marcados com PENDENTE não estão
+// Textos dos frames TAR 35.01 a 35.09 e 35.21; os do colega, de 35.03 e 35.07. Os marcados com PENDENTE não estão
 // nos frames e ficam para a UX/UI confirmar (conferência da T095).
 const TEXTS = Object.freeze({
   title: "Nova tarefa",
@@ -45,11 +47,14 @@ const TEXTS = Object.freeze({
   self: "Eu (lembrete)",
   selfDetail: "Só você vê",
   selfHint: "Sem escolher um colega, vira um lembrete só seu.",
+  change: "Trocar",
+  sharedHint: (name) => `Só você e ${name} veem esta tarefa.`,
   datePlaceholder: "Sem prazo",
   timePlaceholder: "Hora",
   dueHint: "Sem hora, o prazo vence no fim do dia.",
   pastDue: "Esse prazo já passou. A tarefa vai ser criada como atrasada.",
   submit: "Criar lembrete",
+  submitTask: "Criar tarefa",
   submitting: "Criando…",
   cancel: "Cancelar",
   offline:
@@ -63,6 +68,10 @@ const TEXTS = Object.freeze({
   // PENDENTE (UX/UI): o frame 35.07 mostra o aviso da tarefa enviada a um colega;
   // o do lembrete não está desenhado.
   created: "Lembrete criado.",
+  sent: (name) => `Tarefa enviada para ${name}.`,
+  // PENDENTE (UX/UI): o aviso do colega que não pode mais receber a tarefa não
+  // está nos frames.
+  notEligible: "Essa pessoa não pode mais receber a tarefa. Escolha outro colega.",
 });
 
 const ERROR_MESSAGES = Object.freeze({
@@ -73,13 +82,17 @@ const ERROR_MESSAGES = Object.freeze({
   [TASK_FORM_ERRORS.DATE_INVALID]: "Data inválida. Use DD/MM/AAAA.",
   [TASK_FORM_ERRORS.TIME_INVALID]: "Hora inválida. Use HH:MM.",
   [TASK_FORM_ERRORS.TIME_WITHOUT_DATE]: "Informe a data do prazo para usar a hora.",
+  [TASK_FORM_ERRORS.ASSIGNEE_NOT_ELIGIBLE]: TEXTS.notEligible,
 });
 
 /**
  * Criar tarefa (SPEC-035, história 1; frames TAR 35.01 a 35.09, 35.16, 35.20 e
- * 35.21): título, descrição, responsável e prazo com hora opcional. Nesta
- * história o responsável é sempre quem cria ("Eu (lembrete)"); a escolha de um
- * colega entra com a história 2.
+ * 35.21) e atribuição a um colega (história 2; frames 35.03 e 35.10 a 35.14):
+ * título, descrição, responsável e prazo com hora opcional. O responsável
+ * começa como quem cria ("Eu (lembrete)"); "Trocar" abre a escolha de um
+ * colega ativo da mesma propriedade. Se o servidor recusar o colega
+ * (`assignee_not_eligible`, inativado ou transferido com o formulário aberto),
+ * o resto do formulário fica, o aviso aparece no campo e a escolha reabre.
  *
  * A validação no campo só ajuda a preencher: o servidor confere de novo
  * (`VALIDATION_ERROR`). A chave do pedido é gerada ao abrir e mantida nas
@@ -102,10 +115,12 @@ export default function NewTaskScreen() {
   const [hasServerError, setHasServerError] = useState(false);
   const [isForbidden, setIsForbidden] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   // O estado do React só muda no próximo render: a trava do toque duplo é síncrona.
   const submittingRef = useRef(false);
 
   const isOffline = !connection.online;
+  const selfName = user?.name || user?.fullName || TEXTS.self;
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -125,7 +140,7 @@ export default function NewTaskScreen() {
 
     try {
       await createTask(buildTaskInput(form), form.idempotencyKey, context);
-      showTaskNotice(TEXTS.created);
+      showTaskNotice(form.assignee ? TEXTS.sent(form.assignee.name) : TEXTS.created);
       leave();
     } catch (caught) {
       submittingRef.current = false;
@@ -147,6 +162,12 @@ export default function NewTaskScreen() {
         return;
       case TASK_FAILURE.VALIDATION: {
         const fieldError = fieldErrorOf(caught);
+        if (fieldError?.field === "assigneeId") {
+          // O colega saiu da propriedade ou foi inativado: escolher de novo.
+          setErrors({ assignee: fieldError.error });
+          setIsPickerOpen(true);
+          return;
+        }
         if (fieldError) {
           setErrors({ [fieldError.field]: fieldError.error });
           return;
@@ -187,8 +208,27 @@ export default function NewTaskScreen() {
     );
   }
 
+  if (isPickerOpen) {
+    return (
+      <View style={styles.screen}>
+        <AssigneePicker
+          context={context}
+          notice={ERROR_MESSAGES[errors.assignee]}
+          onBack={() => setIsPickerOpen(false)}
+          onSelect={(option) => {
+            update("assignee", option);
+            setIsPickerOpen(false);
+          }}
+          selectedId={form.assignee?.id ?? null}
+          selfName={selfName}
+        />
+      </View>
+    );
+  }
+
   const dueError = errors.dueDate ?? errors.dueTime;
   const showPastDue = !dueError && isPastDue(form);
+  const { assignee } = form;
 
   return (
     <View style={styles.screen}>
@@ -234,14 +274,43 @@ export default function NewTaskScreen() {
           />
           <View style={styles.field}>
             <Text style={fieldStyles.label}>RESPONSÁVEL</Text>
-            <View accessibilityLabel={`Responsável: ${TEXTS.self}`} accessible style={styles.assignee}>
-              <Avatar name={user?.name || user?.fullName || TEXTS.self} size={32} />
-              <View style={styles.assigneeTexts}>
-                <Text style={styles.assigneeName}>{TEXTS.self}</Text>
-                <Text style={styles.assigneeDetail}>{TEXTS.selfDetail}</Text>
+            <View
+              accessibilityLabel={`Responsável: ${assignee ? assignee.name : TEXTS.self}`}
+              style={[styles.assignee, errors.assignee && styles.assigneeError]}
+            >
+              <Avatar
+                name={assignee ? assignee.name : selfName}
+                size={32}
+                uri={assignee?.photoUrl}
+              />
+              <View accessible style={styles.assigneeTexts}>
+                <Text numberOfLines={1} style={styles.assigneeName}>
+                  {assignee ? assignee.name : TEXTS.self}
+                </Text>
+                {assignee && !assignee.jobTitleName ? null : (
+                  <Text numberOfLines={1} style={styles.assigneeDetail}>
+                    {assignee ? assignee.jobTitleName : TEXTS.selfDetail}
+                  </Text>
+                )}
               </View>
+              <Pressable
+                accessibilityHint="Abre a escolha do responsável"
+                accessibilityLabel={`${TEXTS.change} o responsável`}
+                accessibilityRole="button"
+                disabled={isSubmitting}
+                hitSlop={10}
+                onPress={() => setIsPickerOpen(true)}
+              >
+                <Text style={styles.change}>{TEXTS.change}</Text>
+              </Pressable>
             </View>
-            <Text style={fieldStyles.hintText}>{TEXTS.selfHint}</Text>
+            {errors.assignee ? (
+              <FieldError message={ERROR_MESSAGES[errors.assignee]} />
+            ) : (
+              <Text style={fieldStyles.hintText}>
+                {assignee ? TEXTS.sharedHint(assignee.name) : TEXTS.selfHint}
+              </Text>
+            )}
           </View>
           <View style={styles.field}>
             <View style={styles.dueRow}>
@@ -283,7 +352,7 @@ export default function NewTaskScreen() {
       <ActionBar
         action={{
           disabled: isOffline,
-          label: TEXTS.submit,
+          label: assignee ? TEXTS.submitTask : TEXTS.submit,
           loading: isSubmitting,
           loadingLabel: TEXTS.submitting,
           onPress: submit,
@@ -325,7 +394,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
+  assigneeError: { borderColor: colors.wireframe.errorStrong },
   assigneeTexts: { flex: 1, minWidth: 0 },
+  change: { ...typography.small, ...fontVariants.inter.semiBold, color: colors.brand.primary },
   assigneeName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
   assigneeDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
   dueRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },

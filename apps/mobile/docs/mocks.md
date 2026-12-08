@@ -632,7 +632,8 @@ mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
 
 ### Tarefas (SPEC-035)
 
-`src/services/tasks/tasks-service.js` segue `createTask` e `getTask` do
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
+`listAssigneeOptions` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
 com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
 (`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
@@ -641,7 +642,15 @@ guarda as criadas em memória:
 - **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
   como no backend (ADR-047).
 - **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
-  lembrete (`reminder: true`). A atribuição a um colega entra com a história 2.
+  lembrete (`reminder: true`).
+- **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
+  lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
+  pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
+  esses colegas podem ser o responsável.
+- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
+  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
+  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
+  tem a lista vazia por padrão.
 - **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
   corpo repetido é ignorado.
 - **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
@@ -652,7 +661,10 @@ guarda as criadas em memória:
 | Título vazio ou só com espaços | Salvar sem título | HTTP 400 `VALIDATION_ERROR`, `details.field = title`, `details.reason = required` |
 | Hora sem data | Enviar `dueTime` sem `dueDate` | HTTP 400 `VALIDATION_ERROR`, `details.reason = due_time_without_date` |
 | Data ou hora inexistente | `dueDate` 2026-02-31 ou `dueTime` 24:00 | HTTP 400 `VALIDATION_ERROR`, `details.reason = invalid_format` |
-| Colega como responsável | Enviar `assigneeId` de outra conta | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` (até a história 2) |
+| Colega da mesma propriedade | `gestor@sura.test` escolhe um colega da propriedade 4 | HTTP 201, `reminder: false`; o colega também vê a tarefa |
+| Responsável inelegível | Enviar `assigneeId` de outra propriedade, inativo ou inexistente | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` |
+| Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
+| Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
 | Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
 
 ## Organização do código

@@ -26,6 +26,7 @@ export const TASK_FORM_ERRORS = Object.freeze({
   TIME_INVALID: "time_invalid",
   TIME_WITHOUT_DATE: "time_without_date",
   DESCRIPTION_INVALID: "description_invalid",
+  ASSIGNEE_NOT_ELIGIBLE: "assignee_not_eligible",
 });
 
 /** Como a tela trata a falha de `createTask`. */
@@ -37,11 +38,15 @@ export const TASK_FAILURE = Object.freeze({
   SERVER: "server",
 });
 
-/** Estado inicial, com a chave do pedido gerada uma vez por formulário. */
+/**
+ * Estado inicial, com a chave do pedido gerada uma vez por formulário.
+ * `assignee` é o colega escolhido (`AssigneeOption`), ou `null` para o lembrete.
+ */
 export function createInitialTaskForm(newKey = () => Crypto.randomUUID()) {
   return {
     title: "",
     description: "",
+    assignee: null,
     dueDate: "",
     dueTime: "",
     idempotencyKey: newKey(),
@@ -118,6 +123,8 @@ export function validateTaskForm(form) {
 export function buildTaskInput(form) {
   const input = { title: form.title.trim() };
   if (form.description.trim()) input.description = form.description;
+  // Sem colega, o `assigneeId` não vai, e o servidor cria o lembrete (FR-004).
+  if (form.assignee?.id) input.assigneeId = form.assignee.id;
   const dueDate = toContractDate(form.dueDate);
   if (dueDate) input.dueDate = dueDate;
   const dueTime = toContractTime(form.dueTime);
@@ -150,6 +157,7 @@ const VALIDATION_FIELD_ERRORS = Object.freeze({
     default: TASK_FORM_ERRORS.TITLE_INVALID,
   },
   description: { default: TASK_FORM_ERRORS.DESCRIPTION_INVALID },
+  assigneeId: { default: TASK_FORM_ERRORS.ASSIGNEE_NOT_ELIGIBLE },
   dueDate: { default: TASK_FORM_ERRORS.DATE_INVALID },
   dueTime: {
     [TASK_VALIDATION_REASONS.DUE_TIME_WITHOUT_DATE]: TASK_FORM_ERRORS.TIME_WITHOUT_DATE,
