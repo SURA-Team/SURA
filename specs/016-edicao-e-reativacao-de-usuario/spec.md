@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Edição e reativação de usuário
 
-**Branch da spec**: `docs/SPEC-016-edicao-e-reativacao-de-usuario`
+**Branch da spec**: `feat/SPEC-016-edicao-e-reativacao-de-usuario`
 
 **Tarefa no Suricato**: SPEC-016 — Edição e reativação de usuário
 
