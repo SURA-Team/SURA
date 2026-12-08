@@ -28,6 +28,7 @@ from files_api.settings import load_files_settings
 STRUCTURE = "estrutura-organizacional"
 USERS = "usuarios"
 AUTH = "autenticacao-e-acessos"
+CHAT = "chat"
 PROTECTED_ENVS = ["development", "homologacao", "production"]
 ISSUER = ServiceTokenIssuer()
 
@@ -77,7 +78,7 @@ SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
 def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
     # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
     assert INTERNAL_OPERATION_CONSUMERS == {
-        "issueFileReadUrl": {STRUCTURE},
+        "issueFileReadUrl": {STRUCTURE, CHAT},
         "linkFile": {STRUCTURE, USERS},
         "unlinkFile": {STRUCTURE, USERS},
     }
@@ -142,7 +143,9 @@ def test_CredencialDeServicoInvalidaRetorna401(
         ("issueFileReadUrl", USERS),
         ("issueFileReadUrl", AUTH),
         ("linkFile", AUTH),
+        ("linkFile", CHAT),
         ("unlinkFile", AUTH),
+        ("unlinkFile", CHAT),
     ],
 )
 def test_ServicoForaDaListaDeConsumidoresRetorna403(
@@ -163,6 +166,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     ("operation", "caller"),
     [
         ("issueFileReadUrl", STRUCTURE),
+        ("issueFileReadUrl", CHAT),
         ("linkFile", STRUCTURE),
         ("linkFile", USERS),
         ("unlinkFile", STRUCTURE),
