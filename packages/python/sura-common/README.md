@@ -10,7 +10,7 @@ Pacote Python comum aos serviços do SURA. Guarda só código transversal pequen
 | `sura_common.formats` | Normalização e validação de CNPJ, CEP e telefone do Brasil |
 | `sura_common.logging` | Registro de log estruturado e o filtro que omite os valores da query string no log de acesso do uvicorn |
 | `sura_common.responses` | Envelopes de resposta de sucesso e de erro |
-| `sura_common.service_auth` | Verificação da credencial entre serviços |
+| `sura_common.service_auth` | Token de serviço do ADR-031: a verificação no destino (`ServiceTokenVerifier`) e o pedido, o cache e a renovação no chamador (`ServiceTokenProvider`) |
 | `sura_common.tracing` | Propagação do identificador de correlação |
 
 ## `sura_common.formats`
@@ -40,6 +40,10 @@ def validar_telefone(valor: str) -> str:
 ```
 
 Os tipos prontos ficam em `services/org-api/src/org_api/api/schemas/formats.py` e em `services/users-api/src/users_api/api/formats.py`. O aplicativo repete as mesmas regras em `apps/mobile/src/services/validation/brazilian-formats.js`, e os testes dos dois lados implementam a mesma tabela de casos.
+
+## `sura_common.service_auth`
+
+O serviço de destino confere o token com `ServiceTokenVerifier`, que lê o JWK Set da Auth API por uma função recebida do serviço. O serviço chamador obtém o token com `ServiceTokenProvider`, que monta o pedido de `issueServiceToken` (`POST /auth/service-tokens`), guarda um token por destino até 60 segundos antes de vencer (ou até a metade da validade, se ela for menor) e descarta o token que o destino recusar, por `invalidate`. A chamada HTTP fica com o serviço, numa função que recebe o corpo e a correlação e devolve o JSON da resposta 200; qualquer outra resposta, ou a falha de rede, vira `ServiceTokenUnavailableError`, com o status ou o tipo da falha. O segredo não entra em log, em erro nem no `repr`.
 
 ## Testes
 

@@ -1,0 +1,338 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato WebSocket — Chat
+# Status: aprovado
+# atualizado_em: 2026-12-02
+# Tasks: SPEC-024
+# Origem da alteração: SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+
+asyncapi: 3.0.0
+
+info:
+  title: SURA — Chat em tempo real
+  version: 0.1.0
+  description: |
+    Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
+    Andrade, pela qual o aparelho recebe as mensagens novas sem atualizar a tela.
+
+    Elaborado pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`), a partir da seção 5.5
+    do HLD geral, do ADR-012 e do ADR-043. As conversas, os participantes e as operações
+    REST de mensagens estão no Contrato OpenAPI de Chat
+    (`docs/04-contratos/openapi/chat.openapi.yaml`).
+
+    Este documento descreve a aplicação do lado do servidor: `send` é o que o servidor
+    envia ao aparelho, e `receive`, o que o aparelho envia ao servidor.
+
+    **Envio pelo REST, recebimento pelo WebSocket.** O aparelho envia mensagens pela
+    operação REST `sendMessage`. A conexão WebSocket só leva eventos do servidor ao
+    aparelho, além do `ping` (ADR-043, item 1).
+
+    **Autenticação da conexão.** O aparelho pede um ticket com a operação REST
+    `createRealtimeTicket`, autenticada pelo access token (ADR-005), e abre a conexão no
+    endereço `url` devolvido, com o ticket em `ticket` na *query string*. O ticket vale 60
+    segundos e um uso. O access token nunca vai na conexão. Ticket ausente, vencido, já
+    usado ou de colaborador que não está ativo no Chat recusa o *handshake* (HTTP 401);
+    o aparelho pede um ticket novo e, se o próprio pedido falhar com HTTP 401, segue o
+    fluxo de sessão do ADR-005 (ADR-043, item 2).
+
+    **Prazo da conexão.** A conexão vale até `connectionExpiresAt`, devolvido com o
+    ticket: o `exp` do access token usado no pedido, no máximo 15 minutos, e menos quando
+    o token já está perto de vencer. No prazo, o servidor envia `connection.closing` com
+    `expired` e fecha a conexão. O aparelho não renova o access token antes do `exp`
+    (ADR-005): pede o ticket novo, recebe HTTP 401, renova o token pelo fluxo do ADR-005,
+    pede o ticket de novo e reconecta, recuperando as mensagens do intervalo como em
+    "Mensagens não entregues". O aparelho só reconecta depois do prazo, e só faz as
+    chamadas REST disparadas por eventos recebidos (`markConversationRead` e a busca da
+    lacuna), se houve interação do colaborador dentro da janela de inatividade da sessão
+    (`sessionInactivityTimeout`); sem interação, deixa a conexão vencer e adia essas
+    chamadas para a próxima interação (ADR-043, itens 3 e 4). O aparelho manda `ping` a
+    cada 5 minutos, e o Serviço de Chat responde `pong`. O servidor também manda o *ping*
+    do protocolo WebSocket, que o aparelho responde sozinho.
+
+    **Confirmação de entrega.** A confirmação de que o servidor recebeu e gravou a
+    mensagem é a resposta HTTP 201 (ou 200, na repetição) de `sendMessage`, com a data e
+    hora e o `seq` do servidor. Este contrato não tem confirmação de recebimento pelo
+    aparelho; o recibo de entrega e de leitura por destinatário é da SPEC-025.
+
+    **Mensagens não entregues.** A entrega pela conexão é de no máximo uma vez: o servidor
+    não guarda fila por conexão nem reenvia eventos. Cada mensagem tem um `seq` por
+    conversa, crescente e sem lacunas. O aparelho recupera o que não recebeu pela operação
+    REST `listConversationMessages` com `afterSeq`:
+      - quando recebe um `message.created` com `seq` maior que o último conhecido mais 1;
+      - quando a conexão reabre, e quando o aplicativo volta ao primeiro plano, junto com
+        `listConversations`, que traz `lastMessage`, `lastSeq` e `hasUnread`.
+
+    **Reconexão.** Conexão fechada sem `connection.closing` com motivo
+    `userInactivated`: o aparelho reconecta com ticket novo, com espera crescente e
+    aleatória de 1, 2, 4, 8, 16 e no máximo 30 segundos, e recupera as mensagens como
+    acima. Com `userInactivated`, não reconecta.
+
+    **Mensagens enviadas pelo aparelho sem conexão.** Ficam com o aparelho, marcadas como
+    não enviadas, e são reenviadas pelo REST com o mesmo `clientMessageId` quando o
+    colaborador toca em "tentar de novo"; o servidor grava cada `clientMessageId` uma vez
+    só (ADR-043, item 1).
+
+    Documentos relacionados:
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seção 5.5
+      - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
+        (`sendMessage`, `listConversationMessages`, `markConversationRead` e
+        `createRealtimeTicket`)
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+  x-sura-adrs:
+    - ADR-005 — Ciclo de vida dos tokens e sessões
+    - ADR-010 — camelCase nos contratos públicos
+    - ADR-012 — Versionamento público em /api/v1
+    - ADR-031 — Autenticação entre serviços e exposição das rotas internas
+    - ADR-042 — Canais automáticos e participação nas conversas do Chat
+    - ADR-043 — Conexão em tempo real do Chat
+  x-sura-pendencias:
+    - >-
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção, como no
+      Contrato OpenAPI de Chat. O gateway de API ou o balanceador de cada ambiente
+      repassa o caminho `/api/v1/chat/realtime` ao Serviço de Chat, com o *upgrade* de
+      WebSocket, sem mudar este contrato.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+defaultContentType: application/json
+
+servers:
+  publico:
+    host: '{host}'
+    pathname: /api/v1
+    protocol: wss
+    description: |
+      Prefixo único do SURA, conforme o ADR-012. O Serviço de Chat aceita a conexão; no
+      ambiente local, o gateway local a repassa a ele, em `ws://`.
+    variables:
+      host:
+        description: PENDENTE — host de cada ambiente.
+        default: localhost:8080
+
+channels:
+  tempoReal:
+    address: /chat/realtime
+    title: Conexão em tempo real do Chat
+    description: |
+      Uma conexão por aparelho. O servidor envia os eventos de todas as conversas de que o
+      colaborador participa hoje; o aparelho filtra pela conversa aberta.
+    servers:
+      - $ref: '#/servers/publico'
+    bindings:
+      ws:
+        bindingVersion: 0.1.0
+        method: GET
+        query:
+          type: object
+          required: [ticket]
+          additionalProperties: false
+          properties:
+            ticket:
+              type: string
+              description: Ticket devolvido por `createRealtimeTicket`. Vale 60 segundos e um uso.
+    messages:
+      messageCreated:
+        $ref: '#/components/messages/messageCreated'
+      connectionClosing:
+        $ref: '#/components/messages/connectionClosing'
+      ping:
+        $ref: '#/components/messages/ping'
+      pong:
+        $ref: '#/components/messages/pong'
+
+operations:
+  enviarMensagemNova:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Mensagem nova
+    summary: Avisa os participantes de uma conversa que chegou uma mensagem.
+    description: |
+      Enviado depois que `sendMessage` grava a mensagem, a todas as conexões abertas dos
+      participantes vigentes da conversa, inclusive as outras conexões do autor (FR-009).
+      Também vai à conexão de onde a mensagem saiu: o aparelho casa o evento com a
+      mensagem mostrada como "enviando" por `clientMessageId` e ignora o repetido.
+
+      Na conversa 1 pra 1 que ainda não aparecia para o colega, o evento faz a conversa
+      aparecer: o aparelho que não conhece `conversationId` busca `getConversation`.
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/messageCreated'
+
+  avisarFechamento:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Conexão será fechada
+    summary: Avisa o aparelho do motivo, logo antes de o servidor fechar a conexão.
+    description: |
+      Melhor esforço: o aparelho trata a conexão fechada sem este evento como queda e
+      reconecta.
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/connectionClosing'
+
+  receberPing:
+    action: receive
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Ping
+    summary: Mantém a conexão com tráfego; respondido com `pong` pelo Serviço de Chat.
+    description: |
+      Mantém tráfego na conexão, para o gateway e os balanceadores não a fecharem por
+      ociosidade. O Serviço de Chat responde sem consultar a Auth API, e a resposta não
+      renova a sessão: não é a operação de ping que o ADR-005 exclui (ADR-043, item 1).
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/ping'
+    reply:
+      channel:
+        $ref: '#/channels/tempoReal'
+      messages:
+        - $ref: '#/channels/tempoReal/messages/pong'
+
+components:
+  securitySchemes:
+    ticket:
+      type: httpApiKey
+      name: ticket
+      in: query
+      description: |
+        Ticket de uso único devolvido por `createRealtimeTicket`, válido por 60 segundos
+        (ADR-043, item 2). Conferido só na abertura da conexão; o access token nunca vai na
+        conexão.
+
+  messages:
+    messageCreated:
+      name: message.created
+      title: Mensagem nova
+      payload:
+        $ref: '#/components/schemas/MessageCreatedEvent'
+      examples:
+        - name: mensagemNoGrupo
+          payload:
+            type: message.created
+            eventId: 6f1c2a54-8a7e-4b8e-9d0e-2f0c4b1d9a11
+            occurredAt: '2026-12-02T12:00:00.120Z'
+            data:
+              message:
+                id: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                conversationId: conv-2
+                seq: 42
+                author:
+                  id: user-2
+                  name: Bruno Costa
+                  status: active
+                body: Check-in do grupo das 14h confirmado.
+                createdAt: '2026-12-02T12:00:00.100Z'
+
+    connectionClosing:
+      name: connection.closing
+      title: Conexão será fechada
+      payload:
+        $ref: '#/components/schemas/ConnectionClosingEvent'
+      examples:
+        - name: prazoVencido
+          payload:
+            type: connection.closing
+            eventId: 0b8f7d2e-5c1a-4e3f-9a6b-7c8d9e0f1a2b
+            occurredAt: '2026-12-02T12:15:00Z'
+            data:
+              reason: expired
+
+    ping:
+      name: ping
+      title: Ping do aparelho
+      payload:
+        type: object
+        required: [action]
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum: [ping]
+      examples:
+        - name: ping
+          payload:
+            action: ping
+
+    pong:
+      name: pong
+      title: Resposta ao ping
+      payload:
+        type: object
+        required: [type]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            enum: [pong]
+
+  schemas:
+    EventEnvelope:
+      type: object
+      description: Formato comum a todos os eventos que o servidor envia.
+      required: [type, eventId, occurredAt, data]
+      properties:
+        type:
+          type: string
+          description: Nome do evento. O aparelho ignora tipos que não conhece.
+        eventId:
+          type: string
+          format: uuid
+          description: Identificador do evento, para log e correlação.
+        occurredAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+
+    MessageCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [message.created]
+            data:
+              type: object
+              required: [message]
+              additionalProperties: false
+              properties:
+                message:
+                  description: |
+                    A mensagem, no mesmo formato da resposta de `sendMessage`. `clientMessageId`
+                    vem só nas conexões do autor.
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
+
+    ConnectionClosingEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [connection.closing]
+            data:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  enum: [expired, userInactivated]
+                  description: |
+                    `expired`: venceu o prazo da conexão (`connectionExpiresAt`); o aparelho
+                    reconecta com ticket novo, se ainda não tiver aberto outra conexão.
+                    `userInactivated`: o colaborador foi inativado (DEC-007 q2); o aparelho
+                    não reconecta, e as operações REST respondem HTTP 401.
