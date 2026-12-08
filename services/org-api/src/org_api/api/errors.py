@@ -16,6 +16,7 @@ from sura_common.formats import REASONS as FORMAT_REASONS
 from sura_common.responses import build_error_response
 
 from org_api.api.access_audit import record_access_denied
+from org_api.api.internal_auth import ServiceNotAllowedError
 from org_api.application.errors import (
     AddressNotFoundError,
     CompanyNotFoundError,
@@ -452,6 +453,11 @@ def register_error_handlers(app: FastAPI) -> None:
             {"subordinatesCount": exc.subordinates_count},
         )
 
+    async def on_service_not_allowed(request: Request, exc: ServiceNotAllowedError) -> JSONResponse:
+        # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -505,6 +511,7 @@ def register_error_handlers(app: FastAPI) -> None:
         JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
     )
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 

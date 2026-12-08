@@ -50,6 +50,8 @@ DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+# Emissor esperado no token de servico das operacoes internas (ADR-031), como no files-api.
+DEFAULT_JWT_ISSUER = "sura-auth-api"
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class OrgSettings:
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
 
 
 def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
@@ -232,6 +235,7 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
         repository_backend=repository_backend,
         database_url=database_url,
         sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
     )
 
 
