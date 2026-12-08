@@ -1,6 +1,6 @@
 # Especificação da funcionalidade: Autocadastro no primeiro acesso
 
-**Branch da spec**: `docs/SPEC-017-autocadastro`
+**Branch da spec**: `feat/SPEC-017-autocadastro`
 
 **Tarefa no Suricato**: SPEC-017
 
