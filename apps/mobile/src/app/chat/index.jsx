@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
@@ -22,8 +23,10 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import useConversationPages from "@/features/chat/useConversationPages";
+import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
+import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
 
 const AUTOMATIC_KINDS = new Set([CONVERSATION_KIND.GENERAL_CHANNEL, CONVERSATION_KIND.PROPERTY_CHANNEL]);
@@ -50,14 +53,28 @@ function hasOnlyAutomaticChannels(items) {
  *
  * Sem conexão, a lista já carregada continua na tela com a faixa de aviso, e a
  * criação fica bloqueada até reconectar (CHAT 22.21, DEC-017 q4). Nada é
- * guardado no aparelho.
+ * guardado no aparelho. A faixa aparece também quando a conexão em tempo real
+ * está fora (SPEC-024, cenário 3.1), e a lista é buscada de novo quando ela
+ * volta.
+ *
+ * Com a SPEC-024, a linha mostra a prévia da última mensagem e a não lida, e a
+ * conversa que recebe mensagem sobe para o topo pela conexão em tempo real, sem
+ * recarregar a lista (CHAT 24.11; `useConversationPages`).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
   const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
     useConversationPages(context);
+  const { isOffline: isRealtimeOffline } = useRealtimeStatus();
 
   useBackTo("/home");
+  // Voltar à lista conta como interação para a conexão em tempo real
+  // (ADR-043, item 4).
+  useFocusEffect(
+    useCallback(() => {
+      markUserInteraction();
+    }, []),
+  );
 
   function openConversation(conversation) {
     router.push(`/chat/${encodeURIComponent(conversation.id)}`);
@@ -68,9 +85,11 @@ export default function ConversationListScreen() {
   }
 
   const failure = isLoading ? null : loadFailureOf(error);
-  const isOffline = failure === LOAD_FAILURE.OFFLINE;
   // Com a lista já na tela, a falha de uma nova carga não a tira de lá.
   const keepsList = Boolean(error) && items.length > 0;
+  const showsOfflineBanner =
+    (failure === LOAD_FAILURE.OFFLINE && keepsList) || (isRealtimeOffline && items.length > 0);
+  const isOffline = failure === LOAD_FAILURE.OFFLINE || isRealtimeOffline;
   const isFetching = isLoading || isLoadingMore;
 
   function renderContent() {
@@ -125,6 +144,7 @@ export default function ConversationListScreen() {
               isLast={index === items.length - 1 && !isFetching}
               key={conversation.id}
               onPress={openConversation}
+              viewerId={context.userId}
             />
           ))}
           {isFetching ? <SkeletonRows count={3} /> : null}
@@ -168,7 +188,7 @@ export default function ConversationListScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {isOffline && keepsList ? (
+        {showsOfflineBanner ? (
           <OfflineBanner message="Sem conexão. Mostrando as conversas já carregadas." />
         ) : null}
         <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" />

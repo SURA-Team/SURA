@@ -706,7 +706,7 @@ paths:
       tags: [Mensagens]
       summary: Enviar uma mensagem de texto
       operationId: sendMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Participação vigente na conversa e `viewer.canPublish`; no canal geral, também
         `chat.generalChannel.publish` (DEC-003 q2).
@@ -793,7 +793,7 @@ paths:
       tags: [Mensagens]
       summary: Listar as mensagens de uma conversa
       operationId: listConversationMessages
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Mensagens da conversa, sempre em ordem crescente de `seq`. Só as do período de
@@ -872,7 +872,7 @@ paths:
       tags: [Mensagens]
       summary: Marcar até onde o colaborador leu a conversa
       operationId: markConversationRead
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Grava o último `seq` que o colaborador viu na conversa, base de `hasUnread` na
@@ -913,7 +913,7 @@ paths:
       tags: [Mensagens]
       summary: Pedir o ticket da conexão em tempo real
       operationId: createRealtimeTicket
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Emite o ticket com que o aparelho abre a conexão em tempo real do Contrato

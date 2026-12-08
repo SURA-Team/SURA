@@ -71,7 +71,13 @@ Fachada dos serviços (escolhe a implementação)
   22.03, 22.21 e 22.22), na ordem da API, com a etiqueta do tipo de cada
   conversa, "Carregar mais conversas" pelo cursor e um só botão fixo, "Nova
   conversa". Sem conexão, a lista já carregada continua na tela, com a faixa de
-  aviso (DEC-017 q4). As peças que se repetem nos frames (cartão de lista,
+  aviso (DEC-017 q4). Com a SPEC-024 (CHAT 24.11), a linha mostra a prévia da
+  última mensagem (`previewOf`) e o ponto de não lida (`hasUnread`), e a
+  conversa que recebe mensagem sobe para o topo pelo evento `message.created`,
+  sem recarregar a lista: `useConversationPages` aplica o evento sobre as
+  páginas já carregadas, busca com `getConversation` a conversa que ainda não
+  está na lista e recarrega tudo quando a conexão em tempo real volta. A faixa
+  de sem conexão aparece também com a conexão em tempo real fora. As peças que se repetem nos frames (cartão de lista,
   barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
   seleção) ficam em `features/chat/components/ChatParts`.
 - `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
@@ -83,11 +89,23 @@ Fachada dos serviços (escolhe a implementação)
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
   As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
   conexão, os colegas ficam bloqueados até a busca voltar a responder.
-- `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens (as
-  mensagens são da SPEC-024) e, no rodapé, o campo de escrever, só com
-  `viewer.canPublish` e sem `readOnly`, ou, no lugar dele, o aviso com o
-  cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20 e 22.25). O campo fica
-  desabilitado até o envio da SPEC-024. Os modelos de apresentação ficam em
+- `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens e,
+  no rodapé, o campo de escrever, só com `viewer.canPublish` e sem `readOnly`,
+  ou, no lugar dele, o aviso com o cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20
+  e 22.25). As mensagens (SPEC-024, CHAT 24.01 a 24.10) vêm de
+  `features/chat/useConversationMessages.js`: a carga ao abrir, as novas pelo
+  evento `message.created`, a busca com `afterSeq` quando falta um `seq` ou a
+  conexão volta, a marca de leitura e o envio, com "Enviando…" e "Não enviada"
+  e "Tentar de novo" com o mesmo `clientMessageId`. As mensagens ainda não
+  confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
+  envio ficam em `features/chat/message-model.js`; o balão, em
+  `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
+  que acompanha o teclado por conta própria (exceção da regra de `TextInput`
+  do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
+  não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
+  conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
+  "Sem conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o aviso
+  flutuante "Conectado de novo.". Os modelos de apresentação ficam em
   `features/chat/conversation-presentation.js`, e a paginação, em
   `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
   No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das
@@ -428,6 +446,22 @@ também recebe HTTP 401.
 - `services/permissions/permissions-service.js`: fachada de permissões, que
   escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
   vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/chat/chat-service.js`: fachada do Chat (SPEC-022 e SPEC-024), com a
+  API e o mock. As mensagens chegam pela conexão em tempo real de
+  `services/chat/realtime/realtime-client.js` (ADR-043): o `WebSocket` do React
+  Native, aberto com o ticket de uso único de `createRealtimeTicket`, um por
+  colaborador, enquanto ele está nas telas do Chat (`useRealtimeConnection`, no
+  layout do Chat). O cliente manda `ping` a cada 5 minutos, reconecta com espera
+  de 1, 2, 4, 8, 16 e 30 segundos, com variação aleatória, e reconecta na hora
+  quando o `expo-network` diz que a rede voltou ou o app volta ao primeiro
+  plano; não reconecta depois de `connection.closing` com `userInactivated`. A
+  conexão não renova o token: ao fim dela, o novo ticket passa pela renovação
+  do cliente HTTP no 401. Sem interação do colaborador dentro da janela de
+  inatividade da sessão (`services/chat/realtime/user-activity.js`), a
+  reconexão e as chamadas disparadas por evento (marca de leitura, busca da
+  lacuna e conversa nova na lista) esperam a próxima interação. Com
+  `EXPO_PUBLIC_USE_MOCKS=true`, o `WebSocket` dá lugar ao
+  `MockRealtimeSocket` de `realtime-client.mock.js`.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.

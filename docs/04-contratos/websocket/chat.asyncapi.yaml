@@ -155,7 +155,7 @@ operations:
 
       Na conversa 1 pra 1 que ainda não aparecia para o colega, o evento faz a conversa
       aparecer: o aparelho que não conhece `conversationId` busca `getConversation`.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
@@ -170,7 +170,7 @@ operations:
     description: |
       Melhor esforço: o aparelho trata a conexão fechada sem este evento como queda e
       reconecta.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
@@ -186,7 +186,7 @@ operations:
       Mantém tráfego na conexão, para o gateway e os balanceadores não a fecharem por
       ociosidade. O Serviço de Chat responde sem consultar a Auth API, e a resposta não
       renova a sessão: não é a operação de ping que o ADR-005 exclui (ADR-043, item 1).
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:

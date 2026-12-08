@@ -586,9 +586,9 @@ aparecem, como no contrato, e os em verificação também ficam de fora enquanto
 pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
 de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
 
-### Chat (SPEC-022)
+### Chat (SPEC-022 e SPEC-024)
 
-`src/services/chat/chat-service.js` segue as 12 operações públicas do
+`src/services/chat/chat-service.js` segue as 16 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
 com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
 operação interna `syncChatMember` não existe no app. O mock
@@ -606,6 +606,11 @@ operação interna `syncChatMember` não existe no app. O mock
   pra 1 só leitura com João Pereira (inativo), o grupo "Turno da noite" (dono),
   o grupo "Equipe de Manaus" (de `gestor@sura.test`) e o canal manual
   "Gerentes regionais" (dono; `rh@sura.test` liberado para publicar).
+- **Mensagens de exemplo** (SPEC-024), numeradas por `seq` em cada conversa,
+  com as marcas de leitura de `admin@sura.test`: a conversa 1 pra 1 com Carlos
+  Menezes e o grupo "Equipe de Manaus" chegam com mensagem não lida, e o canal
+  geral fica sem mensagens. Cada participante vê só as mensagens a partir da
+  entrada dele na conversa.
 
 Permissões por papel, só no mock:
 
@@ -624,11 +629,24 @@ Permissões por papel, só no mock:
 | Dono sai sem sucessor | Sair de "Turno da noite" como `admin@sura.test` sem `newOwnerId` | HTTP 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` |
 | Canal manual sem permissão | Criar canal sem `chat.channels.create`, ou gerenciar canal de outro dono sem `chat.channels.manage` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Conta inativa | Entrar com `inativo@sura.test` | Lista vazia; abrir ou criar conversa responde `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Mensagem inválida | Enviar texto vazio, só de espaços, acima de 4.000 caracteres (por ponto de código) ou com caractere de controle, ou `clientMessageId` que não seja UUID | HTTP 400 `VALIDATION_ERROR` |
+| Envio repetido | Repetir `sendMessage` com o mesmo `clientMessageId` | O mesmo texto devolve a mesma mensagem (HTTP 200); outro texto, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT` |
+| Sem permissão de escrever | Enviar no canal geral sem `chat.generalChannel.publish` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Conversa que não aceita mensagem | Enviar na conversa só leitura, no canal manual sem liberação ou com a conta inativa | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
 
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
-1 pra 1 nova aparece só para quem a abriu, porque o mock não envia mensagens
-(SPEC-024).
+1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
+
+A conexão em tempo real (SPEC-024) também é simulada, em
+`src/services/chat/realtime/realtime-client.mock.js`: o
+`createRealtimeTicket` do mock devolve um ticket de 60 segundos e uma conexão
+de 15 minutos, e o `MockRealtimeSocket` faz o papel do `WebSocket`, com o
+mesmo contrato. A mensagem gravada pelo mock chega como `message.created` a
+todas as conexões abertas dos participantes, inclusive às do autor, com o
+`clientMessageId` só para ele. Nos testes, `simulateIncomingMessage` (do mock
+de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
+conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
 
 ## Organização do código
 
@@ -695,7 +713,10 @@ src/services/chat/
   chat-service.js                     fachada pública: escolhe entre API e mock
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
-  chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
+  chat-types.js                       vocabulário do contrato (tipos, papéis, ações, códigos de erro e eventos)
+  realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
+  realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
+  realtime/user-activity.js           última interação do colaborador, só na memória
 ```
 
 A decisão entre mock e API real acontece **apenas** em

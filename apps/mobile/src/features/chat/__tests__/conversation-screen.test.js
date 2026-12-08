@@ -3,7 +3,8 @@
 // aparece para todo participante, e quem não escreve vê, no lugar do campo, o
 // aviso com o cadeado (CHAT 22.18 a 22.20), inclusive na conversa só leitura
 // (`readOnly`). Na conversa 1 pra 1 com o colega inativo (T057, cenário
-// 1.4), o nome leva "(inativo)" e o campo não aparece.
+// 1.4), o nome leva "(inativo)" e o campo não aparece. O envio e as mensagens
+// da SPEC-024 têm testes próprios (`conversation-messages.test.js`).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -111,11 +112,11 @@ describe("campo de escrever", () => {
     expect(messageAreas()).toHaveLength(1);
   });
 
-  it("o campo existe, mas fica desabilitado até o envio da SPEC-024", async () => {
+  it("(SPEC-024) o campo aceita texto, e o enviar fica desabilitado enquanto ele está vazio", async () => {
     await render(CARLOS, await propertyChannelIdOf(CARLOS));
 
     const field = renderer.root.findByProps({ accessibilityLabel: "Escreva uma mensagem" });
-    expect(field.props.accessibilityState).toEqual({ disabled: true });
+    expect(field.props.editable).not.toBe(false);
     expect(renderer.root.findByProps({ accessibilityLabel: "Enviar mensagem" }).props.disabled).toBe(true);
   });
 });
