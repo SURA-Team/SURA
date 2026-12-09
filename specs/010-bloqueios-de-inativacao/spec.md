@@ -139,8 +139,6 @@ Frames da página [SPEC 010 — BLOQUEIOS E CANCELAMENTO DE CONVITES](https://ww
 
 Os estados offline e vazio não se aplicam a essas telas, porque a operação exige conexão e a confirmação só abre com o registro carregado.
 
-> **Frame que contradiz decisão:** PROP 10.01, SET 10.01, CARG 10.01, VINC 10.01 e VINC 10.04 dizem "Quem enviou cada um será avisado no aplicativo.". Vale a DEC-048 q1 e a DEC-060: até a SPEC-040 existir, a frase não aparece, e a UX/UI a tira dos frames.
->
 > **Fora desta spec:** o NOTIF 10.01 (aviso a quem enviou o convite cancelado, proposta) é da SPEC-040 (DEC-060) e não é implementado aqui.
 >
 > **Frames sem requisito (a PO decide):** (1) CARG 10.01 e CARG 10.02 informam quantos cargos logo abaixo passam a responder ao cargo superior; a consulta prévia já devolve esse número (FR-017), mas nenhum FR pede a exibição na confirmação do cargo. Recomendação: entra, no mesmo FR-024. (2) SET 10.03 tem, além de **Ver colaboradores**, a ação **Abrir Vínculos → Propriedades**, que leva a retirar o setor do tipo; nenhum FR a pede (FR-019). Recomendação: entra, porque é o caminho que desfaz o bloqueio do setor.
