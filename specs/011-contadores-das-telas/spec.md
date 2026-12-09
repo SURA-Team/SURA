@@ -41,6 +41,12 @@ Esta spec substitui as Tasks [TASK-DOC-065](../../docs/09-tasks/documentacao/tas
 - P: Quais filtros o bloco "Responsáveis por hotel" oferece? → R: Situação do hotel, com "Todas" como padrão (DEC-012), e Região, os mesmos da lista de propriedades. Decisão de Eduardo Kipper em 2026-12-07.
 - P: O que vê quem tem a permissão de leitura só com escopo de propriedade, quando o número soma propriedades fora do alcance dela? → R: O número não aparece, e o restante da tela funciona. Não há contagem parcial (ADR-007). Decisão de Eduardo Kipper em 2026-12-07.
 
+### Sessão 2026-12-09
+
+- P: Os avatares de colaboradores no card da propriedade (PROP 11.01) entram no MVP? → R: Sim, como no frame: o card mostra até três avatares, com as iniciais, de colaboradores da propriedade, junto de "N colaboradores"; sem colaboradores, "Nenhum colaborador", sem avatar (PROP 11.02); com o Serviço de Usuários fora, "Colaboradores indisponíveis", sem avatar (PROP 11.03). Os avatares mostram pessoas, e por isso só aparecem para quem pode consultar os usuários daquela propriedade (`users.users.read`, com o escopo da matriz de Usuários); para os demais, o card mostra só "N colaboradores". Substitui a DOC-065 q1 e o esclarecimento de 2026-12-07 nesse ponto; a decisão no Suricato precisa ser atualizada (revisão dos frames do Figma, 2026-12-09).
+- P: A seção "Colaboradores vinculados" do detalhe do cargo (CARG 11.03) entra no MVP? → R: Sim, como no frame: abaixo do "Resumo do cargo", uma prévia de até três colaboradores do cargo, cada um com o avatar, o nome e a propriedade em que ocupa o cargo, e **Ver todos (N)**, que abre a lista de usuários filtrada pelo cargo; com o Serviço de Usuários fora, "Não foi possível carregar os colaboradores agora." com **Tentar novamente** (CARG 11.04). A lista mostra só as pessoas que quem consulta pode ver (`users.users.read`, com escopo); com a permissão só com escopo, **Ver todos** aparece sem o número, porque o total somaria propriedades fora do alcance (ADR-007); sem `users.users.read`, a seção não aparece. Substitui o esclarecimento de 2026-12-07 sobre essa seção (revisão dos frames do Figma, 2026-12-09).
+- P: O bloco do detalhe do setor segue o frame "Gestão por unidade", com o "Responsável principal" e a "Equipe" de cada hotel? → R: Sim. O bloco se chama "Gestão por unidade", com o subtítulo "Cada hotel tem responsáveis próprios pela {setor}." (SET 11.01); cada hotel mostra o "Responsável principal", que é o principal do setor naquela propriedade (`RN-ORG-43` e `RN-ORG-44`), e a "Equipe", a quantidade de colaboradores do setor naquela propriedade, a mesma contagem por setor na propriedade que já existe. Os responsáveis continuam sendo de 0 a 5 por propriedade (DOC-068 q6 e q7); a tela mostra só o principal. Com a contagem indisponível, vale o aviso do SET 11.02 ("Não foi possível mostrar o tamanho das equipes agora. Os responsáveis aparecem normalmente."). A busca, os filtros e "Mostrar mais" do esclarecimento de 2026-12-07 continuam, e a busca passa a usar o nome do responsável principal. Substitui a DOC-065 q1 (a "Equipe" fora do MVP) e o esclarecimento de 2026-12-07 sobre quem aparece em cada hotel; a decisão no Suricato precisa ser atualizada (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 011 — CONTADORES E DADOS AGREGADOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4721)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Carregando, erro, sem permissão e offline seguem os frames de cada tela nas páginas das specs de origem (SPEC-005 a SPEC-008).
@@ -49,14 +55,16 @@ Frames da página SPEC 011 — CONTADORES E DADOS AGREGADOS, seção Mobile, do 
 | --- | --- | --- |
 | Propriedades, colaboradores no card | [PROP 11.01 · Lista com colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724), [PROP 11.02 · Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4879), [PROP 11.03 · Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4997) | Preenchido, vazio, indisponível |
 | Cargos, indicadores e vinculados | [CARG 11.01 · Lista — Indicadores e vinculados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5128), [CARG 11.02 · Lista — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5266), [CARG 11.03 · Detalhe — Colaboradores e propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5405), [CARG 11.04 · Detalhe — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5496) | Preenchido, vazio ("Nenhum vinculado"), indisponível |
-| Setor, dados por unidade | [SET 11.01 · Detalhe — Responsáveis por hotel e colaboradores por cargo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5566), [SET 11.02 · Detalhe — Números indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5702) | Preenchido, indisponível |
+| Setor, dados por unidade | [SET 11.01 · Detalhe — Gestão por unidade e colaboradores por cargo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5566), [SET 11.02 · Detalhe — Números indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5702) | Preenchido, indisponível |
 | Vínculos, propriedades por tipo | [VINC 11.01 · Tipos com quantidade de propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5841), [VINC 11.02 · Aviso de alcance com quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5922), [VINC 11.03 · Tipos — Quantidade indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5927), [VINC 11.04 · Aviso de alcance sem a quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-6009) | Preenchido, confirmação, indisponível |
 
-> **Divergência com o frame:** o PROP 11.01 mostra avatares de colaboradores no card da propriedade; vale a spec, e o card mostra só "N colaboradores" (DOC-065 q1, FR-007).
+> **Divergência resolvida:** vale a tela. Os avatares do card da propriedade entram no MVP (PROP 11.01), só para quem pode consultar os usuários da propriedade; os demais veem "N colaboradores" (esclarecimento de 2026-12-09, FR-016 e FR-017).
 
-> **Divergência com o frame:** o CARG 11.03 e o CARG 11.04 mostram a seção "Colaboradores vinculados", com a lista de pessoas e "Ver todos"; vale a spec, e o detalhe do cargo mostra só os números "Colaboradores" e "Propriedades" (esclarecimento de 2026-12-07, FR-015).
+> **Divergência resolvida:** vale a tela. O detalhe do cargo mostra a seção "Colaboradores vinculados", com a prévia e **Ver todos (N)** (CARG 11.03 e 11.04), limitada às pessoas que quem consulta pode ver e sem o total para quem tem a permissão só com escopo (esclarecimento de 2026-12-09, FR-015 e FR-017).
 
-> **Divergência com o frame:** o SET 11.01 e o SET 11.02 chamam o bloco de "Gestão por unidade" e mostram, em cada hotel, só o "Responsável principal" e a "Equipe" (com o aviso de tamanho das equipes indisponível no SET 11.02); vale a spec: o bloco é "Responsáveis por hotel", mostra os responsáveis do setor naquela propriedade, de 0 a 5, e não mostra a "Equipe" (DOC-065 q1, DOC-068 q6 e q7, FR-012).
+> **Divergência resolvida:** vale a tela. O bloco do setor é "Gestão por unidade", com o "Responsável principal" do setor e a "Equipe" de cada hotel (SET 11.01 e 11.02); os responsáveis continuam de 0 a 5 por propriedade, e a tela mostra o principal (esclarecimento de 2026-12-09, FR-012).
+
+> **Telas a desenhar:** a seção "Colaboradores vinculados" do detalhe do cargo sem nenhum colaborador. A UX/UI desenha.
 
 > **Telas a desenhar:** no bloco "Responsáveis por hotel" do detalhe do setor, a busca, o painel de Filtros (Situação, com "Todas" como padrão, e Região, no padrão do filtro da lista de propriedades), o card da propriedade com 0 responsáveis e com vários (até 5) e os estados vazio (setor sem propriedades) e sem resultados (busca ou filtros sem resultado); e, nas telas da tabela "Dados desta spec", como a tela fica quando o número não aparece por falta de alcance (permissão só com escopo de propriedade, FR-009). A UX/UI desenha.
 
@@ -80,7 +88,8 @@ O colaborador com permissão de leitura de cargos vê, na lista e no detalhe, qu
 2. **Dado** a lista de cargos com uma busca ou um filtro aplicado, **quando** a lista é atualizada, **então** os quatro indicadores passam a contar só os cargos que atendem à busca e aos filtros. Por exemplo, com a situação "Ativos", "Cargos inativos" mostra 0.
 3. **Dado** a lista de cargos, **quando** ela carrega, **então** cada card mostra "N vinculados", a quantidade de colaboradores que ocupam o cargo, ou "Nenhum vinculado" (CARG 11.01).
 4. **Dado** o detalhe de um cargo, **quando** o colaborador o abre, **então** o "Resumo do cargo" mostra a quantidade de colaboradores do cargo e a de propriedades em que ele é ocupado (CARG 11.03).
-5. **Dado** o detalhe de um cargo, **quando** ele abre, **então** não mostra a seção "Colaboradores vinculados", que está fora do MVP, embora o CARG 11.03 ainda a desenhe (ver "Divergência com o frame").
+5. **Dado** o detalhe de um cargo e quem pode consultar os usuários, **quando** ele abre, **então** a seção "Colaboradores vinculados" mostra até três colaboradores do cargo, cada um com o avatar, o nome e a propriedade, e **Ver todos (N)**, que abre a lista de usuários filtrada pelo cargo (CARG 11.03).
+6. **Dado** o detalhe de um cargo e quem tem `users.users.read` só com escopo, **quando** ele abre, **então** a seção mostra só as pessoas no alcance dela e **Ver todos** sem o número; sem `users.users.read`, a seção não aparece (FR-017).
 
 ### História de usuário 2 - Ver os cargos e os responsáveis do setor em cada hotel (Prioridade: P1)
 
@@ -93,10 +102,10 @@ No detalhe do setor, o colaborador vê quantas pessoas ocupam cada cargo do seto
 **Cenários de aceite**:
 
 1. **Dado** o detalhe de um setor com cargos, **quando** o colaborador o abre, **então** "Cargos do setor" mostra, em cada cargo, a quantidade de colaboradores que o ocupam no setor, somada em todas as propriedades (SET 11.01).
-2. **Dado** o detalhe de um setor, **quando** o colaborador o abre, **então** "Responsáveis por hotel" lista as propriedades em que o setor está, cada uma com o nome, a situação e os responsáveis do setor naquela propriedade, sem a "Equipe" (SET 11.01, com a divergência registrada em "Telas e frames do Figma").
-3. **Dado** uma propriedade em que o setor tem de 0 a 5 responsáveis, **quando** o bloco é exibido, **então** o card dela mostra exatamente esses responsáveis, os mesmos da tela do setor na propriedade.
-4. **Dado** o bloco "Responsáveis por hotel", **quando** o colaborador digita na busca, **então** a lista mostra só as propriedades cujo nome, ou o nome de um dos responsáveis do setor nelas, contém o texto digitado.
-5. **Dado** o bloco "Responsáveis por hotel", **quando** o colaborador aplica os filtros de situação e de região, **então** a lista mostra só as propriedades que atendem a eles. Sem filtro, a situação é "Todas".
+2. **Dado** o detalhe de um setor, **quando** o colaborador o abre, **então** "Gestão por unidade", com o subtítulo "Cada hotel tem responsáveis próprios pela {setor}.", lista as propriedades em que o setor está, cada uma com o nome, a situação, o "Responsável principal" do setor naquela propriedade e a "Equipe", com a quantidade de colaboradores do setor nela (SET 11.01).
+3. **Dado** uma propriedade em que o setor tem de 1 a 5 responsáveis, **quando** o bloco é exibido, **então** o card dela mostra como "Responsável principal" o principal do setor ali (`RN-ORG-43` e `RN-ORG-44`), o mesmo da tela do setor na propriedade.
+4. **Dado** o bloco "Gestão por unidade", **quando** o colaborador digita na busca, **então** a lista mostra só as propriedades cujo nome, ou o nome do responsável principal do setor nelas, contém o texto digitado.
+5. **Dado** o bloco "Gestão por unidade", **quando** o colaborador aplica os filtros de situação e de região, **então** a lista mostra só as propriedades que atendem a eles. Sem filtro, a situação é "Todas".
 6. **Dado** um setor presente em mais propriedades do que cabem na página, **quando** o colaborador toca em **Mostrar mais**, **então** a lista traz a página seguinte, com os mesmos busca e filtros ("Mostrando N de M hotéis" e "Mostrar mais", SET 11.01).
 
 ### História de usuário 3 - Ver quantas propriedades cada tipo tem em Vínculos (Prioridade: P2)
@@ -123,23 +132,38 @@ Os números de colaboradores e os responsáveis vêm do Serviço de Usuários (A
 **Cenários de aceite**:
 
 1. **Dado** o Serviço de Usuários indisponível, **quando** o colaborador abre qualquer tela desta spec, **então** a tela carrega com os demais dados, e cada número que depende desse serviço aparece como indisponível, nunca como zero (CARG 11.02, CARG 11.04 e SET 11.02).
-2. **Dado** o Serviço de Usuários indisponível, **quando** o colaborador abre a lista de propriedades, **então** o card mostra a quantidade de colaboradores como indisponível, igual aos demais contadores, e não como zero (PROP 11.03).
+2. **Dado** o Serviço de Usuários indisponível, **quando** o colaborador abre a lista de propriedades, **então** o card mostra "Colaboradores indisponíveis", sem avatares, igual aos demais contadores, e não como zero (PROP 11.03).
 3. **Dado** o Serviço de Usuários de volta, **quando** o colaborador recarrega a tela, **então** os números voltam a aparecer.
 4. **Dado** um dado que depende só de Estrutura Organizacional (cargos ativos, total e inativos e a quantidade de propriedades por tipo), **quando** o Serviço de Usuários está indisponível, **então** ele continua aparecendo normalmente.
 5. **Dado** uma pessoa com a permissão de leitura só com escopo de propriedade, **quando** ela abre uma tela com um número que soma propriedades fora do alcance dela, **então** esse número não aparece, sem total parcial, e o restante da tela funciona.
+6. **Dado** a contagem das equipes indisponível no detalhe do setor, **quando** o bloco "Gestão por unidade" é exibido, **então** aparece o aviso "Não foi possível mostrar o tamanho das equipes agora. Os responsáveis aparecem normalmente.", a "Equipe" de cada hotel fica sem número, e os responsáveis principais continuam aparecendo enquanto os nomes puderem ser obtidos (SET 11.02).
+
+### História de usuário 5 - Ver quem são os colaboradores no card da propriedade (Prioridade: P2)
+
+Na lista de propriedades, quem pode consultar os usuários da propriedade vê, junto da quantidade, alguns dos colaboradores dela.
+
+**Por que esta prioridade**: ajuda a reconhecer a equipe de cada propriedade, mas a lista funciona só com o número.
+
+**Teste independente**: abrir a lista de propriedades com e sem a permissão de consultar usuários e conferir os avatares e a quantidade.
+
+**Cenários de aceite**:
+
+1. **Dado** uma propriedade com colaboradores e quem pode consultar os usuários dela, **quando** a lista de propriedades carrega, **então** o card mostra até três avatares, com as iniciais, e "N colaboradores" (PROP 11.01).
+2. **Dado** uma propriedade sem colaboradores, **quando** a lista carrega, **então** o card mostra "Nenhum colaborador", sem avatar (PROP 11.02).
+3. **Dado** quem não pode consultar os usuários daquela propriedade, **quando** a lista carrega, **então** o card mostra só "N colaboradores", sem avatar (FR-017).
 
 ### Dados desta spec
 
 | Dado | Tela (frame do Figma) | Depende do Serviço de Usuários | Entra no MVP |
 | --- | --- | --- | --- |
-| Avatares de colaboradores no card da propriedade | Lista de propriedades — PROP 11.01 | Sim | Não: o card mostra "N colaboradores" (DOC-065 q1) |
+| Avatares de colaboradores no card da propriedade | Lista de propriedades — PROP 11.01 a PROP 11.03 | Sim | Sim (esclarecimento de 2026-12-09, que substitui a DOC-065 q1 neste ponto), só para quem pode consultar os usuários da propriedade |
 | Indicadores da lista de cargos: ativos, total, inativos e colaboradores | Lista de cargos — CARG 11.01 e CARG 11.02 | Só "colaboradores" | Sim (DOC-065 q1), acompanhando a busca e os filtros |
 | "N vinculados" em cada cargo | Lista de cargos — CARG 11.01 e CARG 11.02 | Sim | Sim (DOC-065 q1) |
 | Colaboradores e propriedades do cargo, no "Resumo do cargo" | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim | Sim (DOC-065 q1) |
-| Seção "Colaboradores vinculados" (lista de pessoas) | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim | Não (esclarecimento de 2026-12-07) |
+| Seção "Colaboradores vinculados" (prévia de pessoas e **Ver todos (N)**) | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim | Sim (esclarecimento de 2026-12-09), só com as pessoas que quem consulta pode ver |
 | Colaboradores por cargo do setor | Detalhe do setor — SET 11.01 e SET 11.02 ("Cargos do setor") | Sim | Sim (DEC-028 q2 e esclarecimento de 2026-12-07) |
-| "Responsáveis por hotel": responsáveis do setor em cada propriedade, com busca, filtros e "Mostrar mais" | Detalhe do setor — SET 11.01 e SET 11.02 (busca e filtros a desenhar) | Sim | Sim (DOC-065 q1 e esclarecimentos de 2026-12-07) |
-| "Equipe" de cada hotel | Detalhe do setor — SET 11.01 e SET 11.02 | Sim | Não (DOC-065 q1) |
+| "Gestão por unidade": responsável principal do setor em cada propriedade, com busca, filtros e "Mostrar mais" | Detalhe do setor — SET 11.01 e SET 11.02 (busca e filtros a desenhar) | Sim | Sim (DOC-065 q1 e esclarecimentos de 2026-12-07 e de 2026-12-09) |
+| "Equipe" de cada hotel | Detalhe do setor — SET 11.01 e SET 11.02 | Sim | Sim (esclarecimento de 2026-12-09, que substitui a DOC-065 q1 neste ponto) |
 | Quantidade de propriedades por tipo | Vínculos → Propriedades — VINC 11.01 a VINC 11.04 | Não | Sim (DOC-065 q1) |
 
 ### Estados das telas
@@ -149,12 +173,12 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 | Estado | Comportamento do dado agregado |
 | --- | --- |
 | Inicial / carregando | O dado aparece junto com a tela, no mesmo carregamento, com o esqueleto do frame de carregando |
-| Vazio | Sem itens, o contador mostra 0 e o avatar não é exibido ("Nenhum colaborador" no card da propriedade, PROP 11.02, e "Nenhum vinculado" no cargo, CARG 11.01). Sem propriedades, o bloco "Responsáveis por hotel" mostra um estado vazio (a desenhar, ver "Telas a desenhar") |
-| Sem resultados | A busca ou os filtros do bloco "Responsáveis por hotel" sem resultado mostram um estado sem resultados (a desenhar, ver "Telas a desenhar") |
+| Vazio | Sem itens, o contador mostra 0 e o avatar não é exibido ("Nenhum colaborador" no card da propriedade, PROP 11.02, e "Nenhum vinculado" no cargo, CARG 11.01). Sem propriedades, o bloco "Gestão por unidade" mostra um estado vazio (a desenhar, ver "Telas a desenhar") |
+| Sem resultados | A busca ou os filtros do bloco "Gestão por unidade" sem resultado mostram um estado sem resultados (a desenhar, ver "Telas a desenhar") |
 | Preenchido | O dado mostra o valor calculado na hora da consulta |
 | Sucesso | Depois de uma ação que muda o número (cadastro, inativação, vínculo, troca de responsáveis), o número da tela reflete a mudança ao recarregar |
 | Erro | A falha de toda a consulta segue o frame de erro de carregamento, com **Tentar novamente** |
-| Indisponível | Com o Serviço de Usuários fora, o número ou o nome que depende dele aparece como "—" ou "indisponível", com um aviso, como no PROP 11.03, CARG 11.02, CARG 11.04 e SET 11.02; o restante da tela funciona |
+| Indisponível | Com o Serviço de Usuários fora, o número ou o nome que depende dele aparece como "—" ou "indisponível", com um aviso, como no PROP 11.03 ("Colaboradores indisponíveis", sem avatares), CARG 11.02, CARG 11.04 ("Colaboradores vinculados" com **Tentar novamente**) e SET 11.02 (aviso do tamanho das equipes); o restante da tela funciona |
 | Sem permissão | O dado agregado só aparece para quem pode ver a tela; sem permissão, vale o frame de sem permissão da tela. Com a permissão só com escopo, o número que soma propriedades fora do alcance não aparece, e a tela segue |
 | Confirmação | Os números usados em avisos de confirmação (como a quantidade de propriedades do VINC 11.02) seguem a regra de indisponibilidade; sem o número, o aviso usa o texto sem quantidade (VINC 11.04, DEC-033 q1) |
 | Offline | Sem rede, a tela segue o comportamento offline do aplicativo; o número não é calculado no aparelho |
@@ -165,12 +189,13 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 - Colaborador com vínculo em mais de uma propriedade: conta uma vez por propriedade e uma vez no total do cargo.
 - Indicador "Colaboradores" da lista de cargos com filtro: conta uma vez cada pessoa que ocupa um dos cargos que atendem à busca e aos filtros.
 - Cargo, setor ou propriedade inativos: o número continua aparecendo no detalhe, porque o registro inativo continua consultável.
-- Setor presente em propriedade sem nenhum colaborador: aparece com 0, e não como indisponível; no bloco "Responsáveis por hotel", a propriedade aparece sem responsáveis.
-- Responsável do setor que deixa o setor ou é inativado: some do card da propriedade, porque a responsabilidade se encerra (`RN-ORG-41` a `RN-ORG-54`).
-- Busca que coincide com o nome da propriedade e com o de um responsável: a propriedade aparece uma vez.
+- Setor presente em propriedade sem nenhum colaborador: aparece com 0, e não como indisponível; no bloco "Gestão por unidade", a propriedade aparece com a "Equipe" 0 e sem responsável principal.
+- Responsável principal do setor que deixa o setor ou é inativado: some do card da propriedade, porque a responsabilidade se encerra, e o card passa a mostrar o novo principal (`RN-ORG-44` e `RN-ORG-47`).
+- Busca que coincide com o nome da propriedade e com o do responsável principal: a propriedade aparece uma vez.
+- Pessoa com `users.users.read` só com escopo: os avatares e a prévia de "Colaboradores vinculados" mostram só pessoas no alcance dela; o card de uma propriedade fora do alcance não mostra avatares.
 - Lista com muitos itens e paginação: o dado de cada item vem da mesma consulta da página, sem consulta extra por item.
 - Serviço de Usuários lento (acima do tempo aceito): tratado como indisponível, sem travar a tela.
-- Serviço de Usuários indisponível durante a busca pelo nome do responsável: a busca pelo nome da propriedade continua funcionando, e os responsáveis aparecem como indisponíveis.
+- Serviço de Usuários indisponível durante a busca pelo nome do responsável principal: a busca pelo nome da propriedade continua funcionando, e os nomes dos responsáveis aparecem como indisponíveis, porque vêm do Serviço de Usuários (ADR-016).
 
 ## Requisitos *(obrigatório)*
 
@@ -187,16 +212,18 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 - **FR-009**: O dado agregado DEVE respeitar a permissão de leitura da tela em que aparece; ninguém vê, pelo número, o que não poderia ver pela lista. Para quem tem a permissão só com escopo de propriedade, o número que soma propriedades fora do alcance MUST NOT aparecer, nem como total parcial (ADR-007), e o restante da tela DEVE funcionar.
 - **FR-010**: A quantidade de colaboradores de uma propriedade DEVE ter, quando o Serviço de Usuários não responde, o mesmo comportamento de indisponibilidade dos demais contadores.
 - **FR-011**: Os indicadores da lista de cargos (ativos, total, inativos e colaboradores) DEVEM acompanhar a busca e os filtros aplicados na lista.
-- **FR-012**: "Responsáveis por hotel" DEVE mostrar, em cada propriedade em que o setor está (ADR-017), os responsáveis do setor naquela propriedade (`RN-ORG-41` a `RN-ORG-54`, DOC-068 q6 e q7), sem criar um segundo cadastro de responsável, e MUST NOT mostrar a "Equipe".
-- **FR-013**: A busca de "Responsáveis por hotel" DEVE encontrar a propriedade pelo nome dela ou pelo nome de um dos responsáveis do setor nela, e os filtros DEVEM ser a situação da propriedade, com "Todas" como padrão (DEC-012), e a região, como na lista de propriedades.
+- **FR-012**: "Gestão por unidade" DEVE mostrar, em cada propriedade em que o setor está (ADR-017), o responsável principal do setor naquela propriedade (`RN-ORG-43` e `RN-ORG-44`, entre os de 0 a 5 da DOC-068 q6 e q7), sem criar um segundo cadastro de responsável, e a "Equipe", com a quantidade de colaboradores do setor naquela propriedade, pela contagem por setor na propriedade que já existe (SET 11.01 e SET 11.02).
+- **FR-013**: A busca de "Gestão por unidade" DEVE encontrar a propriedade pelo nome dela ou pelo nome do responsável principal do setor nela, e os filtros DEVEM ser a situação da propriedade, com "Todas" como padrão (DEC-012), e a região, como na lista de propriedades.
 - **FR-014**: "Cargos do setor" DEVE mostrar, em cada cargo, a quantidade de colaboradores que o ocupam no setor, somada em todas as propriedades.
-- **FR-015**: O detalhe do cargo MUST NOT mostrar a seção "Colaboradores vinculados".
+- **FR-015**: O detalhe do cargo DEVE mostrar a seção "Colaboradores vinculados", com até três colaboradores do cargo (avatar, nome e propriedade) e **Ver todos (N)**, que abre a lista de usuários filtrada pelo cargo, e, com o Serviço de Usuários indisponível, o aviso com **Tentar novamente** (CARG 11.03 e CARG 11.04).
+- **FR-016**: O card da propriedade na lista DEVE mostrar até três avatares, com as iniciais, de colaboradores da propriedade, junto de "N colaboradores"; sem colaboradores ou com o Serviço de Usuários indisponível, nenhum avatar (PROP 11.01 a PROP 11.03).
+- **FR-017**: Os avatares do card da propriedade e a seção "Colaboradores vinculados" DEVEM mostrar só pessoas que quem consulta pode ver pela permissão `users.users.read`, com o escopo da matriz de permissões de Usuários; sem essa permissão, o card mostra só "N colaboradores", e a seção não aparece. Para quem tem a permissão só com escopo, **Ver todos** MUST NOT mostrar um total que some propriedades fora do alcance (ADR-007).
 
 ### Entidades principais
 
 - **Contador ou dado agregado**: número ou resumo exibido numa tela e calculado a partir de cadastros que podem estar em serviços diferentes; tem a tela em que aparece, o serviço de origem e a regra de indisponibilidade.
 - **Propriedade, Setor, Cargo e Tipo de propriedade**: os cadastros em que cada número é exibido; o cargo é do catálogo, sem setor próprio (ADR-030).
-- **Responsável do setor na propriedade**: colaborador do setor numa propriedade que responde pelo setor ali, de 0 a 5 por propriedade (`RN-ORG-41` a `RN-ORG-54`).
+- **Responsável do setor na propriedade**: colaborador do setor numa propriedade que responde pelo setor ali, de 0 a 5 por propriedade, um deles o principal (`RN-ORG-41` a `RN-ORG-54`); "Gestão por unidade" mostra o principal.
 - **Colaborador (vínculo oficial)**: a pessoa contada; vem do Serviço de Usuários.
 
 ## Critérios de sucesso *(obrigatório)*
@@ -215,6 +242,6 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 - Os contadores já existentes (`Property.collaboratorsCount`, `Property.jobTitlesCount`, `Sector.propertiesCount`, `Sector.collaboratorsCount` e a contagem por setor na propriedade) estão entregues e não são descritos de novo; só a indisponibilidade da propriedade é revista (FR-010). A forma como o contrato representa o número indisponível fica no plano.
 - O código interno do cargo e do setor não aparece nas telas (`RN-ORG-66`, `RN-ORG-88`, DOC-070 q2), mesmo que o frame o mostre.
 - Esta spec não decide tela, fluxo ou layout: os frames do Figma são a referência, e o que falta desenhar está no aviso "Telas a desenhar" da seção "Telas e frames do Figma".
-- Os responsáveis do setor na propriedade são entregues pela SPEC-009 (Setor dentro da propriedade, PR #145) e pela SPEC-013 (Responsáveis de propriedade e de setor, PR #150). O bloco "Responsáveis por hotel" depende delas.
+- Os responsáveis do setor na propriedade são entregues pela SPEC-009 (Setor dentro da propriedade, PR #145) e pela SPEC-013 (Responsáveis de propriedade e de setor, PR #150). O bloco "Gestão por unidade" depende delas.
 - A tabela "Dados desta spec" registra o que fica fora do MVP, para que o design, o frontend e o backend não o tratem como pendência.
 - Os frames PROP 11.01 a 11.03, CARG 11.01 a 11.04, SET 11.01 e 11.02 e VINC 11.01 a 11.04 foram conferidos pelo MCP do Figma em 2026-12-09; as propriedades visuais não são copiadas aqui.
