@@ -43,6 +43,8 @@ const {
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const AppModal = require("@/components/ui/AppModal").default;
+const Chip = require("@/components/ui/Chip").default;
+const OptionSheet = require("@/components/ui/OptionSheet").default;
 const Card = require("@/components/ui/Card").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const SectionSelect = require("@/components/ui/SectionSelect").default;
@@ -169,56 +171,127 @@ describe("cadastro de cargo", () => {
     await pressButton("Cadastrar cargo");
   }
 
-  function roleOption(name) {
-    return renderer.root.find(
+  // Folha "Perfis do cargo" (CARG 07.15; D16).
+  function rolesSheet() {
+    return renderer.root.findByType(OptionSheet);
+  }
+
+  async function openRoles() {
+    const trigger = renderer.root.find(
       (node) =>
-        node.props.accessibilityRole === "radio" &&
+        node.props.accessibilityLabel === "Perfis do cargo" &&
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function",
+    );
+    await act(async () => trigger.props.onPress());
+  }
+
+  function sheetOption(name) {
+    return rolesSheet().find(
+      (node) =>
+        node.props.accessibilityRole === "checkbox" &&
         node.props.accessibilityLabel === name &&
         typeof node.props.onPress === "function",
     );
   }
 
-  it("oferece os perfis sem o `admin`, para escolher um só, e não tem setor", async () => {
-    await render(NewJobTitleScreen);
-    const options = renderer.root
-      .findAll((node) => node.props.accessibilityRole === "radio")
-      .map((node) => node.props.accessibilityLabel);
+  function confirmButton() {
+    return rolesSheet().find(
+      (node) => /^Confirmar \(\d+\)$/.test(node.props.label ?? "") && typeof node.props.onPress === "function",
+    );
+  }
 
+  async function chooseRoles(...names) {
+    await openRoles();
+    for (const name of names) {
+      await act(async () => sheetOption(name).props.onPress());
+    }
+    await act(async () => confirmButton().props.onPress());
+  }
+
+  function chipLabels() {
+    return renderer.root
+      .findByType(JobTitleDataFields)
+      .findAllByType(Chip)
+      .map((chip) => chip.props.label);
+  }
+
+  it("\"Perfis do cargo\" abre a folha sem o Administrador, com Confirmar (N), e não tem setor (CARG 07.15)", async () => {
+    await render(NewJobTitleScreen);
+    await openRoles();
+
+    const sheet = rolesSheet().props;
+    expect(sheet.visible).toBe(true);
+    expect(sheet.title).toBe("Perfis do cargo");
+    const options = sheet.options.map((option) => option.label);
     expect(options).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
     expect(options).not.toContain("Administrador");
+    expect(confirmButton().props.label).toBe("Confirmar (0)");
+    await act(async () => sheetOption("Recepção").props.onPress());
+    await act(async () => sheetOption("Governança").props.onPress());
+    expect(confirmButton().props.label).toBe("Confirmar (2)");
     expect(texts().some((text) => /setor/i.test(text))).toBe(false);
   });
 
-  it("não avança sem perfil", async () => {
+  it("os perfis confirmados aparecem em chips; fechar sem confirmar não muda nada (CARG 07.16)", async () => {
     await render(NewJobTitleScreen);
-    await fill("Sommelier", []);
+    await chooseRoles("Recepção", "Governança");
+
+    expect(rolesSheet().props.visible).toBe(false);
+    expect(chipLabels()).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
+    expect(chipLabels()).toHaveLength(2);
+
+    await openRoles();
+    await act(async () => sheetOption("Recepção").props.onPress());
+    await act(async () => rolesSheet().props.onClose());
+    expect(chipLabels()).toHaveLength(2);
+  });
+
+  it("nome vazio e nenhum perfil mostram o aviso e as mensagens da seção 3.4 (cenários 1 e 2; CARG 07.19)", async () => {
+    await render(NewJobTitleScreen);
     await pressButton("Continuar: Revisão");
 
-    expect(texts()).toContain("Selecione um perfil.");
+    expect(texts()).toContain("Corrija os campos destacados para continuar.");
+    expect(texts()).toContain("Campo obrigatório.");
+    expect(texts()).toContain("Selecione uma opção válida.");
     expect(texts()).not.toContain("Etapa 2 de 2 · última etapa");
   });
 
-  it("cadastra em duas etapas, e o cargo aparece no catálogo com o perfil", async () => {
+  it("só sem perfil, o aviso no singular", async () => {
     await render(NewJobTitleScreen);
     await fill("Sommelier", []);
-    // Escolher outro perfil troca a escolha (decisão de 2026-10-22 para o MVP).
-    await act(async () => roleOption("Governança").props.onPress());
-    await act(async () => roleOption("Recepção").props.onPress());
-    expect(roleOption("Governança").props.accessibilityState.checked).toBe(false);
     await pressButton("Continuar: Revisão");
-    // CARG 02.2: o nome em destaque, o perfil abaixo dele e o bloco "Ativo".
+
+    expect(texts()).toContain("Corrija o campo destacado para continuar.");
+    expect(texts()).toContain("Selecione uma opção válida.");
+  });
+
+  it("cadastra com dois perfis, e o cargo aparece no catálogo com eles", async () => {
+    await render(NewJobTitleScreen);
+    await fill("Sommelier", []);
+    await chooseRoles("Recepção", "Governança");
+    await pressButton("Continuar: Revisão");
+    // CARG 07.17: nome e perfis no mesmo card, e a situação "Ativo".
     expect(texts()).toEqual(
-      expect.arrayContaining(["Perfil: Recepção", "Ativo", "Descrição e responsabilidades"]),
+      expect.arrayContaining(["Ativo", "Descrição e responsabilidades"]),
     );
+    expect(texts().some((text) => /^Perfis: /.test(text) && text.includes("Recepção") && text.includes("Governança"))).toBe(true);
     await pressButton("Cadastrar cargo");
 
-    expect(texts()).toContain("Cargo cadastrado");
-    expect(texts()).toContain("Sommelier foi criado e já aparece na lista de cargos.");
+    // CARG 07.18: o texto da seção 3.3 e o resumo dos perfis e da situação.
+    const modal = renderer.root.findByType(AppModal).props;
+    expect(modal.title).toBe("Cargo cadastrado");
+    expect(modal.description).toBe("Sommelier foi criado e já aparece na lista de cargos.");
+    expect(modal.summary).toEqual([
+      { label: "PERFIS", value: expect.stringMatching(/Recepção|Governança/) },
+      { label: "SITUAÇÃO", value: "Ativo" },
+    ]);
+    expect(modal.summary[0].value.split(", ").sort()).toEqual(["Governança", "Recepção"]);
     act(() => renderer.unmount());
 
     const { items } = await listJobTitles({ search: "somm" }, { roles: ["admin"] });
     const { roles } = await getJobTitleRoles(items[0].id, { roles: ["admin"] });
-    expect(roles.map((role) => role.code)).toEqual(["recepcao"]);
+    expect(roles.map((role) => role.code).sort()).toEqual(["governanca", "recepcao"]);
 
     await render(JobTitlesScreen);
     await search("somm");
@@ -226,12 +299,12 @@ describe("cadastro de cargo", () => {
     expect(showsInternalCode()).toBe(false);
   });
 
-  it("avisa para concluir em Vínculos → Cargos quando os perfis não são gravados", async () => {
+  it("mostra \"Cargo criado sem perfis\" quando os perfis não são gravados (cenário 5; CARG 07.23)", async () => {
     await render(NewJobTitleScreen);
     await fillAndSubmit("Falha nos perfis");
 
-    // VINC 07.5 e seção 6.3 das Mensagens de Vínculos (TASK-ORG-018).
-    expect(texts()).toContain("Perfis não gravados");
+    // Texto da seção 6.3 das Mensagens de Vínculos.
+    expect(texts()).toContain("Cargo criado sem perfis");
     expect(texts()).toContain(
       "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
     );
@@ -243,10 +316,18 @@ describe("cadastro de cargo", () => {
       roles: [],
     });
 
-    // "Ir para Vínculos" abre os perfis do cargo em Vínculos → Cargos.
+    // "Concluir em Vínculos → Cargos" abre os perfis do cargo em Vínculos → Cargos,
+    // e "Ver cargo", o detalhe.
     const { router } = require("expo-router");
-    await pressButton("Ir para Vínculos");
+    const modal = renderer.root.findByType(AppModal).props;
+    expect([modal.primaryAction.label, modal.secondaryAction.label]).toEqual([
+      "Concluir em Vínculos → Cargos",
+      "Ver cargo",
+    ]);
+    await pressButton("Concluir em Vínculos → Cargos");
     expect(router.replace).toHaveBeenCalledWith(`/links/job-titles/${items[0].id}`);
+    await act(async () => modal.secondaryAction.onPress());
+    expect(router.replace).toHaveBeenCalledWith(`/job-titles/${items[0].id}`);
   });
 
   it("aponta o nome repetido no campo", async () => {
@@ -322,28 +403,95 @@ describe("cadastro de cargo", () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
-    it("falha de rede em `replaceJobTitleRoles` mostra \"Perfis não gravados\" (cenário 5)", async () => {
+    function actionButton(label) {
+      return renderer.root.find(
+        (node) => node.props.label === label && typeof node.props.onPress === "function",
+      );
+    }
+
+    it("falha de rede em `replaceJobTitleRoles` mostra \"Cargo criado sem perfis\" (cenário 5)", async () => {
       jest
         .spyOn(jobTitleRolesService, "replaceJobTitleRoles")
         .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
       await render(NewJobTitleScreen);
       await fillAndSubmit("Sommelier");
 
-      expect(texts()).toContain("Perfis não gravados");
-      expect(texts()).toContain("Ir para Vínculos");
+      expect(texts()).toContain("Cargo criado sem perfis");
+      expect(texts()).toContain("Concluir em Vínculos → Cargos");
+    });
+
+    it("no envio, \"Enviando…\" e Voltar desabilitado, sem segundo envio (cenário 3; CARG 07.20)", async () => {
+      let finish;
+      const create = jest
+        .spyOn(jobTitlesService, "createJobTitle")
+        .mockImplementationOnce(() => new Promise((resolve, reject) => { finish = reject; }));
+      await render(NewJobTitleScreen);
+      await fill("Sommelier");
+      await pressButton("Continuar: Revisão");
+
+      act(() => {
+        actionButton("Cadastrar cargo").props.onPress();
+      });
+      await act(async () => {});
+
+      expect(actionButton("Cadastrar cargo").props.loading).toBe(true);
+      expect(actionButton("Cadastrar cargo").props.loadingLabel).toBe("Enviando…");
+      expect(actionButton("Voltar").props.disabled).toBe(true);
+      // O cabeçalho também não volta durante o envio.
+      const PageHeading = require("@/components/ui/PageHeading").default;
+      const heading = renderer.root.findByType(ReviewStepForm).findByType(PageHeading);
+      expect(typeof heading.props.onBack).toBe("function");
+      await act(async () => heading.props.onBack());
+      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+      act(() => {
+        actionButton("Cadastrar cargo").props.onPress();
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+
+      await act(async () => finish(new ApiRequestError("Erro.", { status: 500, code: "INTERNAL_SERVER_ERROR" })));
+    });
+
+    it("falha genérica em `createJobTitle` mostra o aviso na revisão, com Cadastrar cargo disponível (CARG 07.22)", async () => {
+      jest
+        .spyOn(jobTitlesService, "createJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Erro.", { status: 500, code: "INTERNAL_SERVER_ERROR" }));
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      expect(texts()).toContain("Não foi possível salvar. Tente novamente.");
+      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+      expect(renderer.root.findAllByType(AppModal).every((modal) => !modal.props.visible)).toBe(true);
+      expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
+      await pressButton("Cadastrar cargo");
+      expect(renderer.root.findByType(AppModal).props.title).toBe("Cargo cadastrado");
     });
 
     it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
-      "%s em `createJobTitle` mostra o aviso de sem conexão e mantém o preenchido",
+      "%s em `createJobTitle` mostra a faixa, mantém o preenchido e desabilita Cadastrar cargo (CARG 07.26)",
       async (code) => {
-        jest
+        const networkService = require("@/services/network/network-service");
+        const online = jest.spyOn(networkService, "isOnline").mockResolvedValueOnce(false);
+        const create = jest
           .spyOn(jobTitlesService, "createJobTitle")
           .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
         await render(NewJobTitleScreen);
         await fillAndSubmit("Sommelier");
 
         expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
-        expect(texts()).toContain("Cadastrar cargo");
+        expect(actionButton("Cadastrar cargo").props.disabled).toBe(true);
+
+        // Sem conexão ainda: a faixa continua.
+        await pressButton("Tentar novamente");
+        expect(online).toHaveBeenCalledTimes(1);
+        expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+
+        // Com conexão: a faixa sai e o botão volta, sem reenviar sozinho.
+        online.mockResolvedValueOnce(true);
+        await pressButton("Tentar novamente");
+        expect(texts()).not.toContain("Sem conexão. Verifique a internet e tente novamente.");
+        expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
+        expect(create).toHaveBeenCalledTimes(1);
+
         await pressButton("Voltar");
         expect(nameValue()).toBe("Sommelier");
       },
@@ -362,7 +510,7 @@ describe("cadastro de cargo", () => {
       expect(renderer.root.findAllByType(JobTitleDataFields)).toHaveLength(1);
     });
 
-    it("`FORBIDDEN` do servidor mostra o pop-up CARG 07.1 (cenário 7)", async () => {
+    it("`FORBIDDEN` do servidor mostra o pop-up da seção 3.1 com Entendi (cenário 7; CARG 07.25)", async () => {
       jest
         .spyOn(jobTitlesService, "createJobTitle")
         .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
@@ -374,6 +522,7 @@ describe("cadastro de cargo", () => {
       expect(modal.description).toBe(
         "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",
       );
+      expect(modal.primaryAction.label).toBe("Entendi");
     });
 
     it("Cancelar com alterações pede a confirmação do descarte (D9, sem rascunho)", async () => {

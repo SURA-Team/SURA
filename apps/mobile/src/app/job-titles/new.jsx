@@ -8,12 +8,14 @@ import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import LabeledValue from "@/components/ui/LabeledValue";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
+import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
 import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
 import {
   jobTitleCreatedDialog,
+  jobTitleCreatedWithoutRolesDialog,
   jobTitleForbiddenDialog,
-  jobTitleRolesNotSavedDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
   INITIAL_JOB_TITLE_FORM_VALUES,
@@ -31,6 +33,7 @@ import {
   replaceJobTitleRoles,
 } from "@/services/job-title-roles/job-title-roles-service";
 import { createJobTitle } from "@/services/job-titles/job-titles-service";
+import { isOnline } from "@/services/network/network-service";
 import {
   JOB_TITLE_FORM_PERMISSIONS,
   PERMISSIONS,
@@ -64,8 +67,12 @@ const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
  *
  * Grava em duas etapas, conforme o ADR-030: `createJobTitle` e, em seguida,
  * `replaceJobTitleRoles` com ao menos um perfil, sem o `admin`. Se a segunda
- * falhar, o cargo fica criado e sem perfil, e a tela avisa para concluir em
- * Vínculos → Cargos.
+ * falhar, inclusive por rede, o cargo fica criado e sem perfil, e a tela mostra
+ * "Cargo criado sem perfis" (CARG 07.23; SPEC-007, D9).
+ *
+ * Sem conexão em `createJobTitle` (CARG 07.26; D8): a faixa aparece, o
+ * preenchido fica e **Cadastrar cargo** fica indisponível. **Tentar novamente**
+ * confere a conexão e, com ela, tira a faixa, sem reenviar.
  */
 export default function NewJobTitleScreen() {
   const { user } = useAuth();
@@ -80,6 +87,7 @@ export default function NewJobTitleScreen() {
   // Trocar a chave remonta o formulário vazio, para "Cadastrar outro cargo"
   // (CARG 02.8), como no cadastro de propriedade.
   const [formKey, setFormKey] = useState(0);
+  const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -129,9 +137,15 @@ export default function NewJobTitleScreen() {
     try {
       jobTitle = await createJobTitle(toJobTitleInput(values), { roles });
     } catch (error) {
-      // CARG 07.1: a recusa por permissão é um pop-up, não erro de campo.
+      // CARG 07.25: a recusa por permissão é um pop-up, não erro de campo.
       if (error?.code === "FORBIDDEN") {
         setDialog(jobTitleForbiddenDialog("cadastrar"));
+        return;
+      }
+
+      // CARG 07.26: a faixa de sem conexão, sem perder o preenchido (D8).
+      if (isJobTitleOfflineError(error)) {
+        setIsOffline(true);
         return;
       }
 
@@ -147,21 +161,27 @@ export default function NewJobTitleScreen() {
       onCreateAnother: () => setFormKey((key) => key + 1),
     };
 
-    // A falha de rede aqui também cai em "Perfis não gravados": o cargo já
-    // existe (SPEC-007, D8).
+    // A falha de rede aqui também cai em "Cargo criado sem perfis": o cargo
+    // já existe (SPEC-007, D8 e D9).
     try {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
       setDialog(
-        jobTitleRolesNotSavedDialog({
-          onGoToLinks: () => router.replace(`/links/job-titles/${jobTitle.id}`),
-          onBackToList: leaveForm,
+        jobTitleCreatedWithoutRolesDialog({
+          onCompleteInLinks: () => router.replace(`/links/job-titles/${jobTitle.id}`),
+          onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
         }),
       );
       return;
     }
 
-    setDialog(jobTitleCreatedDialog(jobTitle.name, actions));
+    const { roleNames } = describeJobTitleReview(values, roleOptions);
+    setDialog(jobTitleCreatedDialog(jobTitle.name, roleNames, actions));
+  }
+
+  // "Tentar novamente" da faixa: só confere a conexão; não reenvia (D8).
+  async function retryConnection() {
+    if (await isOnline()) setIsOffline(false);
   }
 
   function retryLoad() {
@@ -214,6 +234,7 @@ export default function NewJobTitleScreen() {
         // O formulário rola sozinho, com a barra de ação fixa (FR-007; D9).
         <ReviewStepForm
           key={formKey}
+          banner={isOffline ? <JobTitleOfflineBanner onRetry={retryConnection} /> : null}
           cancelButtonStyle={BUTTON_STYLES.CLEAR}
           fixedActionBar
           formatProgress={formatJobTitleStepProgress}
@@ -230,6 +251,7 @@ export default function NewJobTitleScreen() {
           renderReview={(values) => (
             <JobTitleReview {...describeJobTitleReview(values, roleOptions)} />
           )}
+          submitDisabled={isOffline}
           submitLabel="Cadastrar cargo"
           subtitle="Preencha as informações para criar um novo cargo."
           title={TITLE}
@@ -250,13 +272,22 @@ export default function NewJobTitleScreen() {
         {...(dialog ?? {})}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {dialog?.summary ? (
+          <View style={styles.summary}>
+            {dialog.summary.map((row) => (
+              <LabeledValue key={row.label} label={row.label} value={row.value} />
+            ))}
+          </View>
+        ) : null}
+      </AppModal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  summary: { alignSelf: "stretch", gap: 8 },
   content: {
     width: "100%",
     maxWidth: 720,

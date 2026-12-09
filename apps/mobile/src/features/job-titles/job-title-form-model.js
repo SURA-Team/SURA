@@ -2,10 +2,10 @@
 // (TASK-ORG-013; CARG 02.1 a 02.8 e 04 a 04.3; seção 7.2 da especificação de
 // UX/UI).
 //
-// O cargo do catálogo não tem setor (RN-ORG-201). O cadastro pede um perfil,
-// sem o `admin`, gravado na segunda etapa (`replaceJobTitleRoles`, ADR-030),
-// como lista de um item. Um perfil só é decisão de Eduardo Kipper de 2026-10-22
-// para o MVP; o ADR-030 fala em "ao menos um". A edição não oferece perfis nem cargo superior, que ficam no menu
+// O cargo do catálogo não tem setor (RN-ORG-201). O cadastro pede ao menos um
+// perfil, sem o `admin`, gravado na segunda etapa (`replaceJobTitleRoles`,
+// ADR-030); os perfis são escolhidos numa folha de seleção múltipla (SPEC-007,
+// D16). A edição não oferece perfis nem cargo superior, que ficam no menu
 // Vínculos (TASK-ORG-018), com rota própria para o cargo superior
 // (`updateJobTitleParent`).
 
@@ -14,9 +14,8 @@ import { ApiRequestError } from "@/services/http/errors";
 export const JOB_TITLE_FIELD_MESSAGES = Object.freeze({
   required: "Campo obrigatório.",
   nameTaken: "Já existe um cargo com este nome no SURA.",
-  // Sem texto no Conteúdo e Mensagens: provisório, no padrão de "Selecione ao
-  // menos um setor para o tipo." (seção 4.5), no singular de um perfil por cargo.
-  rolesRequired: "Selecione um perfil.",
+  // Seleção obrigatória vazia, seção 3.4 das Mensagens (CARG 07.19; SPEC-007, D9).
+  rolesRequired: "Selecione uma opção válida.",
 });
 
 export const INITIAL_JOB_TITLE_FORM_VALUES = Object.freeze({

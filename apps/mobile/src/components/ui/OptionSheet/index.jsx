@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Modal,
   Pressable,
@@ -7,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -18,6 +20,15 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {{ label: string, value: unknown, description?: string }[]} options
  * @param {(option) => void} onSelect chamado com a opção; a folha não fecha
  *   sozinha, `onClose` fica com quem usa.
+ *
+ * Seleção múltipla (SPEC-007, D16): com `selectedValues` e `onConfirm`, tocar
+ * marca e desmarca as opções, e **Confirmar (N)** entrega a lista escolhida, na
+ * ordem das opções. Fechar sem confirmar não muda nada, e a folha reabre com
+ * `selectedValues`. Sem as duas, a folha é de escolha única, como antes.
+ *
+ * @param {unknown[]} [selectedValues] valores já escolhidos (seleção múltipla).
+ * @param {(values: unknown[]) => void} [onConfirm] chamado com os escolhidos;
+ *   a folha não fecha sozinha.
  */
 export default function OptionSheet({
   visible,
@@ -27,8 +38,30 @@ export default function OptionSheet({
   onSelect,
   onClose,
   emptyLabel = "Nenhuma opção disponível",
+  selectedValues,
+  onConfirm,
 }) {
   const insets = useSafeAreaInsets();
+  const isMultiple = Array.isArray(selectedValues) && typeof onConfirm === "function";
+  // Escolha em andamento: volta à recebida cada vez que a folha abre.
+  const [draft, setDraft] = useState(selectedValues ?? []);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setDraft(selectedValues ?? []);
+  }
+
+  function toggle(optionValue) {
+    setDraft((current) =>
+      current.includes(optionValue)
+        ? current.filter((item) => item !== optionValue)
+        : [...current, optionValue],
+    );
+  }
+
+  function confirm() {
+    onConfirm(options.map((option) => option.value).filter((item) => draft.includes(item)));
+  }
 
   return (
     <Modal
@@ -57,14 +90,17 @@ export default function OptionSheet({
               <Text style={styles.empty}>{emptyLabel}</Text>
             ) : null}
             {options.map((option) => {
-              const isSelected = option.value === value;
+              const isSelected = isMultiple
+                ? draft.includes(option.value)
+                : option.value === value;
 
               return (
                 <Pressable
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={option.label}
+                  accessibilityRole={isMultiple ? "checkbox" : "menuitem"}
+                  accessibilityState={isMultiple ? { checked: isSelected } : { selected: isSelected }}
                   key={String(option.value)}
-                  onPress={() => onSelect(option)}
+                  onPress={() => (isMultiple ? toggle(option.value) : onSelect(option))}
                   style={({ pressed }) => [
                     styles.option,
                     isSelected && styles.optionSelected,
@@ -86,6 +122,14 @@ export default function OptionSheet({
               );
             })}
           </ScrollView>
+          {isMultiple ? (
+            <Button
+              label={`Confirmar (${draft.length})`}
+              onPress={confirm}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.confirm}
+            />
+          ) : null}
         </Pressable>
       </Pressable>
     </Modal>
@@ -150,4 +194,5 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   pressed: { opacity: 0.72 },
+  confirm: { marginTop: 8, borderRadius: 8 },
 });

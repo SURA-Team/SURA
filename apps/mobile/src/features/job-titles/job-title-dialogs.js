@@ -112,14 +112,25 @@ export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
 });
 
 /**
- * CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. "Cadastrar outro
- * cargo" reabre o formulário vazio (SPEC-007, D9).
+ * CARG 07.18, com o texto proposto na seção 3.3 das Mensagens e o resumo dos
+ * perfis e da situação do frame. "Cadastrar outro cargo" reabre o formulário
+ * vazio (SPEC-007, D9). `summary` vai como conteúdo do `AppModal`.
+ *
+ * PENDENTE (T059): conferir o formato do resumo com o CARG 07.18.
  */
-export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList, onCreateAnother }) {
+export function jobTitleCreatedDialog(
+  name,
+  roleNames,
+  { onShowJobTitle, onBackToList, onCreateAnother },
+) {
   return {
     iconName: "confirmed",
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,
+    summary: [
+      { label: roleNames.length === 1 ? "PERFIL" : "PERFIS", value: roleNames.join(", ") },
+      { label: "SITUAÇÃO", value: "Ativo" },
+    ],
     primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
     tertiaryAction: { label: "Cadastrar outro cargo", onPress: onCreateAnother },
@@ -127,18 +138,19 @@ export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList, onCr
 }
 
 /**
- * Cargo criado, perfis não gravados (VINC 07.5; seção 6.3 do Conteúdo e
- * Mensagens — Vínculos; ADR-030): o cargo fica sem perfil e não recebe convite
- * até concluir em Vínculos → Cargos, que "Ir para Vínculos" abre.
+ * Cargo criado, perfis não gravados (CARG 07.23; SPEC-007, D9; ADR-030): o cargo
+ * fica sem perfil e não recebe convite até concluir em Vínculos → Cargos. O
+ * texto é o da seção 6.3 das Mensagens de Vínculos, proposto e a validar pela
+ * UX/UI (spec, "Pendências").
  */
-export function jobTitleRolesNotSavedDialog({ onGoToLinks, onBackToList }) {
+export function jobTitleCreatedWithoutRolesDialog({ onCompleteInLinks, onShowJobTitle }) {
   return {
     iconName: "alert",
-    title: "Perfis não gravados",
+    title: "Cargo criado sem perfis",
     description:
       "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
-    primaryAction: { label: "Ir para Vínculos", onPress: onGoToLinks },
-    secondaryAction: { label: "Agora não", onPress: onBackToList },
+    primaryAction: { label: "Concluir em Vínculos → Cargos", onPress: onCompleteInLinks },
+    secondaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
   };
 }
 

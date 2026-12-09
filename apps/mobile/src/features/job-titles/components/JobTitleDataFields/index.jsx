@@ -1,19 +1,82 @@
-import CheckboxGroup from "@/components/ui/CheckboxGroup";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Chip from "@/components/ui/Chip";
+import FieldError from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
+import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
-import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import OptionSheet from "@/components/ui/OptionSheet";
+import TextField, { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { colors, fontVariants, typography } from "@/theme";
+
+export const JOB_TITLE_ROLES_LABEL = "Perfis do cargo";
+// PENDENTE (T059): conferir o texto do campo vazio com o CARG 07.14.
+const ROLES_PLACEHOLDER = "Selecione os perfis";
 
 /**
- * Nome, perfis e descrição do cargo (CARG 02.1, 02.5, 02.7 e 04; seção 7.2 da
+ * "Perfis do cargo" (CARG 07.14 a 07.16; SPEC-007, D16): o campo abre a folha
+ * "Perfis do cargo", de seleção múltipla, com **Confirmar (N)**, e mostra os
+ * escolhidos em chips. As opções já chegam sem o `admin` (`toRoleOptions`).
+ */
+function JobTitleRolesField({ options, values, error, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const chosen = options.filter((option) => values.includes(option.value));
+  const summary = chosen.map((option) => option.label).join(", ");
+
+  return (
+    <View style={styles.rolesField}>
+      <Text style={fieldStyles.label}>{JOB_TITLE_ROLES_LABEL}</Text>
+      <Pressable
+        accessibilityHint="Abre a lista de perfis"
+        accessibilityLabel={JOB_TITLE_ROLES_LABEL}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen, invalid: Boolean(error) }}
+        accessibilityValue={{ text: summary || ROLES_PLACEHOLDER }}
+        onPress={() => setIsOpen(true)}
+        style={({ pressed }) => [
+          fieldStyles.input,
+          styles.rolesTrigger,
+          error && fieldStyles.inputError,
+          pressed && styles.pressed,
+        ]}
+      >
+        {chosen.length > 0 ? (
+          <View style={styles.chips}>
+            {chosen.map((option) => (
+              <Chip key={option.value} label={option.label} />
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.placeholder}>{ROLES_PLACEHOLDER}</Text>
+        )}
+        <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
+      </Pressable>
+      <FieldError message={error} />
+
+      <OptionSheet
+        onClose={() => setIsOpen(false)}
+        onConfirm={(nextValues) => {
+          onChange(nextValues);
+          setIsOpen(false);
+        }}
+        options={options}
+        selectedValues={values}
+        title={JOB_TITLE_ROLES_LABEL}
+        visible={isOpen}
+      />
+    </View>
+  );
+}
+
+/**
+ * Nome, perfis e descrição do cargo (CARG 07.14 a 07.16 e 04; seção 7.2 da
  * especificação de UX/UI). O código interno não é campo (RN-ORG-109 e
  * RN-ORG-110), e o cargo do catálogo não tem setor (RN-ORG-201).
  *
- * O perfil só aparece no cadastro, sem o `admin` (ADR-030), e é um só, como em
- * Vínculos → Cargos, por decisão de Eduardo Kipper de 2026-10-22 para o MVP. A
- * edição não oferece perfil nem cargo superior: eles ficam no menu Vínculos
- * (TASK-ORG-018). O campo ainda não tem frame (TASK-UX-015) e fica entre o nome
- * e a descrição. No cadastro, o subtítulo e os exemplos seguem o VINC 07.3; a
- * edição (TASK-ORG-044) mantém os seus.
+ * Os perfis só aparecem no cadastro, sem o `admin` (ADR-030), e podem ser
+ * vários (SPEC-007, D16). A edição não oferece perfil nem cargo superior: eles
+ * ficam no menu Vínculos (TASK-ORG-018). No cadastro, o subtítulo e os exemplos
+ * seguem o VINC 07.3; a edição (TASK-ORG-044) mantém os seus.
  *
  * @param {{ label: string, value: string, description?: string }[]} [roleOptions]
  *   perfis oferecidos no cadastro. Sem eles, o campo não aparece.
@@ -27,11 +90,6 @@ export default function JobTitleDataFields({
   roleOptions,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
-
-  // Um perfil só, guardado como lista de um item, o formato de `replaceJobTitleRoles`.
-  function chooseRole(code) {
-    onChange("roles", [code]);
-  }
 
   return (
     <FormSection
@@ -55,12 +113,10 @@ export default function JobTitleDataFields({
       />
 
       {!isEditing && roleOptions ? (
-        <CheckboxGroup
+        <JobTitleRolesField
           error={errors.roles}
-          label="Perfil do cargo"
-          onToggle={chooseRole}
+          onChange={(nextValues) => onChange("roles", nextValues)}
           options={roleOptions}
-          single
           values={values.roles ?? []}
         />
       ) : null}
@@ -80,3 +136,22 @@ export default function JobTitleDataFields({
     </FormSection>
   );
 }
+
+const styles = StyleSheet.create({
+  rolesField: { gap: 6 },
+  rolesTrigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: undefined,
+    minHeight: 48,
+  },
+  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 8 },
+  placeholder: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    flex: 1,
+    color: colors.palette.grey[500],
+  },
+  pressed: { opacity: 0.72 },
+});

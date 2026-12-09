@@ -54,6 +54,10 @@ function noticeOf(errors) {
  *   padrão contornado.
  * @param {(values) => ReactNode} [renderReview] conteúdo próprio da etapa
  *   "Revisão", no lugar da lista de `describeReview`.
+ * @param {ReactNode} [banner] aviso no topo do conteúdo, como a faixa de sem
+ *   conexão do cadastro de cargo (SPEC-007, D8).
+ * @param {boolean} [submitDisabled] deixa o botão de envio indisponível
+ *   enquanto a faixa pede (SPEC-007, D8).
  */
 export default function ReviewStepForm({
   title,
@@ -75,6 +79,8 @@ export default function ReviewStepForm({
   nextIconRight,
   cancelButtonStyle = BUTTON_STYLES.OUTLINE,
   renderReview,
+  banner,
+  submitDisabled = false,
 }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
@@ -144,6 +150,10 @@ export default function ReviewStepForm({
   }
 
   const goBack = useCallback(() => {
+    // Durante o envio, voltar fica indisponível também pelo cabeçalho e pelo
+    // botão do sistema (SPEC-007, D9; CARG 07.20).
+    if (isSubmittingRef.current) return;
+
     if (currentStep > 0) {
       goToStep(currentStep - 1);
       return;
@@ -173,6 +183,7 @@ export default function ReviewStepForm({
         textStyle={styles.actionText}
       />
       <Button
+        disabled={isReview && submitDisabled}
         iconRight={isReview ? undefined : nextIconRight}
         label={isReview ? submitLabel : nextLabel}
         loading={isSubmitting}
@@ -188,6 +199,7 @@ export default function ReviewStepForm({
   const content = (
     <>
       <PageHeading onBack={goBack} subtitle={isReview ? undefined : subtitle} title={title} />
+      {banner ?? null}
       {formatProgress ? (
         <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
       ) : null}
