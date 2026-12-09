@@ -50,7 +50,14 @@ Com o ambiente local no ar:
 docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -U <usuário do org-api> -d <banco do org-api> -c "update properties set status = 'implementation' where id = (select id from properties limit 1);"
 ```
 
-Rode as migrações do `org-api` (o serviço de migração do Compose roda no próximo `up`) e confira:
+Rode a migração de novo no contêiner do `org-api`. O `up` não a roda, porque a versão já está na head; o downgrade não muda nada:
+
+```bash
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec org-api alembic downgrade 20261023_user017b
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec org-api alembic upgrade head
+```
+
+Confira:
 
 - `select count(*) from properties where status = 'implementation'` devolve 0;
 - a propriedade alterada voltou a `active`, com a versão maior;
@@ -64,9 +71,9 @@ O usuário e o banco do `org-api` estão em `infra/compose/.env`.
 Com o `org-api` no ar e um token de quem tem `structures.properties.update`:
 
 ```bash
-curl -s -H "Authorization: Bearer <token>" "http://localhost:8010/api/v1/properties/address-lookup?postalCode=80010-000"
-curl -s -H "Authorization: Bearer <token>" "http://localhost:8010/api/v1/properties/address-lookup?postalCode=00000000"
-curl -s -H "Authorization: Bearer <token>" "http://localhost:8010/api/v1/properties/address-lookup?postalCode=8001"
+curl -s -H "Authorization: Bearer <token>" "http://localhost:8080/api/v1/properties/address-lookup?postalCode=80010-000"
+curl -s -H "Authorization: Bearer <token>" "http://localhost:8080/api/v1/properties/address-lookup?postalCode=00000000"
+curl -s -H "Authorization: Bearer <token>" "http://localhost:8080/api/v1/properties/address-lookup?postalCode=8001"
 ```
 
 Resultado esperado: 200 com o endereço de Curitiba; 404 `ADDRESS_NOT_FOUND`; 400 `VALIDATION_ERROR`. Sem internet, o primeiro também responde 404, e o cadastro segue à mão (SC-003).

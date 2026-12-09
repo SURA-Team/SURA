@@ -26,7 +26,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 # Valores copiados aqui, e nao lidos de `PropertyStatus`, porque `implementation` saiu do
-# dominio e a migration nao pode depender do codigo da aplicacao, que muda com o tempo.
+# dominio. A auditoria, porem, usa o codigo da aplicacao (`AuditEvent`,
+# `StructuredLogAuditTrail` e `load_org_settings`): se a assinatura deles mudar, esta
+# migration precisa acompanhar para uma base nova continuar migrando.
 IMPLEMENTATION = "implementation"
 ACTIVE = "active"
 PROPERTY_RESOURCE_TYPE = "property"
