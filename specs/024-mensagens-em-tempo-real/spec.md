@@ -20,6 +20,12 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-003 q2** (no canal geral, só quem tem permissão publica) e **DEC-015 q1** (perfil restrito).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.7: 85,4% pedem data, hora e autoria das mensagens.
 
+## Esclarecimentos
+
+### Sessão 2026-12-09
+
+- Q: A mensagem escrita sem conexão fica marcada como não enviada, esperando o colaborador tocar em "Tentar novamente", ou fica "Esperando a internet" e é enviada sozinha quando a conexão volta, como no CHAT 24.09 e no CHAT 24.10? → A: É enviada sozinha, como na tela. Sem conexão, a mensagem fica como "Esperando a internet", e o aviso diz "Sem internet. As mensagens serão enviadas quando a internet voltar." (CHAT 24.09); quando a conexão volta, o aplicativo envia as mensagens que esperavam, na ordem em que foram escritas, com o mesmo `clientMessageId`, e mostra "Internet de volta. N mensagens enviadas." (CHAT 24.10). O envio automático só acontece quando a conexão em tempo real voltaria a abrir pela regra de interação do ADR-005 (ADR-043, item 4); sem interação dentro da janela de inatividade da sessão, as mensagens esperam a próxima interação. Se o envio falhar com conexão, ou se a sessão não puder ser renovada, a mensagem fica como "Não enviada · Tentar novamente" (CHAT 24.07). A mensagem que espera continua só na memória, enquanto o aplicativo está aberto (DEC-017 q4). Substitui, nesta spec, a decisão do `research.md` (R15) de que o aplicativo não reenvia sozinho; nenhuma decisão do Suricato é contrariada (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 024 — MENSAGENS EM TEMPO REAL, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4596)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
@@ -35,7 +41,7 @@ Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arq
 
 No envio, o botão de enviar só fica ativo com texto no campo (CHAT 24.05), e a mensagem aparece como "Enviando…" até a confirmação do servidor (CHAT 24.06). O CHAT 24.08 é uma tela de referência: reúne os lugares onde o campo de escrever não aparece (canal geral sem permissão de publicar, pessoa de perfil restrito, conversa só leitura e grupo de que o colaborador saiu ou foi removido), cada um com o aviso que fica no lugar do campo.
 
-> **Divergência com o frame:** o CHAT 24.09 mostra a mensagem escrita sem conexão como "Esperando a internet", e o CHAT 24.10 a mostra enviada sozinha quando a conexão volta ("Internet de volta. 2 mensagens enviadas."). A spec mantém a mensagem marcada como não enviada, com "tentar de novo" (CHAT 24.07), e o envio só quando o colaborador toca nessa opção (cenários 2 e 3 da história de usuário 3), porque o `plan.md` desta spec decidiu que o aplicativo não reenvia sozinho ([pesquisa](research.md), mensagem não enviada). Da página, valem o aviso de sem conexão do CHAT 24.09 e o aviso que some ao reconectar do CHAT 24.10. A UX/UI ajusta os dois frames ou a PO registra a mudança na aba Decisões do Suricato.
+> **Divergência resolvida:** vale a tela. A mensagem escrita sem conexão fica como "Esperando a internet" (CHAT 24.09) e é enviada sozinha quando a conexão volta, com o aviso "Internet de volta. N mensagens enviadas." (CHAT 24.10); o "Não enviada · Tentar novamente" (CHAT 24.07) fica para o envio que falha com conexão, e o envio automático segue a regra de sessão do ADR-005 e a idempotência do `clientMessageId` (cenários 2 e 3 da história de usuário 3, FR-010).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -77,19 +83,20 @@ O servidor só aceita a mensagem de quem participa da conversa e pode escrever n
 
 ### História de usuário 3 - Falha, sem conexão e reconexão (Prioridade: P2)
 
-O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão cai, o colaborador sabe que está sem conexão; o que ele tentou enviar não some; e, ao voltar, recebe o que chegou enquanto estava fora.
+O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão cai, o colaborador sabe que está sem conexão; o que ele escreveu não some e é enviado sozinho quando a conexão volta; e, ao voltar, recebe o que chegou enquanto estava fora.
 
 **Por que esta prioridade**: sem isso, a mensagem perdida destrói a confiança no canal, que é o motivo de trocar o WhatsApp (pesquisa, seção 4.5: 56,3% relatam perda de informação).
 
-**Teste independente**: desligar a rede do aparelho, tentar enviar, religar e conferir o envio e o recebimento do que chegou no intervalo.
+**Teste independente**: desligar a rede do aparelho, enviar, religar e conferir o envio automático, sem duplicar, e o recebimento do que chegou no intervalo.
 
 **Cenários de aceite**:
 
-1. **Dado** o aparelho sem conexão, **quando** o colaborador abre o Chat, **então** vê o aviso de sem conexão (CHAT 24.09).
-2. **Dado** o aparelho sem conexão, **quando** o colaborador tenta enviar uma mensagem, **então** ela fica marcada como não enviada, com a opção de tentar de novo (CHAT 24.07), e não é perdida enquanto o aplicativo estiver aberto.
-3. **Dado** uma mensagem não enviada, **quando** a conexão volta e o colaborador toca em tentar de novo, **então** ela é enviada uma única vez, sem duplicar.
+1. **Dado** o aparelho sem conexão, **quando** o colaborador abre o Chat, **então** vê o aviso "Sem internet. As mensagens serão enviadas quando a internet voltar." (CHAT 24.09).
+2. **Dado** o aparelho sem conexão, **quando** o colaborador envia uma mensagem, **então** ela aparece na conversa como "Esperando a internet" (CHAT 24.09) e não é perdida enquanto o aplicativo estiver aberto.
+3. **Dado** mensagens esperando a internet, **quando** a conexão volta, **então** o aplicativo as envia sozinho, na ordem em que foram escritas, cada uma uma única vez, sem duplicar, e mostra "Internet de volta. N mensagens enviadas." (CHAT 24.10).
 4. **Dado** mensagens enviadas por outros enquanto o colaborador estava sem conexão, **quando** a conexão volta, **então** o aviso de sem conexão some e elas aparecem na conversa, na ordem certa, sem atualizar a tela (CHAT 24.10).
-5. **Dado** uma falha do servidor ao receber a mensagem, **quando** o envio falha, **então** a mensagem fica marcada como não enviada, com a opção de tentar de novo (CHAT 24.07).
+5. **Dado** uma falha do servidor ao receber a mensagem, com o aparelho conectado, **quando** o envio falha, **então** a mensagem fica marcada como "Não enviada", com a opção "Tentar novamente" (CHAT 24.07), que a envia uma única vez.
+6. **Dado** mensagens esperando a internet e nenhuma interação do colaborador dentro da janela de inatividade da sessão (ADR-005), **quando** a conexão volta, **então** o aplicativo não as envia sozinho; na próxima interação, o fluxo de sessão do ADR-005 volta, e elas são enviadas, ou ficam como "Não enviada · Tentar novamente" (CHAT 24.07) se a sessão não puder ser renovada.
 
 ---
 
@@ -100,6 +107,8 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 - Mensagem enviada a uma conversa em que o autor acabou de ser removido: recusada, com aviso.
 - Sessão expirada durante o uso: o envio é recusado, e o aplicativo segue o fluxo de sessão do [ADR-005 — Ciclo de vida dos tokens e sessões](../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
 - Mensagem só com emoji ou com quebras de linha: é aceita e mostrada como foi escrita.
+- Aplicativo fechado com mensagens esperando a internet: elas se perdem, porque nada do Chat fica guardado no aparelho (DEC-017 q4).
+- Mensagem esperando a internet recusada pelo servidor quando a conexão volta (por exemplo, o autor saiu do grupo no intervalo): fica como "Não enviada", com o aviso da recusa, e as seguintes continuam sendo enviadas.
 
 ## Requisitos *(obrigatório)*
 
@@ -114,6 +123,7 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 - **FR-007**: Ao reconectar, o aparelho DEVE receber as mensagens que chegaram enquanto estava sem conexão.
 - **FR-008**: O sistema DEVE autenticar a conexão em tempo real com a mesma sessão do usuário (ADR-005) e encerrá-la na hora quando o colaborador é inativado, e em até 15 minutos quando a sessão termina por outro motivo (logout em outro aparelho, troca de senha, inatividade).
 - **FR-009**: O sistema DEVE entregar a mensagem em todos os aparelhos conectados do mesmo colaborador.
+- **FR-010**: O aplicativo DEVE guardar em memória a mensagem enviada sem conexão, mostrá-la como "Esperando a internet" e enviá-la sozinho quando a conexão volta, na ordem em que foi escrita e com a mesma identificação de duplicidade, respeitando a regra de interação da sessão (ADR-005, ADR-043 item 4); o envio que falha com conexão fica como "Não enviada", com "Tentar novamente".
 
 ### Entidades principais
 
@@ -133,5 +143,5 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 
 - O contrato REST do Chat nasce na SPEC-022, com as conversas e os participantes (`docs/04-contratos/openapi/chat.openapi.yaml`), e esta spec espera o merge dela. O contrato do WebSocket do Chat é escrito pelo Tech Lead no `plan.md` desta spec, em `docs/04-contratos/websocket/`, antes do código, junto com as operações REST de mensagens que forem acrescentadas ao contrato da SPEC-022. As outras specs do Chat que dependem do WebSocket ou das mensagens esperam o merge desta.
 - Os anexos ficam na [SPEC-029](../029-envio-de-arquivos/spec.md), os status de entrega e leitura na [SPEC-025](../025-status-de-entrega-e-leitura/spec.md), e o carregamento do histórico na [SPEC-026](../026-historico-de-mensagens/spec.md).
-- A mensagem não enviada fica guardada só enquanto o aplicativo está aberto; mensagens não ficam guardadas no aparelho no MVP (DEC-017 q4).
+- A mensagem que espera a internet ou que não foi enviada fica guardada só enquanto o aplicativo está aberto; mensagens não ficam guardadas no aparelho no MVP (DEC-017 q4).
 - Com o aplicativo fechado, o aviso chega pelo push da [SPEC-028](../028-notificacoes/spec.md).
