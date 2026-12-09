@@ -21,8 +21,8 @@ tags:
 | Status | Aceito |
 | Data | 2026-12-09 |
 | Decisores | Tech Lead |
-| Decisão no Suricato | Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082) e de 2026-12-09 (planejamento da SPEC-001 e da SPEC-002); escopo da SPEC-002 na `DEC-066`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
-| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos") |
+| Decisão no Suricato | Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082) e de 2026-12-09 (planejamento da SPEC-001 e da SPEC-002); escopo da SPEC-002 na `DEC-066`; regras de criação e de acesso próprio na `DEC-080`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
+| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos"). Revisão de 2026-12-09, no planejamento da SPEC-002 (PR #190): unidade dona da subpasta, quem cria pasta e concessões iniciais do arquivo com acesso próprio (`DEC-080`), nos itens 2, 3 e 4 |
 
 ## Contexto
 
@@ -41,13 +41,13 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 ## Decisão
 
 1. **Duas camadas.** A permissão `files.*` do perfil diz o que a pessoa faz. O acesso à pasta diz onde. Só age quem tem as duas. As permissões `files.*` seguem sem escopo, e o vocabulário do [ADR-007](ADR-007-modelo-de-autorizacao.md) não muda.
-2. **Unidade dona e acesso implícito.** A pasta criada num hotel é da propriedade, e a criada na sede é do setor de quem a cria. Os responsáveis da propriedade acessam todas as pastas dela. Na sede, os responsáveis do setor acessam todas as pastas e subpastas do setor, e o responsável da propriedade-sede não acessa as pastas dos setores. "Responsável" é o de Estrutura Organizacional ([ADR-036](ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md) e SPEC-013). O acesso não é herdado pelas subpastas.
-3. **Concessão.** Os responsáveis da unidade dona concedem e retiram o acesso por perfil e por unidade (setor ou propriedade). O acesso individual é exceção, com motivo e validade obrigatórios, e a validade é conferida na própria consulta, sem rotina de expiração. Um arquivo pode ter acesso próprio, que substitui o da pasta. O nível de acesso é único. O acesso por perfil ou por unidade vale para quem pertence a ele no momento da consulta.
+2. **Unidade dona e acesso implícito.** A pasta criada num hotel é da propriedade, e a criada na sede é do setor de quem a cria. Os responsáveis da propriedade acessam todas as pastas dela. Na sede, os responsáveis do setor acessam todas as pastas e subpastas do setor, e o responsável da propriedade-sede não acessa as pastas dos setores. "Responsável" é o de Estrutura Organizacional ([ADR-036](ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md) e SPEC-013). O acesso não é herdado pelas subpastas. A subpasta é da mesma unidade dona da pasta-mãe (revisão de 2026-12-09, `DEC-080` q1).
+3. **Concessão.** Os responsáveis da unidade dona concedem e retiram o acesso por perfil e por unidade (setor ou propriedade). O acesso individual é exceção, com motivo e validade obrigatórios, e a validade é conferida na própria consulta, sem rotina de expiração. Um arquivo pode ter acesso próprio, que substitui o da pasta. O nível de acesso é único. O acesso por perfil ou por unidade vale para quem pertence a ele no momento da consulta. Quando o arquivo passa a ter acesso próprio, ele começa com uma cópia das concessões vigentes da pasta, que os responsáveis ajustam (revisão de 2026-12-09, `DEC-080` q3).
 4. **Permissões novas.** Duas permissões entram no catálogo de Arquivos:
    - `files.folders.readAll` (Diretoria): acesso às pastas de todas as unidades.
    - `files.chatAttachments.create`: cria o arquivo de anexo do Chat e não dá acesso à biblioteca nem às pastas. Nenhum perfil a recebe automaticamente além do `admin`. O administrador a inclui nos perfis dos cargos em Vínculos → Perfis, e a Matriz de Permissões de Arquivos recomenda incluí-la em todos os perfis.
 
-   Criar, renomear (se entrar no escopo, `DEC-066` q2) e excluir pasta vazia usam `files.files.create`. Conceder e retirar acesso exige ser responsável da unidade dona, sem permissão `files.*` nova.
+   Criar, renomear (se entrar no escopo, `DEC-066` q2) e excluir pasta vazia usam `files.files.create`. Desde a revisão de 2026-12-09 (`DEC-080` q2), só os responsáveis da unidade dona criam pastas e subpastas: quem cria já acessa a pasta pelo item 2, sem concessão automática. Conceder e retirar acesso exige ser responsável da unidade dona, sem permissão `files.*` nova.
 5. **`admin`.** O `admin` recebe implicitamente as permissões registradas, exceto as que o catálogo marca como fora do acesso implícito. `files.folders.readAll` é a primeira delas. O `admin` não acessa o conteúdo das pastas pelo perfil. Para manutenção, abre o acesso de emergência, com estas regras:
    - motivo obrigatório e abertura imediata;
    - validade de 1 hora, sem prorrogação: para continuar, abre outro acesso, com novo motivo;
@@ -72,6 +72,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - Listar e buscar passam a depender de Estrutura Organizacional e de Usuários. Com um deles fora, só não aparece o que dependia dele. O plano mede a latência dessas consultas.
 - O aviso do acesso de emergência usa a notificação do aplicativo, que sai do Chat para uma spec própria (`DEC-060`, pendente). Até ela existir, o aviso não é entregue, e a abertura fica só na auditoria.
 - Quem tem `files.files.read` continua vendo os arquivos fora de pastas. Para restringi-los, eles precisam ser movidos para uma pasta.
+- Desde a revisão de 2026-12-09, quem não é responsável da unidade dona deixa de criar pasta e pede a um responsável. A tela só mostra a criação a quem pode criar (UX/UI). Para desfazer a revisão, a criação volta a exigir só `files.files.create`, e é preciso decidir de novo que acesso tem quem cria sem ser responsável.
 - Para desfazer, volta-se à regra atual de leitura. As tabelas novas podem ficar sem uso, mas os acessos já concedidos e a auditoria permanecem.
 
 ## Alternativas consideradas
@@ -84,6 +85,10 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 | Anexo do Chat pela `files.files.create` | Daria a quem conversa a criação de pastas e o uso da biblioteca |
 | O Chat criar o arquivo com o token de serviço, sem permissão de usuário | Preterida pelo Tech Lead em 2026-12-09: a permissão própria mantém no perfil o controle de quem anexa |
 | Mover os arquivos existentes para uma pasta na migração | Não há unidade dona conhecida para eles, e mover mudaria quem os vê sem decisão de ninguém |
+| Na revisão de 2026-12-09: a subpasta ser da unidade de quem a cria | Os responsáveis da pasta-mãe não veriam a subpasta criada por alguém de outra unidade |
+| Na revisão de 2026-12-09: criação aberta a quem tem `files.files.create`, sem acesso automático | Quem cria e não é responsável perde a pasta que acabou de criar |
+| Na revisão de 2026-12-09: a pasta nascer com uma concessão ao setor de quem a cria | Abriria a pasta confidencial ao setor inteiro, e a subpasta criada por alguém de TI numa pasta do Financeiro nasceria aberta à TI |
+| Na revisão de 2026-12-09: o arquivo com acesso próprio começar sem concessões | Quem acessava pela pasta perderia o acesso só pela troca |
 
 ## Referências
 
