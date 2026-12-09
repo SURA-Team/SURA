@@ -78,10 +78,23 @@ class PropertyManagerChangeResult:
 @dataclass(frozen=True, slots=True)
 class RemainingManager:
     """Responsavel que fica na propriedade; o nome vem da base do Servico de Usuarios
-    (pesquisa D9) e fica nulo para quem nao tem nome."""
+    (pesquisa D9) e fica nulo para quem nao tem nome. `job_title_name` e
+    `link_property_name` sao o cargo e a propriedade do vinculo oficial, com os nomes de
+    Estrutura Organizacional, nulos quando nao ha vinculo ou a consulta falha (research D10)."""
 
     user_id: str
     name: str | None = None
+    job_title_name: str | None = None
+    link_property_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LastManagerProperty:
+    """Propriedade que ficaria sem responsavel (`details.properties` do 409
+    `USER_IS_LAST_PROPERTY_MANAGER`; research D11)."""
+
+    property_id: str
+    property_name: str
 
 
 @dataclass(frozen=True, slots=True)

@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from users_api.domain.property_managers import (
+    LastManagerProperty,
     PrimaryManagerBlock,
     PropertyManagerChange,
     PropertyManagerChangeResult,
@@ -24,11 +25,17 @@ class PropertyManagersUnavailableError(Exception):
 
 class LastPropertyManagerError(Exception):
     """O usuario e o unico responsavel de uma propriedade (`USER_IS_LAST_PROPERTY_MANAGER`,
-    `RN-ORG-39` e `RN-USER-85`)."""
+    `RN-ORG-39` e `RN-USER-85`). `properties` traz o nome de cada propriedade, repassado do
+    org-api (research D11)."""
 
-    def __init__(self, property_ids: tuple[str, ...]) -> None:
+    def __init__(
+        self,
+        property_ids: tuple[str, ...],
+        properties: tuple[LastManagerProperty, ...] = (),
+    ) -> None:
         super().__init__(property_ids)
         self.property_ids = property_ids
+        self.properties = properties
 
 
 class PrimaryPropertyManagerError(Exception):

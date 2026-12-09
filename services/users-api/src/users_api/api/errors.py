@@ -53,7 +53,7 @@ from users_api.application.ports.property_managers import (
     PropertyManagersUnavailableError,
 )
 from users_api.domain.audit import AuditAction
-from users_api.domain.property_managers import PrimaryManagerBlock
+from users_api.domain.property_managers import PrimaryManagerBlock, RemainingManager
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -308,7 +308,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             USER_IS_LAST_PROPERTY_MANAGER_CODE,
             USER_IS_LAST_PROPERTY_MANAGER_MESSAGE,
-            {"propertyIds": list(exc.property_ids)},
+            _last_manager_details(exc),
         )
 
     async def on_primary_property_manager(
@@ -362,18 +362,39 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PrimaryPropertyManagerError, on_primary_property_manager)
 
 
+def _last_manager_details(exc: LastPropertyManagerError) -> dict[str, Any]:
+    """`propertyIds` e, quando o org-api os manda, os nomes em `properties` (research D11)."""
+
+    details: dict[str, Any] = {"propertyIds": list(exc.property_ids)}
+    if exc.properties:
+        details["properties"] = [
+            {"propertyId": item.property_id, "propertyName": item.property_name}
+            for item in exc.properties
+        ]
+
+    return details
+
+
 def _present_block(block: PrimaryManagerBlock) -> dict[str, Any]:
-    """Item de `details.properties`; `name` omitido para quem nao tem nome (pesquisa D9)."""
+    """Item de `details.properties`; `name` omitido para quem nao tem nome (pesquisa D9);
+    `jobTitleName` e `linkPropertyName` so quando obtidos (research D10)."""
 
     return {
         "propertyId": block.property_id,
         "propertyName": block.property_name,
-        "remainingManagers": [
-            {"id": manager.user_id, "name": manager.name}
-            if manager.name is not None
-            else {"id": manager.user_id}
-            for manager in block.remaining_managers
-        ],
+        "remainingManagers": [_present_remaining(manager) for manager in block.remaining_managers],
+    }
+
+
+def _present_remaining(manager: RemainingManager) -> dict[str, str]:
+    optional = {
+        "name": manager.name,
+        "jobTitleName": manager.job_title_name,
+        "linkPropertyName": manager.link_property_name,
+    }
+
+    return {"id": manager.user_id} | {
+        key: value for key, value in optional.items() if value is not None
     }
 
 

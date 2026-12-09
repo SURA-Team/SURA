@@ -39,6 +39,7 @@ from users_api.application.ports.inactivation import (
     SessionRevoker,
 )
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_changes import PropertyManagerChanges
 from users_api.domain.audit import AuditAction, AuditEvent
@@ -62,13 +63,14 @@ class UserInactivationService:
         *,
         property_managers: PropertyManagers,
         names: UserRepository,
+        structure_names: StructureNames | None = None,
     ) -> None:
         self._repository = repository
         self._revoker = revoker
         self._audit_trail = audit_trail
         self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._managers = PropertyManagerChanges(property_managers, names)
+        self._managers = PropertyManagerChanges(property_managers, names, structure_names)
 
     def inactivate(
         self,

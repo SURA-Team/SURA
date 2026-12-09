@@ -33,6 +33,7 @@ from users_api.api.dependencies import (
     get_permission_resolver,
     get_property_managers,
     get_structure_directory,
+    get_structure_names,
     get_user_directory,
     get_user_link_repository,
     get_user_repository,
@@ -300,6 +301,7 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_audit_trail] = lambda: audit
     org = OrgApiDouble()
     app.dependency_overrides[get_property_managers] = org.client
+    app.dependency_overrides[get_structure_names] = org.structure_names
     app.dependency_overrides[get_user_repository] = lambda: PostgresUserRepository(factory)
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
@@ -892,6 +894,89 @@ def test_cenario_5_6_principal_sem_o_novo_principal_retorna_409_com_os_que_ficam
     }
     _unchanged(api)
     assert api.org.of("apply") == []
+
+
+def _link_manager(api: Api) -> None:
+    """user-14 com vinculo oficial na property-2, como recepcionista (research D10)."""
+
+    with api.factory.begin() as session:
+        session.add(
+            UserOfficialLinkModel(
+                user_id="user-14",
+                property_id="property-2",
+                sector_id="sector-reception",
+                job_title_id="jt-recep",
+            )
+        )
+    api.org.property_names = {"property-2": "Hotel Rede Andrade Centro"}
+    api.org.job_title_names = {"jt-recep": "Recepcionista"}
+
+def test_d10_quem_fica_traz_cargo_e_propriedade_do_vinculo_numa_chamada_de_cada(
+    api: Api,
+) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.check_responses = [primary_manager(("property-1", "Sede Curitiba", ["user-14", "user-15"]))]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 409
+    [block] = _error(response)["details"]["properties"]
+    assert block["remainingManagers"] == [
+        {
+            "id": "user-14",
+            "name": "Bruna Souza",
+            "jobTitleName": "Recepcionista",
+            "linkPropertyName": "Hotel Rede Andrade Centro",
+        },
+        # Sem vinculo: so o identificador.
+        {"id": "user-15"},
+    ]
+    lookups = api.org.of("lookupProperties") + api.org.of("lookupJobTitles")
+    assert [(call.operation, call.body["ids"]) for call in lookups] == [
+        ("lookupProperties", ["property-2"]),
+        ("lookupJobTitles", ["jt-recep"]),
+    ]
+    assert all("authorization" not in call.headers for call in lookups)
+    _unchanged(api)
+
+
+def test_d10_org_api_sem_responder_as_consultas_o_409_segue_sem_cargo_e_propriedade(
+    api: Api,
+) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.lookups_available = False
+    api.org.check_responses = [primary_manager(("property-1", "Sede Curitiba", ["user-14"]))]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 409
+    [block] = _error(response)["details"]["properties"]
+    assert block["remainingManagers"] == [{"id": "user-14", "name": "Bruna Souza"}]
+
+
+def test_d10_sem_o_409_do_principal_as_consultas_nao_sao_feitas(api: Api) -> None:
+    _add_managers(api)
+    _link_manager(api)
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 200
+    assert api.org.of("lookupProperties") == api.org.of("lookupJobTitles") == []
+
+
+def test_d11_ultimo_responsavel_repassa_o_nome_da_propriedade(api: Api) -> None:
+    api.org.check_responses = [last_manager("property-1", names={"property-1": "Sede Curitiba"})]
+
+    response = api.transfer("recep", SAME_JOB)
+
+    assert response.status_code == 409
+    assert _error(response)["details"] == {
+        "propertyIds": ["property-1"],
+        "properties": [{"propertyId": "property-1", "propertyName": "Sede Curitiba"}],
+    }
+    _unchanged(api)
 
 
 def test_cenario_5_7_destino_com_5_responsaveis_conclui_com_aviso(api: Api) -> None:

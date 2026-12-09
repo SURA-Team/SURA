@@ -34,6 +34,7 @@ from users_api.api.dependencies import (
     get_property_managers,
     get_session_revoker,
     get_structure_directory,
+    get_structure_names,
     get_user_directory,
     get_user_repository,
 )
@@ -55,6 +56,7 @@ from users_api.infrastructure.database import (
     RoleModel,
     UserInactivationModel,
     UserModel,
+    UserOfficialLinkModel,
     UserRoleModel,
     create_database_engine,
     create_session_factory,
@@ -200,6 +202,7 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_structure_directory] = lambda: NoStructure()
     org = OrgApiDouble()
     app.dependency_overrides[get_property_managers] = org.client
+    app.dependency_overrides[get_structure_names] = org.structure_names
     app.dependency_overrides[get_user_repository] = lambda: PostgresUserRepository(factory)
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
@@ -536,6 +539,75 @@ def test_cenario_5_6_principal_sem_o_novo_principal_retorna_409_com_os_que_ficam
                 },
             ]
         },
+    }
+    _unchanged(api)
+
+
+def _link_manager(api: Api) -> None:
+    """user-14 com vinculo oficial na property-2, como recepcionista (research D10)."""
+
+    with api.factory.begin() as session:
+        session.add(
+            UserOfficialLinkModel(
+                user_id="user-14",
+                property_id="property-2",
+                sector_id="sector-reception",
+                job_title_id="jt-recep",
+            )
+        )
+    api.org.property_names = {"property-2": "Hotel Rede Andrade Centro"}
+    api.org.job_title_names = {"jt-recep": "Recepcionista"}
+
+def test_d10_quem_fica_traz_cargo_e_propriedade_do_vinculo(api: Api) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.check_responses = [
+        primary_manager(
+            ("property-1", "Hotel Lapa", ["user-14", "user-15"]),
+            ("property-3", "Hotel Batel", ["user-14"]),
+        )
+    ]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    linked = {
+        "id": "user-14",
+        "name": "Bruna Souza",
+        "jobTitleName": "Recepcionista",
+        "linkPropertyName": "Hotel Rede Andrade Centro",
+    }
+    blocks = response.json()["error"]["details"]["properties"]
+    assert [block["remainingManagers"] for block in blocks] == [[linked, {"id": "user-15"}], [linked]]
+    # Uma consulta de cada, mesmo com a pessoa em duas propriedades.
+    assert len(api.org.of("lookupProperties")) == len(api.org.of("lookupJobTitles")) == 1
+    _unchanged(api)
+
+
+def test_d10_org_api_sem_responder_as_consultas_o_409_segue_sem_cargo_e_propriedade(
+    api: Api,
+) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.lookups_available = False
+    api.org.check_responses = [primary_manager(("property-1", "Hotel Lapa", ["user-14"]))]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    [block] = response.json()["error"]["details"]["properties"]
+    assert block["remainingManagers"] == [{"id": "user-14", "name": "Bruna Souza"}]
+
+
+def test_d11_ultimo_responsavel_repassa_o_nome_da_propriedade(api: Api) -> None:
+    api.org.check_responses = [last_manager("property-1", names={"property-1": "Hotel Lapa"})]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["details"] == {
+        "propertyIds": ["property-1"],
+        "properties": [{"propertyId": "property-1", "propertyName": "Hotel Lapa"}],
     }
     _unchanged(api)
 
