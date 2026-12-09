@@ -932,49 +932,61 @@ describe("inativação de cargo (SPEC-007)", () => {
 });
 
 // SPEC-007, história 3: falha de rede no carregamento do detalhe (D8; T037).
-describe("detalhe sem conexão (SPEC-007)", () => {
-  const jobTitlesService = require("@/services/job-titles/job-titles-service");
-  const { ApiRequestError } = require("@/services/http/errors");
-
-  afterEach(() => jest.restoreAllMocks());
-
-  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
-    "%s mostra o estado sem conexão, e Tentar novamente carrega o cargo",
-    async (code) => {
-      jest
-        .spyOn(jobTitlesService, "getJobTitle")
-        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
-      await render(JobTitleDetailsScreen, { params: { id: "job-title-concierge" } });
-      await act(async () => {});
-
-      expect(texts()).toContain("Sem conexão");
-      await pressButton("Tentar novamente");
-      await act(async () => {});
-      expect(texts()).toContain("Concierge");
-    },
-  );
-});
-
-// SPEC-007, história 3 (CARG 03 e 07; D11 e D13; T034;
-// contracts/regras-do-aplicativo.md, seção 4).
+// SPEC-007, história 3 (CARG 07.27 a 07.34 e 07.43; D8, D11, D13 e D15; T073 e
+// T077; contracts/regras-do-aplicativo.md, seção 4).
 describe("detalhe do cargo (SPEC-007)", () => {
   const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const jobTitleRolesService = require("@/services/job-title-roles/job-title-roles-service");
   const usersService = require("@/services/users/users-service");
   const { ApiRequestError } = require("@/services/http/errors");
+  const {
+    setMockJobTitleUsersServiceAvailable,
+  } = require("@/services/mocks/fixtures/job-titles-fixtures");
   const {
     JOB_TITLE_ACTIVATION_MESSAGE,
     JOB_TITLE_INACTIVATION_MESSAGE,
   } = require("@/features/job-titles/job-title-dialogs");
+  const JobTitleRolesCard = require("@/features/job-titles/components/JobTitleRolesCard").default;
+  const OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    setMockJobTitleUsersServiceAvailable(true);
+  });
 
   async function openDetails(id, roles) {
     await render(JobTitleDetailsScreen, { roles, params: { id } });
     await act(async () => {});
   }
 
+  // Recarrega como numa volta de foco: a sessão chega com outra lista de papéis,
+  // e a tela pede o cargo de novo.
+  async function refocus() {
+    mockSession.user = { roles: [...mockSession.user.roles] };
+    await act(async () => {
+      renderer.update(React.createElement(JobTitleDetailsScreen));
+    });
+    await act(async () => {});
+  }
 
-  it("cargo ativo mostra nome, situação, descrição e data, sem código, setor nem Propriedades (cenário 1)", async () => {
+  function rolesCard() {
+    return renderer.root.findAllByType(JobTitleRolesCard)[0];
+  }
+
+  function chipLabels() {
+    return rolesCard().findAllByType(Chip).map((chip) => chip.props.label);
+  }
+
+  // Nenhum perfil do mock só lê cargos: a sessão do `admin` passa a receber só as
+  // permissões informadas, e o serviço de cargos continua respondendo.
+  function grantOnly(...codes) {
+    const permissionsService = require("@/services/permissions/permissions-service");
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue(codes.map((code) => ({ code })));
+  }
+
+  it("cargo ativo: topo com nome, situação e data, Sobre o cargo e nada de código, setor ou Propriedades (cenário 1; CARG 07.27)", async () => {
     await openDetails("job-title-concierge");
     const shown = texts();
 
@@ -982,22 +994,141 @@ describe("detalhe do cargo (SPEC-007)", () => {
       expect.arrayContaining([
         "Concierge",
         "Ativo",
-        "CARGO",
-        "Resumo do cargo",
-        "Atualizado em",
-        "04/11/2026",
+        "Atualizado em 04/11/2026",
         "Sobre o cargo",
-        "Propósito e principais entregas.",
-        "DESCRIÇÃO",
         "Orienta hóspedes sobre serviços e passeios.",
       ]),
     );
-    expect(shown).not.toContain("Situação");
+    expect(shown).not.toContain("Resumo do cargo");
     expect(showsInternalCode()).toBe(false);
     expect(shown.some((text) => /setor|propriedades/i.test(text))).toBe(false);
   });
 
-  it("não mostra colaboradores vinculados nem chama o Serviço de Usuários (cenário 2; SC-006)", async () => {
+  it("com users.roles.read, o card Perfis do cargo mostra um chip por perfil, em ordem alfabética (cenário 5)", async () => {
+    jest.spyOn(jobTitleRolesService, "getJobTitleRoles").mockResolvedValue({
+      jobTitleId: "job-title-concierge",
+      roles: [
+        { code: "recepcao", name: "Recepção" },
+        { code: "governanca", name: "Governança" },
+        { code: "colaborador", name: "Colaborador" },
+      ],
+    });
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Perfis do cargo");
+    expect(chipLabels()).toEqual(["Colaborador", "Governança", "Recepção"]);
+    // Antes do card de ações (CARG 07.27).
+    const shown = texts();
+    expect(shown.indexOf("Perfis do cargo")).toBeGreaterThan(shown.indexOf("Sobre o cargo"));
+    expect(shown.indexOf("Perfis do cargo")).toBeLessThan(shown.indexOf("Ações do cargo"));
+  });
+
+  it("o card de perfis também aparece no cargo inativo (CARG 07.29)", async () => {
+    jest.spyOn(jobTitleRolesService, "getJobTitleRoles").mockResolvedValue({
+      jobTitleId: "job-title-night-auditor",
+      roles: [{ code: "recepcao", name: "Recepção" }],
+    });
+    await openDetails("job-title-night-auditor");
+
+    expect(chipLabels()).toEqual(["Recepção"]);
+  });
+
+  it("sem users.roles.read, sem o card e sem chamar getJobTitleRoles; o resto abre (cenário 5)", async () => {
+    grantOnly("structures.jobTitles.read", "structures.jobTitles.update");
+    const roles = jest.spyOn(jobTitleRolesService, "getJobTitleRoles");
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Concierge");
+    expect(texts()).not.toContain("Perfis do cargo");
+    expect(roles).not.toHaveBeenCalled();
+  });
+
+  it("com o Serviço de Usuários fora do ar no mock, o detalhe abre e o card diz Perfis indisponíveis (cenário 6; CARG 07.43)", async () => {
+    setMockJobTitleUsersServiceAvailable(false);
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Concierge",
+        "Ativo",
+        "Orienta hóspedes sobre serviços e passeios.",
+        "Atualizado em 04/11/2026",
+        "Perfis do cargo",
+        "Perfis indisponíveis no momento.",
+      ]),
+    );
+    expect(texts()).not.toContain("Não foi possível carregar o cargo");
+  });
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s só em getJobTitleRoles: o detalhe abre e o card diz Perfis indisponíveis (cenário 6)",
+    async (code) => {
+      jest
+        .spyOn(jobTitleRolesService, "getJobTitleRoles")
+        .mockRejectedValue(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await openDetails("job-title-concierge");
+
+      expect(texts()).toContain("Concierge");
+      expect(texts()).toContain("Perfis indisponíveis no momento.");
+      expect(texts()).not.toContain(OFFLINE_MESSAGE);
+    },
+  );
+
+  it("FORBIDDEN só em getJobTitleRoles esconde o card", async () => {
+    jest
+      .spyOn(jobTitleRolesService, "getJobTitleRoles")
+      .mockRejectedValue(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Concierge");
+    expect(texts()).not.toContain("Perfis do cargo");
+  });
+
+  it("cargo sem perfil: o card diz \"Nenhum perfil definido.\" (texto provisório; T077)", async () => {
+    await openDetails("job-title-reservations-agent");
+
+    expect(texts()).toContain("Agente de Reservas");
+    expect(texts()).toContain("Nenhum perfil definido.");
+  });
+
+  it("cargo ativo com a permissão: card Ações do cargo com Inativar cargo e Editar cargo na barra fixa (cenário 1; CARG 07.27)", async () => {
+    await openDetails("job-title-concierge");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining(["Ações do cargo", "Inativar cargo", JOB_TITLE_INACTIVATION_MESSAGE, "Editar cargo"]),
+    );
+    expect(shown).not.toContain("Reativar cargo");
+    // Editar cargo fica fora da rolagem, na barra fixa.
+    const scroll = renderer.root.findByType(require("react-native").ScrollView);
+    const editInsideScroll = scroll.findAll(
+      (node) => node.props.label === "Editar cargo" && typeof node.props.onPress === "function",
+    );
+    expect(editInsideScroll).toHaveLength(0);
+  });
+
+  it("cargo inativo: só Reativar cargo, sem Inativar cargo e sem Editar cargo em toda a tela (cenário 3; CARG 07.29)", async () => {
+    await openDetails("job-title-night-auditor");
+    const shown = texts();
+
+    expect(shown).toContain("Inativo");
+    expect(shown).toEqual(expect.arrayContaining(["Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]));
+    expect(shown).not.toContain("Inativar cargo");
+    expect(shown).not.toContain("Editar cargo");
+  });
+
+  it("sem structures.jobTitles.update: sem o card de ações e sem a barra fixa (cenário 4; CARG 07.30)", async () => {
+    grantOnly("structures.jobTitles.read", "users.roles.read");
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Concierge");
+    expect(texts()).not.toContain("Ações do cargo");
+    expect(texts()).not.toContain("Editar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+    expect(texts()).toContain("Perfis do cargo");
+  });
+
+  it("não mostra colaboradores vinculados nem chama o Serviço de Usuários além dos perfis (cenário 2)", async () => {
     const spies = Object.keys(usersService)
       .filter((key) => typeof usersService[key] === "function")
       .map((key) => jest.spyOn(usersService, key));
@@ -1008,47 +1139,15 @@ describe("detalhe do cargo (SPEC-007)", () => {
     spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
   });
 
-  it("cargo inativo mostra a situação inativa, sem Inativar cargo e com Reativar cargo (cenário 3; FR-023)", async () => {
-    await openDetails("job-title-night-auditor");
-    const shown = texts();
-
-    expect(shown).toContain("Inativo");
-    expect(shown).not.toContain("Inativar cargo");
-    expect(shown).toEqual(
-      expect.arrayContaining(["Editar cargo", "Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]),
-    );
-  });
-
-  // Nenhum perfil do mock só lê cargos: a sessão do `admin` passa a receber só a
-  // leitura, e o serviço de cargos continua respondendo.
-  function onlyReadPermission() {
-    const permissionsService = require("@/services/permissions/permissions-service");
-    jest
-      .spyOn(permissionsService, "getUserGrants")
-      .mockResolvedValue([{ code: "structures.jobTitles.read" }]);
-  }
-
-  it("sem structures.jobTitles.update, não há Editar cargo nem bloco de inativação (cenário 4)", async () => {
-    onlyReadPermission();
-    await openDetails("job-title-concierge");
+  it("a lista de cargos continua sem pedir os perfis (SC-006)", async () => {
+    const roles = jest.spyOn(jobTitleRolesService, "getJobTitleRoles");
+    const listRoles = jest.spyOn(jobTitleRolesService, "listRoles");
+    await render(JobTitlesScreen);
+    await act(async () => {});
 
     expect(texts()).toContain("Concierge");
-    expect(texts()).not.toContain("Editar cargo");
-    expect(texts()).not.toContain("Inativar cargo");
-    expect(texts()).not.toContain(JOB_TITLE_INACTIVATION_MESSAGE);
-  });
-
-  it("com a permissão e cargo ativo, Editar cargo fica no card do cargo e o bloco Inativar cargo vem no fim (CARG 03)", async () => {
-    await openDetails("job-title-concierge");
-    const shown = texts();
-
-    expect(shown.indexOf("Editar cargo")).toBeLessThan(shown.indexOf("Resumo do cargo"));
-    expect(shown.indexOf("Inativar cargo")).toBeGreaterThan(shown.indexOf("Sobre o cargo"));
-    expect(shown[shown.length - 1]).toBe("Inativar");
-    expect(shown.lastIndexOf(JOB_TITLE_INACTIVATION_MESSAGE)).toBeGreaterThan(
-      shown.lastIndexOf("Inativar cargo"),
-    );
-    expect(shown).not.toContain("Reativar cargo");
+    expect(roles).not.toHaveBeenCalled();
+    expect(listRoles).not.toHaveBeenCalled();
   });
 
   it("Editar cargo abre a edição", async () => {
@@ -1059,21 +1158,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
     expect(router.push).toHaveBeenCalledWith("/job-titles/job-title-concierge/edit");
   });
 
-  it("cargo sem descrição não mostra linha vazia (estado vazio)", async () => {
-    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
-    jest
-      .spyOn(jobTitlesService, "getJobTitle")
-      .mockResolvedValue({ ...actual, description: "" });
-
-    await openDetails("job-title-concierge");
-
-    expect(texts()).not.toContain("Sobre o cargo");
-    expect(texts()).not.toContain("DESCRIÇÃO");
-    expect(texts()).not.toContain("Não informado");
-    expect(texts()).toContain("04/11/2026");
-  });
-
-  it("cargo sem descrição e sem updatedAt não mostra \"Sobre o cargo\" nem \"Resumo do cargo\"", async () => {
+  it("sem descrição, Sobre o cargo diz \"Nenhuma descrição informada.\"; sem updatedAt, sem data (CARG 07.28)", async () => {
     const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
     jest
       .spyOn(jobTitlesService, "getJobTitle")
@@ -1081,10 +1166,46 @@ describe("detalhe do cargo (SPEC-007)", () => {
 
     await openDetails("job-title-concierge");
 
-    expect(texts()).not.toContain("Sobre o cargo");
-    expect(texts()).not.toContain("Resumo do cargo");
-    expect(texts()).toContain("Concierge");
+    expect(texts()).toContain("Sobre o cargo");
+    expect(texts()).toContain("Nenhuma descrição informada.");
+    expect(texts().some((text) => /^Atualizado em/.test(text))).toBe(false);
   });
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s na primeira carga mostra o erro de carregamento, e Tentar novamente carrega (CARG 07.33)",
+    async (code) => {
+      jest
+        .spyOn(jobTitlesService, "getJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await openDetails("job-title-concierge");
+
+      expect(texts()).toContain("Não foi possível carregar o cargo");
+      expect(texts()).not.toContain(OFFLINE_MESSAGE);
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(texts()).toContain("Concierge");
+    },
+  );
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s na recarga, com o cargo na tela, mantém os dados e mostra a faixa (CARG 07.34)",
+    async (code) => {
+      await openDetails("job-title-concierge");
+      jest
+        .spyOn(jobTitlesService, "getJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await refocus();
+
+      expect(texts()).toContain(OFFLINE_MESSAGE);
+      expect(texts()).toContain("Concierge");
+      expect(texts()).toContain("Orienta hóspedes sobre serviços e passeios.");
+
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(texts()).not.toContain(OFFLINE_MESSAGE);
+      expect(texts()).toContain("Concierge");
+    },
+  );
 
   it("JOB_TITLE_NOT_FOUND mostra \"Cargo não encontrado\" com Voltar à lista", async () => {
     await openDetails("job-title-inexistente");
@@ -1110,7 +1231,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
     expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
     act(() => renderer.unmount());
 
-    onlyReadPermission();
+    grantOnly("structures.jobTitles.read");
     await openDetails("job-title-concierge");
     expect(texts()).toContain("Concierge");
     expect(texts().some((text) => /excluir/i.test(text))).toBe(false);

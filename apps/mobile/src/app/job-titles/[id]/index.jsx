@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -9,9 +9,10 @@ import LabeledValue from "@/components/ui/LabeledValue";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import StatTile from "@/components/ui/StatTile";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Icon from "@/components/ui/Icon";
+import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
+import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
   JOB_TITLE_ACTIVATION_MESSAGE,
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
@@ -31,19 +32,19 @@ import {
 } from "@/features/job-titles/job-title-presentation";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import useUserPermissions from "@/hooks/useUserPermissions";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import {
   JOB_TITLE_STATUS,
   activateJobTitle,
   getJobTitle,
   inactivateJobTitle,
 } from "@/services/job-titles/job-titles-service";
+import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
-const OFFLINE_TITLE = "Sem conexão";
-const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
+// Sem descrição, "Sobre o cargo" continua, com este texto (CARG 07.28; D11).
+const WITHOUT_DESCRIPTION = "Nenhuma descrição informada.";
 
 /**
  * Caixa da confirmação de inativação (CARG 03.1). A linha "Nenhum colaborador
@@ -60,23 +61,51 @@ function InactivationNote() {
   );
 }
 
-/** Estado da tela para uma falha ao carregar o cargo. */
+/** Falha de rede ou tempo esgotado (SPEC-007, D8). */
+function isOfflineError(error) {
+  return error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT";
+}
+
+/**
+ * Estado da tela para uma falha ao carregar o cargo. Sem o cargo na tela, a
+ * falha de rede é erro de carregamento (CARG 07.33; D8).
+ */
 function loadStateForError(error) {
   if (error?.code === "JOB_TITLE_NOT_FOUND") return "not-found";
   if (error?.code === "FORBIDDEN") return "forbidden";
-  if (error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT") return "offline";
   return "error";
+}
+
+/**
+ * Card de perfis a partir do resultado de `getJobTitleRoles` (D15): `null`
+ * esconde o card (sem `users.roles.read` ou `FORBIDDEN`); a falha mostra
+ * "Perfis indisponíveis no momento.".
+ */
+function rolesCardOf(result) {
+  if (result.status === "fulfilled") {
+    // `null`: sem `users.roles.read`, a consulta nem foi feita.
+    return result.value ? { roles: result.value.roles, unavailable: false } : null;
+  }
+  if (result.reason?.code === "FORBIDDEN") return null;
+  return { roles: [], unavailable: true };
 }
 
 /**
  * Detalhe do cargo, inativação (TASK-ORG-013; CARG 03, 03.1 e 03.2) e
  * reativação (TASK-ORG-024; seção 7.6 da especificação de UX/UI).
  *
- * SPEC-007, história 3, conforme o CARG 03: o card do cargo, com "Editar
- * cargo"; o "Resumo do cargo", com a data da última atualização; "Sobre o
- * cargo", com a descrição (FR-013); e o bloco "Inativar cargo" no fim, com o
- * texto da seção 6.2 (DEC-031 q2). As ações exigem `structures.jobTitles.update`;
- * no cargo inativo, o bloco é o de reativação (FR-023; DEC-030 q1).
+ * SPEC-007, história 3, conforme o CARG 07.27 (D11): o topo com nome, situação
+ * e "Atualizado em"; "Sobre o cargo", sempre, com "Nenhuma descrição
+ * informada." sem descrição (CARG 07.28); o card "Perfis do cargo", só com
+ * `users.roles.read` (D15; DEC-055 q1); o card "Ações do cargo", só com
+ * `structures.jobTitles.update`, com "Inativar cargo" no cargo ativo e só
+ * "Reativar cargo" no inativo (FR-023); e **Editar cargo** na barra fixa, só no
+ * cargo ativo (DOC-070 q5).
+ *
+ * `getJobTitle` e `getJobTitleRoles` saem juntas, e a tela aparece quando as
+ * duas terminam; a falha dos perfis fica no card (D15). Na recarga por foco,
+ * com o cargo na tela, a falha de rede mantém os dados e mostra a faixa de sem
+ * conexão (CARG 07.34; D8).
  *
  * Sem controle otimista (TASK-DOC-042). O código interno não aparece
  * (RN-ORG-88). Ficam de fora "Colaboradores vinculados" (SPEC-011), o
@@ -88,10 +117,20 @@ export default function JobTitleDetailsScreen() {
   const jobTitleId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   const roles = user?.roles;
-  const permissions = useUserPermissions();
+  // As permissões decidem se os perfis são pedidos: a primeira carga espera
+  // por elas, para o cargo não ser pedido duas vezes (D15).
+  const { permissions, isLoaded: permissionsLoaded } = useUserPermissionsState();
   const canUpdate = permissions.includes(PERMISSIONS.JOB_TITLES_UPDATE);
+  const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
   const [jobTitle, setJobTitle] = useState(null);
+  const [rolesCard, setRolesCard] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [loadState, setLoadState] = useState("loading");
+  // O cargo da última carga que deu certo, lido na falha de rede (D8).
+  const jobTitleRef = useRef(jobTitle);
+  useEffect(() => {
+    jobTitleRef.current = jobTitle;
+  }, [jobTitle]);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -107,25 +146,41 @@ export default function JobTitleDetailsScreen() {
     }, [leaveDetails]),
   );
 
-  // Recarrega a cada foco: ao voltar da edição, mostra o que foi salvo.
+  // Recarrega a cada foco: ao voltar da edição ou de Vínculos → Cargos, mostra
+  // o que foi salvo. Os perfis só são pedidos com `users.roles.read` (D15).
   const loadDetails = useCallback(() => {
+    if (!permissionsLoaded) return undefined;
+
     let isMounted = true;
 
-    getJobTitle(jobTitleId, { roles })
-      .then((nextJobTitle) => {
-        if (!isMounted) return;
-        setJobTitle(nextJobTitle);
-        setLoadState("ready");
-      })
-      .catch((error) => {
-        if (!isMounted) return;
+    Promise.allSettled([
+      getJobTitle(jobTitleId, { roles }),
+      canReadRoles ? getJobTitleRoles(jobTitleId, { roles }) : Promise.resolve(null),
+    ]).then(([jobTitleResult, rolesResult]) => {
+      if (!isMounted) return;
+
+      if (jobTitleResult.status === "rejected") {
+        const error = jobTitleResult.reason;
+        // CARG 07.34: com o cargo na tela, os dados ficam, com a faixa.
+        if (isOfflineError(error) && jobTitleRef.current) {
+          setIsOffline(true);
+          setLoadState("ready");
+          return;
+        }
         setLoadState(loadStateForError(error));
-      });
+        return;
+      }
+
+      setJobTitle(jobTitleResult.value);
+      setRolesCard(rolesCardOf(rolesResult));
+      setIsOffline(false);
+      setLoadState("ready");
+    });
 
     return () => {
       isMounted = false;
     };
-  }, [jobTitleId, roles]);
+  }, [canReadRoles, jobTitleId, permissionsLoaded, roles]);
 
   useFocusEffect(loadDetails);
 
@@ -228,7 +283,9 @@ export default function JobTitleDetailsScreen() {
 
     return (
       <View style={styles.container}>
-        {/* CARG 03: sobretítulo, nome, situação e "Editar cargo". */}
+        {/* CARG 07.27: topo com nome, situação e a data da última atualização.
+            Os indicadores de colaboradores e de propriedades ficam para a
+            SPEC-011 (FR-004 e FR-013). */}
         <Card elevated>
           <View style={styles.summary}>
             <Text style={styles.overline}>CARGO</Text>
@@ -238,41 +295,41 @@ export default function JobTitleDetailsScreen() {
               </Text>
               <StatusBadge background={status.background} color={status.color} label={status.label} />
             </View>
-            {canUpdate ? (
-              <Button
-                iconLeft="edit"
-                iconSize={18}
-                label="Editar cargo"
-                onPress={() => router.push(`/job-titles/${jobTitleId}/edit`)}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.editButton}
-                textStyle={styles.editText}
-              />
+            {updatedDate ? (
+              <Text style={styles.updatedAt}>{`Atualizado em ${updatedDate}`}</Text>
             ) : null}
           </View>
         </Card>
 
-        {/* Os indicadores de colaboradores e de propriedades do frame ficam
-            para a SPEC-011 (FR-004 e FR-013). */}
-        {updatedDate ? (
-          <Card elevated title="Resumo do cargo">
-            <View style={styles.tiles}>
-              <StatTile label="Atualizado em" style={styles.tile} value={updatedDate} />
-            </View>
-          </Card>
-        ) : null}
-
-        {description ? (
-          <Card description="Propósito e principais entregas." elevated title="Sobre o cargo">
-            <View style={styles.divider} />
+        {/* "Sobre o cargo" sempre aparece (CARG 07.28; D11). */}
+        <Card description="Propósito e principais entregas." elevated title="Sobre o cargo">
+          <View style={styles.divider} />
+          {description ? (
             <LabeledValue label="DESCRIÇÃO" style={styles.descriptionValue} value={description} />
-          </Card>
+          ) : (
+            <Text style={styles.emptyDescription}>{WITHOUT_DESCRIPTION}</Text>
+          )}
+        </Card>
+
+        {rolesCard ? (
+          <JobTitleRolesCard roles={rolesCard.roles} unavailable={rolesCard.unavailable} />
         ) : null}
 
         {/* Aqui a SPEC-012 encaixa o "Histórico recente" (DEC-030 q2). */}
 
-        {canUpdate && !isInactive ? (
-          // CARG 03: bloco vermelho no fim, com o texto da seção 6.2 (DEC-031 q2).
+        {canUpdate ? (
+          <Card elevated title="Ações do cargo">
+            {isInactive ? renderActivationAction() : renderInactivationAction()}
+          </Card>
+        ) : null}
+      </View>
+    );
+  }
+
+  // CARG 07.27: "Inativar cargo" com a explicação do efeito da seção 6.2
+  // (DEC-031 q2), e não o texto do frame.
+  function renderInactivationAction() {
+    return (
           <View style={[styles.actionBlock, styles.dangerBlock]}>
             <Text accessibilityRole="header" style={[styles.actionTitle, styles.dangerTitle]}>
               Inativar cargo
@@ -299,12 +356,14 @@ export default function JobTitleDetailsScreen() {
               textStyle={[styles.actionText, styles.inactivateText]}
             />
           </View>
-        ) : null}
+    );
+  }
 
-        {canUpdate && isInactive ? (
-          // O frame não desenha a reativação: ela ocupa o lugar do bloco de
-          // inativação, com o texto da seção 6.4 (FR-023; DEC-030 q1). O ajuste
-          // do frame fica com a UX/UI (TASK-UX-015).
+  // CARG 07.29: no cargo inativo, só "Reativar cargo" (FR-023; DOC-070 q5).
+  // PENDENTE (T060): conferir o texto com o do CARG 07.29; até lá, o da seção
+  // 6.4 das Mensagens.
+  function renderActivationAction() {
+    return (
           <View style={styles.actionBlock}>
             <Text accessibilityRole="header" style={styles.actionTitle}>
               Reativar cargo
@@ -323,8 +382,6 @@ export default function JobTitleDetailsScreen() {
               textStyle={styles.actionText}
             />
           </View>
-        ) : null}
-      </View>
     );
   }
 
@@ -351,24 +408,6 @@ export default function JobTitleDetailsScreen() {
           description="Fale com um administrador para liberar a visualização de cargos."
           icon="lock"
           title="Você não tem acesso a esta área"
-        />
-      );
-    }
-
-    if (loadState === "offline") {
-      return (
-        <StateCard
-          action={{
-            label: "Tentar novamente",
-            onPress: () => {
-              setLoadState("loading");
-              loadDetails();
-            },
-          }}
-          description={OFFLINE_DESCRIPTION}
-          icon="offline"
-          title={OFFLINE_TITLE}
-          tone={STATE_CARD_TONES.WARNING}
         />
       );
     }
@@ -408,9 +447,26 @@ export default function JobTitleDetailsScreen() {
           onBack={leaveDetails}
           title="Detalhes do cargo"
         />
+        {isOffline ? <JobTitleOfflineBanner onRetry={loadDetails} /> : null}
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
         {renderContent()}
       </ScrollView>
+
+      {/* CARG 07.27: Editar cargo na barra fixa, só no cargo ativo e com a
+          permissão (D11; DOC-070 q5). */}
+      {loadState === "ready" && jobTitle && canUpdate && jobTitle.status !== JOB_TITLE_STATUS.INACTIVE ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="edit"
+            iconSize={18}
+            label="Editar cargo"
+            onPress={() => router.push(`/job-titles/${jobTitleId}/edit`)}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.editButton}
+            textStyle={styles.editText}
+          />
+        </View>
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -452,10 +508,30 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.palette.grey[900],
   },
-  editButton: { width: "100%", borderRadius: 12 },
+  editButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   editText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  tiles: { flexDirection: "row", gap: 8 },
-  tile: { flex: 1, maxWidth: "33%" },
+  updatedAt: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  emptyDescription: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   descriptionValue: { paddingVertical: 0 },
   actionBlock: {
