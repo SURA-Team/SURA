@@ -509,7 +509,8 @@ export default function TransferUserScreen() {
 
       <AppModal
         description={doneDescription}
-        iconName="confirmed"
+        // PROP 13.29: com o destino cheio, o ícone é o de atenção.
+        iconName={warningsDescription ? "alert" : "confirmed"}
         onRequestClose={() => {
           setDialog(null);
           backToDetails();

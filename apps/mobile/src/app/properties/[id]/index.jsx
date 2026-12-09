@@ -340,6 +340,7 @@ export default function PropertyDetailsScreen() {
             {/* Um ou mais responsáveis, com o principal (PROP 13.18 a 13.23). */}
             <PropertyManagersField
               emptyHint={ACTIVATION_MANAGERS_HINT}
+              showPrimaryHint={false}
               error={activation.fieldError ?? undefined}
               managers={activation.managers}
               onChange={(managers) =>

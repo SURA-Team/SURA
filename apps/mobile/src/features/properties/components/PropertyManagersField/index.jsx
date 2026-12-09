@@ -52,6 +52,9 @@ export function formatManagersCount(count) {
  * @param {(available: boolean) => void} [onAvailabilityChange]
  * @param {string} [emptyHint] orientação da lista vazia: a do cadastro (PROP
  *   13.01) ou a da reativação (PROP 13.18).
+ * @param {boolean} [showPrimaryHint] a frase sobre a pessoa principal, com
+ *   dois ou mais responsáveis: só o cadastro a mostra (PROP 13.03); a edição
+ *   (PROP 13.11) e a reativação (PROP 13.19) não.
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
@@ -63,6 +66,7 @@ export default function PropertyManagersField({
   error,
   onAvailabilityChange,
   isEditing = false,
+  showPrimaryHint = !isEditing,
   emptyHint = "Escolha uma ou mais pessoas. Uma delas será a principal.",
 }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -175,7 +179,7 @@ export default function PropertyManagersField({
               Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
               antes de retirar esta.
             </Text>
-          ) : count > 1 ? (
+          ) : count > 1 && showPrimaryHint ? (
             <Text style={styles.hint}>
               A pessoa principal toma as decisões e faz as aprovações da propriedade.
             </Text>

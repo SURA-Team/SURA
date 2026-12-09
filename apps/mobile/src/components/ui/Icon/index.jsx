@@ -419,6 +419,13 @@ const icons = {
       </>
     ),
   },
+  // "x" simples, sem o círculo de `close`: retirar um item da lista (PROP 13.03).
+  x: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18.75 5.25L5.25 18.75M18.75 18.75L5.25 5.25" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   home: {
     viewBox: "0 0 24 24",
     content: (color) => (
