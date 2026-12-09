@@ -20,6 +20,12 @@
 - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md) e [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md): as regras de solicitação e de menção que mudam a notificação.
 - [Visão do Produto do SURA](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): a operação é 24 horas, e as equipes dos hotéis usam o celular.
 
+## Esclarecimentos
+
+### Sessão 2026-12-09
+
+- Q: O CHAT 28.03 mostra o push de solicitação com o título "Nova solicitação de conversa" e o texto "Roberto Lima quer conversar com você", e a DEC-015 q6 fala em "Nova solicitação de conversa de X"; qual texto vale? → A: O do frame: título "Nova solicitação de conversa" e texto "X quer conversar com você". É só redação: continua um push só, na primeira mensagem, com o nome de quem enviou e sem o texto da mensagem. Substitui a redação do push da DEC-015 q6 nesta spec; a decisão no Suricato precisa ser atualizada, e a SPEC-023 precisa acompanhar (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 028 — NOTIFICAÇÕES E SILENCIAR, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4608)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
@@ -35,7 +41,7 @@ Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arq
 
 Sem conexão, os contadores mostram o último valor conhecido e se atualizam ao reconectar (CHAT 28.09).
 
-> **Divergência com o frame:** o push de solicitação do CHAT 28.03 diz "Nova solicitação de conversa" e, abaixo, "Roberto Lima quer conversar com você". O texto do push de solicitação é definido na [SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md) ("Nova solicitação de conversa de X", DEC-015 q6), e esta spec só garante que o serviço de notificação o respeita; vale o texto da SPEC-023 até ela ser ajustada.
+> **Divergência resolvida:** vale a tela: o push de solicitação tem o título "Nova solicitação de conversa" e o texto "X quer conversar com você" (CHAT 28.03). A regra da DEC-015 q6 não muda: um push só, na primeira mensagem, com o nome de quem enviou e sem o texto da mensagem; só a redação do push passa a ser a do frame.
 
 > **Frame sem requisito:** o CHAT 28.02 propõe um aviso dentro do aplicativo quando chega mensagem e o colaborador está em outra tela (remetente e "Nova mensagem · toque para abrir", sem o texto; o toque abre a conversa). A spec não tem requisito para esse aviso: com o aplicativo aberto, cobre só os contadores da lista (história de usuário 1). A PO decide se entra.
 
@@ -99,7 +105,7 @@ O colaborador silencia uma conversa por 8 horas, 1 semana ou para sempre. A conv
 
 ### História de usuário 4 - Notificação de solicitações (Prioridade: P3)
 
-A conversa nova em Solicitações gera um push só, "Nova solicitação de conversa de X", na primeira mensagem; as seguintes não notificam até o aceite; Solicitações Arquivadas não notificam (DEC-015 q3 e q6). O comportamento está na SPEC-023, e esta spec só garante que o serviço de notificação o respeita.
+A conversa nova em Solicitações gera um push só, na primeira mensagem, com o título "Nova solicitação de conversa" e o texto "X quer conversar com você", sem o texto da mensagem (CHAT 28.03); as seguintes não notificam até o aceite; Solicitações Arquivadas não notificam (DEC-015 q3 e q6). O comportamento está na SPEC-023, e esta spec só garante que o serviço de notificação o respeita; a redação do push segue o CHAT 28.03 (Esclarecimentos, sessão 2026-12-09).
 
 **Por que esta prioridade**: depende de Solicitações (SPEC-023) estar pronta.
 
@@ -107,7 +113,7 @@ A conversa nova em Solicitações gera um push só, "Nova solicitação de conve
 
 **Cenários de aceite**:
 
-1. **Dado** uma solicitação nova, **quando** chegam três mensagens, **então** quem recebe tem um push só (CHAT 28.03).
+1. **Dado** uma solicitação nova, **quando** chegam três mensagens, **então** quem recebe tem um push só, com o título "Nova solicitação de conversa" e o texto "X quer conversar com você", sem o texto das mensagens (CHAT 28.03).
 2. **Dado** uma solicitação arquivada, **quando** chegam mensagens, **então** não há push.
 
 ---
