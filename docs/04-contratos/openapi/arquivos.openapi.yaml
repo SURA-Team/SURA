@@ -171,9 +171,11 @@ x-sura-pendencias:
     FEAT-USER-014). Os documentos só serão aceitos depois da definição dos tipos e do
     tamanho (`INV-001`).
   - >-
-    SPEC-002, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): de onde
-    vêm os nomes de setor e de perfil e as opções de perfil e de unidade da tela de
-    conceder acesso (ARQ 02.22). Até a decisão, `sectorName` e `roleName` vêm ausentes.
+    SPEC-002, D1 decidida pelo Tech Lead em 2026-12-09 (plano da spec): os nomes de
+    setor e de perfil e as opções de perfil e de unidade da tela de conceder acesso
+    (ARQ 02.22) vêm de `getFolderGrantOptions`, apoiada numa lista interna de perfis em
+    Usuários e numa lista interna de unidades em Estrutura Organizacional. Até essas
+    operações entrarem nos contratos, `sectorName` e `roleName` vêm ausentes.
   - >-
     SPEC-002, decisões pendentes da PO e da UX/UI (rascunhos de DEC no plano da spec):
     a unidade dona da subpasta, o acesso de quem cria a pasta, as concessões iniciais do

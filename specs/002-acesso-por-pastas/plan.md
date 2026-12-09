@@ -121,7 +121,7 @@ Nenhuma dependência nova.
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. D1 a D3 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
+| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 foi decidida pelo Tech Lead em 2026-12-09; D2 e D3 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
 | II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
 | III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. A D2 toca permissões e, se aceita, revisa o ADR-054 antes do código dela |
@@ -187,7 +187,10 @@ O resumo está em [contracts/README.md](contracts/README.md).
 
 Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Os itens abaixo ficam `NEEDS CLARIFICATION`, e o `/speckit-tasks` só gera as tarefas deles depois da resposta. O contrato já está escrito de forma que nenhuma das respostas o quebre.
 
-### D1 — Nomes e opções da tela de conceder acesso `NEEDS CLARIFICATION`
+### D1 — Nomes e opções da tela de conceder acesso — decidida
+
+- **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo, com um ajuste. A rota interna de Estrutura Organizacional **lista** as unidades (as propriedades ativas e os setores de cada uma, com os nomes), em vez de consultar setores por identificador. Motivo do ajuste: pelo ADR-054, item 3, o responsável concede a qualquer propriedade ou setor, então a tela precisa da lista de opções, e uma consulta por identificador só traduz os identificadores que o `files-api` já conhece. A mesma rota dá os nomes nas telas de acesso. Ela depende do modelo de setores na propriedade da SPEC-009, como a `getUserManagedUnits`. **Como desfazer:** o do item "Alternativas" (a), com as rotas internas sem uso.
+- **Contrato:** `getFolderGrantOptions` em Arquivos, a lista interna de perfis em Usuários e a lista interna de unidades em Estrutura Organizacional entram nos contratos, como acréscimo e com `arquivos` como consumidor, antes do `/speckit-tasks` (Passo 4b).
 
 - **Tipo:** técnico, de mão dupla, porque só acrescenta rotas. Quem decide: o Tech Lead.
 - **Contexto:**
@@ -198,14 +201,14 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Pergunta:** de onde vêm as opções e os nomes de perfil e de setor?
 - **Recomendação:**
   - o `files-api` ganha a operação `getFolderGrantOptions`, para quem pode gerir o acesso da pasta, com perfis, propriedades e setores na propriedade e os nomes de cada um;
-  - ela se apoia em duas rotas internas novas, com `arquivos` como consumidor: a lista de perfis, em Usuários, e a consulta de setores por identificador, em Estrutura Organizacional;
+  - ela se apoia em duas rotas internas novas, com `arquivos` como consumidor: a lista de perfis, em Usuários, e a consulta de setores por identificador, em Estrutura Organizacional (ajustada na decisão: a rota de Estrutura lista as unidades);
   - `roleName` e `sectorName`, já opcionais no contrato, passam a vir preenchidos.
 - **Motivo:** o responsável concede sem receber permissões de leitura de outros módulos, e só o servidor decide (princípio VIII). Os campos já são opcionais, e nada quebra.
 - **Alternativas:**
   - (a) o aplicativo usar as rotas públicas, o que obriga a dar `users.roles.read` e `structures.*.read` a todo responsável;
   - (b) mostrar só os identificadores, o que deixa a tela ilegível.
 - **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
-- **Até a decisão:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
+- **Até as rotas entrarem nos contratos:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
 
 ### D2 — Regras de criação e de acesso próprio que a spec não fecha `NEEDS CLARIFICATION`
 
@@ -352,7 +355,7 @@ Só depois de existir um perfil além do `admin` (`DEC-066` q1):
 6. Rotina do fim e do vencimento.
 7. Aplicativo, pelos frames, com a conferência com o Figma.
 8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009.
-9. O que depende de D1 a D3 e da `DEC-060`, depois das respostas.
+9. O que depende da D1, depois das rotas nos contratos, e o que depende da D2, da D3 e da `DEC-060`, depois das respostas.
 
 ## Para a SPEC-001
 
@@ -361,7 +364,7 @@ Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que el
 - as operações `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` ganham parágrafos "Acesso por pasta", acrescentados ao texto da regra de leitura;
 - `File` e `CreateFileInput` ganham campos opcionais;
 - a migração desta spec vem depois da `20261209_spec001b`;
-- o commit `24e1540f` da 001, que registra a D1, ainda não foi trazido para esta branch. O cabeçalho de `arquivos.openapi.yaml` pode conflitar quando ele vier.
+- os commits da 001 que registram a D1 e a D2 (`24e1540f` e `73566ee1`) foram trazidos para esta branch em 2026-12-09, sem conflito. A revisão do ADR-015 e do ADR-049 está no PR #202.
 
 ## Acompanhamento de complexidade
 
