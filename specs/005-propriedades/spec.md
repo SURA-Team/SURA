@@ -39,6 +39,27 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 - Q: Em "Ver alterações" (conflito de edição), a tela deve mostrar quem alterou a propriedade e quando, ou só os campos que mudaram? → A: Só os campos que mudaram, com valor anterior e novo, sem "quem alterou e quando"; isso não exige permissão de histórico nem mudança de contrato, e pode ser acrescentado depois. A mesma resposta vale para a SPEC-012.
 - Q: Como a seção Endereço da edição preenche os campos separados de uma propriedade cadastrada antes, cujo endereço está guardado como um só texto? → A: Não separa o texto antigo. CEP, estado e cidade vêm preenchidos, os demais campos ficam vazios, o endereço atual aparece como referência e só é substituído ao salvar a seção Endereço; sem migração de dados.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 005 — PROPRIEDADES, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Onde o texto do frame diverge da Especificação de UX/UI — Estrutura Organizacional ou das Mensagens de Estrutura Organizacional, vale o frame.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Cadastro — Dados básicos | [PROP 05.01 · Dados básicos (inicial)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-4593), [PROP 05.02 · Preenchido pelo CNPJ](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-4722), [PROP 05.03 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-4833), [PROP 05.04 · Enviando (última etapa)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-4978) | Inicial, preenchido, erro de validação, carregamento (enviando); sem campo de situação, com o aviso de que a propriedade começa como Ativa (história 1) |
+| Cadastro — Endereço pelo CEP | [PROP 05.05 · Endereço (inicial)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5078), [PROP 05.06 · Buscando o CEP](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5206), [PROP 05.07 · CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5323), [PROP 05.08 · CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5461), [PROP 05.09 · Serviço de CEP indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5593), [PROP 05.10 · CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5739), [PROP 05.11 · Erro de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3115-5857) | Inicial, carregamento (consultando o CEP), preenchido (CEP encontrado), CEP não encontrado, indisponível (serviço de CEP), erro (CEP inválido e validação) |
+| Detalhe da propriedade | [PROP 05.12 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5073), [PROP 05.13 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5199), [PROP 05.14 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5257), [PROP 05.15 · Sem foto (ou Arquivos indisponível)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5308), [PROP 05.16 · Serviço de Usuários indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5432), [PROP 05.17 · Propriedade não encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5557), [PROP 05.18 · Sem permissão (fora do alcance)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5608), [PROP 05.19 · Sem permissão de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5659) | Preenchido, carregamento, erro, sem foto, indisponível (Arquivos ou Usuários), vazio (propriedade não encontrada), sem permissão |
+| Inativar propriedade | [PROP 05.20 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5782), [PROP 05.21 · Confirmação com convites pendentes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5810), [PROP 05.22 · Inativando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5846), [PROP 05.23 · Bloqueada (colaboradores vinculados)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5874), [PROP 05.24 · Concluída](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5895), [PROP 05.25 · Já estava inativa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-5900), [PROP 05.26 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-6028), [PROP 05.27 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-6040), [PROP 05.28 · Indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3116-6059) | Confirmação, carregamento (inativando), bloqueada por usuários vinculados, sucesso, já inativa, conflito de edição, sem permissão, indisponível |
+| Edição — seções | [PROP 05.29 · Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-5461), [PROP 05.30 · Endereço (formato novo)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-5565), [PROP 05.31 · Endereço antigo como referência](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-5688), [PROP 05.32 · Contato](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-5807), [PROP 05.33 · Foto (com foto)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-5906) | Preenchido; tipo e situação só para leitura; endereço antigo mostrado como referência (FR-012) |
+| Edição — estados | [PROP 05.34 · Erro de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6021), [PROP 05.35 · CNPJ de outra propriedade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6130), [PROP 05.36 · Buscando o CEP alterado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6234), [PROP 05.37 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6352), [PROP 05.38 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6454), [PROP 05.39 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6574), [PROP 05.40 · Ver alterações (conflito)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6579), [PROP 05.41 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6665), [PROP 05.42 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6677), [PROP 05.43 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6687) | Erro de validação, CNPJ duplicado, carregamento (consultando o CEP e salvando), sucesso, conflito, confirmação de descarte, sem permissão, offline |
+| Edição — Foto | [PROP 05.44 · Pré-visualização da nova](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6786), [PROP 05.45 · Erro de envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-6900), [PROP 05.46 · Confirmar remoção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7033), [PROP 05.47 · Sem foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7038), [PROP 05.48 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7138) | Pré-visualização, erro de envio da foto, confirmação de remoção, vazio (sem foto), carregamento (enviando) |
+| Filtro de Região na lista | [PROP 05.49 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7252), [PROP 05.50 · Opções do servidor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7412), [PROP 05.51 · Erro ao obter as opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7582) | Carregamento, preenchido (opções do servidor), erro ao obter as opções (o filtro de Região fica indisponível sem bloquear a lista) |
+
+Na edição, os estados do CEP não encontrado, do serviço de CEP indisponível e do CEP inválido seguem os do cadastro (PROP 05.08 a 05.10).
+
+Componentes do Design System, citados pelo nome (seção 10 da Especificação de UX/UI): `Input`, `Dropdown` e `Button` (cadastro e edição); `Card (Vertical)`, `Badge & Chip`, `Button` e `Text Button` (detalhe); `Pop-Up` e `Button` (inativação); `Button`, `Text Button` e `Pop-Up` (foto); `Pop-Up` e `Alert`, este a confirmar pelo design (resultado da edição); `Dropdown` (filtro de Região).
+
+> **Divergência com o frame:** o PROP 05.21 mostra, na confirmação da inativação, a quantidade de convites pendentes que serão cancelados, mas a consulta prévia dessa contagem fica fora desta spec (depende da TASK-UX-022; ver "O que já está entregue e fica fora desta spec"). Esta spec mantém a confirmação sem a contagem (PROP 05.20), e a quantidade de convites aparece só no bloqueio (PROP 05.23). A PO decide se o PROP 05.21 entra.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Propriedade com só duas situações: Ativa e Inativa (Prioridade: P1)
@@ -54,7 +75,7 @@ Quem cadastra ou edita uma propriedade não escolhe nem altera a situação. A p
 1. **Dado** um cadastro válido, **quando** o colaborador conclui o cadastro, **então** a propriedade é criada Ativa, sem que ele tenha escolhido a situação.
 2. **Dado** um cadastro ou uma edição em que a situação é informada, **quando** o envio é feito, **então** a operação é recusada como dado inválido e nada é gravado.
 3. **Dado** propriedades existentes em "Em implantação", **quando** a migração é executada, **então** todas passam a Ativa, cada uma com evento de auditoria, e executar a migração de novo não muda nada.
-4. **Dado** o formulário de cadastro ou de edição, **quando** o colaborador olha o campo de situação, **então** não há situação a escolher: na edição ela aparece só para leitura, com "Ativa" ou "Inativa" e o texto "A situação muda apenas por Inativar ou Reativar.", e o cadastro mostra que a propriedade entra como Ativa.
+4. **Dado** o formulário de cadastro ou de edição, **quando** o colaborador olha o campo de situação, **então** não há situação a escolher: na edição ela aparece só para leitura, com "Ativa" ou "Inativa" e o texto "Para mudar a situação, use Inativar ou Reativar." (PROP 05.29), e o cadastro mostra "A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar." (PROP 05.01).
 5. **Dado** qualquer lista, detalhe ou opção de formulário, **quando** a propriedade é exibida, **então** nenhuma tela nem resposta mostra a situação "Em implantação" ou oferece a lista de situações como opção do formulário.
 6. **Dado** as regras que citavam "Em implantação" (responsável obrigatório, contagem de propriedades do setor e reativação), **quando** são aplicadas, **então** consideram só propriedades Ativas.
 
@@ -70,20 +91,20 @@ O colaborador informa o CEP e o endereço é preenchido nos campos separados Est
 
 **Cenários de aceite**:
 
-1. **Dado** um CEP com 8 dígitos existente, **quando** o colaborador o informa, **então** o campo CEP mostra "Endereço encontrado", Estado, Cidade, Logradouro e Bairro vêm preenchidos e bloqueados (para corrigir, ele corrige o CEP), e Número e Complemento ficam editáveis.
-2. **Dado** a consulta em andamento, **quando** o colaborador aguarda, **então** o campo CEP mostra "Buscando o endereço…", os demais campos de endereço ficam esmaecidos e o botão de avançar ou salvar fica desabilitado até o resultado.
-3. **Dado** um CEP não encontrado, ou o serviço de CEP indisponível ou sem resposta, **quando** a consulta termina, **então** o campo CEP fica em aviso, os campos de endereço ficam vazios e editáveis e o colaborador preenche à mão, sem bloqueio.
-4. **Dado** um CEP fora do formato da SPEC-021, **quando** o colaborador o informa, **então** o campo CEP fica em erro, com "Informe um CEP válido.", sem consulta, e o botão de avançar ou salvar fica desabilitado.
-5. **Dado** a edição de uma propriedade existente, **quando** o colaborador abre a seção Endereço, **então** a consulta não é disparada nem os valores atuais são substituídos; ela só acontece quando ele altera o CEP.
+1. **Dado** um CEP com 8 dígitos existente, **quando** o colaborador o informa, **então** o campo CEP mostra "Endereço encontrado", Estado, Cidade, Logradouro e Bairro vêm preenchidos e bloqueados (para corrigir, ele corrige o CEP), e Número e Complemento ficam editáveis (PROP 05.07 e 05.30).
+2. **Dado** a consulta em andamento, **quando** o colaborador aguarda, **então** o campo CEP mostra "Buscando o endereço…", os demais campos de endereço ficam esmaecidos e o botão de avançar ou salvar fica desabilitado até o resultado (PROP 05.06 e 05.36).
+3. **Dado** um CEP não encontrado, ou o serviço de CEP indisponível ou sem resposta, **quando** a consulta termina, **então** o campo CEP fica em aviso, os campos de endereço ficam vazios e editáveis e o colaborador preenche à mão, sem bloqueio (PROP 05.08 para CEP não encontrado e PROP 05.09 para serviço indisponível).
+4. **Dado** um CEP fora do formato da SPEC-021, **quando** o colaborador o informa, **então** o campo CEP fica em erro, com "Confira o CEP: são 8 números." (PROP 05.10), sem consulta, e o botão de avançar ou salvar fica desabilitado.
+5. **Dado** a edição de uma propriedade existente, **quando** o colaborador abre a seção Endereço, **então** a consulta não é disparada nem os valores atuais são substituídos; ela só acontece quando ele altera o CEP, como avisa o PROP 05.30 ("O endereço só é buscado de novo se você mudar o CEP.").
 6. **Dado** um colaborador com permissão de cadastrar ou de editar propriedade, **quando** consulta um CEP, **então** a consulta é permitida; sem nenhuma das duas permissões, é recusada como sem permissão.
 7. **Dado** os campos preenchidos, **quando** o colaborador salva, **então** Logradouro, Número, Complemento e Bairro são guardados juntos como um único endereço no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo cada parte vazia com o separador dela (por exemplo, "Avenida Central, 120 — Centro"), sem migração dos dados atuais.
-8. **Dado** uma propriedade já cadastrada, **quando** o colaborador abre a seção Endereço na edição, **então**, se o endereço gravado segue o formato do cenário 7, Logradouro, Número, Complemento e Bairro vêm preenchidos; se não segue (por exemplo, um endereço gravado antes desta decisão), CEP, estado e cidade vêm preenchidos, Logradouro, Número, Complemento e Bairro ficam vazios, o endereço atual aparece como referência e o texto antigo só é substituído ao salvar a seção Endereço (FR-012).
+8. **Dado** uma propriedade já cadastrada, **quando** o colaborador abre a seção Endereço na edição, **então**, se o endereço gravado segue o formato do cenário 7, Logradouro, Número, Complemento e Bairro vêm preenchidos; se não segue (por exemplo, um endereço gravado antes desta decisão), CEP, estado e cidade vêm preenchidos, Logradouro, Número, Complemento e Bairro ficam vazios, o endereço atual aparece como referência e o texto antigo só é substituído ao salvar a seção Endereço (PROP 05.31, FR-012).
 
 ---
 
 ### História de usuário 3 - Detalhe da propriedade e inativação conforme a revisão de telas (Prioridade: P2)
 
-O detalhe da propriedade segue o frame revisado, com o resumo organizacional e as informações agrupadas, e a inativação passa por confirmação, bloqueio, conclusão e aviso de sem permissão.
+O detalhe da propriedade segue os frames PROP 05.12 a 05.19, com o resumo organizacional e as informações agrupadas, e a inativação passa por confirmação, bloqueio, conclusão e aviso de sem permissão.
 
 **Por que esta prioridade**: é a consulta mais usada e a ação de maior impacto da propriedade, mas depende da situação (história 1) e funciona em cima do que já existe.
 
@@ -91,14 +112,14 @@ O detalhe da propriedade segue o frame revisado, com o resumo organizacional e a
 
 **Cenários de aceite**:
 
-1. **Dado** uma propriedade, **quando** o colaborador abre o detalhe, **então** vê no topo a foto, o nome, a situação, "Tipo • Cidade, Estado" e o botão "Editar propriedade"; o "Resumo organizacional" com a quantidade de colaboradores, de cargos e de setores; as "Informações cadastrais" agrupadas em Identificação (CNPJ e tipo), Localização (endereço, cidade e estado) e Contato (responsável, telefone e e-mail); e "Setores vinculados" em chips, com "+N setores" quando passar do limite.
+1. **Dado** uma propriedade, **quando** o colaborador abre o detalhe, **então** vê, como no PROP 05.12, no topo a foto, o nome, a situação, "Tipo • Cidade, Estado" e o botão "Editar propriedade"; o "Resumo" com a quantidade de colaboradores, de cargos e de setores; os "Dados da propriedade" agrupados em Identificação (CNPJ e tipo), Localização (endereço, cidade e estado) e Contato (responsável, telefone e e-mail); e "Setores vinculados" em chips, com "+N setores" quando passar do limite.
 2. **Dado** o contato da propriedade, **quando** o colaborador toca no telefone ou no e-mail, **então** a ligação ou o e-mail é aberto.
-3. **Dado** uma propriedade sem foto, ou com o Serviço de Arquivos indisponível, **quando** o detalhe abre, **então** aparece sem a foto e sem erro; com o Serviço de Usuários indisponível, a quantidade de colaboradores é omitida e a tela continua funcionando.
-4. **Dado** o bloco "Inativar propriedade" no fim do detalhe, **quando** o colaborador toca em "Inativar", **então** o aplicativo pede a confirmação do frame PROP 03.1.
-5. **Dado** uma propriedade com usuários de vínculo ativo, **quando** a inativação é confirmada, **então** é bloqueada com o aviso do frame PROP 03.2, que informa a quantidade de usuários a transferir ou inativar e, separada, a de convites pendentes que seriam cancelados, e "Ver colaboradores" abre a tela de usuários filtrada pela propriedade (decisão de 2026-11-03, TASK-DOC-066).
-6. **Dado** uma propriedade sem usuários de vínculo ativo, mesmo com convites pendentes ou transferências pendentes, **quando** a inativação é confirmada, **então** a propriedade fica inativa e o aplicativo mostra a conclusão do frame PROP 03.3.
-7. **Dado** um colaborador sem permissão para inativar, **quando** tenta a ação, **então** vê o aviso do frame PROP 07, "Sem permissão para esta ação", e a ação não é oferecida a quem sabidamente não a tem.
-8. **Dado** uma propriedade já inativa, ou alterada por outra pessoa depois que o detalhe foi carregado, **quando** a inativação é confirmada, **então** a tela recarrega a situação atual (já inativa) ou segue o fluxo de conflito do FR-020.
+3. **Dado** uma propriedade sem foto, ou com o Serviço de Arquivos indisponível, **quando** o detalhe abre, **então** aparece sem a foto e sem erro (PROP 05.15); com o Serviço de Usuários indisponível, a quantidade de colaboradores é omitida e a tela continua funcionando (PROP 05.16).
+4. **Dado** o bloco "Inativar propriedade" no fim do detalhe, **quando** o colaborador toca em "Inativar", **então** o aplicativo pede a confirmação do frame PROP 05.20.
+5. **Dado** uma propriedade com usuários de vínculo ativo, **quando** a inativação é confirmada, **então** é bloqueada com o aviso do frame PROP 05.23, que informa a quantidade de usuários a transferir ou inativar e, separada, a de convites pendentes que seriam cancelados, e "Ver colaboradores" abre a tela de usuários filtrada pela propriedade (decisão de 2026-11-03, TASK-DOC-066).
+6. **Dado** uma propriedade sem usuários de vínculo ativo, mesmo com convites pendentes ou transferências pendentes, **quando** a inativação é confirmada, **então** a propriedade fica inativa e o aplicativo mostra a conclusão do frame PROP 05.24.
+7. **Dado** um colaborador sem permissão para inativar, **quando** tenta a ação, **então** vê o aviso do frame PROP 05.27, "Sem permissão para esta ação", e a ação não é oferecida a quem sabidamente não a tem (PROP 05.19).
+8. **Dado** uma propriedade já inativa, ou alterada por outra pessoa depois que o detalhe foi carregado, **quando** a inativação é confirmada, **então** a tela recarrega a situação atual (já inativa, PROP 05.25) ou segue o fluxo de conflito do FR-020 (PROP 05.26); se o serviço não responde, nada é alterado e a tela mostra o PROP 05.28.
 
 ---
 
@@ -112,15 +133,15 @@ O colaborador edita a propriedade em quatro seções (Dados gerais, Endereço, C
 
 **Cenários de aceite**:
 
-1. **Dado** o colaborador com permissão de editar, **quando** abre a edição, **então** vê o resumo da propriedade (nome, tipo, cidade e estado, situação), o seletor "Seção da edição" com Dados gerais, Endereço, Contato e Foto, e a barra de ação fixa no rodapé com "Cancelar" e "Salvar alterações".
-2. **Dado** a seção Dados gerais, **quando** o colaborador a abre, **então** o tipo aparece bloqueado com "O tipo não pode ser alterado depois do cadastro", a situação aparece só para leitura (história 1) e o CNPJ é editável.
-3. **Dado** alterações válidas, **quando** o colaborador salva, **então** vê "Alterações salvas" com "O histórico da propriedade foi atualizado." (frame PROP 04.5), e a alteração fica registrada no histórico (verificado depois do merge da SPEC-012, FR-023).
-4. **Dado** um CNPJ de outra propriedade, **quando** o colaborador salva, **então** a duplicidade é indicada no campo e nada é gravado.
-5. **Dado** que outra pessoa alterou a propriedade durante a edição, **quando** o colaborador salva, **então** nada é gravado e aparece "Edição em conflito" (frame PROP 04.6) com "Ver alterações" e "Recarregar versão atual", sem repetir o envio nem sobrescrever a alteração da outra pessoa.
-6. **Dado** alterações não salvas, **quando** o colaborador toca em "Cancelar", **então** o aplicativo pergunta "Descartar alterações?" (frame PROP 04.8); sem alterações, sai direto.
-7. **Dado** a seção Foto com foto, **quando** o colaborador pede para removê-la, **então** o aplicativo pede a confirmação "Remover foto?" (frame PROP 04.7); sem foto, a seção mostra "Esta propriedade ainda não tem foto." com "Adicionar foto" e "Salvar alterações" esmaecido (frame PROP 04.9).
-8. **Dado** um colaborador sem permissão de editar, **quando** tenta abrir a edição, **então** vê o aviso do frame PROP 07.2.
-9. **Dado** que o conflito de edição abriu "Ver alterações", **quando** o colaborador o toca, **então** vê os campos alterados pela outra pessoa com o valor anterior e o novo e escolhe descartar as próprias mudanças ou revisá-las sobre a versão atual (decisão DOC-064, UX/UI 4.3); a tela não mostra quem alterou nem quando (FR-021).
+1. **Dado** o colaborador com permissão de editar, **quando** abre a edição, **então** vê o resumo da propriedade (nome, tipo, cidade e estado, situação), o seletor "O que editar" com Dados gerais, Endereço, Contato e Foto (PROP 05.29 a 05.33), e a barra de ação fixa no rodapé com "Cancelar" e "Salvar alterações".
+2. **Dado** a seção Dados gerais, **quando** o colaborador a abre, **então** o tipo aparece bloqueado com "O tipo não pode ser alterado depois do cadastro", a situação aparece só para leitura (história 1) e o CNPJ é editável (PROP 05.29).
+3. **Dado** alterações válidas, **quando** o colaborador salva, **então** vê "Alterações salvas. O histórico da propriedade foi atualizado." (frame PROP 05.38), e a alteração fica registrada no histórico (verificado depois do merge da SPEC-012, FR-023).
+4. **Dado** um CNPJ de outra propriedade, **quando** o colaborador salva, **então** a duplicidade é indicada no campo e nada é gravado (PROP 05.35).
+5. **Dado** que outra pessoa alterou a propriedade durante a edição, **quando** o colaborador salva, **então** nada é gravado e aparece "Outra pessoa salvou antes de você" (frame PROP 05.39) com "Ver alterações" e "Carregar a versão mais nova", sem repetir o envio nem sobrescrever a alteração da outra pessoa.
+6. **Dado** alterações não salvas, **quando** o colaborador toca em "Cancelar", **então** o aplicativo pergunta "Descartar alterações?" (frame PROP 05.41); sem alterações, sai direto.
+7. **Dado** a seção Foto com foto, **quando** o colaborador pede para removê-la, **então** o aplicativo pede a confirmação "Remover foto?" (frame PROP 05.46); sem foto, a seção mostra "Esta propriedade ainda não tem foto." com "Adicionar foto" e "Salvar alterações" esmaecido (frame PROP 05.47).
+8. **Dado** um colaborador sem permissão de editar, **quando** tenta abrir a edição, **então** vê o aviso do frame PROP 05.42.
+9. **Dado** que o conflito de edição abriu "Ver alterações", **quando** o colaborador o toca, **então** vê os campos alterados pela outra pessoa com o valor anterior e o novo ("Antes" e "Agora") e escolhe "Descartar minhas alterações" ou "Revisar com a versão mais nova" (PROP 05.40, decisão DOC-064, UX/UI 4.3); a tela não mostra quem alterou nem quando (FR-021).
 
 ---
 
@@ -134,7 +155,7 @@ A região da propriedade tem valores e rótulos definidos em um só lugar, e o a
 
 **Cenários de aceite**:
 
-1. **Dado** a lista de propriedades, **quando** o colaborador abre "Filtrar propriedades", **então** o campo "Região" oferece "Todas as regiões" e as regiões Norte, Nordeste, Centro-Oeste, Sudeste e Sul.
+1. **Dado** a lista de propriedades, **quando** o colaborador abre "Filtrar propriedades", **então** o campo "Região" oferece "Todas as regiões" e as regiões Norte, Nordeste, Centro-Oeste, Sudeste e Sul (PROP 05.50).
 2. **Dado** o cadastro de uma propriedade com estado, **quando** ela é gravada, **então** o servidor deriva a região do estado, sem que o colaborador a informe, e a mesma região aparece no filtro.
 3. **Dado** a mudança de uma região, **quando** o servidor passa a informar o novo valor, **então** o filtro reflete a mudança sem nova versão do aplicativo.
 
@@ -142,35 +163,16 @@ A região da propriedade tem valores e rótulos definidos em um só lugar, e o a
 
 ### Casos de borda
 
-- Propriedade inexistente ao abrir detalhe, edição ou inativação: a tela informa que a propriedade não foi encontrada e volta à lista.
+- Propriedade inexistente ao abrir detalhe, edição ou inativação: a tela informa que a propriedade não foi encontrada e oferece "Voltar para propriedades" (PROP 05.17).
 - CEP com máscara, com ou sem hífen: tratado como o mesmo CEP; o endereço guarda só os dígitos do CEP.
 - CEP válido que o serviço externo devolve sem logradouro (CEP geral de cidade): os campos que vierem vazios ficam editáveis para preenchimento manual.
 - Serviço externo de CEP lento ou fora do ar: a consulta termina sem travar o formulário, e o colaborador segue manualmente.
-- Edição com o aplicativo sem conexão: a alteração não é enviada e o colaborador é avisado, sem perder o que digitou.
+- Edição com o aplicativo sem conexão: a alteração não é enviada e o colaborador é avisado, sem perder o que digitou (PROP 05.43).
 - Inativação com usuários vinculados e convites pendentes ao mesmo tempo: o bloqueio informa as duas quantidades separadas.
 - Propriedade inativa aberta pela edição: a situação continua só para leitura e a edição não a reativa; a reativação segue o fluxo próprio, já entregue.
-- Endereço antigo cujo texto não segue o formato novo: o texto não é separado e o colaborador preenche os campos à mão (FR-012).
+- Endereço antigo cujo texto não segue o formato novo: o texto não é separado e o colaborador preenche os campos à mão (PROP 05.31, FR-012).
 
 ## Requisitos *(obrigatório)*
-
-### Telas e estados
-
-Frames da página REVIEW TELAS do Figma (arquivo `3MlgOKlfzupVt9GX9dqxdw`, WIREFRAME). Os componentes do Design System são citados pelo nome, conforme a seção 10 da Especificação de UX/UI; nenhuma propriedade visual é copiada aqui.
-
-| Tela | Frame no Figma | Estados | Componentes do Design System |
-| --- | --- | --- | --- |
-| Cadastro — Dados básicos | [PROP 02.1 · Cadastrar — Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [PROP 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1435), [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529) | Preenchido, sem campo de situação, com o aviso de que a propriedade entra como Ativa (história 1), erro de validação, enviando | `Input`, `Dropdown`, `Button` |
-| Cadastro — Endereço | [PROP 02.2 · Cadastrar — Endereço](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7830) (a redesenhar com campos separados; ver seção 11 da UX/UI) | Inicial, consultando o CEP, CEP encontrado, CEP não encontrado ou serviço indisponível, CEP inválido, erro de validação. Equivalentes no autocadastro: USR 03.12, 03.2, 03.3 e 03.4 | `Input`, `Dropdown`, `Button` |
-| Detalhe da propriedade | [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7494) | Carregando, erro de carregamento, preenchido, sem foto, Serviço de Arquivos indisponível, Serviço de Usuários indisponível, propriedade inexistente, sem permissão de edição | `Card (Vertical)`, `Badge & Chip`, `Button`, `Text Button` |
-| Inativar propriedade | [PROP 03.1 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9572), [PROP 03.2 · Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9580), [PROP 03.3 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10349), [PROP 07 · Sem permissão — Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9698) | Confirmação, enviando, bloqueada por usuários vinculados, concluída, já inativa, conflito de edição, sem permissão, indisponível (erro de serviço) | `Pop-Up`, `Button` |
-| Edição — Dados gerais | [PROP 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623) | Preenchido, erro de validação, enviando, CNPJ duplicado, tipo e situação só para leitura | `Input`, `Dropdown`, `Button` |
-| Edição — Endereço | [PROP 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7768) (a redesenhar com campos separados; ver seção 11 da UX/UI) | Preenchido, consultando o CEP, CEP encontrado, CEP não encontrado ou serviço indisponível, CEP inválido, enviando. Equivalentes no autocadastro: USR 03.12, 03.2, 03.3 e 03.4 | `Input`, `Dropdown`, `Button` |
-| Edição — Contato | [PROP 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7908) | Preenchido, erro de validação, enviando | `Input`, `Button` |
-| Edição — Foto | [PROP 04.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8204), [PROP 04.7 · Confirmar remoção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9564), [PROP 04.9 · Sem foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9970) | Com foto, sem foto, pré-visualização, erro de envio da foto, confirmação de remoção, enviando | `Button`, `Text Button`, `Pop-Up` |
-| Edição — resultado | [PROP 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9295), [PROP 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9369), [PROP 04.8 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9690), [PROP 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10198) | Sucesso, conflito, confirmação de descarte, sem permissão, offline | `Pop-Up`, `Alert` (a confirmar pelo design) |
-| Filtro de Região na lista | [PROP 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9814) | Opções carregando, opções disponíveis, erro ao obter as opções (o filtro de Região fica indisponível sem bloquear a lista) | `Dropdown` |
-
-Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificação de UX/UI): campos Logradouro, Número, Complemento e Bairro no endereço e os estados do CEP da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2); opções do filtro de Região; tela de "Ver alterações" do conflito. A UX/UI desenha antes da implementação.
 
 ### Requisitos funcionais
 
@@ -182,7 +184,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **FR-004**: O sistema DEVE tratar a propriedade só como Ativa ou Inativa, sem a situação "Em implantação" em nenhuma tela, resposta ou opção de formulário.
 - **FR-005**: O sistema DEVE passar a Ativa as propriedades gravadas como "Em implantação", registrando um evento de auditoria por propriedade, de forma que repetir a operação não tenha efeito novo.
 - **FR-006**: As regras que consideravam "Em implantação" (responsável obrigatório, contagem de propriedades do setor e reativação) DEVEM considerar só propriedades Ativas.
-- **FR-007**: O cadastro e a edição DEVEM mostrar a situação conforme as histórias 1 e 4 (cadastro: entra como Ativa; edição: só para leitura, com o texto "A situação muda apenas por Inativar ou Reativar.").
+- **FR-007**: O cadastro e a edição DEVEM mostrar a situação conforme as histórias 1 e 4 (cadastro: entra como Ativa; edição: só para leitura, com o texto "Para mudar a situação, use Inativar ou Reativar."; frames PROP 05.01 e 05.29).
 
 **Endereço e CEP (história 2)**
 
@@ -190,29 +192,29 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **FR-009**: A consulta DEVE devolver CEP, logradouro, bairro, cidade e estado; um CEP de formato inválido DEVE ser recusado sem consulta externa; um CEP não encontrado, ou o serviço externo indisponível ou sem resposta, DEVE ser tratado como "endereço não encontrado".
 - **FR-010**: A consulta DEVE ser permitida a quem tem a permissão de cadastrar ou a de editar propriedade, e recusada como sem permissão a quem não tem nenhuma das duas.
 - **FR-011**: O endereço DEVE ser dividido nos campos CEP, Estado, Cidade, Logradouro, Número, Complemento e Bairro, preenchidos pelo CEP ou à mão; são obrigatórios CEP, Estado, Cidade e Logradouro, e Número, Complemento e Bairro são opcionais (`RN-ORG-198`).
-- **FR-012**: Na edição de uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema DEVE preencher Logradouro, Número, Complemento e Bairro da seção Endereço quando esse texto segue o formato do cenário 7 da história 2. Quando o texto não segue esse formato, o sistema NÃO DEVE separá-lo: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço (sessão de clarificação de 2026-11-27).
+- **FR-012**: Na edição de uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema DEVE preencher Logradouro, Número, Complemento e Bairro da seção Endereço quando esse texto segue o formato do cenário 7 da história 2. Quando o texto não segue esse formato, o sistema NÃO DEVE separá-lo: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço, como no PROP 05.31 (sessão de clarificação de 2026-11-27).
 - **FR-013**: A edição NÃO DEVE disparar a consulta nem substituir os valores atuais ao abrir a seção Endereço; a consulta só ocorre quando o CEP é alterado.
 - **FR-014**: A consulta é só uma ajuda: o endereço gravado DEVE ser o que o colaborador confirmar no formulário.
-- **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE seguir o texto adotado para a propriedade ("Informe um CEP válido."), que a SPEC-021 deixa para esta spec; a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
+- **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE ser a do PROP 05.10 ("Confira o CEP: são 8 números."), que a SPEC-021 deixa para esta spec; a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
 
 **Detalhe e inativação (história 3)**
 
-- **FR-016**: O detalhe DEVE seguir o frame PROP 03, com o resumo organizacional (colaboradores, cargos e setores), as informações cadastrais agrupadas, os setores vinculados em chips e o bloco "Inativar propriedade" com a explicação do efeito.
+- **FR-016**: O detalhe DEVE seguir o frame PROP 05.12, com o resumo (colaboradores, cargos e setores), as informações cadastrais agrupadas, os setores vinculados em chips e o bloco "Inativar propriedade" com a explicação do efeito.
 - **FR-017**: O telefone e o e-mail do contato DEVEM abrir a ligação e o e-mail.
-- **FR-018**: A inativação DEVE seguir confirmação, bloqueio por usuários de vínculo ativo, conclusão e aviso de sem permissão, conforme os frames PROP 03.1, 03.2, 03.3 e 07, e a regra da FEAT-ORG-001: convites pendentes e transferências pendentes não impedem a inativação.
+- **FR-018**: A inativação DEVE seguir confirmação, bloqueio por usuários de vínculo ativo, conclusão e aviso de sem permissão, conforme os frames PROP 05.20, 05.22, 05.23, 05.24 e 05.27, e a regra da FEAT-ORG-001: convites pendentes e transferências pendentes não impedem a inativação.
 - **FR-019**: No bloqueio, "Ver colaboradores" DEVE abrir a tela de usuários filtrada pela propriedade que se tentou inativar.
-- **FR-020**: Quando outra pessoa alterou a propriedade depois de carregada, a inativação DEVE seguir o conflito de edição da seção 4.3 da UX/UI, sem inativar.
+- **FR-020**: Quando outra pessoa alterou a propriedade depois de carregada, a inativação DEVE seguir o conflito de edição da seção 4.3 da UX/UI, sem inativar (PROP 05.26).
 
 **Edição (história 4)**
 
-- **FR-021**: A edição DEVE seguir os frames PROP 04.1 a 04.9 e 07.2, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas não constam das Mensagens nem de frame e são da UX/UI (sessão de clarificação de 2026-11-27).
+- **FR-021**: A edição DEVE seguir os frames PROP 05.29 a 05.48, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas são os do PROP 05.40 (sessão de clarificação de 2026-11-27).
 - **FR-022**: A edição NÃO DEVE alterar o tipo, os colaboradores nem os setores da propriedade.
 - **FR-023**: Toda alteração salva DEVE ficar registrada no histórico da propriedade. O histórico é gravado pela SPEC-012, e este requisito só é verificado depois do merge dela.
 
 **Região (história 5)**
 
 - **FR-024**: A propriedade DEVE ter região com as cinco regiões do IBGE (Norte, Nordeste, Centro-Oeste, Sudeste e Sul), definidas em um só lugar, e o servidor DEVE derivá-la do estado da propriedade: a região não é um campo do cadastro nem da edição. Se os valores ficam como lista fixa no contrato ou são expostos pelas opções do formulário é decisão técnica do `plan.md` (sessão de clarificação de 2026-11-27).
-- **FR-025**: O filtro de Região DEVE mostrar as opções informadas pelo servidor, e não uma lista fixa no aplicativo.
+- **FR-025**: O filtro de Região DEVE mostrar as opções informadas pelo servidor, e não uma lista fixa no aplicativo, com os estados de carregando e de erro dos frames PROP 05.49 a 05.51.
 
 ### Entidades principais
 
@@ -230,7 +232,7 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - **SC-003**: Com o serviço de CEP fora do ar, 100% dos cadastros e das edições continuam possíveis pelo preenchimento manual do endereço.
 - **SC-004**: 100% das inativações bloqueadas informam as quantidades de usuários e de convites pendentes em separado, e "Ver colaboradores" abre a lista filtrada em um toque.
 - **SC-005**: Nenhuma edição em conflito sobrescreve a alteração de outra pessoa: 100% dos conflitos são avisados antes de qualquer nova tentativa.
-- **SC-006**: Cada estado listado em "Telas e estados" está coberto por um teste automatizado ou por verificação manual descrita no PR de implementação.
+- **SC-006**: Cada estado listado em "Telas e frames do Figma" está coberto por um teste automatizado ou por verificação manual descrita no PR de implementação.
 - **SC-007**: As opções do filtro de Região mudam sem publicar nova versão do aplicativo.
 
 ## Premissas
@@ -244,4 +246,4 @@ Frames ainda não desenhados e que dependem da UX/UI (seção 11 da Especificaç
 - O destino de "Ver colaboradores" é a tela de usuários filtrada pela propriedade (FEAT-ORG-001, decisão de 2026-11-03); o rótulo "Ver vínculos" da seção 5.5 da UX/UI está desatualizado e deve ser corrigido no acervo.
 - A limpeza técnica do aplicativo (retirar importações de mock e vocabulários fixos do código de produção, `toQueryString` duplicado e funções sem uso, antes na TASK-ORG-065) é decisão técnica e fica no `plan.md`; esta spec só exige o resultado visível do filtro de Região (FR-025).
 - Se os valores da região ficam como lista fixa no contrato ou são expostos pelas opções do formulário, e como o servidor mapeia o estado para a região, é decisão técnica do Tech Lead e fica no `plan.md`.
-- Os frames de endereço com campos separados, os estados do CEP, as opções de Região e a tela de "Ver alterações" serão desenhados pela UX/UI antes da implementação.
+- Os frames de endereço com campos separados e os estados do CEP (PROP 05.05 a 05.11, 05.30, 05.31 e 05.36), as opções de Região (PROP 05.49 a 05.51) e a tela de "Ver alterações" (PROP 05.40) já estão desenhados na página da spec.
