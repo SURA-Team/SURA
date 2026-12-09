@@ -6,6 +6,7 @@ import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
+import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import {
   PROPERTY_LIST_PAGE_SIZE,
@@ -22,9 +23,13 @@ function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function collaboratorsLabel(count) {
+  return `${count} ${count === 1 ? "colaborador" : "colaboradores"}`;
+}
+
 /** "Mostrando X de Y colaboradores", ou "colaborador" quando o total é 1. */
 function formatCollaboratorsSummary(loadedCount, totalItems) {
-  return `Mostrando ${loadedCount} de ${totalItems} ${totalItems === 1 ? "colaborador" : "colaboradores"}`;
+  return `Mostrando ${loadedCount} de ${collaboratorsLabel(totalItems)}`;
 }
 
 /**
@@ -37,11 +42,15 @@ export default function PropertySectorCollaboratorsScreen() {
   const params = useLocalSearchParams();
   const propertyId = firstParam(params.id);
   const sectorId = firstParam(params.sectorId);
+  const propertyName = firstParam(params.propertyName);
+  const sectorName = firstParam(params.sectorName);
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 0, totalItems: 0, totalPages: 1 });
   const [loadState, setLoadState] = useState("loading");
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  // Sem conexão ao carregar mais: a lista fica, com a faixa do PROP 09.47.
+  const [isOffline, setIsOffline] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -90,6 +99,7 @@ export default function PropertySectorCollaboratorsScreen() {
   async function loadMore() {
     setIsLoadingMore(true);
     setLoadMoreFailed(false);
+    setIsOffline(false);
 
     try {
       const nextPage = pagination.page + 1;
@@ -104,8 +114,9 @@ export default function PropertySectorCollaboratorsScreen() {
         totalItems: result.pagination.totalItems,
         totalPages: result.pagination.totalPages,
       });
-    } catch {
-      setLoadMoreFailed(true);
+    } catch (error) {
+      if (error?.status === 0) setIsOffline(true);
+      else setLoadMoreFailed(true);
     } finally {
       setIsLoadingMore(false);
     }
@@ -117,24 +128,40 @@ export default function PropertySectorCollaboratorsScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading onBack={leave} title="Colaboradores do setor" />
+        <PageHeading
+          onBack={leave}
+          subtitle={propertyName ?? undefined}
+          title={sectorName ? `Colaboradores do setor ${sectorName}` : "Colaboradores do setor"}
+        />
 
         {loadState !== "ready" ? (
-          <PropertySectorStates loadState={loadState} onBack={leave} onRetry={retry} />
+          <PropertySectorStates
+            loadState={loadState}
+            onBack={() => router.replace(`/properties/${propertyId}`)}
+            onHome={() => router.replace("/home")}
+            onRetry={retry}
+            subject="collaborators"
+          />
+        ) : items.length === 0 ? (
+          <Text style={styles.caption}>Nenhum colaborador neste setor.</Text>
         ) : (
-          <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
-            {items.length === 0 ? (
-              <Text style={styles.caption}>Nenhum colaborador neste setor.</Text>
-            ) : (
-              <>
-                <Text style={styles.caption}>
-                  {formatCollaboratorsSummary(items.length, pagination.totalItems)}
-                </Text>
-                {items.map((person) => (
-                  <PersonRow key={person.id} name={person.name} subtitle={person.jobTitle?.name} />
-                ))}
-              </>
-            )}
+          <>
+            {isOffline ? (
+              <OfflineBanner
+                action={{ label: "Tentar novamente", onPress: loadMore }}
+                message="Sem internet. Você está vendo os últimos dados carregados."
+              />
+            ) : null}
+            <Text style={styles.count}>{collaboratorsLabel(pagination.totalItems)}</Text>
+            <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
+              {items.map((person) => (
+                <PersonRow
+                  key={person.id}
+                  name={person.name}
+                  subtitle={[person.jobTitle?.name, propertyName].filter(Boolean).join(" · ")}
+                />
+              ))}
+            </Card>
 
             {loadMoreFailed ? (
               <InlineNotice
@@ -143,6 +170,9 @@ export default function PropertySectorCollaboratorsScreen() {
               />
             ) : null}
 
+            <Text style={styles.footer}>
+              {formatCollaboratorsSummary(items.length, pagination.totalItems)}
+            </Text>
             {hasMoreProperties(pagination.page, pagination.totalPages) ? (
               <Button
                 buttonStyle={BUTTON_STYLES.OUTLINE}
@@ -154,7 +184,7 @@ export default function PropertySectorCollaboratorsScreen() {
                 textStyle={styles.actionText}
               />
             ) : null}
-          </Card>
+          </>
         )}
       </ScrollView>
     </View>
@@ -177,6 +207,17 @@ const styles = StyleSheet.create({
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
+  },
+  count: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
+  },
+  footer: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    textAlign: "center",
+    color: colors.palette.grey[600],
   },
   loadMore: { borderRadius: 8 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },

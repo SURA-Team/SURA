@@ -1,23 +1,42 @@
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 
+// Textos dos estados de cada tela (página SPEC 009 do Figma): o detalhe do setor
+// (PROP 09.07 a 09.11) e o "Ver todos" (PROP 09.42 a 09.46).
+const TEXTS = Object.freeze({
+  sector: {
+    loading: "Carregando o setor…",
+    errorTitle: "Não foi possível carregar o setor",
+  },
+  collaborators: {
+    loading: "Carregando colaboradores…",
+    errorTitle: "Não foi possível carregar os colaboradores",
+  },
+});
+
 /**
  * Carregando, não encontrado, sem permissão, indisponível, offline e erro das
- * telas do setor na propriedade (SPEC-009, PROP 09.07 a 09.13). O não
- * encontrado tem "Voltar à propriedade" (PROP 09.10, casos de borda da spec).
- * Os demais textos seguem o padrão das telas de propriedades até a conferência
- * com os frames da página SPEC 009 do Figma (T055 e T056).
+ * telas do setor na propriedade (SPEC-009, PROP 09.07 a 09.11 e 09.42 a 09.46).
+ * O não encontrado tem "Voltar à propriedade" (PROP 09.10), e o sem permissão,
+ * "Voltar ao início" (PROP 09.11). Sem conexão e sem dados carregados antes,
+ * que os frames não desenham, segue o padrão das telas de propriedades; com
+ * dados, a tela mostra a faixa do PROP 09.13 sobre eles.
+ *
+ * @param {"sector" | "collaborators"} [subject] a tela: o detalhe ou o "Ver todos".
+ * @param {() => void} [onHome] "Voltar ao início"; sem ela, `onBack`.
  */
-export default function PropertySectorStates({ loadState, onRetry, onBack }) {
-  if (loadState === "loading") return <SkeletonList count={3} label="Carregando" />;
+export default function PropertySectorStates({ loadState, onRetry, onBack, onHome, subject = "sector" }) {
+  const texts = TEXTS[subject] ?? TEXTS.sector;
+
+  if (loadState === "loading") return <SkeletonList count={3} label={texts.loading} />;
 
   if (loadState === "not-found") {
     return (
       <StateCard
         action={{ label: "Voltar à propriedade", onPress: onBack }}
-        description="Não encontramos este registro. Volte à lista e tente de novo."
+        description="O setor pode ter sido retirado do tipo desta propriedade."
         icon="building"
-        title="Setor não encontrado"
+        title="Setor ou propriedade não encontrados"
       />
     );
   }
@@ -25,8 +44,8 @@ export default function PropertySectorStates({ loadState, onRetry, onBack }) {
   if (loadState === "forbidden") {
     return (
       <StateCard
-        action={{ label: "Voltar", onPress: onBack }}
-        description="Fale com um administrador para liberar a visualização de propriedades."
+        action={{ label: "Voltar ao início", onPress: onHome ?? onBack }}
+        description="Peça acesso a um administrador para ver esta propriedade."
         icon="lock"
         title="Você não tem acesso a esta área"
       />
@@ -60,9 +79,9 @@ export default function PropertySectorStates({ loadState, onRetry, onBack }) {
   return (
     <StateCard
       action={{ label: "Tentar novamente", onPress: onRetry }}
-      description="Verifique sua conexão e tente novamente."
+      description="Confira sua internet e tente novamente."
       icon="alert-circle"
-      title="Não foi possível carregar o setor"
+      title={texts.errorTitle}
       tone={STATE_CARD_TONES.WARNING}
     />
   );

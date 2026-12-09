@@ -1,5 +1,5 @@
-// Edição dos responsáveis do setor na propriedade no modo API (SPEC-009, T037;
-// PROP 05.1, história 2): cenários 1, 3, 5, 6 e 8, o 403, o 503 sem gravar, o
+// Edição dos responsáveis do setor na propriedade no modo API (SPEC-009, T037 e
+// T056; PROP 09.14 a 09.29 e 09.48, história 2): cenários 1, 3, 5, 6 e 8, o 403, o 503 sem gravar, o
 // 404 do setor retirado do tipo durante a edição, o offline sem salvar e o
 // descarte na saída (casos de borda). O cenário 7 está em
 // `property-sector-screen.test.js`. Nenhuma chamada de rede acontece.
@@ -33,7 +33,8 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { takePropertySectorNotice } = require("../use-property-sector");
 const Button = require("@/components/ui/Button").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -119,11 +120,15 @@ async function pressRowAction(accessibilityLabel) {
   });
 }
 
+function sheet() {
+  return renderer.root.findByType(PropertyManagersSheet);
+}
+
+/** "Adicionar responsável" abre a folha (PROP 09.15), que confirma a pessoa. */
 async function addDiego() {
-  await press("Adicionar novo responsável");
-  const field = renderer.root.findByType(AutocompleteField);
+  await press("Adicionar responsável");
   await act(async () => {
-    field.props.onSelect(DIEGO);
+    sheet().props.onConfirm([DIEGO]);
   });
 }
 
@@ -151,26 +156,33 @@ afterEach(() => {
   delete globalThis.fetch;
 });
 
-describe("PROP 05.1 no modo API", () => {
-  it("resume o setor com o singular e o plural certos", async () => {
+describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)", () => {
+  it("mostra o título, o resumo, o contador e a orientação do PROP 09.14", async () => {
     serve();
     await render();
-    expect(texts()).toContain("Sede Curitiba • 8 colaboradores • 1 cargo");
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Editar responsáveis",
+        "Defina quem responde pelo setor Financeiro na propriedade Sede Curitiba.",
+        "Sede Curitiba • 8 colaboradores",
+        "Responsáveis do setor",
+        "Até 5 pessoas do setor Financeiro nesta propriedade. Uma delas é a principal.",
+        "1 de 5 responsáveis",
+        "Ana Souza",
+      ]),
+    );
 
     act(() => renderer.unmount());
     jest.spyOn(propertySectorsService, "getPropertySector").mockResolvedValue({
       ...detail(),
       collaboratorsCount: 1,
-      jobTitles: [
-        { id: "jt-1", name: "Analista" },
-        { id: "jt-2", name: "Coordenador" },
-      ],
     });
     await render();
-    expect(texts()).toContain("Sede Curitiba • 1 colaborador • 2 cargos");
+    expect(texts()).toContain("Sede Curitiba • 1 colaborador");
   });
 
-  it("acrescenta pela busca, troca o principal e salva com If-Match (US2-1)", async () => {
+  it("acrescenta pela folha de busca, troca o principal e salva com If-Match, voltando ao detalhe com o aviso (US2-1; PROP 09.15 e 09.23)", async () => {
     const search = serve();
     const replace = replaceWith({
       propertyId: "property-1",
@@ -184,26 +196,38 @@ describe("PROP 05.1 no modo API", () => {
     });
 
     await render();
-    await press("Adicionar novo responsável");
-    const field = renderer.root.findByType(AutocompleteField);
+    await press("Adicionar responsável");
+    expect(sheet().props.title).toBe("Adicionar responsável");
+    expect(sheet().props.searchPlaceholder).toBe("Buscar colaborador");
+    expect(sheet().props.hint).toBe(
+      "Só aparecem colaboradores do setor Financeiro na propriedade Sede Curitiba.",
+    );
+    // Quem já é responsável aparece como "Já é responsável".
+    expect(sheet().props.currentIds).toEqual(["user-1"]);
     let options;
     await act(async () => {
-      options = await field.props.onSearch("di");
+      options = await sheet().props.onSearch("di");
     });
-    // Busca de 10 em 10 entre os colaboradores do setor; quem já está não volta.
+    // Busca de 10 em 10 entre os colaboradores do setor, com "cargo · propriedade".
     expect(search).toHaveBeenCalledWith("property-1", "sector-1", {
       page: 1,
       pageSize: 10,
       search: "di",
     });
-    expect(options.map((option) => option.id)).toEqual(["user-4"]);
+    expect(options[1]).toEqual(
+      expect.objectContaining({ id: "user-4", jobTitleName: "Analista", linkPropertyName: "Sede Curitiba" }),
+    );
+    expect(sheet().props.emptyState("Rafael")).toEqual({
+      title: "Nenhum colaborador encontrado",
+      description: "Não encontramos colaboradores do setor Financeiro para “Rafael”. Revise a busca.",
+    });
 
     await act(async () => {
-      field.props.onSelect(DIEGO);
+      sheet().props.onConfirm([DIEGO]);
     });
-    expect(texts()).toContain("Novo responsável");
-    expect(texts()).toContain("Analista");
-    await pressRowAction("Tornar principal Diego Alves");
+    expect(texts()).toContain("2 de 5 responsáveis");
+    expect(texts()).toContain("Analista · Sede Curitiba");
+    await pressRowAction("Tornar Diego Alves principal");
     await press("Salvar alterações");
 
     expect(replace).toHaveBeenCalledWith(
@@ -217,28 +241,44 @@ describe("PROP 05.1 no modo API", () => {
       },
       { etag: '"v3"', roles: ["admin"] },
     );
-    expect(texts()).toContain("Alterações salvas.");
-    expect(button("Salvar alterações").props.disabled).toBe(true);
+    expect(router.replace).toHaveBeenCalledWith(DETAIL_ROUTE);
+    // No modo API, o histórico é da SPEC-012: o aviso não fala dele.
+    expect(takePropertySectorNotice("property-1", "sector-1")).toBe("Responsáveis atualizados.");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it("sem o principal e com outros restantes, exige escolher o novo antes de salvar (US2-3)", async () => {
+  it("sem o principal e com outros restantes, exige escolher o novo antes de salvar (US2-3; PROP 09.18)", async () => {
     serve([ANA, BRUNO, CARLA]);
     const replace = replaceWith(new Error("não deve salvar"));
 
     await render();
-    await pressRowAction("Remover Ana Souza");
+    await pressRowAction("Retirar Ana Souza");
 
-    expect(texts()).toContain("Escolha o novo principal antes de salvar.");
+    expect(texts()).toContain("Escolha quem será o principal antes de salvar.");
     expect(button("Salvar alterações").props.disabled).toBe(true);
 
-    await pressRowAction("Tornar principal Carla Dias");
-    expect(texts()).not.toContain("Escolha o novo principal antes de salvar.");
+    await pressRowAction("Tornar Carla Dias principal");
+    expect(texts()).not.toContain("Escolha quem será o principal antes de salvar.");
     expect(button("Salvar alterações").props.disabled).toBe(false);
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("com 5 responsáveis, não oferece outro", async () => {
+  it("sem ninguém, vale o responsável da propriedade (US2-4; PROP 09.19)", async () => {
+    serve();
+    jest.spyOn(propertySectorsService, "getPropertySector").mockResolvedValue({
+      ...detail([]),
+      reference: { source: "property", manager: { id: "user-9", name: "Marina Souza" } },
+    });
+
+    await render();
+
+    expect(texts()).toContain("0 de 5 responsáveis");
+    expect(texts()).toContain(
+      "Sem responsável próprio, quem responde é o responsável da propriedade (Marina Souza).",
+    );
+  });
+
+  it("com 5 responsáveis, não oferece outro (PROP 09.17)", async () => {
     serve(
       Array.from({ length: 5 }, (_, index) => ({
         id: `user-${index + 1}`,
@@ -249,11 +289,14 @@ describe("PROP 05.1 no modo API", () => {
 
     await render();
 
-    expect(button("Adicionar novo responsável")).toBeUndefined();
-    expect(texts()).toContain("Limite de 5 responsáveis atingido.");
+    expect(texts()).toContain("5 de 5 responsáveis");
+    expect(button("Adicionar responsável").props.disabled).toBe(true);
+    expect(texts()).toContain(
+      "Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.",
+    );
   });
 
-  it("mostra a recusa de validação pelo details.field, sem alterar a lista (US2-5)", async () => {
+  it("mostra a pessoa recusada pelo details.field, sem alterar a lista (US2-5; PROP 09.20)", async () => {
     serve();
     replaceWith(apiError(400, "VALIDATION_ERROR", { field: "managers[1].userId" }));
 
@@ -261,13 +304,14 @@ describe("PROP 05.1 no modo API", () => {
     await addDiego();
     await press("Salvar alterações");
 
+    expect(texts()).toContain("Revise os responsáveis");
     expect(texts()).toContain(
-      "Uma das pessoas escolhidas não é colaboradora deste setor nesta propriedade. Revise a lista.",
+      "Diego Alves não é colaborador do setor Financeiro nesta propriedade. Nada foi alterado.",
     );
     expect(texts()).toContain("Diego Alves");
   });
 
-  it("com 412, avisa, troca \"Salvar\" por \"Recarregar\" e relê a lista (US2-6)", async () => {
+  it("com 412, mostra o pop-up do PROP 09.24 e atualiza a lista (US2-6)", async () => {
     serve();
     replaceWith(apiError(412, "PRECONDITION_FAILED"));
     const reread = jest.spyOn(propertySectorsService, "getPropertySectorManagers").mockResolvedValue({
@@ -285,27 +329,27 @@ describe("PROP 05.1 no modo API", () => {
     await addDiego();
     await press("Salvar alterações");
 
-    expect(texts()).toContain("Esta lista foi alterada");
-    expect(button("Salvar alterações")).toBeUndefined();
+    expect(modal().visible).toBe(true);
+    expect(modal().title).toBe("Esta lista foi alterada");
+    expect(modal().primaryAction.label).toBe("Atualizar a tela");
 
-    await press("Recarregar");
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
 
     expect(reread).toHaveBeenCalledWith("property-1", "sector-1");
-    expect(texts()).toContain("Lista recarregada com a versão atual.");
     expect(texts()).toContain("Bruno Lima");
     // A edição recomeça sobre a lista relida: Diego não está mais nela.
     expect(texts()).not.toContain("Diego Alves");
-    expect(button("Salvar alterações")).toBeDefined();
   });
 
   it.each([
-    ["sem permissão (403)", apiError(403, "FORBIDDEN"), "Sem permissão para esta ação"],
+    ["sem permissão (403; PROP 09.26)", apiError(403, "FORBIDDEN"), "Sem permissão para esta ação"],
     [
-      "propriedade inativa (US2-8)",
+      "propriedade inativa (US2-8; PROP 09.25)",
       apiError(409, "PROPERTY_ALREADY_INACTIVE"),
-      "Propriedade já inativa",
+      "Propriedade inativa",
     ],
-    ["serviço indisponível (503)", apiError(503, "SERVICE_UNAVAILABLE"), "Serviço indisponível"],
   ])("informa a recusa por %s, sem gravar", async (_, failure, title) => {
     serve();
     const replace = replaceWith(failure);
@@ -319,7 +363,23 @@ describe("PROP 05.1 no modo API", () => {
     expect(replace).toHaveBeenCalledTimes(1);
   });
 
-  it("sem conexão, avisa e mantém a edição na tela", async () => {
+  it("com serviço indisponível (503), avisa na tela e oferece tentar de novo (PROP 09.27)", async () => {
+    serve();
+    const replace = replaceWith(apiError(503, "SERVICE_UNAVAILABLE"));
+
+    await render();
+    await addDiego();
+    await press("Salvar alterações");
+
+    expect(texts()).toContain("Serviço indisponível");
+    expect(texts()).toContain(
+      "O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.",
+    );
+    await press("Tentar novamente");
+    expect(replace).toHaveBeenCalledTimes(2);
+  });
+
+  it("sem conexão, avisa e mantém a edição na tela (PROP 09.29)", async () => {
     serve();
     replaceWith(apiError(0, "NETWORK_ERROR"));
 
@@ -327,7 +387,9 @@ describe("PROP 05.1 no modo API", () => {
     await addDiego();
     await press("Salvar alterações");
 
-    expect(texts()).toContain("Sem conexão. Verifique sua internet: nada foi salvo.");
+    expect(texts()).toContain(
+      "Sem internet. Suas mudanças continuam aqui e podem ser salvas quando a internet voltar.",
+    );
     expect(texts()).toContain("Diego Alves");
   });
 
@@ -339,7 +401,7 @@ describe("PROP 05.1 no modo API", () => {
     await addDiego();
     await press("Salvar alterações");
 
-    expect(texts()).toContain("Setor não encontrado");
+    expect(texts()).toContain("Setor ou propriedade não encontrados");
     expect(texts()).not.toContain("Diego Alves");
     expect(router.replace).not.toHaveBeenCalled();
 
@@ -349,7 +411,7 @@ describe("PROP 05.1 no modo API", () => {
     expect(modal().visible).toBe(false);
   });
 
-  it("na saída com alteração não salva, pede para descartar; sem alteração, volta direto", async () => {
+  it("na saída com alteração não salva, pede para descartar (PROP 09.21); sem alteração, volta direto", async () => {
     serve();
 
     await render();
@@ -363,6 +425,8 @@ describe("PROP 05.1 no modo API", () => {
 
     expect(modal().visible).toBe(true);
     expect(modal().title).toBe("Descartar alterações?");
+    expect(modal().primaryAction.label).toBe("Sim, descartar");
+    expect(modal().secondaryAction.label).toBe("Continuar editando");
     expect(router.replace).not.toHaveBeenCalled();
   });
 });

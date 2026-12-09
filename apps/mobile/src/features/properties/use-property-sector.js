@@ -1,10 +1,26 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { getProperty } from "@/services/properties/properties-service";
 import { getPropertySector } from "@/services/property-sectors/property-sectors-service";
 
 /** Colaboradores mostrados no detalhe; o resto fica em "Ver todos" (FR-012). */
 export const SECTOR_DETAIL_COLLABORATORS = 5;
+
+// Aviso que a edição deixa para o detalhe mostrar ao voltar (PROP 09.23).
+let pendingNotice = null;
+
+/** Guarda o aviso do detalhe do setor `sectorId` na propriedade `propertyId`. */
+export function setPropertySectorNotice(propertyId, sectorId, message) {
+  pendingNotice = { key: `${propertyId}/${sectorId}`, message };
+}
+
+/** Devolve, uma vez só, o aviso guardado para este setor na propriedade. */
+export function takePropertySectorNotice(propertyId, sectorId) {
+  if (pendingNotice?.key !== `${propertyId}/${sectorId}`) return null;
+  const { message } = pendingNotice;
+  pendingNotice = null;
+  return message;
+}
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -44,9 +60,12 @@ async function loadPropertyName(propertyId, fromRoute) {
  * a cada foco: ao voltar da edição, o detalhe mostra o que foi salvo.
  *
  * Devolve `{ propertyId, sectorId, propertyName, data, setData, loadState,
- * reload }`, com `loadState` em "loading", "ready", "not-found", "forbidden",
- * "unavailable", "offline" ou "error". `data` é o `PropertySectorDetail` do
- * contrato, com o `etag` da lista de responsáveis.
+ * isOffline, reload }`, com `loadState` em "loading", "ready", "not-found",
+ * "forbidden", "unavailable", "offline" ou "error". `data` é o
+ * `PropertySectorDetail` do contrato, com o `etag` da lista de responsáveis.
+ *
+ * Sem conexão depois de já ter carregado, os dados ficam e `isOffline` liga a
+ * faixa do PROP 09.13 ("você está vendo os últimos dados carregados").
  */
 export default function usePropertySector() {
   const params = useLocalSearchParams();
@@ -57,12 +76,15 @@ export default function usePropertySector() {
   const [propertyName, setPropertyName] = useState(routePropertyName ?? null);
   const [loadState, setLoadState] = useState("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  const [isOffline, setIsOffline] = useState(false);
+  const loadedRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
       let isMounted = true;
-      // Nova tentativa depois de uma falha: volta ao carregando.
-      if (reloadKey > 0) setLoadState("loading");
+      // Nova tentativa depois de uma falha: volta ao carregando, salvo com
+      // dados já na tela.
+      if (reloadKey > 0 && !loadedRef.current) setLoadState("loading");
 
       Promise.all([
         getPropertySector(propertyId, sectorId),
@@ -70,13 +92,20 @@ export default function usePropertySector() {
       ])
         .then(([nextData, nextPropertyName]) => {
           if (!isMounted) return;
+          loadedRef.current = true;
           setData(nextData);
           setPropertyName(nextPropertyName);
+          setIsOffline(false);
           setLoadState("ready");
         })
         .catch((error) => {
           if (!isMounted) return;
-          setLoadState(loadStateForSectorError(error));
+          const nextState = loadStateForSectorError(error);
+          if (nextState === "offline" && loadedRef.current) {
+            setIsOffline(true);
+            return;
+          }
+          setLoadState(nextState);
         });
 
       return () => {
@@ -87,13 +116,20 @@ export default function usePropertySector() {
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
-  return { propertyId, sectorId, propertyName, data, setData, loadState, reload };
+  return { propertyId, sectorId, propertyName, data, setData, loadState, isOffline, reload };
 }
 
-/** Rota do setor na propriedade, com o nome da propriedade para o título. */
-export function propertySectorRoute(propertyId, sectorId, propertyName, screen = "") {
+/**
+ * Rota do setor na propriedade, com o nome da propriedade para o título e, no
+ * "Ver todos", o do setor ("Colaboradores do setor <nome>", PROP 09.05).
+ */
+export function propertySectorRoute(propertyId, sectorId, propertyName, screen = "", sectorName = null) {
   const path = `/properties/${propertyId}/sectors/${sectorId}${screen ? `/${screen}` : ""}`;
-  return propertyName ? `${path}?propertyName=${encodeURIComponent(propertyName)}` : path;
+  const query = [
+    propertyName ? `propertyName=${encodeURIComponent(propertyName)}` : null,
+    sectorName ? `sectorName=${encodeURIComponent(sectorName)}` : null,
+  ].filter(Boolean);
+  return query.length ? `${path}?${query.join("&")}` : path;
 }
 
 /**

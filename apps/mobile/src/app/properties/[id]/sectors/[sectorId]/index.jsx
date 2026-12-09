@@ -7,6 +7,8 @@ import Chip from "@/components/ui/Chip";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { FloatingNotice, InfoNote, OfflineBanner, OptionRow } from "@/features/chat/components/ChatParts";
+import { PrimaryManagerBadge } from "@/features/properties/components/PropertyManagersList";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import {
   formatManagerName,
@@ -15,6 +17,7 @@ import {
 import usePropertySector, {
   SECTOR_DETAIL_COLLABORATORS,
   propertySectorRoute,
+  takePropertySectorNotice,
 } from "@/features/properties/use-property-sector";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -76,23 +79,46 @@ function useFirstCollaborators(propertyId, sectorId, enabled) {
   return { ...team, reload };
 }
 
+/** "Recepcionista · Hotel Batel": o cargo e a propriedade de quem trabalha no setor. */
+function personLink(person, propertyName) {
+  return [person.jobTitle?.name, propertyName].filter(Boolean).join(" · ");
+}
+
 /**
- * Detalhe do setor na propriedade (PROP 05; SPEC-009, história 1), pelo
- * `getPropertySector` do contrato: situação, responsáveis específicos com o
- * principal, 5 colaboradores com "Ver todos" e a contagem de cargos.
+ * Detalhe do setor na propriedade (PROP 09.03 a 09.13; SPEC-009, história 1),
+ * pelo `getPropertySector` do contrato: situação, contagens, responsáveis
+ * específicos com o principal, 5 colaboradores com "Ver todos (N)" e os cargos
+ * do setor.
  *
- * Não há "Inativar" nem "Exportar dados" (DOC-068, q11 e q15). "Ver histórico"
- * só aparece no modo mock, até a SPEC-012 (DEC-020). Os estados sem frame
- * seguem o padrão das telas de propriedades, até a UX/UI validar os textos.
+ * - "Editar" fica no cartão dos responsáveis, só com a permissão própria do
+ *   ADR-036, que aceita o escopo `property` (SPEC-020, pesquisa D11; PROP 09.06).
+ * - Sem responsável específico, vale o da propriedade (RN-ORG-46 e RN-ORG-48;
+ *   PROP 09.04).
+ * - Os responsáveis do setor aparecem sem "cargo · propriedade": o contrato não
+ *   traz o cargo deles (`PropertySectorManager`), o que ficou como proposta ao
+ *   Tech Lead no PR #145.
+ * - Os nomes vêm depois de "setor" e de "propriedade", porque o artigo dos
+ *   frames muda com o nome ("da Recepção no Hotel Batel").
+ *
+ * Não há "Inativar" nem "Exportar dados" (DOC-068, q11 e q15). O acesso ao
+ * histórico só aparece no modo mock, até a SPEC-012 (DEC-020; FR-006).
  */
 export default function PropertySectorScreen() {
   const { can } = useUserPermissionsState();
-  const { propertyId, sectorId, propertyName, data, loadState, reload } = usePropertySector();
-  // "Editar setor" troca os responsáveis do setor nesta propriedade, com a
-  // permissão própria do ADR-036, que aceita o escopo `property` (SPEC-020,
-  // pesquisa D11).
+  const { propertyId, sectorId, propertyName, data, loadState, isOffline, reload } =
+    usePropertySector();
   const canEditManagers = can(PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, { propertyId });
   const team = useFirstCollaborators(propertyId, sectorId, loadState === "ready");
+  // Aviso da edição salva (PROP 09.23), deixado pela tela de edição.
+  const [notice, setNotice] = useState(null);
+  const hideNotice = useCallback(() => setNotice(null), []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const message = takePropertySectorNotice(propertyId, sectorId);
+      if (message) setNotice(message);
+    }, [propertyId, sectorId]),
+  );
 
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -109,6 +135,12 @@ export default function PropertySectorScreen() {
   const sectorName = data?.sector.name;
   const managers = sortManagersForDisplay(data?.managers);
   const referenceName = data?.reference?.manager?.name;
+  const collaboratorsCount = data?.collaboratorsCount;
+
+  function retryAll() {
+    reload();
+    team.reload();
+  }
 
   function renderTeam() {
     if (team.state === "loading") return <Text style={styles.caption}>Carregando colaboradores…</Text>;
@@ -116,7 +148,9 @@ export default function PropertySectorScreen() {
     if (team.state === "error") {
       return (
         <View style={styles.gap8}>
-          <Text style={styles.caption}>Não foi possível carregar os colaboradores.</Text>
+          <Text style={styles.caption}>
+            Não foi possível carregar os colaboradores agora. Tente novamente em alguns instantes.
+          </Text>
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}
             label="Tentar novamente"
@@ -129,11 +163,11 @@ export default function PropertySectorScreen() {
     }
 
     if (team.items.length === 0) {
-      return <Text style={styles.caption}>Nenhum colaborador neste setor.</Text>;
+      return <Text style={styles.caption}>Ninguém trabalha neste setor nesta propriedade ainda.</Text>;
     }
 
     return team.items.map((person) => (
-      <PersonRow key={person.id} name={person.name} subtitle={person.jobTitle?.name} />
+      <PersonRow key={person.id} name={person.name} subtitle={personLink(person, propertyName)} />
     ));
   }
 
@@ -146,22 +180,35 @@ export default function PropertySectorScreen() {
         <PageHeading
           onBack={leave}
           subtitle={
-            data
-              ? `Veja equipe, cargos e responsáveis do ${sectorName}${propertyName ? ` na ${propertyName}` : ""}.`
+            sectorName
+              ? `Veja responsáveis, equipe e cargos do setor ${sectorName}${
+                  propertyName ? ` na propriedade ${propertyName}` : ""
+                }.`
               : undefined
           }
           title="Detalhes do setor"
         />
 
         {loadState !== "ready" ? (
-          <PropertySectorStates loadState={loadState} onBack={leave} onRetry={reload} />
+          <PropertySectorStates
+            loadState={loadState}
+            onBack={() => router.replace(`/properties/${propertyId}`)}
+            onHome={() => router.replace("/home")}
+            onRetry={reload}
+          />
         ) : (
           <>
-            <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
+            {isOffline ? (
+              <OfflineBanner
+                action={{ label: "Tentar novamente", onPress: retryAll }}
+                message="Sem internet. Você está vendo os últimos dados carregados."
+              />
+            ) : null}
+
+            <Card elevated style={styles.gap6} variant={CARD_VARIANTS.WARM}>
               <View style={styles.nameRow}>
                 <Text style={styles.sectorName}>{sectorName}</Text>
-                {/* Selo da situação, como no frame do PROP 05; sem a situação (Usuários
-                    fora do ar), não aparece. */}
+                {/* Sem a situação (Usuários fora do ar), o selo não aparece. */}
                 {data.link?.status === "withCollaborators" ? (
                   <StatusBadge
                     background={colors.palette.green[50]}
@@ -173,29 +220,14 @@ export default function PropertySectorScreen() {
                   <StatusBadge label="Sem colaboradores" />
                 ) : null}
               </View>
-              {propertyName ? (
-                <Text style={styles.body}>{`Propriedade selecionada: ${propertyName}`}</Text>
-              ) : null}
-              {canEditManagers ? (
-                <Button
-                  iconLeft="edit"
-                  iconSize={16}
-                  label="Editar setor"
-                  onPress={() =>
-                    router.push(propertySectorRoute(propertyId, sectorId, propertyName, "edit"))
-                  }
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={styles.actionButton}
-                  textStyle={styles.actionText}
-                />
-              ) : null}
+              {propertyName ? <Text style={styles.caption}>{propertyName}</Text> : null}
             </Card>
 
-            <Card elevated style={styles.gap10} title="Resumo do setor" variant={CARD_VARIANTS.WARM}>
+            <Card elevated variant={CARD_VARIANTS.WARM}>
               <View style={styles.tiles}>
                 <Tile
                   label="Colaboradores"
-                  value={typeof data.collaboratorsCount === "number" ? data.collaboratorsCount : "—"}
+                  value={typeof collaboratorsCount === "number" ? collaboratorsCount : "—"}
                 />
                 <Tile label="Cargos ativos" value={data.jobTitles?.length ?? 0} />
               </View>
@@ -203,23 +235,40 @@ export default function PropertySectorScreen() {
 
             <Card
               elevated
+              headerRight={
+                canEditManagers ? (
+                  <Button
+                    buttonStyle={BUTTON_STYLES.CLEAR}
+                    label="Editar"
+                    onPress={() =>
+                      router.push(propertySectorRoute(propertyId, sectorId, propertyName, "edit"))
+                    }
+                    size={BUTTON_SIZES.SMALL}
+                    textStyle={styles.linkText}
+                  />
+                ) : null
+              }
               style={styles.gap8}
-              title={`Responsável pelo ${sectorName}`}
+              title="Responsáveis"
               variant={CARD_VARIANTS.WARM}
             >
               {managers.length > 0 ? (
                 managers.map((manager) => (
                   <PersonRow
-                    badge={manager.primary ? <Chip label="Principal" /> : null}
+                    badge={manager.primary ? <PrimaryManagerBadge /> : null}
                     key={manager.id}
                     name={formatManagerName(manager)}
                   />
                 ))
               ) : (
-                // Sem responsável específico, vale o da propriedade (RN-ORG-46 e RN-ORG-48).
-                <View style={styles.gap4}>
-                  <Text style={styles.caption}>Vale o responsável da propriedade.</Text>
-                  {referenceName ? <Text style={styles.managerName}>{referenceName}</Text> : null}
+                <View style={styles.gap10}>
+                  <InfoNote message="Este setor não tem responsável próprio. Quem responde é o responsável da propriedade." />
+                  {referenceName ? (
+                    <PersonRow
+                      name={referenceName}
+                      subtitle={propertyName ? `Responsável pela propriedade ${propertyName}` : "Responsável pela propriedade"}
+                    />
+                  ) : null}
                 </View>
               )}
             </Card>
@@ -230,10 +279,10 @@ export default function PropertySectorScreen() {
                 team.state === "ready" && team.totalItems > SECTOR_DETAIL_COLLABORATORS ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
-                    label="Ver todos"
+                    label={`Ver todos (${team.totalItems})`}
                     onPress={() =>
                       router.push(
-                        propertySectorRoute(propertyId, sectorId, propertyName, "collaborators"),
+                        propertySectorRoute(propertyId, sectorId, propertyName, "collaborators", sectorName),
                       )
                     }
                     size={BUTTON_SIZES.SMALL}
@@ -242,27 +291,38 @@ export default function PropertySectorScreen() {
                 ) : null
               }
               style={styles.gap10}
-              title={`Colaboradores do ${sectorName}`}
+              title="Colaboradores"
               variant={CARD_VARIANTS.WARM}
             >
               {renderTeam()}
             </Card>
 
+            {data.jobTitles?.length ? (
+              <Card elevated style={styles.gap10} title="Cargos do setor" variant={CARD_VARIANTS.WARM}>
+                <View style={styles.chips}>
+                  {data.jobTitles.map((jobTitle) => (
+                    <Chip key={jobTitle.id} label={jobTitle.name} />
+                  ))}
+                </View>
+              </Card>
+            ) : null}
+
             {isPropertySectorHistoryAvailable() ? (
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                label="Ver histórico"
-                onPress={() =>
-                  router.push(propertySectorRoute(propertyId, sectorId, propertyName, "history"))
-                }
-                size={BUTTON_SIZES.LARGE}
-                style={styles.historyButton}
-                textStyle={styles.actionText}
-              />
+              <Card elevated variant={CARD_VARIANTS.WARM}>
+                <OptionRow
+                  description="Alterações e trocas de responsáveis"
+                  icon="clock"
+                  onPress={() =>
+                    router.push(propertySectorRoute(propertyId, sectorId, propertyName, "history"))
+                  }
+                  title="Histórico do setor nesta propriedade"
+                />
+              </Card>
             ) : null}
           </>
         )}
       </ScrollView>
+      <FloatingNotice message={notice} onHide={hideNotice} />
     </View>
   );
 }
@@ -278,7 +338,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  gap4: { gap: 4 },
+  gap6: { gap: 6 },
   gap8: { gap: 8 },
   gap10: { gap: 10 },
   nameRow: {
@@ -299,11 +359,13 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
-  tiles: { flexDirection: "row", gap: 18 },
+  tiles: { flexDirection: "row", gap: 12 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: {
     flex: 1,
+    alignItems: "center",
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 14,
     borderWidth: 1,
     borderColor: colors.palette.primary[100],
     borderRadius: 8,

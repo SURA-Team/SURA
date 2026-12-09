@@ -209,10 +209,12 @@ export default function PropertyDetails({
         </View>
       </Card>
 
+      {/* PROP 09.01 e 09.02 (SPEC-009): os setores abrem o detalhe do setor na
+          propriedade; os sem colaboradores ficam ocultos (DOC-068, q13). */}
       <Card
-        description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
+        description="Toque num setor para ver responsáveis, equipe e cargos."
         style={styles.compactCard}
-        title="Setores vinculados"
+        title="Setores"
       >
         {sectors.length > 0 ? (
           <View style={styles.chips}>
@@ -233,6 +235,7 @@ export default function PropertyDetails({
         ) : (
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
         )}
+        <Text style={styles.emptyText}>Setores sem colaboradores não aparecem até alguém entrar neles.</Text>
       </Card>
 
       <Card title="Resumo organizacional">

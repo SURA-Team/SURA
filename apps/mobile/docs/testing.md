@@ -414,11 +414,13 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
       possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
       uma propriedade recém-cadastrada é inativada.
-- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05), sem
-      "Inativar" nem "Exportar dados"; com mais de 5 colaboradores, "Ver todos"
-      lista de 10 em 10. "Editar setor" troca os responsáveis (PROP 05.1), com
-      o principal, "Tornar principal" e o limite de 5, e "Ver histórico" filtra
-      e exporta (PROP 05.2, só no modo mock).
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
+      "Inativar" nem "Exportar dados", com os cargos do setor; com mais de 5
+      colaboradores, "Ver todos (N)" lista de 10 em 10. "Editar", no cartão dos
+      responsáveis, abre "Editar responsáveis" (PROP 09.14), com o principal,
+      "Tornar principal", o limite de 5 e a folha de busca dos colaboradores do
+      setor; salvo, volta ao detalhe com o aviso flutuante. O acesso ao
+      histórico filtra e exporta (só no modo mock).
 
 ### Setores
 

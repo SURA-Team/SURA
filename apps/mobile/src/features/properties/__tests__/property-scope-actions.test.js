@@ -150,7 +150,7 @@ describe("detalhe da propriedade com escopo", () => {
 });
 
 describe("setor na propriedade com escopo", () => {
-  it("\"Editar setor\" só aparece com os responsáveis do setor no alcance (ADR-036)", async () => {
+  it("\"Editar\" dos responsáveis do setor só aparece no alcance (ADR-036)", async () => {
     grant(
       { code: PERMISSIONS.PROPERTIES_READ, scope: "property" },
       { code: PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, scope: "property" },
@@ -158,23 +158,23 @@ describe("setor na propriedade com escopo", () => {
     ownLink();
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
-    expect(texts()).toContain("Editar setor");
+    expect(texts()).toContain("Editar");
     act(() => renderer.unmount());
 
     await render(PropertySectorScreen, {
       id: OTHER_PROPERTY,
       sectorId: firstSectorOf(OTHER_PROPERTY),
     });
-    expect(texts()).not.toContain("Editar setor");
+    expect(texts()).not.toContain("Editar");
   });
 
-  it("sem os responsáveis do setor, \"Editar setor\" não aparece, nem \"Inativar\" (SPEC-009, SC-005)", async () => {
+  it("sem os responsáveis do setor, \"Editar\" não aparece, nem \"Inativar\" (SPEC-009, SC-005)", async () => {
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.SECTORS_UPDATE });
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
 
     expect(texts()).toContain("Detalhes do setor");
     expect(texts()).not.toContain("Inativar");
-    expect(texts()).not.toContain("Editar setor");
+    expect(texts()).not.toContain("Editar");
   });
 });

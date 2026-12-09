@@ -118,7 +118,7 @@ afterEach(() => {
   delete globalThis.fetch;
 });
 
-describe("PROP 05 no modo API", () => {
+describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
   it("mostra a situação, os responsáveis com o principal, 5 colaboradores e os cargos (US1-1)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     const list = serve();
@@ -126,14 +126,18 @@ describe("PROP 05 no modo API", () => {
     await render();
 
     const shown = texts();
+    expect(shown).toContain("Veja responsáveis, equipe e cargos do setor Financeiro na propriedade Sede Curitiba.");
     expect(shown).toContain("Com colaboradores");
-    expect(shown).toContain("Propriedade selecionada: Sede Curitiba");
+    expect(shown).toContain("Sede Curitiba");
+    expect(shown).toContain("Responsáveis");
     expect(shown).toContain("Principal");
     // O principal vem primeiro (RN-ORG-43).
     expect(shown.indexOf("Ana Souza")).toBeLessThan(shown.indexOf("Bruno Lima"));
     expect(shown).toContain("Pessoa 1");
     expect(shown).toContain("Pessoa 5");
-    expect(shown).toContain("Analista");
+    // "cargo · propriedade" de cada colaborador e os cargos do setor (PROP 09.03).
+    expect(shown).toContain("Analista · Sede Curitiba");
+    expect(shown).toContain("Cargos do setor");
     // Os quadros de colaboradores (7) e de cargos ativos (2).
     const numbers = renderer.root
       .findAll((node) => typeof node.props.children === "number")
@@ -154,16 +158,17 @@ describe("PROP 05 no modo API", () => {
     expect(shown).not.toContain("Inativar");
     expect(shown.some((text) => String(text).startsWith("Exportar dados"))).toBe(false);
     expect(button("Ver histórico")).toBeUndefined();
+    expect(texts()).not.toContain("Histórico do setor nesta propriedade");
   });
 
-  it("no modo mock, \"Ver histórico\" continua até a SPEC-012 (DEC-020)", async () => {
+  it("no modo mock, o acesso ao histórico continua até a SPEC-012 (DEC-020)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     serve();
     process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 
     try {
       await render();
-      expect(button("Ver histórico")).toBeDefined();
+      expect(texts()).toContain("Histórico do setor nesta propriedade");
     } finally {
       process.env.EXPO_PUBLIC_USE_MOCKS = "false";
     }
@@ -181,8 +186,11 @@ describe("PROP 05 no modo API", () => {
 
     await render();
 
-    expect(texts()).toContain("Vale o responsável da propriedade.");
+    expect(texts()).toContain(
+      "Este setor não tem responsável próprio. Quem responde é o responsável da propriedade.",
+    );
     expect(texts()).toContain("Carla Dias");
+    expect(texts()).toContain("Responsável pela propriedade Sede Curitiba");
     expect(texts()).not.toContain("Principal");
   });
 
@@ -196,12 +204,12 @@ describe("PROP 05 no modo API", () => {
     await render();
 
     expect(texts()).not.toContain("Com colaboradores");
-    expect(texts()).toContain("Nenhum colaborador neste setor.");
+    expect(texts()).toContain("Ninguém trabalha neste setor nesta propriedade ainda.");
     expect(texts()).toContain("—");
-    expect(button("Ver todos")).toBeUndefined();
+    expect(renderer.root.findAll((node) => node.type === Button && /^Ver todos/.test(node.props.label ?? ""))).toHaveLength(0);
   });
 
-  it("setor sem colaboradores mostra o selo \"Sem colaboradores\" e o resumo, como no frame (T055)", async () => {
+  it("setor sem colaboradores mostra o selo \"Sem colaboradores\" e o resumo, como no PROP 09.08 (T055)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     serve({
       detail: {
@@ -216,32 +224,31 @@ describe("PROP 05 no modo API", () => {
 
     expect(texts()).toContain("Sem colaboradores");
     expect(texts()).not.toContain("Com colaboradores");
-    expect(texts()).toContain("Resumo do setor");
     expect(texts()).toContain("Colaboradores");
     expect(texts()).toContain("Cargos ativos");
   });
 
-  it("\"Ver todos\" só aparece com mais de 5 e abre a lista completa (US1-3)", async () => {
+  it("\"Ver todos (N)\" só aparece com mais de 5 e abre a lista completa (US1-3)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     serve();
 
     await render();
     await act(async () => {
-      button("Ver todos").props.onPress();
+      button("Ver todos (7)").props.onPress();
     });
 
     expect(router.push).toHaveBeenCalledWith(
-      "/properties/property-1/sectors/sector-1/collaborators?propertyName=Sede%20Curitiba",
+      "/properties/property-1/sectors/sector-1/collaborators?propertyName=Sede%20Curitiba&sectorName=Financeiro",
     );
   });
 
-  it("\"Editar setor\" só aparece com a permissão dos responsáveis do setor (US2-7)", async () => {
+  it("\"Editar\" dos responsáveis só aparece com a permissão dos responsáveis do setor (US2-7; PROP 09.06)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ, PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE);
     serve();
 
     await render();
     await act(async () => {
-      button("Editar setor").props.onPress();
+      button("Editar").props.onPress();
     });
 
     expect(router.push).toHaveBeenCalledWith(
@@ -254,11 +261,12 @@ describe("PROP 05 no modo API", () => {
     serve();
     await render();
 
-    expect(button("Editar setor")).toBeUndefined();
+    expect(button("Editar")).toBeUndefined();
   });
 
   it.each([
-    ["setor ou propriedade não encontrados (US1-4)", { status: 404, code: "SECTOR_NOT_FOUND" }, "Setor não encontrado"],
+    ["setor ou propriedade não encontrados (US1-4; PROP 09.10)", { status: 404, code: "SECTOR_NOT_FOUND" }, "Setor ou propriedade não encontrados"],
+    ["erro ao carregar (PROP 09.09)", { status: 500, code: "INTERNAL_ERROR" }, "Não foi possível carregar o setor"],
     ["sem permissão (US1-5)", { status: 403, code: "FORBIDDEN" }, "Você não tem acesso a esta área"],
     ["serviço indisponível", { status: 503, code: "SERVICE_UNAVAILABLE" }, "Serviço indisponível"],
     ["sem conexão", { status: 0, code: "NETWORK_ERROR" }, "Sem conexão"],

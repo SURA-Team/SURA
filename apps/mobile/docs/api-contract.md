@@ -498,7 +498,8 @@ cargo não oferece perfis.
 
 `src/services/property-sectors/property-sectors-service.js` escolhe entre a API
 real e o mock por `selectServiceImplementation`, como as outras fachadas. As
-telas PROP 05 (detalhe) e PROP 05.1 (troca dos responsáveis) usam:
+telas do detalhe do setor (PROP 09.03 a 09.13, com "Ver todos" em PROP 09.05 e
+09.42 a 09.47) e da troca dos responsáveis (PROP 09.14 a 09.29 e 09.48) usam:
 
 | Função | Operação do contrato |
 | --- | --- |
@@ -508,16 +509,20 @@ telas PROP 05 (detalhe) e PROP 05.1 (troca dos responsáveis) usam:
 | `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
 
 O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
-passa na rota (`propertyName`), e quem chega direto lê a propriedade. Na troca,
-a tela trata o 400 pelo `details.field`, o 412 e o 428 com "Recarregar", o 403,
-o 409 `PROPERTY_ALREADY_INACTIVE` e o 503 com pop-up, e o 404 voltando ao
-detalhe da propriedade com a mensagem. No detalhe da propriedade, os setores
+passa na rota (`propertyName`), e quem chega direto lê a propriedade; o "Ver
+todos" recebe também o nome do setor (`sectorName`). Na troca, a tela trata o
+400 pelo `details.field` (a pessoa recusada, PROP 09.20), o 412 e o 428 com o
+pop-up "Esta lista foi alterada" e "Atualizar a tela", o 403 e o 409
+`PROPERTY_ALREADY_INACTIVE` com pop-up, o 503 com o aviso na tela, e o 404 com
+o estado de não encontrado e "Voltar à propriedade". O contrato não traz o cargo
+dos responsáveis do setor (`PropertySectorManager`), e o detalhe os mostra só
+com o nome. No detalhe da propriedade, os setores
 com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
 todos aparecem.
 
-O histórico do setor na propriedade (PROP 05.2) é da SPEC-012 (DEC-020): fica só
-no mock, e "Ver histórico" não aparece no modo API
-(`isPropertySectorHistoryAvailable`).
+O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
+(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
+não aparece no modo API (`isPropertySectorHistoryAvailable`).
 
 ## Arquivos
 

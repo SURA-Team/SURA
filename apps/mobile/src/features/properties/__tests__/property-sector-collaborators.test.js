@@ -132,6 +132,49 @@ describe("\"Ver todos\" (US1-3)", () => {
     expect(buttonStartingWith("Mostrar mais")).toBeUndefined();
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+  it("tem o título com o setor, a propriedade, a contagem e \"cargo · propriedade\" (PROP 09.05)", async () => {
+    servePages();
+
+    await render(CollaboratorsScreen, {
+      id: "property-1",
+      sectorId: "sector-1",
+      propertyName: "Sede Curitiba",
+      sectorName: "Financeiro",
+    });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Colaboradores do setor Financeiro",
+        "Sede Curitiba",
+        "23 colaboradores",
+        "Analista · Sede Curitiba",
+      ]),
+    );
+  });
+
+  it("sem internet ao carregar mais, mantém a lista com a faixa do PROP 09.47", async () => {
+    const list = servePages();
+    await render(CollaboratorsScreen, { id: "property-1", sectorId: "sector-1" });
+    list.mockRejectedValueOnce(Object.assign(new Error("sem rede"), { status: 0 }));
+
+    await act(async () => {
+      await buttonStartingWith("Mostrar mais").props.onPress();
+    });
+
+    expect(texts()).toContain("Sem internet. Você está vendo os últimos dados carregados.");
+    expect(texts()).toContain("Pessoa 10");
+  });
+
+  it("com erro ao carregar, mostra o estado do PROP 09.44", async () => {
+    jest
+      .spyOn(propertySectorsService, "listPropertySectorCollaborators")
+      .mockRejectedValue(Object.assign(new Error("falha"), { status: 500, code: "INTERNAL_ERROR" }));
+
+    await render(CollaboratorsScreen, { id: "property-1", sectorId: "sector-1" });
+
+    expect(texts()).toContain("Não foi possível carregar os colaboradores");
+    expect(texts()).toContain("Confira sua internet e tente novamente.");
+  });
 });
 
 describe("setores no detalhe da propriedade (US1-6)", () => {

@@ -42,8 +42,8 @@ Fachada dos serviços (escolhe a implementação)
   seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
   da leitura em `If-Match`. Exige `structures.properties.update`.
 - `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `collaborators.jsx`,
-  `edit.jsx` e `history.jsx`: o setor na propriedade (PROP 05, "Ver todos",
-  PROP 05.1 e PROP 05.2), aberto pelos chips de setor do detalhe, com o nome da
+  `edit.jsx` e `history.jsx`: o setor na propriedade (PROP 09.03, "Ver todos",
+  a edição dos responsáveis em PROP 09.14 e o histórico), aberto pelos chips de setor do detalhe, com o nome da
   propriedade na rota (`propertyName`). O detalhe, a lista e a troca dos
   responsáveis usam a API real (SPEC-009); o histórico só existe no modo mock,
   até a SPEC-012 (DEC-020).
