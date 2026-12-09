@@ -22,6 +22,23 @@
 - [ADR-023 — Verificação de conteúdo e antimalware](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md): o mesmo princípio de registrar o evento, e não o conteúdo.
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md) e [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): a mensagem e o dono do grupo.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 031 — EDIÇÃO E EXCLUSÃO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4617)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A forma como "(editada)" e os avisos de mensagem apagada e removida aparecem está no CHAT 31.06 e no CHAT 31.10 (DEC-004 q2 e q3).
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Ações da mensagem | [CHAT 31.01 · Própria mensagem, dentro do prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4651), [CHAT 31.02 · Própria mensagem, prazo encerrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4803), [CHAT 31.03 · Mensagem de outra pessoa, moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4928), [CHAT 31.04 · Mensagem de outra pessoa, sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5054) | Inicial, sem permissão (fora do prazo ou mensagem de outra pessoa) |
+| Edição | [CHAT 31.05 · Campo com o texto atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5188), [CHAT 31.06 · Salva com “(editada)”](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5283), [CHAT 31.07 · Erro: prazo vencido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5388) | Preenchido, sucesso, erro |
+| Exclusão e moderação | [CHAT 31.08 · Confirmar exclusão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5443), [CHAT 31.09 · Confirmar remoção (moderação)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5462), [CHAT 31.10 · Mensagem apagada e removida pela moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) | Confirmação, mensagem apagada, removida pela moderação |
+| Sem conexão | [CHAT 31.11 · Ações da própria mensagem sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656) | Offline (editar e excluir indisponíveis até reconectar) |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+> **Telas a desenhar:** a recusa da edição que deixa o texto vazio (cenário 6 da história 1) não tem frame. A UX/UI desenha.
+
+> **Frame sem requisito:** o CHAT 31.01 mostra quanto tempo resta para editar e excluir ("disponíveis por mais 12 min"), e o CHAT 31.07 oferece "Enviar como nova mensagem" quando a edição é recusada pelo prazo; nenhum cenário nem FR pede essas ações. A PO decide se entram na spec.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Editar a própria mensagem em até 15 minutos (Prioridade: P1)
@@ -34,10 +51,10 @@ O autor corrige o texto de uma mensagem em até 15 minutos depois do envio. A me
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a edita, **então** os participantes veem o texto novo com "(editada)", sem atualizar a tela.
+1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a edita, **então** os participantes veem o texto novo com "(editada)", sem atualizar a tela (CHAT 31.01, 31.05 e 31.06).
 2. **Dado** uma mensagem editada, **quando** um participante a olha, **então** não consegue ver a versão anterior.
-3. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta editar, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
-4. **Dado** uma mensagem de outra pessoa, **quando** o colaborador tenta editar, **então** a opção não aparece, e o servidor recusa.
+3. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta editar, **então** a opção não aparece (CHAT 31.02), e o servidor recusa a tentativa feita direto na API.
+4. **Dado** uma mensagem de outra pessoa, **quando** o colaborador tenta editar, **então** a opção não aparece (CHAT 31.04), e o servidor recusa.
 5. **Dado** uma edição, **quando** ela é salva, **então** a auditoria registra quem editou, qual mensagem e quando, sem o texto, e a versão anterior fica guardada pelo prazo da DEC-007 q1.
 6. **Dado** uma edição que deixa o texto vazio, **quando** o autor tenta salvar, **então** a edição é recusada; para tirar a mensagem, ele usa excluir.
 
@@ -53,8 +70,8 @@ O autor exclui uma mensagem em até 15 minutos depois do envio. No lugar dela fi
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a exclui, depois de confirmar, **então** os participantes veem "mensagem apagada", com autor e hora, no lugar dela.
-2. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta excluir, **então** a opção não aparece, e o servidor recusa.
+1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a exclui, depois de confirmar, **então** os participantes veem "mensagem apagada", com autor e hora, no lugar dela (confirmação no CHAT 31.08; aviso no CHAT 31.10).
+2. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta excluir, **então** a opção não aparece (CHAT 31.02), e o servidor recusa.
 3. **Dado** uma mensagem com anexo, **quando** o autor a exclui, **então** o anexo deixa de aparecer junto com ela.
 4. **Dado** uma exclusão, **quando** ela é concluída, **então** a auditoria registra quem excluiu, qual mensagem e quando, sem o texto.
 5. **Dado** o colaborador, **quando** procura apagar todas as suas mensagens de uma vez, **então** a opção não existe (DEC-007 q3).
@@ -71,9 +88,9 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 
 **Cenários de aceite**:
 
-1. **Dado** o dono de um grupo, **quando** ele exclui a mensagem de outro participante, **então** todos veem "removida pela moderação" no lugar dela.
-2. **Dado** um colaborador com a permissão de moderação num canal, **quando** ele exclui a mensagem de outra pessoa, **então** todos veem "removida pela moderação".
-3. **Dado** um participante comum, **quando** tenta excluir a mensagem de outro, **então** a opção não aparece, e o servidor recusa.
+1. **Dado** o dono de um grupo, **quando** ele exclui a mensagem de outro participante, **então** todos veem "removida pela moderação" no lugar dela (CHAT 31.03, 31.09 e 31.10).
+2. **Dado** um colaborador com a permissão de moderação num canal, **quando** ele exclui a mensagem de outra pessoa, **então** todos veem "removida pela moderação" (CHAT 31.09 e 31.10).
+3. **Dado** um participante comum, **quando** tenta excluir a mensagem de outro, **então** a opção não aparece (CHAT 31.04), e o servidor recusa.
 4. **Dado** uma conversa 1 pra 1, **quando** um dos dois tenta excluir a mensagem do outro, **então** a opção não existe.
 5. **Dado** uma remoção pela moderação, **quando** ela é concluída, **então** a auditoria registra quem removeu, de quem era a mensagem e quando, sem o texto.
 6. **Dado** uma mensagem antiga, **quando** o dono a remove pela moderação, **então** a remoção é aceita: o prazo de 15 minutos vale só para o autor, e a moderação remove a qualquer tempo, porque o conteúdo indevido pode ser notado depois (decisão da PO de 2026-11-26).
@@ -82,26 +99,12 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 
 ### Casos de borda
 
-- Edição feita no minuto 14 e salva no minuto 16: vale o horário em que o servidor recebe a edição, e ela é recusada se passar dos 15 minutos.
+- Edição feita no minuto 14 e salva no minuto 16: vale o horário em que o servidor recebe a edição, e ela é recusada se passar dos 15 minutos (CHAT 31.07).
 - Mensagem citada numa resposta e depois apagada: o trecho citado mostra "mensagem apagada" ([SPEC-030](../030-mencoes-e-reacoes/spec.md)).
 - Mensagem com thread que é apagada: as respostas continuam, com o original como "mensagem apagada".
 - Mensagem apagada não aparece na busca ([SPEC-033](../033-busca-no-historico/spec.md)) nem nas fixadas e favoritas ([SPEC-034](../034-mensagens-categorizadas/spec.md)).
 - Edição de mensagem só com figurinha ou só com anexo: só a legenda pode ser editada.
 - Edições várias vezes na mesma mensagem: todas dentro dos 15 minutos a partir do envio, e cada versão anterior fica guardada.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 031 — EDIÇÃO E EXCLUSÃO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4619)), atualizados em 2026-12-01, um por estado, com o código `CHAT 31.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular). A forma como "(editada)" e os avisos de mensagem apagada e removida aparecem está em 31.06 e 31.10 (DEC-004 q2 e q3).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Ações da mensagem | Inicial | Editar e excluir só nas próprias mensagens, até 15 minutos; remover para quem modera | [31.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4651), [31.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4928) |
-| Edição | Preenchido, sucesso e erro | Texto atual para editar; salvo com "(editada)"; recusa por prazo vencido | [31.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5188), [31.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5283), [31.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5388) |
-| Excluir | Confirmação | Pergunta antes de excluir ou remover | [31.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5443), [31.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5462) |
-| Mensagem apagada | Preenchido | "mensagem apagada", com autor e hora | [31.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) |
-| Mensagem removida | Preenchido | "removida pela moderação" | [31.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) |
-| Ações da mensagem | Sem permissão | Sem editar e excluir em mensagem de outros ou fora do prazo | [31.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4803), [31.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5054) |
-| Qualquer tela | Offline | Editar e excluir indisponíveis até reconectar | [31.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656) |
 
 ## Requisitos *(obrigatório)*
 
