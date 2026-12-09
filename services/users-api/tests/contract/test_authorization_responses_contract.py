@@ -320,6 +320,8 @@ def test_EstruturaRecusaQuemChamaRetorna403ComAPermissaoDela(api: Api) -> None:
 def test_403TrazAPermissaoExigidaEmTodoAmbiente(api: Api, monkeypatch, env: str) -> None:
     # Criterio 5: o corpo do 403 nao varia com o ambiente.
     monkeypatch.setenv("SURA_ENV", env)
+    # Fora de local e test, o users-api nao sobe sem o segredo do token de servico (T086).
+    monkeypatch.setenv("SERVICE_CLIENT_SECRET", "segredo-de-teste")
     get_users_settings.cache_clear()
     api.auth.permissions = []
 
