@@ -28,6 +28,7 @@ const LAYOUTS = {
   links: require("@/app/links/_layout").default,
   users: require("@/app/users/_layout").default,
   files: require("@/app/files/_layout").default,
+  chat: require("@/app/chat/_layout").default,
 };
 
 // TASK-ORG-027: o conteúdo das telas termina acima da barra de navegação, e
