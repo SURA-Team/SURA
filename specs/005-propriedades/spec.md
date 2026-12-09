@@ -27,7 +27,7 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 
 - Reativação de propriedade (`RN-ORG-10`, TASK-ORG-023 e TASK-DOC-047), lista de propriedades e seus filtros (TASK-ORG-029 e TASK-DOC-057), cadastro (TASK-ORG-030), sugestão de nome pelo CNPJ (FEAT-ORG-001 e ADR-033), colaboradores vinculados e transferência (TASK-ORG-034), setor na propriedade (TASK-ORG-035).
 - Gravação e consulta do histórico da propriedade (FEAT-ORG-006): ainda não entregues, são da SPEC-012 — Histórico da estrutura (PR #148, ainda sem merge). Esta spec depende dela no FR-023 e no cenário 3 da história 4, que só são verificados depois do merge da SPEC-012.
-- Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado.
+- Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado. A confirmação com a contagem já tem frame (PROP 05.21), mas só entra quando a operação de consulta prévia existir no contrato.
 - Validação de formato do CNPJ, do CEP e do telefone da propriedade, no aplicativo e no servidor: é da SPEC-021, que substituiu a TASK-ORG-055.
 - Escopo das permissões de leitura da propriedade: é da SPEC-020.
 
@@ -38,6 +38,10 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 - Q: Quais são as regiões das propriedades e como a região de cada propriedade é obtida? → A: As cinco regiões do IBGE (Norte, Nordeste, Centro-Oeste, Sudeste e Sul), derivadas do estado pelo servidor; a região não é campo do cadastro. A forma técnica de expor os valores fica no `plan.md`.
 - Q: Em "Ver alterações" (conflito de edição), a tela deve mostrar quem alterou a propriedade e quando, ou só os campos que mudaram? → A: Só os campos que mudaram, com valor anterior e novo, sem "quem alterou e quando"; isso não exige permissão de histórico nem mudança de contrato, e pode ser acrescentado depois. A mesma resposta vale para a SPEC-012.
 - Q: Como a seção Endereço da edição preenche os campos separados de uma propriedade cadastrada antes, cujo endereço está guardado como um só texto? → A: Não separa o texto antigo. CEP, estado e cidade vêm preenchidos, os demais campos ficam vazios, o endereço atual aparece como referência e só é substituído ao salvar a seção Endereço; sem migração de dados.
+
+### Sessão 2026-12-09
+
+- Q: O PROP 05.21 mostra, na confirmação da inativação, quantos convites pendentes serão cancelados; a confirmação passa a mostrar essa contagem? → A: Não nesta spec. A contagem antes da confirmação exige a operação de consulta prévia que o contrato de Estrutura Organizacional deixa PENDENTE até a TASK-UX-022 (decisão de Guilherme Fischer de 2026-11-07, TASK-DOC-066), e o contrato não muda por texto de tela. A confirmação segue o PROP 05.20, a quantidade de convites aparece só no bloqueio (PROP 05.23), e o PROP 05.21 fica como o desenho a adotar quando a operação entrar no contrato (revisão dos frames do Figma, 2026-12-09).
 
 ## Telas e frames do Figma
 
@@ -58,7 +62,7 @@ Na edição, os estados do CEP não encontrado, do serviço de CEP indisponível
 
 Componentes do Design System, citados pelo nome (seção 10 da Especificação de UX/UI): `Input`, `Dropdown` e `Button` (cadastro e edição); `Card (Vertical)`, `Badge & Chip`, `Button` e `Text Button` (detalhe); `Pop-Up` e `Button` (inativação); `Button`, `Text Button` e `Pop-Up` (foto); `Pop-Up` e `Alert`, este a confirmar pelo design (resultado da edição); `Dropdown` (filtro de Região).
 
-> **Divergência com o frame:** o PROP 05.21 mostra, na confirmação da inativação, a quantidade de convites pendentes que serão cancelados, mas a consulta prévia dessa contagem fica fora desta spec (depende da TASK-UX-022; ver "O que já está entregue e fica fora desta spec"). Esta spec mantém a confirmação sem a contagem (PROP 05.20), e a quantidade de convites aparece só no bloqueio (PROP 05.23). A PO decide se o PROP 05.21 entra.
+> **Divergência resolvida:** vale a regra do contrato: sem a operação de consulta prévia da contagem de convites, que o contrato de Estrutura Organizacional deixa PENDENTE até a TASK-UX-022, a confirmação segue o PROP 05.20, e a quantidade de convites aparece só no bloqueio (PROP 05.23). O PROP 05.21 fica como o desenho da confirmação com a contagem, a adotar quando a operação entrar no contrato.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -169,6 +173,7 @@ A região da propriedade tem valores e rótulos definidos em um só lugar, e o a
 - Serviço externo de CEP lento ou fora do ar: a consulta termina sem travar o formulário, e o colaborador segue manualmente.
 - Edição com o aplicativo sem conexão: a alteração não é enviada e o colaborador é avisado, sem perder o que digitou (PROP 05.43).
 - Inativação com usuários vinculados e convites pendentes ao mesmo tempo: o bloqueio informa as duas quantidades separadas.
+- Inativação sem usuários vinculados e com convites pendentes: a confirmação é a do PROP 05.20, sem a quantidade de convites, porque o contrato ainda não tem como consultá-la antes da ação; o PROP 05.21 não é usado nesta spec.
 - Propriedade inativa aberta pela edição: a situação continua só para leitura e a edição não a reativa; a reativação segue o fluxo próprio, já entregue.
 - Endereço antigo cujo texto não segue o formato novo: o texto não é separado e o colaborador preenche os campos à mão (PROP 05.31, FR-012).
 
