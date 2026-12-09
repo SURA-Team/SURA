@@ -62,7 +62,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, com a revisão do ADR-015 e a do ADR-049 antes do código delas; D3 e D4 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio |
+| I. Spec primeiro | Atende, com pendências | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, com a revisão do ADR-015 e a do ADR-049 antes do código delas; D3 e D4 foram decididas pela UX/UI e pela PO na `DEC-079` (q1 e q2), em 2026-12-09 |
 | II. Contrato primeiro | Atende | Contrato de Arquivos alterado só com acréscimos e validado com o Redocly; `issueFileReadUrl`, `linkFile` e `unlinkFile` sem mudança de assinatura. Segue ADR-010 (`camelCase`), ADR-011 (400 estrito, sem eco do valor), ADR-012 (`/api/v1`) e ADR-019 (códigos novos no catálogo). Mocks: o de cliente no aplicativo e o Prism de Arquivos e de Usuários no Compose (ADR-021) |
 | III. Dados por serviço | Atende | Tudo no banco do `files-api`. O nome de quem enviou vem de Usuários por API a cada resposta, sem réplica (R6). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) e a mudança da finalidade da foto da propriedade (D1) são de mão única, foram decididas e esperam a revisão do ADR-049 e a do ADR-015 antes do código |
@@ -87,12 +87,12 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). A D1 e a D2 já foram decididas; D3 e D4 ficam `NEEDS CLARIFICATION`, e o `/speckit-tasks` só gera as tarefas delas depois da resposta. O resto do plano não depende deles.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todas foram decididas: a D1 e a D2 pelo Tech Lead, e a D3 e a D4 na `DEC-079`. Não há decisão em aberto.
 
 ### D1 — Finalidade da foto da propriedade e arquivos da biblioteca fora da rotina de órfãos — decidida
 
 - **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo. **Motivo:** o do item "Motivo". **Como desfazer:** o do item "Como desfazer".
-- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Por ser de mão única, a decisão entra como revisão do ADR-015, e o código da D1 só recebe merge depois dela.
+- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Por ser de mão única, a decisão entra como revisão do ADR-015, no PR #202, e o código da D1 só recebe merge depois dela.
 - **Contexto:** a rotina de órfãos remove todo arquivo sem vínculo há mais de 24 horas (ADR-015; FEAT-ARQ-001). O arquivo da biblioteca nunca é vinculado, então hoje ele some 24 horas depois do envio. A foto da propriedade usa a mesma finalidade `general` da biblioteca. Com isso, a biblioteca não consegue ter regra própria: a foto da propriedade aceitaria PDF; o `name` obrigatório do T4 recusaria a foto da propriedade enviada sem nome (`PropertyPhotoStep` manda `asset.fileName ?? undefined`); e tirar a biblioteca da rotina de órfãos deixaria para sempre a foto de propriedade abandonada.
 - **Pergunta:** a foto da propriedade ganha a finalidade própria `propertyPhoto`, e o arquivo liberado da biblioteca (`general`) sai da rotina de órfãos?
 - **Recomendação:** sim. `propertyPhoto` só aceita imagem, fica fora da busca e das pastas e segue a autorização de Estrutura Organizacional (ADR-054, item 6). A rotina de órfãos continua para `propertyPhoto`, `profilePhoto` e `chatAttachment` e, na biblioteca, remove só o registro cujo conteúdo nunca chegou em 24 horas. Uma migração troca para `propertyPhoto` os arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade, nesta spec.
@@ -105,7 +105,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 ### D2 — Foto de perfil de outra pessoa nas URLs de leitura em lote — decidida
 
 - **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo. **Motivo:** o do item "Motivo". **Como desfazer:** o do item "Como desfazer". Nesse ponto, a regra substitui a conferência por lista da DEC-025 q3 e do item 3 do ADR-049: para a foto de perfil, "poder ver" passa a ser estar autenticado com sessão ativa.
-- **Tipo:** técnico, de mão única (permissões e LGPD). A regra entra como revisão do ADR-049, que cita a DEC-025 q3 como substituída nesse ponto, e o código dela só recebe merge depois da revisão.
+- **Tipo:** técnico, de mão única (permissões e LGPD). A regra entra como revisão do ADR-049, no PR #202, que cita a DEC-025 q3 como substituída nesse ponto, e o código dela só recebe merge depois da revisão.
 - **Contexto:** o ADR-049 (item 3) diz que quem vê o nome e o cargo da pessoa numa lista também vê a foto, e que o Serviço de Arquivos confere a permissão de quem pede. Mas o Serviço de Arquivos não sabe em que lista o pedido nasceu, e cada lista tem a própria regra de quem vê quem (Usuários, com escopo; Estrutura Organizacional; o Chat, em que todo colaborador vê os colegas, DEC-003 q3).
 - **Pergunta:** como `getFileReadUrls` decide se entrega a foto de perfil de outra pessoa?
 - **Recomendação:** entregar a foto de perfil `released` com vínculo `userProfile` vigente a qualquer pessoa autenticada com sessão ativa, sem permissão `files.*`. A foto sem vínculo vigente (trocada) não é entregue.
@@ -115,16 +115,22 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Contrato:** já escrito com a decisão; a entrada de `x-sura-pendencias` sai com a revisão do ADR-049.
 - **Até a revisão do ADR-049:** a foto de perfil de outra pessoa não é entregue; o aplicativo mostra as iniciais.
 
-### D3 — Aviso ao escolher mais arquivos que o limite `NEEDS CLARIFICATION`
+### D3 — Aviso ao escolher mais arquivos que o limite — decidida (`DEC-079` q1)
+
+- **Decisão (UX/UI, `DEC-079` q1, 2026-12-09):** como recomendado abaixo: um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01. A tarefa de tela espera esse frame.
 
 - **Tipo:** tela (UX/UI).
 - **Contexto:** o FR-003 deixa o limite ao plano, que fixa 10 arquivos por envio ([pesquisa, R11](research.md#r11-vários-arquivos-e-falha-parcial-fr-003)). O seletor de documentos não deixa limitar a quantidade, e os frames ARQ 01.01 a 01.16 não mostram o que acontece ao escolher 11 ou mais.
 - **Pergunta:** o que a etapa Arquivo mostra quando a pessoa escolhe mais de 10 arquivos?
 - **Recomendação:** um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01.
 - **Motivo:** reaproveita o padrão de erro por arquivo que a UX/UI já desenhou e evita recusar a seleção inteira.
-- **Até a decisão:** a tarefa de tela do limite espera o frame. Só o seletor de imagens limita a seleção a 10 (`selectionLimit`, comportamento nativo do seletor). O aplicativo não corta em silêncio a seleção do seletor de documentos, que não permite limitar a quantidade.
+- **Até o frame:** a tarefa de tela do limite espera o frame. Só o seletor de imagens limita a seleção a 10 (`selectionLimit`, comportamento nativo do seletor). O aplicativo não corta em silêncio a seleção do seletor de documentos, que não permite limitar a quantidade.
 
-### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 `NEEDS CLARIFICATION`
+### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 — decidida (`DEC-079` q2)
+
+- **Decisão (PO, `DEC-079` q2, 2026-12-09, com a concordância do Tech Lead):** como recomendado abaixo. A SPEC-001 entrega "Cancelar" sem pop-up e sem rascunho; o ARQ 01.18 e o cenário 3 da História 3 saem dela até existir o mecanismo de rascunho, com o parecer do Jurídico. O FR-014 fica só com "Cancelar volta sem pop-up".
+
+> **`DEC-079` q3 (UX/UI, 2026-12-09), que corrige a `DEC-065` q1:** até a SPEC-040, a tela de resultado (ARQ 01.19 a 01.22) mostra a situação enquanto está aberta, e o texto do ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado. A busca continua devolvendo só os liberados (`DEC-011` q1), sem rota nova.
 
 - **Tipo:** escopo (PO).
 - **Contexto:** o FR-014 e o cenário 3 da História 3 pedem que "Cancelar" guarde o rascunho no aparelho e que o envio pergunte "Continuar de onde parou?" (ARQ 01.18). O aplicativo não tem mecanismo de rascunho: ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec; `PENDENTE` J1). A própria spec diz que "só usa o rascunho quando ele existir".
@@ -219,7 +225,7 @@ apps/mobile/
 3. Validadores de documento e de áudio e a medição de 25 MB.
 4. Nome de quem enviou, `getFileUploaderOptions` e `getFileReadUrls` (História 5 e DEC-025).
 5. Aplicativo: prova do PDF na WebView e do envio com progresso; depois as telas, pelos frames, com a conferência com o Figma.
-6. O que depende da D1 e da D2, depois da revisão do ADR-015 e da do ADR-049, e o que depende da D3 e da D4, depois das respostas.
+6. O que depende da D1 e da D2, depois da revisão do ADR-015 e da do ADR-049, e o que depende da D3, depois do frame do limite.
 
 ## Para a SPEC-002
 
