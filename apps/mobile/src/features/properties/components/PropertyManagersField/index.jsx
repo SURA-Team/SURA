@@ -50,6 +50,8 @@ export function formatManagersCount(count) {
  *   lista nova e, quando houve adição, as pessoas escolhidas na folha.
  * @param {(query: string) => Promise<object[]>} onSearch busca de candidatos.
  * @param {(available: boolean) => void} [onAvailabilityChange]
+ * @param {string} [emptyHint] orientação da lista vazia: a do cadastro (PROP
+ *   13.01) ou a da reativação (PROP 13.18).
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
@@ -61,6 +63,7 @@ export default function PropertyManagersField({
   error,
   onAvailabilityChange,
   isEditing = false,
+  emptyHint = "Escolha uma ou mais pessoas. Uma delas será a principal.",
 }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
@@ -153,7 +156,7 @@ export default function PropertyManagersField({
           {error ? (
             <FieldError message={error} />
           ) : (
-            <Text style={styles.hint}>Escolha uma ou mais pessoas. Uma delas será a principal.</Text>
+            <Text style={styles.hint}>{emptyHint}</Text>
           )}
         </>
       ) : (

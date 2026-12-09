@@ -1,9 +1,9 @@
 // Reativação de propriedade no detalhe (TASK-ORG-024; seção 5.8 da
 // especificação de UX/UI e 4.6 das Mensagens): "Reativar" só na propriedade
 // inativa e para quem tem `structures.properties.update`, com os responsáveis
-// escolhidos no próprio pop-up. Desde a SPEC-013 (história 3; T037), o pop-up
-// aceita um ou mais responsáveis, com um principal, no modelo de lista do
-// PROP 05.1, até a UX/UI desenhar o pop-up.
+// escolhidos no próprio pop-up. Desde a SPEC-013 (história 3; T037 e T076), o
+// pop-up aceita um ou mais responsáveis, com um principal, nos frames PROP
+// 13.18 a 13.23.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -71,7 +71,8 @@ async function pressButton(label) {
 
 function activationDialog() {
   return renderer.root.find(
-    (node) => node.type === AppModal && node.props.title === "Reativar propriedade?",
+    (node) =>
+      node.type === AppModal && /^Reativar .+\?$/.test(node.props.title ?? "") && node.props.children,
   );
 }
 
@@ -163,17 +164,66 @@ describe("reativação de propriedade", () => {
     expect(texts()).not.toContain("Inativar");
   });
 
-  it("pede o responsável antes de habilitar \"Reativar\"", async () => {
+  it("abre com o nome da propriedade e os textos do PROP 13.18", async () => {
     await render({ id: "property-6" });
+    const { property } = await propertiesService.getProperty("property-6");
     await pressButton("Reativar");
 
     expect(activationDialog().props.visible).toBe(true);
+    expect(activationDialog().props.title).toBe(`Reativar ${property.name}?`);
+    expect(activationDialog().props.description).toBe(
+      "A propriedade volta às listas. Escolha quem será responsável por ela.",
+    );
     expect(texts()).toContain("Responsáveis");
-    expect(confirmButton().props.disabled).toBe(true);
+    expect(texts()).toContain("Escolha uma ou mais pessoas; uma delas será a principal.");
+    expect(confirmButton().props.disabled).toBeFalsy();
+  });
+
+  it("sem ninguém escolhido, mostra o erro do PROP 13.20 e não envia", async () => {
+    const activate = jest.spyOn(propertiesService, "activateProperty");
+    await render({ id: "property-6" });
+    await pressButton("Reativar");
+    await confirm();
+
+    expect(activate).not.toHaveBeenCalled();
+    expect(activationDialog().props.visible).toBe(true);
+    expect(texts()).toContain("Escolha pelo menos um responsável para reativar.");
 
     await chooseManager(manager);
 
-    expect(confirmButton().props.disabled).toBe(false);
+    expect(texts()).not.toContain("Escolha pelo menos um responsável para reativar.");
+  });
+
+  it("durante o envio, o pop-up continua à vista com \"Reativando…\" (PROP 13.21)", async () => {
+    let finish;
+    jest
+      .spyOn(propertiesService, "activateProperty")
+      .mockImplementation(() => new Promise((resolve, reject) => { finish = { resolve, reject }; }));
+    await render({ id: "property-6" });
+    await pressButton("Reativar");
+    await chooseManager(manager);
+
+    let pending;
+    await act(async () => {
+      pending = confirmButton().props.onPress();
+    });
+
+    const running = activationDialog().find(
+      (node) => node.type === Button && node.props.label === "Reativando…",
+    );
+    expect(running.props.disabled).toBe(true);
+    expect(
+      activationDialog().find((node) => node.type === Button && node.props.label === "Cancelar").props
+        .disabled,
+    ).toBe(true);
+
+    await act(async () => {
+      finish.reject(Object.assign(new Error("indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }));
+      await pending;
+    });
+
+    expect(texts()).toContain("Não foi possível salvar. Tente novamente.");
+    expect(confirmButton().props.disabled).toBeFalsy();
   });
 
   it("reativa com o responsável escolhido", async () => {

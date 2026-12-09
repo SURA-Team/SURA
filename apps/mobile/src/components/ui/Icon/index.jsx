@@ -550,6 +550,20 @@ const icons = {
       />
     ),
   },
+  // Pop-up de reativação da propriedade (PROP 13.18 a 13.23): duas setas em círculo.
+  refresh: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M19 8.5A7.5 7.5 0 0 0 5.6 7.6M5 4.5V8H8.5M5 15.5A7.5 7.5 0 0 0 18.4 16.4M19 19.5V16H15.5"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   // Selo "Principal" dos responsáveis da propriedade (PROP 13.03 e 13.07).
   star: {
     viewBox: "0 0 24 24",

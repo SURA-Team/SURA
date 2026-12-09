@@ -1,29 +1,43 @@
-import { Fragment } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Avatar from "@/components/ui/Avatar";
-import {
-  formatManagerLink,
-  MANAGER_NAME_UNAVAILABLE,
-} from "@/features/properties/property-presentation";
+import { StyleSheet, Text, View } from "react-native";
+import { fieldStyles } from "@/components/ui/TextField";
+import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import { NEW_PRIMARY_MESSAGES } from "@/features/users/new-primary-managers";
 import { colors, fontVariants, typography } from "@/theme";
 
+/** "1 responsável" ou "2 responsáveis". */
+function formatCount(count) {
+  return count === 1 ? "1 responsável" : `${count} responsáveis`;
+}
+
 /**
- * Blocos "Novo principal da <propriedade>" (SPEC-013, T078; PROP 13.24, 13.25 e
- * 13.27): um por propriedade em que a pessoa é a principal, cada um com os
- * responsáveis que ficam, de opção única. Cada pessoa mostra o nome e, abaixo,
- * "cargo · propriedade", quando o 409 os traz (research D10).
+ * Escolha do novo principal (SPEC-013, T078; PROP 13.24, 13.25 e 13.27): um
+ * bloco por propriedade em que a pessoa é a principal, com os responsáveis que
+ * ficam na lista de responsáveis. O escolhido leva o selo "Principal", e os
+ * demais, "Tornar principal"; não há "x", porque a lista não muda aqui. Cada
+ * pessoa mostra o nome e, abaixo, "cargo · propriedade", quando o 409 os traz
+ * (research D10).
+ *
+ * - Na inativação (PROP 13.24 e 13.25), cada bloco tem o título "Novo
+ *   principal da <propriedade>" e a orientação.
+ * - Na transferência (`compact`, PROP 13.27), o pop-up já explica a troca: o
+ *   bloco só tem "Responsáveis que ficam" e o contador.
  *
  * @param {{ propertyId: string, propertyName: string, remainingManagers: object[] }[]} blocks
  * @param {{ [propertyId: string]: string }} choices quem foi escolhido em cada propriedade.
  * @param {(propertyId: string, userId: string) => void} onChoose
- * @param {boolean} [showErrors] marca os blocos sem escolha com a mensagem de PROP 13.25.
+ * @param {string} userName quem está sendo inativado ou transferido.
+ * @param {string} verb "inativar" ou "transferir", para a mensagem do PROP 13.25.
+ * @param {boolean} [compact] o bloco da transferência.
+ * @param {boolean} [showErrors] marca os blocos sem escolha com a mensagem do PROP 13.25.
  * @param {boolean} [disabled] durante o envio.
  */
 export default function NewPrimaryManagersField({
   blocks,
   choices,
   onChoose,
+  userName,
+  verb,
+  compact = false,
   showErrors = false,
   disabled = false,
 }) {
@@ -33,55 +47,36 @@ export default function NewPrimaryManagersField({
         const chosen = choices?.[block.propertyId];
         const invalid = showErrors && !chosen;
         const title = NEW_PRIMARY_MESSAGES.title(block.propertyName);
+        const managers = block.remainingManagers.map((manager) => ({
+          ...manager,
+          primary: manager.id === chosen,
+        }));
 
         return (
           <View accessibilityLabel={title} key={block.propertyId} style={styles.block}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            <Text style={styles.hint}>{NEW_PRIMARY_MESSAGES.hint}</Text>
-            <View accessibilityRole="radiogroup" style={[styles.frame, invalid && styles.frameInvalid]}>
-              {block.remainingManagers.map((manager, index) => {
-                const checked = chosen === manager.id;
-                const name = manager.name || "Responsável";
-                const link = formatManagerLink(manager);
-
-                return (
-                  <Fragment key={manager.id}>
-                    {index > 0 ? <View style={styles.divider} /> : null}
-                    <Pressable
-                      accessibilityLabel={name}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked, disabled }}
-                      disabled={disabled}
-                      onPress={() => onChoose(block.propertyId, manager.id)}
-                      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                    >
-                      <Avatar name={manager.name} size={40} />
-                      <View style={styles.texts}>
-                        <Text numberOfLines={2} style={styles.name}>
-                          {name}
-                        </Text>
-                        {manager.name ? null : (
-                          <Text style={styles.subtitle}>{MANAGER_NAME_UNAVAILABLE.replace(/\.$/, "")}</Text>
-                        )}
-                        {link ? (
-                          <Text numberOfLines={1} style={styles.subtitle}>
-                            {link}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <View style={[styles.radio, checked && styles.radioChecked]}>
-                        {checked ? <View style={styles.radioDot} /> : null}
-                      </View>
-                    </Pressable>
-                  </Fragment>
-                );
-              })}
-            </View>
+            {compact ? (
+              <View style={styles.header}>
+                <Text style={[fieldStyles.label, styles.label]}>{NEW_PRIMARY_MESSAGES.remainingTitle}</Text>
+                <Text style={styles.count}>{formatCount(managers.length)}</Text>
+              </View>
+            ) : (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>
+                  {title}
+                </Text>
+                <Text style={styles.hint}>
+                  {NEW_PRIMARY_MESSAGES.hint(userName, block.propertyName)}
+                </Text>
+              </>
+            )}
+            <PropertyManagersList
+              invalid={invalid}
+              managers={managers}
+              onSetPrimary={(userId) => onChoose(block.propertyId, userId)}
+            />
             {invalid ? (
               <Text accessibilityLiveRegion="polite" style={styles.error}>
-                {NEW_PRIMARY_MESSAGES.required}
+                {NEW_PRIMARY_MESSAGES.required(block.propertyName, userName, verb)}
               </Text>
             ) : null}
           </View>
@@ -104,43 +99,17 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[600],
   },
-  frame: {
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: colors.palette.grey[300],
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-  },
-  frameInvalid: { borderColor: colors.wireframe.errorStrong },
-  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  row: { minHeight: 68, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  texts: { flex: 1, minWidth: 0, gap: 2 },
-  name: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
-  },
-  subtitle: {
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  label: { marginBottom: 0 },
+  count: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[600],
   },
-  radio: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: colors.palette.grey[400],
-    borderRadius: 11,
-  },
-  radioChecked: { borderColor: colors.brand.primary },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand.primary },
   error: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.wireframe.errorStrong,
   },
-  pressed: { opacity: 0.72 },
   dimmed: { opacity: 0.55 },
 });
