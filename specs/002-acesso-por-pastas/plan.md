@@ -253,7 +253,11 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Pergunta:** onde essa subpasta aparece?
 - **Recomendação:** no início de Arquivos, junto das pastas da raiz, sem mostrar o caminho nem o nome da pasta-mãe. É o que `listFolders` sem `parentId` já devolve no contrato.
 - **Motivo:** dá acesso ao que foi concedido sem revelar a pasta-mãe, e o aplicativo não muda de estrutura.
-- **Até a decisão:** o backend segue a recomendação, e a tela do início espera o frame.
+- **Pontos para a UX/UI:**
+  - a q4 da D2 só impede nome repetido no mesmo nível, então duas subpastas "Contratos", do Financeiro e do RH, podem aparecer lado a lado no início. Proposta: mostrar o nome da unidade dona (`ownerUnit`, já no contrato), que não revela a pasta-mãe;
+  - a UX/UI pode preferir uma seção à parte, como "Compartilhadas com você", em vez de misturar com as pastas da raiz.
+- **Contrato (decisão técnica do Tech Lead, 2026-12-09):** `Folder` ganha o campo opcional `sharedWithoutParent`, verdadeiro nessas subpastas, para que o aplicativo as mostre como a UX/UI decidir, sem mudar o contrato depois.
+- **Até a decisão:** o backend devolve essas subpastas em `listFolders` sem `parentId`, com `sharedWithoutParent`, e a tela do início espera o frame.
 
 ## Estrutura do projeto
 

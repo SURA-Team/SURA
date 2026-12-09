@@ -1210,7 +1210,9 @@ paths:
         precisa acessar a pasta-mãe (senão, 403 `FOLDER_ACCESS_DENIED`). Sem `parentId`,
         o início de Arquivos: as pastas acessíveis da raiz e, também, as pastas acessíveis
         cuja pasta-mãe a pessoa não acessa, para que uma concessão numa subpasta tenha
-        por onde ser aberta. Os arquivos fora de pastas são listados por `searchFiles`
+        por onde ser aberta. Essas vêm com `sharedWithoutParent` verdadeiro, para que o
+        aplicativo as mostre como a UX/UI decidir (junto das pastas da raiz ou à parte),
+        sem que o contrato mude. Os arquivos fora de pastas são listados por `searchFiles`
         com `withoutFolder=true` (ARQ 02.01, `DEC-066` q2).
 
         **Dependências.** Os perfis vêm de `getUserAuthorization` e o vínculo oficial de
@@ -2446,6 +2448,14 @@ components:
           type: string
           description: Pasta-mãe. Ausente na pasta da raiz.
           example: folder-000
+        sharedWithoutParent:
+          type: boolean
+          default: false
+          description: |
+            Verdadeiro quando a pessoa acessa esta subpasta, mas não a pasta-mãe, e por
+            isso a recebe em `listFolders` sem `parentId`, no início de Arquivos. O nome
+            e o caminho da pasta-mãe não são devolvidos. Onde o aplicativo a mostra é
+            decisão da UX/UI (D3 do plano da SPEC-002).
         ownerUnit:
           $ref: '#/components/schemas/FolderOwnerUnit'
         createdById:
