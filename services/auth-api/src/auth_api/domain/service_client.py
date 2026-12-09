@@ -22,6 +22,8 @@ REGISTERED_SERVICES = frozenset(
         "usuarios",
         "estrutura-organizacional",
         "arquivos",
+        # Servico de Chat (SPEC-022, T086, DEC-032 q1).
+        "chat",
     }
 )
 
