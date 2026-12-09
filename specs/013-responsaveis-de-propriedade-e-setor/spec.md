@@ -39,6 +39,13 @@ As regras (`RN-ORG-33` a `RN-ORG-39`) já preveem vários responsáveis por prop
 - Q: Quando o usuário inativado ou transferido é o responsável principal da propriedade e ela ainda tem outros responsáveis, quem escolhe o novo principal, e em que momento? → A: Quem inativa ou transfere escolhe o novo principal no mesmo fluxo, entre os responsáveis que ficam.
 - Q: Quando o responsável é transferido para a propriedade Y e Y já tem 5 responsáveis, o que acontece? → A: A transferência é concluída: a responsabilidade pela propriedade de origem é encerrada, o usuário não vira responsável por Y, e a resposta avisa quem transferiu.
 
+### Sessão 2026-12-09
+
+- Q: A nota "Propostas e pendências desta página" do Figma diz que o limite de responsáveis não foi decidido e que a transferência e o desligamento estão pendentes. O que vale? → A: Valem os frames, que já mostram o limite de 5 (PROP 13.30) e a inativação e a transferência (PROP 13.24 a PROP 13.29), de acordo com a sessão de 2026-11-25. A nota está desatualizada e não muda nada nesta spec; a UX/UI a atualiza no Figma (revisão dos frames do Figma, 2026-12-09).
+- Q: Os PROP 13.24, 13.25 e 13.27 mostram o bloco "Novo principal" de uma só propriedade, e o FR-013 pede o novo principal de cada propriedade afetada. O que vale? → A: Vale a regra: toda propriedade ativa tem exatamente um principal, e o servidor não promove ninguém (`RN-ORG-34` e `RN-ORG-38`); seguir a tela deixaria propriedade gravada sem principal. A tela se encaixa assim: na inativação, o bloco "Novo principal da &lt;propriedade&gt;" se repete na mesma tela, um por propriedade de `details.properties`, cada um com a sua mensagem de PROP 13.25; na transferência só a propriedade de origem é afetada (FR-014), e o PROP 13.27 vale como está (revisão dos frames do Figma, 2026-12-09).
+- Q: Os PROP 13.24 e 13.27 mostram o bloco "Novo principal" já na primeira tela, e a decisão D12 do plano o mostra depois do primeiro envio. O que vale? → A: Vale a regra (D12, decisão de Eduardo Kipper de 2026-12-09): nenhuma leitura do contrato diz, antes do envio, de quais propriedades a pessoa é a principal, e mostrar o bloco antes exigiria campo ou rota nova. Os PROP 13.24 e 13.27 são o estado depois do 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, que chega sem ninguém escolhido e com a mensagem de PROP 13.25, e o que já foi preenchido é mantido (revisão dos frames do Figma, 2026-12-09).
+- Q: A confirmação da troca do principal (PROP 13.14) contraria o SC-004, que pede a troca "em uma única edição, sem passos extras"? → A: Não; vale a tela. A confirmação aparece ao tocar em "Tornar principal", dentro da mesma edição, e não salva nada; a troca é gravada com o salvamento da edição, junto com as demais mudanças. O SC-004 passa a contar um único salvamento, com a confirmação do PROP 13.14 incluída (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 013 — RESPONSÁVEIS DE PROPRIEDADE E SETOR, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Eles substituem, nesta spec, os frames de responsável único da página REVIEW TELAS (cadastro, detalhe, edição, transferência e inativação de usuário) e o modelo provisório da edição dos responsáveis do setor.
@@ -57,17 +64,17 @@ O estado "offline" segue o que a especificação de UX/UI de Estrutura Organizac
 
 Componentes do Design System, citados pelo nome: `Avatar` (pessoa na lista), `Badge & Chip` (selo "Principal"), `Text Button` ("Tornar principal"), `Button` (secundário em "Adicionar responsável" e ações), aviso flutuante (alteração salva, propriedade reativada) e pop-up de confirmação com ícone de estado.
 
-Conferência dos frames com esta spec em 2026-12-09. A tela segue o frame; onde ele diverge de uma regra ou decisão registrada, vale a regra (item 8 de Spec-Driven Development do `AGENTS.md`). A resposta recomendada vai no pedido à UX/UI, como tarefa no Suricato ou na aba Decisões.
+Conferência dos frames com esta spec em 2026-12-09. A tela segue o frame, salvo onde segui-lo quebraria regra, dado salvo ou contrato; nesse caso vale a regra, e a spec diz como a tela se encaixa nela (Clarifications, sessão 2026-12-09).
 
 > **Telas a desenhar:** erro de validação na transferência sem novo principal (equivalente ao PROP 13.25); erro de carregamento do detalhe e da lista; o aviso de limite de 5 no cadastro e na reativação (o FR-011 vale para as três telas, e só a edição tem o PROP 13.30); e, na folha de busca, a busca em andamento e a busca sem resultado (o aplicativo usa, provisoriamente, "Buscando pessoas…" e "Ninguém encontrado com esse nome."). Recomendação: reaproveitar os padrões do PROP 13.25 e do PROP 13.30. A UX/UI desenha.
 
-> **Divergência com o frame:** a nota "Propostas e pendências desta página" ainda diz que o limite de responsáveis não foi decidido (NEEDS CLARIFICATION do FR-011) e que a transferência e o desligamento estão pendentes. O limite de 5 foi decidido em 2026-11-25 (Clarifications) e já aparece no PROP 13.30, e os frames PROP 13.24 a 13.29 cobrem a inativação e a transferência. Recomendação: atualizar a nota.
+> **Divergência resolvida:** valem os frames: o limite de 5 (PROP 13.30, decidido em 2026-11-25) e a inativação e a transferência (PROP 13.24 a PROP 13.29). A nota "Propostas e pendências desta página" está desatualizada e não muda esta spec; a UX/UI a atualiza no Figma.
 
-> **Divergência com o frame:** o FR-013 pede o novo principal de **cada** propriedade afetada, e os PROP 13.24, 13.25 e 13.27 mostram uma só. Recomendação: repetir o bloco "Novo principal da &lt;propriedade&gt;" por propriedade, na mesma tela.
+> **Divergência resolvida:** vale a regra (FR-013, `RN-ORG-34` e `RN-ORG-38`): cada propriedade afetada recebe o seu novo principal. Na inativação, o bloco "Novo principal da &lt;propriedade&gt;" dos PROP 13.24 e 13.25 se repete na mesma tela, um por propriedade; na transferência, só a propriedade de origem é afetada (FR-014), e o PROP 13.27 vale como está.
 
-> **Divergência com o frame:** os PROP 13.24 e 13.27 mostram o bloco "Novo principal" já na primeira tela, mas o servidor só informa as propriedades afetadas e os responsáveis que ficam quando recusa o primeiro envio. Pela decisão técnica do plano (research D12), o bloco aparece depois desse envio, sem ninguém escolhido e com a mensagem do PROP 13.25, e o que já foi preenchido é mantido. Recomendação: aceitar essa ordem e marcar no Figma que os PROP 13.24 e 13.27 são o estado depois do primeiro envio.
+> **Divergência resolvida:** vale a regra (contrato e research D12): o servidor só informa as propriedades afetadas e os responsáveis que ficam no 409 do primeiro envio. Os PROP 13.24 e 13.27 são o estado depois desse envio, que chega sem ninguém escolhido e com a mensagem do PROP 13.25, mantendo o que já foi preenchido.
 
-> **Divergência com o frame:** a nota marca a confirmação da troca do principal (PROP 13.14) como proposta, e o SC-004 pede a troca "em uma única edição, sem passos extras". Recomendação: manter a confirmação só ao tocar em "Tornar principal" dentro da edição, sem novo salvamento, e considerar que ela não conta como passo extra; se a UX/UI preferir retirar, a troca passa a valer só ao salvar.
+> **Divergência resolvida:** vale a tela: a confirmação do PROP 13.14 aparece ao tocar em "Tornar principal", dentro da edição, sem salvar nada; a troca é gravada no salvamento da edição. O SC-004 conta um único salvamento, com a confirmação incluída.
 
 > **Frame sem requisito:** a barra de ações fixa, o "Salvando…" (PROP 13.15), o rodapé e o conflito de edição (PROP 13.17) diferem da edição de propriedade já entregue e valem para todas as seções, não só para os responsáveis. Recomendação: a PO decide se entram numa spec própria da edição de propriedade; até lá, o aplicativo segue a edição já entregue.
 
@@ -102,7 +109,7 @@ O colaborador com permissão de edição adiciona ou remove responsáveis e troc
 **Cenários de aceite**:
 
 1. **Dado** uma propriedade com um responsável, **quando** outro é adicionado, **então** o primeiro continua principal e o novo é adicional (`RN-ORG-36`; PROP 13.11).
-2. **Dado** dois responsáveis, **quando** o colaborador marca o adicional como principal, **então** o anterior pode ficar como adicional (`RN-ORG-37`), com a confirmação do PROP 13.14.
+2. **Dado** dois responsáveis, **quando** o colaborador toca em "Tornar principal" no adicional e confirma no PROP 13.14, **então** o anterior pode ficar como adicional (`RN-ORG-37`); a confirmação não salva, e a troca é gravada no salvamento da edição.
 3. **Dado** a remoção do principal com outros responsáveis restantes e nenhum novo principal indicado, **quando** salva, **então** é recusado, e o servidor não promove ninguém por conta própria (`RN-ORG-38`); a tela mostra o PROP 13.12.
 4. **Dado** a remoção do último responsável de uma propriedade ativa, **quando** salva, **então** é recusado (`RN-ORG-31` e `RN-ORG-39`); a tela orienta adicionar outra pessoa antes (PROP 13.13).
 5. **Dado** a edição aberta com versão desatualizada, **quando** salva, **então** a tela mostra o conflito de edição (PROP 13.17) e nada é gravado.
@@ -157,8 +164,8 @@ A inativação e a transferência de usuário passam a tratar o responsável que
 2. **Dado** um responsável adicional da propriedade X, **quando** é transferido para a propriedade Y, **então** deixa de ser responsável por X, com o histórico preservado, e passa a ser responsável adicional por Y (FR-012).
 3. **Dado** o único responsável da propriedade X, **quando** a transferência dele para Y é pedida, **então** é bloqueada com `USER_IS_LAST_PROPERTY_MANAGER` até outro responsável ser definido para X, e nada é gravado (FR-012; PROP 13.28).
 4. **Dado** um usuário com vínculo oficial na sede que responde como adicional pelos hotéis A e B, **quando** é transferido, **então** continua responsável por A e B (FR-014).
-5. **Dado** o principal da propriedade X, com outro responsável restante, **quando** é inativado ou transferido e quem faz a operação escolhe o novo principal entre os que ficam, **então** a operação é concluída e X passa a ter o novo principal (FR-013; PROP 13.24 e PROP 13.27).
-6. **Dado** o mesmo caso, **quando** a operação é enviada sem o novo principal, **então** é recusada com `USER_IS_PRIMARY_PROPERTY_MANAGER`, a resposta indica as propriedades e os responsáveis que ficam, e nada é gravado (FR-013 e `RN-ORG-38`; PROP 13.25 na inativação).
+5. **Dado** o principal da propriedade X, com outro responsável restante, **quando** é inativado ou transferido e quem faz a operação escolhe o novo principal entre os que ficam, **então** a operação é concluída e X passa a ter o novo principal (FR-013; PROP 13.24 e PROP 13.27). O bloco de escolha aparece depois do primeiro envio, a partir do 409 do cenário 6 (research D12).
+6. **Dado** o mesmo caso, **quando** a operação é enviada sem o novo principal, **então** é recusada com `USER_IS_PRIMARY_PROPERTY_MANAGER`, a resposta indica as propriedades e os responsáveis que ficam, e nada é gravado (FR-013 e `RN-ORG-38`); a tela mostra o bloco "Novo principal" sem ninguém escolhido, com a mensagem do PROP 13.25 na inativação e o pop-up do PROP 13.27 na transferência, e mantém o que já foi preenchido.
 7. **Dado** um responsável adicional da propriedade X e a propriedade Y com 5 responsáveis, **quando** ele é transferido para Y, **então** a transferência é concluída, ele deixa de ser responsável por X, não vira responsável por Y, e a resposta avisa quem transferiu (FR-012; PROP 13.29).
 8. **Dado** o mesmo caso, **quando** o novo principal informado não está entre os responsáveis que ficam, **então** é recusada com `VALIDATION_ERROR` e nada é gravado (FR-013).
 
@@ -171,6 +178,7 @@ A inativação e a transferência de usuário passam a tratar o responsável que
 - A troca de responsáveis fica no histórico da propriedade, separado da auditoria.
 - Transferência para uma propriedade que já tem 5 responsáveis: a transferência segue, sem criar a responsabilidade no destino, com aviso a quem transferiu (FR-012).
 - Gerente regional, com vínculo oficial fora dos hotéis pelos quais responde: a transferência dele não altera esses hotéis (FR-014).
+- Usuário inativado que é o principal de várias propriedades com outros responsáveis: a tela de inativação mostra um bloco "Novo principal da &lt;propriedade&gt;" por propriedade (PROP 13.24), e a inativação só segue com o novo principal de todas (FR-013).
 
 ## Requisitos *(obrigatório)*
 
@@ -204,7 +212,7 @@ A inativação e a transferência de usuário passam a tratar o responsável que
 - **SC-001**: Uma propriedade pode ser cadastrada, editada e reativada com mais de um responsável, e 100% dos cenários de aceite das histórias 1 a 3 passam em teste automatizado.
 - **SC-002**: Em 100% das tentativas de deixar uma propriedade ativa sem responsável, ou sem principal, a operação é recusada e nada é gravado.
 - **SC-003**: Depois da mudança, nenhuma resposta do contrato de Estrutura Organizacional traz o responsável só como campo único, e o aplicativo publicado continua funcionando durante a transição.
-- **SC-004**: O colaborador troca o principal e mantém o antigo como adicional em uma única edição, sem passos extras.
+- **SC-004**: O colaborador troca o principal e mantém o antigo como adicional em uma única edição, com um só salvamento; a confirmação do PROP 13.14 faz parte da troca e não conta como passo extra.
 - **SC-005**: O contrato do responsável do setor na propriedade (`getPropertySector`, `getPropertySectorManagers` e `replacePropertySectorManagers`) e a permissão `structures.propertySectorManagers.update` não mudam, exceto pela referência organizacional, que passa a ser o principal da propriedade (`RN-ORG-46`); e as duas responsabilidades não se confundem (cenário 2 da história 4).
 
 ## Premissas
