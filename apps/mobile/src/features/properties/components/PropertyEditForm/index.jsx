@@ -10,6 +10,7 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import InlineNotice from "@/components/ui/InlineNotice";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import {
+  PROPERTY_FIELD_MESSAGES,
   findStepByField,
   getFormErrorNotice,
   hasStepChanges,
@@ -135,6 +136,11 @@ export default function PropertyEditForm({
     if (isSubmittingRef.current) return;
 
     const stepErrors = validatePropertyFormStep(step, values);
+
+    // Na edição, faltar o principal quer dizer que ele foi retirado (PROP 13.12).
+    if (stepErrors.managers === PROPERTY_FIELD_MESSAGES.managersPrimary) {
+      stepErrors.managers = PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved;
+    }
 
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);

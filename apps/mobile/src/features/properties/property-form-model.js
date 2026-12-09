@@ -37,6 +37,8 @@ export const PROPERTY_FIELD_MESSAGES = Object.freeze({
   // Conferências rápidas da etapa Contato, antes de enviar (PROP 13.04 e 13.05).
   managersEmpty: "Escolha pelo menos um responsável.",
   managersPrimary: "Escolha quem será o responsável principal.",
+  // Na edição, sem principal só depois de retirá-lo (PROP 13.12, RN-ORG-38).
+  managersPrimaryRemoved: "Você retirou o responsável principal. Escolha o novo principal para salvar.",
 });
 
 /** Aviso acima do formulário, conforme a quantidade de campos recusados. */

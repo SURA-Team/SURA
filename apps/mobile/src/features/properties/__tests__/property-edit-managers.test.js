@@ -2,8 +2,8 @@
 // mock de cliente: trocar o principal mantendo o anterior como adicional numa só
 // edição (SC-004), "Adicionar responsável" desativado com 5 (cenário 2.7), a
 // edição não oferecida sem permissão (cenário 2.6), o conflito de edição
-// (cenário 2.5) e a recusa do servidor sem principal (cenário 2.3). A seção
-// segue o modelo do PROP 05.1 até a UX/UI entregar o frame.
+// (cenário 2.5) e a recusa sem principal (cenário 2.3). A seção segue os frames
+// PROP 13.11 a 13.17 e 13.30 da página SPEC 013 do Figma (T074).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -130,6 +130,16 @@ function openDialogTitles() {
     .map((modal) => modal.props.title);
 }
 
+/** Confirma "Sim, trocar principal" no pop-up da troca (PROP 13.14). */
+async function confirmPrimaryChange() {
+  const modal = renderer.root
+    .findAllByType(AppModal)
+    .find((node) => node.props.visible && String(node.props.title).startsWith("Tornar "));
+  await act(async () => {
+    modal.props.primaryAction.onPress();
+  });
+}
+
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
@@ -147,6 +157,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     expect(primaryNames()).toEqual(["Carla Meneses"]);
 
     await press(row("Eduarda Nogueira").secondaryAction);
+    await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
     expect(update).toHaveBeenCalledTimes(1);
@@ -197,11 +208,49 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     await press(button("Salvar alterações").props);
 
-    // A conferência rápida da etapa segura o envio (PROP 13.05); o servidor
+    // A conferência rápida da etapa segura o envio (PROP 13.12); o servidor
     // recusaria do mesmo jeito (cenário 2.3).
-    expect(texts()).toContain("Escolha quem será o responsável principal.");
+    expect(texts()).toContain(
+      "Você retirou o responsável principal. Escolha o novo principal para salvar.",
+    );
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers[0].name).toBe("Carla Meneses");
+  });
+
+  it("trocar o principal pede confirmação, e \"Cancelar\" mantém o atual (PROP 13.14)", async () => {
+    await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
+    await openContactSection();
+    await press(row("Eduarda Nogueira").secondaryAction);
+
+    const modal = renderer.root
+      .findAllByType(AppModal)
+      .find((node) => node.props.visible && String(node.props.title).startsWith("Tornar "));
+    expect(modal.props.title).toBe("Tornar Eduarda Nogueira a principal?");
+    expect(modal.props.description).toBe(
+      "Carla Meneses continua como responsável, mas deixa de ser a principal.",
+    );
+    expect(modal.props.primaryAction.label).toBe("Sim, trocar principal");
+
+    await act(async () => {
+      modal.props.onRequestClose();
+    });
+
+    expect(primaryNames()).toEqual(["Carla Meneses"]);
+    expect(button("Salvar alterações").props.disabled).toBe(true);
+  });
+
+  it("o último responsável não sai e a tela explica por quê (FR-004; PROP 13.13)", async () => {
+    await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P1 });
+    await openContactSection();
+
+    expect(rows()).toHaveLength(1);
+    const remove = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Retirar Ana Prado" && "disabled" in node.props,
+    );
+    expect(remove.props.disabled).toBe(true);
+    expect(texts()).toContain(
+      "Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa antes de retirar esta.",
+    );
   });
 
   it("com 5 responsáveis, \"Adicionar responsável\" fica desativado (cenário 2.7)", async () => {
@@ -210,6 +259,12 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     expect(rows()).toHaveLength(5);
     expect(button("Adicionar responsável").props.disabled).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "5 de 5 responsáveis",
+        "Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.",
+      ]),
+    );
   });
 
   it("com menos de 5, \"Adicionar responsável\" fica disponível", async () => {
@@ -236,6 +291,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
     await openContactSection();
     await press(row("Eduarda Nogueira").secondaryAction);
+    await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
     expect(openDialogTitles()).toEqual(["Edição em conflito"]);

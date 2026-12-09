@@ -72,6 +72,7 @@ export default function PropertyContactStep({
       {isInactive ? null : (
         <PropertyManagersField
           error={errors.managers}
+          isEditing={isEditing}
           managers={managers}
           onAvailabilityChange={onManagersAvailabilityChange}
           onChange={handleManagersChange}

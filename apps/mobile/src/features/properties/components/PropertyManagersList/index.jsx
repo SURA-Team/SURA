@@ -37,8 +37,16 @@ export function PrimaryManagerBadge() {
  *
  * @param {{ id: string, name?: string, primary: boolean }[]} managers
  * @param {boolean} [invalid] moldura de erro (PROP 13.05).
+ * @param {boolean} [removeDisabled] o "x" aparece, mas não retira: o último
+ *   responsável da propriedade ativa na edição (PROP 13.13, FR-004).
  */
-export default function PropertyManagersList({ managers, onSetPrimary, onRemove, invalid = false }) {
+export default function PropertyManagersList({
+  managers,
+  onSetPrimary,
+  onRemove,
+  invalid = false,
+  removeDisabled = false,
+}) {
   const editable = Boolean(onSetPrimary || onRemove);
   // Na edição, a ordem é a da escolha, para a pessoa não mudar de lugar ao
   // virar principal; na leitura, o principal vem primeiro (FR-005).
@@ -83,11 +91,17 @@ export default function PropertyManagersList({ managers, onSetPrimary, onRemove,
                 <Pressable
                   accessibilityLabel={`Retirar ${name}`}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: removeDisabled }}
+                  disabled={removeDisabled}
                   hitSlop={10}
                   onPress={() => onRemove(manager.id)}
                   style={styles.remove}
                 >
-                  <Icon color={colors.palette.grey[600]} name="close" size={18} />
+                  <Icon
+                    color={removeDisabled ? colors.palette.grey[300] : colors.palette.grey[600]}
+                    name="close"
+                    size={18}
+                  />
                 </Pressable>
               ) : null}
             </View>

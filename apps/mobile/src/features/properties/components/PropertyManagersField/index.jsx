@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
@@ -15,6 +16,7 @@ import {
   removePropertyManager,
   setPrimaryPropertyManager,
 } from "@/features/properties/property-form-model";
+import { formatManagerName } from "@/features/properties/property-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 /** "1 responsável", "2 responsáveis" e, no limite, "5 de 5 responsáveis". */
@@ -48,6 +50,9 @@ export function formatManagersCount(count) {
  *   lista nova e, quando houve adição, as pessoas escolhidas na folha.
  * @param {(query: string) => Promise<object[]>} onSearch busca de candidatos.
  * @param {(available: boolean) => void} [onAvailabilityChange]
+ * @param {boolean} [isEditing] edição da propriedade ativa: o último
+ *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
+ *   confirmação (PROP 13.14).
  */
 export default function PropertyManagersField({
   managers = [],
@@ -55,12 +60,34 @@ export default function PropertyManagersField({
   onSearch,
   error,
   onAvailabilityChange,
+  isEditing = false,
 }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
   const [initialCandidates, setInitialCandidates] = useState(null);
   const [isUnavailable, setIsUnavailable] = useState(false);
   const count = managers.length;
   const canAdd = canAddPropertyManager(managers);
+  const isOnlyManager = isEditing && count === 1;
+  const currentPrimary = managers.find((manager) => manager.primary);
+  const pendingPrimary = managers.find((manager) => manager.id === pendingPrimaryId);
+
+  /**
+   * Na edição, trocar um principal que já existe pede confirmação (PROP 13.14);
+   * sem principal (depois de retirá-lo, PROP 13.12) e no cadastro, troca direto.
+   */
+  function handleSetPrimary(id) {
+    if (isEditing && currentPrimary) {
+      setPendingPrimaryId(id);
+      return;
+    }
+    onChange(setPrimaryPropertyManager(managers, id));
+  }
+
+  function confirmPrimaryChange() {
+    onChange(setPrimaryPropertyManager(managers, pendingPrimaryId));
+    setPendingPrimaryId(null);
+  }
 
   useEffect(() => {
     let active = true;
@@ -135,10 +162,16 @@ export default function PropertyManagersField({
             invalid={Boolean(error)}
             managers={managers}
             onRemove={(id) => onChange(removePropertyManager(managers, id))}
-            onSetPrimary={(id) => onChange(setPrimaryPropertyManager(managers, id))}
+            onSetPrimary={handleSetPrimary}
+            removeDisabled={isOnlyManager}
           />
           {error ? (
             <FieldError message={error} />
+          ) : isOnlyManager ? (
+            <Text style={styles.hint}>
+              Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
+              antes de retirar esta.
+            </Text>
           ) : count > 1 ? (
             <Text style={styles.hint}>
               A pessoa principal toma as decisões e faz as aprovações da propriedade.
@@ -162,6 +195,20 @@ export default function PropertyManagersField({
       {isUnavailable && count > 0 ? (
         <FieldError message={MANAGER_CANDIDATES_UNAVAILABLE} tone="warning" />
       ) : null}
+
+      <AppModal
+        description={
+          currentPrimary
+            ? `${formatManagerName(currentPrimary)} continua como responsável, mas deixa de ser a principal.`
+            : ""
+        }
+        iconName="star"
+        onRequestClose={() => setPendingPrimaryId(null)}
+        primaryAction={{ label: "Sim, trocar principal", onPress: confirmPrimaryChange }}
+        secondaryAction={{ label: "Cancelar" }}
+        title={pendingPrimary ? `Tornar ${formatManagerName(pendingPrimary)} a principal?` : ""}
+        visible={Boolean(pendingPrimary)}
+      />
 
       {/* Montada só aberta: cada abertura começa sem busca nem marcações. */}
       {isSheetOpen ? (
