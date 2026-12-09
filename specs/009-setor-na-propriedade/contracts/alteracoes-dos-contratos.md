@@ -10,6 +10,7 @@ Todas as mudanças são acréscimos opcionais ou descrição de comportamento j�
 | --- | --- | --- |
 | `listPropertyUserLinks` | Parâmetros opcionais `sectorId` e `search` (só no nome) (D5) | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
 | `lookupUsersByIds` | Parâmetro opcional `sectorId`, que exige `propertyId` (D4) | Continua `APROVADO_NAO_IMPLEMENTADO` |
+| `transferUser` | Descrição: chama Estrutura Organizacional também na troca de setor dentro da mesma propriedade (D3, item 5; DEC-058, q4) | Continua `IMPLEMENTADO` |
 | `UserLookupItem` | `status` sempre; `sectorCollaborator` com `sectorId` (D4) | — |
 
 ## [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
@@ -33,6 +34,7 @@ Aplicadas em 2026-12-04, com esta branch empilhada na da SPEC-013 (ADR-039, item
 | `UserPropertyManagerChangeInput` | `destinationSectorId` opcional, aceito só em `transfer` (D3) |
 | `UserPropertyManagerChangeResult` | `sectorEffects` opcional: `{propertyId, sectorId, change: ended, newPrimaryUserId?}` (D3) |
 | `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` | Descrição do efeito no responsável do setor, sem bloqueio, e `destinationSectorId` recusado em `inactivation`; sai a pendência registrada em `replacePropertySectorManagers`. `IMPLEMENTADO` → `AJUSTE_APROVADO` |
+| `applyUserPropertyManagerChange` | `destinationSectorId`, quando informado, entra na identificação da operação; outro setor de destino com a mesma chave é `OPERATION_ID_CONFLICT` (D3, item 4; DEC-058, q3) |
 
 Com a implementação, na mesma branch, as operações entregues passam a `IMPLEMENTADO`, conferidas contra o código antes de o PR sair do rascunho.
 

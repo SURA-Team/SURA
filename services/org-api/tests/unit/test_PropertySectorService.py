@@ -280,8 +280,11 @@ def test_TrocaGravaSobeAVersaoEAuditaSoIdentificadores(ctx: Ctx) -> None:
     stored = {m.user_id: m for m in ctx.managers.get(P1, S1).managers}
     assert (stored["u-1"].assigned_at, stored["u-1"].assigned_by) == (BEFORE, "antigo")
     assert (stored["u-2"].assigned_at, stored["u-2"].assigned_by) == (NOW, "admin")
-    # Conferencia so de quem entra, com o setor; depois, nomes de quem faltava.
-    assert ctx.lookup.calls[0] == (("u-2",), P1, S1)
+    # Uma so chamada, com o setor e todos da lista; so quem entra e conferido (DEC-058, q2).
+    assert len(ctx.lookup.calls) == 1
+    user_ids, property_id, sector_id = ctx.lookup.calls[0]
+    assert (set(user_ids), property_id, sector_id) == ({"u-1", "u-2"}, P1, S1)
+    assert user_ids[0] == "u-2"
     [event] = ctx.audit.list_events()
     assert event.action is AuditAction.PROPERTY_SECTOR_MANAGERS_REPLACED
     assert event.correlation_id == "corr-1"
@@ -346,7 +349,8 @@ def test_TrocaSemMudancaNaoGravaNemAudita(ctx: Ctx) -> None:
 
     assert view.version == 2
     assert ctx.audit.list_events() == []
-    assert all(sector_id is None for _, _, sector_id in ctx.lookup.calls)
+    # Sem ninguem entrando, a mesma chamada unica traz so os nomes (DEC-058, q2).
+    assert [(set(ids), p, s) for ids, p, s in ctx.lookup.calls] == [({"u-1", "u-2"}, P1, S1)]
 
 
 def test_TrocaSemQuemEntraPassaComOUsersApiFora(ctx: Ctx) -> None:

@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
-import Chip from "@/components/ui/Chip";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -16,6 +15,7 @@ import {
 } from "@/features/properties/property-presentation";
 import usePropertySector, {
   SECTOR_DETAIL_COLLABORATORS,
+  loadStateForSectorError,
   propertySectorRoute,
   takePropertySectorNotice,
 } from "@/features/properties/use-property-sector";
@@ -64,8 +64,12 @@ function useFirstCollaborators(propertyId, sectorId, enabled) {
             totalItems: result.pagination?.totalItems ?? result.items.length,
           });
         })
-        .catch(() => {
-          if (isMounted) setTeam((current) => ({ ...current, state: "error" }));
+        .catch((error) => {
+          if (!isMounted) return;
+          // Sem `users.links.read`, a lista é recusada (DEC-059): mensagem própria,
+          // sem "Tentar novamente" (DEC-057, q9).
+          const state = loadStateForSectorError(error) === "forbidden" ? "forbidden" : "error";
+          setTeam((current) => ({ ...current, state }));
         });
 
       return () => {
@@ -95,8 +99,15 @@ function personLink(person, propertyName) {
  * - Sem responsável específico, vale o da propriedade (RN-ORG-46 e RN-ORG-48;
  *   PROP 09.04).
  * - Os responsáveis do setor aparecem sem "cargo · propriedade": o contrato não
- *   traz o cargo deles (`PropertySectorManager`), o que ficou como proposta ao
- *   Tech Lead no PR #145.
+ *   traz o cargo deles (`PropertySectorManager`), e o cargo sai do frame
+ *   (DEC-057, q4).
+ * - Os cargos aparecem só na contagem "Cargos ativos", sem a lista (DEC-057, q6).
+ * - Na propriedade inativa, "Editar" some e o bloco mostra "Sem responsável"
+ *   (DEC-057, q8). O detalhe não traz a situação da propriedade, mas só ela fica
+ *   sem principal (RN-ORG-21 e RN-ORG-34): sem responsável próprio e sem o da
+ *   propriedade na referência, a propriedade está inativa.
+ * - Sem `users.links.read`, a lista de colaboradores mostra a mensagem de sem
+ *   permissão, sem "Tentar novamente" (DEC-057, q9; DEC-059).
  * - Os nomes vêm depois de "setor" e de "propriedade", porque o artigo dos
  *   frames muda com o nome ("da Recepção no Hotel Batel").
  *
@@ -135,6 +146,7 @@ export default function PropertySectorScreen() {
   const sectorName = data?.sector.name;
   const managers = sortManagersForDisplay(data?.managers);
   const referenceName = data?.reference?.manager?.name;
+  const isPropertyInactive = Boolean(data) && managers.length === 0 && !data.reference?.manager;
   const collaboratorsCount = data?.collaboratorsCount;
 
   function retryAll() {
@@ -144,6 +156,10 @@ export default function PropertySectorScreen() {
 
   function renderTeam() {
     if (team.state === "loading") return <Text style={styles.caption}>Carregando colaboradores…</Text>;
+
+    if (team.state === "forbidden") {
+      return <Text style={styles.caption}>Seu perfil não permite ver os colaboradores deste setor.</Text>;
+    }
 
     if (team.state === "error") {
       return (
@@ -236,7 +252,7 @@ export default function PropertySectorScreen() {
             <Card
               elevated
               headerRight={
-                canEditManagers ? (
+                canEditManagers && !isPropertyInactive ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
                     label="Editar"
@@ -252,7 +268,9 @@ export default function PropertySectorScreen() {
               title="Responsáveis"
               variant={CARD_VARIANTS.WARM}
             >
-              {managers.length > 0 ? (
+              {isPropertyInactive ? (
+                <Text style={styles.body}>Sem responsável</Text>
+              ) : managers.length > 0 ? (
                 managers.map((manager) => (
                   <PersonRow
                     badge={manager.primary ? <PrimaryManagerBadge /> : null}
@@ -296,16 +314,6 @@ export default function PropertySectorScreen() {
             >
               {renderTeam()}
             </Card>
-
-            {data.jobTitles?.length ? (
-              <Card elevated style={styles.gap10} title="Cargos do setor" variant={CARD_VARIANTS.WARM}>
-                <View style={styles.chips}>
-                  {data.jobTitles.map((jobTitle) => (
-                    <Chip key={jobTitle.id} label={jobTitle.name} />
-                  ))}
-                </View>
-              </Card>
-            ) : null}
 
             {isPropertySectorHistoryAvailable() ? (
               <Card elevated variant={CARD_VARIANTS.WARM}>
@@ -360,7 +368,6 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[800],
   },
   tiles: { flexDirection: "row", gap: 12 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: {
     flex: 1,
     alignItems: "center",

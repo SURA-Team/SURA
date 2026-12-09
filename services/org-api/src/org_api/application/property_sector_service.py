@@ -271,7 +271,13 @@ class PropertySectorService:
         if current.version != target.expected_version:
             raise PreconditionFailedError
 
-        names = self._ensure_eligible(requested, current.managers, property_id, sector_id)
+        names = self._ensure_eligible(
+            requested,
+            current.managers,
+            _people(managers, self._reference(prop, managers)),
+            property_id,
+            sector_id,
+        )
 
         if same_sector_managers(current.managers, managers):
             return self._managers_view(prop, current, names)
@@ -308,28 +314,34 @@ class PropertySectorService:
         self,
         requested: Sequence[SectorManagerRequest],
         current: Iterable[SectorManager],
+        people: Sequence[str],
         property_id: str,
         sector_id: str,
     ) -> dict[str, str]:
-        """Confere so quem entra na lista, numa chamada a `lookupUsersByIds` com o setor
-        (research D4). Quem nao volta, nao esta `active` ou nao e colaborador do setor ali
-        e recusado no item, sem o valor. Sem resposta, 503 e nada e gravado.
+        """Uma so chamada a `lookupUsersByIds` com o setor, com todos da lista e o principal
+        da referencia (`people`), e a conferencia so de quem entra (research D4; DEC-058,
+        q2). Quem entra e nao volta, nao esta `active` ou nao e colaborador do setor ali e
+        recusado no item, sem o valor. Sem resposta, 503 e nada e gravado quando alguem
+        entra; sem ninguem entrando, a troca segue sem os nomes (caso de borda da spec).
 
-        Devolve os nomes encontrados, que a resposta reaproveita.
+        Devolve os nomes encontrados, que a resposta reaproveita sem nova chamada.
         """
 
         positions = entering_positions(requested, current)
-        if not positions:
+        user_ids = list(dict.fromkeys([*(user_id for _, user_id in positions), *people]))
+        if not user_ids:
             return {}
         if self._user_lookup is None:
-            raise DependencyUnavailableError
+            if positions:
+                raise DependencyUnavailableError
+            return {}
 
         try:
-            found = self._user_lookup.lookup(
-                [user_id for _, user_id in positions], property_id, sector_id
-            )
+            found = self._user_lookup.lookup(user_ids, property_id, sector_id)
         except UserLookupUnavailableError as exc:
-            raise DependencyUnavailableError from exc
+            if positions:
+                raise DependencyUnavailableError from exc
+            return {}
 
         for position, user_id in positions:
             item = found.get(user_id)

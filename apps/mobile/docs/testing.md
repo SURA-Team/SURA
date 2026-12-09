@@ -415,8 +415,12 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
       possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
       uma propriedade recém-cadastrada é inativada.
 - [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
-      "Inativar" nem "Exportar dados", com os cargos do setor; com mais de 5
-      colaboradores, "Ver todos (N)" lista de 10 em 10. "Editar", no cartão dos
+      "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
+      lista deles (DEC-057, q6); com mais de 5 colaboradores, "Ver todos (N)"
+      lista de 10 em 10. Na propriedade inativa, o cartão dos responsáveis mostra
+      "Sem responsável", sem "Editar" (DEC-057, q8); sem `users.links.read`, a
+      lista de colaboradores mostra a mensagem de sem permissão, sem "Tentar
+      novamente" (DEC-057, q9). "Editar", no cartão dos
       responsáveis, abre "Editar responsáveis" (PROP 09.14), com o principal,
       "Tornar principal", o limite de 5 e a folha de busca dos colaboradores do
       setor; salvo, volta ao detalhe com o aviso flutuante. O acesso ao

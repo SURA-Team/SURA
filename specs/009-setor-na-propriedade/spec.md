@@ -60,7 +60,7 @@ Componentes do Design System: os mesmos das telas de propriedades já entregues 
 
 > **Divergência com o frame:** o PROP 09.03 e os demais frames do detalhe mostram o acesso "Histórico do setor nesta propriedade", e a edição (PROP 09.14 a 09.23) diz que a troca fica no histórico. O histórico é da SPEC-012 (DEC-020): até ela ser entregue, o acesso fica oculto no modo API (FR-006), e o registro da troca no histórico só vale depois dela. Vale a spec.
 
-> **Frame sem requisito:** o PROP 09.05 ("Ver todos") tem o campo "Buscar colaborador", e o PROP 09.02 tem "Mostrar menos" para recolher os setores de "+n setores". A busca por nome da spec é só na edição dos responsáveis (FR-012). A PO decide.
+> **Frame sem requisito:** o PROP 09.05 ("Ver todos") tem o campo "Buscar colaborador", e o PROP 09.02 tem "Mostrar menos" para recolher os setores de "+n setores". A busca por nome da spec é só na edição dos responsáveis (FR-012). Decidido na [DEC-076](https://suricatotask.lovable.app/decisoes), em 2026-12-09: os dois ficam fora desta spec, e a UX/UI os tira dos frames; se a PO os quiser, entram numa spec de continuação.
 
 ## Cenários de usuário e testes
 
@@ -74,7 +74,7 @@ O colaborador abre uma propriedade, toca num setor e vê o "Detalhes do setor" c
 
 **Cenários de aceite**:
 
-1. **Dado** um setor do tipo da propriedade com colaboradores, **quando** o colaborador com `structures.properties.read` abre o detalhe, **então** vê a situação "Com colaboradores", os responsáveis específicos (com o principal), os colaboradores (iniciais no avatar, nome e cargo abaixo do nome) e os cargos do setor (`RN-ORG-164`), como no PROP 09.03.
+1. **Dado** um setor do tipo da propriedade com colaboradores, **quando** o colaborador com `structures.properties.read` e `users.links.read` abre o detalhe, **então** vê a situação "Com colaboradores", os responsáveis específicos (com o principal), os colaboradores (iniciais no avatar, nome e cargo abaixo do nome) e a quantidade de cargos ativos do setor (`RN-ORG-164`), como no PROP 09.03. Sem `users.links.read`, a contagem e a situação não aparecem, e a lista mostra a mensagem de sem permissão ([DEC-059](https://suricatotask.lovable.app/decisoes); [DEC-057](https://suricatotask.lovable.app/decisoes), q6 e q9).
 2. **Dado** um setor sem responsável específico, **quando** abre o detalhe, **então** a tela indica que vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`), como no PROP 09.04.
 3. **Dado** mais colaboradores do que cabem no detalhe, **quando** toca em "Ver todos", **então** vê a lista completa paginada dos colaboradores do setor naquela propriedade (PROP 09.05, com os estados nos PROP 09.42 a 09.47).
 4. **Dado** um setor que não é do tipo da propriedade ou que não existe, **quando** o detalhe é pedido, **então** o colaborador vê a mensagem de setor ou propriedade não encontrados (PROP 09.10), e nada é exibido.
@@ -119,7 +119,7 @@ Quem tem `structures.propertySectorManagers.update` abre "Editar responsáveis" 
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE devolver o detalhe do setor numa propriedade (situação, responsáveis específicos com o principal, indicação de que vale o da propriedade, quantidade de colaboradores ativos e cargos) a quem tem `structures.properties.read`, conforme o contrato.
+- **FR-001**: O sistema DEVE devolver o detalhe do setor numa propriedade (situação, responsáveis específicos com o principal, indicação de que vale o da propriedade, quantidade de colaboradores ativos e cargos) a quem tem `structures.properties.read`, conforme o contrato. A quantidade de colaboradores, a situação e a lista de colaboradores exigem também `users.links.read` ([DEC-059](https://suricatotask.lovable.app/decisoes)).
 - **FR-002**: O sistema DEVE listar os colaboradores do setor numa propriedade, paginados, pelo filtro `sectorId` de `listPropertyLinkedUsers`, com total igual à contagem de colaboradores do detalhe.
 - **FR-003**: O sistema DEVE permitir consultar e substituir a lista de responsáveis específicos (de 0 a 5, com um principal quando houver algum), com `If-Match`, só a quem tem `structures.propertySectorManagers.update`, e só com colaboradores do setor naquela propriedade.
 - **FR-004**: O sistema DEVE encerrar a responsabilidade específica de quem deixa o setor ou a propriedade ou é inativado (ADR-036, `RN-ORG-111`).

@@ -36,5 +36,5 @@ Os testes de integração com PostgreSQL rodam com `ORG_TEST_POSTGRES_URL` defin
 | 6 | Transferir o principal para outro setor pelo fluxo de Usuários e reabrir o detalhe | O outro responsável vira o principal; o log traz `PropertySectorManagersEnded` com `userTransferred` e o `operationId` da transferência |
 | 7 | Parar o `users-api` e reabrir o detalhe | O detalhe abre sem nomes e sem contagem; salvar a edição mostra serviço indisponível |
 | 8 | Entrar com um perfil sem `structures.propertySectorManagers.update` | O detalhe abre sem "Editar responsável" |
-| 9 | Inativar a propriedade e reabrir o setor | Sem responsáveis; a troca é recusada com a mensagem de propriedade inativa |
+| 9 | Transferir os colaboradores para outra propriedade, inativar a propriedade e reabrir o setor ([DEC-058](https://suricatotask.lovable.app/decisoes), q5) | Sem responsáveis; a troca é recusada com a mensagem de propriedade inativa |
 | 10 | Desligar a rede do aparelho | Estado offline, sem permitir salvar |

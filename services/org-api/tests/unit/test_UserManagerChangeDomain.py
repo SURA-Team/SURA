@@ -7,6 +7,8 @@ responsavel pelo destino e transferencia na mesma propriedade.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -321,3 +323,16 @@ def test_ResumoIdentificaSoAOperacao() -> None:
     assert one.request_hash() != _change(B, INACTIVATION).request_hash()
     assert one.request_hash() != _change(A, TRANSFER, "p1", "p2").request_hash()
     assert _change(A, TRANSFER, "p1", "p2").request_hash() != _change(A, TRANSFER, "p1", "p3").request_hash()
+
+
+def test_ResumoIncluiOSetorDeDestinoQuandoInformado() -> None:
+    # DEC-058, q3: a mesma chave com outro setor de destino e outra operacao (conflito).
+    to_s1 = replace(_change(A, TRANSFER, "p1", "p2"), destination_sector_id="s-1")
+    to_s2 = replace(to_s1, destination_sector_id="s-2")
+
+    assert to_s1.request_hash() != to_s2.request_hash()
+    assert to_s1.request_hash() != _change(A, TRANSFER, "p1", "p2").request_hash()
+    # Sem o setor, o resumo continua o de antes, sem a chave `destinationSectorId`.
+    canonical = {"userId": A, "kind": "transfer", "originPropertyId": "p1", "destinationPropertyId": "p2"}
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    assert _change(A, TRANSFER, "p1", "p2").request_hash() == hashlib.sha256(encoded).hexdigest()

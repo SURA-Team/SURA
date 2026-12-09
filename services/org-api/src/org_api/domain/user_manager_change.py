@@ -72,7 +72,8 @@ class UserManagerChange:
     def request_hash(self) -> str:
         """Resumo da operacao para a idempotencia: a mesma chave com outra operacao e conflito.
 
-        Identifica so a operacao: o usuario, o tipo, a origem e o destino. `requestedBy` e
+        Identifica so a operacao: o usuario, o tipo, a origem e o destino, com o setor de
+        destino quando informado (DEC-058, q3). `requestedBy` e
         `primaryManagers` ficam de fora, porque dizem quem pediu e o que foi escolhido da
         primeira vez: a retomada de uma inativacao pendente por outra pessoa, ou sem repetir
         a escolha, e a mesma operacao e devolve o resultado gravado (research D5).
@@ -84,6 +85,10 @@ class UserManagerChange:
             "originPropertyId": self.origin_property_id,
             "destinationPropertyId": self.destination_property_id,
         }
+        # So entra quando informado, para o resumo das operacoes ja gravadas sem o setor
+        # continuar o mesmo (DEC-058, q3).
+        if self.destination_sector_id is not None:
+            canonical["destinationSectorId"] = self.destination_sector_id
         encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
         return hashlib.sha256(encoded).hexdigest()

@@ -45,8 +45,8 @@ Decisão do Tech Lead de 2026-12-01, na sessão de planejamento, revista no mesm
    - na `transfer`, ele sai de todas, menos a do par de destino (`destinationPropertyId` e `destinationSectorId`), se já estiver nela (ADR-036, item 4). Sem `destinationSectorId`, sai de todas.
    - As regras do principal são as da tabela "Encerramento automático" do [modelo de dados](data-model.md) (`RN-ORG-44` e `RN-ORG-47`). Cada lista alterada tem a versão incrementada e gera o evento `PropertySectorManagersEnded` (D10).
 3. **Sem bloqueio**: o efeito no setor nunca impede a transferência nem a inativação. `checkUserPropertyManagerChange` só o calcula, em `sectorEffects`.
-4. **Mesma transação e idempotência**: o efeito no setor é aplicado na transação de `applyUserPropertyManagerChange` e gravado no resultado da chave da operação, como o da propriedade.
-5. **`users-api`**: na transferência, envia `destinationSectorId` nas duas chamadas. A inativação não muda.
+4. **Mesma transação e idempotência**: o efeito no setor é aplicado na transação de `applyUserPropertyManagerChange` e gravado no resultado da chave da operação, como o da propriedade. O `destinationSectorId`, quando informado, entra na identificação da operação: a mesma chave com outro setor de destino é `OPERATION_ID_CONFLICT` ([DEC-058](https://suricatotask.lovable.app/decisoes), q3).
+5. **`users-api`**: na transferência, envia `destinationSectorId` nas duas chamadas. A inativação não muda. Por causa do cenário 9 da história 2, ele chama Estrutura Organizacional também na troca de setor dentro da mesma propriedade, e não só na troca de propriedade; a descrição de `transferUser` registra isso ([DEC-058](https://suricatotask.lovable.app/decisoes), q4).
 
 A busca das listas em que o usuário está usa o índice por `user_id` do [modelo de dados](data-model.md).
 
@@ -77,8 +77,8 @@ A busca das listas em que o usuário está usa o índice por `user_id` do [model
 
 O `org-api` usa a operação em dois pontos:
 
-- **na troca**, para quem entra na lista: exige `sectorCollaborator` verdadeiro e `status` igual a `active` (ADR-036, item 3). Quem já era responsável e continua não é consultado, como em `updateProperty`; a saída dele é tratada pela D3;
-- **nos nomes** dos responsáveis, em `getPropertySector`, `getPropertySectorManagers` e na resposta da troca, sem `sectorId`.
+- **na troca**, numa só chamada com `sectorId`, com todos da lista e o principal da referência: exige `sectorCollaborator` verdadeiro e `status` igual a `active` só de quem entra (ADR-036, item 3), e a mesma resposta dá os nomes ([DEC-058](https://suricatotask.lovable.app/decisoes), q2). Quem já era responsável e continua não é conferido, como em `updateProperty`; a saída dele é tratada pela D3;
+- **nos nomes** dos responsáveis, em `getPropertySector` e `getPropertySectorManagers`, sem `sectorId`.
 
 **Motivo.** O ADR-036 diz "usuário `active` com vínculo oficial no setor e na propriedade" para quem entra. O campo calculado segue o padrão de `managerCandidate` na mesma operação e não expõe o vínculo completo do usuário. A operação já é a fonte do nome do responsável da propriedade (TASK-DOC-084). `sectorCollaborator` usa o critério de colaborador, e não só `active`, para servir também a outros consumidores com o mesmo significado de `listPropertyUserLinks`; a exigência de `active` fica com quem consome.
 
@@ -122,7 +122,7 @@ O aplicativo esconde os setores com `linkStatus` igual a `withoutCollaborators` 
 - **`inactivateProperty`**: apaga os responsáveis de todos os setores da propriedade na mesma transação, incrementa as versões e grava `PropertySectorManagersEnded` com o motivo `propertyInactivated` (`RN-ORG-21`). A reativação não devolve os responsáveis.
 - **`replacePropertyTypeSectors`**: ao retirar um setor do tipo, apaga os responsáveis desse setor em todas as propriedades do tipo, na mesma transação, com o motivo `sectorRemovedFromType`. Se o setor voltar ao tipo, começa sem responsável.
 - A inativação do setor não precisa de efeito: o setor vinculado a um tipo não pode ser inativado, e a retirada do tipo já encerra.
-- **Referência da propriedade** (`reference.manager`): o caso de uso lê o responsável da propriedade por uma porta própria. Antes do merge da SPEC-013, ela lê `properties.manager_id`; depois, o principal de `property_managers`. Quem implementar por último ajusta a porta, sem mudar o contrato. Com o empilhamento de 2026-12-04, a porta já nasce lendo `property_managers`.
+- **Referência da propriedade** (`reference.manager`): o caso de uso lê o principal da propriedade pelo repositório de propriedades, que já traz os responsáveis da SPEC-013 (`property_managers`). A porta própria prevista antes do empilhamento (T018) foi retirada pela [DEC-058](https://suricatotask.lovable.app/decisoes), q1.
 
 **Motivo.** O contrato já diz que a inativação encerra as responsabilidades dos setores na propriedade (`RN-ORG-21`), e o setor fora do tipo deixa de existir na propriedade (ADR-017).
 

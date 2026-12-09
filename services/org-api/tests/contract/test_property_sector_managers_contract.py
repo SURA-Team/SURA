@@ -308,7 +308,8 @@ def test_TrocaSemMudancaNaoGeraEventoNemNovaVersao(
     assert response.status_code == 200
     assert response.headers["ETag"] == '"v2"'
     assert _replaced_events(api) == []
-    assert api.managers.sector_lookup_calls == []
+    # Uma so chamada, com o setor e todos da lista, so para os nomes (DEC-058, q2).
+    assert [set(ids) for ids, *_ in api.managers.sector_lookup_calls] == [{"user-21", "user-22"}]
 
 
 def test_TrocaSemQuemEntraNaoDependeDoUsersApi(api: ContractContext, setup: SectorSetup) -> None:
@@ -322,7 +323,8 @@ def test_TrocaSemQuemEntraNaoDependeDoUsersApi(api: ContractContext, setup: Sect
 
     assert response.status_code == 200, response.text
     assert response.json()["data"]["managers"] == [{"id": "user-21", "primary": True}]
-    assert api.managers.sector_lookup_calls == []
+    # A chamada unica (DEC-058, q2) falhou, mas ninguem entra: a troca segue sem os nomes.
+    assert [ids for ids, *_ in api.managers.sector_lookup_calls] == [("user-21",)]
     assert _version(api, setup) == 3
 
 

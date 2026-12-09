@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
-  it("mostra a situação, os responsáveis com o principal, 5 colaboradores e os cargos (US1-1)", async () => {
+  it("mostra a situação, os responsáveis com o principal, 5 colaboradores e a contagem dos cargos (US1-1)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     const list = serve();
 
@@ -135,9 +135,10 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(shown.indexOf("Ana Souza")).toBeLessThan(shown.indexOf("Bruno Lima"));
     expect(shown).toContain("Pessoa 1");
     expect(shown).toContain("Pessoa 5");
-    // "cargo · propriedade" de cada colaborador e os cargos do setor (PROP 09.03).
+    // "cargo · propriedade" de cada colaborador (PROP 09.03); os cargos só na
+    // contagem, sem a lista (DEC-057, q6).
     expect(shown).toContain("Analista · Sede Curitiba");
-    expect(shown).toContain("Cargos do setor");
+    expect(shown).not.toContain("Cargos do setor");
     // Os quadros de colaboradores (7) e de cargos ativos (2).
     const numbers = renderer.root
       .findAll((node) => typeof node.props.children === "number")
@@ -192,6 +193,35 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(texts()).toContain("Carla Dias");
     expect(texts()).toContain("Responsável pela propriedade Sede Curitiba");
     expect(texts()).not.toContain("Principal");
+  });
+
+  it("na propriedade inativa, mostra \"Sem responsável\" e esconde \"Editar\" (DEC-057, q8)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ, PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE);
+    // A inativação encerra os responsáveis do setor, e a propriedade fica sem
+    // principal (RN-ORG-21): a referência vem sem pessoa.
+    serve({ detail: { ...DETAIL, managers: [], reference: { source: "property" } } });
+
+    await render();
+
+    expect(texts()).toContain("Sem responsável");
+    expect(texts()).not.toContain(
+      "Este setor não tem responsável próprio. Quem responde é o responsável da propriedade.",
+    );
+    expect(button("Editar")).toBeUndefined();
+  });
+
+  it("sem users.links.read, a lista de colaboradores mostra a mensagem de sem permissão, sem \"Tentar novamente\" (DEC-057, q9; DEC-059)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve({ detail: { ...DETAIL, link: { status: null, propertyType: "hotel" }, collaboratorsCount: null } });
+    jest
+      .spyOn(propertySectorsService, "listPropertySectorCollaborators")
+      .mockRejectedValue(Object.assign(new Error("Sem permissão"), { status: 403, code: "FORBIDDEN" }));
+
+    await render();
+
+    expect(texts()).toContain("Seu perfil não permite ver os colaboradores deste setor.");
+    expect(button("Tentar novamente")).toBeUndefined();
+    expect(texts()).toContain("—");
   });
 
   it("sem colaboradores, o selo não aparece e a lista avisa; sem contagem, mostra \"—\"", async () => {

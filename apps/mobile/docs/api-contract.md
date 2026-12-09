@@ -508,6 +508,13 @@ telas do detalhe do setor (PROP 09.03 a 09.13, com "Ver todos" em PROP 09.05 e
 | `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag })` | `PUT /properties/{id}/sectors/{sectorId}/managers` com `{ managers: [{ userId, primary }] }` e `If-Match` (`structures.propertySectorManagers.update`) |
 | `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
 
+O detalhe do setor não traz a situação da propriedade. Como só a propriedade
+inativa fica sem principal (RN-ORG-21 e RN-ORG-34), a tela a trata como inativa
+quando não há responsável próprio nem `reference.manager`: mostra "Sem
+responsável" e esconde "Editar" (DEC-057, q8). A recusa de
+`listPropertySectorCollaborators` com HTTP 403 (sem `users.links.read`, DEC-059)
+vira a mensagem de sem permissão na lista do detalhe (DEC-057, q9).
+
 O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
 passa na rota (`propertyName`), e quem chega direto lê a propriedade; o "Ver
 todos" recebe também o nome do setor (`sectorName`). Na troca, a tela trata o
