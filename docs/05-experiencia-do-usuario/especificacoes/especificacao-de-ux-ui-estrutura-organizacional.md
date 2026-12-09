@@ -585,9 +585,9 @@ Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`,
 
 1. O colaborador encontra a propriedade inativa pelo filtro de situação da lista (4.1) e abre o detalhe.
 2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem `structures.properties.update`.
-3. O aplicativo abre o pop-up de confirmação, que informa que os vínculos anteriores não são restaurados e pede os responsáveis da propriedade reativada (PROP 13.18). O texto está na seção 4.6 das Mensagens.
-4. O colaborador escolhe uma ou mais pessoas, uma delas a principal, na lista de 5.2.3 (PROP 13.19). As pessoas vêm de `listPropertyManagers`, como no cadastro. Enquanto ninguém for escolhido, "Reativar" fica desabilitado.
-5. Confirmada, a reativação é enviada com os responsáveis escolhidos em `managers` e o `ETag` da leitura em `If-Match` (PROP 13.21).
+3. O aplicativo abre o pop-up "Reativar <nome da propriedade>?", que pede os responsáveis da propriedade reativada (PROP 13.18).
+4. O colaborador escolhe uma ou mais pessoas, uma delas a principal, na lista de 5.2.3 (PROP 13.19). As pessoas vêm de `listPropertyManagers`, como no cadastro. "Reativar" fica habilitado: sem ninguém escolhido, o pop-up mostra o erro do PROP 13.20, sem enviar.
+5. Confirmada, a reativação é enviada com os responsáveis escolhidos em `managers` e o `ETag` da leitura em `If-Match`. Durante o envio, o pop-up continua à vista, com "Reativando…" (PROP 13.21).
 
 > **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado. Com a SPEC-013, o pop-up passa a ter a lista de responsáveis dos frames PROP 13.18 a PROP 13.23.
 
@@ -604,7 +604,7 @@ Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`,
 | Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
 | Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere os responsáveis. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
 
-> **PENDENTE:** a seção 4.6 das Mensagens ainda fala de um responsável ("Escolha quem será o responsável pela propriedade.", o campo "Responsável" e o erro em `managerId`). Os textos do pop-up com a lista são os dos frames PROP 13.18 a PROP 13.23; atualizar as Mensagens é da UX/UI.
+> **PENDENTE:** a seção 4.6 das Mensagens ainda traz o texto de antes dos frames, com um responsável ("Escolha quem será o responsável pela propriedade.", o campo "Responsável" e o erro em `managerId`) e o aviso de que os vínculos anteriores não são restaurados, que o PROP 13.18 não tem. Os textos do pop-up são os dos frames PROP 13.18 a PROP 13.23; atualizar as Mensagens é da UX/UI.
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão), repetida na descrição de `activateProperty`, pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra e o contrato com o ADR. Até lá, a mensagem de confirmação não cita setores.
 

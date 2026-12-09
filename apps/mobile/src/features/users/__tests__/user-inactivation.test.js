@@ -43,6 +43,8 @@ const { resetUsersMock } = require("@/services/users/users-service.mock");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
 const { getInactivationOutcome, INACTIVATION_OUTCOME } = require("../user-inactivation");
 const InactivateUserScreen = require("../../../app/users/[id]/inactivate").default;
+const NewPrimaryManagersField = require("../components/NewPrimaryManagersField").default;
+const PropertyManagersList = require("@/features/properties/components/PropertyManagersList").default;
 
 let renderer;
 
@@ -101,16 +103,23 @@ function texts() {
     .map((node) => node.props.children);
 }
 
-function radios() {
-  return renderer.root.findAll(
-    (node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function",
-  );
+// A escolha do novo principal usa a lista de responsáveis (PROP 13.24 e 13.27):
+// o escolhido com o selo "Principal" e os demais com "Tornar principal".
+function primaryFlags() {
+  return renderer.root
+    .findAllByType(NewPrimaryManagersField)
+    .flatMap((field) => field.findAllByType(PropertyManagersList))
+    .flatMap((list) => list.props.managers.map((manager) => manager.primary));
 }
 
 async function choosePrimary(name) {
-  const radio = radios().find((node) => node.props.accessibilityLabel === name);
+  const action = renderer.root.find(
+    (node) =>
+      node.props.accessibilityLabel === `Tornar ${name} principal` &&
+      typeof node.props.onPress === "function",
+  );
   await act(async () => {
-    radio.props.onPress();
+    action.props.onPress();
   });
 }
 
@@ -146,13 +155,15 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
     expect(visibleModal()).toBeUndefined();
     expect(texts()).toEqual(
       expect.arrayContaining([
-        "Novo principal da Rede Andrade Belém",
+        "Novo principal da propriedade Rede Andrade Belém",
+        "Carla Meneses é a principal da propriedade Rede Andrade Belém. Escolha quem passa a ser o principal entre os responsáveis que ficam.",
         "Eduarda Nogueira",
         "Coordenador de Operações · Rede Andrade Santos",
-        "Escolha o novo responsável principal para continuar.",
+        "Tornar principal",
+        "Escolha o novo principal da propriedade Rede Andrade Belém para inativar Carla Meneses.",
       ]),
     );
-    expect(radios().map((radio) => radio.props.accessibilityState.checked)).toEqual([false]);
+    expect(primaryFlags()).toEqual([false]);
     // O motivo já preenchido fica (research D12).
     expect(reasonField().props.value).toBe("Desligamento a pedido.");
     expect((await usersService.getUser(id, { roles: ["admin"] })).status).toBe("active");
@@ -166,7 +177,7 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
     await pressInactivate();
 
     expect(modal("Antes de confirmar").props.visible).toBe(false);
-    expect(texts()).toContain("Escolha o novo responsável principal para continuar.");
+    expect(texts()).toContain("Escolha o novo principal da propriedade Rede Andrade Belém para inativar Carla Meneses.");
   });
 
   it("escolhido o novo principal, o reenvio leva `primaryManagers` e conclui (cenário 5.5; PROP 13.24)", async () => {
@@ -176,7 +187,9 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
     const spy = jest.spyOn(usersService, "inactivateUser");
 
     await choosePrimary("Eduarda Nogueira");
-    expect(texts()).not.toContain("Escolha o novo responsável principal para continuar.");
+    expect(primaryFlags()).toEqual([true]);
+    expect(texts()).toContain("Principal");
+    expect(texts()).not.toContain("Escolha o novo principal da propriedade Rede Andrade Belém para inativar Carla Meneses.");
     await pressInactivate();
     await confirm();
 
@@ -208,7 +221,7 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
     await confirm();
 
     expect(visibleModal().props.title).toBe("A lista de responsáveis mudou");
-    expect(radios()).toHaveLength(0);
+    expect(renderer.root.findAllByType(NewPrimaryManagersField)).toHaveLength(0);
     expect((await usersService.getUser(id, { roles: ["admin"] })).status).toBe("active");
   });
 

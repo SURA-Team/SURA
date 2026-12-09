@@ -243,8 +243,9 @@ export function getTransferOutcome(error, user, destination = {}) {
 
 /**
  * Avisos da transferência concluída (`TransferEnvelope.warnings`, SPEC-013,
- * cenário 5.7), num texto só, para o pop-up de conclusão. Texto proposto.
- * Códigos desconhecidos ficam de fora; sem aviso, devolve "".
+ * cenário 5.7), num texto só, para o pop-up de conclusão (PROP 13.29, com o nome
+ * depois de "propriedade", como nas outras mensagens). Códigos desconhecidos
+ * ficam de fora; sem aviso, devolve "".
  */
 export function describeTransferWarnings(warnings, user) {
   const name = user?.name || "O colaborador";
@@ -253,7 +254,9 @@ export function describeTransferWarnings(warnings, user) {
     .filter((warning) => warning?.code === "PROPERTY_MANAGERS_LIMIT_REACHED")
     .map(
       (warning) =>
-        `A propriedade ${warning.propertyName ?? "de destino"} já tem 5 responsáveis, e ${name} não passou a responsável por ela.`,
+        warning.propertyName
+          ? `${name} passou para a propriedade ${warning.propertyName}, mas não virou responsável por ela: a propriedade ${warning.propertyName} já tem 5 responsáveis.`
+          : `${name} passou para a propriedade de destino, mas não virou responsável por ela: a propriedade já tem 5 responsáveis.`,
     )
     .join(" ");
 }

@@ -12,6 +12,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
  * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8).
+ *
+ * Enquanto uma ação assíncrona roda, o carregamento cobre a tela. Com
+ * `loadingLabel`, o cartão continua à vista: a ação mostra esse texto e todas
+ * ficam desabilitadas, como "Reativando…" (PROP 13.21).
  */
 export default function AppModal({
   visible,
@@ -42,7 +46,7 @@ export default function AppModal({
       const result = action?.onPress?.();
 
       if (result && typeof result.then === "function") {
-        setLoadingAction(actionKey);
+        setLoadingAction({ key: actionKey, inCard: Boolean(action?.loadingLabel) });
         try {
           await result;
         } finally {
@@ -93,14 +97,15 @@ export default function AppModal({
           if (!action) return null;
 
           const buttonStyle = action.buttonStyle ?? defaultStyle;
+          const isRunning = loadingAction?.key === actionKey;
 
           return (
             <Button
               key={actionKey}
-              label={action.label}
+              label={isRunning && action.loadingLabel ? action.loadingLabel : action.label}
               size={action.size ?? BUTTON_SIZES.LARGE}
               buttonStyle={buttonStyle}
-              disabled={action.disabled}
+              disabled={action.disabled || Boolean(loadingAction)}
               onPress={() => handleAction(action, actionKey)}
               style={[
                 styles.actionButton,
@@ -123,8 +128,8 @@ export default function AppModal({
       onShow={() => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
-      <View style={[styles.overlay, loadingAction && styles.loadingOverlay]}>
-        {loadingAction ? (
+      <View style={[styles.overlay, loadingAction && !loadingAction.inCard && styles.loadingOverlay]}>
+        {loadingAction && !loadingAction.inCard ? (
           <Loading accessibilityLabel="Processando ação" />
         ) : children ? (
           <KeyboardAwareScrollView

@@ -73,7 +73,7 @@ export const COLLABORATORS_UNAVAILABLE =
  * (`PropertyManager.name` omitido, SPEC-013). Provisório, no padrão dos textos
  * de serviço indisponível da seção 4.2 das Mensagens.
  */
-export const MANAGER_NAME_UNAVAILABLE = "Nome indisponível no momento.";
+export const MANAGER_NAME_UNAVAILABLE = "Nome indisponível no momento";
 
 /** Aviso abaixo da lista do detalhe quando falta o nome de alguém (PROP 13.09). */
 export const MANAGER_NAME_MISSING_NOTICE = "Não foi possível mostrar o nome de um responsável agora.";

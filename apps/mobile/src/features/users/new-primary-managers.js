@@ -9,15 +9,26 @@
 // O reenvio leva `primaryManagers`. Quem decide é o servidor (constituição,
 // VIII): aqui só se monta a escolha e se evita reenviar sem ela.
 
+/** "propriedade Sede Curitiba", ou só "propriedade" sem o nome. */
+function propertyLabel(propertyName) {
+  return propertyName ? `propriedade ${propertyName}` : "propriedade";
+}
+
 /**
- * Textos provisórios do bloco, no padrão das telas de responsáveis, para a
- * validação da UX/UI (os frames não estão no acervo como texto).
+ * Textos dos PROP 13.24, 13.25 e 13.27. Os frames escrevem o nome com o artigo
+ * ("da Sede Curitiba", "o Hotel Centro"), que muda com o nome; aqui o nome vem
+ * depois de "propriedade", como nas mensagens de bloqueio (pedido à UX/UI no
+ * PR #150). O erro da transferência não tem frame e segue o do PROP 13.25.
  */
 export const NEW_PRIMARY_MESSAGES = Object.freeze({
-  title: (propertyName) => `Novo principal da ${propertyName || "propriedade"}`,
-  hint: "Escolha quem passa a ser a pessoa responsável principal.",
-  required: "Escolha o novo responsável principal para continuar.",
+  title: (propertyName) => `Novo principal da ${propertyLabel(propertyName)}`,
+  hint: (userName, propertyName) =>
+    `${userName || "A pessoa"} é a principal da ${propertyLabel(propertyName)}. Escolha quem passa a ser o principal entre os responsáveis que ficam.`,
+  required: (propertyName, userName, verb) =>
+    `Escolha o novo principal da ${propertyLabel(propertyName)} para ${verb} ${userName || "a pessoa"}.`,
   remainingTitle: "Responsáveis que ficam",
+  transferDescription: (userName, destinationName, originName) =>
+    `${userName || "A pessoa"} passa para a ${propertyLabel(destinationName)} e deixa de responder pela ${propertyLabel(originName)}, onde é a principal. Escolha o novo principal entre os responsáveis que ficam.`,
 });
 
 /**

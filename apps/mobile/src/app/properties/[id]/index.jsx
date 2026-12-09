@@ -9,6 +9,8 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import {
+  ACTIVATION_MANAGERS_EMPTY,
+  ACTIVATION_MANAGERS_HINT,
   ALREADY_INACTIVE_DIALOG,
   NOT_INACTIVE_DIALOG,
   activationConfirmDialog,
@@ -18,6 +20,7 @@ import {
   inactivationBlockedDialog,
   inactivationConfirmDialog,
 } from "@/features/properties/property-dialogs";
+import { FloatingNotice } from "@/features/chat/components/ChatParts";
 import {
   getManagersFieldMessage,
   toPropertyManagersInput,
@@ -60,6 +63,9 @@ export default function PropertyDetailsScreen() {
   const [loadState, setLoadState] = useState("loading");
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Aviso flutuante da reativação concluída (PROP 13.22).
+  const [floatingNotice, setFloatingNotice] = useState(null);
+  const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
   // Pop-up da reativação, com os responsáveis (seção 5.8 e SPEC-013): `null`
   // quando fechado.
   const [activation, setActivation] = useState(null);
@@ -178,6 +184,12 @@ export default function PropertyDetailsScreen() {
   // `managers`, com o `ETag` da leitura em `If-Match`. A propriedade volta
   // sempre a `active`.
   async function confirmActivation() {
+    // Sem ninguém escolhido, o erro do PROP 13.20, sem enviar.
+    if (activation.managers.length === 0) {
+      setActivation((current) => ({ ...current, fieldError: ACTIVATION_MANAGERS_EMPTY }));
+      return;
+    }
+
     try {
       const result = await activateProperty(
         propertyId,
@@ -187,7 +199,7 @@ export default function PropertyDetailsScreen() {
 
       setRecord(result);
       setActivation(null);
-      setNotice("Propriedade reativada.");
+      setFloatingNotice("Propriedade reativada.");
     } catch (error) {
       switch (error?.code) {
         // O pop-up continua aberto, com a lista em destaque.
@@ -316,7 +328,7 @@ export default function PropertyDetailsScreen() {
         {...(activation
           ? activationConfirmDialog({
               onConfirm: confirmActivation,
-              canConfirm: activation.managers.length > 0,
+              propertyName: record?.property?.name,
             })
           : (dialog ?? {}))}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
@@ -325,9 +337,9 @@ export default function PropertyDetailsScreen() {
         {activation ? (
           <>
             {activation.failure ? <InlineNotice message={activation.failure} /> : null}
-            {/* Um ou mais responsáveis, com o principal (SPEC-013, T039), no
-                modelo do PROP 05.1 até a UX/UI desenhar o pop-up. */}
+            {/* Um ou mais responsáveis, com o principal (PROP 13.18 a 13.23). */}
             <PropertyManagersField
+              emptyHint={ACTIVATION_MANAGERS_HINT}
               error={activation.fieldError ?? undefined}
               managers={activation.managers}
               onChange={(managers) =>
@@ -338,6 +350,7 @@ export default function PropertyDetailsScreen() {
           </>
         ) : null}
       </AppModal>
+      <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
 }

@@ -163,6 +163,19 @@ export default function InactivateUserScreen() {
           <Text style={styles.summaryMeta}>{summaryLine}</Text>
         </View>
 
+        {/* Antes do motivo, como no PROP 13.24. */}
+        {primaryBlocks ? (
+          <NewPrimaryManagersField
+            blocks={primaryBlocks}
+            choices={primaryChoices}
+            disabled={isSubmitting}
+            onChoose={choosePrimary}
+            showErrors={showPrimaryErrors}
+            userName={getDisplayName(user)}
+            verb="inativar"
+          />
+        ) : null}
+
         <FormSection
           description="Informe por que o acesso está sendo encerrado."
           title="Motivo da inativação"
@@ -182,16 +195,6 @@ export default function InactivateUserScreen() {
             />
           </View>
         </FormSection>
-
-        {primaryBlocks ? (
-          <NewPrimaryManagersField
-            blocks={primaryBlocks}
-            choices={primaryChoices}
-            disabled={isSubmitting}
-            onChoose={choosePrimary}
-            showErrors={showPrimaryErrors}
-          />
-        ) : null}
 
         <View style={styles.actions}>
           <Button

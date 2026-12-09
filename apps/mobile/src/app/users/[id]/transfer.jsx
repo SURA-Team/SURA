@@ -443,7 +443,10 @@ export default function TransferUserScreen() {
   const warningsDescription = doneUser
     ? describeTransferWarnings(transferWarnings, { name: getDisplayName(doneUser) })
     : "";
-  const doneDescription = doneUser
+  // PROP 13.29: com o aviso do destino cheio, o pop-up é só o aviso.
+  const doneDescription = warningsDescription
+    ? warningsDescription
+    : doneUser
     ? [
         `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
           doneUser.officialLink?.property?.name ?? choices.property?.name
@@ -465,12 +468,21 @@ export default function TransferUserScreen() {
   const overlays = (
     <>
       <AppModal
-        description={confirmDescription}
+        description={
+          primaryBlocks && user
+            ? NEW_PRIMARY_MESSAGES.transferDescription(
+                getDisplayName(user),
+                choices.property?.name,
+                primaryBlocks[0]?.propertyName,
+              )
+            : confirmDescription
+        }
         iconName="alert"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,
-          label: "Transferir",
+          // PROP 13.27: com a escolha do novo principal, "Sim, transferir".
+          label: primaryBlocks ? "Sim, transferir" : "Transferir",
           // Sem devolver a promessa: o andamento aparece no botão da tela
           // ("Transferindo…"), e não no pop-up, que fecha na hora.
           onPress: () => {
@@ -478,19 +490,19 @@ export default function TransferUserScreen() {
           },
         }}
         secondaryAction={{ label: "Cancelar" }}
-        title="Transferir colaborador?"
+        title={primaryBlocks && user ? `Transferir ${getDisplayName(user)}?` : "Transferir colaborador?"}
         visible={dialog === DIALOG.CONFIRM}
       >
         {primaryBlocks ? (
-          <View style={styles.remaining}>
-            <Text style={styles.remainingTitle}>{NEW_PRIMARY_MESSAGES.remainingTitle}</Text>
-            <NewPrimaryManagersField
-              blocks={primaryBlocks}
-              choices={primaryChoices}
-              onChoose={choosePrimary}
-              showErrors={showPrimaryErrors}
-            />
-          </View>
+          <NewPrimaryManagersField
+            blocks={primaryBlocks}
+            choices={primaryChoices}
+            compact
+            onChoose={choosePrimary}
+            showErrors={showPrimaryErrors}
+            userName={user ? getDisplayName(user) : ""}
+            verb="transferir"
+          />
         ) : null}
       </AppModal>
 
@@ -507,8 +519,8 @@ export default function TransferUserScreen() {
           setDialog(null);
           backToDetails();
         }}
-        primaryAction={{ label: "Fechar" }}
-        title="Colaborador transferido"
+        primaryAction={{ label: warningsDescription ? "Entendi" : "Fechar" }}
+        title={warningsDescription ? "Transferência concluída" : "Colaborador transferido"}
         visible={dialog === DIALOG.DONE}
       />
 
@@ -556,12 +568,6 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   currentLink: { gap: 4 },
-  remaining: { gap: 12 },
-  remainingTitle: {
-    ...typography.p,
-    ...fontVariants.inter.bold,
-    color: colors.text.input,
-  },
   fields: { gap: 16 },
   rolesState: { gap: 12 },
   stateText: {
