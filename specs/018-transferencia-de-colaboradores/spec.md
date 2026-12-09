@@ -26,31 +26,22 @@ Esta spec descreve só o que falta. O comportamento atual da transferência indi
 
 ## Telas e frames do Figma
 
-Página REVIEW TELAS, [seção PROPRIEDADES → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7492) (arquivo WIREFRAME). Os frames PROP 09 e PROP 10 foram consultados pelo MCP do Figma em 2026-11-23; os demais vêm da lista da TASK-ORG-034. As propriedades visuais ficam no Figma e no Design System; os textos entre aspas foram lidos dos frames.
+Frames da página SPEC 018 — TRANSFERÊNCIA DE COLABORADORES, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frame | Estado |
+| Tela | Frames | Estados que se aplicam |
 | --- | --- | --- |
-| Colaboradores vinculados | [PROP 09 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10212) | preenchido, com seleção |
-| Colaboradores vinculados | [PROP 09.3 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10359) | carregamento |
-| Colaboradores vinculados | [PROP 09.4 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10411) | vazio |
-| Colaboradores vinculados | [PROP 09.5 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10445) | vazio da busca |
-| Colaboradores vinculados | [PROP 09.6 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10484) | erro |
-| Colaboradores vinculados | [PROP 09.7 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10519) | sem permissão |
-| Escolha do destino | [PROP 10 · Transferir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10267) | preenchido, com seleção |
-| Escolha do destino | [PROP 10.1 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10555) | carregamento |
-| Escolha do destino | [PROP 10.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10607) | vazio da busca |
-| Escolha do destino | [PROP 10.3 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10646) | erro |
-| Escolha do destino | [PROP 10.4 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10681) | sem permissão |
-| Confirmação | [PROP 09.1 · Transferir — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10332) | confirmação |
-| Conclusão | [PROP 09.2 · Transferir — Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-10340) | sucesso |
+| Colaboradores vinculados | [PROP 18.01 · Com seleção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-4593), [PROP 18.02 · Nenhum selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-4756), [PROP 18.03 · Busca (seleção mantida)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-4899) | Preenchido, com seleção, sem seleção |
+| Colaboradores — estados | [PROP 18.04 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-4989), [PROP 18.05 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5081), [PROP 18.06 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5142), [PROP 18.07 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5218), [PROP 18.08 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5286), [PROP 18.09 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5354), [PROP 18.10 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5428) | Carregamento, vazio, vazio da busca, erro, sem permissão, indisponível, offline |
+| Propriedade de destino | [PROP 18.11 · Escolhido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5573), [PROP 18.12 · Nenhum escolhido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5693), [PROP 18.13 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5810), [PROP 18.14 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5896), [PROP 18.15 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-5970), [PROP 18.16 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6038), [PROP 18.17 · Nenhuma outra propriedade disponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6106) | Preenchido, sem seleção, carregamento, vazio da busca, erro, sem permissão, vazio |
+| Confirmação e resultado | [PROP 18.18 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6181), [PROP 18.19 · Em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6186), [PROP 18.20 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6238), [PROP 18.21 · Resultado parcial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6314), [PROP 18.22 · Interrompido pela conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6392), [PROP 18.23 · Nenhum transferido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6470), [PROP 18.24 · Colaboradores depois do resultado parcial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3144-6532) | Confirmação, carregamento, sucesso, resultado parcial, offline, erro |
 
-**Estados sem frame** (a UX/UI desenha ou aprova): indisponível (serviço de Usuários ou de Estrutura Organizacional fora do ar), offline e resultado parcial da transferência (ver história 3). Os componentes do Design System são os já usados nas telas de propriedades (TASK-ORG-012); a UX/UI confirma o nome de cada um.
+Os componentes do Design System são os já usados nas telas de propriedades (TASK-ORG-012); a UX/UI confirma o nome de cada um.
 
-**Comportamento dos frames**:
+> **Telas a desenhar:** os estados indisponível e offline da escolha do destino não têm frame (a lista de colaboradores tem, PROP 18.09 e 18.10). A UX/UI desenha.
 
-- **Colaboradores vinculados (PROP 09)**: título "Colaboradores vinculados" e texto "Hotel Praia Grande tem 12 colaboradores ativos ou com convite pendente. Transfira todos para outra propriedade para poder inativar esta propriedade."; cartão "Colaboradores" com "Marque quem será transferido. A propriedade só pode ser inativada quando não restar ninguém."; busca "Buscar colaborador"; contagem "2 de 12 selecionados"; cada linha mostra nome e cargo ("Marina Souza · Gerente") com caixa de seleção; "Mostrando 1–8 de 12 colaboradores"; barra fixa com "Voltar" e "Transferir (2)".
-- **Escolha do destino (PROP 10)**: título "Transferir colaboradores" e "Escolha a propriedade que vai receber Marina Souza e Carlos Lima."; cartão "Propriedade de destino" com "Escolha uma única propriedade. Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."; busca "Buscar propriedade"; "Destino: Hotel Centro"; a propriedade atual aparece desabilitada, marcada "· atual"; "Mostrando 1–6 de 9 propriedades"; barra fixa com "Cancelar" e "Transferir (2)".
-- **Confirmação (PROP 09.1)** e **Concluído (PROP 09.2, com "Voltar para a propriedade")**: textos conforme os frames.
+> **Frame sem requisito:** os frames de colaboradores mostram "Selecionar todos", que a nota da página marca como proposta. Nenhum requisito pede seleção de todos; a PO decide se entra.
+
+> **Propostas dos frames para as perguntas em aberto:** a nota da página diz que os frames PROP 18.01, 18.21, 18.22 e 18.23 desenham as recomendações do executor da TASK-DOC-069 para as histórias 3, 4 e 5, ainda sem decisão: convites em bloco separado, fora da seleção e da contagem; resultado parcial com transferidos, não transferidos com o motivo e "Tentar novamente" só nos recusados; destino sem o setor do colaborador mostrado como recusado no resultado.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -64,11 +55,11 @@ Quem tem a permissão de transferir abre a tela de colaboradores vinculados de u
 
 **Cenários de aceite**:
 
-1. **Dado** uma propriedade com colaboradores ativos e quem tem a permissão `users.users.transfer`, **quando** abre "Colaboradores vinculados", **então** vê a lista com nome e cargo, a busca, a seleção por caixa, "N de M selecionados" e a paginação, como no PROP 09.
-2. **Dado** nenhum colaborador selecionado, **quando** olha a barra de ação, **então** não consegue avançar (**Transferir (N)** só vale com N maior que zero).
-3. **Dado** colaboradores selecionados, **quando** toca em **Transferir (N)**, **então** abre a escolha do destino, com uma única propriedade selecionável, busca por nome e a propriedade atual desabilitada, como no PROP 10.
-4. **Dado** um destino escolhido, **quando** toca em **Transferir (N)**, **então** vê a confirmação do PROP 09.1, e nada é transferido antes de confirmar.
-5. **Dado** a confirmação aceita, **quando** todas as transferências dão certo, **então** vê o PROP 09.2, e **Voltar para a propriedade** leva ao detalhe da propriedade.
+1. **Dado** uma propriedade com colaboradores ativos e quem tem a permissão `users.users.transfer`, **quando** abre "Colaboradores vinculados", **então** vê a lista com nome e cargo, a busca, a seleção por caixa, "N de M selecionados" e a paginação, como no PROP 18.01.
+2. **Dado** nenhum colaborador selecionado, **quando** olha a barra de ação, **então** não consegue avançar (**Transferir (N)** só vale com N maior que zero, PROP 18.02).
+3. **Dado** colaboradores selecionados, **quando** toca em **Transferir (N)**, **então** abre a escolha do destino, com uma única propriedade selecionável, busca por nome e a propriedade atual desabilitada, como no PROP 18.11 e 18.12.
+4. **Dado** um destino escolhido, **quando** toca em **Transferir (N)**, **então** vê a confirmação do PROP 18.18, e nada é transferido antes de confirmar; durante o envio, a tela mostra o andamento (PROP 18.19).
+5. **Dado** a confirmação aceita, **quando** todas as transferências dão certo, **então** vê o PROP 18.20, e **Voltar para a propriedade** leva ao detalhe da propriedade.
 6. **Dado** a transferência concluída, **quando** volta à lista, **então** os transferidos não aparecem mais na propriedade de origem e cada um tem um único vínculo oficial ativo no destino, com o vínculo anterior encerrado no histórico (`RN-USER-11` e `RN-USER-22`) e o gestor derivado do destino.
 7. **Dado** um colaborador transferido, **quando** se consulta a auditoria, **então** há um evento por colaborador (ADR-008), e as permissões dele refletem o novo vínculo.
 
@@ -87,7 +78,7 @@ Cada colaborador do lote é transferido como se fosse sozinho: a permissão, o a
 1. **Dado** um lote com um colaborador de cargo igual ou superior ao do solicitante, **quando** confirma, **então** esse colaborador não é transferido (recusa por falta de alcance), e os demais seguem.
 2. **Dado** um lote com um colaborador cujo destino seria idêntico ao vínculo atual, **quando** confirma, **então** ele não é transferido e não gera histórico.
 3. **Dado** um lote com colaboradores bloqueados, em cadastro pendente ou ativos, **quando** confirma, **então** todos são transferidos (a operação já os aceita).
-4. **Dado** que o solicitante não tem `users.users.transfer`, **quando** abre a tela, **então** vê o estado sem permissão (PROP 09.7, ou PROP 10.4 na escolha do destino) e não consegue transferir.
+4. **Dado** que o solicitante não tem `users.users.transfer`, **quando** abre a tela, **então** vê o estado sem permissão (PROP 18.08, ou PROP 18.16 na escolha do destino) e não consegue transferir.
 
 ---
 
@@ -101,34 +92,34 @@ Como cada transferência do lote é independente e sem atomicidade entre elas, p
 
 **Cenários de aceite**:
 
-1. **Dado** um lote em que alguns são recusados, **quando** o processamento termina, **então** os aceitos ficam transferidos (sem desfazer), e a tela identifica cada recusado pelo nome com o motivo, em linguagem do usuário (sem código técnico).
-2. **Dado** uma falha de rede ou de serviço no meio do lote, **quando** termina, **então** a tela não afirma sucesso total e diferencia os transferidos dos não processados.
-3. **Dado** o resultado parcial, **quando** o usuário volta à lista, **então** os que continuam na propriedade de origem aparecem na lista, e os transferidos não.
+1. **Dado** um lote em que alguns são recusados, **quando** o processamento termina, **então** os aceitos ficam transferidos (sem desfazer), e a tela identifica cada recusado pelo nome com o motivo, em linguagem do usuário (sem código técnico), como no PROP 18.21.
+2. **Dado** uma falha de rede ou de serviço no meio do lote, **quando** termina, **então** a tela não afirma sucesso total e diferencia os transferidos dos não processados (PROP 18.22).
+3. **Dado** o resultado parcial, **quando** o usuário volta à lista, **então** os que continuam na propriedade de origem aparecem na lista, e os transferidos não (PROP 18.24).
 
-> [NEEDS CLARIFICATION: ao concluir a transferência de vários colaboradores, a tela lista quem não pôde ser transferido, com o motivo de cada um e a opção de tentar de novo só nesses (recomendação do executor da TASK-DOC-069, ainda sem resposta da UX/UI)? Se sim, qual o desenho do estado de resultado parcial, que não tem frame?]
+> [NEEDS CLARIFICATION: ao concluir a transferência de vários colaboradores, a tela lista quem não pôde ser transferido, com o motivo de cada um e a opção de tentar de novo só nesses (recomendação do executor da TASK-DOC-069, ainda sem resposta da UX/UI)? O PROP 18.21 desenha essa proposta, a confirmar.]
 
 ---
 
 ### História de usuário 4 - Convites pendentes na tela de colaboradores vinculados (Prioridade: P2)
 
-O texto do PROP 09 diz que a propriedade tem colaboradores "ativos ou com convite pendente", mas o convite pendente não é transferido: é cancelado e um novo convite é enviado (`RN-USER-108` e `RN-ORG-58`), e `transferUser` o recusa com `USER_INVALID_STATE`.
+O convite pendente não é transferido: é cancelado e um novo convite é enviado (`RN-USER-108` e `RN-ORG-58`), e `transferUser` o recusa com `USER_INVALID_STATE`.
 
-**Por que esta prioridade**: o frame e a regra se contradizem se o convite aparecer como selecionável, e o contador "N de M" precisa ser coerente com o que se pode transferir.
+**Por que esta prioridade**: a tela e a regra se contradiriam se o convite aparecesse como selecionável, e o contador "N de M" precisa ser coerente com o que se pode transferir.
 
 **Teste independente**: com uma propriedade com 2 colaboradores e 1 convite pendente, o convite nunca entra no lote.
 
 **Cenários de aceite**:
 
 1. **Dado** uma propriedade com convite pendente (convidado ou convite expirado), **quando** o usuário abre a tela, **então** o convite nunca é transferido, nem sozinho nem junto com outros colaboradores.
-2. **Dado** a tela de colaboradores vinculados, **quando** há convites pendentes, **então** o usuário é avisado de que eles não são transferidos.
+2. **Dado** a tela de colaboradores vinculados, **quando** há convites pendentes, **então** o usuário é avisado de que eles não são transferidos (PROP 18.01).
 
-> [NEEDS CLARIFICATION: como a tela de colaboradores vinculados trata os convites pendentes: separados dos colaboradores, com aviso de que não são transferidos (recomendação do executor da TASK-DOC-069), ou de outra forma? O texto "ativos ou com convite pendente" e o "M" do "N de M selecionados" contam os convites? Responsável: UX/UI.]
+> [NEEDS CLARIFICATION: como a tela de colaboradores vinculados trata os convites pendentes: separados dos colaboradores, com aviso de que não são transferidos (recomendação do executor da TASK-DOC-069), ou de outra forma? O "M" do "N de M selecionados" conta os convites? O PROP 18.01 propõe os convites em bloco separado, fora da seleção e da contagem, a confirmar. Responsável: UX/UI.]
 
 ---
 
 ### História de usuário 5 - Destino em que o setor e o cargo do colaborador não existem (Prioridade: P2)
 
-A tela escolhe só a propriedade e cada colaborador mantém o setor e o cargo (PROP 10), mas a transferência exige um destino completo e compatível (propriedade, setor ativo nela e cargo do setor), e recusa o incompatível (`RN-USER-23` e `RN-USER-24`).
+A tela escolhe só a propriedade e cada colaborador mantém o setor e o cargo (PROP 18.11), mas a transferência exige um destino completo e compatível (propriedade, setor ativo nela e cargo do setor), e recusa o incompatível (`RN-USER-23` e `RN-USER-24`).
 
 **Por que esta prioridade**: é o caso mais provável de recusa do lote, e o usuário precisa saber se o destino serve antes de confirmar, ou o que fazer quando não serve.
 
@@ -137,19 +128,19 @@ A tela escolhe só a propriedade e cada colaborador mantém o setor e o cargo (P
 **Cenários de aceite**:
 
 1. **Dado** um colaborador cujo setor não está ativo na propriedade de destino, **quando** o lote é confirmado, **então** o setor do colaborador não é alterado de forma silenciosa.
-2. **Dado** um destino incompatível com todos os selecionados, **quando** o usuário tenta transferir, **então** nada muda nos vínculos, e a tela explica o motivo.
+2. **Dado** um destino incompatível com todos os selecionados, **quando** o usuário tenta transferir, **então** nada muda nos vínculos, e a tela explica o motivo (PROP 18.23).
 
-> [NEEDS CLARIFICATION: quando a propriedade de destino não tem o setor (ou o cargo) de um colaborador selecionado, a tela deve impedir a escolha desse destino antes da confirmação, aceitar o lote e mostrar o colaborador como recusado, ou deixar quem transfere escolher setor e cargo no destino? A recomendação do executor da TASK-DOC-069 é escolher só a propriedade e manter setor e cargo; falta a regra para o destino incompatível. Responsável: UX/UI e Produto.]
+> [NEEDS CLARIFICATION: quando a propriedade de destino não tem o setor (ou o cargo) de um colaborador selecionado, a tela deve impedir a escolha desse destino antes da confirmação, aceitar o lote e mostrar o colaborador como recusado, ou deixar quem transfere escolher setor e cargo no destino? A recomendação do executor da TASK-DOC-069 é escolher só a propriedade e manter setor e cargo; falta a regra para o destino incompatível. Os PROP 18.21 e 18.23 desenham a opção de mostrar o colaborador como recusado, ainda sem decisão. Responsável: UX/UI e Produto.]
 
 ---
 
 ### Casos de borda
 
 - Colaborador que já foi transferido ou inativado por outra pessoa entre a abertura da lista e a confirmação: aparece como recusado, sem derrubar o lote.
-- Seleção maior que uma página da lista: a contagem "N de M" é do total, e a seleção se mantém ao paginar e ao buscar (premissa).
-- Propriedade sem nenhum colaborador (só com convites ou vazia): estado vazio (PROP 09.4).
-- Busca sem resultados: PROP 09.5 na lista e PROP 10.2 no destino.
-- Propriedade de destino inativa ou sem propriedades disponíveis além da atual: a tela não permite transferir.
+- Seleção maior que uma página da lista: a contagem "N de M" é do total, e a seleção se mantém ao paginar e ao buscar (premissa; PROP 18.03).
+- Propriedade sem nenhum colaborador (só com convites ou vazia): estado vazio (PROP 18.05).
+- Busca sem resultados: PROP 18.06 na lista e PROP 18.14 no destino.
+- Propriedade de destino inativa ou sem propriedades disponíveis além da atual: a tela não permite transferir (PROP 18.17).
 - Perda de conexão durante o lote: ver história 3.
 - Usuário com `admin` no lote: só é transferido por quem também tem `admin` (travas do ADR-030).
 - Duplo toque em **Transferir**: a confirmação não gera a mesma transferência duas vezes.
@@ -159,19 +150,19 @@ A tela escolhe só a propriedade e cada colaborador mantém o setor e o cargo (P
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE oferecer, para a propriedade, uma tela de colaboradores vinculados com a lista de colaboradores, busca por colaborador, seleção múltipla por caixa de seleção, a contagem "N de M selecionados" e paginação, conforme o PROP 09.
+- **FR-001**: O sistema DEVE oferecer, para a propriedade, uma tela de colaboradores vinculados com a lista de colaboradores, busca por colaborador, seleção múltipla por caixa de seleção, a contagem "N de M selecionados" e paginação, conforme o PROP 18.01.
 - **FR-002**: O sistema DEVE explicar na tela que é preciso transferir todos os colaboradores para outra propriedade antes de poder inativar a propriedade.
-- **FR-003**: O sistema DEVE permitir escolher uma única propriedade de destino, com busca por nome, desabilitando a propriedade atual, conforme o PROP 10.
+- **FR-003**: O sistema DEVE permitir escolher uma única propriedade de destino, com busca por nome, desabilitando a propriedade atual, conforme o PROP 18.11.
 - **FR-004**: O sistema DEVE manter o cargo e o setor atuais de cada colaborador transferido pela tela; o tratamento do destino sem o setor ou o cargo do colaborador depende da pergunta da história 5.
-- **FR-005**: O sistema DEVE pedir a confirmação (PROP 09.1) antes de transferir e só transferir depois dela.
+- **FR-005**: O sistema DEVE pedir a confirmação (PROP 18.18) antes de transferir e só transferir depois dela.
 - **FR-006**: O sistema DEVE transferir cada colaborador do lote como uma transferência individual independente, com a mesma permissão (`users.users.transfer`), o mesmo alcance por escopo, as mesmas travas do ADR-030 e os mesmos motivos de recusa da operação `transferUser`, sem atomicidade entre os colaboradores do lote.
 - **FR-007**: O sistema DEVE tornar efetiva cada transferência na própria operação, sem aceite do destino e sem agendamento (`RN-USER-109`).
 - **FR-008**: O sistema NÃO DEVE transferir usuário em situação de convite (convidado, convite expirado ou convite cancelado), nem sozinho nem em lote (`RN-USER-108`).
-- **FR-009**: O sistema DEVE, quando o lote tiver recusas ou falhas, informar quem foi transferido e quem não foi, com o motivo de cada recusa, sem desfazer as transferências já feitas; a lista e a nova tentativa só dos recusados dependem da pergunta da história 3.
-- **FR-010**: O sistema DEVE mostrar a conclusão (PROP 09.2) com **Voltar para a propriedade** quando todas as transferências do lote derem certo.
+- **FR-009**: O sistema DEVE, quando o lote tiver recusas ou falhas, informar quem foi transferido e quem não foi, com o motivo de cada recusa, sem desfazer as transferências já feitas; a lista e a nova tentativa só dos recusados dependem da pergunta da história 3 (PROP 18.21 a 18.23).
+- **FR-010**: O sistema DEVE mostrar a conclusão (PROP 18.20) com **Voltar para a propriedade** quando todas as transferências do lote derem certo.
 - **FR-011**: O sistema DEVE remover da lista da propriedade de origem os colaboradores transferidos e mostrar o novo vínculo único e ativo no destino, preservando o vínculo anterior no histórico (`RN-USER-11` e `RN-USER-22`).
 - **FR-012**: O sistema DEVE registrar um evento de auditoria por colaborador transferido (ADR-008) e atualizar as permissões efetivas dele conforme o novo vínculo.
-- **FR-013**: O sistema DEVE mostrar, em cada uma das duas telas, os estados de carregamento, vazio, sem resultados, erro de carregamento e sem permissão, como nos frames da tabela "Telas e frames do Figma", e os estados sem frame (indisponível e offline) conforme a UX/UI.
+- **FR-013**: O sistema DEVE mostrar, em cada uma das duas telas, os estados de carregamento, vazio, sem resultados, erro de carregamento e sem permissão, como nos frames da tabela "Telas e frames do Figma", e os estados indisponível e offline (PROP 18.09 e 18.10 na lista; na escolha do destino, conforme a UX/UI desenhar).
 - **FR-014**: O sistema DEVE impedir que a transferência seja enviada sem destino escolhido ou sem colaborador selecionado.
 - **FR-015**: As mensagens de erro DEVEM ser em linguagem do usuário e NÃO DEVEM expor detalhe técnico nem código de erro.
 - **FR-016**: O sistema DEVE funcionar sem alterar o contrato público de Usuários, usando a operação individual de transferência existente. Se o plano concluir que uma operação em lote é necessária, isso é uma decisão a registrar no plano e no contrato antes da implementação (ver Premissas).
@@ -192,7 +183,7 @@ A tela escolhe só a propriedade e cada colaborador mantém o setor e o cargo (P
 - **SC-003**: Nenhum colaborador é transferido em condição que a transferência individual recusaria (permissão, escopo, travas de hierarquia, convite): 0 casos nos testes de aceite.
 - **SC-004**: Em um lote com recusas, 100% dos recusados são identificados pelo nome com o motivo, e nenhum colaborador transferido é revertido.
 - **SC-005**: Depois de transferir todos os colaboradores (e tratar os convites), o usuário consegue inativar a propriedade sem novo bloqueio por colaboradores.
-- **SC-006**: Cada estado dos frames PROP 09.3 a 09.7 e 10.1 a 10.4 aparece na situação correspondente, verificado nos testes de aceite.
+- **SC-006**: Cada estado dos frames PROP 18.04 a 18.10 e 18.13 a 18.17 aparece na situação correspondente, verificado nos testes de aceite.
 
 ## Premissas
 
