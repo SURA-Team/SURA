@@ -26,11 +26,11 @@ description: "Lista de tarefas da SPEC-002 — Acesso por pastas em Arquivos"
 | Código | Espera | Tarefas |
 | --- | --- | --- |
 | **E1** | Existir um perfil além do `admin` (`DEC-066` q1). No MVP só há o administrador, que não vê o conteúdo das pastas | **Todas as tarefas de código desta lista** (T001 em diante). O planejamento não espera |
-| **E2** | Merge da SPEC-013 (`property_managers`) e da SPEC-009 (`property_sector_managers`) na `dev` | T109, T111 a T114 e T116 (`getUserManagedUnits` no `org-api`). Até lá, o `files-api` usa o mock do Prism (ADR-021) |
-| **E3** | Merge da SPEC-009 na `dev` | T110, T115 e T116 (`listPropertyDirectory` no `org-api`). Até lá, o mock do Prism |
-| **E4** | SPEC-040 — notificação do aplicativo (`DEC-060`) | T099 a T101 (aviso aos responsáveis, FR-018, ARQ 02.43 e 02.44). Até lá, a abertura fica só na auditoria e o SC-004 é cumprido em parte (ADR-054, Consequências) |
+| **E2** | Merge da SPEC-013 (`property_managers`) e da SPEC-009 (`property_sector_managers`) na `dev` | T110, T112, T113 a T116 e T118 (`getUserManagedUnits` no `org-api`). Até lá, o `files-api` usa o mock do Prism (ADR-021) |
+| **E3** | Merge da SPEC-009 na `dev` | T111, T112, T117 e T118 (`listPropertyDirectory` no `org-api`). Até lá, o mock do Prism |
+| **E4** | SPEC-040 — notificação do aplicativo (`DEC-060`) | T100 a T102 (aviso aos responsáveis, FR-018, ARQ 02.43 e 02.44). Até lá, a abertura fica só na auditoria e o SC-004 é cumprido em parte (ADR-054, Consequências) |
 | **E5** | Frame da UX/UI da pasta compartilhada sem a pasta-mãe no início de Arquivos (`DEC-081` q1; o frame ainda não existe) | T051 e o item correspondente de T054 |
-| **E6** | O código da SPEC-001 nesta branch (o Tech Lead traz a `feat/SPEC-001-envio-e-previa-de-arquivo` no fim), com a migração `20261209_spec001b`, `getFileReadUrls`, `getFileUploaderOptions` e o `createFile` com `name` | T011, T018, T019, T036 e T040 a T043 |
+| **E6** | O código da SPEC-001 nesta branch (o Tech Lead traz a `feat/SPEC-001-envio-e-previa-de-arquivo` no fim), com a migração `20261209_spec001b`, `getFileReadUrls`, `getFileUploaderOptions` e o `createFile` com `name` | T011, T018, T019, T036 e T040 a T043; por consequência, tudo o que usa o banco do `files-api` (T022, T028, T029 e os testes de integração), porque a migração encadeia na `20261209_spec001b`. O domínio, os clientes e o aplicativo sobre o mock não esperam |
 
 ## Ajustes do `spec.md` tratados como vigentes
 
@@ -81,11 +81,11 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da base
 
-- [ ] T006 [P] Escrever os casos de acesso compartilhados em services/files-api/tests/support/access_cases.py: os 4 caminhos do ADR-054 (Diretoria, responsável da unidade dona, concessão `role`/`property`/`propertySector`/`user`, emergência do `admin`), o responsável da propriedade-sede negado na pasta de setor (FR-005), a subpasta sem herança (FR-009), a concessão individual e a emergência pela hora da consulta (T11), o arquivo `folder` e `own`, a pessoa com mais de um caminho e o arquivo `general` fora de pastas
+- [ ] T006 [P] Escrever os casos de acesso compartilhados em services/files-api/tests/support/access_cases.py: os 4 caminhos do ADR-054 (Diretoria, responsável da unidade dona, concessão `role`/`property`/`propertySector`/`user`, emergência do `admin`), o responsável da propriedade-sede negado na pasta de setor (FR-005), a subpasta sem herança (FR-009), a concessão individual e a emergência pela hora da consulta (T11), o arquivo `folder` e `own`, a pessoa com mais de um caminho o arquivo `general` fora de pastas e a pasta cuja unidade dona não tem responsável (só a Diretoria e a emergência acessam)
 - [ ] T007 [P] Testes unitários do avaliador com os casos de T006, inclusive a razão da negação (`folderAccess`, `unitManager`, `adminOnly`, `ownerUnit`), em services/files-api/tests/unit/test_AccessEvaluator.py
 - [ ] T008 [P] Testes unitários da pasta (regras de `data-model.md` `folders.name`; unidade dona na raiz: propriedade no hotel, setor na propriedade na sede; subpasta com a unidade dona da pasta-mãe, AJ-08) em services/files-api/tests/unit/test_FolderDomain.py
 - [ ] T009 [P] Testes unitários do acesso de emergência (1 hora, vigência, sem prorrogação, FR-015) em services/files-api/tests/unit/test_EmergencyAccessDomain.py
-- [ ] T010 [P] Testes unitários dos clientes, com token de serviço, timeout, retentativa, *circuit breaker* e *fail closed*: services/files-api/tests/unit/test_UsersApiAccessClient.py (`getUserAuthorization` lendo só `roles`, `getUserOfficialLink`, `listRoleDirectory`) e services/files-api/tests/unit/test_OrgApiManagedUnitsClient.py (`getUserManagedUnits` com listas vazias para pessoa desconhecida, `lookupPropertiesByIds`, `listPropertyDirectory`)
+- [ ] T010 [P] Testes unitários dos clientes, com token de serviço, propagação do identificador de correlação (princípio V), timeout, retentativa, *circuit breaker* e *fail closed*: services/files-api/tests/unit/test_UsersApiAccessClient.py (`getUserAuthorization` lendo só `roles`, `getUserOfficialLink`, `listRoleDirectory`) e services/files-api/tests/unit/test_OrgApiManagedUnitsClient.py (`getUserManagedUnits` com listas vazias para pessoa desconhecida, `lookupPropertiesByIds`, `listPropertyDirectory`)
 - [ ] T011 [P] Testes da migração `20261210_spec002a` (encadeia na `20261209_spec001b`, só acrescenta; arquivos existentes com `folder_id` nulo e `access_mode = folder`) em services/files-api/tests/unit/test_AlembicMigrations.py ⏳ E6
 - [ ] T012 [P] Testes unitários do contexto de acesso: as 3 consultas em paralelo, nenhuma consulta para o arquivo fora de pastas nem para quem tem `files.folders.readAll`, duas consultas seguidas consultam duas vezes (sem cache, SC-002) e a fonte fora do ar marcada como indisponível, em services/files-api/tests/unit/test_AccessContextService.py
 - [ ] T013 [P] Testes unitários da auditoria de acesso ("Acesso excepcional a arquivos" e "Alterações de cadastro", ADR-054, item 10; motivo e nome fora do log técnico) em services/files-api/tests/unit/test_StructuredLogAccessAuditLog.py
@@ -94,10 +94,10 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Implementação da base
 
-- [ ] T016 [P] `FILES_FOLDERS_READ_ALL` em services/files-api/src/files_api/domain/permissions.py e `files.folders.readAll` com `includedInAdmin: false` em services/files-api/src/files_api/register_permission_catalog.py, com o teste em services/files-api/tests/unit/test_RegisterPermissionCatalog.py
+- [ ] T016 [P] `FILES_FOLDERS_READ_ALL` em services/files-api/src/files_api/domain/permissions.py e `files.folders.readAll`, sem escopo (FR-004), com `includedInAdmin: false` em services/files-api/src/files_api/register_permission_catalog.py, com o teste em services/files-api/tests/unit/test_RegisterPermissionCatalog.py
 - [ ] T017 [P] Criar `Folder` e as regras de nome e de unidade dona em services/files-api/src/files_api/domain/folder.py (`data-model.md` `folders.name`, `folders.parent_id`, `folders.owner_property_id`, `folders.owner_sector_id`)
 - [ ] T018 Acrescentar `folder_id` e `access_mode` a services/files-api/src/files_api/domain/file.py (`data-model.md` `files.folder_id`, `files.access_mode`) ⏳ E6
-- [ ] T019 Criar a migração services/files-api/alembic/versions/20261210_spec002a_pastas_e_acesso.py com `folders`, `access_grants`, `emergency_accesses`, `folder_history` e as colunas novas de `files`, com os índices e `CHECK` do `data-model.md` (`access_grants.grant_type`, `access_grants.role_code`, `access_grants.reason`, `access_grants.expires_at`, `emergency_accesses.reason`, `folder_history.action`) ⏳ E6
+- [ ] T019 Criar a migração services/files-api/alembic/versions/20261210_spec002a_pastas_e_acesso.py com `folders`, `access_grants`, `emergency_accesses`, `folder_history` e as colunas novas de `files`, com as colunas, os índices e os `CHECK` do `data-model.md`: `folders.id`, `folders.name`, `folders.parent_id`, `folders.owner_property_id`, `folders.owner_sector_id`, `folders.created_by_id`, `folders.created_at`, `folders.updated_at`, `folders.deleted_at`, `folders.deleted_by_id`; `access_grants.id`, `access_grants.folder_id`, `access_grants.file_id`, `access_grants.grant_type`, `access_grants.role_code`, `access_grants.property_id`, `access_grants.sector_id`, `access_grants.user_id`, `access_grants.reason`, `access_grants.expires_at`, `access_grants.granted_by_id`, `access_grants.granted_at`, `access_grants.revoked_at`, `access_grants.revoked_by_id`, `access_grants.expiry_recorded_at`; `emergency_accesses.id`, `emergency_accesses.folder_id`, `emergency_accesses.opened_by_id`, `emergency_accesses.reason`, `emergency_accesses.opened_at`, `emergency_accesses.expires_at`, `emergency_accesses.end_recorded_at`; `folder_history.id`, `folder_history.folder_id`, `folder_history.file_id`, `folder_history.action`, `folder_history.actor_id`, `folder_history.occurred_at`, `folder_history.details`; `files.folder_id`, `files.access_mode` ⏳ E6
 - [ ] T020 [P] Criar `AccessGrant`, `AccessContext` e `AccessEvaluator` em services/files-api/src/files_api/domain/access.py (passa T007)
 - [ ] T021 [P] Criar a vigência de 1 hora em services/files-api/src/files_api/domain/emergency_access.py (`data-model.md` `emergency_accesses.expires_at`; passa T009)
 - [ ] T022 Criar os modelos SQLAlchemy em services/files-api/src/files_api/infrastructure/database/models/folder.py e as colunas novas em services/files-api/src/files_api/infrastructure/database/models/file.py (depende de T019)
@@ -125,10 +125,10 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da história de usuário 1
 
-- [ ] T034 [P] [US1] Testes de contrato de `listFolders` (com `sharedWithoutParent`, `ownerUnit` e `canCreateFolder`), `createFolder` (403 `unitManager` e `ownerUnit`, 409 `FOLDER_NAME_ALREADY_EXISTS`, 400 `parentId`, 503), `getFolder` e `renameFolder` em services/files-api/tests/contract/test_folders_contract.py
+- [ ] T034 [P] [US1] Testes de contrato de `listFolders` (com `sharedWithoutParent`, `ownerUnit`, `canCreateFolder` e o filtro `search`), `createFolder` (403 `unitManager` e `ownerUnit`, 409 `FOLDER_NAME_ALREADY_EXISTS`, 400 `parentId`, 503), `getFolder` e `renameFolder` em services/files-api/tests/contract/test_folders_contract.py
 - [ ] T035 [P] [US1] Testes unitários da criação e da renomeação: US1-c1 (responsável da propriedade de hotel cria; a pasta é da propriedade), US1-c2 (responsável do Financeiro na sede cria pasta e subpasta; ambas do setor), US1-D (quem tem `files.files.create` sem ser responsável é negado com `unitManager`; `canCreateFolder` falso), US1-E (subpasta com a unidade dona da pasta-mãe), US1-G (nome repetido no mesmo nível, sem diferenciar maiúsculas), US1-B (renomear grava o histórico e "Alterações de cadastro"), sem vínculo oficial na raiz com `ownerUnit`, em services/files-api/tests/unit/test_FolderService.py
 - [ ] T036 [P] [US1] Testes de contrato da regra de pasta nas operações da SPEC-001: `searchFiles` com `folderId` e `withoutFolder` (juntos, 400; pasta inexistente, 404; sem acesso, 403), `getFile`, `getFilePreviewUrl`, `getFileReadUrls`, `getFileUploaderOptions` e `createFile` com `folderId` (403 `FOLDER_ACCESS_DENIED`; outra finalidade, 400 com `field: folderId`; 503), em services/files-api/tests/contract/test_search_files_contract.py, test_get_file_contract.py, test_get_file_preview_url_contract.py, test_create_file_contract.py e nos testes de contrato de `getFileReadUrls` e `getFileUploaderOptions` da SPEC-001 ⏳ E6
-- [ ] T037 [P] [US1] Testes unitários da leitura por pasta: US1-c3 (subpasta não concedida não aparece nem abre), US1-c4 (sem acesso, o arquivo não aparece na lista nem na busca e a abertura direta é negada com `FOLDER_ACCESS_DENIED`; SC-001), US1-c5 (acesso à pasta sem `files.files.create`: o envio na pasta é negado com `FORBIDDEN`), US1-c6 (`profilePhoto`, `propertyPhoto` e `chatAttachment` nunca entram em pasta nem em `withoutFolder`), US1-A (`withoutFolder` lista o `general` sem pasta para quem tem `files.files.read`), US1-C (o envio com `folderId` nasce na pasta com `access_mode = folder`) em services/files-api/tests/unit/test_FileQueryService.py, test_FileSearchService.py, test_FileReadUrlService.py e test_FileServiceCreate.py
+- [ ] T037 [P] [US1] Testes unitários da leitura por pasta: US1-c3 (subpasta não concedida não aparece nem abre), US1-c4 (sem acesso, o arquivo não aparece na lista nem na busca e a abertura direta é negada com `FOLDER_ACCESS_DENIED`; SC-001), US1-c5 (acesso à pasta sem `files.files.create`: o envio na pasta é negado com `FORBIDDEN`), US1-c6 (`profilePhoto`, `propertyPhoto` e `chatAttachment` nunca entram em pasta nem em `withoutFolder`), US1-A (`withoutFolder` lista o `general` sem pasta para quem tem `files.files.read`), US1-C (o envio com `folderId` nasce na pasta com `access_mode = folder`), o arquivo em verificação dentro da pasta (não abre nem baixa, além do acesso à pasta) em services/files-api/tests/unit/test_FileQueryService.py, test_FileSearchService.py, test_FileReadUrlService.py e test_FileServiceCreate.py
 - [ ] T038 [P] [US1] Testes de integração da visibilidade no PostgreSQL: `listFolders` na raiz com as subpastas `sharedWithoutParent` (US1-F), paginação de `searchFiles` com o predicado, e *fail closed* (fonte fora: a lista esconde só o que dependia dela; a abertura direta responde 503), em services/files-api/tests/integration/test_FolderVisibilityIntegration.py
 - [ ] T039 [P] [US1] Testes do aplicativo (Jest e RNTL) do início e do conteúdo da pasta: ARQ 02.01 (pastas e "Arquivos fora de pastas", US1-A), 02.02, 02.03, 02.04, 02.05, 02.06, 02.07 (sem acesso, pelo `FOLDER_ACCESS_DENIED` com `folderAccess`), a criação só com `canCreateFolder` (US1-D), 02.10, 02.11, 02.16, 02.09 e 02.12 (renomear, US1-B), 02.15 (sem permissão para organizar) e o envio com a pasta de destino (US1-C), em apps/mobile/src/features/files/__tests__/folder-screens.test.js e apps/mobile/src/features/files/__tests__/folder-models.test.js
 
@@ -164,7 +164,7 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 - [ ] T055 [P] [US2] Testes de contrato de `getFolderAccess` (`canManageAccess`), `createFolderGrant` (409 repetida; 400 ao perfil `admin`, a usuário ou propriedade desconhecidos), `deleteFolderGrant` (204 idempotente) e `getFolderGrantOptions` (sem o `admin`; 503) em services/files-api/tests/contract/test_folder_access_contract.py
 - [ ] T056 [P] [US2] Testes de contrato de `getFileAccess`, `setFileAccessMode` (o modo atual responde 200 sem registro), `createFileGrant` (só em `own`) e `deleteFileGrant`, e 404 `FILE_NOT_FOUND` para o arquivo fora da pasta do caminho, em services/files-api/tests/contract/test_file_access_contract.py
-- [ ] T057 [P] [US2] Testes unitários das concessões: US2-c1 (concessão a perfil e a unidade dá acesso conforme as `files.*` de cada um, com histórico e "Alterações de cadastro"), US2-c2 (a retirada tira o acesso de quem só o tinha por ela; quem tem outro caminho continua), US2-c3 (quem não é responsável é negado com `unitManager` e recebe `canManageAccess` falso), US2-c4 (responsável do RH negado na pasta do Financeiro), US2-c5 (responsável da propriedade-sede negado na pasta de setor), US2-c6 (a concessão na pasta não dá a subpasta), recusa da concessão ao `admin`, em services/files-api/tests/unit/test_AccessGrantService.py
+- [ ] T057 [P] [US2] Testes unitários das concessões: US2-c1 (concessão a perfil e a unidade dá acesso conforme as `files.*` de cada um, com histórico e "Alterações de cadastro"), US2-c2 (a retirada tira o acesso de quem só o tinha por ela; quem tem outro caminho continua), US2-c3 (quem não é responsável é negado com `unitManager` e recebe `canManageAccess` falso), US2-c4 (responsável do RH negado na pasta do Financeiro), US2-c5 (responsável da propriedade-sede negado na pasta de setor), US2-c6 (a concessão na pasta não dá a subpasta), recusa da concessão ao `admin`, a concessão feita por quem deixou de ser responsável continua valendo e a pessoa que sai da unidade ou perde o perfil deixa de ter o acesso concedido a eles (casos de borda do `spec.md`), em services/files-api/tests/unit/test_AccessGrantService.py
 - [ ] T058 [P] [US2] Testes unitários do acesso próprio do arquivo: US2-A (a troca para `own` copia as concessões vigentes, inclusive a individual com o mesmo motivo e a mesma validade, sem a vencida nem a retirada; ninguém perde o acesso; a mudança seguinte na pasta não vale para o arquivo), a volta a `folder` retira as concessões próprias, responsáveis, Diretoria e emergência valem nos dois modos, e a troca grava histórico e "Alterações de cadastro", em services/files-api/tests/unit/test_FileAccessModeService.py
 - [ ] T059 [P] [US2] Testes unitários das opções da concessão (US2-B): perfis sem o `admin`, propriedades e setores ativos com os nomes, 503 com Usuários ou Estrutura fora, em services/files-api/tests/unit/test_FolderGrantOptionsService.py
 - [ ] T060 [P] [US2] Teste de integração do SC-002: a concessão e a retirada valem na consulta seguinte, sem cache, com os mocks de Usuários e de Estrutura, em services/files-api/tests/integration/test_FolderGrantsIntegration.py
@@ -177,12 +177,13 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 - [ ] T064 [US2] Implementar a troca de modo, com a cópia das concessões vigentes na mesma transação (AJ-09, decisão M2 do plano), e conceder e retirar no arquivo, em services/files-api/src/files_api/application/access_grant_service.py (`data-model.md` `files.access_mode`, `access_grants.file_id`)
 - [ ] T065 [P] [US2] Implementar as opções da concessão em services/files-api/src/files_api/application/folder_grant_options_service.py, com os nomes de `listRoleDirectory` e `listPropertyDirectory` também em `getFolderAccess`
 - [ ] T066 [US2] Rotas `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `getFolderGrantOptions`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant` em services/files-api/src/files_api/api/routes/folders.py e services/files-api/src/files_api/api/schemas/folder.py
-- [ ] T067 [P] [US2] `users-api`: implementar `listRoleDirectory` (`GET /roles/directory`, interna) em services/users-api/src/users_api/api/routes.py, services/users-api/src/users_api/api/internal_auth.py e services/users-api/src/users_api/application/role_service.py (passa T061)
-- [ ] T068 [P] [US2] Estados das telas de acesso em apps/mobile/src/features/files/folder-access-model.js
-- [ ] T069 [US2] Telas de acesso da pasta (ARQ 02.17 a 02.26, sem a contagem de pessoas) em apps/mobile/src/app/files/folders/[id]/access.jsx, com `FolderAccessList` e `GrantForm` em apps/mobile/src/features/files/components/
-- [ ] T070 [US2] Tela de acesso do arquivo (ARQ 02.27 e 02.28) em apps/mobile/src/app/files/folders/[id]/files/[fileId]/access.jsx, com `FileAccessToggle` em apps/mobile/src/features/files/components/FileAccessToggle/
-- [ ] T071 [US2] Cenários 4, 5, 7 e 11 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR; SC-006 (conceder a uma unidade em até 1 minuto) medido à mão e registrado no PR
-- [ ] T072 [US2] **Conferência com o Figma (manual)**: frames ARQ 02.17 a 02.28, como em T054. A contagem de pessoas dos ARQ 02.17, 02.23, 02.24 e 02.28 não é implementada (`DEC-066` q2) e vai no PR como divergência resolvida pela decisão
+- [ ] T067 [P] [US2] `users-api`: teste de integração de `listRoleDirectory` contra o PostgreSQL e da migração `20261210_spec002a_included_in_admin` em services/users-api/tests/integration/test_RoleDirectoryIntegration.py e services/users-api/tests/unit/test_AlembicMigrations.py (princípio VI)
+- [ ] T068 [P] [US2] `users-api`: implementar `listRoleDirectory` (`GET /roles/directory`, interna) em services/users-api/src/users_api/api/routes.py, services/users-api/src/users_api/api/internal_auth.py e services/users-api/src/users_api/application/role_service.py (passa T061)
+- [ ] T069 [P] [US2] Estados das telas de acesso em apps/mobile/src/features/files/folder-access-model.js
+- [ ] T070 [US2] Telas de acesso da pasta (ARQ 02.17 a 02.26, sem a contagem de pessoas) em apps/mobile/src/app/files/folders/[id]/access.jsx, com `FolderAccessList` e `GrantForm` em apps/mobile/src/features/files/components/
+- [ ] T071 [US2] Tela de acesso do arquivo (ARQ 02.27 e 02.28) em apps/mobile/src/app/files/folders/[id]/files/[fileId]/access.jsx, com `FileAccessToggle` em apps/mobile/src/features/files/components/FileAccessToggle/
+- [ ] T072 [US2] Cenários 4, 5, 7 e 11 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR; SC-006 (conceder a uma unidade em até 1 minuto) medido à mão e registrado no PR
+- [ ] T073 [US2] **Conferência com o Figma (manual)**: frames ARQ 02.17 a 02.28, como em T054. A contagem de pessoas dos ARQ 02.17, 02.23, 02.24 e 02.28 não é implementada (`DEC-066` q2) e vai no PR como divergência resolvida pela decisão
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
 
@@ -196,19 +197,19 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da história de usuário 3
 
-- [ ] T073 [P] [US3] Testes de contrato de `createFolderGrant` do tipo `user` (400 sem `reason`, sem `expiresAt` ou com `expiresAt` no passado; `expired` em `getFolderAccess`) em services/files-api/tests/contract/test_folder_access_contract.py
-- [ ] T074 [P] [US3] Testes unitários: US3-c1 (acesso até a data e auditoria "Acesso excepcional a arquivos" com o motivo), US3-c2 (sem motivo ou sem validade, nada é criado e a resposta diz o campo), US3-c3 (depois da validade, negado e fora da lista, sem ação de ninguém, e `expired: true` na tela de acesso; SC-003), US3-c4 (retirada antes do vencimento encerra na hora), em services/files-api/tests/unit/test_IndividualGrant.py
-- [ ] T075 [P] [US3] Testes unitários da rotina do fim e do vencimento (grava uma vez cada vencimento e cada fim de emergência, marca `expiry_recorded_at` e `end_recorded_at`, nunca muda acesso; T11) em services/files-api/tests/unit/test_RecordAccessExpirationsJob.py
-- [ ] T076 [P] [US3] Testes do aplicativo: ARQ 02.29, 02.30 (campos que faltam), 02.31, 02.32, 02.33 e 02.34 (vencido) em apps/mobile/src/features/files/__tests__/individual-grant-screens.test.js
+- [ ] T074 [P] [US3] Testes de contrato de `createFolderGrant` do tipo `user` (400 sem `reason`, sem `expiresAt` ou com `expiresAt` no passado; `expired` em `getFolderAccess`) em services/files-api/tests/contract/test_folder_access_contract.py
+- [ ] T075 [P] [US3] Testes unitários: US3-c1 (acesso até a data e auditoria "Acesso excepcional a arquivos" com o motivo), US3-c2 (sem motivo ou sem validade, nada é criado e a resposta diz o campo), US3-c3 (depois da validade, negado e fora da lista, sem ação de ninguém, e `expired: true` na tela de acesso; SC-003), US3-c4 (retirada antes do vencimento encerra na hora), em services/files-api/tests/unit/test_IndividualGrant.py
+- [ ] T076 [P] [US3] Testes unitários da rotina do fim e do vencimento (grava uma vez cada vencimento e cada fim de emergência, marca `expiry_recorded_at` e `end_recorded_at`, nunca muda acesso; T11) em services/files-api/tests/unit/test_RecordAccessExpirationsJob.py
+- [ ] T077 [P] [US3] Testes do aplicativo: ARQ 02.29, 02.30 (campos que faltam), 02.31, 02.32, 02.33 e 02.34 (vencido) em apps/mobile/src/features/files/__tests__/individual-grant-screens.test.js
 
 ### Implementação da história de usuário 3
 
-- [ ] T077 [US3] Concessão `user` com motivo e validade no futuro e auditoria "Acesso excepcional a arquivos" na concessão e na retirada, em services/files-api/src/files_api/application/access_grant_service.py (`data-model.md` `access_grants.user_id`, `access_grants.reason`, `access_grants.expires_at`)
-- [ ] T078 [US3] Rotina de uma passagem em services/files-api/src/files_api/application/access_expiration_audit.py e services/files-api/src/files_api/jobs/record_access_expirations.py (`data-model.md` `access_grants.expiry_recorded_at`, `emergency_accesses.end_recorded_at`)
-- [ ] T079 [US3] Rodar `record_access_expirations` depois da `verify_quarantine` no laço da `files-quarantine` em infra/compose/docker-compose.yml ([pesquisa, R5](research.md#r5-validade-e-registro-do-fim-t11))
-- [ ] T080 [US3] Formulário de acesso individual (ARQ 02.29 a 02.34) em apps/mobile/src/features/files/components/IndividualGrantForm/ e em apps/mobile/src/app/files/folders/[id]/access.jsx
-- [ ] T081 [US3] Cenário 6 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
-- [ ] T082 [US3] **Conferência com o Figma (manual)**: frames ARQ 02.29 a 02.34, como em T054
+- [ ] T078 [US3] Concessão `user` com motivo e validade no futuro e auditoria "Acesso excepcional a arquivos" na concessão e na retirada, em services/files-api/src/files_api/application/access_grant_service.py (`data-model.md` `access_grants.user_id`, `access_grants.reason`, `access_grants.expires_at`)
+- [ ] T079 [US3] Rotina de uma passagem em services/files-api/src/files_api/application/access_expiration_audit.py e services/files-api/src/files_api/jobs/record_access_expirations.py (`data-model.md` `access_grants.expiry_recorded_at`, `emergency_accesses.end_recorded_at`)
+- [ ] T080 [US3] Rodar `record_access_expirations` depois da `verify_quarantine` no laço da `files-quarantine` em infra/compose/docker-compose.yml ([pesquisa, R5](research.md#r5-validade-e-registro-do-fim-t11))
+- [ ] T081 [US3] Formulário de acesso individual (ARQ 02.29 a 02.34) em apps/mobile/src/features/files/components/IndividualGrantForm/ e em apps/mobile/src/app/files/folders/[id]/access.jsx
+- [ ] T082 [US3] Cenário 6 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
+- [ ] T083 [US3] **Conferência com o Figma (manual)**: frames ARQ 02.29 a 02.34, como em T054
 
 **Ponto de verificação**: o acesso individual vence sozinho e o vencimento chega à auditoria
 
@@ -222,15 +223,15 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da história de usuário 4
 
-- [ ] T083 [P] [US4] Testes unitários e de contrato: US4-c1 (com `files.folders.readAll`, `listFolders`, `getFolder` e `searchFiles` trazem as pastas de todas as unidades, e as ações seguem as `files.*` da pessoa; nenhuma consulta a Usuários nem a Estrutura) em services/files-api/tests/unit/test_DirectorateAccess.py e services/files-api/tests/contract/test_folders_contract.py
-- [ ] T084 [P] [US4] US4-c2 (o `admin` não recebe `files.folders.readAll` nem acesso ao conteúdo; SC-005) em services/users-api/tests/contract/test_authorization_contract.py (de T014) e services/files-api/tests/unit/test_AccessEvaluator.py
-- [ ] T085 [P] [US4] Teste do aplicativo da visão da Diretoria (ARQ 02.08, com o nome da unidade dona) em apps/mobile/src/features/files/__tests__/folder-screens.test.js
+- [ ] T084 [P] [US4] Testes unitários e de contrato: US4-c1 (com `files.folders.readAll`, `listFolders`, `getFolder` e `searchFiles` trazem as pastas de todas as unidades, e as ações seguem as `files.*` da pessoa; nenhuma consulta a Usuários nem a Estrutura) em services/files-api/tests/unit/test_DirectorateAccess.py e services/files-api/tests/contract/test_folders_contract.py
+- [ ] T085 [P] [US4] US4-c2 (o `admin` não recebe `files.folders.readAll` nem acesso ao conteúdo; SC-005) em services/users-api/tests/contract/test_authorization_contract.py (de T014) e services/files-api/tests/unit/test_AccessEvaluator.py
+- [ ] T086 [P] [US4] Teste do aplicativo da visão da Diretoria (ARQ 02.08, com o nome da unidade dona) em apps/mobile/src/features/files/__tests__/folder-screens.test.js
 
 ### Implementação da história de usuário 4
 
-- [ ] T086 [US4] Atalho do contexto de acesso para quem tem `files.folders.readAll` em services/files-api/src/files_api/application/access_context_service.py e no predicado de services/files-api/src/files_api/infrastructure/repositories/postgres_folder_repository.py
-- [ ] T087 [US4] Visão da Diretoria (ARQ 02.08) em apps/mobile/src/app/files/index.jsx
-- [ ] T088 [US4] Cenários 8 e 9 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR, e **conferência com o Figma (manual)** do ARQ 02.08, como em T054
+- [ ] T087 [US4] Atalho do contexto de acesso para quem tem `files.folders.readAll` em services/files-api/src/files_api/application/access_context_service.py e no predicado de services/files-api/src/files_api/infrastructure/repositories/postgres_folder_repository.py
+- [ ] T088 [US4] Visão da Diretoria (ARQ 02.08) em apps/mobile/src/app/files/index.jsx
+- [ ] T089 [US4] Cenários 8 e 9 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR, e **conferência com o Figma (manual)** do ARQ 02.08, como em T054
 
 **Ponto de verificação**: a Diretoria vê tudo, e o `admin` não
 
@@ -244,25 +245,25 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da história de usuário 5
 
-- [ ] T089 [P] [US5] Testes de contrato de `openFolderEmergencyAccess` (403 `adminOnly`; 400 com `field: reason`; 409 `EMERGENCY_ACCESS_ALREADY_OPEN`) e `getFolderEmergencyAccess` (403 `unitManager` para outra pessoa; 404) em services/files-api/tests/contract/test_emergency_access_contract.py
-- [ ] T090 [P] [US5] Testes unitários: US5-c1 (o `admin` sem emergência é negado com `folderAccess`), US5-c2 (abre na hora; abertura na auditoria com motivo, quem e quando; SC-004 em parte até E4), US5-c3 (sem motivo, não abre), US5-c4 (depois de 1 hora, negado de novo e sem prorrogação; o fim vai à auditoria pela rotina de T078), US5-c5 (cada arquivo acessado durante a emergência, em `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e nas URLs de `searchFiles`, vai à auditoria), em services/files-api/tests/unit/test_EmergencyAccessService.py
-- [ ] T091 [P] [US5] Testes do aplicativo: ARQ 02.35 (negado ao `admin`, com a opção de emergência), 02.36, 02.37, 02.38, 02.39, 02.40 (com o tempo restante), 02.41 e 02.42 em apps/mobile/src/features/files/__tests__/emergency-access-screens.test.js
+- [ ] T090 [P] [US5] Testes de contrato de `openFolderEmergencyAccess` (403 `adminOnly`; 400 com `field: reason`; 409 `EMERGENCY_ACCESS_ALREADY_OPEN`) e `getFolderEmergencyAccess` (403 `unitManager` para outra pessoa; 404) em services/files-api/tests/contract/test_emergency_access_contract.py
+- [ ] T091 [P] [US5] Testes unitários: US5-c1 (o `admin` sem emergência é negado com `folderAccess`), US5-c2 (abre na hora; abertura na auditoria com motivo, quem e quando; SC-004 em parte até E4), US5-c3 (sem motivo, não abre), US5-c4 (depois de 1 hora, negado de novo e sem prorrogação; o fim vai à auditoria pela rotina de T079), US5-c5 (cada arquivo acessado durante a emergência, em `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e nas URLs de `searchFiles`, vai à auditoria), em services/files-api/tests/unit/test_EmergencyAccessService.py
+- [ ] T092 [P] [US5] Testes do aplicativo: ARQ 02.35 (negado ao `admin`, com a opção de emergência), 02.36, 02.37, 02.38, 02.39, 02.40 (com o tempo restante), 02.41 e 02.42 em apps/mobile/src/features/files/__tests__/emergency-access-screens.test.js
 
 ### Implementação da história de usuário 5
 
-- [ ] T092 [US5] Implementar abrir e consultar em services/files-api/src/files_api/application/emergency_access_service.py ([pesquisa, R10](research.md#r10-acesso-de-emergência); `data-model.md` `emergency_accesses.reason`, `emergency_accesses.opened_at`, `emergency_accesses.expires_at`)
-- [ ] T093 [US5] Auditoria de cada arquivo acessado durante a emergência em services/files-api/src/files_api/application/file_query_service.py, file_read_url_service.py e file_search_service.py
-- [ ] T094 [US5] Rotas `openFolderEmergencyAccess` e `getFolderEmergencyAccess` em services/files-api/src/files_api/api/routes/folders.py
-- [ ] T095 [US5] Formulário e estados da emergência (ARQ 02.35 a 02.42) em apps/mobile/src/app/files/folders/[id]/emergency.jsx e apps/mobile/src/features/files/components/EmergencyAccessForm/
-- [ ] T096 [US5] Cenário 10 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
-- [ ] T097 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
+- [ ] T093 [US5] Implementar abrir e consultar em services/files-api/src/files_api/application/emergency_access_service.py ([pesquisa, R10](research.md#r10-acesso-de-emergência); `data-model.md` `emergency_accesses.reason`, `emergency_accesses.opened_at`, `emergency_accesses.expires_at`)
+- [ ] T094 [US5] Auditoria de cada arquivo acessado durante a emergência em services/files-api/src/files_api/application/file_query_service.py, file_read_url_service.py e file_search_service.py
+- [ ] T095 [US5] Rotas `openFolderEmergencyAccess` e `getFolderEmergencyAccess` em services/files-api/src/files_api/api/routes/folders.py
+- [ ] T096 [US5] Formulário e estados da emergência (ARQ 02.35 a 02.42) em apps/mobile/src/app/files/folders/[id]/emergency.jsx e apps/mobile/src/features/files/components/EmergencyAccessForm/
+- [ ] T097 [US5] Cenário 10 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
+- [ ] T098 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
 
 ### Aviso aos responsáveis (FR-018) ⏳ E4
 
-- [ ] T098 [US5] Registrar na descrição do PR que o aviso não é entregue até a SPEC-040 e que o SC-004 fica cumprido em parte (ADR-054, Consequências)
-- [ ] T099 [US5] Teste unitário do envio do aviso aos responsáveis da unidade dona na abertura (e da unidade sem responsável, sem destinatário) em services/files-api/tests/unit/test_EmergencyAccessService.py ⏳ E4
-- [ ] T100 [US5] Enviar o aviso pela notificação da SPEC-040 em services/files-api/src/files_api/application/emergency_access_service.py, com o contrato da SPEC-040 ⏳ E4
-- [ ] T101 [US5] Aviso e detalhe do acesso de emergência (ARQ 02.43 e 02.44, `getFolderEmergencyAccess`) no aplicativo, com os testes e a conferência com o Figma desses frames ⏳ E4
+- [ ] T099 [US5] Registrar na descrição do PR que o aviso não é entregue até a SPEC-040 e que o SC-004 fica cumprido em parte (ADR-054, Consequências)
+- [ ] T100 [US5] Teste unitário do envio do aviso aos responsáveis da unidade dona na abertura (e da unidade sem responsável, sem destinatário) em services/files-api/tests/unit/test_EmergencyAccessService.py ⏳ E4
+- [ ] T101 [US5] Enviar o aviso pela notificação da SPEC-040 em services/files-api/src/files_api/application/emergency_access_service.py, com o contrato da SPEC-040 ⏳ E4
+- [ ] T102 [US5] Aviso e detalhe do acesso de emergência (ARQ 02.43 e 02.44, `getFolderEmergencyAccess`) no aplicativo, com os testes e a conferência com o Figma desses frames ⏳ E4
 
 **Ponto de verificação**: a emergência abre, vence e fica na auditoria; o aviso espera E4
 
@@ -276,16 +277,16 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 ### Testes da história de usuário 6
 
-- [ ] T102 [P] [US6] Testes de contrato de `deleteFolder` (409 `FOLDER_NOT_EMPTY` com `hasFiles` e `hasSubfolders`; 204) em services/files-api/tests/contract/test_folders_contract.py
-- [ ] T103 [P] [US6] Testes unitários: US6-c1 (com arquivo, inclusive em verificação, ou com subpasta, recusa sem remover nada), US6-c2 (vazia: excluída, fora da lista, histórico e "Alterações de cadastro" com responsável e data), em services/files-api/tests/unit/test_FolderService.py
-- [ ] T104 [P] [US6] Teste de integração da corrida entre a exclusão e um envio para a pasta (`SELECT … FOR UPDATE`, [pesquisa, R8](research.md#r8-exclusão-da-pasta-vazia)) em services/files-api/tests/integration/test_FolderVisibilityIntegration.py
-- [ ] T105 [P] [US6] Testes do aplicativo: ARQ 02.13 (confirmação) e 02.14 (recusada) em apps/mobile/src/features/files/__tests__/folder-screens.test.js
+- [ ] T103 [P] [US6] Testes de contrato de `deleteFolder` (409 `FOLDER_NOT_EMPTY` com `hasFiles` e `hasSubfolders`; 204) em services/files-api/tests/contract/test_folders_contract.py
+- [ ] T104 [P] [US6] Testes unitários: US6-c1 (com arquivo, inclusive em verificação, ou com subpasta, recusa sem remover nada), US6-c2 (vazia: excluída, fora da lista, histórico e "Alterações de cadastro" com responsável e data), em services/files-api/tests/unit/test_FolderService.py
+- [ ] T105 [P] [US6] Teste de integração da corrida entre a exclusão e um envio para a pasta (`SELECT … FOR UPDATE`, [pesquisa, R8](research.md#r8-exclusão-da-pasta-vazia)) em services/files-api/tests/integration/test_FolderVisibilityIntegration.py
+- [ ] T106 [P] [US6] Testes do aplicativo: ARQ 02.13 (confirmação) e 02.14 (recusada) em apps/mobile/src/features/files/__tests__/folder-screens.test.js
 
 ### Implementação da história de usuário 6
 
-- [ ] T106 [US6] Exclusão lógica da pasta vazia em services/files-api/src/files_api/application/folder_service.py (`data-model.md` `folders.deleted_at`, `folders.deleted_by_id`) e rota `deleteFolder` em services/files-api/src/files_api/api/routes/folders.py
-- [ ] T107 [US6] Confirmação e recusa (ARQ 02.13 e 02.14) em apps/mobile/src/features/files/components/FolderForm/ e apps/mobile/src/app/files/folders/[id]/index.jsx
-- [ ] T108 [US6] Cenário 12 do [quickstart](quickstart.md) rodado e **conferência com o Figma (manual)** dos ARQ 02.13 e 02.14, como em T054, com o resultado na descrição do PR
+- [ ] T107 [US6] Exclusão lógica da pasta vazia em services/files-api/src/files_api/application/folder_service.py (`data-model.md` `folders.deleted_at`, `folders.deleted_by_id`) e rota `deleteFolder` em services/files-api/src/files_api/api/routes/folders.py
+- [ ] T108 [US6] Confirmação e recusa (ARQ 02.13 e 02.14) em apps/mobile/src/features/files/components/FolderForm/ e apps/mobile/src/app/files/folders/[id]/index.jsx
+- [ ] T109 [US6] Cenário 12 do [quickstart](quickstart.md) rodado e **conferência com o Figma (manual)** dos ARQ 02.13 e 02.14, como em T054, com o resultado na descrição do PR
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente
 
@@ -295,25 +296,26 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 
 **Objetivo**: trocar os mocks do `files-api` pelas rotas reais do `org-api`. ⏳ E1
 
-- [ ] T109 [P] Testes de contrato de `getUserManagedUnits` (token de serviço, consumidor `arquivos`, listas vazias para pessoa desconhecida) em services/org-api/tests/contract/test_managed_units_contract.py ⏳ E2
-- [ ] T110 [P] Testes de contrato de `listPropertyDirectory` (só propriedades e setores ativos, com nomes e tipo) em services/org-api/tests/contract/test_property_directory_contract.py ⏳ E3
-- [ ] T111 Ler o contrato da SPEC-013 e da SPEC-009 na `dev` depois do merge e confirmar que `property_managers` e `property_sector_managers` respondem ao que `getUserManagedUnits` pede, sem copiar nada delas ⏳ E2
-- [ ] T112 Implementar `getUserManagedUnits` em services/org-api/src/org_api/api/routes/managed_units.py e o caso de uso em services/org-api/src/org_api/application/ (passa T109) ⏳ E2
-- [ ] T113 `arquivos` como consumidor de `getUserManagedUnits` e de `listPropertyDirectory` em services/org-api/src/org_api/api/internal_auth.py ⏳ E2
-- [ ] T114 Teste de integração do cliente do `files-api` contra o `org-api` real em services/files-api/tests/integration/test_OrgApiManagedUnitsIntegration.py ⏳ E2
-- [ ] T115 Implementar `listPropertyDirectory` em services/org-api/src/org_api/api/routes/property_directory.py (passa T110) ⏳ E3
-- [ ] T116 Apontar `ORG_API_BASE_URL` do `files-api` para o `org-api` em infra/compose/docker-compose.yml quando E2 e E3 estiverem cumpridas e repetir os cenários 1, 2, 4 e 15 do [quickstart](quickstart.md) ⏳ E2 ⏳ E3
+- [ ] T110 [P] Testes de contrato de `getUserManagedUnits` (token de serviço, consumidor `arquivos`, listas vazias para pessoa desconhecida) em services/org-api/tests/contract/test_managed_units_contract.py ⏳ E2
+- [ ] T111 [P] Testes de contrato de `listPropertyDirectory` (só propriedades e setores ativos, com nomes e tipo) em services/org-api/tests/contract/test_property_directory_contract.py ⏳ E3
+- [ ] T112 [P] Testes de integração das consultas de `getUserManagedUnits` e de `listPropertyDirectory` contra o PostgreSQL do `org-api` em services/org-api/tests/integration/test_ManagedUnitsIntegration.py (princípio VI) ⏳ E2 ⏳ E3
+- [ ] T113 Ler o contrato da SPEC-013 e da SPEC-009 na `dev` depois do merge e confirmar que `property_managers` e `property_sector_managers` respondem ao que `getUserManagedUnits` pede, sem copiar nada delas ⏳ E2
+- [ ] T114 Implementar `getUserManagedUnits` em services/org-api/src/org_api/api/routes/managed_units.py e o caso de uso em services/org-api/src/org_api/application/ (passa T110) ⏳ E2
+- [ ] T115 `arquivos` como consumidor de `getUserManagedUnits` e de `listPropertyDirectory` em services/org-api/src/org_api/api/internal_auth.py ⏳ E2
+- [ ] T116 Teste de integração do cliente do `files-api` contra o `org-api` real em services/files-api/tests/integration/test_OrgApiManagedUnitsIntegration.py ⏳ E2
+- [ ] T117 Implementar `listPropertyDirectory` em services/org-api/src/org_api/api/routes/property_directory.py (passa T111) ⏳ E3
+- [ ] T118 Apontar `ORG_API_BASE_URL` do `files-api` para o `org-api` em infra/compose/docker-compose.yml quando E2 e E3 estiverem cumpridas e repetir os cenários 1, 2, 4 e 15 do [quickstart](quickstart.md) ⏳ E2 ⏳ E3
 
 ---
 
 ## Fase 10: Acabamento e assuntos transversais
 
-- [ ] T117 [P] Atualizar `x-sura-status` das operações implementadas (`APROVADO_NAO_IMPLEMENTADO` → `IMPLEMENTADO`; as da SPEC-001 alteradas, conforme o código) em docs/04-contratos/openapi/arquivos.openapi.yaml, usuarios.openapi.yaml e estrutura-organizacional.openapi.yaml, com o Redocly sem erro
-- [ ] T118 [P] Atualizar o README do serviço (variáveis novas, rotina do fim e do vencimento) em services/files-api/README.md
-- [ ] T119 Medir as metas de desempenho do plano (contexto de acesso p95 < 250 ms; `listFolders`, `searchFiles`, `getFile` e `getFolder` p95 < 600 ms; conceder e retirar p95 < 500 ms) com os mocks e registrar na descrição do PR
-- [ ] T120 Revisão de segurança: nenhum nome de pessoa, motivo de concessão ou de emergência nos logs técnicos; *fail closed* em todas as operações de pasta; concessão ao `admin` recusada; rotas internas sem `location` no gateway
-- [ ] T121 Rodar as verificações do [quickstart](quickstart.md) (ruff, pytest do `files-api`, do `users-api` e do `org-api`, Jest e lint do aplicativo, Redocly) e registrar na descrição do PR
-- [ ] T122 Juntar na descrição do PR a conferência com o Figma tela por tela (T054, T072, T082, T088, T097, T101 e T108) e as verificações manuais
+- [ ] T119 [P] Atualizar `x-sura-status` das operações implementadas (`APROVADO_NAO_IMPLEMENTADO` → `IMPLEMENTADO`; as da SPEC-001 alteradas, conforme o código) em docs/04-contratos/openapi/arquivos.openapi.yaml, usuarios.openapi.yaml e estrutura-organizacional.openapi.yaml, com o Redocly sem erro
+- [ ] T120 [P] Atualizar o README do serviço (variáveis novas, rotina do fim e do vencimento) em services/files-api/README.md
+- [ ] T121 Medir as metas de desempenho do plano (contexto de acesso p95 < 250 ms; `listFolders`, `searchFiles`, `getFile` e `getFolder` p95 < 600 ms; conceder e retirar p95 < 500 ms) com os mocks e registrar na descrição do PR
+- [ ] T122 Revisão de segurança: nenhum nome de pessoa, motivo de concessão ou de emergência nos logs técnicos; *fail closed* em todas as operações de pasta; concessão ao `admin` recusada; rotas internas sem `location` no gateway
+- [ ] T123 Rodar as verificações do [quickstart](quickstart.md) (ruff, pytest do `files-api`, do `users-api` e do `org-api`, Jest e lint do aplicativo, Redocly) e registrar na descrição do PR
+- [ ] T124 Juntar na descrição do PR a conferência com o Figma tela por tela (T054, T073, T083, T089, T098, T102 e T109) e as verificações manuais
 
 ---
 
@@ -333,29 +335,29 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 | US1-E (AJ-08) | T035, T008 | — |
 | US1-F (AJ-10) | T038, T034 | T054 (espera E5) |
 | US1-G (AJ-11) | T035, T029, T039 | T053 |
-| US2-c1 | T057, T055, T062 | T071 |
-| US2-c2 (ajustado por AJ-05) | T057, T060, T062 | T071 |
+| US2-c1 | T057, T055, T062 | T072 |
+| US2-c2 (ajustado por AJ-05) | T057, T060, T062 | T072 |
 | US2-c3 | T057, T055, T062 | — |
 | US2-c4 | T057, T007 | — |
 | US2-c5 | T057, T007 | — |
 | US2-c6 | T057, T007 | T053 |
-| US2-A (AJ-09) | T058, T056, T062 | T071 |
-| US2-B (AJ-12) | T059, T055, T061, T062 | — |
-| US3-c1 | T074, T073, T076 | T081 |
-| US3-c2 | T074, T073, T076 | — |
-| US3-c3 (SC-003) | T074, T075, T076 | T081 |
-| US3-c4 | T074 | — |
-| US4-c1 | T083, T085 | T088 |
-| US4-c2 (SC-005) | T084, T014 | T088 |
-| US5-c1 | T090, T091 | T096 |
-| US5-c2 (SC-004 em parte) | T090, T091; aviso: T099 (E4) | T096 |
-| US5-c3 | T090, T089, T091 | — |
-| US5-c4 | T090, T075, T091 | T096 |
-| US5-c5 | T090 | T096 |
-| US6-c1 | T103, T102, T104, T105 | T108 |
-| US6-c2 | T103, T102, T105 | T108 |
+| US2-A (AJ-09) | T058, T056, T062 | T072 |
+| US2-B (AJ-12) | T059, T055, T061, T067, T062; rotas reais: T111, T112 | — |
+| US3-c1 | T075, T074, T077 | T082 |
+| US3-c2 | T075, T074, T077 | — |
+| US3-c3 (SC-003) | T075, T076, T077 | T082 |
+| US3-c4 | T075 | — |
+| US4-c1 | T084, T086 | T089 |
+| US4-c2 (SC-005) | T085, T014 | T089 |
+| US5-c1 | T091, T092 | T097 |
+| US5-c2 (SC-004 em parte) | T091, T092; aviso: T100 (E4) | T097 |
+| US5-c3 | T091, T090, T092 | — |
+| US5-c4 | T091, T076, T092 | T097 |
+| US5-c5 | T091 | T097 |
+| US6-c1 | T104, T103, T105, T106 | T109 |
+| US6-c2 | T104, T103, T106 | T109 |
 | SC-002 | T060, T012 | — |
-| SC-006 | — | T071 |
+| SC-006 | — | T072 |
 
 ---
 
@@ -368,7 +370,7 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 - **Base (Fase 2)**: depende da Preparação e bloqueia as histórias. T011, T018 e T019 esperam E6.
 - **Histórias (Fases 3 a 8)**: dependem da Base. A US1 vem primeiro, porque cria as rotas de pasta que as outras usam; depois dela, US2, US3, US4, US5 e US6 podem seguir em paralelo.
   - US3 usa a tabela e o serviço de concessões da US2 (T063).
-  - US5-c4 e US3-c3 dividem a rotina de T078.
+  - US5-c4 e US3-c3 dividem a rotina de T079.
 - **Rotas internas (Fase 9)**: independentes das histórias, cada uma quando a sua dependência (E2 ou E3) estiver cumprida. Até lá, o mock.
 - **Acabamento (Fase 10)**: depois das histórias desejadas.
 

@@ -55,8 +55,8 @@ Nenhuma dependência nova.
 | `files-api` | `tests/unit` | Avaliação do acesso e regras de nome, de concessão e de emergência |
 | `files-api` | `tests/contract` | Cada operação nova e alterada, contra o contrato oficial |
 | `files-api` | `tests/integration` | Migração, predicado de visibilidade no PostgreSQL e clientes de Usuários e de Estrutura contra os mocks |
-| `org-api` | contrato | `getUserManagedUnits` e `listPropertyDirectory` |
-| `users-api` | unitários e contrato | `includedInAdmin` no registro do catálogo e em `getUserAuthorization`; `listRoleDirectory` |
+| `org-api` | contrato e integração | `getUserManagedUnits` e `listPropertyDirectory`, com as consultas no PostgreSQL |
+| `users-api` | unitários, contrato e integração | `includedInAdmin` no registro do catálogo, na migração e em `getUserAuthorization`; `listRoleDirectory` |
 | aplicativo | Jest e React Native Testing Library | Telas e estados |
 
 **Plataforma alvo**:
@@ -411,6 +411,18 @@ Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que el
 - `File` e `CreateFileInput` ganham campos opcionais;
 - a migração desta spec vem depois da `20261209_spec001b`;
 - os commits da 001 que registram a D1 e a D2 (`24e1540f` e `73566ee1`) foram trazidos para esta branch em 2026-12-09, sem conflito. A revisão do ADR-015 e do ADR-049 (PR #202) teve merge na `dev` (`30f86dd1`) e já está nesta branch.
+
+## Análise (`/speckit-analyze`, 2026-12-10)
+
+Sem violação de MUST da constituição em aberto. Resolvido no `tasks.md` e neste plano:
+
+- testes de integração do `org-api` e do `users-api` para as consultas novas e a migração de `includedInAdmin` (princípio VI);
+- propagação da correlação nos clientes novos (princípio V);
+- citação de todas as colunas do [modelo de dados](data-model.md) na tarefa da migração;
+- casos de borda do `spec.md` sem teste (unidade sem responsável, concessão de quem deixou de ser responsável, pessoa que sai da unidade, arquivo em verificação dentro da pasta);
+- a dependência E6: tudo o que usa o banco do `files-api` espera o código da SPEC-001 nesta branch, porque a migração encadeia na `20261209_spec001b`.
+
+Ficam para a PO, no `spec.md`, os ajustes AJ-01 a AJ-12 listados no `tasks.md` e as inconsistências de texto apontadas no relatório da análise (FR-014 sem cenário de aceite, o "Já decidido" que diz que quem tem `files.files.create` cria pastas, a nota "Frame sem requisito" já resolvida pela `DEC-066` q2, o esclarecimento que diz que os frames de acesso individual e de emergência não existem e a FR-016 sem a renomeação e com a categoria de auditoria já decidida no ADR-054, item 10).
 
 ## Acompanhamento de complexidade
 
