@@ -299,8 +299,21 @@ export function addPropertyManager(managers, person) {
 
   return [
     ...current,
-    { id: person.id, ...(person.name ? { name: person.name } : {}), primary: current.length === 0 },
+    {
+      id: person.id,
+      ...(person.name ? { name: person.name } : {}),
+      primary: current.length === 0,
+      ...linkNamesOf(person),
+    },
   ];
+}
+
+/** Cargo e propriedade do vínculo, só quando vieram (SPEC-013, research D10). */
+function linkNamesOf({ jobTitleName, linkPropertyName }) {
+  return {
+    ...(jobTitleName ? { jobTitleName } : {}),
+    ...(linkPropertyName ? { linkPropertyName } : {}),
+  };
 }
 
 /**
@@ -345,10 +358,11 @@ export function toPropertyFormValues(property) {
     city: property.city ?? "",
     ...splitAddressLine(property.addressLine),
     savedAddressLine: property.addressLine ?? "",
-    managers: (property.managers ?? []).map(({ id, name, primary }) => ({
+    managers: (property.managers ?? []).map(({ id, name, primary, ...link }) => ({
       id,
       ...(name ? { name } : {}),
       primary: Boolean(primary),
+      ...linkNamesOf(link),
     })),
     phone: maskPhone(property.phone),
     email: property.email ?? "",

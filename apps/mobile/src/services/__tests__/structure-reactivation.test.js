@@ -110,9 +110,10 @@ describe("activateProperty (mock)", () => {
     );
 
     expect(result.property.status).toBe("active");
+    // Cada um pode trazer também o cargo e a propriedade do vínculo (research D10).
     expect(result.property.managers).toEqual([
-      { id: first.id, name: first.name, primary: true },
-      { id: second.id, name: second.name, primary: false },
+      expect.objectContaining({ id: first.id, name: first.name, primary: true }),
+      expect.objectContaining({ id: second.id, name: second.name, primary: false }),
     ]);
   });
 

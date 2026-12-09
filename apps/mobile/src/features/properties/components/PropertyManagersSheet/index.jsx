@@ -5,6 +5,7 @@ import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import SearchField from "@/components/ui/SearchField";
+import { formatManagerLink } from "@/features/properties/property-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 // As margens da área segura, quando há provedor. Sem ele (o pop-up da
@@ -28,7 +29,11 @@ export const MANAGER_CANDIDATES_UNAVAILABLE =
  * `remaining`, o que ainda cabe no limite de 5 (FR-011): as demais caixas
  * ficam desabilitadas. O servidor confere a lista ao salvar (constituição, VIII).
  *
- * @param {(query: string) => Promise<{ id: string, name: string }[]>} onSearch
+ * Cada pessoa mostra, abaixo do nome, "cargo · propriedade" do vínculo, quando
+ * a busca os traz (research D10).
+ *
+ * @param {(query: string) => Promise<{ id: string, name: string, jobTitleName?: string,
+ *   linkPropertyName?: string }[]>} onSearch
  * @param {{ id: string, name: string }[]} [initialItems] resultado da busca
  *   vazia, já carregado pelo campo, para a folha abrir sem esperar.
  * @param {(people: object[]) => void} onConfirm recebe as pessoas na ordem em
@@ -109,6 +114,7 @@ export default function PropertyManagersSheet({
         {visibleItems.map((person, index) => {
           const checked = selectedIds.includes(person.id);
           const disabled = !checked && isFull;
+          const link = formatManagerLink(person);
 
           return (
             <View key={person.id}>
@@ -126,9 +132,16 @@ export default function PropertyManagersSheet({
                 ]}
               >
                 <Avatar name={person.name} size={40} />
-                <Text numberOfLines={2} style={styles.optionName}>
-                  {person.name}
-                </Text>
+                <View style={styles.optionTexts}>
+                  <Text numberOfLines={2} style={styles.optionName}>
+                    {person.name}
+                  </Text>
+                  {link ? (
+                    <Text numberOfLines={1} style={styles.optionLink}>
+                      {link}
+                    </Text>
+                  ) : null}
+                </View>
                 <View style={[styles.box, checked && styles.boxChecked]}>
                   {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
                 </View>
@@ -234,11 +247,16 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   option: { minHeight: 68, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  optionTexts: { flex: 1, minWidth: 0, gap: 2 },
   optionName: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
-    flex: 1,
     color: colors.wireframe.heading,
+  },
+  optionLink: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
   },
   box: {
     width: 22,

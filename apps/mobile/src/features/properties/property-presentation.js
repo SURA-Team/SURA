@@ -78,6 +78,19 @@ export const MANAGER_NAME_UNAVAILABLE = "Nome indisponível no momento.";
 /** Aviso abaixo da lista do detalhe quando falta o nome de alguém (PROP 13.09). */
 export const MANAGER_NAME_MISSING_NOTICE = "Não foi possível mostrar o nome de um responsável agora.";
 
+/**
+ * "cargo · propriedade" do vínculo oficial da pessoa, abaixo do nome (SPEC-013,
+ * research D10; PROP 13.02, 13.03, 13.07 e 13.11). Só com os campos presentes,
+ * sem o separador quando falta um deles; sem nenhum, `null`.
+ *
+ * @param {{ jobTitleName?: string, linkPropertyName?: string } | null | undefined} person
+ */
+export function formatManagerLink(person) {
+  const parts = [person?.jobTitleName, person?.linkPropertyName].filter(Boolean);
+
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 /** Nome do responsável, ou o aviso de indisponível. */
 export function formatManagerName(manager) {
   return manager?.name || MANAGER_NAME_UNAVAILABLE;

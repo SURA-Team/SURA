@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import {
+  formatManagerLink,
   MANAGER_NAME_UNAVAILABLE,
   sortManagersForDisplay,
 } from "@/features/properties/property-presentation";
@@ -28,14 +29,14 @@ export function PrimaryManagerBadge() {
  * - Com eles, é a edição (PROP 13.03): o selo ou "Tornar principal" ficam
  *   abaixo do nome, e o "x" à direita retira a pessoa.
  *
- * Os frames mostram o cargo e a propriedade abaixo do nome, mas o contrato não
- * os traz (`Manager` e `PropertyManager`): a linha fica só com o nome até a
- * divergência ser resolvida (descrição do PR da SPEC-013).
+ * Abaixo do nome, "cargo · propriedade" do vínculo oficial, só com os campos
+ * que vieram (`jobTitleName` e `linkPropertyName`, research D10).
  *
  * Sem o nome (Serviço de Usuários fora do ar), a linha mostra "Responsável" e
  * o aviso abaixo (PROP 13.09).
  *
- * @param {{ id: string, name?: string, primary: boolean }[]} managers
+ * @param {{ id: string, name?: string, primary: boolean, jobTitleName?: string,
+ *   linkPropertyName?: string }[]} managers
  * @param {boolean} [invalid] moldura de erro (PROP 13.05).
  * @param {boolean} [removeDisabled] o "x" aparece, mas não retira: o último
  *   responsável da propriedade ativa na edição (PROP 13.13, FR-004).
@@ -56,6 +57,7 @@ export default function PropertyManagersList({
     <View style={[styles.frame, invalid && styles.frameInvalid]}>
       {list.map((manager, index) => {
         const name = manager.name || "Responsável";
+        const link = formatManagerLink(manager);
 
         return (
           <Fragment key={manager.id}>
@@ -69,6 +71,11 @@ export default function PropertyManagersList({
                 {manager.name ? null : (
                   <Text style={styles.subtitle}>{MANAGER_NAME_UNAVAILABLE.replace(/\.$/, "")}</Text>
                 )}
+                {link ? (
+                  <Text numberOfLines={1} style={styles.subtitle}>
+                    {link}
+                  </Text>
+                ) : null}
                 {editable && manager.primary ? (
                   <View style={styles.badgeBelow}>
                     <PrimaryManagerBadge />
