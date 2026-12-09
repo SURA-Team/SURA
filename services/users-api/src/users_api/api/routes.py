@@ -1066,19 +1066,33 @@ def _present_link(link: UserLink) -> dict[str, Any]:
 
 
 def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | None]:
-    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
+    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado.
+    `propertyId` e `jobTitleId` so com vinculo oficial (SPEC-013, research D10)."""
 
-    return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+    data = {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+
+    return data | _official_link_fields(candidate.property_id, candidate.job_title_id)
 
 
 def _present_lookup_item(item: UserLookupItem) -> dict[str, Any]:
-    """`UserLookupItem` do contrato; sem `name` enquanto o autocadastro nao e concluido."""
+    """`UserLookupItem` do contrato; sem `name` enquanto o autocadastro nao e concluido.
+    `propertyId` e `jobTitleId` so com vinculo oficial (SPEC-013, research D10)."""
 
     data: dict[str, Any] = {"id": item.user_id}
     if item.name is not None:
         data["name"] = item.name
 
-    return data | {"managerCandidate": item.manager_candidate}
+    return (
+        data
+        | {"managerCandidate": item.manager_candidate}
+        | _official_link_fields(item.property_id, item.job_title_id)
+    )
+
+
+def _official_link_fields(property_id: str | None, job_title_id: str | None) -> dict[str, str]:
+    optional = {"propertyId": property_id, "jobTitleId": job_title_id}
+
+    return {key: value for key, value in optional.items() if value is not None}
 
 
 def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:

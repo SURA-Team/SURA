@@ -18,3 +18,9 @@ class UserRepository(Protocol):
         tem nome. Os identificadores inexistentes ficam de fora (SPEC-013: `lookupUsersByIds`
         e os responsaveis que ficam no 409, pesquisa D9)."""
         ...
+
+    def official_links_by_ids(self, user_ids: Sequence[str]) -> dict[str, tuple[str, str]]:
+        """Propriedade e cargo (`property_id`, `job_title_id`) do vinculo oficial vigente de
+        cada usuario que tem vinculo. Quem nao tem vinculo, ou nao existe, fica de fora
+        (SPEC-013, research D10)."""
+        ...

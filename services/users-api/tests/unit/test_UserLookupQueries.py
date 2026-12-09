@@ -24,13 +24,23 @@ SCOPED = "gerente-com-escopo"
 class FakeUsers:
     """Nomes de todos os usuarios, em qualquer situacao; `None` para quem nao tem nome."""
 
-    def __init__(self, names: dict[str, str | None]) -> None:
+    def __init__(
+        self,
+        names: dict[str, str | None],
+        links: dict[str, tuple[str, str]] | None = None,
+    ) -> None:
         self.names = names
+        self.links = links or {}
         self.requested: list[list[str]] = []
+        self.links_requested: list[list[str]] = []
 
     def names_by_ids(self, user_ids: Sequence[str]) -> dict[str, str | None]:
         self.requested.append(list(user_ids))
         return {user_id: self.names[user_id] for user_id in user_ids if user_id in self.names}
+
+    def official_links_by_ids(self, user_ids: Sequence[str]) -> dict[str, tuple[str, str]]:
+        self.links_requested.append(list(user_ids))
+        return {user_id: self.links[user_id] for user_id in user_ids if user_id in self.links}
 
 
 class FakeAuthorization:
@@ -183,3 +193,38 @@ def test_LogTemACorrelacaoEAsContagensSemOsIdentificadores() -> None:
     assert record["eventType"] == "users_lookup"
     assert (record["idsCount"], record["itemsCount"]) == (3, 1)
     assert "user-ana" not in message
+
+
+# Propriedade e cargo do vinculo oficial vigente (SPEC-013, research D10).
+
+
+def test_TrazPropriedadeECargoDoVinculoSoDeQuemTemVinculo() -> None:
+    users = FakeUsers(NAMES, links={"user-ana": ("property-1", "jt-gerente")})
+
+    items = _queries(users=users).lookup(["user-ana", "user-mariana"], None, "corr-1")
+
+    assert items == (
+        UserLookupItem(
+            "user-ana",
+            "Ana Prado",
+            manager_candidate=True,
+            property_id="property-1",
+            job_title_id="jt-gerente",
+        ),
+        UserLookupItem("user-mariana", "Mariana Lopes", manager_candidate=False),
+    )
+
+
+def test_ConsultaOsVinculosUmaVezSoDosEncontrados() -> None:
+    users = FakeUsers(NAMES, links={"user-ana": ("property-1", "jt-gerente")})
+
+    _queries(users=users).lookup(["user-ana", "user-999", "user-ana"], None, "corr-1")
+
+    assert users.links_requested == [["user-ana"]]
+
+
+def test_NenhumEncontradoNaoConsultaOsVinculos() -> None:
+    users = FakeUsers(NAMES)
+
+    assert _queries(users=users).lookup(["user-999"], None, "corr-1") == ()
+    assert users.links_requested == []

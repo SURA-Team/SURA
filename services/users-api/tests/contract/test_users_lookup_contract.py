@@ -58,7 +58,7 @@ from users_api.settings import load_users_settings
 PATH = "/api/v1/users/lookup"
 CANDIDATES_PATH = "/api/v1/users/property-manager-candidates"
 MANAGE = "structures.properties.manage"
-LOOKUP_FIELDS = {"id", "name", "managerCandidate"}
+LOOKUP_FIELDS = {"id", "name", "managerCandidate", "propertyId", "jobTitleId"}
 ISSUER = ServiceTokenIssuer()
 
 
@@ -211,6 +211,8 @@ def _assert_lookup_schema(item: dict) -> None:
     assert set(item) <= LOOKUP_FIELDS
     assert isinstance(item["id"], str)
     assert isinstance(item["managerCandidate"], bool)
+    # `propertyId` e `jobTitleId` vem juntos, so com vinculo oficial (SPEC-013, research D10).
+    assert ("propertyId" in item) == ("jobTitleId" in item)
     if "name" in item:
         assert isinstance(item["name"], str) and item["name"]
 
@@ -289,6 +291,36 @@ def test_inativo_volta_com_o_nome(harness: Harness) -> None:
     [item] = harness.items("user-inativo")
 
     assert item == {"id": "user-inativo", "name": "Ivo Inativo", "managerCandidate": False}
+
+
+def test_com_vinculo_traz_a_propriedade_e_o_cargo_do_vinculo(harness: Harness) -> None:
+    [item] = harness.items("user-bruna")
+
+    assert item == {
+        "id": "user-bruna",
+        "name": "Bruna Souza",
+        "managerCandidate": False,
+        "propertyId": "property-1",
+        "jobTitleId": "jt-gerente",
+    }
+    _assert_lookup_schema(item)
+
+
+def test_vinculo_de_quem_nao_esta_ativo_tambem_vem(harness: Harness) -> None:
+    with harness.factory.begin() as session:
+        session.add(
+            UserOfficialLinkModel(
+                user_id="user-inativo",
+                property_id="property-2",
+                sector_id="sector-kitchen",
+                job_title_id="jt-cozinheiro",
+            )
+        )
+
+    [item] = harness.items("user-inativo")
+
+    assert item["propertyId"] == "property-2"
+    assert item["jobTitleId"] == "jt-cozinheiro"
 
 
 def test_admin_e_candidato_mesmo_sem_outro_perfil(harness: Harness) -> None:

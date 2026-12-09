@@ -50,13 +50,23 @@ class UserLookupQueries:
         unique = list(dict.fromkeys(user_ids))
         names = self._users.names_by_ids(unique)
         candidate_ids: set[str] = set()
+        links: dict[str, tuple[str, str]] = {}
         if names:
             candidate_ids = {
                 candidate.user_id for candidate in self._candidates.candidates(property_id)
             }
+            # Propriedade e cargo do vinculo, para Estrutura Organizacional mostrar os nomes
+            # (SPEC-013, research D10).
+            links = self._users.official_links_by_ids(list(names))
 
         items = tuple(
-            UserLookupItem(user_id, names[user_id], manager_candidate=user_id in candidate_ids)
+            UserLookupItem(
+                user_id,
+                names[user_id],
+                manager_candidate=user_id in candidate_ids,
+                property_id=links[user_id][0] if user_id in links else None,
+                job_title_id=links[user_id][1] if user_id in links else None,
+            )
             for user_id in unique
             if user_id in names
         )
