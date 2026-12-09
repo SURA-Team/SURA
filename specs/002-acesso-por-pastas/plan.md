@@ -121,7 +121,7 @@ Nenhuma dependência nova.
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 foi decidida pelo Tech Lead em 2026-12-09; D2 e D3 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
+| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3 (`DEC-081`) ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
 | II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
 | III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. A D2 toca permissões e, se aceita, revisa o ADR-054 antes do código dela |
@@ -210,7 +210,9 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
 - **Até as rotas entrarem nos contratos:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
 
-### D2 — Regras de criação e de acesso próprio que a spec não fecha `NEEDS CLARIFICATION` (q1 a q3 na `DEC-080`; q4 na `DEC-081` q2)
+### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 `NEEDS CLARIFICATION` (`DEC-081` q2)
+
+- **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras entram como revisão do ADR-054 (a q2 altera o item 4), e o código delas só recebe merge depois dela. O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`) e `setFileAccessMode` copia as concessões da pasta.
 
 - **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entra como revisão do ADR-054 antes do código delas.
 
@@ -244,7 +246,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Recomendação:** o nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas. Na raiz, a comparação é entre as pastas da mesma unidade dona; na subpasta, entre as irmãs.
 - **Tipo:** mão dupla. O contrato já está escrito assim.
 
-**Até a decisão:** q1 a q3 não são implementadas. O contrato só muda se a q2 for aceita como recomendada (recusa de `createFolder`); nas outras respostas, as concessões aparecem em `getFolderAccess`.
+**Até a revisão do ADR-054:** q1 a q3 não recebem merge. A q4 segue o contrato, que já está escrito assim, até a resposta da `DEC-081` q2.
 
 ### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION` (`DEC-081` q1)
 

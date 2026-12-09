@@ -177,10 +177,11 @@ x-sura-pendencias:
     Usuários e numa lista interna de unidades em Estrutura Organizacional. Até essas
     operações entrarem nos contratos, `sectorName` e `roleName` vêm ausentes.
   - >-
-    SPEC-002, decisões pendentes da PO e da UX/UI (rascunhos de DEC no plano da spec):
-    a unidade dona da subpasta, o acesso de quem cria a pasta, as concessões iniciais do
-    arquivo que passa a ter acesso próprio e onde aparece a pasta acessível cuja
-    pasta-mãe a pessoa não acessa.
+    SPEC-002: a unidade dona da subpasta, quem cria pasta e as concessões iniciais do
+    arquivo que passa a ter acesso próprio foram decididas na `DEC-080` (mão única) e
+    entram como revisão do ADR-054 antes do código. Onde aparece a pasta acessível cuja
+    pasta-mãe a pessoa não acessa e o nome repetido de pasta dependem da `DEC-081`
+    (UX/UI).
   - >-
     SPEC-002: o aviso do acesso de emergência aos responsáveis da unidade dona (FR-018)
     depende da notificação do aplicativo, de outra spec (`DEC-060`). Até ela existir, o
@@ -1182,10 +1183,11 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: files.files.read
       x-sura-pendencia: >-
-        Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa (sem
-        `parentId`, abaixo) depende de decisão da UX/UI, com rascunho de DEC no plano da
-        SPEC-002. O nome do setor dono e o nome do perfil das concessões dependem de
-        decisão técnica, também no plano.
+        Onde o aplicativo mostra a pasta acessível cuja pasta-mãe a pessoa não acessa
+        (sem `parentId`, abaixo, com `sharedWithoutParent`) depende da UX/UI
+        (`DEC-081` q1). O nome do setor dono e o nome do perfil das concessões vêm das
+        operações da D1 do plano da SPEC-002, decidida, que ainda vão entrar nos
+        contratos.
       description: |
         Lista, numa página, as pastas que a pessoa acessa num nível da árvore (SPEC-002,
         História 1; ADR-054). Só aparecem as pastas com acesso: a pasta sem acesso não é
@@ -1317,8 +1319,9 @@ paths:
       operationId: createFolder
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: >-
-        `files.files.create` sem escopo e, na subpasta, o acesso à pasta-mãe (ADR-054,
-        itens 1 e 4).
+        `files.files.create` sem escopo e ser responsável da unidade dona da pasta: na
+        raiz, da unidade de quem cria; na subpasta, da unidade dona da pasta-mãe
+        (ADR-054, itens 2 e 4; `DEC-080` q1 e q2).
       description: |
         Cria uma pasta na raiz ou uma subpasta (SPEC-002, FR-001; ARQ 02.10 e 02.16).
 
@@ -1327,9 +1330,15 @@ paths:
         se ela é um hotel; do setor na propriedade, se ela é a sede (o tipo vem de
         `lookupPropertiesByIds`, de Estrutura Organizacional). Quem não tem vínculo
         oficial, como o administrador inicial (ADR-030), não cria pasta na raiz: 403
-        `FOLDER_ACCESS_DENIED`, com `details.reason: ownerUnit`. A unidade dona da
-        subpasta está pendente de decisão (rascunho de DEC no plano da SPEC-002); a
-        recomendação é a mesma da pasta-mãe. A unidade dona não muda depois.
+        `FOLDER_ACCESS_DENIED`, com `details.reason: ownerUnit`. A subpasta é da mesma
+        unidade dona da pasta-mãe (`DEC-080` q1). A unidade dona não muda depois.
+
+        **Quem cria** (`DEC-080` q2). Só os responsáveis da unidade dona criam pastas e
+        subpastas (`getUserManagedUnits`, de Estrutura Organizacional). Quem cria já
+        acessa a pasta pelo acesso implícito do ADR-054, item 2, sem concessão
+        automática. Quem não é responsável recebe HTTP 403 `FOLDER_ACCESS_DENIED`, com
+        `details.reason: unitManager`. Com Estrutura Organizacional fora, HTTP 503. A
+        regra entra como revisão do ADR-054 (item 4) antes do código.
 
         **Nome.** Sem espaços nas pontas, de 1 a 255 caracteres, sem caractere de
         controle, como o nome do arquivo (SPEC-001): fora disso, HTTP 400 com
@@ -1343,7 +1352,7 @@ paths:
         é herdado da pasta-mãe (FR-009).
 
         `parentId` inexistente responde HTTP 400 com `VALIDATION_ERROR` e
-        `details.field: parentId`; sem acesso a ela, 403 `FOLDER_ACCESS_DENIED`.
+        `details.field: parentId`.
       requestBody:
         required: true
         content:
@@ -1367,7 +1376,8 @@ paths:
           description: |
             `FORBIDDEN` — o usuário não possui `files.files.create` sem escopo, com
             `details.requiredPermission` (ADR-019; ARQ 02.15); ou `FOLDER_ACCESS_DENIED` —
-            sem acesso à pasta-mãe ou sem vínculo oficial para criar na raiz.
+            não é responsável da unidade dona (`unitManager`) ou não tem vínculo oficial
+            para criar na raiz (`ownerUnit`).
           content:
             application/json:
               schema:
@@ -1866,8 +1876,9 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
       x-sura-pendencia: >-
-        Com quais concessões o arquivo começa ao passar a ter acesso próprio depende de
-        decisão de regra (rascunho de DEC no plano da SPEC-002).
+        `DEC-080` q3, decidida: ao passar a ter acesso próprio, o arquivo começa com uma
+        cópia das concessões vigentes da pasta. A regra entra como revisão do ADR-054
+        antes do código.
       description: |
         Troca o modo de acesso do arquivo da pasta (SPEC-002, FR-014; ARQ 02.27 e
         02.28). Com `own`, o acesso próprio substitui o da pasta (não soma), e as
@@ -2984,7 +2995,7 @@ components:
         | `details.reason` | Situação | Tela |
         |---|---|---|
         | `folderAccess` | Sem acesso à pasta, ou ao arquivo dela | ARQ 02.07; ao `admin`, ARQ 02.35 |
-        | `unitManager` | Não é responsável da unidade dona, para gerir o acesso ou ver o acesso de emergência | ARQ 02.21 |
+        | `unitManager` | Não é responsável da unidade dona, para criar pasta (`DEC-080` q2), gerir o acesso ou ver o acesso de emergência | ARQ 02.21; na criação, a UX/UI define (o botão só aparece para quem pode criar) |
         | `adminOnly` | Só o `admin` abre o acesso de emergência | ARQ 02.42 |
         | `ownerUnit` | Sem vínculo oficial, não cria pasta na raiz | ARQ 02.15 |
       content:
