@@ -42,9 +42,16 @@ O comportamento decidido já está no acervo e **não é repetido aqui**. Esta s
 - Q: O histórico do setor na propriedade (história 3, FR-006 e o registro no histórico do FR-005 e dos cenários 1 e 9 da história 2) fica nesta spec ou na SPEC-012? → A: Vai para a SPEC-012, que desenha o histórico de toda a estrutura de uma vez e grava `managersChanged` na troca e no encerramento automático do responsável do setor. Esta spec fica com o detalhe, a troca de responsáveis e a auditoria (ADR-008). Até a SPEC-012 ser entregue, "Ver histórico" no PROP 05 fica oculto no modo API. Decisão DEC-020, de Bianca Volpato, em 2026-12-02.
 - Q: A lista de colaboradores do setor mostra a foto de cada pessoa? → A: Não nesta spec: mostra as iniciais no avatar, o nome e o cargo. A foto nas listas de pessoas vale para todas as listas do SURA e é decidida à parte (DEC-025). Decisão DEC-021, de Bianca Volpato, em 2026-12-02.
 
+### Sessão 2026-12-09
+
+- Q: Nos textos montados para qualquer nome, como a propriedade e o setor aparecem? → A: "da propriedade <nome>" e "do setor <nome>", como nas mensagens de bloqueio; vale também para a SPEC-013 (DEC-078 q1, Bee, 2026-12-09)
+- Q: O ícone num círculo de fundo nos pop-ups entra nesta spec? → A: Não. Vira um Retoque à parte, para todos os pop-ups, fora desta spec e da SPEC-013 (DEC-078 q7, Bee, 2026-12-09)
+- Q: Quem atualiza a seção 5.7 da especificação de UX/UI de Estrutura Organizacional com os frames PROP 09? → A: A UX/UI (DEC-078 q8, Bee, 2026-12-09)
+- Q: Os textos de conflito, propriedade inativa e serviço indisponível da edição dos responsáveis (PROP 09.24, 09.25 e 09.27) estão validados? → A: Sim; ficam validados, e a seção 4.6 do Conteúdo e Mensagens de Estrutura Organizacional é atualizada com eles pela UX/UI (DEC-078 q9, Bee, 2026-12-09)
+
 ## Telas e frames do Figma
 
-Frames da página SPEC 009 — SETOR NA PROPRIEDADE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4590)). Os frames trazem os textos e os estados de cada tela (constituição, princípio VII); esta spec não copia propriedades visuais. As mensagens de conflito, propriedade inativa e indisponível são propostas da UX/UI a validar com a seção 4.6 da especificação de UX/UI, como diz a nota da página.
+Frames da página SPEC 009 — SETOR NA PROPRIEDADE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4590)). Os frames trazem os textos e os estados de cada tela (constituição, princípio VII); esta spec não copia propriedades visuais. As mensagens de conflito, propriedade inativa e indisponível da edição dos responsáveis (PROP 09.24, 09.25 e 09.27) estão validadas, e a UX/UI as leva à seção 4.6 do Conteúdo e Mensagens de Estrutura Organizacional ([DEC-078](https://suricatotask.lovable.app/decisoes) q9). Nos textos montados com um nome, a tela usa "da propriedade <nome>" e "do setor <nome>", como nas mensagens de bloqueio (DEC-078 q1). O ícone num círculo de fundo nos pop-ups é um Retoque à parte, fora desta spec (DEC-078 q7).
 
 | Tela | Frames | Estados que se aplicam |
 | --- | --- | --- |
@@ -153,7 +160,7 @@ Quem tem `structures.propertySectorManagers.update` abre "Editar responsáveis" 
 - Os nomes dos responsáveis vêm de `lookupUsersByIds` do Serviço de Usuários (TASK-DOC-084).
 - `reference.manager` traz o responsável único da propriedade, como o contrato está hoje; muda se a TASK-DOC-083 passar a ter vários responsáveis por propriedade.
 - A situação de cada setor em `Property.sectors` (para ocultar setores sem colaboradores no detalhe da propriedade) é acréscimo opcional ao contrato, a descrever no plano.
-- O detalhe mostra 5 colaboradores e a lista completa de "Ver todos" pagina de 10 em 10, como as outras listas do aplicativo; a proposta de 20 por página da seção 5.7 da especificação de UX/UI não foi adotada, e o ajuste dessa seção é da UX/UI.
+- O detalhe mostra 5 colaboradores e a lista completa de "Ver todos" pagina de 10 em 10, como as outras listas do aplicativo; a proposta de 20 por página da seção 5.7 da especificação de UX/UI não foi adotada, e o ajuste dessa seção é da UX/UI, que a atualiza com os frames PROP 09 (DEC-078 q8).
 - A alteração do contrato de Usuários feita por esta spec também serve às SPEC-010 (contagem de convites pendentes) e SPEC-018 (colaboradores vinculados e transferência), que esperam o merge dela para usar o contrato (regra 4 do Spec-Driven Development do AGENTS.md).
 - O PR de implementação segue a Definição de Pronto: testes de contrato do serviço conferidos contra o contrato oficial e testes de serviço do aplicativo.
 - O dono da spec é o dev responsável no Suricato; a validação é de quem não é o dono.
