@@ -1,8 +1,10 @@
 # Pesquisa: Cargos — lista, cadastro, detalhe e inativação
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-03
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-03 | **Atualizada em**: 2026-12-09
 
 Decisões técnicas da SPEC-007, tomadas depois de conferir o código da `dev` (merge de 2026-12-03 na branch da spec) contra a spec e o [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml). Cada decisão traz o que foi escolhido, o motivo e as alternativas descartadas. Os caminhos de código são relativos a `services/org-api/src/org_api/` (backend) e a `apps/mobile/src/` (aplicativo).
+
+**Atualização de 2026-12-09.** A spec passou a usar os frames CARG 07.01 a 07.43 da página "SPEC 007 — CARGOS" do Figma e ganhou o card "Perfis do cargo" no detalhe ([DEC-055](https://suricatotask.lovable.app/decisoes) q1). Mudaram o D5, o D8, o D9, o D11 e o D12, e entraram o D15 (perfis no detalhe) e o D16 (folha de seleção múltipla dos perfis). O que já estava implementado e mudou é refeito pelas tarefas T062 a T081 do [tasks.md](tasks.md).
 
 ## Situação encontrada
 
@@ -59,7 +61,7 @@ O aplicativo e o mock seguem o contrato vigente (D12). Os cenários 1 a 4 da his
 
 ### D5. "Mostrar mais", contagem e barra fixa
 
-**Decisão**: a lista troca a paginação numerada (`Pagination`, `PAGE_SIZE = 6`) pelo carregamento acumulado da seção 4.4 da Especificação de UX/UI, como a lista de propriedades e a de setores da SPEC-006: 10 itens por carga, "Mostrar mais N" e "Mostrando X de Y cargos", sempre em `sortBy=name`, `sortOrder=asc` (FR-001). Um módulo novo, `features/job-titles/job-title-list-pages.js`, tem só os textos com o substantivo "cargo"; as funções sem substantivo (`PROPERTY_LIST_PAGE_SIZE`, `mergePropertyPages` e `hasMoreProperties`) são importadas de `features/properties/property-list-pages.js`. "Mostrar mais" que falha mantém os itens carregados e oferece **Tentar novamente** só para a próxima página. A lista não ganha o controle "Ordenar", que a spec não pede.
+**Decisão**: a lista troca a paginação numerada (`Pagination`, `PAGE_SIZE = 6`) pelo carregamento acumulado da seção 4.4 da Especificação de UX/UI, como a lista de propriedades e a de setores da SPEC-006: 10 itens por carga, "Mostrar mais N" e "Mostrando X de Y cargos", sempre em `sortBy=name`, `sortOrder=asc` (FR-001). Um módulo novo, `features/job-titles/job-title-list-pages.js`, tem só os textos com o substantivo "cargo"; as funções sem substantivo (`PROPERTY_LIST_PAGE_SIZE`, `mergePropertyPages` e `hasMoreProperties`) são importadas de `features/properties/property-list-pages.js`. "Mostrar mais" que falha mantém os itens carregados e mostra, abaixo do botão, o aviso "Não foi possível carregar mais itens." com **Tentar novamente**, só para a próxima página (CARG 07.11). Acima da lista ficam "N cargos" e o controle "Ordenar" da seção 4.4, com o critério "Nome" ou "Data" (`sortBy` com `name` ou `createdAt`) e a seta de direção, já entregue depois da conferência de 2026-12-07 (FR-001). A folha "Ordenar cargos" do CARG 07.03 não vale: a tela segue a seção 4.4 (tabela de divergências da spec).
 
 **Adicionar cargo** sai do corpo da lista e vai para a barra fixa no rodapé, só para quem tem as permissões do cadastro (`JOB_TITLE_FORM_PERMISSIONS`), como em `app/properties/index.jsx`. No estado vazio, a ação continua dentro do cartão (CARG 01.3).
 
@@ -86,9 +88,16 @@ As regras e os casos de teste estão em [contracts/regras-do-aplicativo.md](cont
 
 ### D8. Sem conexão
 
-**Decisão**: a falha de rede (`NETWORK_ERROR` e `REQUEST_TIMEOUT`, de `services/http/client.js`) passa a ser tratada como estado offline nas telas de cargo, como a SPEC-006 faz em setores (D11 dela). Na lista e no detalhe, aparece um `StateCard` com o ícone `offline` e **Tentar novamente**; a busca digitada é mantida. No cadastro e na inativação, a ação mostra o aviso de sem conexão, nada é alterado no servidor, e o formulário mantém o que foi preenchido. Se a falha de rede vier na gravação dos perfis, depois de criado o cargo, vale o pop-up "Perfis não gravados", que já existe.
+**Decisão** (refeita em 2026-12-09, com os frames CARG 07.13, 07.26, 07.34 e 07.42): a falha de rede (`NETWORK_ERROR` e `REQUEST_TIMEOUT`, de `services/http/client.js`, classificada por `isJobTitleOfflineError` de `features/job-titles/job-title-form-model.js`) mostra uma **faixa de sem conexão** no topo do conteúdo, e não mais um `StateCard` no lugar da tela nem um pop-up. A faixa tem o texto "Sem conexão. Verifique a internet e tente novamente." (DEC-031 q3, mesma resposta da DEC-029 q5; os textos próprios de cada frame não valem) e **Tentar novamente**, e o que já estava na tela continua nela:
 
-O texto provisório é o mesmo da SPEC-006 ("Sem conexão. Verifique a internet e tente novamente."), marcado `PENDENTE` até a UX/UI defini-lo nas Mensagens. Se a SPEC-006 receber merge antes, esta spec importa a mesma constante e a mesma função de classificação do erro, em vez de criar outra.
+- **Lista** (CARG 07.13): a busca digitada e os cargos já carregados ficam; **Adicionar cargo** fica desabilitado enquanto a faixa aparece. **Tentar novamente** repete a carga que falhou (a primeira página ou a próxima).
+- **Cadastro** (CARG 07.26): o preenchido fica; **Cadastrar cargo** fica desabilitado enquanto a faixa aparece. **Tentar novamente** confere a conexão por `isOnline()` de `services/network/network-service.js` (já existe, com o `expo-network`) e, com conexão, tira a faixa e reabilita o botão, sem reenviar sozinho. Se a falha de rede vier na gravação dos perfis, depois de criado o cargo, vale o resultado "Cargo criado sem perfis" (D9).
+- **Detalhe** (CARG 07.34): com o cargo já carregado (a recarga a cada foco falhou), os dados ficam, e **Tentar novamente** recarrega. Sem dados carregados, a falha de rede mostra o erro de carregamento (CARG 07.33), como manda o estado "Offline" da história 3. Pela mesma regra, a lista sem nenhuma página carregada mostra o erro de carregamento (CARG 07.10).
+- **Inativação** (CARG 07.42): a confirmação fecha, nada é alterado, o detalhe continua com a situação ativa, e **Tentar novamente** reabre a confirmação.
+
+A faixa é um componente só das telas de cargo, `features/job-titles/components/JobTitleOfflineBanner`, montado com o `InlineAlert` e o `Button` do Design System. Se a SPEC-006 receber merge antes com uma faixa equivalente, esta spec a usa, em vez de criar outra. O aplicativo não escuta mudanças da rede: a faixa aparece só depois de uma falha, como hoje.
+
+**Alternativas descartadas**: escutar o estado da rede com `Network.addNetworkStateListener` para mostrar a faixa antes da falha (mais código e mais estados, sem pedido na spec); pôr a faixa em `components/ui/` (só as telas de cargo a usam por enquanto; a SPEC-006 decide se a de setores é a mesma).
 
 ### D9. Cadastro
 
@@ -97,7 +106,16 @@ O texto provisório é o mesmo da SPEC-006 ("Sem conexão. Verifique a internet 
 - O cadastro usa as duas propriedades opcionais que a SPEC-006 acrescenta ao `ReviewStepForm` (D12 dela): o texto de progresso "Etapa X de 2 · cerca de 1 min" e a barra de ação fixa. Se esta spec chegar antes, é ela que as acrescenta, com o mesmo nome e o mesmo comportamento. A T027 da SPEC-006 testa que o cadastro de cargo **não** mostra as duas: esse teste passa a esperar o contrário quando esta spec ligar as propriedades (veja "Conflitos" no plano).
 - O pop-up "Cargo cadastrado" (CARG 02.8) ganha a terceira ação, **Cadastrar outro cargo**, pelo `tertiaryAction` do `AppModal`, que reinicia o formulário com uma chave nova, como `app/properties/new.jsx`. O texto continua o da seção 3.3 das Mensagens, sem setor e sem código.
 - O cadastro aberto pelos botões de Vínculos (`app/links/job-titles/index.jsx`, `app/links/job-titles/[id].jsx` e `app/links/sectors/[id].jsx`) já é a mesma rota, `/job-titles/new` (FR-012 e cenário 8 da história 2). Não muda nesta spec; a volta a Vínculos → Setores com o cargo novo marcado é da SPEC-008 (FR-018 e cenário 4 da história 4 dela).
-- Sem mudança na gravação em duas etapas, na lista de perfis sem o `admin`, na validação nem no pop-up "Perfis não gravados" (FR-010). Um perfil recusado por `replaceJobTitleRoles` cai nesse pop-up, porque o cargo já foi criado.
+- Sem mudança na gravação em duas etapas nem na lista de perfis sem o `admin` (FR-010).
+- **Ajustes de 2026-12-09 (CARG 07.14 a 07.26):**
+  - o campo "Perfis do cargo" deixa de ser a lista de caixas de seleção (`CheckboxGroup`) e passa a abrir a folha inferior "Perfis do cargo", de seleção múltipla, com **Confirmar (N)**; os perfis escolhidos aparecem em chips no campo (CARG 07.15 e 07.16; D16);
+  - a validação usa os textos da seção 3.4 das Mensagens: o aviso acima dos campos ("Corrija os campos destacados…" ou "Corrija o campo destacado…", também no nome já usado), "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis (CARG 07.19 e 07.21, tabela de divergências da spec);
+  - no envio, **Voltar** fica desabilitado junto com o botão "Enviando…" (CARG 07.20);
+  - a falha genérica de `createJobTitle` deixa de ser pop-up e passa a aviso na etapa de revisão, "Não foi possível salvar. Tente novamente.", com **Cadastrar cargo** disponível para tentar de novo (CARG 07.22);
+  - a falha de `replaceJobTitleRoles`, inclusive de rede, deixa de abrir o pop-up "Perfis não gravados" e passa ao resultado "Cargo criado sem perfis" do CARG 07.23, com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`); um perfil recusado cai nele também, porque o cargo já foi criado;
+  - o pop-up "Cargo cadastrado" ganha o resumo com os perfis e a situação, mantendo o texto da seção 3.3 das Mensagens e as três ações (CARG 07.18);
+  - a recusa por falta de permissão usa o pop-up "Sem permissão para esta ação" com **Entendi** e o texto "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." (CARG 07.25; seção 3.1 das Mensagens);
+  - o subtítulo e a etapa concluída seguem o CARG 07.14 e o 07.17; o aviso "Continuar de onde parou?" (CARG 07.24) é do rascunho (D10).
 - Enquanto o rascunho não existe (D10), **Cancelar** com o formulário alterado continua pedindo confirmação do descarte, para não perder o que foi preenchido. Com o rascunho, **Cancelar** sai sem pop-up e mantém o rascunho (seção 4.5).
 
 **Alternativa descartada**: copiar o texto de progresso no cadastro de cargo (repetiria o padrão em cada cadastro, como a SPEC-006 já descartou).
@@ -112,27 +130,31 @@ Por isso, o "Rascunho salvo" do FR-007 e o cenário 6 da história 2 dependem da
 
 ### D11. Detalhe
 
-**Decisão**:
+**Decisão** (refeita em 2026-12-09, com os frames CARG 07.27 a 07.35 e 07.43, a DEC-055 q1 e a DOC-070 q5). De cima para baixo:
 
-- O cartão de resumo fica com nome e badge de situação, sem as ações.
-- "Sobre o cargo" mostra a descrição e a data da última atualização ("Atualizado em DD/MM/AAAA", de `updatedAt`, D2, no fuso do aparelho). Sem descrição, a linha da descrição não aparece, em vez de um valor vazio; sem `updatedAt` (servidor anterior a esta spec), a linha da data não aparece. Sai a linha "Situação", que repete o badge.
-- "Histórico recente" fica com a SPEC-012, conforme D4.
-- No fim da tela, para quem tem `structures.jobTitles.update`, o bloco de ações: **Editar cargo** sempre e, no cargo ativo, **Inativar cargo**, com a explicação do efeito. A explicação usa, provisoriamente, a mensagem da confirmação da seção 6.2 das Mensagens, até a UX/UI desenhar o bloco, como a SPEC-006 fez em setores (D14 dela). No cargo inativo, o bloco mostra só **Editar cargo** (veja D13).
-- Sem `structures.jobTitles.update`, o bloco não aparece. O pop-up "Sem permissão para esta ação" (CARG 07) continua para a recusa do servidor com `FORBIDDEN`.
-- O detalhe não chama o Serviço de Usuários (FR-014 e SC-006): continua só com `getJobTitle`.
+- O topo da tela (identificação), com nome, badge de situação e data da última atualização ("Atualizado em DD/MM/AAAA", de `updatedAt`, D2, no fuso do aparelho; sem `updatedAt`, servidor anterior a esta spec, a data não aparece). O código atual, que põe a data num card "Resumo do cargo" e **Editar cargo** no card do nome (CARG 03), passa a seguir o CARG 07.27.
+- "Sobre o cargo", sempre presente: com descrição, o texto; sem descrição, "Nenhuma descrição informada." (CARG 07.28), em vez de esconder o card.
+- O card "Perfis do cargo", só para quem tem `users.roles.read` (D15).
+- O ponto em que a SPEC-012 encaixa o "Histórico recente" (D4).
+- O card "Ações do cargo", só para quem tem `structures.jobTitles.update`: no cargo ativo, "Inativar cargo" com a explicação do efeito (a mensagem da confirmação da seção 6.2 das Mensagens, DEC-031 q2, e não o texto do frame) e **Inativar**; no cargo inativo, só "Reativar cargo", com o texto do CARG 07.29 e **Reativar** (FR-023; D13).
+- A barra de ação fixa com **Editar cargo**, só com `structures.jobTitles.update` **e** cargo ativo (CARG 07.27). No cargo inativo, não há **Editar cargo** em lugar nenhum da tela (CARG 07.29; DOC-070 q5): a situação já não muda pela edição. A rota `/job-titles/{id}/edit` não muda; só deixa de ser oferecida para o cargo inativo.
+- Quem só lê (sem `structures.jobTitles.update`) vê o detalhe sem o card de ações e sem a barra fixa (CARG 07.30). O pop-up "Sem permissão para esta ação" com **Entendi** e o texto da seção 3.1 das Mensagens ("Seu perfil não permite editar ou inativar cargos. Fale com o administrador do SURA.") fica para a recusa do servidor com `FORBIDDEN` (CARG 07.35).
+- Carregamento: o esqueleto com o texto "Carregando" da seção 3.2 das Mensagens (CARG 07.31). Cargo inexistente: título, texto e **Voltar à lista** da seção 3.2 das Mensagens (CARG 07.32). Falha de carregamento: "Não foi possível carregar o cargo" com **Tentar novamente** (CARG 07.33). Sem conexão: D8.
 
 ### D12. Inativação no aplicativo
 
 **Decisão**:
 
-- A confirmação (CARG 03.1) usa os botões **Sim, inativar** e **Manter ativo**, da spec (FR-015 e estado "Confirmação" da história 4). As Mensagens dizem **Inativar** e **Cancelar** na seção 6.2: é divergência a resolver pela UX/UI (veja "Pendências" no plano). O botão de confirmação fica em andamento e sem toque duplo enquanto a resposta não chega. A confirmação não informa quantos convites serão cancelados: o contrato não tem consulta prévia dessa contagem (pendência de `inactivateJobTitle`, até a TASK-UX-022), e a spec não a pede. A SPEC-010 pede essa contagem na confirmação (veja "Conflitos" no plano).
-- O bloqueio (CARG 03.2, `JOB_TITLE_HAS_LINKED_USERS`) usa os textos da seção 6.2 das Mensagens: a mensagem de `{n}` = `details.linkedUsersCount`, no singular ou no plural; o complemento dos convites só com `details.effects.pendingInvitationsCount` maior que zero; o complemento dos cargos inferiores só com `details.effects.subordinatesCount` maior que zero, na forma "abaixo do cargo superior dele" ou, com `parentJobTitleId` nulo no cargo carregado, "ao topo da hierarquia". A soma de ocupantes e convites que a tela faz hoje sai.
+- A confirmação (CARG 07.36) usa os botões **Sim, inativar** e **Manter ativo**, da spec (FR-015 e estado "Confirmação" da história 4). As Mensagens dizem **Inativar** e **Cancelar** na seção 6.2: é divergência a resolver pela UX/UI (veja "Pendências" no plano). O botão de confirmação fica em andamento e sem toque duplo enquanto a resposta não chega. A confirmação não informa quantos convites serão cancelados: o contrato não tem consulta prévia dessa contagem (pendência de `inactivateJobTitle`, até a TASK-UX-022), e a spec não a pede. A SPEC-010 pede essa contagem na confirmação (veja "Conflitos" no plano).
+- O bloqueio (CARG 07.39, `JOB_TITLE_HAS_LINKED_USERS`) usa os textos da seção 6.2 das Mensagens: a mensagem de `{n}` = `details.linkedUsersCount`, no singular ou no plural; o complemento dos convites só com `details.effects.pendingInvitationsCount` maior que zero; o complemento dos cargos inferiores só com `details.effects.subordinatesCount` maior que zero, na forma "abaixo do cargo superior dele" ou, com `parentJobTitleId` nulo no cargo carregado, "ao topo da hierarquia". A soma de ocupantes e convites que a tela faz hoje sai.
 - As ações do bloqueio são **Ver colaboradores**, que abre `/users?jobTitleId={id}`, e **Entendi**.
 - A lista de usuários (`app/users/index.jsx`) passa a ler o parâmetro de rota `jobTitleId` e a aplicá-lo como filtro inicial, com o chip, usando o filtro `jobTitleId` que `features/users/user-list-model.js` já tem. A SPEC-005 e a SPEC-006 fazem o mesmo com `propertyId` e `sectorId` (veja "Conflitos" no plano).
 - Sai o tratamento de `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` e a função `describeJobTitleSubordinatesBlock`: o contrato não tem mais esse código, e os cargos inferiores não bloqueiam.
-- `SERVICE_UNAVAILABLE` (503) mostra "Não foi possível salvar. Tente novamente." (seção 3.2 das Mensagens), recarrega o cargo e mantém a situação ativa.
-- `JOB_TITLE_ALREADY_INACTIVE` continua recarregando o cargo e mostrando o pop-up "Cargo já inativo", sem erro confuso (caso de borda).
-- No sucesso, o aviso "Cargo inativado." (seção 3.3) e o detalhe com a situação inativa e sem **Inativar cargo**, como hoje.
+- Enquanto a resposta não chega, a confirmação mostra o ícone de carregamento, o botão "Inativando…" e **Manter ativo** desabilitados (CARG 07.37).
+- `SERVICE_UNAVAILABLE` (503) e a falha genérica mostram o pop-up "Não foi possível salvar", com o texto "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.", **Tentar novamente**, que reabre a confirmação, e **Fechar**; o cargo é recarregado e continua ativo (CARG 07.40, ajustado em 2026-12-09).
+- `JOB_TITLE_ALREADY_INACTIVE` mostra o pop-up "Este cargo já foi inativado" com **Ver situação atual**, que recarrega o detalhe ao ser tocado, sem erro confuso (CARG 07.41 e caso de borda, ajustado em 2026-12-09). Antes, a tela recarregava primeiro e mostrava "Cargo já inativo".
+- Sem conexão: a faixa do D8 (CARG 07.42).
+- No sucesso, o aviso "Cargo inativado." (seção 3.3) e o detalhe com a situação inativa, o card "Reativar cargo" e sem **Inativar cargo** nem **Editar cargo** (CARG 07.38).
 - O mock passa a seguir o contrato: bloqueia só por ocupantes ativos, devolve `details.linkedUsersCount` e `details.effects` (`pendingInvitationsCount` e `subordinatesCount`, presentes mesmo com zero); ao inativar, passa os cargos diretamente abaixo ao cargo superior do inativado, ou ao topo, e zera os convites pendentes do cargo nas fixtures. Ganha também o interruptor de fixture do Serviço de Usuários fora do ar (503), como a SPEC-006 (D8 dela).
 
 ### D13. Reativação
@@ -147,9 +169,33 @@ O plano segue a spec como está: o botão **Reativar cargo**, `confirmActivation
 
 ### D14. Permissões e acessibilidade
 
-**Decisão**: sem mudança de permissão. A lista e o detalhe pedem `structures.jobTitles.read`; o cadastro, as permissões de `JOB_TITLE_FORM_PERMISSIONS` (`structures.jobTitles.create`, a leitura de perfis e `users.jobTitleRoles.update`); a edição e a inativação, `structures.jobTitles.update` (FR-020 e decisão de 2026-10-28, TASK-DOC-051). A spec fala em "Administrador" no FR-015 e na história 4; o código confere a permissão, e não o perfil, como a Matriz de permissões manda.
+**Decisão**: sem permissão nova. A lista e o detalhe pedem `structures.jobTitles.read`, e o card "Perfis do cargo" do detalhe, também `users.roles.read`, que já existe (D15; FR-020); o cadastro, as permissões de `JOB_TITLE_FORM_PERMISSIONS` (`structures.jobTitles.create`, a leitura de perfis e `users.jobTitleRoles.update`); a edição e a inativação, `structures.jobTitles.update` (FR-020 e decisão de 2026-10-28, TASK-DOC-051). A spec fala em "Administrador" no FR-015 e na história 4; o código confere a permissão, e não o perfil, como a Matriz de permissões manda.
 
 Acessibilidade (FR-022): o badge já tem texto; as mensagens de validação já são associadas ao campo pelo `ReviewStepForm`; o `AppModal` já recebe e devolve o foco. Entram os anúncios do carregamento da lista ("Carregando cargos…") e do resultado de "Mostrar mais" a tecnologias assistivas, como a lista de propriedades.
+
+### D15. Perfis do cargo no detalhe (DEC-055 q1)
+
+**Decisão**:
+
+- **Leitura.** O detalhe chama `getJobTitleRoles(jobTitleId)` de `services/job-title-roles/job-title-roles-service.js`, que já existe e já é usado por Vínculos → Cargos e pela transferência de usuário. A operação está no [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), `IMPLEMENTADO`, com `x-sura-permissao: users.roles.read`: nenhum contrato muda. A chamada só é feita para quem tem `users.roles.read` (`PERMISSIONS.ROLES_READ`); sem ela, o card não aparece e o Serviço de Usuários não é chamado, como no bloco de perfis de Vínculos → Cargos (ORG-045 q3).
+- **Momento.** `getJobTitle` e `getJobTitleRoles` saem juntas em `loadDetails`, a cada foco da tela, e o detalhe aparece quando as duas terminam (`Promise.allSettled`). Só a falha de `getJobTitle` leva aos estados de erro da tela; a de `getJobTitleRoles` fica no card. A espera é limitada pelo tempo máximo do cliente HTTP. Ao voltar de Vínculos → Cargos com os perfis alterados, o card já mostra a lista nova.
+- **Card** (`features/job-titles/components/JobTitleRolesCard`, novo): `Card` com o título "Perfis do cargo" e um chip do Design System por perfil, com o `name` do perfil, em ordem alfabética, como em Vínculos → Cargos. Fica depois de "Sobre o cargo" e antes do card de ações (CARG 07.27), também no cargo inativo (CARG 07.29) e para quem só lê (CARG 07.30).
+- **Falha** (CARG 07.43): qualquer falha de `getJobTitleRoles` (503, outro erro do servidor, `NETWORK_ERROR` ou `REQUEST_TIMEOUT`) mostra o card com "Perfis indisponíveis no momento.", sem ação; o resto do detalhe aparece normalmente (FR-014). A exceção é `FORBIDDEN`, quando a permissão foi retirada depois do login: o card não aparece, como sem `users.roles.read`. A próxima recarga (foco ou **Tentar novamente** da faixa) tenta de novo.
+- **Cargo sem perfil.** `getJobTitleRoles` devolve lista vazia para o cargo cuja segunda etapa do cadastro falhou. Nenhum frame desenha esse card vazio: é pedido à UX/UI (item 9 de "Pendências" do plano). Até a resposta, o card mostra o texto provisório "Nenhum perfil definido.", marcado `PENDENTE`.
+- **Mock.** `getJobTitleRoles` do mock (`services/job-title-roles/job-title-roles-service.mock.js`) passa a responder 503 `SERVICE_UNAVAILABLE` quando o interruptor do Serviço de Usuários fora do ar (`setMockJobTitleUsersServiceAvailable(false)`, de `services/mocks/fixtures/job-titles-fixtures.js`) está desligado, o mesmo que já faz a inativação responder 503 (D12). Um interruptor só representa o Serviço de Usuários fora do ar nas telas de cargo.
+- **SC-006.** A lista continua sem chamar o Serviço de Usuários. O detalhe chama só `getJobTitleRoles`, e a falha dela não impede a tela de abrir.
+
+**Motivo**: é o que a DEC-055 q1 decidiu, com a operação e a permissão que já existem. Esperar as duas chamadas evita um estado de carregamento só do card, que nenhum frame desenha.
+
+**Alternativas descartadas**: mostrar o detalhe assim que `getJobTitle` responde e carregar o card depois (precisaria de um estado de carregamento do card, que a UX/UI não desenhou); tratar `FORBIDDEN` como indisponível (diria "indisponível" a quem não pode ver os perfis); um interruptor próprio para os perfis no mock (dois interruptores para o mesmo serviço fora do ar).
+
+### D16. Folha de seleção múltipla dos perfis
+
+**Decisão**: o `OptionSheet` de `components/ui/` ganha um modo opcional de seleção múltipla, para a folha "Perfis do cargo" do CARG 07.15: com as propriedades novas `selectedValues` e `onConfirm`, a folha marca e desmarca opções e mostra **Confirmar (N)**, que entrega a lista escolhida; sem elas, a folha se comporta como hoje, de escolha única. O campo "Perfis do cargo" de `features/job-titles/components/JobTitleDataFields` troca o `CheckboxGroup` por um campo que abre essa folha e mostra os perfis escolhidos em chips (CARG 07.16), sem o `admin` (`toRoleOptions`, como hoje). A validação continua no `job-title-form-model.js`.
+
+**Motivo**: o Design System já tem a folha inferior; a seleção múltipla é uma variação dela, sem dependência nova (princípio IX).
+
+**Alternativas descartadas**: uma folha própria em `features/job-titles/` (duplicaria a base da folha); manter o `CheckboxGroup` (contraria o frame).
 
 ## Itens conferidos sem mudança
 

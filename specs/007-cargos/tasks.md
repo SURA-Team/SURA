@@ -8,6 +8,8 @@
 
 **Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada como "cenário N" na tarefa. Quando o cenário não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR (princípio VI da constituição).
 
+**Ajuste de 2026-12-09**: a spec passou aos frames CARG 07.01 a 07.43 da página "SPEC 007 — CARGOS" do Figma e ganhou o card "Perfis do cargo" no detalhe ([DEC-055](https://suricatotask.lovable.app/decisoes) q1). As tarefas T062 a T081 refazem o que já estava implementado e mudou, e as conferências T058 a T061 voltaram a ficar em aberto, com os frames novos. As tarefas concluídas antes dessa data seguiram os frames da página REVIEW TELAS e ficam como registro; onde uma delas e uma tarefa nova divergem, vale a nova, que diz qual parte substitui.
+
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente. "Dn" é a decisão de mesmo número da [pesquisa](research.md).
 
 ## Formato: `[ID] [P?] [História] Descrição`
@@ -67,7 +69,7 @@
 
 ## Fase 3: História de usuário 1 - Consultar o catálogo de cargos (Prioridade: P1) 🎯 MVP
 
-**Objetivo**: a lista segue CARG 01 a 01.9: carga de 10 em 10 com "Mostrar mais", filtro de situação com "Todas", estados, barra fixa e sem conexão (D5 a D8)
+**Objetivo**: a lista segue CARG 07.01 a 07.13: carga de 10 em 10 com "Mostrar mais", "Ordenar", filtro de situação com "Todas", estados, barra fixa e a faixa de sem conexão (D5 a D8)
 
 **Teste independente**: no modo de mock, abrir a lista e usar busca, filtro e "Mostrar mais"; repetir sem permissão, sem cargos, com erro e sem conexão
 
@@ -90,16 +92,26 @@
 
 ### Por último na história 1 (pode dar retrabalho)
 
-- [X] T025 [US1] Tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` como estado offline na lista, com `StateCard`, ícone `offline` e **Tentar novamente**, mantendo a busca, no padrão de apps/mobile/src/features/users/components/LoadStates/index.jsx, em apps/mobile/src/app/job-titles/index.jsx; se a SPEC-006 já tiver recebido merge, usar a constante e a função de classificação do erro que ela criou — **texto provisório (UX/UI, item 6)** (D8)
-- [X] T058 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (CARG 01, CARG 01.1, CARG 01.2, CARG 01.3, CARG 01.4, CARG 01.5, CARG 01.6, CARG 01.8, CARG 01.9) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [X] T025 [US1] Tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` como estado offline na lista, com `StateCard`, ícone `offline` e **Tentar novamente**, mantendo a busca, no padrão de apps/mobile/src/features/users/components/LoadStates/index.jsx, em apps/mobile/src/app/job-titles/index.jsx; se a SPEC-006 já tiver recebido merge, usar a constante e a função de classificação do erro que ela criou — **texto provisório (UX/UI, item 6)** (D8). Substituída em parte por T065
 
-**Ponto de verificação**: a história 1 funciona sozinha; T014 a T017 e T018 verdes
+### Ajustes de 2026-12-09 na história 1 (frames CARG 07.01 a 07.13)
+
+- [ ] T062 [P] [US1] Testes da faixa de sem conexão em apps/mobile/src/features/job-titles/__tests__/job-title-offline-banner.test.js (arquivo novo): mostra "Sem conexão. Verifique a internet e tente novamente." (DEC-031 q3) e **Tentar novamente**, que chama a função recebida; o texto é anunciado a tecnologias assistivas (D8; contracts/regras-do-aplicativo.md, seções 1, 3, 4 e 5)
+- [ ] T063 [P] [US1] Testes da lista em apps/mobile/src/features/job-titles/__tests__/job-title-list-screen.test.js, no lugar da parte offline de T016: com cargos na tela, falha de rede numa nova busca mostra a faixa, mantém a busca e os cargos e desabilita **Adicionar cargo**, e **Tentar novamente** repete a carga e tira a faixa (CARG 07.13); falha de rede na primeira carga mostra o erro de carregamento com **Tentar novamente** (CARG 07.10); falha em "Mostrar mais" mostra "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão e mantém os itens (cenário 2; CARG 07.11) (D5 e D8; contracts/regras-do-aplicativo.md, seção 1)
+- [ ] T064 [P] [US1] Criar apps/mobile/src/features/job-titles/components/JobTitleOfflineBanner/index.jsx com o `InlineAlert` e o `Button` do Design System, o texto da DEC-031 q3 e **Tentar novamente**; se a SPEC-006 já tiver recebido merge com uma faixa equivalente, usá-la em vez de criar esta (D8; plano, conflito 10)
+- [ ] T065 [US1] Em apps/mobile/src/app/job-titles/index.jsx, trocar o `StateCard` offline de T025 pela faixa de T064 quando já houver cargos na tela, com **Adicionar cargo** desabilitado enquanto ela aparece, e mostrar o erro de carregamento quando a falha de rede vier sem nenhuma página carregada; ajustar o aviso da falha de "Mostrar mais" ao CARG 07.11 (D5 e D8; depende de T064)
+
+### Conferência da história 1
+
+- [ ] T058 [US1] Conferir as telas da história de usuário 1 com os frames do spec.md (CARG 07.01 a CARG 07.13; o CARG 07.03 vale só como registro, porque a tela segue a seção 4.4) pelo MCP do Figma, depois de T065, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+
+**Ponto de verificação**: a história 1 funciona sozinha; T014 a T018, T062 e T063 verdes
 
 ---
 
 ## Fase 4: História de usuário 2 - Cadastrar um cargo (Prioridade: P1)
 
-**Objetivo**: o cadastro segue CARG 02.1 a 02.8: duas etapas com o tempo estimado, barra fixa, as três ações da conclusão, sem conexão e, depois da SPEC-014, o rascunho (D8 a D10)
+**Objetivo**: o cadastro segue CARG 07.14 a 07.26: duas etapas com o tempo estimado, a folha de perfis, barra fixa, as três ações da conclusão, "Cargo criado sem perfis", a faixa de sem conexão e, depois da SPEC-014, o rascunho (D8 a D10 e D16)
 
 **Teste independente**: no modo de mock, cadastrar um cargo com nome inédito e um perfil, ver a conclusão com as três ações, tentar um nome repetido e simular a falha dos perfis
 
@@ -118,17 +130,29 @@
 ### Por último na história 2 (depende de outra spec)
 
 - [ ] T032 [US2] **Depende da SPEC-014.** Ligar o cadastro de cargo ao mecanismo de rascunho da SPEC-014 em apps/mobile/src/app/job-titles/new.jsx, com nome, perfis e descrição: "Rascunho salvo" ao sair de um campo preenchido, "Continuar de onde parou?" ao reabrir e **Cancelar** sem pop-up de descarte, mantendo o rascunho; acrescentar em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js os testes do selo e da volta ao cadastro (cenário 6; FR-007) (D10). Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge há mais de 3 dias úteis, o cenário 6 sai para uma spec de continuação, com a aprovação de quem responde pelo papel de PO
-- [X] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 02.1, CARG 02.2, CARG 02.5, CARG 02.6, CARG 02.7, CARG 02.8, CARG 07.1, VINC 07.3, VINC 07.4) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028 verdes
+### Ajustes de 2026-12-09 na história 2 (frames CARG 07.14 a 07.26)
+
+- [ ] T066 [P] [US2] Testes do modo de seleção múltipla do `OptionSheet` em apps/mobile/src/components/ui/__tests__/option-sheet.test.js (arquivo novo): sem `selectedValues` e `onConfirm`, a escolha única funciona como hoje; com eles, tocar marca e desmarca, **Confirmar (N)** mostra a quantidade e entrega a lista escolhida, e fechar sem confirmar não chama `onConfirm` (D16)
+- [ ] T067 [P] [US2] Testes do cadastro em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, no lugar das partes correspondentes de T026: "Perfis do cargo" abre a folha sem o Administrador, com **Confirmar (N)**, e os escolhidos aparecem em chips (cenário 2; CARG 07.15 e 07.16); nome vazio e nenhum perfil mostram o aviso da seção 3.4, "Campo obrigatório." e "Selecione uma opção válida." (cenários 1 e 2; CARG 07.19); no envio, "Enviando…" e **Voltar** desabilitados (cenário 3; CARG 07.20); sucesso com o resumo dos perfis e da situação e as três ações (cenário 3; CARG 07.18); `JOB_TITLE_ALREADY_EXISTS` volta à etapa de dados com a mensagem no nome (cenário 4; CARG 07.21); falha genérica de `createJobTitle` mostra o aviso na revisão com **Cadastrar cargo** disponível (CARG 07.22); falha de `replaceJobTitleRoles`, inclusive de rede, mostra "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`) (cenário 5; CARG 07.23); `FORBIDDEN` mostra "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." com **Entendi** (cenário 7; CARG 07.25); falha de rede em `createJobTitle` mostra a faixa, mantém o preenchido e desabilita **Cadastrar cargo**, e **Tentar novamente** com `isOnline` verdadeiro tira a faixa sem reenviar (estado offline; CARG 07.26) (D8, D9 e D16; contracts/regras-do-aplicativo.md, seção 3)
+- [ ] T068 [P] [US2] Acrescentar ao apps/mobile/src/components/ui/OptionSheet/index.jsx o modo opcional de seleção múltipla, com `selectedValues`, `onConfirm` e **Confirmar (N)**, sem mudar a escolha única (D16)
+- [ ] T069 [US2] Em apps/mobile/src/features/job-titles/components/JobTitleDataFields/index.jsx, trocar o `CheckboxGroup` pelo campo que abre a folha de T068 e mostra os perfis em chips, mantendo `toRoleOptions` sem o `admin` e a mensagem de erro associada ao campo; em apps/mobile/src/features/job-titles/components/JobTitleReview/index.jsx, nome e perfis no mesmo card (CARG 07.17) (D9 e D16; depende de T068)
+- [ ] T070 [P] [US2] Em apps/mobile/src/features/job-titles/job-title-dialogs.js, acrescentar a `jobTitleCreatedDialog` o resumo dos perfis e da situação (CARG 07.18), trocar o pop-up "Perfis não gravados" pelo resultado "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** e **Ver cargo** (CARG 07.23) e passar `jobTitleForbiddenDialog` aos textos da seção 3.1 das Mensagens, com **Entendi** (CARG 07.25 e 07.35) (D9 e D11)
+- [ ] T071 [US2] Em apps/mobile/src/app/job-titles/new.jsx e apps/mobile/src/features/job-titles/job-title-form-model.js: textos de validação da seção 3.4 com o aviso acima dos campos; **Voltar** desabilitado no envio; falha genérica de `createJobTitle` como aviso na revisão; `JOB_TITLE_ALREADY_EXISTS` de volta à etapa de dados; o resultado de T070 na falha dos perfis; e a falha de rede em `createJobTitle` com a faixa de T064, **Cadastrar cargo** desabilitado e **Tentar novamente** por `isOnline()` de apps/mobile/src/services/network/network-service.js (D8 e D9; depende de T064, T069 e T070)
+
+### Conferência da história 2
+
+- [ ] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 07.14 a CARG 07.23, CARG 07.25 e CARG 07.26; o CARG 07.24 junto com T032, depois da SPEC-014; VINC 07.3 e VINC 07.4, da página REVIEW TELAS) pelo MCP do Figma, depois de T071, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+
+**Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028, T066 e T067 verdes
 
 ---
 
 ## Fase 5: História de usuário 3 - Ver o detalhe do cargo (Prioridade: P2)
 
-**Objetivo**: o detalhe mostra a descrição e a data da última atualização em "Sobre o cargo" e um bloco de ações no fim, sem setor, código nem colaboradores; a reativação segue a resposta da PO (D11 e D13)
+**Objetivo**: o detalhe segue CARG 07.27 a 07.35 e 07.43: topo com a data da última atualização, "Sobre o cargo", o card "Perfis do cargo" para quem tem `users.roles.read` (DEC-055 q1), o card de ações e **Editar cargo** na barra fixa só no cargo ativo, sem setor, código nem colaboradores (D11, D13 e D15)
 
-**Teste independente**: no modo de mock, abrir um cargo ativo e um inativo, com e sem descrição, com e sem a permissão de edição
+**Teste independente**: no modo de mock, abrir um cargo ativo e um inativo, com e sem descrição, com e sem a permissão de edição, com e sem `users.roles.read`, e com o Serviço de Usuários fora do ar
 
 ### Testes da história de usuário 3 ⚠️
 
@@ -146,9 +170,24 @@
 - [X] T038 [US3] Tirar as ações do cartão de resumo e criar o bloco de ações no fim do detalhe, só com `structures.jobTitles.update`: **Editar cargo** sempre e, no cargo ativo, **Inativar cargo** com a explicação do efeito, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 5)** (D11; data-model.md, 2.2 Detalhe do cargo.status)
 - [X] T039 [US3] Colocar **Reativar cargo** no bloco de ações do cargo inativo, só com `structures.jobTitles.update`, em apps/mobile/src/app/job-titles/[id]/index.jsx, com os testes de reativação de apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js passando (D13; DEC-030 q1 manteve a reativação; depende de T038)
 - [ ] T040 [US3] **Depende da SPEC-012** (DEC-030 q2). Verificação manual, depois do merge da SPEC-012: o detalhe mostra o "Histórico recente" para quem tem `structures.history.read` sem escopo (cenário 1, parte do histórico; D4), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
-- [X] T060 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (CARG 03, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 3 funciona sozinha; T033 e T034 verdes; T040 depois da SPEC-012
+### Ajustes de 2026-12-09 na história 3 (DEC-055 e frames CARG 07.27 a 07.35 e 07.43)
+
+- [ ] T072 [P] [US3] Teste do mock dos perfis em apps/mobile/src/services/__tests__/job-title-roles-service.test.js: com o interruptor do Serviço de Usuários fora do ar (`setMockJobTitleUsersServiceAvailable(false)`), `getJobTitleRoles` responde 503 `SERVICE_UNAVAILABLE`; ligado de novo, responde os perfis; o cargo sem perfil das fixtures devolve lista vazia (D15; contracts/regras-do-aplicativo.md, seção 6)
+- [ ] T073 [P] [US3] Testes do detalhe em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, no lugar das partes correspondentes de T034: com `users.roles.read`, o card "Perfis do cargo" com um chip por perfil, em ordem alfabética, também no cargo inativo; sem a permissão, sem o card e sem chamar `getJobTitleRoles`, e o resto do detalhe abre (cenário 5); com o Serviço de Usuários fora do ar no mock, e com `NETWORK_ERROR` só em `getJobTitleRoles`, nome, situação, descrição e data aparecem e o card mostra "Perfis indisponíveis no momento." (cenário 6; CARG 07.43); `FORBIDDEN` só em `getJobTitleRoles` esconde o card; cargo ativo com a permissão de edição: card "Inativar cargo" e **Editar cargo** na barra fixa (cenário 1; CARG 07.27); cargo inativo: só "Reativar cargo", sem **Inativar cargo** e sem **Editar cargo** em toda a tela (cenário 3; CARG 07.29); sem `structures.jobTitles.update`: sem o card de ações e sem a barra fixa (cenário 4; CARG 07.30); sem descrição: "Nenhuma descrição informada." (estado vazio; CARG 07.28); falha de rede na primeira carga: erro de carregamento (CARG 07.33); falha de rede na recarga por foco, com o cargo na tela: dados mantidos e a faixa de sem conexão (estado offline; CARG 07.34); a lista de cargos continua sem chamar o Serviço de Usuários (SC-006) (D11 e D15; contracts/regras-do-aplicativo.md, seção 4)
+- [ ] T074 [US3] No mock, fazer `getJobTitleRoles` de apps/mobile/src/services/job-title-roles/job-title-roles-service.mock.js responder 503 `SERVICE_UNAVAILABLE` com o interruptor de apps/mobile/src/services/mocks/fixtures/job-titles-fixtures.js desligado, e garantir em apps/mobile/src/services/mocks/fixtures/roles-fixtures.js ao menos um cargo ativo sem perfil (D15; data-model.md, 2.4 Fixtures do mock)
+- [ ] T075 [P] [US3] Criar apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx: `Card` "Perfis do cargo" com um chip por perfil, em ordem alfabética do `name`, e a variante "Perfis indisponíveis no momento." (CARG 07.27 e 07.43) (D15; data-model.md, 2.2 Detalhe do cargo)
+- [ ] T076 [US3] Em apps/mobile/src/app/job-titles/[id]/index.jsx, refazer o detalhe pelo CARG 07.27, no lugar das partes correspondentes de T036 e T038: `loadDetails` chama `getJobTitle` e, só com `users.roles.read`, `getJobTitleRoles`, juntas, e mostra a tela quando as duas terminam (`Promise.allSettled`), com a falha dos perfis só no card de T075 e `FORBIDDEN` escondendo o card; topo com nome, badge e "Atualizado em"; "Sobre o cargo" sempre, com "Nenhuma descrição informada." sem descrição; o card de perfis antes do card "Ações do cargo"; **Editar cargo** na barra fixa só com `structures.jobTitles.update` e cargo ativo, e nenhum **Editar cargo** no cargo inativo (DOC-070 q5); sem a permissão de edição, sem card de ações nem barra fixa; textos de carregamento e de cargo não encontrado da seção 3.2 das Mensagens; falha de rede na primeira carga como erro de carregamento e, na recarga com o cargo na tela, a faixa de T064 com **Tentar novamente** (D8, D11 e D15; depende de T064, T074 e T075)
+
+### Por último na história 3 (pode dar retrabalho)
+
+- [ ] T077 [US3] Card "Perfis do cargo" de um cargo sem perfil em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx, com o teste em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js: "Nenhum perfil definido.", com o comentário `PENDENTE` — **texto provisório (UX/UI, item 9)**; se a UX/UI aprovar, acrescentar **Concluir em Vínculos → Cargos** para quem tem `users.jobTitleRoles.update` (D15; depende de T076)
+
+### Conferência da história 3
+
+- [ ] T060 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (CARG 07.27 a CARG 07.35 e CARG 07.43) pelo MCP do Figma, depois de T076 e T080, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+
+**Ponto de verificação**: a história 3 funciona sozinha; T033, T034, T072 e T073 verdes; T040 depois da SPEC-012
 
 ---
 
@@ -177,9 +216,18 @@
 ### Por último na história 4 (pode dar retrabalho)
 
 - [X] T051 [US4] Trocar os botões de `jobTitleInactivationConfirmDialog` por **Sim, inativar** e **Manter ativo** em apps/mobile/src/features/job-titles/job-title-dialogs.js, com o comentário `PENDENTE` da divergência com a seção 6.2 das Mensagens — **texto provisório (UX/UI, item 4)** (D12)
-- [X] T061 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (CARG 03.1, CARG 03.2, CARG 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 4 funciona sozinha no modo de mock; T041 a T044 verdes; T045 depois da SPEC-010
+### Ajustes de 2026-12-09 na história 4 (frames CARG 07.36 a 07.42)
+
+- [ ] T078 [P] [US4] Testes da inativação na tela em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, no lugar das partes correspondentes de T043: enquanto a resposta não chega, "Inativando…" e **Manter ativo** desabilitados, sem segundo envio (cenário 1; CARG 07.37); sucesso com "Cargo inativado.", badge inativo, o card "Reativar cargo" e sem **Editar cargo** (cenário 1; CARG 07.38); 503 e falha genérica mostram "Não foi possível salvar" com "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.", **Tentar novamente**, que reabre a confirmação, e **Fechar**, e o cargo continua ativo (CARG 07.40); `JOB_TITLE_ALREADY_INACTIVE` mostra "Este cargo já foi inativado" e **Ver situação atual** recarrega o detalhe (caso de borda; CARG 07.41); `FORBIDDEN` mostra "Seu perfil não permite editar ou inativar cargos. Fale com o administrador do SURA." com **Entendi** (cenário 6; CARG 07.35); falha de rede fecha a confirmação, mostra a faixa e mantém o cargo ativo, e **Tentar novamente** reabre a confirmação (estado offline; CARG 07.42) (D8 e D12; contracts/regras-do-aplicativo.md, seção 5)
+- [ ] T079 [P] [US4] Em apps/mobile/src/features/job-titles/job-title-dialogs.js, trocar `JOB_TITLE_SAVE_FAILED_DIALOG` pelo pop-up "Não foi possível salvar" do CARG 07.40, com **Tentar novamente** e **Fechar**, e `JOB_TITLE_ALREADY_INACTIVE_DIALOG` pelo "Este cargo já foi inativado" com **Ver situação atual** (CARG 07.41), e tirar `JOB_TITLE_OFFLINE_DIALOG` se nada mais o usar (D12)
+- [ ] T080 [US4] Em apps/mobile/src/app/job-titles/[id]/index.jsx, na inativação: "Inativando…" com **Manter ativo** desabilitado; 503 e falha genérica com o pop-up de T079, recarga e **Tentar novamente** reabrindo a confirmação; `JOB_TITLE_ALREADY_INACTIVE` sem recarga prévia, com a recarga no toque de **Ver situação atual**; falha de rede com a faixa de T064, cuja ação reabre a confirmação (D8 e D12; depende de T076 e T079)
+
+### Conferência da história 4
+
+- [ ] T061 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (CARG 07.36 a CARG 07.42 e CARG 07.35) pelo MCP do Figma, depois de T080, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+
+**Ponto de verificação**: a história 4 funciona sozinha no modo de mock; T041 a T044 e T078 verdes; T045 depois da SPEC-010
 
 ---
 
@@ -192,6 +240,7 @@
 - [X] T054 [P] Conferir em apps/mobile/src que nenhuma tela de cargo mostra `CAR-` nem setor do cargo, e que `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não aparece mais no código (SC-003; D12)
 - [X] T055 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
 - [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho) e os cenários que esperam a SPEC-010, a SPEC-012 ou a SPEC-014
+- [ ] T081 Depois de T062 a T080: repetir T054 e T055; conferir que o único texto provisório novo é o do item 9 e listá-lo na descrição do PR, com a situação da resposta; e registrar na descrição do PR o resultado de T058 a T061 com os frames CARG 07.xx (plano, "Pendência de 2026-12-09")
 - [ ] T057 Depois do merge de cada dependência (SPEC-010, SPEC-012 e SPEC-014) na `dev`, fazer o merge da `dev` nesta branch, concluir T032, T040 e T045 e repetir T055
 
 ---
@@ -210,7 +259,8 @@
 - **US1 (P1)**: depende da Base
 - **US2 (P1)**: independente; T032 depende da SPEC-014
 - **US3 (P2)**: depende da Base (`updatedAt`); T040 depende da SPEC-012
-- **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038; T045 depende da SPEC-010
+- **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049 e T080) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038 e de T076; T045 depende da SPEC-010
+- **Ajustes de 2026-12-09**: a faixa de T064 vem antes de T065, T071, T076 e T080; T068 antes de T069; as conferências T058 a T061 vêm por último em cada história
 
 ### Dependências de outras specs, da PO e da UX/UI
 
@@ -219,7 +269,8 @@
 | T032 | Merge da SPEC-014 |
 | T040 | Merge da SPEC-012 |
 | T045 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
-| T007, T027, T025 e T050 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
+| T007, T027, T025, T050 e T064 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
+| T077 | Resposta da UX/UI ao item 9 de "Pendências" do plano; até lá, o texto provisório |
 
 ### Dentro de cada história
 
@@ -232,6 +283,7 @@
 - Na Base, o backend (T002 a T005 e T007 a T011) e o aplicativo (T006, T012 e T013) seguem em paralelo
 - US1 e US2 mexem em telas diferentes (`index.jsx` e `new.jsx`) e podem seguir em paralelo; US3 e US4 dividem `[id]/index.jsx`
 - O mock e as mensagens da US4 (T046 e T047) podem seguir em paralelo com a US3
+- Nos ajustes de 2026-12-09, T062, T064, T066, T068, T072, T074 e T075 seguem em paralelo; T070 e T079 mexem no mesmo arquivo (job-title-dialogs.js) e não devem correr juntas
 - Atenção a apps/mobile/src/features/job-titles/job-title-dialogs.js, apps/mobile/src/features/job-titles/job-title-presentation.js e apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, compartilhados entre as histórias
 - Os testes marcados com [P] de cada história podem ser escritos juntos
 
@@ -269,7 +321,8 @@ Tarefa: "T011 updatedAt em services/org-api/src/org_api/api/job_title_presenters
 3. US3 → detalhe
 4. US4 → inativação, no modo de mock
 5. Itens "Por último" de cada história, à medida que a PO e a UX/UI respondem
-6. Tarefas que dependem de outras specs (T032, T040 e T045), depois dos merges
+6. Ajustes de 2026-12-09 (T062 a T081), história por história, cada uma fechada pela sua conferência (T058 a T061)
+7. Tarefas que dependem de outras specs (T032, T040 e T045), depois dos merges
 
 Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a implementação termina e os textos provisórios foram validados pela UX/UI.
 
@@ -279,4 +332,4 @@ Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a i
 - O rótulo [História] liga a tarefa à história de usuário, para rastreabilidade
 - Confirme que os testes falham antes de implementar
 - Faça commit a cada tarefa ou grupo lógico de tarefas
-- Os itens citados são os da lista numerada da seção "Pendências que não bloqueiam o plano" do [plano](plan.md): item 1 (reativação), 2 ("Histórico recente"), 4 (botões da confirmação), 5 (bloco de ações), 6 (sem conexão) e 7 (complementos do bloqueio)
+- Os itens citados são os da lista numerada da seção "Pendências que não bloqueiam o plano" do [plano](plan.md): item 1 (reativação), 2 ("Histórico recente"), 4 (botões da confirmação), 5 (bloco de ações), 6 (sem conexão), 7 (complementos do bloqueio) e 9 (card de perfis de um cargo sem perfil, seção "Pendência de 2026-12-09")

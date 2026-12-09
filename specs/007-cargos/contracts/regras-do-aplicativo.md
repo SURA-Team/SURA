@@ -1,10 +1,10 @@
 # Regras do aplicativo: Cargos
 
-**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-03
+**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-03 | **Atualizado em**: 2026-12-09 (frames CARG 07.xx e DEC-055)
 
 Regras de apresentação e de montagem de requisições das telas de cargo, com os casos de teste Jest que as provam. O contrato oficial continua em [`docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml); este arquivo não o substitui. Nenhuma regra abaixo decide o que o servidor decide: unicidade do nome, bloqueio da inativação e contagens vêm sempre do `org-api`.
 
-## 1. Lista: filtro e carga (D5 e D6)
+## 1. Lista: filtro, carga e sem conexão (D5, D6 e D8)
 
 | Regra | Caso de teste |
 | --- | --- |
@@ -15,7 +15,9 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Chip só com "Ativas" ou "Inativas"; **Limpar filtros** e "Limpar" voltam a `status=all` | Aplicar, limpar, conferir o estado e a requisição |
 | "Mostrar mais N": N = mínimo entre 10 e o que falta; some na última página | Total 23: "Mostrar mais 10", depois "Mostrar mais 3", depois some |
 | "Mostrando X de Y cargos" acumula, sem repetir itens; "cargo" no singular com total 1 | Total 1 e total 23; página seguinte com um item já carregado |
-| Falha em "Mostrar mais" mantém os itens e oferece **Tentar novamente** só para a próxima página | Segunda página com erro |
+| Falha em "Mostrar mais" mantém os itens e mostra, abaixo do botão, "Não foi possível carregar mais itens." com **Tentar novamente**, só para a próxima página (CARG 07.11) | Segunda página com erro |
+| Falha de rede com cargos já na tela → faixa "Sem conexão. Verifique a internet e tente novamente." com **Tentar novamente**; a busca e os itens ficam; **Adicionar cargo** desabilitado enquanto a faixa aparece (CARG 07.13; D8) | `NETWORK_ERROR` na busca depois da primeira página |
+| Falha de rede sem nenhuma página carregada → erro de carregamento com **Tentar novamente** (CARG 07.10; D8) | `NETWORK_ERROR` na primeira carga |
 | **Adicionar cargo** fica na barra fixa só para quem tem `JOB_TITLE_FORM_PERMISSIONS`; no estado vazio, dentro do cartão | Usuário com e sem as permissões; lista vazia |
 | Busca sem retorno mostra "Nenhum cargo encontrado" com **Limpar busca**, que limpa busca e filtro | Busca sem correspondência |
 | Sem `structures.jobTitles.read`, aviso "sem permissão" com **Voltar ao início**, sem busca nem filtros | Usuário sem a permissão |
@@ -25,54 +27,63 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 
 | Regra | Caso de teste |
 | --- | --- |
-| O card mostra nome, badge com texto e descrição; nenhum texto `CAR-`, nenhum setor, nenhuma quantidade de colaboradores | Cargo com `code`, com e sem descrição |
+| O card mostra nome e badge com texto (D7); nenhum texto `CAR-`, nenhum setor, nenhuma quantidade de colaboradores | Cargo com `code`, com e sem descrição |
 | Nome longo, com emoji ou caracteres não latinos, fica em até duas linhas, sem esconder o badge | Nome de 120 caracteres com emoji |
 
-## 3. Cadastro (D9)
+## 3. Cadastro (D8, D9 e D16)
 
 | Regra | Caso de teste |
 | --- | --- |
 | Mostra "Etapa 1 de 2 · cerca de 1 min" e "Etapa 2 de 2 · última etapa" (VINC 07.3 e 07.4), com a barra de ação fixa | Avançar da etapa Dados para a Revisão |
-| Nome vazio ou só com espaços e nenhum perfil impedem o avanço, com a mensagem associada ao campo | Formulário vazio |
+| Nome vazio ou só com espaços e nenhum perfil impedem o avanço: aviso "Corrija os campos destacados…" (ou "Corrija o campo destacado…") acima dos campos, "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis, cada mensagem associada ao campo (CARG 07.19; seção 3.4 das Mensagens) | Formulário vazio; só o nome vazio |
+| "Perfis do cargo" abre a folha "Perfis do cargo", de seleção múltipla, com **Confirmar (N)**; os escolhidos aparecem em chips no campo; fechar sem confirmar não muda a escolha (CARG 07.15 e 07.16; D16) | Escolher dois perfis e confirmar; escolher e fechar |
 | O perfil `admin` não aparece entre as opções | `listRoles` com `admin` |
-| Envio: botão "Enviando…" e sem segundo envio enquanto a resposta não chega | Dois toques seguidos |
-| `JOB_TITLE_ALREADY_EXISTS` → "Já existe um cargo com este nome no SURA." no campo Nome, sem chamar `replaceJobTitleRoles` | Nome repetido no mock |
-| Sucesso → "Cargo cadastrado" com **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**; o texto não cita setor nem código | Cadastro completo |
+| Envio: botão "Enviando…", **Voltar** desabilitado e sem segundo envio enquanto a resposta não chega (CARG 07.20) | Dois toques seguidos |
+| `JOB_TITLE_ALREADY_EXISTS` → volta à etapa de dados, com "Já existe um cargo com este nome no SURA." no campo Nome e o aviso da seção 3.4, sem chamar `replaceJobTitleRoles` (CARG 07.21) | Nome repetido no mock |
+| Falha genérica em `createJobTitle` → aviso "Não foi possível salvar. Tente novamente." na revisão, com **Cadastrar cargo** disponível (CARG 07.22) | Erro 500 simulado |
+| Sucesso → "Cargo cadastrado" com o texto da seção 3.3 das Mensagens, o resumo com os perfis e a situação, **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**; nada cita setor nem código (CARG 07.18) | Cadastro completo |
 | **Cadastrar outro cargo** reabre o formulário vazio | Tocar e conferir os campos |
-| Falha em `replaceJobTitleRoles` → "Perfis não gravados" com **Ir para Vínculos** (`/links/job-titles/{id}`) | Perfis com erro, inclusive `NETWORK_ERROR` |
-| Falha de rede em `createJobTitle` → aviso de sem conexão; o formulário mantém o preenchido | `NETWORK_ERROR` simulado |
-| Sem as permissões do cadastro → "Sem permissão para esta ação"; `FORBIDDEN` do servidor → pop-up de CARG 07.1 | Usuário sem permissão; resposta 403 |
+| Falha em `replaceJobTitleRoles` → resultado "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`) (CARG 07.23) | Perfis com erro, inclusive `NETWORK_ERROR` |
+| Falha de rede em `createJobTitle` → faixa de sem conexão; o formulário mantém o preenchido e **Cadastrar cargo** fica desabilitado; **Tentar novamente** confere a conexão e, com ela, tira a faixa sem reenviar (CARG 07.26; D8) | `NETWORK_ERROR` simulado, com `isOnline` falso e verdadeiro |
+| Sem as permissões do cadastro, a ação não é oferecida; `FORBIDDEN` do servidor → pop-up "Sem permissão para esta ação" com "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." e **Entendi** (CARG 07.25) | Usuário sem permissão; resposta 403 |
 | Sem rascunho (antes da SPEC-014), **Cancelar** com alterações pede confirmação do descarte | Alterar e cancelar |
 
-## 4. Detalhe (D11 e D13)
+## 4. Detalhe (D11, D13 e D15)
 
 | Regra | Caso de teste |
 | --- | --- |
-| Mostra nome, badge, descrição e "Atualizado em DD/MM/AAAA" de `updatedAt`; nenhum `CAR-`, setor, "Propriedades" ou colaboradores | Cargo completo |
-| Sem descrição, a linha não aparece; sem `updatedAt`, a data não aparece | Cargo sem os dois |
-| Com `structures.jobTitles.update` e cargo ativo: bloco com **Editar cargo** e **Inativar cargo** e a explicação do efeito | Usuário com a permissão |
-| Cargo inativo: sem **Inativar cargo**; com **Reativar cargo** no bloco de ações (DEC-030 q1) | Cargo inativo |
-| Sem `structures.jobTitles.update`: o bloco não aparece | Usuário só com a leitura |
-| `JOB_TITLE_NOT_FOUND` → "Cargo não encontrado" com **Voltar à lista**; erro → **Tentar novamente**; falha de rede → estado offline | Três respostas simuladas |
-| O detalhe não chama o Serviço de Usuários | Espiar as chamadas do mock de usuários ao abrir o detalhe |
+| Topo com nome, badge e "Atualizado em DD/MM/AAAA" de `updatedAt`; "Sobre o cargo" com a descrição; nenhum `CAR-`, setor, "Propriedades" ou colaboradores (CARG 07.27) | Cargo completo |
+| Sem descrição, "Sobre o cargo" mostra "Nenhuma descrição informada."; sem `updatedAt`, a data não aparece (CARG 07.28) | Cargo sem os dois |
+| Com `users.roles.read`, o card "Perfis do cargo" mostra um chip por perfil, em ordem alfabética, também no cargo inativo; sem a permissão, o card não aparece e `getJobTitleRoles` não é chamada (DEC-055 q1) | Usuário com e sem `users.roles.read`; cargo ativo e inativo |
+| Falha de `getJobTitleRoles` (503, outro erro ou rede) → o resto do detalhe aparece e o card mostra "Perfis indisponíveis no momento." (CARG 07.43) | Mock com o Serviço de Usuários fora do ar; `NETWORK_ERROR` só em `getJobTitleRoles` |
+| `FORBIDDEN` em `getJobTitleRoles` → o card não aparece; o resto do detalhe abre | Resposta 403 só em `getJobTitleRoles` |
+| Cargo sem perfil → card com o texto provisório "Nenhum perfil definido." (item 9 de "Pendências" do plano) | Cargo sem perfil no mock |
+| Com `structures.jobTitles.update` e cargo ativo: card "Ações do cargo" com "Inativar cargo" e a explicação do efeito (DEC-031 q2) e **Editar cargo** na barra fixa (CARG 07.27) | Usuário com a permissão |
+| Cargo inativo: só "Reativar cargo" no card de ações; sem **Inativar cargo** e sem **Editar cargo** em toda a tela (CARG 07.29; DOC-070 q5) | Cargo inativo, com a permissão |
+| Sem `structures.jobTitles.update`: sem o card de ações e sem a barra fixa (CARG 07.30) | Usuário só com a leitura |
+| `FORBIDDEN` numa ação → "Sem permissão para esta ação" com "Seu perfil não permite editar ou inativar cargos. Fale com o administrador do SURA." e **Entendi** (CARG 07.35) | Resposta 403 na inativação |
+| Carregamento com "Carregando" (CARG 07.31); `JOB_TITLE_NOT_FOUND` → título, texto e **Voltar à lista** da seção 3.2 das Mensagens (CARG 07.32); erro → "Não foi possível carregar o cargo" com **Tentar novamente** (CARG 07.33) | Três respostas simuladas |
+| Falha de rede na primeira carga → erro de carregamento (CARG 07.33); na recarga, com o cargo na tela → os dados ficam, com a faixa de sem conexão e **Tentar novamente** (CARG 07.34) | `NETWORK_ERROR` na primeira carga e na recarga por foco |
+| A falha de `getJobTitleRoles` nunca leva aos estados de erro da tela inteira | `getJobTitle` com sucesso e `getJobTitleRoles` com erro |
 
 ## 5. Inativação (D12)
 
 | Regra | Caso de teste |
 | --- | --- |
-| Confirmação: "Inativar cargo?", a mensagem da seção 6.2 das Mensagens, **Sim, inativar** e **Manter ativo**; **Manter ativo** não chama o serviço | Abrir e cancelar |
+| Confirmação: "Inativar cargo?", a mensagem da seção 6.2 das Mensagens, a caixa "Histórico mantido · dá para reativar depois", **Sim, inativar** e **Manter ativo**; **Manter ativo** não chama o serviço (CARG 07.36) | Abrir e cancelar |
+| Enquanto a resposta não chega: ícone de carregamento, "Inativando…" e **Manter ativo** desabilitados, sem segundo envio (CARG 07.37) | Dois toques seguidos |
 | Bloqueio: "Este cargo ainda tem {n} colaboradores. …" com `n = details.linkedUsersCount`; forma singular com n = 1 | n = 1 e n = 15 |
 | Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no plural ou no singular, sem citar o aviso a quem enviou o convite até a SPEC-028 (DEC-031 q4) | 0, 1 e 4 |
 | Complemento dos cargos inferiores só com `details.effects.subordinatesCount` > 0; "abaixo do cargo superior dele" com `parentJobTitleId`, "ao topo da hierarquia" sem ele; plural ou singular | 0, 1 e 2, com e sem cargo superior |
 | **Ver colaboradores** navega para `/users?jobTitleId={id}`; **Entendi** fecha | Tocar e conferir a rota |
 | A lista de usuários aberta com `jobTitleId` aplica o filtro e mostra o chip do cargo | Abrir `/users?jobTitleId=…` |
 | `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não é mais tratado | Busca no código sem ocorrências |
-| 503 → "Não foi possível salvar. Tente novamente.", recarrega e o cargo continua ativo | Mock com o Serviço de Usuários fora do ar |
-| `JOB_TITLE_ALREADY_INACTIVE` → recarrega e mostra "Cargo já inativo" | Cargo inativado por outra pessoa |
-| Falha de rede → aviso de sem conexão; o cargo não é mostrado como inativo | `NETWORK_ERROR` simulado |
-| Sucesso → "Cargo inativado." e badge inativo | Cargo sem ocupantes |
+| 503 ou outra falha → pop-up "Não foi possível salvar" com "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.", **Tentar novamente** (reabre a confirmação) e **Fechar**; recarrega e o cargo continua ativo (CARG 07.40) | Mock com o Serviço de Usuários fora do ar; erro 500 |
+| `JOB_TITLE_ALREADY_INACTIVE` → pop-up "Este cargo já foi inativado"; **Ver situação atual** recarrega o detalhe (CARG 07.41) | Cargo inativado por outra pessoa |
+| Falha de rede → a confirmação fecha e aparece a faixa de sem conexão; o cargo continua ativo; **Tentar novamente** reabre a confirmação (CARG 07.42; D8) | `NETWORK_ERROR` simulado |
+| Sucesso → "Cargo inativado.", badge inativo e o card "Reativar cargo", sem **Editar cargo** (CARG 07.38) | Cargo sem ocupantes |
 
-## 6. Mock da inativação (D12)
+## 6. Mock da inativação e dos perfis (D12 e D15)
 
 | Regra | Caso de teste |
 | --- | --- |
@@ -82,3 +93,4 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Ao inativar, os convites pendentes do cargo ficam zerados | Inativar e consultar as fixtures |
 | `status=all` devolve ativos e inativos; omitido devolve só ativos | Duas consultas |
 | Cada alteração atualiza `updatedAt` | Editar e conferir |
+| Com o interruptor do Serviço de Usuários fora do ar, `getJobTitleRoles` responde 503 `SERVICE_UNAVAILABLE`, como a inativação (D15) | Desligar o interruptor e consultar os perfis de um cargo |
