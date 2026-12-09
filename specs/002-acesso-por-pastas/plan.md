@@ -212,7 +212,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 
 ### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 `NEEDS CLARIFICATION` (`DEC-081` q2)
 
-- **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras entram como revisão do ADR-054 (a q2 altera o item 4), e o código delas só recebe merge depois dela. O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`) e `setFileAccessMode` copia as concessões da pasta.
+- **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras entram como revisão do ADR-054, no PR #203 (a q2 altera o item 4), e o código delas só recebe merge depois dela. O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`) e `setFileAccessMode` copia as concessões da pasta.
 
 - **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entra como revisão do ADR-054 antes do código delas.
 
