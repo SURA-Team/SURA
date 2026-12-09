@@ -33,9 +33,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
 const Button = require("@/components/ui/Button").default;
-const PersonRow = require("@/components/ui/PersonRow").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { sortManagersForDisplay } = require("../property-presentation");
 const PropertyManagersField = require("@/features/properties/components/PropertyManagersField").default;
 const propertiesService = require("@/services/properties/properties-service");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
@@ -93,19 +94,20 @@ async function confirm() {
   });
 }
 
+/** "Adicionar responsável" abre a folha, que confirma a pessoa (PROP 13.02). */
 async function chooseManager(manager) {
-  await act(async () => {
-    activationDialog().findByType(AutocompleteField).props.onSelect(manager);
-  });
-}
-
-async function addAnotherManager(manager) {
   const add = activationDialog().find(
     (node) => node.type === Button && node.props.label === "Adicionar responsável",
   );
   await act(async () => {
     add.props.onPress();
   });
+  await act(async () => {
+    activationDialog().findByType(PropertyManagersSheet).props.onConfirm([manager]);
+  });
+}
+
+async function addAnotherManager(manager) {
   await chooseManager(manager);
 }
 
@@ -113,8 +115,27 @@ function managersField() {
   return activationDialog().findByType(PropertyManagersField);
 }
 
+/**
+ * Linhas da lista de responsáveis (`PropertyManagersList`, PROP 13.03 e 13.07),
+ * na ordem da tela: nome, se é o principal e as ações "x" e "Tornar principal".
+ */
+function managerRowsIn(root) {
+  return root.findAllByType(PropertyManagersList).flatMap((list) => {
+    const { managers, onSetPrimary, onRemove } = list.props;
+    const ordered = onSetPrimary || onRemove ? managers : sortManagersForDisplay(managers);
+
+    return ordered.map((manager) => ({
+      name: manager.name || "Responsável",
+      badge: manager.primary,
+      action: onRemove ? { onPress: () => onRemove(manager.id) } : undefined,
+      secondaryAction:
+        !manager.primary && onSetPrimary ? { onPress: () => onSetPrimary(manager.id) } : undefined,
+    }));
+  });
+}
+
 function rowsInDialog() {
-  return activationDialog().findAllByType(PersonRow).map((node) => node.props);
+  return managerRowsIn(activationDialog());
 }
 
 afterEach(() => {
@@ -147,7 +168,7 @@ describe("reativação de propriedade", () => {
     await pressButton("Reativar");
 
     expect(activationDialog().props.visible).toBe(true);
-    expect(texts()).toContain("Responsável");
+    expect(texts()).toContain("Responsáveis");
     expect(confirmButton().props.disabled).toBe(true);
 
     await chooseManager(manager);
@@ -189,7 +210,7 @@ describe("reativação de propriedade", () => {
     });
     expect(texts()).toContain("Propriedade reativada.");
     expect(
-      renderer.root.findAllByType(PersonRow).map((node) => [node.props.name, Boolean(node.props.badge)]),
+      managerRowsIn(renderer.root).map((props) => [props.name, Boolean(props.badge)]),
     ).toEqual([
       [manager.name, true],
       [other.name, false],

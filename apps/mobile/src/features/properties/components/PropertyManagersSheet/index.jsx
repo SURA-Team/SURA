@@ -1,0 +1,261 @@
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as SafeArea from "react-native-safe-area-context";
+import Avatar from "@/components/ui/Avatar";
+import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import SearchField from "@/components/ui/SearchField";
+import { colors, fontVariants, typography } from "@/theme";
+
+// As margens da área segura, quando há provedor. Sem ele (o pop-up da
+// reativação) ou sem o contexto (testes que simulam o pacote), a margem é a
+// mínima.
+const InsetsContext = SafeArea.SafeAreaInsetsContext ?? createContext(null);
+
+/** Espera entre a digitação e a busca no servidor. */
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Texto do estado indisponível da escolha de responsáveis (PROP 13.06). */
+export const MANAGER_CANDIDATES_UNAVAILABLE =
+  "Não foi possível carregar as pessoas agora. Tente novamente em alguns instantes.";
+
+/**
+ * Folha inferior "Adicionar responsáveis" (PROP 13.02): busca por nome nos
+ * candidatos de `listPropertyManagers` e seleção de várias pessoas de uma vez,
+ * confirmada em "Adicionar (N)".
+ *
+ * Quem já é responsável não aparece (`excludedIds`), e a seleção para em
+ * `remaining`, o que ainda cabe no limite de 5 (FR-011): as demais caixas
+ * ficam desabilitadas. O servidor confere a lista ao salvar (constituição, VIII).
+ *
+ * @param {(query: string) => Promise<{ id: string, name: string }[]>} onSearch
+ * @param {{ id: string, name: string }[]} [initialItems] resultado da busca
+ *   vazia, já carregado pelo campo, para a folha abrir sem esperar.
+ * @param {(people: object[]) => void} onConfirm recebe as pessoas na ordem em
+ *   que foram marcadas.
+ *
+ * Quem usa monta a folha só enquanto ela está aberta, para cada abertura
+ * começar limpa, sem busca nem marcações.
+ */
+export default function PropertyManagersSheet({
+  visible,
+  onSearch,
+  initialItems,
+  excludedIds = [],
+  remaining,
+  onConfirm,
+  onClose,
+}) {
+  const bottomInset = useContext(InsetsContext)?.bottom ?? 0;
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState(initialItems ?? []);
+  const [status, setStatus] = useState(initialItems ? "ready" : "loading");
+  const [selected, setSelected] = useState([]);
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    // A busca vazia já veio pronta do campo.
+    if (query === "" && initialItems) return undefined;
+
+    const request = ++requestRef.current;
+    const timer = setTimeout(
+      () => {
+        setStatus("loading");
+        onSearch(query)
+          .then((result) => {
+            if (request !== requestRef.current) return;
+            setItems(result);
+            setStatus("ready");
+          })
+          .catch(() => {
+            if (request !== requestRef.current) return;
+            setStatus("unavailable");
+          });
+      },
+      query === "" ? 0 : SEARCH_DEBOUNCE_MS,
+    );
+
+    return () => clearTimeout(timer);
+  }, [visible, query, onSearch, initialItems]);
+
+  const selectedIds = selected.map((person) => person.id);
+  const isFull = selected.length >= remaining;
+  const visibleItems = items.filter((item) => !excludedIds.includes(item.id));
+
+  function toggle(person) {
+    setSelected((current) =>
+      current.some((item) => item.id === person.id)
+        ? current.filter((item) => item.id !== person.id)
+        : current.length >= remaining
+          ? current
+          : [...current, person],
+    );
+  }
+
+  function renderBody() {
+    if (status === "unavailable") {
+      return <Text style={styles.message}>{MANAGER_CANDIDATES_UNAVAILABLE}</Text>;
+    }
+    if (status === "loading" && visibleItems.length === 0) {
+      return <Text style={styles.message}>Buscando pessoas…</Text>;
+    }
+    if (visibleItems.length === 0) {
+      return <Text style={styles.message}>Ninguém encontrado com esse nome.</Text>;
+    }
+
+    return (
+      <View style={styles.list}>
+        {visibleItems.map((person, index) => {
+          const checked = selectedIds.includes(person.id);
+          const disabled = !checked && isFull;
+
+          return (
+            <View key={person.id}>
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <Pressable
+                accessibilityLabel={person.name}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked, disabled }}
+                disabled={disabled}
+                onPress={() => toggle(person)}
+                style={({ pressed }) => [
+                  styles.option,
+                  disabled && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Avatar name={person.name} size={40} />
+                <Text numberOfLines={2} style={styles.optionName}>
+                  {person.name}
+                </Text>
+                <View style={[styles.box, checked && styles.boxChecked]}>
+                  {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                </View>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
+
+  return (
+    <Modal
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      transparent
+      visible={visible}
+    >
+      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={styles.overlay}>
+        {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
+        <Pressable
+          onPress={() => {}}
+          style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 16) }]}
+        >
+          <View style={styles.handle} />
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.title}>
+              Adicionar responsáveis
+            </Text>
+            <Pressable
+              accessibilityLabel="Fechar"
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={onClose}
+            >
+              <Icon color={colors.palette.grey[800]} name="close" size={20} />
+            </Pressable>
+          </View>
+
+          <SearchField
+            accessibilityLabel="Buscar por nome"
+            onChangeText={setQuery}
+            placeholder="Buscar por nome"
+            value={query}
+          />
+
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {renderBody()}
+          </ScrollView>
+
+          <Button
+            disabled={selected.length === 0}
+            label={selected.length > 0 ? `Adicionar (${selected.length})` : "Adicionar"}
+            onPress={() => onConfirm(selected)}
+            size={BUTTON_SIZES.LARGE}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: colors.overlay.modal,
+  },
+  sheet: {
+    maxHeight: "85%",
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    gap: 12,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    backgroundColor: colors.surface.default,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: "center",
+    backgroundColor: colors.border.default,
+  },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: {
+    ...typography.h6,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
+  },
+  scroll: { paddingBottom: 4 },
+  list: {
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[300],
+    borderRadius: 12,
+  },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  option: { minHeight: 68, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  optionName: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    color: colors.wireframe.heading,
+  },
+  box: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[400],
+    borderRadius: 4,
+  },
+  boxChecked: { borderColor: colors.brand.primary, backgroundColor: colors.brand.primary },
+  message: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    paddingVertical: 12,
+    color: colors.palette.grey[600],
+  },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.72 },
+});

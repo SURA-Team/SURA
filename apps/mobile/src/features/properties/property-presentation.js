@@ -75,6 +75,9 @@ export const COLLABORATORS_UNAVAILABLE =
  */
 export const MANAGER_NAME_UNAVAILABLE = "Nome indisponível no momento.";
 
+/** Aviso abaixo da lista do detalhe quando falta o nome de alguém (PROP 13.09). */
+export const MANAGER_NAME_MISSING_NOTICE = "Não foi possível mostrar o nome de um responsável agora.";
+
 /** Nome do responsável, ou o aviso de indisponível. */
 export function formatManagerName(manager) {
   return manager?.name || MANAGER_NAME_UNAVAILABLE;

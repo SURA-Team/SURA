@@ -9,8 +9,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * - Com `bordered`, é o cartão do responsável na edição (PROP 05.1), que
  *   costuma levar a ação "Remover".
  *
- * @param {import("react").ReactNode} [badge] selo depois do nome, como o
- *   "Principal" dos responsáveis da propriedade (SPEC-013).
+ * @param {import("react").ReactNode} [badge] selo depois do nome. Os
+ *   responsáveis da propriedade, com o "Principal", usam
+ *   `PropertyManagersList` (SPEC-013).
  * @param {{ label: string, onPress: () => void }} [secondaryAction] ação de
  *   texto neutra, antes da de risco, como "Tornar principal".
  * @param {{ label: string, onPress: () => void }} [action] ação de risco à

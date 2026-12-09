@@ -177,7 +177,17 @@ describe("validatePropertyFormStep", () => {
     it("recusa a lista vazia na propriedade ativa (RN-ORG-198 e RN-ORG-31)", () => {
       const errors = validatePropertyFormStep(2, { ...VALID_VALUES, managers: [] });
 
-      expect(errors.managers).toBe("Selecione uma opção válida.");
+      expect(errors.managers).toBe("Escolha pelo menos um responsável.");
+    });
+
+    it("com dois ou mais, pede o principal (RN-ORG-34; PROP 13.05)", () => {
+      const managers = [
+        { id: "user-1", name: "Ana", primary: false },
+        { id: "user-2", name: "Bruno", primary: false },
+      ];
+      const errors = validatePropertyFormStep(2, { ...VALID_VALUES, managers });
+
+      expect(errors.managers).toBe("Escolha quem será o responsável principal.");
     });
 
     it("aceita quando há ao menos um responsável escolhido", () => {

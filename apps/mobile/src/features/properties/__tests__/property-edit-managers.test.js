@@ -39,9 +39,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
 const Button = require("@/components/ui/Button").default;
-const PersonRow = require("@/components/ui/PersonRow").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { sortManagersForDisplay } = require("../property-presentation");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_MANAGER_CASES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
@@ -66,8 +67,27 @@ function texts() {
     .map((node) => node.props.children);
 }
 
+/**
+ * Linhas da lista de responsáveis (`PropertyManagersList`, PROP 13.03 e 13.07),
+ * na ordem da tela: nome, se é o principal e as ações "x" e "Tornar principal".
+ */
+function managerRowsIn(root) {
+  return root.findAllByType(PropertyManagersList).flatMap((list) => {
+    const { managers, onSetPrimary, onRemove } = list.props;
+    const ordered = onSetPrimary || onRemove ? managers : sortManagersForDisplay(managers);
+
+    return ordered.map((manager) => ({
+      name: manager.name || "Responsável",
+      badge: manager.primary,
+      action: onRemove ? { onPress: () => onRemove(manager.id) } : undefined,
+      secondaryAction:
+        !manager.primary && onSetPrimary ? { onPress: () => onSetPrimary(manager.id) } : undefined,
+    }));
+  });
+}
+
 function rows() {
-  return renderer.root.findAllByType(PersonRow).map((node) => node.props);
+  return managerRowsIn(renderer.root);
 }
 
 function row(name) {
@@ -150,7 +170,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await openContactSection();
     await press(button("Adicionar responsável").props);
     await act(async () => {
-      renderer.root.findByType(AutocompleteField).props.onSelect(candidate);
+      renderer.root.findByType(PropertyManagersSheet).props.onConfirm([candidate]);
     });
     await press(button("Salvar alterações").props);
 
@@ -162,13 +182,13 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     expect(primaryNames()).toEqual(["Ana Prado"]);
   });
 
-  it("sem o principal entre os que ficam, mostra a recusa do servidor e nada é gravado (cenário 2.3)", async () => {
+  it("sem o principal entre os que ficam, pede o principal e nada é gravado (cenário 2.3)", async () => {
     const candidate = MOCK_PROPERTY_MANAGERS.find(({ id }) => id === MOCK_MANAGER_CASES.C1);
     await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
     await openContactSection();
     await press(button("Adicionar responsável").props);
     await act(async () => {
-      renderer.root.findByType(AutocompleteField).props.onSelect(candidate);
+      renderer.root.findByType(PropertyManagersSheet).props.onConfirm([candidate]);
     });
     await press(row("Carla Meneses").action);
 
@@ -177,7 +197,9 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     await press(button("Salvar alterações").props);
 
-    expect(texts()).toContain("Escolha de 1 a 5 responsáveis e marque o principal.");
+    // A conferência rápida da etapa segura o envio (PROP 13.05); o servidor
+    // recusaria do mesmo jeito (cenário 2.3).
+    expect(texts()).toContain("Escolha quem será o responsável principal.");
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers[0].name).toBe("Carla Meneses");
   });
@@ -227,6 +249,6 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     expect(rows()).toHaveLength(0);
     expect(hasButton("Adicionar responsável")).toBe(false);
-    expect(renderer.root.findAllByType(AutocompleteField)).toHaveLength(0);
+    expect(renderer.root.findAllByType(PropertyManagersSheet)).toHaveLength(0);
   });
 });

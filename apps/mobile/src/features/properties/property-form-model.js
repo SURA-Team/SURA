@@ -34,6 +34,9 @@ export const PROPERTY_FIELD_MESSAGES = Object.freeze({
   // Recusa de um item em `managers[<posição>].id`: o texto da seção 4.6 do
   // Conteúdo e Mensagens para o responsável recusado.
   invalidManager: "Escolha um responsável válido para a propriedade.",
+  // Conferências rápidas da etapa Contato, antes de enviar (PROP 13.04 e 13.05).
+  managersEmpty: "Escolha pelo menos um responsável.",
+  managersPrimary: "Escolha quem será o responsável principal.",
 });
 
 /** Aviso acima do formulário, conforme a quantidade de campos recusados. */
@@ -446,10 +449,17 @@ const STEP_VALIDATORS = [
     const email = values.email.trim();
 
     // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198), exceto
-    // na propriedade inativa, que fica sem responsáveis (RN-ORG-21). As demais
-    // regras da lista são do servidor (SPEC-013, constituição, VIII).
-    if (values.status !== PROPERTY_STATUS.INACTIVE && !(values.managers?.length > 0)) {
-      errors.managers = PROPERTY_FIELD_MESSAGES.invalidOption;
+    // na propriedade inativa, que fica sem responsáveis (RN-ORG-21), e um
+    // principal quando há dois ou mais (RN-ORG-34; PROP 13.04 e 13.05). É só a
+    // resposta rápida: o servidor confere a lista (SPEC-013, constituição, VIII).
+    if (values.status !== PROPERTY_STATUS.INACTIVE) {
+      const managers = values.managers ?? [];
+
+      if (managers.length === 0) {
+        errors.managers = PROPERTY_FIELD_MESSAGES.managersEmpty;
+      } else if (managers.filter((manager) => manager.primary).length !== 1) {
+        errors.managers = PROPERTY_FIELD_MESSAGES.managersPrimary;
+      }
     }
     // Opcional; quando preenchido, com DDD da lista e o 9 do celular (SPEC-021).
     if (values.phone.trim() && !normalizePhone(values.phone).ok) {
