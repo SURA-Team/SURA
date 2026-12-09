@@ -50,9 +50,11 @@ Os frames de lista, cadastro e detalhe da página REVIEW TELAS mostravam setor e
 - q2: o "Histórico recente" do detalhe do cargo fica com a SPEC-012; aqui o detalhe sai com nome, situação, descrição e data da última atualização (FR-013).
 - q3: ajustes de texto: SPEC-014 e SPEC-010 no lugar da TASK-ORG-064 e da TASK-ORG-060; `structures.jobTitles.update` no lugar de "Administrador" na inativação (decisão de 2026-10-28, TASK-DOC-051); leitura de perfis entre as permissões do cadastro; e os complementos de convites e de cargos inferiores no bloqueio da inativação.
 
-### Decisão de 2026-12-09 ([DEC-055](https://suricatotask.lovable.app/decisoes))
+### Sessão 2026-12-09 ([DEC-055](https://suricatotask.lovable.app/decisoes) e [DEC-056](https://suricatotask.lovable.app/decisoes))
 
 - q1: o card "Perfis do cargo" entra no detalhe do cargo, lido por `getJobTitleRoles` e mostrado só para quem tem `users.roles.read` (como em Vínculos → Cargos, ORG-045 q3). Se o Serviço de Usuários falhar, o resto do detalhe aparece normalmente e o card mostra "Perfis indisponíveis no momento.", no padrão da seção 6.3 das Mensagens (FR-013, FR-014 e SC-006).
+- Q: O que o card "Perfis do cargo" mostra num cargo sem nenhum perfil? → A: "Nenhum perfil definido." e, para quem tem `users.jobTitleRoles.update`, o botão **Concluir em Vínculos → Cargos**, como no CARG 07.23; quem não pode editar vê só o aviso (FR-013) (DEC-056 q1, Bee, 2026-12-09)
+- Q: O que a lista mostra sem conexão quando nenhum cargo foi carregado ainda? → A: O erro de carregamento do CARG 07.10, com **Tentar novamente**; a faixa de sem conexão do CARG 07.13 fica para quando já há cargos na tela (FR-005) (DEC-056 q2, Bee, 2026-12-09)
 
 ## Telas e frames do Figma
 
@@ -91,7 +93,7 @@ Componentes do Design System conforme a seção 10 da especificação de UX/UI (
 | CARG 07.13, 07.26, 07.34 e 07.42 | Faixas de sem conexão com textos próprios de cada tela ("Sua busca continua aqui.", "O rascunho continua salvo…", "Você está vendo os últimos dados carregados.", "Não foi possível inativar e nada foi alterado.") | A faixa e o comportamento de cada frame, com o texto "Sem conexão. Verifique a internet e tente novamente." | DEC-031 q3 (mesma resposta da DEC-029 q5) |
 | CARG 07.24 | Nota "Se você começar do zero, o rascunho é apagado.", sem a ação de começar do zero, e subtítulo "O cargo não tem setor." | Segue o mecanismo de rascunho da SPEC-014; o subtítulo é o das demais etapas do cadastro | SPEC-014; CARG 07.14 |
 
-No cargo inativo, o CARG 07.29 tira **Editar cargo**, e a tela segue o frame: a situação já não muda pela edição (DOC-070 q5), e o card de ações oferece só **Reativar cargo**. O card "Perfis do cargo" dos frames vale ([DEC-055](https://suricatotask.lovable.app/decisoes) q1, 2026-12-09), com o estado "Perfis indisponíveis no momento." do CARG 07.43; o ajuste do `plan.md` é do Tech Lead.
+No cargo inativo, o CARG 07.29 tira **Editar cargo**, e a tela segue o frame: a situação já não muda pela edição (DOC-070 q5), e o card de ações oferece só **Reativar cargo**. O card "Perfis do cargo" dos frames vale ([DEC-055](https://suricatotask.lovable.app/decisoes) q1, 2026-12-09), com o estado "Perfis indisponíveis no momento." do CARG 07.43 e, no cargo sem nenhum perfil, "Nenhum perfil definido." com **Concluir em Vínculos → Cargos** para quem tem `users.jobTitleRoles.update` ([DEC-056](https://suricatotask.lovable.app/decisoes) q1); o ajuste do `plan.md` é do Tech Lead.
 
 > **Pedidos à UX/UI:** atualizar a seção 4.4 se a folha "Ordenar cargos" passar a valer para todas as listas; validar o texto da seção 3.3 das Mensagens com o do CARG 07.18; alinhar ao texto da DEC-031 q2 o card "Inativar cargo" e ao da DEC-031 q3 as faixas de sem conexão, ou propor a troca dessas decisões; corrigir o selo "Inativo" do CARG 07.29 e 07.38; e incluir no CARG 07.24 a ação de começar do zero.
 
@@ -121,7 +123,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 | Erro | Falha de carregamento, com **Tentar novamente** (CARG 07.10). Falha só de "Mostrar mais": aviso "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão, sem perder o que já foi carregado (CARG 07.11) |
 | Sem permissão | Aviso com **Voltar ao início** (CARG 07.12), sem busca, filtros nem botão fixo |
 | Indisponível | Não se aplica: a lista não depende do Serviço de Usuários |
-| Offline | Faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Tentar novamente**; a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13) |
+| Offline | Com cargos já na tela: faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Tentar novamente**; a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13). Sem nenhum cargo carregado: o erro de carregamento, com **Tentar novamente** (CARG 07.10; DEC-056 q2) |
 | Confirmação e sucesso | Não se aplicam a esta tela |
 
 **Cenários de aceite**:
@@ -133,6 +135,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 5. **Dado** que a lista falha ao carregar, **quando** o colaborador toca em **Tentar novamente**, **então** a lista é pedida de novo.
 6. **Dado** um colaborador sem `structures.jobTitles.read`, **quando** abre "Cargos", **então** vê o aviso "sem permissão" com **Voltar ao início**.
 7. **Dado** a lista de cargos, **quando** carrega, **então** nenhum card mostra a quantidade de colaboradores e a tela não mostra indicadores (esses dados ficam para a SPEC-011).
+8. **Dado** que não há conexão, **quando** a lista falha sem nenhum cargo carregado, **então** aparece o erro de carregamento com **Tentar novamente** (CARG 07.10); **quando** a falha vem com cargos já na tela, **então** aparece a faixa de sem conexão e os cargos e a busca continuam na tela (CARG 07.13) (DEC-056 q2).
 
 ---
 
@@ -187,7 +190,7 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 | --- | --- |
 | Carregamento | Esqueleto do detalhe com o texto de carregamento da seção 3.2 das Mensagens (CARG 07.31) |
 | Preenchido | Nome, situação, data da última atualização (`RN-ORG-165`), "Sobre o cargo", o card "Perfis do cargo" com os perfis em chips, só para quem tem `users.roles.read` (DEC-055 q1), e o card de ações com a explicação do efeito (DEC-031 q2): no cargo ativo, "Inativar cargo" e **Editar cargo** na barra fixa (CARG 07.27); no cargo inativo, só "Reativar cargo", sem **Editar cargo** (CARG 07.29). O "Histórico recente" (seção 4.6) é da SPEC-012 |
-| Vazio | Cargo sem descrição: "Sobre o cargo" mostra "Nenhuma descrição informada." (CARG 07.28) |
+| Vazio | Cargo sem descrição: "Sobre o cargo" mostra "Nenhuma descrição informada." (CARG 07.28). Cargo sem nenhum perfil: o card "Perfis do cargo" mostra "Nenhum perfil definido." e, para quem tem `users.jobTitleRoles.update`, **Concluir em Vínculos → Cargos**, como no CARG 07.23; quem não pode editar vê só o aviso (DEC-056 q1) |
 | Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e **Voltar à lista** (CARG 07.32); falha de carregamento: "Não foi possível carregar o cargo" com **Tentar novamente** (CARG 07.33) |
 | Indisponível | Serviço de Usuários fora do ar: o resto do detalhe aparece normalmente, e o card "Perfis do cargo" mostra "Perfis indisponíveis no momento." (CARG 07.43; DEC-055 q1) |
 | Sem permissão | Sem `structures.jobTitles.read`, o aviso de sem permissão. Quem só lê vê o detalhe sem o card de ações e sem a barra fixa (CARG 07.30); se uma ação for recusada por falta de permissão, o pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.35) |
@@ -202,6 +205,7 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 4. **Dado** um colaborador sem permissão de edição, **quando** abre o detalhe, **então** **Editar cargo** não é oferecido.
 5. **Dado** um cargo com perfis e um colaborador com `users.roles.read`, **quando** abre o detalhe, **então** vê o card "Perfis do cargo" com os perfis do cargo; sem `users.roles.read`, o card não aparece e o resto do detalhe abre normalmente.
 6. **Dado** o Serviço de Usuários fora do ar, **quando** o colaborador abre o detalhe, **então** nome, situação, descrição e data aparecem normalmente e o card "Perfis do cargo" mostra "Perfis indisponíveis no momento.".
+7. **Dado** um cargo sem nenhum perfil e um colaborador com `users.roles.read`, **quando** abre o detalhe, **então** o card "Perfis do cargo" mostra "Nenhum perfil definido." e, se ele tem `users.jobTitleRoles.update`, **Concluir em Vínculos → Cargos**; sem essa permissão, só o aviso (DEC-056 q1).
 
 ---
 
@@ -257,7 +261,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - **FR-002**: Cada card DEVE mostrar nome e situação, e NÃO DEVE mostrar setor, código do cargo (`RN-ORG-88`, `RN-ORG-201`) nem quantidade de colaboradores (FR-004).
 - **FR-003**: A lista DEVE oferecer busca por trecho do nome, sem diferenciar maiúsculas de minúsculas, e o filtro de situação "Todas" (padrão), "Ativas" e "Inativas" (`RN-ORG-167` a `RN-ORG-170`), com **Limpar** e **Limpar filtros**.
 - **FR-004**: A lista NÃO DEVE mostrar indicadores nem a quantidade de colaboradores por card, e o detalhe NÃO DEVE mostrar a seção "Colaboradores vinculados". Esses dados ficam para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais contadores entram no MVP (sessão de clarificação de 2026-11-27).
-- **FR-005**: A lista DEVE ter os estados carregando, vazio, sem resultados, erro de carregamento, sem permissão, filtrada e offline, com as ações descritas na história 1.
+- **FR-005**: A lista DEVE ter os estados carregando, vazio, sem resultados, erro de carregamento, sem permissão, filtrada e offline, com as ações descritas na história 1. Sem conexão e sem nenhum cargo carregado, DEVE mostrar o erro de carregamento (CARG 07.10); a faixa de sem conexão (CARG 07.13) só aparece com cargos já na tela (DEC-056 q2).
 - **FR-006**: O painel "Filtrar cargos" DEVE ter só o filtro de situação (Todas, Ativas e Inativas) e NÃO DEVE ter filtro de setor, porque o cargo não tem setor (`RN-ORG-201`), como no frame CARG 07.04 (sessão de clarificação de 2026-11-27).
 
 **Cadastro**
@@ -271,7 +275,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 **Detalhe**
 
-- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição, data da última atualização e, para quem tem `users.roles.read`, os perfis do cargo (`getJobTitleRoles`, DEC-055 q1), e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo. O "Histórico recente" (`listJobTitleHistory`, seção 4.6) é entregue pela SPEC-012 (DEC-030 q2).
+- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição, data da última atualização e, para quem tem `users.roles.read`, os perfis do cargo (`getJobTitleRoles`, DEC-055 q1); no cargo sem nenhum perfil, o card mostra "Nenhum perfil definido." e, para quem tem `users.jobTitleRoles.update`, **Concluir em Vínculos → Cargos** (DEC-056 q1). NÃO DEVE mostrar setor, código nem "Propriedades" do cargo. O "Histórico recente" (`listJobTitleHistory`, seção 4.6) é entregue pela SPEC-012 (DEC-030 q2).
 - **FR-014**: O detalhe DEVE abrir mesmo com o Serviço de Usuários fora do ar: só o card "Perfis do cargo" depende dele e, na falha, mostra "Perfis indisponíveis no momento." (DEC-055 q1). A lista dos colaboradores que ocupam o cargo fica para a SPEC-011 (FR-004).
 
 **Inativação**
