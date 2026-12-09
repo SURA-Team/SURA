@@ -27,7 +27,7 @@ Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035
 
 - O `org-api` não grava nem devolve histórico: não existe registro de histórico, nenhuma operação de consulta está implementada e `getProperty` não devolve `history` no formato `HistoryEntry`.
 - Os detalhes de propriedade, setor e cargo não mostram o "Histórico recente"; não existem o histórico completo, os filtros nem a exportação do histórico do setor na propriedade; "Ver alterações" no conflito de edição não está entregue.
-- Os três pontos do contrato que estavam sem decisão foram resolvidos na seção "Esclarecimentos"; o contrato é ajustado no PR do plano.
+- Os três pontos do contrato que estavam sem decisão foram resolvidos na seção "Esclarecimentos"; o contrato é ajustado no PR do plano. A última alteração na propriedade e no setor deixou de ser necessária na revisão dos frames de 2026-12-09 (FR-015).
 
 ## Esclarecimentos
 
@@ -39,6 +39,12 @@ Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035
 - P: O histórico do setor na propriedade (tela PROP 05.2, exportação em CSV e gravação de `managersChanged` na troca e no encerramento automático do responsável) fica nesta spec ou na SPEC-009? → R: Nesta spec, que desenha o histórico de toda a estrutura de uma vez. A SPEC-009 fica com o detalhe, a troca de responsáveis e a auditoria (ADR-008). Decisão DEC-020, de Bianca Volpato, em 2026-12-02.
 - P: As trocas de responsáveis do setor na propriedade feitas entre a entrega da SPEC-009 e a desta spec entram no histórico? → R: Não. O histórico começa a valer na entrega desta spec, sem preencher itens a partir da auditoria; essas trocas ficam só na auditoria (ADR-008), que continua separada do histórico (ADR-029). Decisão de Bianca Volpato em 2026-12-02, detalhe da DEC-020.
 - Referência, sem nova pergunta: o escopo `property` de `structures.history.read` já foi decidido na [SPEC-020](../020-escopo-de-permissoes/spec.md) (FR-009, decisão de Eduardo Kipper em 2026-11-24).
+
+### Sessão 2026-12-09
+
+- P: "Ver alterações" mostra quem fez a última alteração e quando, como pediam o FR-015 e a resposta de 2026-12-02, ou só os campos alterados, como o HIST 12.22? → R: Só os campos alterados, com o valor de quando o colaborador abriu a edição e o da versão atual, como o HIST 12.22. A propriedade e o setor não ganham a última alteração, e quem precisa saber quem alterou e quando consulta o histórico, com `structures.history.read`. Seguir a tela não fere segurança nem contrato: o campo ainda não estava no contrato, e a tela mostra menos dado a quem não tem a permissão. Substitui, nesta spec, a decisão DOC-064 (q3) e a resposta de Eduardo Kipper de 2026-12-02 sobre "Ver alterações"; a decisão no Suricato precisa ser atualizada, e a seção 4.3 da especificação de UX/UI de Estrutura Organizacional também (revisão dos frames do Figma, 2026-12-09).
+- P: O histórico do setor na propriedade mostra a entrada e a saída de colaboradores no setor, como o item "Bruno Alves entrou no setor" do PROP 09.30 e a opção "Entradas e saídas" do filtro do PROP 09.31? → R: Não. Vínculos de colaboradores pertencem ao Serviço de Usuários (ADR-016), têm histórico próprio (FEAT-USER-007) e não existem em `HistoryAction` no contrato; seguir a tela mudaria o dado gravado e o contrato. A tela segue o PROP 09.30 e o PROP 09.31 com os itens das ações do FR-013 e das trocas de responsáveis, sem o item de entrada de colaborador e sem a opção "Entradas e saídas" (revisão dos frames do Figma, 2026-12-09).
+- P: O filtro do histórico do cargo (HIST 12.12) traz "Cargo superior", mas não a inclusão ou a retirada do cargo da lista de cargos do setor. Como fica? → R: O filtro segue as opções do HIST 12.12. A opção "Cargo superior" filtra a ação Vínculos (`linksChanged`), porque o contrato filtra por ação, e por isso traz também a inclusão e a retirada do cargo da lista de cargos do setor (FR-013). A UX/UI pode trocar o rótulo por um que cubra os dois vínculos, sem mudar a regra (revisão dos frames do Figma, 2026-12-09).
 
 ## Telas e frames do Figma
 
@@ -54,11 +60,11 @@ Frames da página SPEC 012 — HISTÓRICO DA ESTRUTURA, seção Mobile, do arqui
 
 Componentes do Design System, pelo nome: "HIST / Item da linha do tempo", "HIST / Ícone do evento" e "HIST / Filtros do histórico".
 
-> **Divergência com o frame:** o HIST 12.22 ("Ver alterações") mostra só os campos alterados, sem quem fez a última alteração nem quando. Vale a spec (FR-015 e cenário 2 da história 4, decisão de Eduardo Kipper em 2026-12-02): a tela mostra também quem fez a última alteração e quando. A UX/UI acrescenta esse dado no frame.
+> **Divergência resolvida:** vale o HIST 12.22: "Ver alterações" mostra só os campos alterados, sem quem fez a última alteração nem quando, e a propriedade e o setor não ganham esse dado (FR-015). Seguir a tela não fere segurança nem contrato e substitui a decisão DOC-064 (q3) nesta spec (Esclarecimentos, sessão 2026-12-09).
 
-> **Divergência com o frame:** o PROP 09.30 (página SPEC 009) mostra o item "Bruno Alves entrou no setor", que é vínculo de colaborador. Vale a spec (FR-013, ADR-016): vínculos de colaboradores não entram neste histórico. A UX/UI troca o exemplo.
+> **Divergência resolvida:** vale a regra (FR-013 e ADR-016): vínculos de colaboradores não entram neste histórico, porque mudariam o dado gravado e o contrato. O PROP 09.30 e o PROP 09.31 (página SPEC 009) valem sem o item "Bruno Alves entrou no setor" e sem a opção "Entradas e saídas" do filtro.
 
-> **Divergência com o frame:** no filtro do cargo (HIST 12.12), o tipo de evento traz "Cargo superior", mas não a inclusão ou a retirada do cargo da lista de cargos do setor, que também gera item no histórico do cargo (FR-013). Vale a spec; a UX/UI ajusta as opções do filtro.
+> **Divergência resolvida:** valem as opções do HIST 12.12, e o contrato decide o resultado: "Cargo superior" filtra a ação Vínculos (`linksChanged`), que no cargo inclui também a inclusão e a retirada da lista de cargos do setor (FR-013). Um rótulo que cubra os dois vínculos fica a critério da UX/UI.
 
 ## Cenários de usuário e testes
 
@@ -95,11 +101,11 @@ O colaborador com `structures.history.read` abre o histórico completo do regist
 **Cenários de aceite**:
 
 1. **Dado** um registro com alterações, **quando** o histórico completo é aberto, **então** os itens aparecem do mais recente ao mais antigo, com data e hora, quem fez, ação, campos com valor anterior e novo e motivo (HIST 12.08 a 12.10).
-2. **Dado** o filtro por período ou por tipo de ação (HIST 12.11 a 12.13), **então** só as alterações que atendem a ele aparecem; sem resultado, aparece o estado "sem resultados" (HIST 12.16).
+2. **Dado** o filtro por período ou por tipo de ação (HIST 12.11 a 12.13), **então** só as alterações que atendem a ele aparecem; sem resultado, aparece o estado "sem resultados" (HIST 12.16). No histórico do cargo, a opção "Cargo superior" (HIST 12.12) filtra a ação Vínculos e traz também a inclusão e a retirada do cargo da lista de cargos do setor.
 3. **Dado** um período inválido, **então** o estado de período inválido é mostrado (HIST 12.17) e a consulta não é feita.
 4. **Dado** um colaborador sem `structures.history.read`, **quando** tenta o histórico completo, **então** é informado da falta de permissão (HIST 12.20).
 5. **Dado** qualquer consulta, **então** nenhum item de histórico é criado (`RN-ORG-153`).
-6. **Dado** o histórico do setor na propriedade (PROP 09.30), **então** ele traz os itens do setor e as trocas de responsáveis daquela propriedade, do mais recente ao mais antigo, no mesmo formato do histórico da propriedade (seção 4.6 da especificação de UX/UI); **quando** o colaborador toca em exportar, **então** recebe um CSV com as colunas do contrato e os mesmos filtros, sem paginação (PROP 09.33 a 09.35); **dado** um colaborador sem `structures.history.read`, **então** a ação "Ver histórico" não aparece no detalhe do setor na propriedade (PROP 09.03).
+6. **Dado** o histórico do setor na propriedade (PROP 09.30), **então** ele traz os itens do setor e as trocas de responsáveis daquela propriedade, do mais recente ao mais antigo, no mesmo formato do histórico da propriedade (seção 4.6 da especificação de UX/UI), sem entradas e saídas de colaboradores no setor, nem como item nem como opção do filtro (PROP 09.31; FR-013); **quando** o colaborador toca em exportar, **então** recebe um CSV com as colunas do contrato e os mesmos filtros, sem paginação (PROP 09.33 a 09.35); **dado** um colaborador sem `structures.history.read`, **então** a ação "Ver histórico" não aparece no detalhe do setor na propriedade (PROP 09.03).
 7. **Dado** um colaborador com `structures.history.read` só com escopo `property`, **quando** consulta o histórico da própria propriedade ou do setor nela, **então** vê o histórico; **quando** consulta o de outra propriedade, de um setor ou de um cargo, **então** recebe a recusa por falta de permissão (FR-009 da SPEC-020).
 
 ---
@@ -122,16 +128,16 @@ Os detalhes da propriedade, do setor e do cargo mostram as 5 alterações mais r
 
 ### História de usuário 4 - "Ver alterações" no conflito de edição (Prioridade: P3)
 
-No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa alterou, com valor anterior e novo, quem alterou e quando, e o colaborador descarta ou revisa as próprias mudanças.
+No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outra pessoa alterou, com o valor de quando o colaborador abriu a edição e o da versão atual, e o colaborador descarta ou revisa as próprias mudanças.
 
-**Por que esta prioridade**: depende de a propriedade e o setor passarem a trazer a última alteração (FR-015).
+**Por que esta prioridade**: completa o conflito de edição já entregue e não depende do registro do histórico; as histórias 1 a 3 entregam mais valor antes.
 
 **Teste independente**: provocar o conflito (HTTP 412) com duas edições simultâneas.
 
 **Cenários de aceite**:
 
 1. **Dado** o conflito, **quando** o colaborador escolhe "Ver alterações", **então** vê os campos alterados pela outra pessoa, comparando a versão que abriu com a atual (HIST 12.22); se a versão atual não carrega, vê o erro do HIST 12.23.
-2. **Dado** o conflito, **então** o colaborador vê quem fez a última alteração e quando, lidos da versão atual da propriedade ou do setor, mesmo sem `structures.history.read`; se houve várias edições desde a versão que ele abriu, aparece a mais recente.
+2. **Dado** o conflito, **então** "Ver alterações" não mostra quem fez a última alteração nem quando (HIST 12.22), não exige `structures.history.read` e não consulta o histórico; se houve várias edições desde a versão que o colaborador abriu, os campos mostram a diferença até a versão atual.
 3. **Dado** a escolha de descartar (com a confirmação do HIST 12.24) ou de revisar (HIST 12.25), **então** nada da outra pessoa é sobrescrito e o envio usa a versão atual.
 
 ### Casos de borda
@@ -162,7 +168,7 @@ No pop-up "Edição em conflito", "Ver alterações" mostra o que a outra pessoa
 - **FR-012**: A trilha de auditoria (ADR-008) DEVE continuar sendo emitida, separada do histórico.
 - **FR-013**: A ação "Vínculos" DEVE ser gravada para três vínculos da estrutura, no histórico de cada registro afetado: o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade (histórico da propriedade e do setor); a inclusão ou a retirada de um cargo da lista de cargos do setor (histórico do setor e do cargo); e a troca do cargo superior na árvore de cargos (histórico do cargo). Vínculos de colaboradores NÃO DEVEM entrar neste histórico (ADR-016).
 - **FR-014**: O item DEVE guardar o nome de quem fez a alteração e o nome de cada referência alterada (responsável, setores, cargos) como eram no momento da alteração, e a consulta do histórico NÃO DEVE depender do Serviço de Usuários.
-- **FR-015**: A propriedade e o setor DEVEM trazer a última alteração (quem fez, com nome, e quando) a quem pode lê-los, e "Ver alterações" DEVE mostrar esse dado sem exigir `structures.history.read`. O cargo fica fora, porque não tem controle otimista.
+- **FR-015**: "Ver alterações" NÃO DEVE mostrar quem fez a última alteração nem quando, nem exigir `structures.history.read` (HIST 12.22); a propriedade e o setor não ganham o dado da última alteração. Quem precisa saber quem alterou e quando consulta o histórico, com a permissão (FR-006 e FR-007).
 - **FR-016**: O sistema DEVE gravar o item `managersChanged` no histórico do setor na propriedade em cada troca feita por `replacePropertySectorManagers` (SPEC-009) e em cada encerramento automático da responsabilidade específica (ADR-036, item 4, e `RN-ORG-111`), no mesmo momento da alteração (FR-001) (DEC-020).
 - **FR-017**: O aplicativo DEVE passar a mostrar "Ver histórico" no detalhe do setor na propriedade (PROP 09.03) no modo API, só a quem tem `structures.history.read`; até esta spec ser entregue, a SPEC-009 o mantém oculto.
 
