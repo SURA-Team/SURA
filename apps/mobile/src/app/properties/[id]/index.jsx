@@ -39,10 +39,6 @@ import {
 } from "@/services/properties/properties-service";
 import { colors } from "@/theme";
 
-// Texto provisório, até a UX/UI validar (SPEC-009, "Estados de cada tela").
-const SECTOR_REMOVED_NOTICE =
-  "Este setor não faz mais parte desta propriedade. Nada foi salvo.";
-
 /** Estado da tela para uma falha ao carregar a propriedade. */
 function loadStateForError(error) {
   if (error?.code === "PROPERTY_NOT_FOUND") return "not-found";
@@ -54,7 +50,7 @@ function loadStateForError(error) {
  * Detalhe da propriedade e inativação (TASK-ORG-012; PROP 03, 03.1, 03.2 e 07).
  */
 export default function PropertyDetailsScreen() {
-  const { id, notice: noticeParam } = useLocalSearchParams();
+  const { id } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   // A ação é conferida com a propriedade do detalhe como alvo (SPEC-020, D11).
@@ -311,7 +307,6 @@ export default function PropertyDetailsScreen() {
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
         {/* A edição do setor volta aqui quando o setor deixou a propriedade
             durante a edição (SPEC-009, casos de borda). */}
-        {noticeParam === "sectorRemoved" ? <InlineNotice message={SECTOR_REMOVED_NOTICE} /> : null}
         {renderContent()}
       </ScrollView>
 

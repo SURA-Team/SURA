@@ -107,6 +107,8 @@ export default function EditPropertySectorScreen() {
   const [saveError, setSaveError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
+  // O setor saiu do tipo da propriedade, ou foi inativado, durante a edição.
+  const [isRemoved, setIsRemoved] = useState(false);
 
   // A lista e o `ETag` lidos: o detalhe traz o mesmo `ETag` da lista de
   // responsáveis (contrato, `getPropertySector`).
@@ -192,8 +194,10 @@ export default function EditPropertySectorScreen() {
     } catch (error) {
       if (error?.status === 404) {
         // O setor saiu do tipo da propriedade, ou foi inativado, durante a
-        // edição (casos de borda da spec): volta ao detalhe da propriedade.
-        router.replace(`/properties/${propertyId}?notice=sectorRemoved`);
+        // edição (casos de borda da spec): a tela mostra o "não encontrado"
+        // do PROP 09.10, com "Voltar à propriedade". Nada foi salvo.
+        setDraftState(null);
+        setIsRemoved(true);
         return;
       }
 
@@ -312,7 +316,13 @@ export default function EditPropertySectorScreen() {
           title="Editar setor"
         />
 
-        {loadState !== "ready" ? (
+        {isRemoved ? (
+          <PropertySectorStates
+            loadState="not-found"
+            onBack={() => router.replace(`/properties/${propertyId}`)}
+            onRetry={reload}
+          />
+        ) : loadState !== "ready" ? (
           <PropertySectorStates loadState={loadState} onBack={leave} onRetry={reload} />
         ) : (
           <>

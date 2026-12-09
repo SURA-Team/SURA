@@ -3,9 +3,10 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 
 /**
  * Carregando, não encontrado, sem permissão, indisponível, offline e erro das
- * telas do setor na propriedade (SPEC-009, "Estados de cada tela"). Os frames
- * só desenham o estado preenchido: estes seguem o padrão e os textos das telas
- * de propriedades, até a UX/UI validar os textos.
+ * telas do setor na propriedade (SPEC-009, PROP 09.07 a 09.13). O não
+ * encontrado tem "Voltar à propriedade" (PROP 09.10, casos de borda da spec).
+ * Os demais textos seguem o padrão das telas de propriedades até a conferência
+ * com os frames da página SPEC 009 do Figma (T055 e T056).
  */
 export default function PropertySectorStates({ loadState, onRetry, onBack }) {
   if (loadState === "loading") return <SkeletonList count={3} label="Carregando" />;
@@ -13,7 +14,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack }) {
   if (loadState === "not-found") {
     return (
       <StateCard
-        action={{ label: "Voltar", onPress: onBack }}
+        action={{ label: "Voltar à propriedade", onPress: onBack }}
         description="Não encontramos este registro. Volte à lista e tente de novo."
         icon="building"
         title="Setor não encontrado"

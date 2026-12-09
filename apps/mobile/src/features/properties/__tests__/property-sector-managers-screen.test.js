@@ -37,10 +37,8 @@ const AutocompleteField = require("@/components/ui/AutocompleteField").default;
 const Button = require("@/components/ui/Button").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
-const propertiesService = require("@/services/properties/properties-service");
 const propertySectorsService = require("@/services/property-sectors/property-sectors-service");
 const EditScreen = require("../../../app/properties/[id]/sectors/[sectorId]/edit").default;
-const PropertyDetailsScreen = require("../../../app/properties/[id]/index").default;
 
 const PARAMS = { id: "property-1", sectorId: "sector-1", propertyName: "Sede Curitiba" };
 const DETAIL_ROUTE = "/properties/property-1/sectors/sector-1?propertyName=Sede%20Curitiba";
@@ -333,7 +331,7 @@ describe("PROP 05.1 no modo API", () => {
     expect(texts()).toContain("Diego Alves");
   });
 
-  it("com o setor retirado do tipo durante a edição (404), volta ao detalhe da propriedade com a mensagem", async () => {
+  it("com o setor retirado do tipo durante a edição (404), mostra o não encontrado e volta à propriedade (PROP 09.10)", async () => {
     serve();
     replaceWith(apiError(404, "SECTOR_NOT_FOUND"));
 
@@ -341,19 +339,14 @@ describe("PROP 05.1 no modo API", () => {
     await addDiego();
     await press("Salvar alterações");
 
-    expect(router.replace).toHaveBeenCalledWith("/properties/property-1?notice=sectorRemoved");
-    act(() => renderer.unmount());
+    expect(texts()).toContain("Setor não encontrado");
+    expect(texts()).not.toContain("Diego Alves");
+    expect(router.replace).not.toHaveBeenCalled();
 
-    // O detalhe da propriedade mostra a mensagem.
-    process.env.EXPO_PUBLIC_USE_MOCKS = "true";
-    process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
-    const record = await propertiesService.getProperty("property-1");
-    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
-    jest.spyOn(propertiesService, "getProperty").mockResolvedValue(record);
+    await press("Voltar à propriedade");
 
-    await render(PropertyDetailsScreen, { id: "property-1", notice: "sectorRemoved" });
-
-    expect(texts()).toContain("Este setor não faz mais parte desta propriedade. Nada foi salvo.");
+    expect(router.replace).toHaveBeenCalledWith("/properties/property-1");
+    expect(modal().visible).toBe(false);
   });
 
   it("na saída com alteração não salva, pede para descartar; sem alteração, volta direto", async () => {
