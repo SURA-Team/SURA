@@ -19,6 +19,25 @@
 - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md): o estado de solicitação que limita o status a "entregue".
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 14,6% citam demora ou falta de retorno.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 025 — STATUS DE ENTREGA E LEITURA, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4599)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Conversa 1 pra 1 | [CHAT 25.01 · Enviada, entregue e lida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4727), [CHAT 25.02 · Mensagem enviada com erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4818), [CHAT 25.03 · Status sem conexão (último conhecido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4925) | Preenchido, erro, offline |
+| Grupo, leitura por participante | [CHAT 25.04 · Status e resumo de leitura no grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5025), [CHAT 25.05 · Informações da mensagem preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5058), [CHAT 25.06 · Informações da mensagem carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5141), [CHAT 25.07 · Ações em mensagem de outra pessoa, sem "Informações"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5260) | Carregamento, preenchido, sem permissão |
+| Canais e Solicitações | [CHAT 25.08 · Canal sem indicador de entrega e leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5389), [CHAT 25.09 · Conversa ainda em Solicitações, autor vê só "Entregue"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5484) | Preenchido |
+| Informações da mensagem, erro e sem conexão | [CHAT 25.10 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42249), [CHAT 25.11 · Sem conexão, lista já carregada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42329), [CHAT 25.12 · Sem conexão, ainda não carregou](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42403) | Erro, offline |
+
+Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+Sem conexão, o status mostrado é o último conhecido e se atualiza ao reconectar, na conversa (CHAT 25.03) e em "Informações da mensagem" (CHAT 25.11). O CHAT 25.07 mostra também reações e respostas, que são de outras specs; aqui vale só a ausência de "Informações da mensagem" na mensagem de outra pessoa.
+
+> **Telas a desenhar:** em "Informações da mensagem", o participante a quem a mensagem ainda não foi entregue e o participante que saiu do grupo antes de ler, com a indicação de que saiu (casos de borda), não têm frame: o CHAT 25.05 mostra só "Lida por" e "Entregue a". A UX/UI desenha.
+
+> **Frame sem requisito:** o CHAT 25.04 mostra, abaixo da mensagem do autor no grupo, o resumo "Lida por 2 de 3 · toque para ver", que abre "Informações da mensagem". A spec define só o status resumido (cenário 4 da história de usuário 2 e FR-008) e não cobre a contagem de leitores nem o toque nesse resumo. A PO decide se entra.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Status da mensagem na conversa 1 pra 1 (Prioridade: P1)
@@ -31,10 +50,10 @@ O autor vê em cada mensagem que enviou se ela foi enviada (o servidor recebeu),
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem que o servidor confirmou, **quando** o autor olha a conversa, **então** a mensagem aparece como enviada.
-2. **Dado** uma mensagem enviada, **quando** ela chega a pelo menos um aparelho de quem recebe, **então** passa a entregue.
-3. **Dado** uma mensagem entregue, **quando** quem recebe abre a conversa e a mensagem aparece na tela dele, **então** passa a lida, e o autor vê a mudança sem atualizar a tela.
-4. **Dado** uma mensagem ainda não confirmada pelo servidor, **quando** o autor olha a conversa, **então** ela aparece como em envio ou não enviada, conforme a SPEC-024.
+1. **Dado** uma mensagem que o servidor confirmou, **quando** o autor olha a conversa, **então** a mensagem aparece como enviada (CHAT 25.01).
+2. **Dado** uma mensagem enviada, **quando** ela chega a pelo menos um aparelho de quem recebe, **então** passa a entregue (CHAT 25.01).
+3. **Dado** uma mensagem entregue, **quando** quem recebe abre a conversa e a mensagem aparece na tela dele, **então** passa a lida, e o autor vê a mudança sem atualizar a tela (CHAT 25.01).
+4. **Dado** uma mensagem ainda não confirmada pelo servidor, **quando** o autor olha a conversa, **então** ela aparece como em envio ou não enviada, conforme a SPEC-024 (CHAT 25.02).
 5. **Dado** várias mensagens não lidas, **quando** quem recebe abre a conversa, **então** todas as que aparecem na tela passam a lidas de uma vez.
 
 ---
@@ -49,10 +68,10 @@ Num grupo, o autor abre "informações da mensagem" e vê quem já recebeu e que
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem num grupo, **quando** o autor abre "informações da mensagem", **então** vê cada participante com a situação dele: entregue, lida e quando.
+1. **Dado** uma mensagem num grupo, **quando** o autor abre "informações da mensagem", **então** vê cada participante com a situação dele: entregue, lida e quando (CHAT 25.05; enquanto carrega, CHAT 25.06; na falha, CHAT 25.10 com "Tentar de novo").
 2. **Dado** uma mensagem num grupo, **quando** um participante lê, **então** a informação dele é atualizada.
-3. **Dado** uma mensagem num grupo, **quando** quem não é o autor tenta abrir "informações da mensagem", **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API: só o autor vê quem leu (decisão da PO de 2026-11-26).
-4. **Dado** uma mensagem num grupo, **quando** o autor olha a conversa, **então** o status resumido é "lida" só quando todos os participantes leram e, antes disso, "entregue" quando chegou a todos (decisão da PO de 2026-11-26).
+3. **Dado** uma mensagem num grupo, **quando** quem não é o autor tenta abrir "informações da mensagem", **então** a opção não aparece (CHAT 25.07), e o servidor recusa a tentativa feita direto na API: só o autor vê quem leu (decisão da PO de 2026-11-26).
+4. **Dado** uma mensagem num grupo, **quando** o autor olha a conversa, **então** o status resumido é "lida" só quando todos os participantes leram e, antes disso, "entregue" quando chegou a todos (decisão da PO de 2026-11-26, CHAT 25.04).
 5. **Dado** um participante que entrou no grupo depois da mensagem, **quando** o autor abre as informações, **então** esse participante não aparece na lista daquela mensagem.
 
 ---
@@ -67,8 +86,8 @@ Nos canais, como o geral, com centenas de pessoas, não há indicador de leitura
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem num canal, **quando** o autor olha a mensagem, **então** não há indicador de entrega por participante nem de leitura, nem "informações da mensagem" com leitura.
-2. **Dado** uma conversa em Solicitações, **quando** quem recebe abre a solicitação sem aceitar, **então** o autor continua vendo "entregue".
+1. **Dado** uma mensagem num canal, **quando** o autor olha a mensagem, **então** não há indicador de entrega por participante nem de leitura, nem "informações da mensagem" com leitura (CHAT 25.08).
+2. **Dado** uma conversa em Solicitações, **quando** quem recebe abre a solicitação sem aceitar, **então** o autor continua vendo "entregue" (CHAT 25.09).
 3. **Dado** uma solicitação aceita, **quando** quem recebe lê as mensagens, **então** o autor passa a ver "lida", inclusive nas mensagens anteriores ao aceite que já estavam na tela.
 
 ---
@@ -80,20 +99,6 @@ Nos canais, como o geral, com centenas de pessoas, não há indicador de leitura
 - Mensagem apagada ou removida pela moderação: o status deixa de aparecer, conforme a [SPEC-031](../031-edicao-e-exclusao-de-mensagens/spec.md).
 - Participante que saiu do grupo antes de ler: aparece como não lida na lista daquela mensagem, com a indicação de que saiu.
 - Não há opção de desligar a confirmação de leitura no MVP, e o quadro não traz essa funcionalidade.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 025 — STATUS DE ENTREGA E LEITURA**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4601)), atualizados em 2026-12-01, um por estado, com o código `CHAT 25.NN` no nome. Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Mensagem enviada (1 pra 1 e grupo) | Preenchido | Indicador de enviada, entregue ou lida junto à mensagem do autor | [25.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4727), [25.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5025) |
-| Mensagem enviada | Erro | Não enviada, conforme a SPEC-024 | [25.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4818) |
-| Informações da mensagem (grupo) | Carregamento e preenchido | Lista de participantes com entregue, lida e horário | [25.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5141), [25.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5058) |
-| Informações da mensagem | Sem permissão | Não disponível em canais; nos grupos, só para o autor da mensagem | [25.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5260) |
-| Mensagem num canal | Preenchido | Sem indicador de entrega e de leitura | [25.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5389) |
-| Solicitação | Preenchido | Autor vê só "entregue" até o aceite | [25.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5484) |
-| Qualquer tela | Offline | O status mostrado é o último conhecido e atualiza ao reconectar | [25.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4925) |
 
 ## Requisitos *(obrigatório)*
 
