@@ -43,13 +43,13 @@ Frames da página SPEC 006 — SETORES, seção Mobile, do arquivo WIREFRAME ([p
 
 Componentes do Design System, citados pelo nome (seção 10 da Especificação de UX/UI): Stepper (etapas do cadastro), Input e Select (nome e tipo), Button (ações e barra fixa), Card (setor e resumo), Badge & Chip (situação e filtros), Search (busca), Pop-Up (confirmações, bloqueio e sem permissão), Alert (erros), Loader (carregando), Toast/aviso (alterações salvas e rascunho).
 
-> **Telas a desenhar:** a indicação dos campos obrigatórios e opcionais do cadastro e da edição (seção 11 da Especificação de UX/UI) não aparece nos frames SET 06.21 a 06.31 e 06.49 a 06.61. A UX/UI desenha.
+> **Campos obrigatórios e opcionais (DEC-063 q2):** no cadastro, os campos opcionais levam "(opcional)" no rótulo e os obrigatórios ficam sem marca; na edição, os rótulos ficam sem o sufixo (FR-006 e FR-014).
 
 > **Divergência resolvida:** por decisão de Eduardo Kipper de 2026-11-09 (DOC-067), o cadastro e a edição não têm etapa nem seção de cargos, e o relatório não tem tela própria; a página da spec segue essa decisão (SET 06.21 a 06.25 e 06.49 sem cargos; o estado "gerando" e a falha do relatório ficam na própria lista, SET 06.17 a 06.19, FR-016). Os frames antigos de cargos no cadastro e na edição e do relatório em tela não estão na página e não são implementados.
 
 > **Divergência resolvida:** o frame SET 06.25 traz **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, e a seção 6.2 da Especificação de UX/UI traz **Ver setor** e **Voltar à lista**. Vale o frame (FR-006); o ajuste da seção 6.2 é da UX/UI.
 
-> **Frame sem requisito:** a ordenação dos SET 06.01 e 06.16 ("Ordenar: Nome", com Nome ou Data de cadastro e Crescente ou Decrescente) vai além do "Ordenar: A–Z" da FR-002, embora o contrato já aceite `sortBy` (`name` ou `createdAt`) e `sortOrder`; e o detalhe (SET 06.32) pagina as propriedades de "Presente em" com "Mostrando X de Y propriedades" e "Mostrar mais 10", que a FR-010 não pede. A PO decide se entram.
+> **Frame sem requisito:** a ordenação dos SET 06.01 e 06.16 ("Ordenar: Nome", com Nome ou Data de cadastro e Crescente ou Decrescente) vai além do "Ordenar: A–Z" da FR-002, embora o contrato já aceite `sortBy` (`name` ou `createdAt`) e `sortOrder`. A PO decide se entra. A paginação de "Presente em" no detalhe (SET 06.32) entrou nesta spec (FR-021, DEC-063 q1).
 
 ## Clarificações
 
@@ -60,6 +60,12 @@ Componentes do Design System, citados pelo nome (seção 10 da Especificação d
 - Q: Ao inativar um setor, a confirmação deve informar quantos cargos vão sair da lista dele? → A: Sim. A confirmação informa a quantidade, a partir da lista de cargos do setor que o detalhe já mostra, sem operação nova no contrato; o texto é validado pela UX/UI.
 - Q: Qual alteração na edição do setor abre o pop-up "Antes de confirmar"? → A: Só a troca de nome. A troca de tipo não abre o pop-up, e o seletor "Seção da edição" deixa de existir, porque a edição fica só com os dados gerais.
 - Q: Quais ações a confirmação de "Setor cadastrado" oferece? → A: **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, como no frame SET 02.8; o destino de **Vincular a propriedades** é Vínculos (SPEC-008), e o texto e o desenho finais são validados pela UX/UI.
+
+### Sessão 2026-12-09
+
+- Q: A conclusão da inativação do setor (SET 06.48) mostra o número de convites cancelados? → A: Não, até a SPEC-010 entregar o número: a conclusão aparece sem o número de convites cancelados, como o PROP 05.21. A API não tem o número depois de inativar, e a SPEC-010 passa a mostrá-lo (DEC-061 q2). (DEC-061 q1, Bee, 2026-12-09)
+- Q: A paginação de "Presente em" no detalhe do setor (SET 06.32) entra nesta spec? → A: Sim, com "Mostrar mais" no padrão das listas (DEC-044 q2 e DEC-046 q1). Se o contrato não paginar, o Tech Lead ajusta o `plan.md`. A ordenação por Nome ou Data, crescente ou decrescente (SET 06.01 e 06.16), não foi decidida. (DEC-063 q1, Bee, 2026-12-09)
+- Q: Como o cadastro e a edição indicam os campos obrigatórios e os opcionais? → A: "(opcional)" entra no rótulo dos campos opcionais, só no cadastro; os obrigatórios ficam sem marca, e na edição o rótulo fica sem o sufixo. (DEC-063 q2, Bee, 2026-12-09)
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -121,10 +127,11 @@ O colaborador abre o setor, vê o resumo e os cargos, e o Administrador inativa 
 3. **Dado** um colaborador com permissão de edição, **quando** abre o detalhe, **então** vê as ações **Editar setor** e **Inativar setor** (bloco no fim da tela, com a explicação do efeito), como em SET 06.32; **e** quem só tem leitura vê o detalhe sem essas ações (SET 06.35).
 4. **Dado** um Administrador, **quando** toca em **Inativar setor** num setor sem vínculo com tipo de propriedade, **então** vê a confirmação de inativação (SET 06.42), com a quantidade de cargos que saem da lista do setor, e, confirmada, o setor é inativado (SET 06.43 e 06.48), mesmo com cargos ativos na lista dele; **e** os cargos saem da lista desse setor e continuam ativos nos demais.
 5. **Dado** um setor vinculado a algum tipo de propriedade, **quando** o Administrador tenta inativá-lo, **então** vê o bloqueio (SET 06.44) com os tipos de propriedade em que o setor está, e **Ver colaboradores** abre a tela de usuários filtrada pelo setor.
-6. **Dado** um setor com convites pendentes, **quando** é inativado, **então** os convites são cancelados e quem enviou cada um é notificado no aplicativo, com o motivo; a tela do setor inativado informa quantos convites foram cancelados (SET 06.48).
+6. **Dado** um setor com convites pendentes, **quando** é inativado, **então** os convites são cancelados e quem enviou cada um é notificado no aplicativo, com o motivo; a tela do setor inativado (SET 06.48) aparece sem o número de convites cancelados até a SPEC-010 entregá-lo (DEC-061 q1).
 7. **Dado** que o Serviço de Usuários está indisponível, **quando** o Administrador inativa um setor, **então** a inativação é recusada, nada é alterado e o setor continua ativo (SET 06.45).
 8. **Dado** um colaborador sem permissão de inativar, **quando** tenta inativar, **então** vê o aviso do frame SET 06.47.
 9. **Dado** um setor inativo, **quando** o colaborador com permissão abre o detalhe, **então** a ação **Reativar** aparece no lugar de **Inativar**, como em SET 06.36 (já entregue; esta spec só a posiciona junto aos novos botões).
+10. **Dado** um setor presente em mais propriedades do que cabem na página, **quando** o colaborador toca em "Mostrar mais" em "Presente em", **então** o detalhe acrescenta as próximas propriedades e mostra "Mostrando X de Y propriedades", como em SET 06.32, no padrão das listas (DEC-063 q1).
 
 ---
 
@@ -192,7 +199,7 @@ Lista
 
 Cadastro
 
-- **FR-006**: O cadastro DEVE ter duas etapas (Dados e Revisão), com nome e tipo obrigatórios, indicador de etapas com tempo estimado, "Rascunho salvo" e barra de ação fixa. NÃO DEVE pedir cargos nem enviar `jobTitleIds`. Ao concluir, DEVE mostrar a confirmação de SET 06.25 com as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** (sessão de clarificação de 2026-11-27); o destino de **Vincular a propriedades** é Vínculos (SPEC-008)
+- **FR-006**: O cadastro DEVE ter duas etapas (Dados e Revisão), com nome e tipo obrigatórios, indicador de etapas com tempo estimado, "Rascunho salvo" e barra de ação fixa. NÃO DEVE pedir cargos nem enviar `jobTitleIds`. Ao concluir, DEVE mostrar a confirmação de SET 06.25 com as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** (sessão de clarificação de 2026-11-27); o destino de **Vincular a propriedades** é Vínculos (SPEC-008). Os campos opcionais do cadastro DEVEM levar "(opcional)" no rótulo, e os obrigatórios ficam sem marca (DEC-063 q2).
 - **FR-007**: O cadastro DEVE recusar nome ou tipo ausente, indicando o campo, e DEVE recusar nome já usado, sem diferenciar maiúsculas e acentos, voltando à etapa Dados com a mensagem de duplicidade.
 - **FR-008**: O cadastro DEVE mostrar os estados enviando, erro de validação e sem permissão, e DEVE manter o rascunho ao sair e voltar, perguntando "Continuar de onde parou?" ao reabrir (SET 06.26, 06.27, 06.29 e 06.30).
 - **FR-009**: O setor DEVE nascer ativo, sem cargos, com presença vazia e contagens em zero, e o código interno NÃO DEVE aparecer em nenhuma tela (`RN-ORG-66`).
@@ -202,11 +209,12 @@ Detalhe e inativação
 - **FR-010**: O detalhe DEVE mostrar nome, situação, quantidade de propriedades e de colaboradores, as propriedades em que o setor está ativo, os "Cargos do setor" (só leitura) e o setor sem cargos, e DEVE ter as ações **Editar setor** e **Inativar setor** (ou **Reativar**) conforme a permissão (SET 06.32 a 06.36).
 - **FR-011**: O detalhe NÃO DEVE mostrar o bloco "Responsáveis por hotel" (gerente e equipe por hotel) nesta entrega. Ele fica para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais dados agregados entram no MVP (sessão de clarificação de 2026-11-27).
 - **FR-012**: A inativação DEVE pedir confirmação; DEVE ser bloqueada apenas pelo vínculo com algum tipo de propriedade, mostrando os tipos em que o setor está, com **Ver colaboradores** abrindo a tela de usuários filtrada pelo setor; e DEVE ser recusada, sem alterar nada, com o Serviço de Usuários indisponível (SET 06.42 a 06.45). Cargos ativos na lista do setor NÃO DEVEM impedir; ao inativar, saem da lista do setor e continuam ativos nos demais.
-- **FR-013**: Ao inativar, os convites pendentes associados ao setor DEVEM ser cancelados, e quem enviou cada convite DEVE ser notificado no aplicativo, com o motivo; o mecanismo e o texto da notificação ainda não estão documentados (ver Premissas). A confirmação da inativação DEVE informar a quantidade de cargos que saem da lista do setor, a partir da lista de cargos do setor que o detalhe já mostra (sessão de clarificação de 2026-11-27).
+- **FR-013**: Ao inativar, os convites pendentes associados ao setor DEVEM ser cancelados, e quem enviou cada convite DEVE ser notificado no aplicativo, com o motivo. Até a SPEC-010 entregar o número de convites cancelados, a conclusão (SET 06.48) DEVE aparecer sem ele (DEC-061 q1). O mecanismo e o texto da notificação ainda não estão documentados (ver Premissas). A confirmação da inativação DEVE informar a quantidade de cargos que saem da lista do setor, a partir da lista de cargos do setor que o detalhe já mostra (sessão de clarificação de 2026-11-27).
+- **FR-021**: O detalhe DEVE paginar as propriedades de "Presente em", com "Mostrando X de Y propriedades" e "Mostrar mais", no padrão das listas (DEC-044 q2 e DEC-046 q1), como em SET 06.32 (DEC-063 q1). Se o contrato não paginar, o Tech Lead ajusta o `plan.md`.
 
 Edição
 
-- **FR-014**: A edição DEVE alterar só os dados gerais (nome e tipo), sem seção de cargos, com `If-Match`, e DEVE mostrar "Antes de confirmar" só na troca de nome (a troca de tipo não abre o pop-up), alterações salvas, conflito de edição (HTTP 412, com **Ver alterações** e **Carregar a versão mais nova**), descartar alterações e sem permissão (SET 06.49 a 06.61). A troca de nome DEVE ficar no histórico com o nome anterior e o novo. Sem seção de cargos, a edição tem só os dados gerais e NÃO DEVE ter o seletor "Seção da edição" (sessão de clarificação de 2026-11-27).
+- **FR-014**: A edição DEVE alterar só os dados gerais (nome e tipo), sem seção de cargos, com `If-Match`, e DEVE mostrar "Antes de confirmar" só na troca de nome (a troca de tipo não abre o pop-up), alterações salvas, conflito de edição (HTTP 412, com **Ver alterações** e **Carregar a versão mais nova**), descartar alterações e sem permissão (SET 06.49 a 06.61). A troca de nome DEVE ficar no histórico com o nome anterior e o novo. Sem seção de cargos, a edição tem só os dados gerais e NÃO DEVE ter o seletor "Seção da edição" (sessão de clarificação de 2026-11-27). Na edição, os rótulos dos campos ficam sem o sufixo "(opcional)" (DEC-063 q2).
 
 Relatório
 
