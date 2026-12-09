@@ -1,6 +1,6 @@
 # Modelo de dados: Vínculos — setores do tipo, cargos do setor e cargo superior
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revisto em 2026-12-07 (DEC-045: §3 e §5; §6 novo)
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revisto em 2026-12-07 (DEC-045: §3 e §5; §6 novo) e em 2026-12-09 (esclarecimento de 2026-12-09 do `spec.md`: §2, §3 e §5 revistos; §6 sai)
 
 Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pesquisa](research.md)). As entidades persistidas são as do `org-api`, descritas no [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), e não são repetidas aqui. Este arquivo descreve o que o aplicativo lê delas e o estado das telas.
 
@@ -19,8 +19,8 @@ Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pes
 
 | Operação | Resposta | Código | Tratamento na tela |
 | --- | --- | --- | --- |
-| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up de bloqueio com as propriedades e os usuários ativos de `details.sectors[].properties[]`, **Ver colaboradores** (filtro `sectorId`) e **Entendi**; complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
-| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up de bloqueio com `details.jobTitles[]` (nome e ocupantes), **Ver colaboradores** (filtro `jobTitleId`) e **Entendi**; complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
+| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up de bloqueio com as propriedades e os usuários ativos de `details.sectors[].properties[]` e **Entendi** (VINC 08.20); complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
+| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up de bloqueio com `details.jobTitles[]` (nome e ocupantes) e **Entendi** (VINC 08.41); complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
 | `replaceSectorJobTitles` | 409 | `SECTOR_ALREADY_INACTIVE` | Aviso de setor inativo acima da lista; nada muda |
 | As duas substituições | 412 / 428 | `PRECONDITION_FAILED` / `PRECONDITION_REQUIRED` | Aviso "Esta lista foi alterada" e **Recarregar e revisar** (D3) |
 | As duas substituições | 400 | `VALIDATION_ERROR` | Mensagem de item inexistente ou inativo; nada muda |
@@ -35,7 +35,7 @@ Estado local de cada tela, sem persistência.
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `choices` | lista de `{ id, name }` | Itens já vinculados mais os recebidos da lista completa nesta visita (`takeItemHandoff`), por nome (`buildChoices`, já existente) (D14, DEC-045). Os recebidos entram direto em `choices`, sem estado à parte, e marcados em `selectedIds`; **Recarregar e revisar** refaz `choices` só com a lista atual e os descarta. Item já vinculado que ficou inativo aparece marcado, para poder ser desmarcado |
+| `choices` | lista de `{ id, name }` | Todos os itens ativos (`listAllActiveSectors` ou `listAllActiveJobTitles`) mais os vinculados, por nome (`buildChoices`, já existente) (D14 revista em 2026-12-09). Item já vinculado que ficou inativo aparece marcado, para poder ser desmarcado. O item recém-cadastrado (`takeItemHandoff`, D6) entra marcado em `selectedIds` depois da releitura dos ativos |
 | `saved` | `{ ids, etag }` | O que veio da última leitura ou gravação com sucesso |
 | `selectedIds` | lista de ids | Seleção em andamento |
 | `changesCount` | número | `countSelectionChanges(saved.ids, selectedIds)`: tamanho da diferença simétrica (D2) |
@@ -45,10 +45,10 @@ Estado local de cada tela, sem persistência.
 Transições:
 
 ```text
-carregando ──leitura ok──> preenchido (ou vazio, sem itens)
+carregando ──leitura ok──> preenchido (ou vazio, sem nenhum item ativo: VINC 08.15 e 08.36)
 carregando ──falha──> erro de carregamento | sem permissão (403)
 preenchido ──marca/desmarca/Limpar seleção──> preenchido com N mudanças
-preenchido ──+ Adicionar──> lista completa ──Adicionar N──> preenchido com os itens novos marcados (sem gravar)
+preenchido ──+ Adicionar──> cadastro ──concluir──> preenchido com o item novo marcado e "… cadastrado e marcado. Salve para aplicar." (sem gravar)
 preenchido com N > 0 ──Salvar alterações (N)──> [setores do tipo: aviso de alcance] ──> enviando
 enviando ──200──> "Alterações salvas"; saved = resposta; N = 0
 enviando ──409 bloqueio──> pop-up de bloqueio; seleção mantida
@@ -71,7 +71,9 @@ preenchido com N > 0 ──Cancelar/Voltar──> "Descartar alterações?" ─�
 
 O bloco de perfis mantém o estado que já tem hoje (`savedRoles` e `selectedRoles`), com gravação própria (D7).
 
-## 5. Passagem de itens entre telas (D6, revista pela DEC-045)
+## 5. Passagem de itens entre telas (D6, revista pela DEC-045 e em 2026-12-09)
+
+**Desde 2026-12-09**, só existem `createdSector` e `createdJobTitle`, do cadastro (`origin=links`) direto para a seleção que o abriu (setores do tipo ou cargos do setor); `sectorsToAdd` e `jobTitlesToAdd` saem com a lista completa. A tabela abaixo é a da DEC-045, mantida como registro.
 
 Valores em memória do módulo `features/links/item-handoff.js`, de vida curta, com uma espera por tipo de passagem (`HANDOFF_KINDS`):
 
@@ -85,6 +87,8 @@ Valores em memória do módulo `features/links/item-handoff.js`, de vida curta, 
 Cada espera guarda `awaiting` (verdadeiro depois de `startItemHandoff`), `context` e `value`. `offerItemHandoff` é ignorado sem espera daquele tipo; `takeItemHandoff(kind)` devolve o valor uma vez e limpa a espera. Nada é gravado no aparelho.
 
 ## 6. Estado da lista completa (D15)
+
+> **Sai em 2026-12-09** (esclarecimento de 2026-12-09 do `spec.md`, que substitui a DEC-045): não há lista completa. A seção fica como registro do que a Fase 6B do `tasks.md` remove.
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |

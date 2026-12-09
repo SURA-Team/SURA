@@ -230,6 +230,38 @@ description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargo
 
 ---
 
+## Fase 6B: Ajuste da revisão dos frames de 2026-12-09 — vale a tela (US1, US2, US4 e US5)
+
+**Objetivo**: as seleções VINC 08.06 e 08.29 mostram todos os itens ativos, com os vinculados marcados; o "+ Adicionar" abre direto o cadastro e volta com o item marcado (VINC 08.13 e 08.34), sem lista completa; e os bloqueios VINC 08.20 e 08.41 têm só **Entendi** (esclarecimento de 2026-12-09 do spec.md, que substitui a DEC-045 e a DOC-066 b8 nesta spec; FR-002, FR-008 e FR-018; D5, D6, D8, D12, D13 e D14 revistas, D15 sai)
+
+**Teste independente**: abrir Hotéis, ver todos os setores ativos com os do tipo marcados, tocar em "+ Adicionar setor", cadastrar um setor e voltar com ele marcado, "Setor cadastrado e marcado. Salve para aplicar." e **Salvar alterações (1)**, sem gravação até **Salvar troca**; retirar um setor com pessoas ativas e ver o bloqueio só com **Entendi**
+
+> Revê o que a Fase 6A (T070 a T082) e T011, T020, T026, T032 e T038 entregaram; os testes antigos são ajustados, sem duplicar.
+
+### Testes ⚠️
+
+- [ ] T091 [US1] Cenários 10 a 12 da história 1: a seleção mostra todos os setores ativos com os do tipo marcados e "X de Y selecionados" sobre eles; setor do tipo inativo aparece marcado; sem setor ativo, o vazio do VINC 08.15; "+ Adicionar setor" só com `structures.sectors.create`, abre `/sectors/new?origin=links`; na volta, o setor novo marcado, as marcas anteriores mantidas, o aviso "Setor cadastrado e marcado. Salve para aplicar." e nenhuma chamada a `replacePropertyTypeSectors`; cancelar o cadastro volta sem marcar; ajustar T072 e T073, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js`
+- [ ] T092 [US2] Cenário 8 da história 2: o mesmo de T091 para os cargos do setor, com todos os cargos ativos do catálogo, o vazio do VINC 08.36, "+ Adicionar cargo" só com `canCreateJobTitle` e o aviso "Cargo cadastrado e marcado. Salve para aplicar."; ajustar T074, em `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T093 [US1] [US2] Cenário 7 da história 1 e cenário 5 da história 2: os pop-ups de bloqueio têm só **Entendi**, sem **Ver colaboradores**; ajustar T020 e T032, em `apps/mobile/src/features/links/__tests__/link-property-type-sectors.test.js` e `apps/mobile/src/features/links/__tests__/link-sector-job-titles.test.js`
+- [ ] T094 [US4] Cenários 3 e 4 da história 4: os "+ Adicionar" das seleções abrem o cadastro com `origin=links`, e o cadastro concluído volta à seleção com o item marcado, inclusive depois de "Perfis não gravados"; ajustar T076 e o teste de `item-handoff` (só `createdSector` e `createdJobTitle`), em `apps/mobile/src/features/links/__tests__/link-created-item.test.js` e `apps/mobile/src/features/links/__tests__/item-handoff.test.js`
+
+### Implementação
+
+- [ ] T095 [US1] Em `apps/mobile/src/app/links/properties/[type].jsx`: `choices` com todos os setores ativos e os vinculados (D14 revista, data-model.md §3), com `listAllActiveSectors` de volta em `apps/mobile/src/features/links/link-loaders.js`; "+ Adicionar setor" só com `structures.sectors.create`, com `startItemHandoff("createdSector")` e a rota `/sectors/new?origin=links`; no `useFocusEffect`, reler os ativos, receber o setor cadastrado, marcá-lo e mostrar o aviso do VINC 08.13; vazio com os textos do VINC 08.15; bloqueio só com **Entendi** (D5, D6, D8 e D13 revistas)
+- [ ] T096 [US2] Em `apps/mobile/src/app/links/sectors/[id].jsx`, o mesmo de T095 para os cargos do setor, com `listAllActiveJobTitles`, `createdJobTitle`, `canCreateJobTitle`, o aviso do VINC 08.34 e o vazio do VINC 08.36
+- [ ] T097 [US4] Em `apps/mobile/src/features/links/item-handoff.js`, deixar só `createdSector` e `createdJobTitle`; em `apps/mobile/src/app/sectors/new.jsx` e `apps/mobile/src/app/job-titles/new.jsx`, conferir que o cadastro com `origin=links` volta à tela que o abriu, agora a seleção (D6 revista)
+- [ ] T098 Tirar a lista completa: `apps/mobile/src/features/links/components/LinkAddList/`, `apps/mobile/src/app/links/properties/add-sectors.jsx`, `apps/mobile/src/app/links/sectors/add-job-titles.jsx`, `apps/mobile/src/features/links/__tests__/link-add-list.test.js`, a propriedade `saveLabel` do `SelectionActions` e `blockedRemovalWithCollaboratorsDialog` de `apps/mobile/src/features/links/link-dialogs.js`, se nada mais os usar, e os comentários `PENDENTE: DEC-046` (D8 e D15)
+
+### Documentos e decisões
+
+- [ ] T099 Pedir a atualização no Suricato da DEC-045 (substituída nesta spec pelo esclarecimento de 2026-12-09), da DOC-066 b8 e da DEC-033 q5 no ponto de **Ver colaboradores** nos bloqueios de Vínculos, e registrar que a DEC-046 perdeu o objeto; citar no PR
+- [ ] T100 [P] [US5] Depois de T099, voltar ao que a tela mostra o que T058 a T061 e T083 registraram: `docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md` (5.3, 6.2, 6.3 e as retiradas bloqueadas), `docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md` (fluxo do "Adicionar" e retiradas bloqueadas), `docs/05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md` (o "+ Adicionar"), a seção 5.1 de `docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md` e a seção 4.5 de `docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md` (D12 revista)
+- [ ] T101 [P] Atualizar `apps/mobile/docs/product-status.md` (situação de Vínculos) e rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, com o resultado no PR
+
+**Ponto de verificação**: os cenários 7, 10 a 12 da história 1, 5 e 8 da história 2 e 3 e 4 da história 4 verdes; nenhum uso de `LinkAddList`, `sectorsToAdd` ou `jobTitlesToAdd`
+
+---
+
 ## Fase 7: História de usuário 5 - Registrar as decisões sobre as divergências dos frames (Prioridade: P2)
 
 **Objetivo**: as decisões já tomadas (DOC-071, DOC-066 b8, DEC-014, sessão de clarificação de 2026-11-27) e as respostas da DEC-033 ficam registradas no acervo, para que as telas tenham uma única fonte (D12)
@@ -272,6 +304,7 @@ description: "Lista de tarefas da SPEC-008 — Vínculos: setores do tipo, cargo
 - **História 1 (Fase 3)**, **História 2 (Fase 4)** e **História 3 (Fase 5)**: dependem só da Base; podem seguir em paralelo, porque cada uma tem o próprio arquivo de teste e as próprias telas. O único arquivo comum é `link-blocked-removal.js`, tocado por T025 (US1) e T036 (US2) em funções diferentes: fazer um depois do outro ou combinar o commit
 - **História 4 (Fase 6)**: depende da Base e das telas de seleção das histórias 1 e 2 (T026 e T038), porque T056 altera as mesmas telas; os cenários 1 e 2 dependem do merge da SPEC-006, da SPEC-007 e da SPEC-014
 - **Ajuste da DEC-045 (Fase 6A)**: depende das Fases 3 a 6, que ele revê. T070 e T071 → T077 → T078 → T079 e T080; T081 depende só de T070; os testes T072 a T076 antes da implementação; T083 a T085 em paralelo com o código
+- **Ajuste da revisão dos frames (Fase 6B)**: depende da Fase 6A, que ele revê. Os testes T091 a T094 antes da implementação; T097 → T095 e T096 → T098; T100 depende de T099
 - **História 5 (Fase 7)**: depende da resposta da DEC-033 e, para descrever o comportamento entregue, das Fases 3 a 6
 - **Acabamento (Fase 8)**: depende das histórias desejadas; T068 depende do merge da SPEC-010
 

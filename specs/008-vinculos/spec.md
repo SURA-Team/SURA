@@ -39,6 +39,11 @@ Esta spec descreve só o que ainda falta fazer na revisão de telas de Vínculos
 
 - Q: Revendo a resposta da sessão de 2026-11-27 e a DOC-071 q4: nas seleções de Vínculos (VINC 03.2 e VINC 04.2), a tela mostra só os itens já vinculados, e o "+ Adicionar setor" e o "+ Adicionar cargo" abrem a lista completa (VINC 15, 16 e 16.1), em vez de abrir direto o cadastro? → A: Sim (DEC-045, Bee, 2026-12-07). As seleções mostram só os itens vinculados; o "+ Adicionar" abre a lista completa, com busca, os itens que já estão na seleção marcados e desabilitados e "+ Cadastrar novo"; nada é gravado antes de **Salvar alterações**, com o aviso de alcance no caso do tipo (VINC 14). Substitui a resposta de 2026-11-27 e a DOC-071 q4 nessas seleções; o cadastro passa a ser aberto pela lista completa.
 
+### Sessão 2026-12-09
+
+- Q: Nas seleções de Vínculos (VINC 08.06 e VINC 08.29), vale a DEC-045 (só os itens vinculados, e o "+ Adicionar" abre a lista completa) ou a tela (todos os itens ativos, os vinculados marcados, e o "+ Adicionar" abre direto o cadastro)? → A: Vale a tela. A seleção mostra todos os setores ativos, ou todos os cargos ativos do catálogo, com os vinculados marcados e o contador "X de Y selecionados" sobre eles (VINC 08.06 e 08.29); o "+ Adicionar setor" e o "+ Adicionar cargo" abrem direto o cadastro da SPEC-006 ou da SPEC-007 e, ao concluir, a pessoa volta à seleção com o item novo marcado e o aviso "Setor cadastrado e marcado. Salve para aplicar." ou "Cargo cadastrado e marcado. Salve para aplicar." (VINC 08.13 e 08.34); nada é gravado antes de **Salvar alterações**. Não há lista completa. Volta a valer a resposta de 2026-11-27 e a DOC-071 q4; substitui a DEC-045 nesta spec, e a decisão no Suricato precisa ser atualizada (a DEC-046, que detalhava a lista completa, perde o objeto) (revisão dos frames do Figma, 2026-12-09).
+- Q: Os bloqueios de retirada de setor do tipo e de cargo do setor (VINC 08.20 e 08.41) têm **Ver colaboradores** e **Entendi**, como decidiu a DOC-066 b8, ou só **Entendi**, como na tela? → A: Só **Entendi**, como na tela. O pop-up continua listando o que impediu a retirada (as propriedades com as pessoas ativas, ou os cargos com os ocupantes) e dizendo que os convites pendentes não impedem. Substitui a DOC-066 b8 (e, nos bloqueios de Vínculos, a DEC-033 q5 no ponto de **Ver colaboradores**) nesta spec; a decisão no Suricato precisa ser atualizada (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 008 — VÍNCULOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3127-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Os componentes são os do Design System do arquivo. Os cadastros de setor e de cargo abertos por Vínculos são as telas da SPEC-006 e da SPEC-007, apontadas de propósito na última linha da tabela (FR-020).
@@ -60,11 +65,9 @@ Estados que se aplicam: inicial, carregamento, vazio, preenchido, sucesso, erro,
 
 Os textos seguem os frames; onde o Conteúdo e Mensagens — Vínculos ou a seção 4.5 de Estrutura Organizacional diverge, vale o frame, e as Mensagens são alinhadas a eles (história 5). Os rótulos que os cenários de aceite adotam vêm dos frames: **Salvar alterações (N)**, **Sim, descartar**, **Atualizar e revisar** e, no aviso de alcance (VINC 08.08), "A mudança vale para todas as propriedades deste tipo", com **Salvar alterações** e **Voltar**.
 
-> **Telas a desenhar:** a lista completa "Adicionar setor" e "Adicionar cargo" aberta pelo "+ Adicionar" das seleções (FR-018, DEC-045), com busca, itens "já vinculado" desabilitados, contador "N novos selecionados", "Nenhum resultado" e "+ Cadastrar novo", não tem frame na página da spec. A UX/UI desenha.
+> **Divergência resolvida:** vale a tela. As seleções mostram todos os itens ativos, com os vinculados marcados (VINC 08.06 e 08.29), e o "+ Adicionar setor" e o "+ Adicionar cargo" abrem direto o cadastro e voltam com o item novo marcado (VINC 08.13 e 08.34), sem lista completa; substitui a DEC-045 nesta spec (esclarecimento de 2026-12-09, FR-002 e FR-018).
 
-> **Divergência com o frame:** a nota "Propostas da UX/UI nesta página" diz que o "+ Adicionar setor/cargo" abre direto o cadastro da SPEC-006 ou da SPEC-007 e volta à seleção com o item novo marcado (VINC 08.13 e 08.34), e as seleções VINC 08.06 e 08.29 listam também itens não marcados. A DEC-045 (Bee, 2026-12-07) decidiu que as seleções mostram só os itens vinculados e que o "+ Adicionar" abre a lista completa, de onde se abre o cadastro; vale a DEC-045 (FR-002 e FR-018), e os frames VINC 08.13 e 08.34 valem só como o estado final da seleção depois de "Adicionar N".
-
-> **Divergência com o frame:** os bloqueios de retirada (VINC 08.20 e 08.41) trazem só **Entendi**; a DOC-066 b8 decidiu **Ver colaboradores** e **Entendi**, e vale a decisão (cenário 7 da história 1 e cenário 5 da história 2).
+> **Divergência resolvida:** vale a tela. Os bloqueios de retirada (VINC 08.20 e 08.41) têm só **Entendi**, e continuam listando o que impediu a retirada; substitui a DOC-066 b8 nesta spec (esclarecimento de 2026-12-09, cenário 7 da história 1, cenário 5 da história 2 e FR-008).
 
 > **Frame sem requisito:** as seleções mostram o selo "Adicionado", "Retirado" ou "Novo" em cada item mudado (VINC 08.07, 08.11, 08.13, 08.30 e 08.34), que nenhum requisito pede. A PO decide se entra.
 
@@ -72,7 +75,7 @@ Os textos seguem os frames; onde o Conteúdo e Mensagens — Vínculos ou a seç
 
 ### História de usuário 1 - Editar os setores de um tipo de propriedade (Prioridade: P1)
 
-Quem tem permissão escolhe Sede ou Hotéis, vê os setores do tipo com a contagem "X de Y selecionados", desmarca setores ou acrescenta outros pela lista completa, vê na barra fixa a quantidade de mudanças em "Salvar alterações (N)", confirma o aviso de que a troca vale para todo o tipo e salva.
+Quem tem permissão escolhe Sede ou Hotéis, vê os setores ativos com os do tipo marcados e a contagem "X de Y selecionados", marca e desmarca setores ou cadastra um novo pelo "+ Adicionar setor", vê na barra fixa a quantidade de mudanças em "Salvar alterações (N)", confirma o aviso de que a troca vale para todo o tipo e salva.
 
 **Por que esta prioridade**: é a única forma de mudar os setores das propriedades, e a fonte única da tela é a de Vínculos → Propriedades, VINC 08.06 a 08.22 (FR-019).
 
@@ -86,18 +89,18 @@ Quem tem permissão escolhe Sede ou Hotéis, vê os setores do tipo com a contag
 4. **Dado** que a gravação deu certo, **quando** termina, **então** aparece "Alterações salvas" (VINC 08.10).
 5. **Dado** alterações pendentes, **quando** a pessoa cancela ou sai da tela, **então** é pedida a confirmação "Descartar alterações?" com "Sim, descartar" e "Continuar editando" (VINC 08.18); sem alterações, a tela fecha sem perguntar.
 6. **Dado** que outra pessoa alterou a lista durante a edição, **quando** a pessoa salva, **então** nada é gravado, aparece "Esta lista foi alterada" com "Atualizar e revisar" (VINC 08.19), e a alteração da outra pessoa não é sobrescrita.
-7. **Dado** um setor retirado que tem usuários ativos nas propriedades do tipo, **quando** a pessoa salva, **então** nada muda e aparece o bloqueio (VINC 08.20) com as propriedades que impediram a retirada, **Ver colaboradores** e **Entendi** (DOC-066 b8); os convites pendentes não impedem a retirada e são cancelados, como na TASK-DOC-066.
+7. **Dado** um setor retirado que tem usuários ativos nas propriedades do tipo, **quando** a pessoa salva, **então** nada muda e aparece o bloqueio (VINC 08.20) com as propriedades que impediram a retirada e **Entendi** (esclarecimento de 2026-12-09); os convites pendentes não impedem a retirada e são cancelados, como na TASK-DOC-066.
 8. **Dado** nenhum setor marcado, **quando** a pessoa salva, **então** a gravação não é enviada e aparece o erro "Marque pelo menos um setor para salvar." (VINC 08.11).
 9. **Dado** a seleção, **quando** a pessoa usa **Limpar seleção**, **então** todas as marcas são removidas e o contador volta a "0 de Y" (VINC 08.11).
-10. **Dado** a seleção aberta (VINC 08.06), **quando** é exibida, **então** mostra só os setores que já estão no tipo, e não todos os setores ativos (DEC-045).
-11. **Dado** a seleção, **quando** a pessoa toca em "+ Adicionar setor", **então** abre a lista completa "Adicionar setor" (sem frame; ver "Telas a desenhar"), com busca, os setores ativos, os que já estão na seleção marcados como "já vinculado" e desabilitados, o contador "N novos selecionados" e "+ Cadastrar novo setor" (só para quem pode cadastrar); ao tocar em "Adicionar N setores", volta à seleção com os setores novos marcados e "Salvar alterações (N)", sem gravar, como no estado final do VINC 08.13; **Cancelar** volta sem acrescentar nada.
-12. **Dado** a lista completa, **quando** a busca não encontra setor, **então** aparece "Nenhum resultado" com a orientação de conferir a escrita ou cadastrar um setor novo, e "+ Cadastrar novo setor".
+10. **Dado** a seleção aberta (VINC 08.06), **quando** é exibida, **então** mostra todos os setores ativos, com os que já estão no tipo marcados, e o contador "X de Y selecionados", em que Y é a quantidade de setores mostrados; um setor do tipo que ficou inativo aparece marcado, para poder ser desmarcado (esclarecimento de 2026-12-09).
+11. **Dado** a seleção, **quando** a pessoa toca em "+ Adicionar setor" (só para quem pode cadastrar setor), **então** abre direto o cadastro de setor; ao concluir, volta à seleção com o setor novo marcado, as marcas anteriores mantidas, "Salvar alterações (N)" e o aviso "Setor cadastrado e marcado. Salve para aplicar.", sem gravar (VINC 08.13); ao cancelar o cadastro, volta sem marcar nada.
+12. **Dado** nenhum setor ativo cadastrado, **quando** a seleção é aberta, **então** aparece "Nenhum setor ativo cadastrado", com **Adicionar setor** para quem pode cadastrar (VINC 08.15).
 
 ---
 
 ### História de usuário 2 - Editar os cargos de um setor (Prioridade: P1)
 
-Quem tem permissão filtra a lista de setores, abre um setor, desmarca cargos do setor ou acrescenta cargos ativos do catálogo pela lista completa e salva.
+Quem tem permissão filtra a lista de setores, abre um setor, marca e desmarca os cargos ativos do catálogo, ou cadastra um novo pelo "+ Adicionar cargo", e salva.
 
 **Por que esta prioridade**: a lista de cargos do setor alimenta convites e transferências.
 
@@ -109,10 +112,10 @@ Quem tem permissão filtra a lista de setores, abre um setor, desmarca cargos do
 2. **Dado** nenhum resultado para a busca, **quando** a lista é exibida, **então** aparece o estado "sem resultados" com **Limpar busca** (VINC 08.26).
 3. **Dado** a seleção "Cargos do setor" (VINC 08.29), **quando** a pessoa muda as marcas, **então** valem o contador "X de Y selecionados", a quantidade de mudanças no botão, "Cancelar" (VINC 08.30), "Alterações salvas" (VINC 08.32) e "Descartar alterações" (VINC 08.39), como nos cenários 4 e 5 da história 1.
 4. **Dado** nenhum cargo marcado, **quando** a pessoa salva, **então** a gravação é aceita, porque a lista vazia é permitida, e a tela avisa que o setor vai ficar sem cargos (VINC 08.31).
-5. **Dado** um cargo retirado que tem ocupantes ativos no setor, **quando** a pessoa salva, **então** nada muda e aparece o bloqueio (VINC 08.41) com os cargos que impediram a retirada e a quantidade de ocupantes de cada um (`RN-ORG-203`), **Ver colaboradores** e **Entendi** (DOC-066 b8); convites pendentes são cancelados e não impedem.
+5. **Dado** um cargo retirado que tem ocupantes ativos no setor, **quando** a pessoa salva, **então** nada muda e aparece o bloqueio (VINC 08.41) com os cargos que impediram a retirada e a quantidade de ocupantes de cada um (`RN-ORG-203`) e **Entendi** (esclarecimento de 2026-12-09); convites pendentes são cancelados e não impedem.
 6. **Dado** conflito de edição, **quando** a pessoa salva, **então** aparece "Esta lista foi alterada" com **Atualizar e revisar** (VINC 08.40).
 7. **Dado** um setor inativo, **quando** a pessoa tenta gravar cargos, **então** nada muda e aparece "Este setor está inativo" (VINC 08.42).
-8. **Dado** a seleção "Cargos do setor" (VINC 08.29), **quando** é exibida, **então** mostra só os cargos que já estão no setor; "+ Adicionar cargo" abre a lista completa "Adicionar cargo" (sem frame; ver "Telas a desenhar"), com o mesmo comportamento dos cenários 11 e 12 da história 1, e "+ Cadastrar novo cargo" só para quem pode cadastrar cargo (DEC-045).
+8. **Dado** a seleção "Cargos do setor" (VINC 08.29), **quando** é exibida, **então** mostra todos os cargos ativos do catálogo, com os do setor marcados; "+ Adicionar cargo", só para quem pode cadastrar cargo, abre direto o cadastro de cargo e volta com o cargo novo marcado e o aviso "Cargo cadastrado e marcado. Salve para aplicar.", sem gravar (VINC 08.34); sem nenhum cargo ativo, aparece "Nenhum cargo ativo no catálogo" com **Adicionar cargo** (VINC 08.36) (esclarecimento de 2026-12-09).
 
 ---
 
@@ -147,8 +150,8 @@ Os botões de adicionar de Vínculos abrem os mesmos cadastros de setor e de car
 
 1. **Dado** o cadastro de setor, **quando** é aberto, **então** mostra "Etapa X de 2" (Dados e Revisão), nome e tipo do setor, "Rascunho salvo" e barra de ação fixa, sem a etapa de cargos (SET 06.21 a 06.31, da SPEC-006).
 2. **Dado** o cadastro de cargo, **quando** é aberto, **então** mostra as mesmas etapas, com nome, ao menos um perfil e descrição, sem setor (CARG 07.14 a 07.26, da SPEC-007, com os perfis no CARG 07.15).
-3. **Dado** o botão fixo de adicionar das listas de Vínculos ou o "+ Cadastrar novo" da lista completa, **quando** é tocado, **então** abre o mesmo cadastro aberto pelas telas de setores e de cargos.
-4. **Dado** o cadastro aberto pelo "+ Cadastrar novo" da lista completa, **quando** a pessoa o conclui, **então** volta à lista completa com o item recém-cadastrado já marcado entre os novos; ao tocar em "Adicionar N", volta à seleção com ele marcado, e a gravação só acontece em **Salvar alterações** (DEC-045).
+3. **Dado** o botão fixo de adicionar das listas de Vínculos ou o "+ Adicionar setor" e o "+ Adicionar cargo" das seleções, **quando** é tocado, **então** abre o mesmo cadastro aberto pelas telas de setores e de cargos.
+4. **Dado** o cadastro aberto pelo "+ Adicionar" de uma seleção, **quando** a pessoa o conclui, **então** volta à seleção com o item recém-cadastrado já marcado (VINC 08.13 e 08.34), e a gravação só acontece em **Salvar alterações** (esclarecimento de 2026-12-09).
 
 ---
 
@@ -182,13 +185,13 @@ UX e Produto decidem cada divergência entre os frames revisados e as fontes apr
 ### Requisitos funcionais
 
 - **FR-001**: O aplicativo DEVE mostrar as telas de Propriedades (tipo e setores do tipo), de Setores (lista e cargos do setor) e de Cargos (lista e cargo superior) iguais aos frames revisados, com todos os estados da seção "Telas e frames do Figma".
-- **FR-002**: Em cada seleção, o aplicativo DEVE mostrar só os itens vinculados e os acrescentados pela lista completa, com o contador "X de Y selecionados"; a lista completa DEVE oferecer só itens ativos; e a gravação DEVE enviar sempre a lista completa de itens marcados (DEC-045).
+- **FR-002**: Em cada seleção, o aplicativo DEVE mostrar todos os itens ativos (setores ativos, ou cargos ativos do catálogo), com os vinculados marcados e o contador "X de Y selecionados", mais o item vinculado que ficou inativo, marcado, para poder ser desmarcado; e a gravação DEVE enviar sempre a lista completa de itens marcados (VINC 08.06 e 08.29, esclarecimento de 2026-12-09).
 - **FR-003**: A barra de ação fixa DEVE mostrar **Cancelar** e **Salvar alterações (N)**, com N igual à quantidade de mudanças em relação à lista carregada, e o salvar DEVE ficar desabilitado sem mudanças.
 - **FR-004**: Em Propriedades, a gravação DEVE acontecer só depois do aviso de que a troca vale para todo o tipo, e a seleção DEVE ter ao menos um setor marcado.
 - **FR-005**: O aplicativo DEVE oferecer **Limpar seleção** nos setores do tipo.
 - **FR-006**: Salvar com sucesso DEVE mostrar "Alterações salvas", e cancelar ou sair com alterações DEVE pedir "Descartar alterações?".
 - **FR-007**: Uma gravação sobre versão desatualizada dos setores do tipo ou dos cargos do setor DEVE ser recusada com o aviso "Esta lista foi alterada" e **Atualizar e revisar**, sem sobrescrever a alteração de outra pessoa.
-- **FR-008**: Retirada de setor com usuários ativos nas propriedades do tipo, e retirada de cargo com ocupantes ativos no setor, DEVEM ser bloqueadas sem alterar a lista, mostrando o que impediu (propriedades; cargos com a quantidade de ocupantes). Convites pendentes NÃO DEVEM impedir a retirada, conforme a TASK-DOC-066.
+- **FR-008**: Retirada de setor com usuários ativos nas propriedades do tipo, e retirada de cargo com ocupantes ativos no setor, DEVEM ser bloqueadas sem alterar a lista, mostrando o que impediu (propriedades; cargos com a quantidade de ocupantes), com a ação **Entendi** (VINC 08.20 e 08.41, esclarecimento de 2026-12-09). Convites pendentes NÃO DEVEM impedir a retirada, conforme a TASK-DOC-066.
 - **FR-009**: A lista de setores e a lista de cargos DEVEM ter busca, **Filtros**, paginação e os estados de vazio e de sem resultados (com **Limpar busca**), e o botão fixo de adicionar só para quem tem permissão de cadastro.
 - **FR-010**: Na tela do cargo superior, o seletor DEVE ocultar o próprio cargo e os cargos abaixo dele, oferecer "Sem cargo superior", e a gravação DEVE enviar só o cargo superior, sem perfis nem nome.
 - **FR-011**: Escolher cargo que forma ciclo ou cargo inativo DEVE mostrar o erro no campo e desabilitar o salvar, sem alterar a árvore.
@@ -198,7 +201,7 @@ UX e Produto decidem cada divergência entre os frames revisados e as fontes apr
 - **FR-015**: A TASK-ORG-033 e a TASK-ORG-046 deixam de existir como Tasks separadas, substituídas por esta spec; a edição dos setores do tipo tem uma única tela de origem, definida no FR-019.
 - **FR-016**: As decisões sobre as divergências dos frames DEVEM ser registradas na especificação de UX/UI — Vínculos, na FEAT-ORG-008 e no Conteúdo e Mensagens — Vínculos, com quem decidiu e a data; documentos aprovados são alterados no próprio arquivo, nesta branch.
 - **FR-017**: Enquanto a fonte da quantidade de propriedades do tipo (VINC 08.01 e VINC 08.08) não for decidida, nem o card nem o aviso de alcance mostram a quantidade. O aviso de alcance segue o VINC 08.08 (cenário 3 da história 1), com o texto sem a quantidade, até a resposta da UX/UI na DEC-033 q1.
-- **FR-018**: O "+ Adicionar setor" e o "+ Adicionar cargo" nas seleções (setores do tipo e cargos do setor) DEVEM abrir a lista completa (sem frame na página da spec; ver "Telas a desenhar"), com busca por nome, os itens que já estão na seleção marcados como "já vinculado" e desabilitados, e "+ Cadastrar novo setor" ou "+ Cadastrar novo cargo" só para quem pode cadastrar. "Adicionar N" DEVE voltar à seleção com os itens escolhidos marcados, sem gravar. O cadastro aberto pela lista completa DEVE voltar a ela com o item recém-cadastrado já marcado. A gravação continua exigindo **Salvar alterações**, com o aviso de alcance no caso do tipo (DEC-045, que substitui a DOC-071 q4 e a resposta de 2026-11-27 nessas seleções).
+- **FR-018**: O "+ Adicionar setor" e o "+ Adicionar cargo" nas seleções (setores do tipo e cargos do setor) DEVEM abrir direto o cadastro de setor ou de cargo, e só aparecer para quem pode concluir esse cadastro. Ao concluir, o aplicativo DEVE voltar à seleção com o item recém-cadastrado marcado, as marcas anteriores mantidas e o aviso "Setor cadastrado e marcado. Salve para aplicar." ou "Cargo cadastrado e marcado. Salve para aplicar." (VINC 08.13 e 08.34), sem gravar; cancelar o cadastro volta sem marcar nada. A gravação continua exigindo **Salvar alterações**, com o aviso de alcance no caso do tipo (esclarecimento de 2026-12-09, que retoma a DOC-071 q4 e a resposta de 2026-11-27 e substitui a DEC-045 nesta spec).
 - **FR-019**: A edição dos setores do tipo DEVE ter como fonte única a tela de Vínculos → Propriedades (VINC 08.06 e VINC 08.08), sem edição de setores na tela de propriedade, como a TASK-ORG-018 entregou. A antiga tela de setores do tipo dentro de Propriedades NÃO DEVE ser implementada (sessão de clarificação de 2026-11-27 e DOC-071 q5).
 - **FR-020**: Os cadastros de setor e de cargo abertos por Vínculos DEVEM ser os mesmos das telas de Setores e de Cargos (SPEC-006 e SPEC-007): o de setor pede nome e tipo, sem cargos; o de cargo pede nome, ao menos um perfil (sem o `admin`) e descrição opcional, sem setor (`RN-ORG-107`, `RN-ORG-201`, ADR-030). Valem os frames SET 06.21 a 06.31 e CARG 07.14 a 07.26, este com o campo de perfis no CARG 07.15 (sessão de clarificação de 2026-11-27).
 

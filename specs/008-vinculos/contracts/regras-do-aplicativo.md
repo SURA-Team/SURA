@@ -1,10 +1,10 @@
 # Regras do aplicativo: Vínculos
 
-**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-04, revistas em 2026-12-07 (DEC-045: seções 2, 3 e 5; seção 5A nova)
+**Spec**: [../spec.md](../spec.md) | **Plano**: [../plan.md](../plan.md) | **Data**: 2026-12-04, revistas em 2026-12-07 (DEC-045: seções 2, 3 e 5; seção 5A nova) e em 2026-12-09 (esclarecimento de 2026-12-09 do `spec.md`: seções 2, 3 e 5 revistas; seção 5A sai)
 
 Regras de apresentação e de montagem de requisições das telas de Vínculos desta spec, com os casos de teste Jest que as provam. O contrato oficial continua em [`docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml); este arquivo não o substitui. Nenhuma regra abaixo decide o que o servidor decide: bloqueios, ciclo, situação dos itens e permissões vêm sempre do `org-api`.
 
-Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicação: as funções puras em `link-model.test.js`, `link-blocked-removal.test.js`, `item-handoff.test.js` e `selection-actions.test.js`; as telas, no modo de mock, em um arquivo por história (`link-property-type-sectors.test.js`, `link-sector-job-titles.test.js`, `link-job-title-parent.test.js` e `link-created-item.test.js`) e a lista completa em `link-add-list.test.js`, com os ajustes de `link-screens.test.js`.
+Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicação: as funções puras em `link-model.test.js`, `link-blocked-removal.test.js`, `item-handoff.test.js` e `selection-actions.test.js`; as telas, no modo de mock, em um arquivo por história (`link-property-type-sectors.test.js`, `link-sector-job-titles.test.js`, `link-job-title-parent.test.js` e `link-created-item.test.js`) e, até a Fase 6B do `tasks.md`, a lista completa em `link-add-list.test.js`, que sai com ela; com os ajustes de `link-screens.test.js`.
 
 ## 1. Barra de ação fixa (D2 e D3)
 
@@ -21,10 +21,10 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 
 | Regra | Caso de teste |
 | --- | --- |
-| A seleção mostra só os setores do tipo e os acrescentados pela lista completa; não lê todos os setores ativos (D14) | Tipo com 3 setores e catálogo com 20: 3 linhas, "3 de 3 selecionados", nenhuma chamada a `listSectors` |
-| "+ Adicionar setor" aparece para quem pode editar o tipo, inclusive no vazio, e abre `/links/properties/add-sectors` com `type`, depois de `startItemHandoff("sectorsToAdd", { lockedIds })` | Tocar e conferir a rota e o contexto |
-| Na volta da lista completa, os setores escolhidos entram marcados, as marcas anteriores continuam e N os inclui; nada é gravado | Voltar com 2 setores: "Salvar alterações (2)" e nenhuma chamada a `replacePropertyTypeSectors` |
-| **Recarregar e revisar** descarta os setores acrescentados e não gravados | 412 depois de acrescentar um setor |
+| A seleção mostra todos os setores ativos, com os do tipo marcados; setor do tipo que ficou inativo aparece marcado (D14 revista) | Tipo com 3 setores e 6 ativos: 6 linhas, "3 de 6 selecionados" |
+| Sem nenhum setor ativo: "Nenhum setor ativo cadastrado" com **Adicionar setor** para quem pode cadastrar (VINC 08.15) | Mock sem setores ativos |
+| "+ Adicionar setor" aparece só com `structures.sectors.create` e abre `/sectors/new?origin=links`, depois de `startItemHandoff("createdSector")` (D5 e D6 revistas) | Usuário com e sem a permissão; tocar e conferir a rota |
+| Na volta do cadastro, o setor novo entra marcado, as marcas anteriores continuam, N o inclui e aparece "Setor cadastrado e marcado. Salve para aplicar."; nada é gravado (VINC 08.13) | Marcar um setor, cadastrar outro e voltar: "Salvar alterações (2)" e nenhuma chamada a `replacePropertyTypeSectors` |
 | Salvar abre **Esta troca vale para todo o tipo**, com **Salvar troca** e **Voltar**; nada é enviado antes de **Salvar troca** | Salvar e conferir que `replacePropertyTypeSectors` não foi chamado; tocar em **Salvar troca** e conferir uma chamada |
 | O texto do aviso não afirma quantidade de propriedades (FR-017) | Conferir o texto sem dígitos de quantidade |
 | **Voltar** fecha o aviso sem gravar e mantém a seleção | Tocar em **Voltar** |
@@ -35,8 +35,7 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 | Sucesso: "Alterações salvas" com **Fechar**; N volta a 0 | Gravar no mock |
 | Saída com mudanças: **Descartar alterações?** com **Sim, descartar** e **Continuar editando**; sem mudanças, sai sem perguntar | **Cancelar**, **Voltar** e voltar do Android |
 | 412: aviso "Esta lista foi alterada" e **Recarregar e revisar**; nada gravado; **Recarregar e revisar** relê a lista e o `ETag` | Mock com versão alterada |
-| 409 `SECTOR_HAS_LINKED_USERS`: pop-up "Não é possível remover" com as propriedades e os usuários ativos, **Ver colaboradores** e **Entendi**; lista sem mudança; texto sem convites como impedimento | Mock com usuários ativos |
-| **Ver colaboradores** do bloqueio de setor abre a lista de usuários filtrada pelo primeiro setor de `details.sectors` (DOC-066 b6 e b8) | Tocar e conferir a rota com `sectorId` |
+| 409 `SECTOR_HAS_LINKED_USERS`: pop-up "Não é possível remover" com as propriedades e os usuários ativos e só **Entendi** (VINC 08.20, D8 revista); lista sem mudança; texto sem convites como impedimento | Mock com usuários ativos; conferir que não há **Ver colaboradores** |
 | Complemento dos convites só com `details.effects.pendingInvitationsCount` > 0, no singular e no plural, sem "e quem enviou cada um será avisado" (pendência 4) | Mocks com 0, 1 e 3 convites |
 | Retirada só com convites pendentes (sem usuários ativos) é gravada | Mock sem usuários e com convites |
 | 503 `SERVICE_UNAVAILABLE`: aviso de erro de gravação, seleção mantida, mesmo botão tenta de novo | Mock com o Serviço de Usuários indisponível |
@@ -49,11 +48,10 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 | **Adicionar setor** na barra fixa, só com `structures.sectors.create`, fora do vazio e do sem permissão | Usuário com e sem a permissão; lista vazia |
 | Sem resultados: **Limpar busca** limpa busca e filtros | Busca sem correspondência |
 | Seleção: contador, N no botão, "Alterações salvas", **Sim, descartar** | Como na seção 2 |
-| A seleção mostra só os cargos do setor e os acrescentados pela lista completa (D14) | Setor com 2 cargos e catálogo com 20: 2 linhas, nenhuma chamada a `listJobTitles` |
-| "+ Adicionar cargo" aparece para quem pode editar os cargos do setor e abre `/links/sectors/add-job-titles` com `sectorId`, com `{ lockedIds, name }` no contexto; volta com os cargos marcados, sem gravar (D5 e D15) | Tocar, conferir a rota e o contexto; voltar com 1 cargo: "Salvar alterações (1)" |
+| A seleção mostra todos os cargos ativos do catálogo, com os do setor marcados (D14 revista); sem nenhum, "Nenhum cargo ativo no catálogo" com **Adicionar cargo** (VINC 08.36) | Setor com 2 cargos e catálogo com 6 ativos: "2 de 6 selecionados" |
+| "+ Adicionar cargo" aparece só com `canCreateJobTitle` e abre `/job-titles/new?origin=links`; volta com o cargo marcado, "Cargo cadastrado e marcado. Salve para aplicar." e "Salvar alterações (1)", sem gravar (D5, D6 e D13 revistas, VINC 08.34) | Usuário com e sem as permissões; cadastrar e voltar |
 | Lista vazia é enviada | Desmarcar todos e salvar: `jobTitleIds: []` |
-| 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes", **Ver colaboradores** e **Entendi**; sem convites como impedimento | Mocks com um e com dois cargos |
-| **Ver colaboradores** do bloqueio de cargo abre a lista de usuários filtrada pelo primeiro cargo de `details.jobTitles` (DOC-066 b7 e b8) | Tocar e conferir a rota com `jobTitleId` |
+| 409 `JOB_TITLE_HAS_LINKED_USERS`: "Não é possível retirar o cargo" (um) ou "…os cargos" (vários) com "{cargo}: {n} ocupantes" e só **Entendi** (VINC 08.41, D8 revista); sem convites como impedimento | Mocks com um e com dois cargos; conferir que não há **Ver colaboradores** |
 | Retirada de cargo só com convites pendentes é gravada | Mock sem ocupantes e com convites |
 | 409 `SECTOR_ALREADY_INACTIVE`: aviso de setor inativo; nada muda | Mock com setor inativo |
 | 412: "Esta lista foi alterada" e **Recarregar e revisar** | Mock com versão alterada |
@@ -74,19 +72,21 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 | Nenhum outro cargo: "Nenhum cargo disponível" com **Adicionar cargo** | Catálogo com um único cargo |
 | O bloco de perfis continua com gravação própria; sair com mudança em qualquer bloco pede o descarte | Mudar só o perfil e sair |
 
-## 5. Cadastro aberto por Vínculos (história 4, D6 revista pela DEC-045)
+## 5. Cadastro aberto por Vínculos (história 4, D6 revista pela DEC-045 e em 2026-12-09)
 
 | Regra | Caso de teste |
 | --- | --- |
-| "+ Cadastrar novo setor" e "+ Cadastrar novo cargo" ficam no fim do bloco da lista completa e abrem `/sectors/new?origin=links` e `/job-titles/new?origin=links` | Tocar e conferir a rota |
+| "+ Adicionar setor" e "+ Adicionar cargo" das seleções abrem `/sectors/new?origin=links` e `/job-titles/new?origin=links` | Tocar e conferir a rota |
 | Os botões das listas de Vínculos e o do estado vazio do cargo superior abrem o cadastro sem `origin` | Tocar em **Adicionar setor** da lista |
 | Com `origin=links`, concluir o cadastro volta sem a confirmação de três ações e oferece o item como `createdSector` ou `createdJobTitle` | Teste da tela de cadastro com o parâmetro |
-| De volta à lista completa, o item novo aparece entre os novos selecionados, e os escolhidos antes continuam; nada é gravado | Escolher um setor, cadastrar outro e voltar: "2 novos selecionados" |
-| Cancelar o cadastro volta à lista completa sem marcar nada | Abrir e cancelar |
-| `takeItemHandoff` devolve o valor uma vez; sem espera do mesmo tipo, `offerItemHandoff` é ignorado; esperas de tipos diferentes não se sobrescrevem | Testes unitários do módulo, com `sectorsToAdd` e `createdSector` abertos ao mesmo tempo |
-| Cargo criado com falha nos perfis: o pop-up "Perfis não gravados" aparece e, ao fechar, volta à lista completa com o cargo marcado | Mock com falha em `replaceJobTitleRoles` |
+| De volta à seleção, o item novo aparece marcado, com o aviso "… cadastrado e marcado. Salve para aplicar.", e as marcas anteriores continuam; nada é gravado (VINC 08.13 e 08.34) | Marcar um setor, cadastrar outro e voltar: "Salvar alterações (2)" |
+| Cancelar o cadastro volta à seleção sem marcar nada | Abrir e cancelar |
+| `takeItemHandoff` devolve o valor uma vez; sem espera do mesmo tipo, `offerItemHandoff` é ignorado; esperas de tipos diferentes não se sobrescrevem | Testes unitários do módulo, com `createdSector` e `createdJobTitle` |
+| Cargo criado com falha nos perfis: o pop-up "Perfis não gravados" aparece e, ao fechar, volta à seleção com o cargo marcado | Mock com falha em `replaceJobTitleRoles` |
 
 ## 5A. Lista completa — adicionar setor ou cargo (DEC-045, D15)
+
+> **Sai em 2026-12-09** (esclarecimento de 2026-12-09 do `spec.md`, que substitui a DEC-045): não há lista completa, e estas regras e o `link-add-list.test.js` saem na Fase 6B do `tasks.md`. A tabela fica como registro.
 
 | Regra | Caso de teste |
 | --- | --- |
@@ -105,4 +105,4 @@ Os testes ficam em `apps/mobile/src/features/links/__tests__/`, salvo indicaçã
 
 ## 6. Verificação manual
 
-Os detalhes visuais (posição da barra fixa sobre a área segura, botão de contorno no fim da lista, **Limpar seleção** junto ao contador, erro no campo do VINC 13.1, linhas "já vinculado" da lista completa nos VINC 15 e 16) são conferidos contra os frames listados no `spec.md`, com o resultado na descrição do PR, conforme o [guia de validação](../quickstart.md).
+Os detalhes visuais (posição da barra fixa sobre a área segura, botão de contorno no fim da lista, **Limpar seleção** junto ao contador, erro no campo do VINC 13.1, aviso "… cadastrado e marcado. Salve para aplicar." dos VINC 08.13 e 08.34) são conferidos contra os frames listados no `spec.md`, com o resultado na descrição do PR, conforme o [guia de validação](../quickstart.md).
