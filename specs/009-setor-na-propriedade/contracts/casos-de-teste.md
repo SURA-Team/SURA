@@ -15,7 +15,7 @@ Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTr
 | US1-3 | `LinkedUser.jobTitle` vem do cargo do `org-api` e é omitido quando o cargo não existe | C |
 | US1-4 | Propriedade inexistente, setor inexistente e setor fora do tipo dão 404 `PROPERTY_NOT_FOUND` ou `SECTOR_NOT_FOUND`; a tela mostra o estado de não encontrado | C, A |
 | US1-5 | Sem `structures.properties.read`, ou só com escopo de outra propriedade, dá 403; inexistente com escopo dá 403 (DEC-016, q1); a tela mostra sem permissão | C, A |
-| US1-6 | No detalhe da propriedade, o toque no setor abre o PROP 05 no modo API; "+n setores" mostra os demais na mesma tela | A |
+| US1-6 | No detalhe da propriedade, o toque no setor abre o PROP 09.03 no modo API; "+n setores" mostra os demais na mesma tela | A |
 | D6 | `Property.sectors[].linkStatus` presente; omitido com o `users-api` fora; o aplicativo esconde `withoutCollaborators` e mostra todos sem o campo | C, A |
 
 ## História 2 — Trocar os responsáveis
@@ -60,5 +60,5 @@ Camadas: **U** unitário, **C** contrato (HTTP com `TestClient` ou `httpx.MockTr
 
 | Caso | Como verificar |
 | --- | --- |
-| Estados visuais do PROP 05 e do PROP 05.1 | Comparar com os frames da UX/UI no aparelho, nos modos mock e API, e registrar as capturas no PR |
+| Estados visuais do PROP 09.03 e do PROP 09.14 | Comparar com os frames da UX/UI no aparelho, nos modos mock e API, e registrar as capturas no PR |
 | SC-003 (troca em até 1 minuto) | Cronometrar a troca de responsáveis a partir do detalhe, com um setor de 20 colaboradores |

@@ -29,7 +29,7 @@ Os testes de integração com PostgreSQL rodam com `ORG_TEST_POSTGRES_URL` defin
 | Passo | Ação | Resultado esperado |
 | --- | --- | --- |
 | 1 | Abrir a propriedade no aplicativo | O setor sem ninguém não aparece; o setor com colaboradores aparece em chip |
-| 2 | Tocar no setor | PROP 05 com "Com colaboradores", "vale o responsável da propriedade", 5 colaboradores com nome e cargo e os cargos; sem "Inativar" nem "Exportar dados" |
+| 2 | Tocar no setor | PROP 09.03 com "Com colaboradores", "vale o responsável da propriedade", 5 colaboradores com nome e cargo e os cargos; sem "Inativar" nem "Exportar dados" |
 | 3 | Tocar em "Ver todos" | Lista de 10 em 10, com o total igual ao do detalhe |
 | 4 | Abrir "Editar responsável", buscar 2 pessoas, marcar uma como principal e salvar | O detalhe mostra os 2, com o principal; o log do `org-api` traz `PropertySectorManagersReplaced` só com identificadores |
 | 5 | Em outro aparelho, repetir a edição com a tela aberta antes do passo 4 | Aviso de conflito (412) e recarga da lista |

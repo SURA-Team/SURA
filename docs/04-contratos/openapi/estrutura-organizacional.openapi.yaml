@@ -1255,8 +1255,8 @@ paths:
       description: |
         Devolve o setor dentro da propriedade (RN-ORG-164): a situação, os responsáveis
         específicos com o principal, os colaboradores ativos e os cargos do setor. Somente
-        consulta. Os frames são PROP 05 e PROP 05.1 da Especificação de UX/UI de Estrutura
-        Organizacional, seção 5.7. O detalhe está no MVP, e os dados vêm dos colaboradores
+        consulta. Os frames são PROP 09.03 e PROP 09.14, da página SPEC 009 do Figma; a tela está
+        na seção 5.7 da Especificação de UX/UI de Estrutura Organizacional. O detalhe está no MVP, e os dados vêm dos colaboradores
         vinculados ao setor naquela propriedade, consultados no Serviço de Usuários
         (decisão DOC-068 do Suricato, perguntas q1 a q4).
 
@@ -1616,7 +1616,7 @@ paths:
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-54, RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
-        Histórico do setor dentro da propriedade, do frame PROP 05.2, que entra no MVP
+        Histórico do setor dentro da propriedade, dos frames PROP 09.30 a PROP 09.41, que entra no MVP
         (decisão DOC-068 do Suricato, pergunta q17). Traz os itens do histórico do setor
         (`listSectorHistory`), que valem para todas as propriedades do tipo, e as trocas de
         responsáveis do setor nesta propriedade (`managersChanged`, de

@@ -18,7 +18,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 - **Detalhe da propriedade:** `Property.sectors` ganha a situação opcional de cada setor, para ocultar os setores sem colaboradores (D6).
 - **Efeitos em outras operações:** a inativação da propriedade e a retirada do setor do tipo encerram os responsáveis do setor (D7).
 - **Aplicativo:** `property-sectors-service.api.js` com `selectServiceImplementation`, edição com principal, busca, limite de 5 e `If-Match`, e "Ver todos" com 10 por página (D9).
-- **Fora deste plano:** o histórico do setor na propriedade, com a PROP 05.2 e a gravação de `managersChanged`, fica com a SPEC-012 ([DEC-020](https://suricatotask.lovable.app/decisoes)); a foto nas listas de pessoas é decidida à parte ([DEC-021](https://suricatotask.lovable.app/decisoes) e DEC-025). A lista de colaboradores mostra iniciais, nome e cargo.
+- **Fora deste plano:** o histórico do setor na propriedade, com os PROP 09.30 a PROP 09.41 e a gravação de `managersChanged`, fica com a SPEC-012 ([DEC-020](https://suricatotask.lovable.app/decisoes)); a foto nas listas de pessoas é decidida à parte ([DEC-021](https://suricatotask.lovable.app/decisoes) e DEC-025). A lista de colaboradores mostra iniciais, nome e cargo.
 
 Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas novas do `org-api` e um índice no `users-api`.
 
@@ -42,7 +42,7 @@ Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas 
 
 **Restrições**: segurança e LGPD (constituição, IV): a auditoria grava só identificadores; a busca por nome não procura no e-mail, que depende de `users.personalData.read`. Escrita em modo *fail closed*: sem resposta do `users-api`, nada é gravado (HTTP 503). Leitura degrada como o contrato manda: nomes omitidos, `collaboratorsCount` e `link.status` nulos.
 
-**Escala e escopo**: 4 operações novas no `org-api` (`getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers` e o filtro `sectorId` com `search` em `listPropertyLinkedUsers`), mais efeitos em `getProperty`, `inactivateProperty` e `replacePropertyTypeSectors`; 2 operações do `users-api` (`lookupUsersByIds`, nova no código, e `listPropertyUserLinks`); 2 telas do aplicativo (PROP 05 e PROP 05.1), a lista "Ver todos" e o detalhe da propriedade. Até 5 responsáveis por par; setores por tipo abaixo de 100.
+**Escala e escopo**: 4 operações novas no `org-api` (`getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers` e o filtro `sectorId` com `search` em `listPropertyLinkedUsers`), mais efeitos em `getProperty`, `inactivateProperty` e `replacePropertyTypeSectors`; 2 operações do `users-api` (`lookupUsersByIds`, nova no código, e `listPropertyUserLinks`); 2 telas do aplicativo (PROP 09.03 e PROP 09.14), a lista "Ver todos" e o detalhe da propriedade. Até 5 responsáveis por par; setores por tipo abaixo de 100.
 
 ## Verificação da constituição
 
@@ -56,7 +56,7 @@ Não há serviço, fila nem dependência nova. Há duas migrações: as tabelas 
 | IV. Segurança, autorização e LGPD | Passa, com exceção justificada | A permissão e o escopo já estão decididos no ADR-036 e no ADR-007; o alcance usa a regra da SPEC-020 (`resolve_property_reach`) e a DEC-016, q1, para o 404 e o 403. Nenhuma decisão nova de segurança. As chamadas entre serviços ainda saem sem o token de serviço do ADR-031, a mesma exceção da SPEC-013, justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade) até a TASK-USER-034 (D8) |
 | V. Auditoria e observabilidade | Passa | Eventos novos `PropertySectorManagersReplaced` e `PropertySectorManagersEnded`, só com identificadores (ADR-008). A correlação é propagada nas chamadas ao `users-api`, como nos clientes atuais. O histórico funcional (ADR-029) fica com a SPEC-012 (DEC-020); os eventos trazem o que ela precisa se decidir preencher o histórico das trocas anteriores a ela a partir da auditoria |
 | VI. Testes em camadas | Passa | Unitários das regras de lista e de conferência; contrato de cada operação nova e alterada nos dois serviços; integração das tabelas novas, com concorrência, e do filtro por setor no PostgreSQL; Jest no serviço e nas telas. Cada cenário de aceite das histórias 1 e 2 tem caso na [tabela de casos de teste](contracts/casos-de-teste.md) |
-| VII. Telas e estados | Passa, com pendência | Estados e frames estão na spec. Os estados sem frame e a lista "Ver todos" são desenhados pela UX/UI antes da implementação das telas, como a spec já registra |
+| VII. Telas e estados | Passa | Estados e frames estão na spec: página SPEC 009 do Figma, PROP 09.01 a PROP 09.48, entregue em 2026-12-09 (aa8a24c2). Os estados que não tinham frame e a lista "Ver todos" foram resolvidos pelos frames da página SPEC 009 (pendência 4); a conferência é a T057 e a T058 |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo valida o limite de 5 e o principal só para resposta rápida; o servidor decide e o aplicativo trata os erros do contrato (D9) |
 | IX. Simplicidade | Passa | Sem serviço, fila, cache ou dependência nova. A saída do responsável reaproveita as operações internas da SPEC-013, em vez de criar um segundo mecanismo (D3). Duas tabelas e dois índices |
 
@@ -133,8 +133,8 @@ services/users-api/
 
 apps/mobile/src/
 ├── app/properties/[id]/index.jsx                       # abre o setor também no modo API
-├── app/properties/[id]/sectors/[sectorId]/index.jsx    # PROP 05
-├── app/properties/[id]/sectors/[sectorId]/edit.jsx     # PROP 05.1
+├── app/properties/[id]/sectors/[sectorId]/index.jsx    # PROP 09.03
+├── app/properties/[id]/sectors/[sectorId]/edit.jsx     # PROP 09.14
 ├── app/properties/[id]/sectors/[sectorId]/collaborators.jsx   # novo: "Ver todos"
 ├── features/properties/use-property-sector.js
 ├── features/properties/components/{PropertyDetails,PropertySectorStates}/
@@ -153,10 +153,10 @@ apps/mobile/src/
 
 Decisões de escopo e de tela, que não são do Tech Lead (ADR-032).
 
-1. **Histórico do setor na propriedade** — resolvida. A história 3, o FR-006 e o registro no histórico do FR-005 e dos cenários 1 e 9 da história 2 passaram para a SPEC-012 ([DEC-020](https://suricatotask.lovable.app/decisoes), da PO, em 2026-12-02, aplicada no `spec.md`). A SPEC-009 esconde "Ver histórico" no PROP 05 no modo API e não altera a PROP 05.2. A DEC-020 pede à SPEC-012 que defina se as trocas feitas antes dela entram no histórico a partir da auditoria; o evento da D10 já traz os dados para isso.
+1. **Histórico do setor na propriedade** — resolvida. A história 3, o FR-006 e o registro no histórico do FR-005 e dos cenários 1 e 9 da história 2 passaram para a SPEC-012 ([DEC-020](https://suricatotask.lovable.app/decisoes), da PO, em 2026-12-02, aplicada no `spec.md`). A SPEC-009 esconde "Ver histórico" no PROP 09.03 no modo API e não altera os PROP 09.30 a PROP 09.41. A DEC-020 pede à SPEC-012 que defina se as trocas feitas antes dela entram no histórico a partir da auditoria; o evento da D10 já traz os dados para isso.
 2. **Foto na lista de colaboradores** — resolvida. A lista mostra iniciais, nome e cargo, e a foto nas listas de pessoas é decidida à parte ([DEC-021](https://suricatotask.lovable.app/decisoes), da PO, em 2026-12-02, e DEC-025).
 3. **Ajustes de texto no `spec.md`** — feitos pela PO em 2026-12-04, no commit `56c3b11`: o FR-011 e o caso de borda dos convites usam a contagem que já existe em `countSectorUserLinks`, e a SPEC-012 é citada pelo [PR #148](https://github.com/SURA-Team/SURA/pull/148).
-4. **Estados sem frame, lista "Ver todos" e busca sem resultados** (UX/UI) — **pendente**. Pedidos nas tarefas "SPEC-009 — Frame e estados da lista 'Ver todos' dos colaboradores do setor" e "SPEC-009 — Estado 'busca sem resultados' na edição do responsável (PROP 05.1)", da lista UX/UI do Suricato, criadas em 2026-12-02 e registradas como bloqueio da SPEC-009. Com os frames, a PO acrescenta a linha da lista "Ver todos" à tabela "Estados de cada tela" do `spec.md`. A implementação espera essa tarefa (constituição, princípio VII).
+4. **Estados sem frame, lista "Ver todos" e busca sem resultados** (UX/UI) — resolvida pelos frames da página SPEC 009 do Figma, entregues em 2026-12-09 (aa8a24c2): PROP 09.07 a PROP 09.13 e PROP 09.42 a PROP 09.47 (estados do detalhe e "Ver todos") e PROP 09.20 a PROP 09.29 e PROP 09.48 (estados da edição e busca sem resultados), na seção "Telas e frames do Figma" do `spec.md`. Os pedidos tinham sido feitos nas tarefas "SPEC-009 — Frame e estados da lista 'Ver todos' dos colaboradores do setor" e "SPEC-009 — Estado 'busca sem resultados' na edição do responsável (PROP 05.1)", da lista UX/UI do Suricato, criadas em 2026-12-02. A conferência das telas é a T057 e a T058.
 
 ## Acompanhamento de complexidade
 
