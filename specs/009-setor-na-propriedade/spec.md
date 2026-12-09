@@ -10,7 +10,7 @@
 
 ## Referências do acervo
 
-O comportamento decidido já está no acervo e **não é repetido aqui**. Esta spec descreve só o que falta entregar: a implementação das operações no serviço de Estrutura Organizacional, a alteração do contrato de Usuários que elas exigem (FR-011) e as duas telas no aplicativo (PROP 05 e PROP 05.1), hoje em mock. O histórico do setor na propriedade (PROP 05.2) é da SPEC-012 ([PR #148](https://github.com/SURA-Team/SURA/pull/148)) (DEC-020).
+O comportamento decidido já está no acervo e **não é repetido aqui**. Esta spec descreve só o que falta entregar: a implementação das operações no serviço de Estrutura Organizacional, a alteração do contrato de Usuários que elas exigem (FR-011) e as telas no aplicativo (o detalhe do setor, PROP 09.03, e a edição dos responsáveis, PROP 09.14), hoje em mock. O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012 ([PR #148](https://github.com/SURA-Team/SURA/pull/148)) (DEC-020).
 
 - [FEAT-ORG-002 — Vínculo de setores ao tipo de propriedade](../../docs/03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), fluxo principal, passo 6, e seção "Pendências" (decisão DOC-068 do Suricato, do Tech Lead).
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md): os setores da propriedade vêm do tipo dela; por isso não existe "Inativar setor nesta propriedade".
@@ -21,20 +21,13 @@ O comportamento decidido já está no acervo e **não é repetido aqui**. Esta s
 - [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.7, e mensagens da seção 4.6.
 - Tasks substituídas por esta spec (ADR-039): [TASK-ORG-035](../../docs/09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md), [TASK-ORG-063](../../docs/09-tasks/backend/task-org-063-setor-na-propriedade.md) e [TASK-ORG-066](../../docs/09-tasks/frontend/task-org-066-integrar-o-setor-na-propriedade-com-a-api.md).
 
-**Telas (Figma, arquivo WIREFRAME, página REVIEW TELAS, seção PROPRIEDADES → Mobile):**
-
-- [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8049)
-- [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8145)
-
-Componentes do Design System: os mesmos das telas de propriedades já entregues (TASK-ORG-012), citados pelo nome nos frames. O Figma só tem os dois frames acima; os demais estados estão listados em "Estados de cada tela" e a UX/UI os desenha antes da implementação, seguindo o padrão das telas de propriedades.
-
 ## O que já existe e fica fora desta spec
 
 - Os setores do tipo de propriedade e a edição da lista em Vínculos → Propriedades (FEAT-ORG-002, `replacePropertyTypeSectors`).
 - O contrato, as regras e as permissões acima, já aprovados no acervo.
 - As telas de propriedades, em mock (TASK-ORG-012).
 
-**Fora do escopo**: "Inativar setor nesta propriedade" e "Exportar dados" do setor (não existem, decisão DOC-068 q11, q13 e q15); alterar os setores de uma única propriedade; novos perfis de permissão; o histórico do setor na propriedade, com a tela PROP 05.2, a exportação em CSV e a gravação de `managersChanged`, que ficam com a SPEC-012 (DEC-020); a foto nas listas de pessoas, que é decidida à parte para todas as listas do SURA (DEC-021 e DEC-025).
+**Fora do escopo**: "Inativar setor nesta propriedade" e "Exportar dados" do setor (não existem, decisão DOC-068 q11, q13 e q15); alterar os setores de uma única propriedade; novos perfis de permissão; o histórico do setor na propriedade, com as telas PROP 09.30 a 09.41, a exportação em CSV e a gravação de `managersChanged`, que ficam com a SPEC-012 (DEC-020); a foto nas listas de pessoas, que é decidida à parte para todas as listas do SURA (DEC-021 e DEC-025).
 
 ## Clarificações
 
@@ -49,6 +42,26 @@ Componentes do Design System: os mesmos das telas de propriedades já entregues 
 - Q: O histórico do setor na propriedade (história 3, FR-006 e o registro no histórico do FR-005 e dos cenários 1 e 9 da história 2) fica nesta spec ou na SPEC-012? → A: Vai para a SPEC-012, que desenha o histórico de toda a estrutura de uma vez e grava `managersChanged` na troca e no encerramento automático do responsável do setor. Esta spec fica com o detalhe, a troca de responsáveis e a auditoria (ADR-008). Até a SPEC-012 ser entregue, "Ver histórico" no PROP 05 fica oculto no modo API. Decisão DEC-020, de Bianca Volpato, em 2026-12-02.
 - Q: A lista de colaboradores do setor mostra a foto de cada pessoa? → A: Não nesta spec: mostra as iniciais no avatar, o nome e o cargo. A foto nas listas de pessoas vale para todas as listas do SURA e é decidida à parte (DEC-025). Decisão DEC-021, de Bianca Volpato, em 2026-12-02.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 009 — SETOR NA PROPRIEDADE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4590)). Os frames trazem os textos e os estados de cada tela (constituição, princípio VII); esta spec não copia propriedades visuais. As mensagens de conflito, propriedade inativa e indisponível são propostas da UX/UI a validar com a seção 4.6 da especificação de UX/UI, como diz a nota da página.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Setores na propriedade | [PROP 09.01 · Setores em chips](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4593), [PROP 09.02 · "+4 setores" aberto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4666) | Preenchido |
+| Detalhe do setor | [PROP 09.03 · Detalhes (preenchido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4732), [PROP 09.04 · Sem responsável específico](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4884), [PROP 09.05 · Ver todos os colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5028), [PROP 09.06 · Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5174) | Preenchido, sem responsável específico (vale o da propriedade), sem permissão de editar |
+| Detalhe, estados | [PROP 09.07 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5314), [PROP 09.08 · Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5377), [PROP 09.09 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5477), [PROP 09.10 · Não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5529), [PROP 09.11 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5581), [PROP 09.12 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5633), [PROP 09.13 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5752) | Carregamento, vazio (sem colaboradores), erro, setor ou propriedade não encontrados, sem permissão, indisponível (503), offline |
+| Ver todos e busca, estados | [PROP 09.42 · Ver todos — Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41353), [PROP 09.43 · Ver todos — Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41483), [PROP 09.44 · Ver todos — Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41590), [PROP 09.45 · Ver todos — Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41702), [PROP 09.46 · Ver todos — Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41814), [PROP 09.47 · Ver todos — Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41926), [PROP 09.48 · Editar responsáveis — Busca sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42037) | Carregamento, vazio, erro, sem permissão, indisponível (503), offline, sem resultados da busca |
+| Editar responsáveis | [PROP 09.14 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5904), [PROP 09.15 · Buscar colaborador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6011), [PROP 09.16 · Com alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6116), [PROP 09.17 · Limite de 5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6231), [PROP 09.18 · Principal obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6373), [PROP 09.19 · Lista vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6477) | Inicial (lista atual), preenchido (edição), erro de validação (limite de 5, principal obrigatório), vazio (vale o responsável da propriedade) |
+| Editar responsáveis, estados | [PROP 09.20 · Pessoa fora do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6603), [PROP 09.21 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6732), [PROP 09.22 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6737), [PROP 09.23 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6854), [PROP 09.24 · Lista alterada (conflito)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7026), [PROP 09.25 · Propriedade inativa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7038), [PROP 09.26 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7050), [PROP 09.27 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7062), [PROP 09.28 · Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7182), [PROP 09.29 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7302) | Erro de validação (pessoa fora do setor), confirmação de descarte, carregamento (salvando), sucesso, conflito de edição (412), propriedade inativa, sem permissão, indisponível (503), erro, offline |
+| Histórico do setor (da SPEC-012, DEC-020) | [PROP 09.30 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-6375), [PROP 09.31 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-6496), [PROP 09.32 · Filtrado (trocas de responsáveis)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-6659), [PROP 09.33 · Exportando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-6749), [PROP 09.34 · Exportação concluída](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-6870), [PROP 09.35 · Erro na exportação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7000), [PROP 09.36 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7119), [PROP 09.37 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7211), [PROP 09.38 · Sem resultados do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7278), [PROP 09.39 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7353), [PROP 09.40 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7427), [PROP 09.41 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3167-7485) | Fora desta spec: os estados são da SPEC-012 |
+
+Componentes do Design System: os mesmos das telas de propriedades já entregues (TASK-ORG-012), citados pelo nome nos frames.
+
+> **Divergência com o frame:** o PROP 09.03 e os demais frames do detalhe mostram o acesso "Histórico do setor nesta propriedade", e a edição (PROP 09.14 a 09.23) diz que a troca fica no histórico. O histórico é da SPEC-012 (DEC-020): até ela ser entregue, o acesso fica oculto no modo API (FR-006), e o registro da troca no histórico só vale depois dela. Vale a spec.
+
+> **Frame sem requisito:** o PROP 09.05 ("Ver todos") tem o campo "Buscar colaborador", e o PROP 09.02 tem "Mostrar menos" para recolher os setores de "+n setores". A busca por nome da spec é só na edição dos responsáveis (FR-012). A PO decide.
+
 ## Cenários de usuário e testes
 
 ### História de usuário 1 - Ver o setor dentro da propriedade (Prioridade: P1)
@@ -61,18 +74,18 @@ O colaborador abre uma propriedade, toca num setor e vê o "Detalhes do setor" c
 
 **Cenários de aceite**:
 
-1. **Dado** um setor do tipo da propriedade com colaboradores, **quando** o colaborador com `structures.properties.read` abre o detalhe, **então** vê a situação "Com colaboradores", os responsáveis específicos (com o principal), os colaboradores (iniciais no avatar, nome e cargo abaixo do nome) e os cargos do setor (`RN-ORG-164`).
-2. **Dado** um setor sem responsável específico, **quando** abre o detalhe, **então** a tela indica que vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`).
-3. **Dado** mais colaboradores do que cabem no detalhe, **quando** toca em "Ver todos", **então** vê a lista completa paginada dos colaboradores do setor naquela propriedade.
-4. **Dado** um setor que não é do tipo da propriedade ou que não existe, **quando** o detalhe é pedido, **então** o colaborador vê a mensagem de setor ou propriedade não encontrados, e nada é exibido.
-5. **Dado** um colaborador sem `structures.properties.read` para aquela propriedade, **quando** tenta abrir o detalhe, **então** é recusado (HTTP 403, ADR-019) e vê a tela de sem permissão.
-6. **Dado** o detalhe da propriedade com setores em chips, **quando** o colaborador toca num setor, **então** abre o detalhe do setor (PROP 05); **e** ao tocar em "+n setores", os demais setores aparecem na própria tela do detalhe, também em chips que abrem o PROP 05, sem tela nova.
+1. **Dado** um setor do tipo da propriedade com colaboradores, **quando** o colaborador com `structures.properties.read` abre o detalhe, **então** vê a situação "Com colaboradores", os responsáveis específicos (com o principal), os colaboradores (iniciais no avatar, nome e cargo abaixo do nome) e os cargos do setor (`RN-ORG-164`), como no PROP 09.03.
+2. **Dado** um setor sem responsável específico, **quando** abre o detalhe, **então** a tela indica que vale o responsável da propriedade (`RN-ORG-46` e `RN-ORG-48`), como no PROP 09.04.
+3. **Dado** mais colaboradores do que cabem no detalhe, **quando** toca em "Ver todos", **então** vê a lista completa paginada dos colaboradores do setor naquela propriedade (PROP 09.05, com os estados nos PROP 09.42 a 09.47).
+4. **Dado** um setor que não é do tipo da propriedade ou que não existe, **quando** o detalhe é pedido, **então** o colaborador vê a mensagem de setor ou propriedade não encontrados (PROP 09.10), e nada é exibido.
+5. **Dado** um colaborador sem `structures.properties.read` para aquela propriedade, **quando** tenta abrir o detalhe, **então** é recusado (HTTP 403, ADR-019) e vê a tela de sem permissão (PROP 09.11).
+6. **Dado** o detalhe da propriedade com setores em chips, **quando** o colaborador toca num setor, **então** abre o detalhe do setor (PROP 09.03); **e** ao tocar em "+n setores", os demais setores aparecem na própria tela do detalhe, também em chips que abrem o PROP 09.03, sem tela nova (PROP 09.01 e 09.02).
 
 ---
 
 ### História de usuário 2 - Trocar os responsáveis do setor na propriedade (Prioridade: P1)
 
-Quem tem `structures.propertySectorManagers.update` abre "Editar responsável" (PROP 05.1), define de 0 a 5 responsáveis específicos entre os colaboradores do setor naquela propriedade, marca o principal e salva.
+Quem tem `structures.propertySectorManagers.update` abre "Editar responsáveis" (PROP 09.14), define de 0 a 5 responsáveis específicos entre os colaboradores do setor naquela propriedade, marca o principal e salva.
 
 **Por que esta prioridade**: é a única ação de alteração do setor na propriedade e a razão de a tela existir.
 
@@ -80,14 +93,14 @@ Quem tem `structures.propertySectorManagers.update` abre "Editar responsável" (
 
 **Cenários de aceite**:
 
-1. **Dado** um setor com colaboradores, **quando** o colaborador autorizado escolhe até 5 responsáveis, define o principal e salva, **então** o detalhe passa a mostrar a nova lista e a troca fica na auditoria (ADR-008).
+1. **Dado** um setor com colaboradores, **quando** o colaborador autorizado escolhe até 5 responsáveis, define o principal e salva, **então** o detalhe passa a mostrar a nova lista, com o aviso do PROP 09.23, e a troca fica na auditoria (ADR-008).
 2. **Dado** a lista de responsáveis com um único nome, **quando** salva, **então** esse responsável é o principal (`RN-ORG-44`).
-3. **Dado** que o principal foi removido e restam outros, **quando** tenta salvar, **então** a tela exige escolher o novo principal antes (`RN-ORG-38` e `RN-ORG-47`).
-4. **Dado** a lista vazia, **quando** salva, **então** o setor passa a valer o responsável da propriedade (`RN-ORG-46`).
-5. **Dado** mais de 5 responsáveis, **ou** a mesma pessoa repetida, **ou** alguém que não é colaborador do setor naquela propriedade, **quando** envia, **então** nada é alterado, e a tela mostra o erro de validação (HTTP 400, ADR-011).
-6. **Dado** que a lista foi alterada por outra pessoa durante a edição, **quando** salva, **então** a alteração é recusada (HTTP 412), a tela avisa e oferece recarregar.
-7. **Dado** um colaborador com `structures.properties.read`, mas sem `structures.propertySectorManagers.update`, **quando** abre o detalhe, **então** não vê a ação de editar responsável, e o serviço recusa a troca (HTTP 403).
-8. **Dado** uma propriedade inativa, **quando** a troca é enviada, **então** é recusada com `PROPERTY_ALREADY_INACTIVE`, e a tela informa o motivo.
+3. **Dado** que o principal foi removido e restam outros, **quando** tenta salvar, **então** a tela exige escolher o novo principal antes (`RN-ORG-38` e `RN-ORG-47`), como no PROP 09.18.
+4. **Dado** a lista vazia, **quando** salva, **então** o setor passa a valer o responsável da propriedade (`RN-ORG-46`), como avisa o PROP 09.19.
+5. **Dado** mais de 5 responsáveis, **ou** a mesma pessoa repetida, **ou** alguém que não é colaborador do setor naquela propriedade, **quando** envia, **então** nada é alterado, e a tela mostra o erro de validação (HTTP 400, ADR-011), como nos PROP 09.17 e 09.20.
+6. **Dado** que a lista foi alterada por outra pessoa durante a edição, **quando** salva, **então** a alteração é recusada (HTTP 412), a tela avisa e oferece atualizar a tela (PROP 09.24).
+7. **Dado** um colaborador com `structures.properties.read`, mas sem `structures.propertySectorManagers.update`, **quando** abre o detalhe, **então** não vê a ação de editar responsáveis (PROP 09.06), e o serviço recusa a troca (HTTP 403, PROP 09.26).
+8. **Dado** uma propriedade inativa, **quando** a troca é enviada, **então** é recusada com `PROPERTY_ALREADY_INACTIVE`, e a tela informa o motivo (PROP 09.25).
 9. **Dado** um responsável específico que é transferido para fora do setor ou da propriedade, **quando** a transferência é concluída, **então** a responsabilidade dele é encerrada (ADR-036, item 4).
 
 ---
@@ -97,19 +110,10 @@ Quem tem `structures.propertySectorManagers.update` abre "Editar responsável" (
 - Setor sem colaboradores na propriedade: o selo "Com colaboradores" não aparece (`withoutCollaborators`) e, no detalhe da propriedade, o setor fica oculto até alguém ser transferido ou convidado para ele (DOC-068 q5 e q13).
 - Convite pendente no setor naquela propriedade conta para a situação "Com colaboradores" (q13); usa a contagem de convites pendentes por setor e propriedade que o contrato de Usuários já oferece (`pendingInvitationsCount`, em `countSectorUserLinks`).
 - Propriedade inativa: sem responsáveis (`RN-ORG-21`); a troca é recusada.
-- Setor retirado do tipo de propriedade ou inativado durante a edição: o serviço responde setor não encontrado, e a tela volta ao detalhe da propriedade com a mensagem.
-- Serviço de Usuários indisponível ao conferir colaboradores ou nomes: a tela mostra o erro de serviço indisponível (HTTP 503) e nada é gravado.
+- Setor retirado do tipo de propriedade ou inativado durante a edição: o serviço responde setor não encontrado, e a tela mostra a mensagem do PROP 09.10, com a ação "Voltar à propriedade".
+- Serviço de Usuários indisponível ao conferir colaboradores ou nomes: a tela mostra o erro de serviço indisponível (HTTP 503, PROP 09.12, 09.27 e 09.46) e nada é gravado.
 - Responsável que é inativado: perde a responsabilidade (`RN-ORG-111`).
-- Sem conexão: o aplicativo mostra o estado offline, sem permitir salvar.
-
-## Estados de cada tela
-
-Para cada tela, os estados que se aplicam (constituição, princípio VII). Os frames só desenham o estado preenchido; os demais seguem o padrão das telas de propriedades e as mensagens da seção 4.6 da especificação de UX/UI, com os textos validados pela UX/UI antes da implementação.
-
-| Tela | Estados |
-| --- | --- |
-| PROP 05 · Detalhes | carregamento, preenchido, sem responsável específico (vale o da propriedade), sem colaboradores na lista, erro de carregamento, setor ou propriedade não encontrados, sem permissão, indisponível (503), offline |
-| PROP 05.1 · Editar responsável | inicial (lista atual), edição, validação (limite de 5, principal obrigatório, pessoa fora do setor), confirmação de descarte, salvando, sucesso, conflito de edição (412), erro, sem permissão, indisponível, offline |
+- Sem conexão: o aplicativo mostra o estado offline, sem permitir salvar (PROP 09.13, 09.29 e 09.47).
 
 ## Requisitos
 
@@ -120,13 +124,13 @@ Para cada tela, os estados que se aplicam (constituição, princípio VII). Os f
 - **FR-003**: O sistema DEVE permitir consultar e substituir a lista de responsáveis específicos (de 0 a 5, com um principal quando houver algum), com `If-Match`, só a quem tem `structures.propertySectorManagers.update`, e só com colaboradores do setor naquela propriedade.
 - **FR-004**: O sistema DEVE encerrar a responsabilidade específica de quem deixa o setor ou a propriedade ou é inativado (ADR-036, `RN-ORG-111`).
 - **FR-005**: O sistema DEVE registrar na auditoria (ADR-008) cada troca de responsáveis. O registro no histórico do setor na propriedade é da SPEC-012 (DEC-020).
-- **FR-006**: Removido (DEC-020). A consulta e a exportação do histórico do setor na propriedade são da SPEC-012. Até ela ser entregue, o aplicativo NÃO DEVE mostrar "Ver histórico" no PROP 05 no modo API.
+- **FR-006**: Removido (DEC-020). A consulta e a exportação do histórico do setor na propriedade são da SPEC-012. Até ela ser entregue, o aplicativo NÃO DEVE mostrar o acesso "Histórico do setor nesta propriedade" no PROP 09.03 no modo API.
 - **FR-007**: O sistema DEVE responder 404 a propriedade ou setor inexistente, ou setor que não é do tipo da propriedade, e 403 a quem não tem a permissão, conforme o contrato e o ADR-019.
-- **FR-008**: O aplicativo DEVE mostrar PROP 05 e 05.1 com dados da API real no modo API, mantendo o mock no modo mock, e DEVE tratar os erros definidos no contrato.
+- **FR-008**: O aplicativo DEVE mostrar o detalhe do setor (PROP 09.03 a 09.13 e 09.42 a 09.47) e a edição dos responsáveis (PROP 09.14 a 09.29 e 09.48) com dados da API real no modo API, mantendo o mock no modo mock, e DEVE tratar os erros definidos no contrato.
 - **FR-009**: O aplicativo DEVE esconder as ações para quem não tem a permissão e NÃO DEVE oferecer "Inativar setor nesta propriedade" nem "Exportar dados" do setor.
 - **FR-010**: O aplicativo NÃO DEVE conter a regra de negócio dos responsáveis; pode validar para resposta rápida, mas a regra vale no servidor.
 - **FR-011**: O sistema DEVE obter do Serviço de Usuários a lista dos colaboradores por setor, com busca por nome, e a conferência de quem entra na lista de responsáveis do setor (`lookupUsersByIds`). O contrato de Usuários ainda não as oferece, e esta spec DEVE acrescentá-las ao contrato e ao Serviço de Usuários, no PR da spec e do plano, antes do código (sessão de clarificação de 2026-11-27). A contagem de convites pendentes por setor e propriedade já existe no contrato (`pendingInvitationsCount`, em `countSectorUserLinks`). O aviso de transferência e inativação de usuário vem das operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` da SPEC-013, que esta spec estende depois do merge dela.
-- **FR-012**: A edição do responsável DEVE mostrar o principal destacado, com a ação "Tornar principal", e oferecer busca por nome entre os colaboradores do setor naquela propriedade (sessão de clarificação de 2026-11-27). O detalhe DEVE mostrar 5 colaboradores, e "Ver todos" DEVE paginar no mesmo passo de 10 por página das outras listas do aplicativo.
+- **FR-012**: A edição dos responsáveis DEVE mostrar o principal destacado, com a ação "Tornar principal", e oferecer busca por nome entre os colaboradores do setor naquela propriedade (sessão de clarificação de 2026-11-27). O detalhe DEVE mostrar 5 colaboradores, e "Ver todos" DEVE paginar no mesmo passo de 10 por página das outras listas do aplicativo (PROP 09.03, 09.05, 09.14 e 09.15).
 
 ### Entidades principais
 
@@ -138,7 +142,7 @@ Para cada tela, os estados que se aplicam (constituição, princípio VII). Os f
 ### Resultados mensuráveis
 
 - **SC-001**: Todos os cenários de aceite das histórias 1 e 2 passam com testes automatizados ou verificação manual descrita no PR de implementação.
-- **SC-002**: No modo API, as duas telas (PROP 05 e PROP 05.1) funcionam sem nenhuma chamada ao mock, e a tela PROP 05 deixa de depender do mock nos dois modos.
+- **SC-002**: No modo API, o detalhe do setor (PROP 09.03) e a edição dos responsáveis (PROP 09.14) funcionam sem nenhuma chamada ao mock, e o detalhe deixa de depender do mock nos dois modos.
 - **SC-003**: Um colaborador autorizado troca os responsáveis de um setor em até 1 minuto, a partir do detalhe.
 - **SC-004**: 100% das trocas de responsáveis aparecem na auditoria.
 - **SC-005**: Nenhuma ação "Inativar setor nesta propriedade" ou "Exportar dados" do setor aparece no aplicativo, e a contagem de colaboradores do detalhe é igual à da lista completa.
