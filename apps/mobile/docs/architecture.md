@@ -69,6 +69,56 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
   `features/files/components/FileUploadFlow`.
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
+- `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022, CHAT 22.01 a
+  22.03, 22.21 e 22.22), na ordem da API, com a etiqueta do tipo de cada
+  conversa, "Carregar mais conversas" pelo cursor e um só botão fixo, "Nova
+  conversa". Sem conexão, a lista já carregada continua na tela, com a faixa de
+  aviso (DEC-017 q4). As peças que se repetem nos frames (cartão de lista,
+  barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
+  seleção) ficam em `features/chat/components/ChatParts`.
+- `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
+  22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
+  "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
+  digitar, mostra as sugestões (`searchChatDirectory` sem `search`); com 2
+  caracteres ou mais, busca pelo nome, pelo
+  `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
+  `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
+  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
+  conexão, os colegas ficam bloqueados até a busca voltar a responder.
+- `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens (as
+  mensagens são da SPEC-024) e, no rodapé, o campo de escrever, só com
+  `viewer.canPublish` e sem `readOnly`, ou, no lugar dele, o aviso com o
+  cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20 e 22.25). O campo fica
+  desabilitado até o envio da SPEC-024. Os modelos de apresentação ficam em
+  `features/chat/conversation-presentation.js`, e a paginação, em
+  `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
+  No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das
+  mensagens mostra, sob a divisão de data, a criação, quem foi adicionado e quem
+  saiu, lidos de `listConversationHistory` (`historyNoticesOf`, CHAT 22.10 e
+  22.28). Logo depois da criação (`?created=group|channel`), o aviso flutuante
+  confirma.
+- `src/app/chat/create.jsx`: criar grupo ou canal (SPEC-022, histórias 3 e 4;
+  CHAT 22.07 a 22.09 e 22.29), com nome sem os espaços das pontas e
+  participantes escolhidos pela busca de colegas
+  (`features/chat/useColleaguePicker.js` e os componentes `SelectedColleagues` e
+  `ColleagueResults`). O grupo criado abre por cima da lista, com o aviso de
+  criação; colegas recusados pelo 409 saem da seleção; sem conexão, o
+  formulário continua preenchível, e a criação fica bloqueada. Com
+  `?kind=channel` e `chat.channels.create` (`usePermissionsState`), a tela cria
+  o canal manual (`CREATE_KIND`), com o interruptor de quem publica para cada
+  participante (`publisherIds`); enquanto as permissões carregam, "Criar" fica
+  desabilitado, para o canal pedido não virar grupo.
+- `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
+  participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
+  "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com
+  `viewer.canLeave` e as confirmações em `AppModal`. No canal manual, cada
+  participante aparece como "Publica" ou "Só lê", e quem gerencia libera ou
+  retira a publicação com `updateConversationParticipant`. O dono com outros
+  participantes vai a `src/app/chat/[id]/new-owner.jsx`, que exige a escolha do
+  novo dono antes da confirmação de saída. `src/app/chat/[id]/add-participants.jsx`
+  adiciona colegas pela mesma busca. As regras de apresentação e a tradução das
+  recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
+  numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
@@ -82,8 +132,9 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
-"Arquivos" são itens de primeiro nível; um item de primeiro nível com
+abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+"Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
+lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
 `users.users.read`, e "Arquivos", `files.files.read`), e um item com
 `anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
@@ -99,7 +150,7 @@ telas não podem recarregar e perder uma edição em andamento. As telas de
 Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
@@ -111,7 +162,7 @@ só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários e arquivos). Depois da
+tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários, arquivos e Chat). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com

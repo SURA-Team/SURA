@@ -20,6 +20,7 @@ from users_api.api.dependencies import (
     get_access_token,
     get_audit_trail,
     get_authorization_cache_invalidator,
+    get_chat_member_sync,
     get_correlation_id,
     get_job_title_hierarchy,
     get_principal,
@@ -46,6 +47,7 @@ from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
+from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
@@ -122,6 +124,7 @@ def get_user_transfer_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
     names: Annotated[UserRepository, Depends(get_user_repository)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
 ) -> UserTransferService:
     return UserTransferService(
         repository,
@@ -130,6 +133,7 @@ def get_user_transfer_service(
         hierarchy,
         invalidator,
         audit_trail,
+        chat_members,
         property_managers=property_managers,
         names=names,
         env=get_users_settings().sura_env,

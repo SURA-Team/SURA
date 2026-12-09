@@ -17,6 +17,9 @@ pesquisa D5:
 4. `applyUserPropertyManagerChange` com o `inactivationId` como chave, antes da revogacao.
    Sem ele, a inativacao fica pendente (503), e a retomada repete o `apply` com a mesma
    chave, sem novo `check`: o org-api devolve o resultado ja gravado, ou aplica agora.
+
+Confirmada a revogacao, o Chat recebe a situacao inativa, sem propriedade
+(`syncChatMember`, SPEC-022), como melhor esforco: a falha nao desfaz a inativacao.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from users_api.application.errors import (
     SessionRevocationUnavailableError,
 )
 from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
@@ -53,6 +57,7 @@ class UserInactivationService:
         repository: InactivationRepository,
         revoker: SessionRevoker,
         audit_trail: AuditTrail,
+        chat_members: ChatMemberSync,
         clock: Callable[[], datetime] | None = None,
         *,
         property_managers: PropertyManagers,
@@ -61,6 +66,7 @@ class UserInactivationService:
         self._repository = repository
         self._revoker = revoker
         self._audit_trail = audit_trail
+        self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
         self._managers = PropertyManagerChanges(property_managers, names)
 
@@ -102,8 +108,12 @@ class UserInactivationService:
             self._record(AuditAction.USER_SESSIONS_REVOKED, user, correlation_id, success=False)
             raise
 
-        self._repository.confirm_revocation(user.inactivation_id, self._clock())
+        # A situacao inativa ja foi confirmada em `start`; este momento e posterior a ela,
+        # entao nenhuma leitura que ainda viu o usuario ativo tem `effectiveAt` mais novo.
+        revoked_at = self._clock()
+        self._repository.confirm_revocation(user.inactivation_id, revoked_at)
         self._record(AuditAction.USER_SESSIONS_REVOKED, user, correlation_id)
+        self._chat_members.sync(ChatMemberState.inactive(user.user_id, revoked_at), correlation_id)
 
         return user
 

@@ -39,6 +39,11 @@ MAX_CANDIDATES_QUERY_LENGTH = 254
 # `lookupUsersByIds` (TASK-DOC-084; SPEC-013).
 MAX_LOOKUP_IDS = 100
 MAX_LOOKUP_ID_LENGTH = 64
+# `listUserDirectory` e `lookupUserDirectory` (SPEC-022).
+MIN_DIRECTORY_SEARCH_LENGTH = 2
+MAX_DIRECTORY_SEARCH_LENGTH = 100
+MAX_DIRECTORY_LOOKUP_IDS = 100
+MAX_USER_ID_LENGTH = 64
 
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
@@ -169,6 +174,36 @@ class UserLookupQuery(BaseModel):
                 raise ValueError("Parametro repetido.")
             return value[0]
         return value
+
+
+class UserDirectoryQuery(BaseModel):
+    """`listUserDirectory`: `search` opcional, de 2 a 100 caracteres, e paginacao padrao 20."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    search: (
+        Annotated[
+            str,
+            StringConstraints(
+                min_length=MIN_DIRECTORY_SEARCH_LENGTH, max_length=MAX_DIRECTORY_SEARCH_LENGTH
+            ),
+        ]
+        | None
+    ) = None
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+
+
+class UserDirectoryLookupQuery(BaseModel):
+    """`lookupUserDirectory`: `id` repetido, de 1 a 100 vezes contadas com os repetidos,
+    cada um com ate 64 caracteres e sem caracteres de controle."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: Annotated[
+        list[Annotated[PropertyId, StringConstraints(max_length=MAX_USER_ID_LENGTH)]],
+        Field(min_length=1, max_length=MAX_DIRECTORY_LOOKUP_IDS),
+    ]
 
 
 class IdentityByEmailQuery(BaseModel):

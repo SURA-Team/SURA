@@ -572,7 +572,7 @@ def test_log_tem_a_correlacao_e_as_contagens_sem_os_identificadores(harness: Har
 
 
 def _use_environment(env: str) -> None:
-    settings = load_users_settings({"SURA_ENV": env})
+    settings = load_users_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

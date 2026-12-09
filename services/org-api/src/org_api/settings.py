@@ -42,7 +42,7 @@ DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
-# Emissor do token de servico do ADR-031, conferido nas rotas internas (SPEC-013, T055).
+# Emissor esperado no token de servico das operacoes internas (ADR-031), como no files-api.
 DEFAULT_JWT_ISSUER = "sura-auth-api"
 
 

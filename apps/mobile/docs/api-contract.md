@@ -559,6 +559,63 @@ Comportamento do app:
   responsáveis", o cartão omite a linha e "Informações" mostra "Não
   identificado".
 
+## Chat
+
+`src/services/chat/chat-service.js` consome as 12 operações públicas do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
+(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listConversations` | `GET /chat/conversations`, com `cursor` e `limit` (padrão 30) |
+| `getConversation` | `GET /chat/conversations/{conversationId}` |
+| `openDirectConversation` | `POST /chat/direct-conversations` |
+| `createGroup` | `POST /chat/groups` |
+| `createChannel` | `POST /chat/channels` |
+| `listConversationParticipants` | `GET /chat/conversations/{conversationId}/participants`, com `page` e `pageSize` (padrão 20) |
+| `addConversationParticipants` | `POST /chat/conversations/{conversationId}/participants` |
+| `updateConversationParticipant` | `PATCH /chat/conversations/{conversationId}/participants/{userId}` |
+| `removeConversationParticipant` | `DELETE /chat/conversations/{conversationId}/participants/{userId}` |
+| `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
+| `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
+| `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+
+As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
+como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
+`CHAT_ERROR_CODES` de `chat-types.js`). As telas decidem o que mostrar por
+`viewer` (`canPublish`, `canManageParticipants`, `canLeave` e `role`) e
+`readOnly`, e a opção de criar canal, por `chat.channels.create` em
+`getCurrentUserPermissions`; as regras ficam no servidor.
+
+Quem usa cada operação:
+
+| Tela | Operações |
+| --- | --- |
+| Lista de conversas | `listConversations` |
+| Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
+| Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
+| Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
+| Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
+| Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
+
+Como as respostas viram tela:
+
+- O nome vai a `createGroup` e a `createChannel` sem os espaços das pontas, e
+  `publisherIds` vai sempre dentro de `participantIds`.
+- `details.unavailableUserIds` do 409 `CONVERSATION_USER_UNAVAILABLE` retira os
+  colegas recusados da seleção; na liberação da publicação, o mesmo 409 avisa
+  que a pessoa não participa mais.
+- O 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` leva à escolha do novo dono.
+- O 403 `FORBIDDEN` (`chat.channels.create` ou `chat.channels.manage`) e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED` viram aviso, e o detalhe recarrega.
+- Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
+  "Tentar novamente".
+
+O código não diverge do contrato nas operações do Chat. O envio de mensagens e
+o contrato WebSocket são da SPEC-024 e ainda não existem no app.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no

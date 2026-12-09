@@ -85,6 +85,13 @@ class Fakes:
         return {user_id: self.user_names[user_id] for user_id in user_ids if user_id in self.user_names}
 
 
+class NoChat:
+    """Chat de mentira: o aviso de `syncChatMember` (SPEC-022) nao e o assunto aqui."""
+
+    def sync(self, state, correlation_id: str | None) -> None:
+        pass
+
+
 class Managers:
     """`PropertyManagers`; separado de `Fakes`, porque o repositorio tambem tem `check`."""
 
@@ -114,7 +121,13 @@ def fakes() -> Fakes:
 def _service(fakes: Fakes) -> tuple[UserInactivationService, InMemoryAuditTrail]:
     audit = InMemoryAuditTrail()
     service = UserInactivationService(
-        fakes, fakes, audit, clock=lambda: NOW, property_managers=Managers(fakes), names=fakes
+        fakes,
+        fakes,
+        audit,
+        NoChat(),
+        clock=lambda: NOW,
+        property_managers=Managers(fakes),
+        names=fakes,
     )
     return service, audit
 

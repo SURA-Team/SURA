@@ -21,6 +21,9 @@ Na ordem, para nada mudar numa recusa:
    o identificador da transferencia como chave; sem ele, 503 e nada muda no Servico de
    Usuarios. Depois do commit, a invalidacao e repetida como melhor esforco, como em
    `replaceRolePermissions` e no registro do catalogo.
+10. so quando a propriedade muda, o Chat recebe a situacao e a lotacao do usuario depois
+    do commit (`syncChatMember`, SPEC-022), como melhor esforco: a falha nao desfaz a
+    transferencia.
 
 Se a confirmacao falhar depois do `apply`, a responsabilidade ja mudou em Estrutura e o
 vinculo nao: o erro fica no log estruturado com a chave da operacao, que a auditoria do
@@ -59,6 +62,7 @@ from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
 )
+from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
@@ -110,6 +114,7 @@ class UserTransferService:
         hierarchy: JobTitleHierarchy,
         invalidator: AuthorizationCacheInvalidator,
         audit_trail: AuditTrail,
+        chat_members: ChatMemberSync,
         clock: Callable[[], datetime] | None = None,
         *,
         property_managers: PropertyManagers,
@@ -123,6 +128,7 @@ class UserTransferService:
         self._hierarchy = hierarchy
         self._invalidator = invalidator
         self._audit_trail = audit_trail
+        self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
         self._managers = PropertyManagerChanges(property_managers, names)
         self._env = env
@@ -232,9 +238,18 @@ class UserTransferService:
             )
         self._record(principal, user_id, request, result, transfer_id, correlation_id)
 
+        # O momento e tomado antes da leitura do estado: o estado enviado ao Chat e sempre
+        # tao ou mais novo que o `effectiveAt`, e um aviso atrasado nao desfaz um mais novo.
+        effective_at = self._clock()
         record = self._users.get(user_id)
         if record is None:  # pragma: no cover - o usuario acabou de ser gravado
             raise UserNotFoundError
+
+        previous_property = subject.link.property_id if subject.link is not None else None
+        if previous_property != request.property_id:
+            state = ChatMemberState.from_record(record, effective_at)
+            if state is not None:
+                self._chat_members.sync(state, correlation_id)
 
         warnings = applied[0].warnings if applied else ()
 
