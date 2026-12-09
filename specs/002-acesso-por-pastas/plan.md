@@ -210,7 +210,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
 - **Até as rotas entrarem nos contratos:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
 
-### D2 — Regras de criação e de acesso próprio que a spec não fecha `NEEDS CLARIFICATION`
+### D2 — Regras de criação e de acesso próprio que a spec não fecha `NEEDS CLARIFICATION` (q1 a q3 na `DEC-080`; q4 na `DEC-081` q2)
 
 - **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entra como revisão do ADR-054 antes do código delas.
 
@@ -246,7 +246,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 
 **Até a decisão:** q1 a q3 não são implementadas. O contrato só muda se a q2 for aceita como recomendada (recusa de `createFolder`); nas outras respostas, as concessões aparecem em `getFolderAccess`.
 
-### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION`
+### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION` (`DEC-081` q1)
 
 - **Tipo:** tela e fluxo, decididos pela UX/UI.
 - **Contexto:** o acesso não é herdado. Quem recebe acesso só a uma subpasta não chega a ela navegando, porque não abre a pasta-mãe. Os frames ARQ 02.01 e 02.08 não mostram esse caso.
