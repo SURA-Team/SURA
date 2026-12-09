@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import Card from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
@@ -43,6 +43,7 @@ export default function PropertySectorCollaboratorsScreen() {
   const propertyId = firstParam(params.id);
   const sectorId = firstParam(params.sectorId);
   const propertyName = firstParam(params.propertyName);
+  const propertyCity = firstParam(params.propertyCity);
   const sectorName = firstParam(params.sectorName);
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 0, totalItems: 0, totalPages: 1 });
@@ -130,7 +131,7 @@ export default function PropertySectorCollaboratorsScreen() {
       >
         <PageHeading
           onBack={leave}
-          subtitle={propertyName ?? undefined}
+          subtitle={[propertyName, propertyCity].filter(Boolean).join(" — ") || undefined}
           title={sectorName ? `Colaboradores do setor ${sectorName}` : "Colaboradores do setor"}
         />
 
@@ -153,13 +154,15 @@ export default function PropertySectorCollaboratorsScreen() {
               />
             ) : null}
             <Text style={styles.count}>{collaboratorsLabel(pagination.totalItems)}</Text>
-            <Card elevated style={styles.gap10} variant={CARD_VARIANTS.WARM}>
-              {items.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  name={person.name}
-                  subtitle={[person.jobTitle?.name, propertyName].filter(Boolean).join(" · ")}
-                />
+            <Card style={styles.list}>
+              {items.map((person, index) => (
+                <Fragment key={person.id}>
+                  {index > 0 ? <View style={styles.divider} /> : null}
+                  <PersonRow
+                    name={person.name}
+                    subtitle={[person.jobTitle?.name, propertyName].filter(Boolean).join(" · ")}
+                  />
+                </Fragment>
               ))}
             </Card>
 
@@ -202,22 +205,26 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  gap10: { gap: 10 },
+  // PROP 09.05: uma moldura com as pessoas separadas por divisórias.
+  list: { gap: 0, paddingVertical: 4 },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   caption: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
   count: {
-    ...typography.small,
+    fontSize: 14,
+    lineHeight: 20,
     ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
+    color: colors.palette.grey[900],
   },
   footer: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     textAlign: "center",
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
   loadMore: { borderRadius: 8 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },

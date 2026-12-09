@@ -297,7 +297,12 @@ export default function PropertyDetailsScreen() {
         onActivate={openActivation}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
         onOpenSector={(sector) =>
-          router.push(propertySectorRoute(propertyId, sector.id, record.property.name))
+          router.push(
+            propertySectorRoute(propertyId, sector.id, {
+              name: record.property.name,
+              city: record.property.city,
+            }),
+          )
         }
         property={record.property}
       />

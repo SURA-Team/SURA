@@ -210,7 +210,7 @@ describe("setores no detalhe da propriedade (US1-6)", () => {
     });
 
     expect(router.push).toHaveBeenCalledWith(
-      `/properties/property-1/sectors/sector-1?propertyName=${encodeURIComponent(baseRecord.property.name)}`,
+      `/properties/property-1/sectors/sector-1?propertyName=${encodeURIComponent(baseRecord.property.name)}&propertyCity=${encodeURIComponent(baseRecord.property.city)}`,
     );
   });
 

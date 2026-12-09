@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import Card from "@/components/ui/Card";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -116,7 +116,7 @@ function personLink(person, propertyName) {
  */
 export default function PropertySectorScreen() {
   const { can } = useUserPermissionsState();
-  const { propertyId, sectorId, propertyName, data, loadState, isOffline, reload } =
+  const { propertyId, sectorId, propertyName, propertyCity, data, loadState, isOffline, reload } =
     usePropertySector();
   const canEditManagers = can(PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, { propertyId });
   const team = useFirstCollaborators(propertyId, sectorId, loadState === "ready");
@@ -182,8 +182,11 @@ export default function PropertySectorScreen() {
       return <Text style={styles.caption}>Ninguém trabalha neste setor nesta propriedade ainda.</Text>;
     }
 
-    return team.items.map((person) => (
-      <PersonRow key={person.id} name={person.name} subtitle={personLink(person, propertyName)} />
+    return team.items.map((person, index) => (
+      <Fragment key={person.id}>
+        {index > 0 ? <View style={styles.divider} /> : null}
+        <PersonRow name={person.name} subtitle={personLink(person, propertyName)} />
+      </Fragment>
     ));
   }
 
@@ -197,7 +200,7 @@ export default function PropertySectorScreen() {
           onBack={leave}
           subtitle={
             sectorName
-              ? `Veja responsáveis, equipe e cargos do setor ${sectorName}${
+              ? `Veja equipe, cargos e responsáveis do setor ${sectorName}${
                   propertyName ? ` na propriedade ${propertyName}` : ""
                 }.`
               : undefined
@@ -221,25 +224,31 @@ export default function PropertySectorScreen() {
               />
             ) : null}
 
-            <Card elevated style={styles.gap6} variant={CARD_VARIANTS.WARM}>
+            <Card style={styles.gap8}>
               <View style={styles.nameRow}>
                 <Text style={styles.sectorName}>{sectorName}</Text>
-                {/* Sem a situação (Usuários fora do ar), o selo não aparece. */}
-                {data.link?.status === "withCollaborators" ? (
+                {/* Sem a situação (Usuários fora do ar), o selo não aparece. Na
+                    propriedade inativa, o selo é o dela (PROP 09.49). */}
+                {isPropertyInactive ? <StatusBadge label="Propriedade inativa" /> : null}
+                {!isPropertyInactive && data.link?.status === "withCollaborators" ? (
                   <StatusBadge
                     background={colors.palette.green[50]}
                     color={colors.palette.green[900]}
                     label="Com colaboradores"
                   />
                 ) : null}
-                {data.link?.status === "withoutCollaborators" ? (
+                {!isPropertyInactive && data.link?.status === "withoutCollaborators" ? (
                   <StatusBadge label="Sem colaboradores" />
                 ) : null}
               </View>
-              {propertyName ? <Text style={styles.caption}>{propertyName}</Text> : null}
+              {propertyName ? (
+                <Text style={styles.caption}>
+                  {[propertyName, propertyCity].filter(Boolean).join(" — ")}
+                </Text>
+              ) : null}
             </Card>
 
-            <Card elevated variant={CARD_VARIANTS.WARM}>
+            <Card>
               <View style={styles.tiles}>
                 <Tile
                   label="Colaboradores"
@@ -250,33 +259,34 @@ export default function PropertySectorScreen() {
             </Card>
 
             <Card
-              elevated
               headerRight={
                 canEditManagers && !isPropertyInactive ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
                     label="Editar"
                     onPress={() =>
-                      router.push(propertySectorRoute(propertyId, sectorId, propertyName, "edit"))
+                      router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "edit"))
                     }
                     size={BUTTON_SIZES.SMALL}
                     textStyle={styles.linkText}
                   />
                 ) : null
               }
-              style={styles.gap8}
+              style={styles.section}
               title="Responsáveis"
-              variant={CARD_VARIANTS.WARM}
+              titleStyle={styles.sectionTitle}
             >
               {isPropertyInactive ? (
-                <Text style={styles.body}>Sem responsável</Text>
+                <InfoNote message="Sem responsável" />
               ) : managers.length > 0 ? (
-                managers.map((manager) => (
-                  <PersonRow
-                    badge={manager.primary ? <PrimaryManagerBadge /> : null}
-                    key={manager.id}
-                    name={formatManagerName(manager)}
-                  />
+                managers.map((manager, index) => (
+                  <Fragment key={manager.id}>
+                    {index > 0 ? <View style={styles.divider} /> : null}
+                    <PersonRow
+                      badge={manager.primary ? <PrimaryManagerBadge /> : null}
+                      name={formatManagerName(manager)}
+                    />
+                  </Fragment>
                 ))
               ) : (
                 <View style={styles.gap10}>
@@ -284,7 +294,11 @@ export default function PropertySectorScreen() {
                   {referenceName ? (
                     <PersonRow
                       name={referenceName}
-                      subtitle={propertyName ? `Responsável pela propriedade ${propertyName}` : "Responsável pela propriedade"}
+                      subtitle={
+                        propertyName
+                          ? `Responsável pela propriedade ${[propertyName, propertyCity].filter(Boolean).join(" — ")}`
+                          : "Responsável pela propriedade"
+                      }
                     />
                   ) : null}
                 </View>
@@ -292,7 +306,6 @@ export default function PropertySectorScreen() {
             </Card>
 
             <Card
-              elevated
               headerRight={
                 team.state === "ready" && team.totalItems > SECTOR_DETAIL_COLLABORATORS ? (
                   <Button
@@ -300,7 +313,7 @@ export default function PropertySectorScreen() {
                     label={`Ver todos (${team.totalItems})`}
                     onPress={() =>
                       router.push(
-                        propertySectorRoute(propertyId, sectorId, propertyName, "collaborators", sectorName),
+                        propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "collaborators", sectorName),
                       )
                     }
                     size={BUTTON_SIZES.SMALL}
@@ -308,20 +321,20 @@ export default function PropertySectorScreen() {
                   />
                 ) : null
               }
-              style={styles.gap10}
+              style={styles.section}
               title="Colaboradores"
-              variant={CARD_VARIANTS.WARM}
+              titleStyle={styles.sectionTitle}
             >
               {renderTeam()}
             </Card>
 
             {isPropertySectorHistoryAvailable() ? (
-              <Card elevated variant={CARD_VARIANTS.WARM}>
+              <Card>
                 <OptionRow
                   description="Alterações e trocas de responsáveis"
                   icon="clock"
                   onPress={() =>
-                    router.push(propertySectorRoute(propertyId, sectorId, propertyName, "history"))
+                    router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "history"))
                   }
                   title="Histórico do setor nesta propriedade"
                 />
@@ -356,37 +369,44 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 10,
   },
+  // Valores do PROP 09.03: cartões brancos com borda cinza 200 e raio 16;
+  // títulos em 16, links em 14 e os números em 22 sobre o lilás.
   sectorName: {
-    ...typography.h4,
-    ...fontVariants.inter.semiBold,
+    fontSize: 20,
+    lineHeight: 29,
+    ...fontVariants.inter.bold,
     flexShrink: 1,
-    color: colors.wireframe.heading,
+    color: colors.palette.grey[900],
   },
-  body: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+  section: { gap: 12 },
+  sectionTitle: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
   },
-  tiles: { flexDirection: "row", gap: 12 },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  tiles: { flexDirection: "row", gap: 8 },
   tile: {
     flex: 1,
     alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: colors.palette.primary[100],
-    borderRadius: 8,
+    gap: 2,
+    paddingHorizontal: 2,
+    paddingVertical: 12,
+    borderRadius: 12,
     backgroundColor: colors.palette.primary[50],
   },
   tileValue: {
-    ...typography.h5,
+    fontSize: 22,
+    lineHeight: 32,
     ...fontVariants.inter.bold,
     color: colors.brand.deep,
   },
   tileLabel: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[600],
   },
   actionButton: { height: 44, borderRadius: 8, paddingHorizontal: 16 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
@@ -396,11 +416,12 @@ const styles = StyleSheet.create({
     color: colors.wireframe.heading,
   },
   caption: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[500],
   },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  linkText: { ...fontVariants.inter.semiBold, fontSize: 12, lineHeight: 16 },
+  linkText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   historyButton: { borderRadius: 8 },
 });

@@ -126,7 +126,7 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     await render();
 
     const shown = texts();
-    expect(shown).toContain("Veja responsáveis, equipe e cargos do setor Financeiro na propriedade Sede Curitiba.");
+    expect(shown).toContain("Veja equipe, cargos e responsáveis do setor Financeiro na propriedade Sede Curitiba.");
     expect(shown).toContain("Com colaboradores");
     expect(shown).toContain("Sede Curitiba");
     expect(shown).toContain("Responsáveis");
@@ -146,6 +146,15 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(numbers).toEqual(expect.arrayContaining([7, 2]));
     expect(list).toHaveBeenCalledWith("property-1", "sector-1", { page: 1, pageSize: 5 });
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("o cartão do setor mostra a propriedade e a cidade, como no PROP 09.03", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve();
+
+    await render({ ...PARAMS, propertyCity: "Curitiba" });
+
+    expect(texts()).toContain("Sede Curitiba — Curitiba");
   });
 
   it("não oferece \"Inativar\", \"Exportar dados\" nem \"Ver histórico\" no modo API (FR-006 e SC-005)", async () => {
@@ -204,6 +213,9 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     await render();
 
     expect(texts()).toContain("Sem responsável");
+    // PROP 09.49: o selo é o da propriedade inativa, no lugar da situação.
+    expect(texts()).toContain("Propriedade inativa");
+    expect(texts()).not.toContain("Com colaboradores");
     expect(texts()).not.toContain(
       "Este setor não tem responsável próprio. Quem responde é o responsável da propriedade.",
     );

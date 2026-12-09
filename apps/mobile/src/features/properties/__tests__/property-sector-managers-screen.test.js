@@ -255,7 +255,10 @@ describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)",
     await pressRowAction("Retirar Ana Souza");
 
     expect(texts()).toContain("Escolha quem será o principal antes de salvar.");
-    expect(button("Salvar alterações").props.disabled).toBe(true);
+    // PROP 09.18: "Salvar alterações" continua habilitado, mas não envia nada.
+    expect(button("Salvar alterações").props.disabled).toBe(false);
+    await press("Salvar alterações");
+    expect(replace).not.toHaveBeenCalled();
 
     await pressRowAction("Tornar Carla Dias principal");
     expect(texts()).not.toContain("Escolha quem será o principal antes de salvar.");
@@ -375,7 +378,16 @@ describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)",
     expect(texts()).toContain(
       "O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.",
     );
-    await press("Tentar novamente");
+    // PROP 09.27: "Tentar novamente" fica dentro do aviso.
+    const retry = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function" &&
+        node.findAll((child) => child.props.children === "Tentar novamente").length > 0,
+    );
+    await act(async () => {
+      await retry.props.onPress();
+    });
     expect(replace).toHaveBeenCalledTimes(2);
   });
 

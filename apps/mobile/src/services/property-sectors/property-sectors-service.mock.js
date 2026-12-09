@@ -88,7 +88,9 @@ function stateOf(propertyId, sectorId) {
       type: record?.type ?? "operational",
     },
     team,
-    managers: team.length > 0 ? [{ id: team[0].id, primary: true }] : [],
+    // A propriedade inativa não tem responsáveis de setor (RN-ORG-21).
+    managers:
+      team.length > 0 && property.status !== "inactive" ? [{ id: team[0].id, primary: true }] : [],
     version: 1,
     history: buildSectorHistory(
       team.map((person) => ({ ...person, jobTitle: person.jobTitle.name })),

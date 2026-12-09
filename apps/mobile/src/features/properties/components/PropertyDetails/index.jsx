@@ -213,8 +213,10 @@ export default function PropertyDetails({
           propriedade; os sem colaboradores ficam ocultos (DOC-068, q13). */}
       <Card
         description="Toque num setor para ver responsáveis, equipe e cargos."
+        descriptionStyle={styles.sectorsDescription}
         style={styles.compactCard}
         title="Setores"
+        titleStyle={styles.sectorsTitle}
       >
         {sectors.length > 0 ? (
           <View style={styles.chips}>
@@ -223,20 +225,25 @@ export default function PropertyDetails({
                 key={sector.id}
                 label={sector.name}
                 onPress={onOpenSector ? () => onOpenSector(sector) : undefined}
+                style={styles.sectorChip}
+                textStyle={styles.sectorChipText}
               />
             ))}
             {hiddenSectors > 0 ? (
               <Chip
                 label={`+${hiddenSectors} ${hiddenSectors === 1 ? "setor" : "setores"}`}
                 onPress={() => setShowAllSectors(true)}
+                style={[styles.sectorChip, styles.moreChip]}
+                textStyle={[styles.sectorChipText, styles.moreChipText]}
               />
             ) : null}
           </View>
         ) : (
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
         )}
-        <Text style={styles.emptyText}>Setores sem colaboradores não aparecem até alguém entrar neles.</Text>
       </Card>
+      {/* PROP 09.01: a nota fica abaixo do cartão. */}
+      <Text style={styles.sectorsNote}>Setores sem colaboradores não aparecem até alguém entrar neles.</Text>
 
       <Card title="Resumo organizacional">
         <View style={styles.tiles}>
@@ -327,6 +334,34 @@ const styles = StyleSheet.create({
   },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Valores do PROP 09.01: título em 16, chips lilás com o texto roxo em 13 e
+  // o "+N setores" branco, com borda.
+  sectorsTitle: { fontSize: 16, lineHeight: 23 },
+  sectorsDescription: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  sectorChip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
+  sectorChipText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.brand.primary,
+  },
+  moreChip: {
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  moreChipText: { ...fontVariants.inter.semiBold },
+  sectorsNote: {
+    marginTop: -4,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
   emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,

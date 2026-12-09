@@ -3,12 +3,13 @@ import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import Card from "@/components/ui/Card";
 import FieldError from "@/components/ui/FieldError";
+import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
-import { OfflineBanner } from "@/features/chat/components/ChatParts";
+import { InfoNote, OfflineBanner } from "@/features/chat/components/ChatParts";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import PropertyManagersSheet from "@/features/properties/components/PropertyManagersSheet";
@@ -125,8 +126,9 @@ function toListItem(manager, propertyName) {
  */
 export default function EditPropertySectorScreen() {
   const { user } = useAuth();
-  const { propertyId, sectorId, propertyName, data, setData, loadState, reload } =
+  const { propertyId, sectorId, propertyName, propertyCity, data, setData, loadState, reload } =
     usePropertySector();
+  const propertyLabel = [propertyName, propertyCity].filter(Boolean).join(" — ");
   // Rascunho da edição, preso ao `ETag` em que começou: quando a lista salva
   // muda (atualizar depois do 412), a edição recomeça sobre ela.
   const [draftState, setDraftState] = useState(null);
@@ -210,6 +212,9 @@ export default function EditPropertySectorScreen() {
   }
 
   async function handleSave() {
+    // PROP 09.18: sem o principal, "Salvar alterações" continua habilitado, e o
+    // erro já está à vista; nada é enviado.
+    if (problem) return;
     setIsSaving(true);
     clearMessages();
 
@@ -281,19 +286,23 @@ export default function EditPropertySectorScreen() {
     typeof collaboratorsCount === "number"
       ? `${collaboratorsCount} ${collaboratorsCount === 1 ? "colaborador" : "colaboradores"}`
       : null;
-  const summary = [propertyName, collaboratorsLabel].filter(Boolean).join(" • ");
+  const summary = [propertyLabel, collaboratorsLabel].filter(Boolean).join(" • ");
   const listItems = current.map((manager) => toListItem(manager, propertyName));
   const canAdd = canAddSectorManager(current);
   const primaryMissing = isDirty && problem === SECTOR_MANAGERS_PROBLEMS.PRIMARY_REQUIRED;
+  const saveDisabled =
+    !isDirty || (Boolean(problem) && problem !== SECTOR_MANAGERS_PROBLEMS.PRIMARY_REQUIRED);
 
   function renderEmpty() {
     // Sem responsável específico, vale o da propriedade (RN-ORG-46; PROP 09.19).
     return (
-      <Text style={styles.caption}>
-        {referenceName
-          ? `Sem responsável próprio, quem responde é o responsável da propriedade (${referenceName}).`
-          : "Sem responsável próprio, quem responde é o responsável da propriedade."}
-      </Text>
+      <InfoNote
+        message={
+          referenceName
+            ? `Sem responsável próprio, quem responde é o responsável da propriedade (${referenceName}).`
+            : "Sem responsável próprio, quem responde é o responsável da propriedade."
+        }
+      />
     );
   }
 
@@ -309,7 +318,7 @@ export default function EditPropertySectorScreen() {
           subtitle={
             sectorName
               ? `Defina quem responde pelo setor ${sectorName}${
-                  propertyName ? ` na propriedade ${propertyName}` : ""
+                  propertyLabel ? ` na propriedade ${propertyLabel}` : ""
                 }.`
               : undefined
           }
@@ -332,35 +341,37 @@ export default function EditPropertySectorScreen() {
         ) : (
           <>
             {isUnavailable ? (
-              <View style={styles.gap6}>
-                <InlineAlert
-                  description="O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes."
-                  title="Serviço indisponível"
-                  tone={ALERT_TONES.WARNING}
-                />
-                <Button
-                  buttonStyle={BUTTON_STYLES.CLEAR}
-                  label="Tentar novamente"
-                  onPress={handleSave}
-                  size={BUTTON_SIZES.SMALL}
-                  style={styles.textButton}
-                />
-              </View>
+              // PROP 09.27: aviso vermelho com "Tentar novamente" dentro dele.
+              <InlineAlert
+                action={{ label: "Tentar novamente", onPress: handleSave }}
+                description="O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes."
+                title="Serviço indisponível"
+                tone={ALERT_TONES.DANGER}
+              />
             ) : null}
             {isOffline ? <OfflineBanner message={MESSAGES.offline} /> : null}
             {saveError ? <InlineNotice message={saveError} tone={NOTICE_TONES.ERROR} /> : null}
 
-            <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
-              <Text style={styles.summaryTitle}>{sectorName}</Text>
-              {summary ? <Text style={styles.caption}>{summary}</Text> : null}
-            </Card>
+            {/* PROP 09.14: resumo lilás com o ícone, o setor e a propriedade. */}
+            <View style={styles.summary}>
+              <View style={styles.thumbnail}>
+                <Icon color={colors.brand.primary} name="building" size={20} />
+              </View>
+              <View style={styles.summaryTexts}>
+                <Text style={styles.summaryTitle}>{sectorName}</Text>
+                {summary ? <Text style={styles.summaryCaption}>{summary}</Text> : null}
+              </View>
+            </View>
 
-            <Card
-              description={`Até ${PROPERTY_SECTOR_MANAGERS_LIMIT} pessoas do setor ${sectorName} nesta propriedade. Uma delas é a principal.`}
-              style={styles.gap12}
-              title="Responsáveis do setor"
-              variant={CARD_VARIANTS.WARM}
-            >
+            <Card>
+              <View style={styles.formTitle}>
+                <Text accessibilityRole="header" style={styles.formHeading}>
+                  Responsáveis do setor
+                </Text>
+                <Text style={styles.formDescription}>
+                  {`Até ${PROPERTY_SECTOR_MANAGERS_LIMIT} pessoas do setor ${sectorName} nesta propriedade. Uma delas é a principal.`}
+                </Text>
+              </View>
               {personError ? (
                 <InlineAlert
                   description={`${personError} não é colaborador do setor ${sectorName} nesta propriedade. Nada foi alterado.`}
@@ -375,7 +386,6 @@ export default function EditPropertySectorScreen() {
 
               {current.length > 0 ? (
                 <PropertyManagersList
-                  invalid={Boolean(personError) || primaryMissing}
                   managers={listItems}
                   onRemove={(userId) => change(removeSectorManager(current, userId))}
                   onSetPrimary={(userId) => change(setPrimarySectorManager(current, userId))}
@@ -392,10 +402,10 @@ export default function EditPropertySectorScreen() {
                 label="Adicionar responsável"
                 onPress={() => setIsSheetOpen(true)}
                 size={BUTTON_SIZES.LARGE}
-                style={styles.button}
-                textStyle={styles.buttonText}
+                style={[styles.button, !canAdd && styles.addDisabled]}
+                textStyle={[styles.buttonText, !canAdd && styles.saveDisabledText]}
               />
-              {canAdd ? null : <Text style={styles.caption}>{MESSAGES.limit}</Text>}
+              {canAdd ? null : <Text style={styles.limit}>{MESSAGES.limit}</Text>}
             </Card>
 
             {withHistory ? <Text style={styles.historyNote}>{MESSAGES.history}</Text> : null}
@@ -406,23 +416,23 @@ export default function EditPropertySectorScreen() {
       {loadState === "ready" && !isRemoved ? (
         <View style={styles.footer}>
           <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
+            buttonStyle={BUTTON_STYLES.CLEAR}
             disabled={isSaving}
             label="Cancelar"
             onPress={requestLeave}
             size={BUTTON_SIZES.LARGE}
-            style={styles.footerButton}
+            style={styles.cancelButton}
             textStyle={styles.buttonText}
           />
           <Button
-            disabled={!isDirty || Boolean(problem)}
+            disabled={saveDisabled}
             label="Salvar alterações"
             loading={isSaving}
             loadingLabel="Salvando…"
             onPress={handleSave}
             size={BUTTON_SIZES.LARGE}
-            style={styles.footerButton}
-            textStyle={styles.buttonText}
+            style={[styles.footerButton, saveDisabled && !isSaving && styles.saveDisabled]}
+            textStyle={[styles.buttonText, saveDisabled && !isSaving && styles.saveDisabledText]}
           />
         </View>
       ) : null}
@@ -436,7 +446,7 @@ export default function EditPropertySectorScreen() {
             description: `Não encontramos colaboradores do setor ${sectorName} para “${query}”. Revise a busca.`,
           })}
           hint={`Só aparecem colaboradores do setor ${sectorName}${
-            propertyName ? ` na propriedade ${propertyName}` : " nesta propriedade"
+            propertyLabel ? ` na propriedade ${propertyLabel}` : " nesta propriedade"
           }.`}
           onClose={() => setIsSheetOpen(false)}
           onConfirm={addPeople}
@@ -468,11 +478,49 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  summary: { gap: 6 },
+  // Valores do PROP 09.14.
+  summary: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
+  },
+  thumbnail: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.surface.default,
+  },
+  summaryTexts: { flex: 1, minWidth: 0, gap: 2 },
   summaryTitle: {
-    ...typography.h4,
-    ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.bold,
+    color: colors.brand.deep,
+  },
+  summaryCaption: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  formTitle: { gap: 4 },
+  formHeading: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
+  },
+  formDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
   },
   caption: {
     ...typography.small,
@@ -480,9 +528,10 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[800],
   },
   counter: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.deep,
   },
   historyNote: {
     ...typography.small,
@@ -493,8 +542,16 @@ const styles = StyleSheet.create({
   gap6: { gap: 6 },
   gap12: { gap: 12 },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  button: { borderRadius: 8 },
-  buttonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  button: { borderRadius: 12 },
+  // PROP 09.17: com 5, "Adicionar responsável" fica cinza, e o aviso em 13.
+  addDisabled: { opacity: 1, borderColor: colors.palette.grey[200] },
+  limit: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  buttonText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
   footer: {
     width: "100%",
     maxWidth: 720,
@@ -503,10 +560,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 12,
+    paddingBottom: 28,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
-  footerButton: { flex: 1, borderRadius: 8 },
+  cancelButton: { paddingHorizontal: 4, borderRadius: 12 },
+  footerButton: { flex: 1, borderRadius: 12 },
+  saveDisabled: { opacity: 1, backgroundColor: colors.palette.grey[200], borderColor: colors.palette.grey[200] },
+  saveDisabledText: { color: colors.palette.grey[400] },
 });

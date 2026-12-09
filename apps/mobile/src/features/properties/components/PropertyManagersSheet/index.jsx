@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as SafeArea from "react-native-safe-area-context";
 import Avatar from "@/components/ui/Avatar";
-import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import SearchField from "@/components/ui/SearchField";
 import { formatManagerLink } from "@/features/properties/property-presentation";
@@ -44,7 +44,8 @@ export const MANAGER_CANDIDATES_UNAVAILABLE =
  *
  * A edição dos responsáveis do setor (SPEC-009, PROP 09.15 e 09.48) usa a mesma
  * folha com `title`, `searchPlaceholder` e `hint` próprios, mostra quem já é
- * responsável desabilitado, com "Já é responsável" (`currentIds`), e troca a
+ * responsável desabilitado, com "Já é responsável" no lugar do cargo
+ * (`currentIds`), e troca a
  * busca sem resultado por `emptyState(query)`, com "Limpar busca".
  *
  * Sem `emptyState`, a busca sem resultado dos responsáveis da propriedade segue o
@@ -144,11 +145,19 @@ export default function PropertyManagersSheet({
       if (empty) {
         return (
           <View style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <Icon color={colors.palette.grey[600]} name="search" size={28} />
+            </View>
             <Text style={styles.emptyTitle}>{empty.title}</Text>
-            <Text style={styles.message}>{empty.description}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => changeQuery("")}>
-              <Text style={styles.emptyAction}>Limpar busca</Text>
-            </Pressable>
+            <Text style={styles.emptyDescription}>{empty.description}</Text>
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Limpar busca"
+              onPress={() => changeQuery("")}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.emptyButton}
+              textStyle={styles.emptyButtonText}
+            />
           </View>
         );
       }
@@ -183,15 +192,16 @@ export default function PropertyManagersSheet({
                   <Text numberOfLines={2} style={styles.optionName}>
                     {person.name}
                   </Text>
-                  {link ? (
+                  {/* PROP 09.15: quem já é responsável mostra isso no lugar do cargo. */}
+                  {isCurrent ? (
+                    <Text style={styles.optionLink}>Já é responsável</Text>
+                  ) : link ? (
                     <Text numberOfLines={1} style={styles.optionLink}>
                       {link}
                     </Text>
                   ) : null}
                 </View>
-                {isCurrent ? (
-                  <Text style={styles.currentTag}>Já é responsável</Text>
-                ) : (
+                {isCurrent ? null : (
                   <View style={[styles.box, checked && styles.boxChecked]}>
                     {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
                   </View>
@@ -258,6 +268,8 @@ export default function PropertyManagersSheet({
             label={selected.length > 0 ? `Adicionar (${selected.length})` : "Adicionar"}
             onPress={() => onConfirm(selected)}
             size={BUTTON_SIZES.LARGE}
+            style={[styles.confirm, selected.length === 0 && styles.confirmDisabled]}
+            textStyle={selected.length === 0 ? styles.confirmDisabledText : undefined}
           />
         </Pressable>
       </Pressable>
@@ -271,22 +283,49 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[600],
   },
-  empty: { alignItems: "center", gap: 6, paddingVertical: 16 },
+  // PROP 09.48: busca sem resultado num cartão, com o ícone num círculo cinza,
+  // o título em 18 e "Limpar busca" contornado.
+  empty: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 32,
+    backgroundColor: colors.palette.grey[100],
+  },
   emptyTitle: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
+    marginTop: 4,
+    fontSize: 18,
+    lineHeight: 26,
+    ...fontVariants.inter.bold,
+    textAlign: "center",
+    color: colors.palette.grey[900],
   },
-  emptyAction: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
-  },
-  currentTag: {
-    ...typography.small,
+  emptyDescription: {
+    fontSize: 14,
+    lineHeight: 20,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    textAlign: "center",
+    color: colors.palette.grey[500],
   },
+  emptyButton: { marginTop: 8, alignSelf: "center", paddingHorizontal: 28, borderRadius: 12 },
+  emptyButtonText: { fontSize: 16, lineHeight: 20, ...fontVariants.inter.semiBold },
+  confirm: { borderRadius: 12 },
+  confirmDisabled: {
+    opacity: 1,
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  confirmDisabledText: { color: colors.palette.grey[400] },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",

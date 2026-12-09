@@ -35,8 +35,9 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
       <StateCard
         action={{ label: "Voltar à propriedade", onPress: onBack }}
         description="O setor pode ter sido retirado do tipo desta propriedade."
-        icon="building"
+        icon="search"
         title="Setor ou propriedade não encontrados"
+        tone={STATE_CARD_TONES.NEUTRAL}
       />
     );
   }
@@ -48,6 +49,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
         description="Peça acesso a um administrador para ver esta propriedade."
         icon="lock"
         title="Você não tem acesso a esta área"
+        tone={STATE_CARD_TONES.NEUTRAL}
       />
     );
   }
@@ -57,7 +59,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
       <StateCard
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="Não foi possível conectar. Verifique sua internet e tente novamente."
-        icon="alert-circle"
+        icon="alert"
         title="Sem conexão"
         tone={STATE_CARD_TONES.WARNING}
       />
@@ -69,7 +71,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
       <StateCard
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="O serviço está indisponível no momento. Tente novamente em instantes."
-        icon="alert-circle"
+        icon="alert"
         title="Serviço indisponível"
         tone={STATE_CARD_TONES.WARNING}
       />
@@ -80,7 +82,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
     <StateCard
       action={{ label: "Tentar novamente", onPress: onRetry }}
       description="Confira sua internet e tente novamente."
-      icon="alert-circle"
+      icon="alert"
       title={texts.errorTitle}
       tone={STATE_CARD_TONES.WARNING}
     />

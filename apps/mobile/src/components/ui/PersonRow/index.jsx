@@ -5,7 +5,8 @@ import { colors, fontVariants, typography } from "@/theme";
 /**
  * Pessoa numa lista: avatar, nome e uma linha de apoio (o cargo, por exemplo).
  *
- * - Sem `bordered`, é a linha da equipe do setor (PROP 05).
+ * - Sem `bordered`, é a linha da equipe do setor (PROP 09.03 e 09.05): avatar
+ *   colorido de 40, nome em 16 e o cargo em 13.
  * - Com `bordered`, é o cartão do responsável na edição (PROP 05.1), que
  *   costuma levar a ação "Remover".
  *
@@ -29,18 +30,18 @@ export default function PersonRow({
 }) {
   return (
     <View style={[styles.row, bordered && styles.bordered, style]}>
-      <Avatar name={name} size={bordered ? 38 : 36} uri={uri} />
+      <Avatar colored={!bordered} name={name} size={bordered ? 38 : 40} uri={uri} />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={styles.name}>
           {name}
         </Text>
         {subtitle ? (
-          <Text numberOfLines={1} style={styles.subtitle}>
+          <Text numberOfLines={2} style={styles.subtitle}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {badge ?? null}
+      {badge ? <View style={styles.badge}>{badge}</View> : null}
       {secondaryAction ? (
         <Pressable
           accessibilityLabel={`${secondaryAction.label} ${name}`}
@@ -66,7 +67,7 @@ export default function PersonRow({
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10 },
+  row: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   bordered: {
     minHeight: 66,
     padding: 12,
@@ -75,16 +76,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
-  texts: { flex: 1, minWidth: 0 },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
+  badge: { alignSelf: "center" },
   name: {
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
+    color: colors.palette.grey[900],
   },
   subtitle: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[500],
   },
   secondaryAction: {
     ...typography.small,
