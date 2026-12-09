@@ -28,6 +28,22 @@ Esta spec descreve só o que falta. O comportamento já decidido e entregue fica
 - O envio, o reenvio, o cancelamento individual e a expiração de convites (TASK-USER-005).
 - A árvore de cargos (TASK-ORG-057); a recusa `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, que ela entregou, sai do serviço nesta entrega.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 010 — BLOQUEIOS E CANCELAMENTO DE CONVITES, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6271)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A página desenha só os estados que esta spec acrescenta; os demais estados das mesmas telas (carregamento, sem permissão, erro genérico) estão nas páginas das specs de propriedade, setor, cargo e vínculos.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Inativar propriedade | [PROP 10.01 · Confirmação com convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6292), [PROP 10.02 · Confirmação sem convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6320), [PROP 10.03 · Bloqueio por usuários](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6344), [PROP 10.04 · Concluída com convites cancelados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6361), [PROP 10.05 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6423) | Confirmação (com e sem convites a cancelar), erro (bloqueio com "O que impede" e, à parte, os convites que seriam cancelados), sucesso, indisponível (503) |
+| Inativar setor | [SET 10.01 · Confirmação com convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6442), [SET 10.02 · Confirmação sem convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6474), [SET 10.03 · Bloqueio por tipo de propriedade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6511), [SET 10.04 · Concluída com convites cancelados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6540), [SET 10.05 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6602) | Confirmação (com e sem convites a cancelar), erro (bloqueio por tipo de propriedade), sucesso, indisponível (503) |
+| Inativar cargo | [CARG 10.01 · Confirmação com convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6621), [CARG 10.02 · Confirmação sem convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6653), [CARG 10.03 · Bloqueio por ocupantes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6681), [CARG 10.04 · Concluída com convites cancelados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6702), [CARG 10.05 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6764) | Confirmação (com e sem convites a cancelar), erro (bloqueio por ocupantes, com as contagens zero), sucesso, indisponível (503) |
+| Vínculos: setores do tipo e cargos do setor | [VINC 10.01 · Setores do tipo, alcance com convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6783), [VINC 10.02 · Setores do tipo, alcance sem convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6811), [VINC 10.03 · Setores do tipo, retirada bloqueada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6823), [VINC 10.04 · Cargos do setor, confirmar retirada com convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6860), [VINC 10.05 · Cargos do setor, confirmar retirada sem convites](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6884), [VINC 10.06 · Cargos do setor, retirada bloqueada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6896), [VINC 10.07 · Salvo com convites cancelados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6910), [VINC 10.08 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6972) | Confirmação (com e sem convites a cancelar), erro (bloqueio com a lista das propriedades ou dos cargos), sucesso, indisponível (503) |
+| Aviso a quem enviou o convite | [NOTIF 10.01 · Convite cancelado (proposta)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6977) | Preenchido (proposta, depende da dúvida 1) |
+
+Os estados offline e vazio não se aplicam a essas telas, porque a operação exige conexão e a confirmação só abre com o registro carregado. As quantidades de convites nas confirmações dependem da dúvida 2, e o aviso NOTIF 10.01 é proposta que depende da dúvida 1.
+
+> **Frame sem requisito:** a confirmação de inativação do cargo (CARG 10.01 e CARG 10.02) informa quantos cargos logo abaixo passam a responder ao cargo superior, o que pede a contagem dos cargos inferiores antes de confirmar; nenhum FR cobre essa informação na confirmação (o FR-009 trata só da herança, e o FR-017 só da quantidade de convites). A PO decide.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Inativar ou retirar o vínculo com os bloqueios corretos (Prioridade: P1)
@@ -48,7 +64,7 @@ Quem gerencia a estrutura organizacional inativa uma propriedade, um setor ou um
 6. **Dado** um cargo retirado da lista de um setor com ocupantes ativos do cargo nesse setor, **quando** a lista de cargos do setor é substituída, **então** o sistema recusa com `JOB_TITLE_HAS_LINKED_USERS` (`RN-ORG-203`).
 7. **Dado** qualquer uma das operações sem impedimento, **quando** ela é pedida, **então** é concluída.
 8. **Dado** qualquer recusa, **quando** a resposta é devolvida, **então** as contagens com valor zero aparecem.
-9. **Dado** que o Serviço de Usuários não responde, **quando** qualquer das seis operações é pedida, **então** o sistema recusa com 503 `SERVICE_UNAVAILABLE` e nada é aplicado.
+9. **Dado** que o Serviço de Usuários não responde, **quando** qualquer das seis operações é pedida, **então** o sistema recusa com 503 `SERVICE_UNAVAILABLE` e nada é aplicado, e a tela mostra que nada foi alterado e nenhum convite foi cancelado (PROP 10.05, SET 10.05, CARG 10.05 e VINC 10.08).
 
 ---
 
@@ -62,8 +78,8 @@ Ao concluir uma inativação ou retirada sem impedimentos, os convites pendentes
 
 **Cenários de aceite**:
 
-1. **Dado** uma propriedade sem usuários ativos e com convites pendentes, **quando** é inativada, **então** os convites passam a cancelado e cada remetente é notificado.
-2. **Dado** um setor ou um cargo inativado, ou um setor retirado do tipo, ou um cargo retirado da lista do setor, sem impedimentos e com convites pendentes (`invited` ou `invitation_expired`), **quando** a operação é concluída, **então** os convites afetados são cancelados e notificados.
+1. **Dado** uma propriedade sem usuários ativos e com convites pendentes, **quando** é inativada, **então** os convites passam a cancelado, cada remetente é notificado e a tela informa quantos convites foram cancelados (PROP 10.04).
+2. **Dado** um setor ou um cargo inativado, ou um setor retirado do tipo, ou um cargo retirado da lista do setor, sem impedimentos e com convites pendentes (`invited` ou `invitation_expired`), **quando** a operação é concluída, **então** os convites afetados são cancelados e notificados, e a tela informa quantos foram cancelados (SET 10.04, CARG 10.04 e VINC 10.07).
 3. **Dado** convites já cancelados ou de usuários em outras situações, **quando** a operação é concluída, **então** eles não são alterados nem contados.
 4. **Dado** um cancelamento em lote, **quando** ele é concluído, **então** o sistema devolve a quantidade cancelada e registra, em cada convite, o motivo e a operação de Estrutura Organizacional que o originou.
 5. **Dado** uma operação que cancela convites, **quando** ela falha ou é recusada, **então** nenhum convite é cancelado nem notificado.
@@ -97,27 +113,11 @@ Antes de confirmar, a pessoa vê quantos convites pendentes serão cancelados e 
 
 **Cenários de aceite**:
 
-1. **Dado** a confirmação de inativação de propriedade, setor ou cargo, de retirada de setor do tipo ou de retirada de cargo da lista do setor, **quando** há convites pendentes a cancelar, **então** a tela informa a quantidade, que eles serão cancelados e que quem enviou cada um será notificado no aplicativo.
-2. **Dado** o bloqueio da inativação da propriedade, **quando** ele é exibido, **então** mostra os usuários e, separados, os convites que seriam cancelados.
-3. **Dado** o bloqueio da inativação do setor, **quando** ele é exibido, **então** a pessoa vê os tipos de propriedade que bloquearam, e a ação leva a remover o setor do tipo em Vínculos → Propriedades (ou fica registrado que **Ver colaboradores** se mantém).
-4. **Dado** a retirada de setor do tipo bloqueada, **quando** o bloqueio é exibido, **então** lista as propriedades que impediram a retirada e não cita convites como impedimento.
+1. **Dado** a confirmação de inativação de propriedade, setor ou cargo, de retirada de setor do tipo ou de retirada de cargo da lista do setor, **quando** há convites pendentes a cancelar, **então** a tela informa a quantidade, que eles serão cancelados e que quem enviou cada um será notificado no aplicativo (PROP 10.01, SET 10.01, CARG 10.01, VINC 10.01 e VINC 10.04); sem convites, essa linha não aparece (PROP 10.02, SET 10.02, CARG 10.02, VINC 10.02 e VINC 10.05).
+2. **Dado** o bloqueio da inativação da propriedade, **quando** ele é exibido, **então** mostra os usuários e, separados, os convites que seriam cancelados (PROP 10.03).
+3. **Dado** o bloqueio da inativação do setor, **quando** ele é exibido, **então** a pessoa vê os tipos de propriedade que bloquearam, a ação **Abrir Vínculos → Propriedades** leva a remover o setor do tipo, e **Ver colaboradores** se mantém (SET 10.03).
+4. **Dado** a retirada de setor do tipo bloqueada, **quando** o bloqueio é exibido, **então** lista as propriedades que impediram a retirada e não cita convites como impedimento (VINC 10.03); a retirada de cargo da lista do setor bloqueada lista os cargos com pessoas ativas (VINC 10.06).
 5. **Dado** qualquer texto de bloqueio ou retirada, **quando** revisado, **então** nenhum cita convites, responsabilidades ou cargos ativos como impedimento.
-
-#### Telas e estados
-
-Frames de referência (arquivo WIREFRAME, Figma `3MlgOKlfzupVt9GX9dqxdw`); as propriedades visuais ficam no Figma e no Design System.
-
-| Tela | Frame | Estados que se aplicam |
-| --- | --- | --- |
-| Bloqueio da inativação da propriedade (PROP 03.2) | [PROP 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-9580) | preenchido (usuários e, separados, convites), erro, indisponível (503), sem permissão |
-| Bloqueio da inativação do setor (SET 03.2) | [SET 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-12862) | preenchido (por tipo de propriedade), erro, indisponível (503), sem permissão |
-| Bloqueio da inativação do cargo (CARG 03.2) | [CARG 03.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) | preenchido, erro, indisponível (503), sem permissão |
-| Bloqueio da retirada de setor do tipo (VINC 12.1) | [VINC 12.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-25172) | preenchido (lista das propriedades), erro, indisponível (503), sem permissão |
-| Confirmação da inativação de propriedade, setor e cargo (PROP 03.1, SET 03.1, CARG 03.1) | frames a identificar no Figma e no Design System | confirmação (com e sem convites a cancelar), carregamento, sucesso, erro, indisponível, sem permissão |
-| Aviso de alcance da retirada de setor do tipo (VINC 14) | frame a identificar no Figma | confirmação (com e sem convites a cancelar), sucesso, erro |
-| Retirada de cargo da lista do setor, em Vínculos → Setores | sem frame: a Especificação de UX/UI — Vínculos não tem confirmação | confirmação nova a desenhar (com e sem convites a cancelar), sucesso, erro, bloqueio |
-
-Os frames novos ou alterados entram na seção de frames que faltam desenhar de cada especificação de UX/UI, ou são desenhados no Figma com o link registrado. Os estados offline e vazio não se aplicam a essas telas, porque a operação exige conexão e a confirmação só abre com o registro carregado.
 
 ---
 
@@ -163,15 +163,15 @@ Contrato e documentação
 
 UX/UI
 
-- **FR-018**: A UX/UI DEVE especificar, para cada ação que cancela convites (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a confirmação com a quantidade de convites a cancelar e o aviso de que quem enviou cada um será notificado, e DEVE definir se há aviso depois da ação concluída e o texto dele.
-- **FR-019**: A UX/UI DEVE definir, na recusa da inativação do setor, onde a pessoa vê os tipos de propriedade que bloquearam e qual ação leva a remover o setor do tipo, em lugar de **Ver colaboradores** ou junto com ela.
-- **FR-020**: Os frames PROP 03.2, SET 03.2 e CARG 03.2 DEVEM ter o título "Não é possível inativar"; PROP 03.2 e CARG 03.2 DEVEM ter a ação **Ver colaboradores**; SET 03.2 NÃO DEVE citar cargos ativos como motivo; VINC 12.1 DEVE listar as propriedades que impediram a retirada e NÃO DEVE citar convites como impedimento.
+- **FR-018**: Cada ação que cancela convites (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor) tem a confirmação com a quantidade de convites a cancelar e o aviso de que quem enviou cada um será notificado (PROP 10.01, SET 10.01, CARG 10.01, VINC 10.01 e VINC 10.04) e, depois de concluída, o aviso com a quantidade de convites cancelados (PROP 10.04, SET 10.04, CARG 10.04 e VINC 10.07). A confirmação da retirada de cargo da lista do setor é a do VINC 10.04 e do VINC 10.05.
+- **FR-019**: Na recusa da inativação do setor, o SET 10.03 mostra os tipos de propriedade que bloquearam e a ação **Abrir Vínculos → Propriedades**, que leva a remover o setor do tipo, junto com **Ver colaboradores**.
+- **FR-020**: Os bloqueios PROP 10.03, SET 10.03 e CARG 10.03 têm o título "Não é possível inativar" e separam "O que impede" do que seria cancelado ou reorganizado, com as contagens zero; PROP 10.03 e CARG 10.03 têm a ação **Ver colaboradores**; SET 10.03 não cita cargos ativos como motivo; VINC 10.03 lista as propriedades que impediram a retirada e não cita convites como impedimento.
 - **FR-021**: As Mensagens de Estrutura Organizacional e de Vínculos DEVEM ser revistas (seções 4.4, 4.5, 5.2 e 6.2 das primeiras e 5.1 das segundas), de modo que nenhum texto de bloqueio ou retirada cite convites como impedimento, e os textos propostos em 2026-11-07 DEVEM ser validados.
-- **FR-022**: O estado de cada tela da tabela "Telas e estados" DEVE estar descrito nas especificações de UX/UI, com os critérios de validação dos casos novos.
+- **FR-022**: O estado de cada tela da seção "Telas e frames do Figma" DEVE estar descrito nas especificações de UX/UI, com os critérios de validação dos casos novos.
 
 Notificação
 
-- **FR-023**: O sistema DEVE notificar no aplicativo quem enviou cada convite cancelado, com o motivo; o canal, o serviço que envia e o texto ainda não estão decididos (ver dúvida 1).
+- **FR-023**: O sistema DEVE notificar no aplicativo quem enviou cada convite cancelado, com o motivo; o canal, o serviço que envia e o texto ainda não estão decididos (ver dúvida 1); o NOTIF 10.01 é a proposta da UX/UI.
 
 ### Entidades principais
 
@@ -197,7 +197,7 @@ Notificação
 - A TASK-DOC-066, a TASK-USER-003, a TASK-USER-005, a TASK-USER-012 e a TASK-ORG-057 estão concluídas, e o contrato de Estrutura Organizacional já traz os impedimentos e `details.effects`.
 - A autenticação das chamadas internas entre serviços segue o ADR-031, que cobre a pendência da TASK-DOC-086 sobre como Estrutura Organizacional se autentica no Serviço de Usuários.
 - O cancelamento dos convites e a alteração da estrutura são vistos por quem chama como uma operação só, sem estado intermediário observável; o desenho (transação, ordem, compensação) é do plano.
-- As telas, os fluxos e o layout são decididos pela UX/UI. Os frames PROP 03.2, SET 03.2, CARG 03.2 e VINC 12.1 foram conferidos na TASK-UX-022 em 2026-10-30; esta spec não os redesenha, só registra o que falta alterar neles.
+- As telas, os fluxos e o layout são decididos pela UX/UI. Os bloqueios conferidos na TASK-UX-022 em 2026-10-30 estão redesenhados na página da spec (PROP 10.03, SET 10.03, CARG 10.03 e VINC 10.03), já com o que esta spec pedia alterar neles.
 - O destino da ação **Ver colaboradores** fica fora desta spec.
 - O texto e o mecanismo da notificação não estão decididos; esta spec só exige que a notificação exista (FR-023), e o plano não segue às tarefas com a dúvida 1 em aberto.
 - As Tasks de frontend TASK-ORG-031, TASK-ORG-038, TASK-ORG-043, TASK-ORG-046 e TASK-ORG-047 têm os critérios de bloqueio destravados por esta entrega e são tratadas fora desta spec.
