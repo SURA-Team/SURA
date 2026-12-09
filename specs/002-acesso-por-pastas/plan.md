@@ -1,0 +1,368 @@
+# Plano de implementação: Acesso por pastas em Arquivos
+
+**Branch da spec**: `feat/SPEC-002-acesso-por-pastas` | **Data**: 2026-12-09 | **Spec**: [spec.md](spec.md)
+
+**Entrada**: especificação da funcionalidade em `specs/002-acesso-por-pastas/spec.md`
+
+**Observação**: este arquivo é do Tech Lead (ADR-039, item 4). As decisões técnicas da funcionalidade ficam aqui. Se o dev tiver dúvida durante a implementação, o plano precisa de ajuste.
+
+**Base**: esta branch está empilhada na `feat/SPEC-001-envio-e-previa-de-arquivo` (ADR-039, item 3) e parte do plano e do contrato da SPEC-001 (commit `bf863f08`). O merge desta spec espera o merge da SPEC-001.
+
+## Resumo
+
+A biblioteca de arquivos da SPEC-001 ganha pastas e subpastas com acesso controlado, conforme o [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md).
+
+- **Duas camadas.** A permissão `files.*` diz o que a pessoa pode fazer, e o acesso à pasta diz onde. A pessoa tem acesso à pasta por um destes caminhos:
+  - é responsável da unidade dona;
+  - tem a permissão da Diretoria, `files.folders.readAll`;
+  - recebeu uma concessão por perfil, por propriedade, por setor na propriedade ou, como exceção, por pessoa;
+  - é o `admin` com acesso de emergência aberto.
+- **Resolução a cada pedido, sem cache.** O `files-api` consulta os perfis e o vínculo oficial no Serviço de Usuários e as responsabilidades numa rota interna nova de Estrutura Organizacional. Usa o token de serviço, *fail closed* e *circuit breaker* (T8).
+- **Dados no `files-api`.**
+  - Tabelas novas: pastas, concessões (de pasta e de arquivo), acessos de emergência e histórico funcional.
+  - O arquivo ganha o modo de acesso e o `folderId` opcional.
+  - A migração só acrescenta colunas e tabelas (ADR-054, item 7).
+- **Regra de leitura por pasta.** Um predicado único (ADR-054, item 9) vale em `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions`.
+- **Validade conferida na consulta (T11).** Uma passagem na rotina que já existe só grava na auditoria o fim e o vencimento dos acessos.
+- **Auditoria e histórico separados** (ADR-054, item 10; ADR-008 e ADR-029).
+- **Aplicativo.**
+  - O início de Arquivos mostra as pastas e "Arquivos fora de pastas", e cada pasta abre o seu conteúdo.
+  - Telas para criar, renomear e excluir pasta.
+  - Acesso da pasta e do arquivo, acesso individual e acesso de emergência.
+
+As decisões técnicas e as alternativas estão na [pesquisa](research.md). Três rascunhos de decisão estão em [Decisões pendentes](#decisões-pendentes).
+
+## Contexto técnico
+
+**Linguagem e versão**: Python 3.12 no backend; JavaScript no aplicativo (React Native com Expo SDK 58).
+
+**Dependências principais**:
+
+- as do `files-api` depois da SPEC-001: FastAPI, SQLAlchemy 2, Alembic, psycopg 3, httpx e `sura-common`;
+- o provedor do token de serviço e o cliente de Usuários, que a SPEC-001 acrescenta.
+
+Nenhuma dependência nova.
+
+**Armazenamento**:
+
+- PostgreSQL do `files-api` (ADR-001), com 4 tabelas novas e 2 colunas novas em `files` ([modelo de dados](data-model.md));
+- nada muda no armazenamento de objetos.
+
+**Testes**:
+
+| Serviço | Camada | O que testa |
+| --- | --- | --- |
+| `files-api` | `tests/unit` | Avaliação do acesso e regras de nome, de concessão e de emergência |
+| `files-api` | `tests/contract` | Cada operação nova e alterada, contra o contrato oficial |
+| `files-api` | `tests/integration` | Migração, predicado de visibilidade no PostgreSQL e clientes de Usuários e de Estrutura contra os mocks |
+| `org-api` | contrato | `getUserManagedUnits` |
+| `users-api` | unitários e contrato | `includedInAdmin` no registro do catálogo e em `getUserAuthorization` |
+| aplicativo | Jest e React Native Testing Library | Telas e estados |
+
+**Plataforma alvo**:
+
+- `files-api` e a rotina `files-quarantine` em contêineres gerenciados (ADR-002);
+- aplicativo para Android, iOS e web.
+
+**Partes afetadas**:
+
+- `services/files-api`:
+  - domínio do acesso, pastas, concessões, emergência, histórico e auditoria;
+  - clientes de Usuários e de Estrutura;
+  - migração;
+  - regra de leitura nas operações da SPEC-001.
+- `services/users-api`:
+  - `includedInAdmin` no catálogo e em `getUserAuthorization`;
+  - `arquivos` nos consumidores de `getUserOfficialLink` e `getUserAuthorization`.
+- `services/org-api`:
+  - `getUserManagedUnits`, depois do merge da SPEC-013 e da SPEC-009;
+  - `arquivos` nos consumidores de `lookupPropertiesByIds`.
+- `infra/compose`:
+  - `ORG_API_BASE_URL` no `files-api`;
+  - a passagem da auditoria de vencimentos no laço da `files-quarantine`;
+  - a rota `/api/v1/folders` no gateway.
+- `apps/mobile`: telas de pastas e de acesso.
+- Acervo:
+  - os contratos de [Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml), de [Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml) e de [Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+  - o [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+  - a [Matriz de Permissões — Arquivos](../../docs/03-modulos/arquivos/matriz-de-permissoes.md);
+  - o [README dos contratos](../../docs/04-contratos/openapi/README.md).
+
+**Metas de desempenho** (com as dependências respondendo; o ADR-054 pede a medição):
+
+| O quê | Meta |
+| --- | --- |
+| Contexto de acesso | As 3 consultas (perfis, vínculo e responsabilidades) em paralelo, com timeout de 2 s e uma retentativa. p95 abaixo de 250 ms |
+| `listFolders`, `searchFiles`, `getFile` e `getFolder` | p95 abaixo de 600 ms, com uma consulta SQL de visibilidade por pedido |
+| Conceder e retirar | p95 abaixo de 500 ms. O SC-002 (efeito na consulta seguinte) vem de não haver cache |
+| Arquivo fora de pastas e pessoa com `files.folders.readAll` | Nenhuma consulta a Usuários nem a Estrutura |
+
+**Restrições**:
+
+- **Fail closed (ADR-007).** O que não pode ser confirmado é negado.
+  - A listagem esconde só o que dependia da fonte fora do ar.
+  - A abertura direta responde 503 quando a negação depende da fonte fora do ar.
+- **Sem cache nem réplica** de perfis, vínculo e responsabilidades (ADR-054, item 8; constituição, princípio III).
+- **Logs** em JSON com a correlação. O nome da pessoa e os motivos da concessão e da emergência não vão para o log técnico, só para a auditoria.
+- **`admin` sem acesso ao conteúdo pelo perfil** (ADR-054, item 5):
+  - não há concessão ao perfil `admin`;
+  - não há caminho implícito para ele.
+
+**Escala e escopo**:
+
+- Arquivos: 14 operações novas e 6 alteradas;
+- Estrutura: 1 operação nova e 1 com consumidor a mais;
+- Usuários: 2 operações com consumidor a mais e o campo `includedInAdmin`;
+- telas: 44 frames (ARQ 02.01 a 02.44), menos os que a `DEC-066` q2 tira.
+
+## Verificação da constituição
+
+*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1, sem violação. Os itens que dependem de decisão estão em [Decisões pendentes](#decisões-pendentes), e o `/speckit-tasks` não gera tarefa para eles até a resposta.*
+
+| Princípio | Situação | Como o plano atende |
+| --- | --- | --- |
+| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. D1 a D3 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
+| II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
+| III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
+| IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. A D2 toca permissões e, se aceita, revisa o ADR-054 antes do código dela |
+| V. Auditoria e logs | Atende | A emergência e o acesso individual vão para a categoria "Acesso excepcional a arquivos" (ADR-008). O resto vai para o histórico funcional e para "Alterações de cadastro" (ADR-029), na mesma transação. O fim e o vencimento são registrados pela rotina ([R5](research.md#r5-validade-e-registro-do-fim-t11)). O aviso aos responsáveis depende da `DEC-060` |
+| VI. Testes em camadas | Atende | Unitários (avaliador de acesso e regras), de contrato (cada operação) e de integração (predicado SQL, migração e clientes). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
+| VII. Telas e estados | Atende, com pendência | A spec liga cada estado a um frame. A D3 vai à UX/UI. A conferência com o Figma fica no `tasks.md`: o MCP do Figma não estava disponível neste planejamento |
+| VIII. Clientes sem regra | Atende | O servidor decide o acesso. O aplicativo usa `viewerAccess.canManageAccess` e `FOLDER_ACCESS_DENIED.details.reason` só para escolher a tela |
+| IX. Simplicidade | Atende | Nenhum serviço, fila ou infraestrutura nova. A auditoria de vencimentos entra no laço que já existe ([R5](research.md#r5-validade-e-registro-do-fim-t11)) |
+
+## Contratos e decisões do acervo
+
+### Contratos
+
+O resumo está em [contracts/README.md](contracts/README.md).
+
+- [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml):
+  - tag `Pastas` e 14 operações novas sob `/folders`;
+  - permissão `files.folders.readAll`;
+  - `folderId` em `CreateFileInput` e em `File`, e `accessMode` em `File`;
+  - filtros `folderId` e `withoutFolder` em `searchFiles`;
+  - regra de pasta em 5 operações da SPEC-001;
+  - 7 códigos de erro e a resposta `ServiceUnavailable`.
+- [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml):
+  - `includedInAdmin` em `PermissionCatalogInput` e em `CatalogPermission`, com o efeito em `getUserAuthorization` e em `registerPermissionCatalog`;
+  - `arquivos` nos consumidores de `getUserOfficialLink` e de `getUserAuthorization`.
+- [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
+  - `getUserManagedUnits` (`GET /managed-units/{userId}`);
+  - `arquivos` nos consumidores de `lookupPropertiesByIds`.
+
+### ADRs
+
+- **Revisado nesta branch:** o [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) ganha os códigos de pasta e a segunda exceção do "Detalhe do 403" (`FOLDER_ACCESS_DENIED`).
+- **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-013, ADR-015, ADR-017, ADR-019, ADR-021, ADR-022, ADR-029, ADR-030, ADR-031, ADR-036, ADR-044 e ADR-054.
+
+### Decisões aplicadas
+
+- **`DEC-066`, do Suricato:**
+  - q1: dependência de perfil;
+  - q2: entram "Arquivos fora de pastas" e renomear pasta; saem a contagem de pessoas e o efeito antes de salvar;
+  - q3: pasta de destino no envio, com `folderId` opcional.
+- **Respostas do Tech Lead de 2026-12-09:** T8, T9 (ADR-054), T10 e T11.
+- **D1 da SPEC-001:** decidida pelo Tech Lead em 2026-12-09 (detalhe em Dependências, abaixo).
+
+### Dependências
+
+- **`DEC-066` q1 — perfil além do `admin`.** O planejamento segue, mas a **implementação** espera existir um perfil além do `admin`. No MVP só há o administrador (DOC-051 q4), e ele não vê o conteúdo das pastas. As tarefas de código desta spec só começam quando houver a spec ou a decisão que cria outros perfis.
+- **SPEC-001.** É a base desta branch e entrega:
+  - `CreateFileInput` e `File`;
+  - as operações em que a regra de pasta entra;
+  - o token de serviço e o cliente de `lookupUsersByIds` no `files-api`.
+- **D1 da SPEC-001, decidida em 2026-12-09.**
+  - A foto da propriedade ganha a finalidade `propertyPhoto`, `general` passa a ser só a biblioteca, e o `general` liberado sai da rotina de órfãos.
+  - É o que mantém os arquivos das pastas e os "Arquivos fora de pastas", que guardam `general` sem vínculo.
+  - É de mão única: **o código desta spec que guarda `general` em pasta ou fora dela (envio fora de pasta e "Arquivos fora de pastas") só recebe merge depois da revisão do ADR-015** que registra a D1.
+  - A migração desta spec encadeia na `20261209_spec001b`.
+- **SPEC-013 (PR #150) e SPEC-009.** `getUserManagedUnits` lê os responsáveis da propriedade, da 013 (`property_managers`), e os do setor na propriedade, da 009 (`property_sector_managers`).
+  - A **implementação** dessa rota no `org-api` espera o merge das duas; até lá, o `files-api` usa o mock (ADR-021).
+  - Esta spec não copia nada do que a 013 cria no contrato de Estrutura.
+- **`DEC-060` — notificação do aplicativo.** O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) espera a spec de notificações. Até lá, a abertura da emergência fica só na auditoria, e o SC-004 não é cumprido por inteiro (ADR-054, Consequências).
+- **SPEC-020.** Nenhuma dependência: as permissões `files.*` seguem sem escopo.
+
+## Decisões pendentes
+
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Os itens abaixo ficam `NEEDS CLARIFICATION`, e o `/speckit-tasks` só gera as tarefas deles depois da resposta. O contrato já está escrito de forma que nenhuma das respostas o quebre.
+
+### D1 — Nomes e opções da tela de conceder acesso `NEEDS CLARIFICATION`
+
+- **Tipo:** técnico, de mão dupla, porque só acrescenta rotas. Quem decide: o Tech Lead.
+- **Contexto:**
+  - A tela de conceder acesso (ARQ 02.22) escolhe um perfil ou uma unidade.
+  - As telas de acesso (ARQ 02.17, 02.18 e 02.21) e a visão da Diretoria (ARQ 02.08) mostram o nome do perfil, da propriedade e do setor.
+  - O `files-api` resolve o nome da pessoa (`lookupUsersByIds`) e o da propriedade (`lookupPropertiesByIds`), mas não há rota interna para o nome do setor nem para a lista e o nome dos perfis.
+  - As rotas públicas (`listRoles`, `listSectors` e `listProperties`) exigem `users.roles.read` e `structures.*.read`, que o responsável da unidade não tem necessariamente.
+- **Pergunta:** de onde vêm as opções e os nomes de perfil e de setor?
+- **Recomendação:**
+  - o `files-api` ganha a operação `getFolderGrantOptions`, para quem pode gerir o acesso da pasta, com perfis, propriedades e setores na propriedade e os nomes de cada um;
+  - ela se apoia em duas rotas internas novas, com `arquivos` como consumidor: a lista de perfis, em Usuários, e a consulta de setores por identificador, em Estrutura Organizacional;
+  - `roleName` e `sectorName`, já opcionais no contrato, passam a vir preenchidos.
+- **Motivo:** o responsável concede sem receber permissões de leitura de outros módulos, e só o servidor decide (princípio VIII). Os campos já são opcionais, e nada quebra.
+- **Alternativas:**
+  - (a) o aplicativo usar as rotas públicas, o que obriga a dar `users.roles.read` e `structures.*.read` a todo responsável;
+  - (b) mostrar só os identificadores, o que deixa a tela ilegível.
+- **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
+- **Até a decisão:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
+
+### D2 — Regras de criação e de acesso próprio que a spec não fecha `NEEDS CLARIFICATION`
+
+- **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entra como revisão do ADR-054 antes do código delas.
+
+**q1 — Unidade dona da subpasta**
+
+- **Contexto:** a FR-002 diz que, na sede, a pasta é do setor de quem a cria. Se alguém de outra unidade, com concessão, cria uma subpasta numa pasta do Financeiro, a subpasta seria da unidade dele, e os responsáveis do Financeiro não a veriam.
+- **Recomendação:** a subpasta é da mesma unidade dona da pasta-mãe.
+- **Motivo:** o ADR-054, item 2, diz que os responsáveis do setor acessam "todas as pastas e subpastas do setor".
+
+**q2 — Acesso de quem cria a pasta**
+
+- **Contexto:** pelas regras atuais, quem cria a pasta e não é responsável da unidade não acessa a pasta que acabou de criar. O mesmo vale para a subpasta, porque o acesso não é herdado. A tela "Pasta criada" (ARQ 02.16) levaria a "Sem acesso" (ARQ 02.07).
+- **Recomendação:** a pasta e a subpasta nascem com uma concessão ao setor de quem as cria, na propriedade dele (`propertySector`), registrada no histórico. O responsável pode retirá-la.
+- **Motivo:** quem cria e os colegas do setor acessam, os responsáveis continuam acessando, e não surge um caminho de acesso novo (o "criador") fora do ADR-054.
+- **Alternativas:**
+  - (a) nenhum acesso automático: quem cria perde a pasta;
+  - (b) concessão individual a quem cria, que exigiria motivo e validade e não é exceção;
+  - (c) concessão a toda a unidade dona, larga demais num hotel.
+
+**q3 — Concessões iniciais do acesso próprio**
+
+- **Pergunta:** quando o arquivo passa a ter acesso próprio (ARQ 02.28), ele começa sem concessões ou com uma cópia das concessões da pasta?
+- **Recomendação:** começa com uma cópia das concessões vigentes da pasta, que o responsável então ajusta.
+- **Motivo:** ninguém perde o acesso só pela troca, e a mudança fica explícita na retirada seguinte.
+
+**q4 — Nome repetido (ARQ 02.11)**
+
+- **Recomendação:** o nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas. Na raiz, a comparação é entre as pastas da mesma unidade dona; na subpasta, entre as irmãs.
+- **Tipo:** mão dupla. O contrato já está escrito assim.
+
+**Até a decisão:** q1 a q3 não são implementadas. O contrato não muda com a resposta, porque as concessões aparecem em `getFolderAccess`.
+
+### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION`
+
+- **Tipo:** tela e fluxo, decididos pela UX/UI.
+- **Contexto:** o acesso não é herdado. Quem recebe acesso só a uma subpasta não chega a ela navegando, porque não abre a pasta-mãe. Os frames ARQ 02.01 e 02.08 não mostram esse caso.
+- **Pergunta:** onde essa subpasta aparece?
+- **Recomendação:** no início de Arquivos, junto das pastas da raiz, sem mostrar o caminho nem o nome da pasta-mãe. É o que `listFolders` sem `parentId` já devolve no contrato.
+- **Motivo:** dá acesso ao que foi concedido sem revelar a pasta-mãe, e o aplicativo não muda de estrutura.
+- **Até a decisão:** o backend segue a recomendação, e a tela do início espera o frame.
+
+## Estrutura do projeto
+
+### Documentação (desta funcionalidade)
+
+```text
+specs/002-acesso-por-pastas/
+├── spec.md
+├── plan.md              # Este arquivo
+├── research.md          # Fase 0
+├── data-model.md        # Fase 1
+├── quickstart.md        # Fase 1
+├── contracts/README.md  # Fase 1; o contrato oficial fica em docs/04-contratos/
+├── checklists/requirements.md
+└── tasks.md             # Fase 2 (/speckit-tasks)
+```
+
+### Código-fonte (raiz do repositório)
+
+```text
+services/files-api/
+├── alembic/versions/
+│   └── 20261210_spec002a_pastas_e_acesso.py     # encadeia na 20261209_spec001b
+├── src/files_api/
+│   ├── settings.py                         # ORG_API_BASE_URL e timeouts dos clientes novos
+│   ├── register_permission_catalog.py      # files.folders.readAll com includedInAdmin: false
+│   ├── domain/
+│   │   ├── permissions.py                  # FILES_FOLDERS_READ_ALL
+│   │   ├── folder.py                       # novo: Folder, nome e unidade dona
+│   │   ├── access.py                       # novo: AccessGrant, AccessContext e AccessEvaluator
+│   │   ├── emergency_access.py             # novo: 1 hora e vigência
+│   │   └── file.py                         # folder_id e access_mode; is_visible_to delega ao avaliador
+│   ├── application/
+│   │   ├── access_context_service.py       # novo: monta o contexto (3 consultas em paralelo)
+│   │   ├── folder_service.py               # novo: listar, criar, renomear e excluir
+│   │   ├── access_grant_service.py         # novo: conceder e retirar (pasta e arquivo) e modo do arquivo
+│   │   ├── emergency_access_service.py     # novo: abrir e consultar
+│   │   ├── access_expiration_audit.py      # novo: registro do fim e do vencimento
+│   │   ├── file_service.py                 # createFile com folderId
+│   │   ├── file_query_service.py, file_search_service.py, file_read_url_service.py,
+│   │   │   file_uploader_options.py        # da SPEC-001; regra de pasta pelo predicado único
+│   │   └── ports/
+│   │       ├── organization_directory.py   # novo: responsabilidades e tipo da propriedade
+│   │       ├── user_access_directory.py    # novo: perfis e vínculo oficial
+│   │       ├── folder_repository.py        # novo
+│   │       ├── access_audit_log.py         # novo: eventos de acesso (ADR-008), no padrão do security_event_log
+│   │       └── folder_history.py           # novo: ADR-029
+│   ├── infrastructure/
+│   │   ├── clients/org_api_managed_units.py      # novo: getUserManagedUnits e lookupPropertiesByIds
+│   │   ├── clients/users_api_access.py           # novo: getUserAuthorization (roles) e getUserOfficialLink
+│   │   ├── audit/structured_log_access_audit_log.py # novo, como o structured_log_security_event_log
+│   │   ├── database/models/folder.py             # novo: folders, access_grants, emergency_accesses e folder_history
+│   │   └── repositories/                         # pastas, concessões e predicado de visibilidade em SQL
+│   ├── api/routes/folders.py               # novo: /folders
+│   ├── api/schemas/folder.py               # novo
+│   ├── api/errors.py                       # códigos novos
+│   └── jobs/record_access_expirations.py   # novo: uma passagem, no laço da files-quarantine
+└── tests/{unit,contract,integration}/
+
+services/users-api/src/users_api/
+├── domain/authorization.py                 # admin sem as permissões com includedInAdmin false
+├── api/routes.py, api/internal_auth.py     # includedInAdmin; arquivos em getUserOfficialLink e getUserAuthorization
+└── alembic/versions/<nova>_included_in_admin.py   # coluna no catálogo, com padrão verdadeiro
+
+services/org-api/src/org_api/
+├── api/routes/managed_units.py             # novo: getUserManagedUnits (depois da 013 e da 009)
+└── api/internal_auth.py                    # arquivos em lookupPropertiesByIds e em getUserManagedUnits
+
+infra/compose/
+├── docker-compose.yml                      # ORG_API_BASE_URL no files-api; record_access_expirations no laço da files-quarantine
+└── gateway/nginx.conf                      # /api/v1/folders para o files-api
+
+apps/mobile/src/
+├── app/files/
+│   ├── index.jsx                           # início: pastas e "Arquivos fora de pastas" (ARQ 02.01 a 02.08)
+│   └── folders/[id]/{index,access,emergency}.jsx   # conteúdo, acesso e emergência
+├── features/files/
+│   ├── folder-model.js, folder-access-model.js     # estados das telas
+│   └── components/                         # FolderCard, FolderForm, FolderAccessList, GrantForm, IndividualGrantForm, EmergencyAccessForm e FileAccessToggle
+└── services/files/
+    ├── folders-service.api.js
+    └── folders-service.mock.js             # mock de cliente (ADR-021)
+```
+
+**Decisão de estrutura**:
+
+- Tudo cabe no `files-api` e em `features/files` do aplicativo.
+- A regra de acesso fica num avaliador de domínio puro (`domain/access.py`), sem banco nem HTTP, testável por unidade.
+- A mesma regra tem uma tradução em SQL para listar e buscar. Os testes de integração conferem a tradução com o mesmo conjunto de casos ([pesquisa, R4](research.md#r4-predicado-de-visibilidade)).
+- Os clientes de Usuários e de Estrutura reaproveitam o token de serviço e o *circuit breaker* que a SPEC-001 traz.
+- Nada vai para `packages/`.
+
+### Ordem de implementação sugerida
+
+Só depois de existir um perfil além do `admin` (`DEC-066` q1):
+
+1. Contratos no Prism e mock do aplicativo.
+2. `users-api`: `includedInAdmin`. `files-api`: catálogo com `files.folders.readAll`.
+3. `files-api`: migração, avaliador de acesso, contexto de acesso (com os mocks de Usuários e de Estrutura) e pastas (Histórias 1 e 6).
+4. Regra de pasta nas operações da SPEC-001 e `createFile` com `folderId`.
+5. Concessões, acesso individual e acesso próprio do arquivo (Histórias 2 e 3); emergência (História 5) e Diretoria (História 4).
+6. Rotina do fim e do vencimento.
+7. Aplicativo, pelos frames, com a conferência com o Figma.
+8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009.
+9. O que depende de D1 a D3 e da `DEC-060`, depois das respostas.
+
+## Para a SPEC-001
+
+Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que ela decidiu:
+
+- as operações `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` ganham parágrafos "Acesso por pasta", acrescentados ao texto da regra de leitura;
+- `File` e `CreateFileInput` ganham campos opcionais;
+- a migração desta spec vem depois da `20261209_spec001b`;
+- o commit `24e1540f` da 001, que registra a D1, ainda não foi trazido para esta branch. O cabeçalho de `arquivos.openapi.yaml` pode conflitar quando ele vier.
+
+## Acompanhamento de complexidade
+
+Sem violação a justificar. A rotina do fim e do vencimento não cria infraestrutura: é mais um módulo no laço que já roda a `verify_quarantine`.

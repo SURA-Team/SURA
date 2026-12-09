@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
 # atualizado_em: 2026-12-09
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022 e SPEC-001
-# Origem da alteração: SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -46,7 +46,11 @@ info:
       - `files.chatAttachments.create` — criar o registro de um anexo do Chat
         (`purpose: chatAttachment`) e obter a URL de escrita, sem acesso à biblioteca
         nem às pastas (ADR-054, item 4). Nenhum perfil a recebe automaticamente além
-        do `admin`.
+        do `admin`;
+      - `files.folders.readAll` — acessar as pastas de todas as unidades (Diretoria),
+        com o que as demais permissões `files.*` do perfil permitem. Fica fora do acesso
+        implícito do `admin`: é registrada com `includedInAdmin: false` no catálogo do
+        Serviço de Usuários (ADR-054, itens 4 e 5; SPEC-002, FR-010).
 
     As permissões e os perfis que as recebem estão na Matriz de Permissões — Arquivos
     (`docs/03-modulos/arquivos/matriz-de-permissoes.md`).
@@ -96,6 +100,18 @@ info:
     arquivo sem nenhum vínculo há mais de 24 horas. O arquivo da biblioteca
     (`purpose: general`) não depende de vínculo: depois de liberado, ele não é órfão, e
     só o registro cujo conteúdo nunca chegou é removido depois de 24 horas (SPEC-001).
+
+    **Pastas e acesso por pasta (SPEC-002 e ADR-054).** Os arquivos da biblioteca
+    (`purpose: general`) podem ficar numa pasta (`folderId`). Duas camadas: a permissão
+    `files.*` do perfil diz o que a pessoa faz, e o acesso à pasta diz onde; só age quem
+    tem as duas (ADR-054, item 1). Quem acessa uma pasta está em `listFolders`. O arquivo
+    `general` sem pasta, anterior à SPEC-002 ou enviado fora de uma pasta, fica em
+    "Arquivos fora de pastas" e mantém a regra de `files.files.read` (ADR-054, item 6).
+    As demais finalidades nunca ficam em pasta. As pastas, as concessões, o acesso
+    próprio do arquivo e os acessos de emergência ficam no banco deste serviço; a
+    unidade, os perfis e as responsabilidades de quem pede são consultados a cada pedido
+    no Serviço de Usuários (`getUserOfficialLink` e `getUserAuthorization`) e em
+    Estrutura Organizacional (`getUserManagedUnits`), sem cache (ADR-054, itens 7 e 8).
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -108,6 +124,10 @@ servers:
 tags:
   - name: Arquivos
     description: Envio, consulta e acesso de leitura dos arquivos.
+  - name: Pastas
+    description: |
+      Pastas e subpastas da biblioteca, acesso por pasta e por arquivo e acesso de
+      emergência do `admin` (SPEC-002 e ADR-054).
   - name: Interno
     description: |
       Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
@@ -148,6 +168,19 @@ x-sura-pendencias:
     qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
     FEAT-USER-014). Os documentos só serão aceitos depois da definição dos tipos e do
     tamanho (`INV-001`).
+  - >-
+    SPEC-002, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): de onde
+    vêm os nomes de setor e de perfil e as opções de perfil e de unidade da tela de
+    conceder acesso (ARQ 02.22). Até a decisão, `sectorName` e `roleName` vêm ausentes.
+  - >-
+    SPEC-002, decisões pendentes da PO e da UX/UI (rascunhos de DEC no plano da spec):
+    a unidade dona da subpasta, o acesso de quem cria a pasta, as concessões iniciais do
+    arquivo que passa a ter acesso próprio e onde aparece a pasta acessível cuja
+    pasta-mãe a pessoa não acessa.
+  - >-
+    SPEC-002: o aviso do acesso de emergência aos responsáveis da unidade dona (FR-018)
+    depende da notificação do aplicativo, de outra spec (`DEC-060`). Até ela existir, o
+    aviso não é entregue, e a abertura fica só na auditoria (ADR-054, Consequências).
 
 paths:
 
@@ -182,6 +215,20 @@ paths:
 
         AJUSTE_APROVADO (SPEC-001): o `files-api` ainda devolve fotos da propriedade
         enviadas como `general` e não devolve `uploadedByName`.
+
+        **Acesso por pasta (SPEC-002; ADR-054, item 9).** A partir da SPEC-002, o
+        arquivo numa pasta só é devolvido a quem acessa o arquivo: a pasta, pela regra
+        de `listFolders`, ou, no arquivo com acesso próprio, as concessões dele, os
+        responsáveis da unidade dona, a Diretoria e o acesso de emergência (FR-013 e
+        FR-014). O arquivo fora de pastas segue a regra acima. Com Usuários ou Estrutura
+        Organizacional fora, só não aparecem os arquivos que dependiam deles (ADR-054,
+        Consequências). Os filtros `folderId` e `withoutFolder` restringem a busca a uma
+        pasta ou aos "Arquivos fora de pastas" (ARQ 02.01, `DEC-066` q2); os dois juntos
+        retornam HTTP 400 com `VALIDATION_ERROR`. Sem `folderId` nem `withoutFolder`, a
+        busca alcança todos os arquivos que a pessoa vê. `folderId` de pasta que a pessoa
+        não acessa responde HTTP 403 `FOLDER_ACCESS_DENIED`; de pasta inexistente, HTTP
+        404 `FOLDER_NOT_FOUND`. Durante um acesso de emergência, cada arquivo devolvido é
+        registrado na auditoria (ADR-054, item 5).
 
         Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
         ou inválido, ou `uploadedFrom` igual ou posterior a `uploadedTo`, retorna HTTP 400
@@ -233,6 +280,23 @@ paths:
           schema:
             type: string
             format: date-time
+        - name: folderId
+          in: query
+          required: false
+          description: |
+            Só os arquivos desta pasta, sem os das subpastas (SPEC-002). Não combina com
+            `withoutFolder`.
+          schema:
+            type: string
+            maxLength: 64
+        - name: withoutFolder
+          in: query
+          required: false
+          description: |
+            Com `true`, só os "Arquivos fora de pastas" (ARQ 02.01, `DEC-066` q2;
+            SPEC-002). Não combina com `folderId`.
+          schema:
+            type: boolean
         - name: sortBy
           in: query
           required: false
@@ -297,7 +361,9 @@ paths:
         '403':
           description: |
             `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo.
-            `details.requiredPermission` informa a permissão exigida (ADR-019).
+            `details.requiredPermission` informa a permissão exigida (ADR-019). Com
+            `folderId` de pasta que a pessoa não acessa, `FOLDER_ACCESS_DENIED`
+            (`FolderAccessDenied`, SPEC-002).
           content:
             application/json:
               schema:
@@ -309,6 +375,8 @@ paths:
                   message: Você não tem permissão para esta ação.
                   details:
                     requiredPermission: files.files.read
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
 
     post:
       tags: [Arquivos]
@@ -377,6 +445,16 @@ paths:
         AJUSTE_APROVADO (SPEC-001): o `files-api` ainda aceita só imagem, não exige `name`
         na finalidade `general` nem conhece `chatAttachment`, `propertyPhoto` e
         `files.chatAttachments.create`.
+
+        **Pasta de destino (SPEC-002; `DEC-066` q3).** `folderId`, opcional, põe o arquivo
+        da biblioteca numa pasta: o envio iniciado dentro de uma pasta grava nela, e o
+        iniciado na raiz vai para "Arquivos fora de pastas" (sem `folderId`). Só com
+        `purpose: general`; com outra finalidade, HTTP 400 `VALIDATION_ERROR` com
+        `details.field: folderId`, como para a pasta inexistente. Além de
+        `files.files.create`, a pessoa precisa acessar a pasta (ADR-054, item 1): sem
+        acesso, HTTP 403 `FOLDER_ACCESS_DENIED`. O arquivo nasce seguindo o acesso da
+        pasta (`accessMode: folder`). A pasta não muda depois do envio: mover arquivos
+        fica fora da SPEC-002.
       requestBody:
         required: true
         content:
@@ -430,6 +508,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /files/upload-policy:
     get:
@@ -507,6 +587,10 @@ paths:
         `lookupUsersByIds`, do Serviço de Usuários, numa consulta por página (até 100
         identificadores), com o token de serviço do ADR-031. Sem resposta do Serviço de
         Usuários, os itens vêm só com `id`, e a operação não falha (ADR-001).
+
+        **Acesso por pasta (SPEC-002; ADR-054, item 9).** "Visível" segue a regra de
+        `searchFiles` com o acesso por pasta: só entra quem enviou arquivo que a pessoa
+        acessa, para que a lista não revele quem envia nas pastas que ela não vê.
 
         Ordenação: pelo envio mais recente de cada pessoa, decrescente, para que a
         página não dependa dos nomes, que são de outro serviço. Paginação: `pageSize`
@@ -596,6 +680,11 @@ paths:
           `x-sura-pendencias`;
         - `propertyPhoto` e `chatAttachment`: só quem os enviou. Os demais os recebem
           pelo serviço dono do recurso, por `issueFileReadUrl` (ADR-054, item 6).
+
+        **Acesso por pasta (SPEC-002; ADR-054, item 9).** O arquivo `general` numa pasta
+        só é servido a quem o acessa, pela regra de `searchFiles`; o que a pessoa não
+        acessa só não volta na lista. Durante um acesso de emergência, cada URL emitida é
+        registrada na auditoria (ADR-054, item 5).
 
         **Resposta.** Um item para cada arquivo que a pessoa pode receber e que está
         `released`, na ordem dos identificadores informados. O arquivo inexistente,
@@ -691,6 +780,15 @@ paths:
 
         AJUSTE_APROVADO (SPEC-001): o `files-api` ainda não devolve `uploadedByName` e
         trata a foto da propriedade e o anexo do Chat como arquivo `general`.
+
+        **Acesso por pasta (SPEC-002; ADR-054, item 9).** A partir da SPEC-002, a regra
+        "quem tem `files.files.read` visualiza qualquer arquivo da biblioteca" vale só
+        para o arquivo fora de pastas. O arquivo numa pasta (`folderId`) só é
+        visualizado por quem o acessa, pela regra de `searchFiles`; sem acesso, HTTP 403
+        `FOLDER_ACCESS_DENIED` com `details.reason: folderAccess` (FR-013; ARQ 02.07), e,
+        quando a negação depende de uma fonte que não respondeu, HTTP 503
+        `SERVICE_UNAVAILABLE`. Durante um acesso de emergência, a consulta é registrada
+        na auditoria (ADR-054, item 5).
       responses:
         '200':
           description: Arquivo encontrado.
@@ -718,7 +816,8 @@ paths:
             `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
             arquivo é foto de perfil, foto da propriedade ou anexo do Chat enviado por
             outra pessoa. `details.requiredPermission` informa a permissão exigida
-            (ADR-019).
+            (ADR-019). No arquivo de pasta sem acesso, `FOLDER_ACCESS_DENIED`
+            (`FolderAccessDenied`, SPEC-002).
           content:
             application/json:
               schema:
@@ -730,6 +829,8 @@ paths:
                   message: Você não tem permissão para esta ação.
                   details:
                     requiredPermission: files.files.read
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '404':
           description: '`FILE_NOT_FOUND` — arquivo inexistente.'
           content:
@@ -1013,6 +1114,12 @@ paths:
         AJUSTE_APROVADO (SPEC-001): o `files-api` ainda trata a foto da propriedade e o
         anexo do Chat como arquivo `general`.
 
+        **Acesso por pasta (SPEC-002; ADR-054, item 9).** O arquivo numa pasta segue a
+        regra de acesso do `getFile`: sem acesso, HTTP 403 `FOLDER_ACCESS_DENIED`
+        (FR-013), conferido antes da situação do arquivo, para não revelá-la. Durante um
+        acesso de emergência, cada URL emitida é registrada na auditoria (ADR-054,
+        item 5).
+
         A URL só é emitida para arquivo `released`. Arquivo em verificação recebe HTTP
         409 com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele
         (ADR-023). Arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND`.
@@ -1042,7 +1149,8 @@ paths:
             `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
             arquivo é foto de perfil, foto da propriedade ou anexo do Chat enviado por
             outra pessoa. `details.requiredPermission` informa a permissão exigida
-            (ADR-019).
+            (ADR-019). No arquivo de pasta sem acesso, `FOLDER_ACCESS_DENIED`
+            (`FolderAccessDenied`, SPEC-002).
           content:
             application/json:
               schema:
@@ -1058,6 +1166,818 @@ paths:
           $ref: '#/components/responses/FileNotFound'
         '409':
           $ref: '#/components/responses/FileInQuarantine'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders:
+    get:
+      tags: [Pastas]
+      summary: Listar as pastas que a pessoa acessa
+      operationId: listFolders
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa (sem
+        `parentId`, abaixo) depende de decisão da UX/UI, com rascunho de DEC no plano da
+        SPEC-002. O nome do setor dono e o nome do perfil das concessões dependem de
+        decisão técnica, também no plano.
+      description: |
+        Lista, numa página, as pastas que a pessoa acessa num nível da árvore (SPEC-002,
+        História 1; ADR-054). Só aparecem as pastas com acesso: a pasta sem acesso não é
+        listada nem contada (FR-013).
+
+        **Quem acessa uma pasta** (ADR-054, itens 2, 3, 5 e 8). Além de `files.files.read`
+        sem escopo, a pessoa precisa de um destes caminhos, conferidos a cada pedido:
+
+        - ser responsável da unidade dona: da propriedade, na pasta de um hotel; do setor
+          na propriedade, na pasta de um setor da sede. O responsável da propriedade-sede
+          não acessa as pastas dos setores;
+        - ter `files.folders.readAll` sem escopo (Diretoria), que o `admin` não recebe
+          implicitamente;
+        - uma concessão vigente na pasta: ao perfil que a pessoa tem, à propriedade do
+          vínculo oficial dela, ao setor dela na propriedade ou, como exceção, a ela, até
+          `expiresAt`;
+        - um acesso de emergência aberto por ela na pasta e ainda vigente (`admin`).
+
+        O acesso não é herdado: a pasta-mãe acessível não dá acesso às subpastas.
+
+        **Nível.** Com `parentId`, as subpastas acessíveis dessa pasta, e a pessoa
+        precisa acessar a pasta-mãe (senão, 403 `FOLDER_ACCESS_DENIED`). Sem `parentId`,
+        o início de Arquivos: as pastas acessíveis da raiz e, também, as pastas acessíveis
+        cuja pasta-mãe a pessoa não acessa, para que uma concessão numa subpasta tenha
+        por onde ser aberta. Os arquivos fora de pastas são listados por `searchFiles`
+        com `withoutFolder=true` (ARQ 02.01, `DEC-066` q2).
+
+        **Dependências.** Os perfis vêm de `getUserAuthorization` e o vínculo oficial de
+        `getUserOfficialLink`, do Serviço de Usuários; as responsabilidades vêm de
+        `getUserManagedUnits`, de Estrutura Organizacional; tudo com o token de serviço
+        do ADR-031, sem cache e sem réplica (ADR-054, item 8). Com uma dessas fontes fora,
+        só não aparecem as pastas que dependiam dela, e a listagem não falha.
+
+        Ordenação por `name`, crescente, sem diferenciar maiúsculas de minúsculas.
+        Paginação: `pageSize` padrão 20 e máximo 100. Sem resultados, HTTP 200 com
+        `items` vazio. Parâmetro desconhecido ou inválido retorna HTTP 400 com
+        `VALIDATION_ERROR` (ADR-011).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: parentId
+          in: query
+          required: false
+          description: Pasta-mãe. Ausente para o início de Arquivos.
+          schema:
+            type: string
+            maxLength: 64
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome da pasta, sem diferenciar maiúsculas de minúsculas.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Página de pastas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Folder'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: folder-001
+                      name: Contratos
+                      ownerUnit:
+                        propertyId: property-headquarters
+                        propertyName: Sede Curitiba
+                        sectorId: sector-finance
+                      createdById: user-10
+                      createdAt: '2026-12-10T12:00:00Z'
+                      updatedAt: '2026-12-10T12:00:00Z'
+                      viewerAccess:
+                        canManageAccess: true
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, com
+            `details.requiredPermission` (ADR-019); ou `FOLDER_ACCESS_DENIED` — a pessoa
+            não acessa a pasta de `parentId`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      tags: [Pastas]
+      summary: Criar pasta ou subpasta
+      operationId: createFolder
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        `files.files.create` sem escopo e, na subpasta, o acesso à pasta-mãe (ADR-054,
+        itens 1 e 4).
+      description: |
+        Cria uma pasta na raiz ou uma subpasta (SPEC-002, FR-001; ARQ 02.10 e 02.16).
+
+        **Unidade dona** (FR-002 e ADR-054, item 2). Na raiz, a pasta é da unidade de
+        quem a cria, pelo vínculo oficial dele (`getUserOfficialLink`): da propriedade,
+        se ela é um hotel; do setor na propriedade, se ela é a sede (o tipo vem de
+        `lookupPropertiesByIds`, de Estrutura Organizacional). Quem não tem vínculo
+        oficial, como o administrador inicial (ADR-030), não cria pasta na raiz: 403
+        `FOLDER_ACCESS_DENIED`, com `details.reason: ownerUnit`. A unidade dona da
+        subpasta está pendente de decisão (rascunho de DEC no plano da SPEC-002); a
+        recomendação é a mesma da pasta-mãe. A unidade dona não muda depois.
+
+        **Nome.** Sem espaços nas pontas, de 1 a 255 caracteres, sem caractere de
+        controle, como o nome do arquivo (SPEC-001): fora disso, HTTP 400 com
+        `VALIDATION_ERROR` e `details.field: name`. Não se repete entre as pastas do mesmo
+        nível, sem diferenciar maiúsculas de minúsculas: na raiz, entre as da mesma
+        unidade dona; na subpasta, entre as irmãs. Repetido, HTTP 409
+        `FOLDER_NAME_ALREADY_EXISTS` (ARQ 02.11).
+
+        **Registro.** A criação grava o item do histórico funcional na mesma transação e
+        o evento de "Alterações de cadastro" (ADR-029 e ADR-054, item 10). O acesso não
+        é herdado da pasta-mãe (FR-009).
+
+        `parentId` inexistente responde HTTP 400 com `VALIDATION_ERROR` e
+        `details.field: parentId`; sem acesso a ela, 403 `FOLDER_ACCESS_DENIED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFolderInput'
+            example:
+              name: Contratos
+      responses:
+        '201':
+          description: Pasta criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.create` sem escopo, com
+            `details.requiredPermission` (ADR-019; ARQ 02.15); ou `FOLDER_ACCESS_DENIED` —
+            sem acesso à pasta-mãe ou sem vínculo oficial para criar na raiz.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.create
+        '409':
+          $ref: '#/components/responses/FolderNameAlreadyExists'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+    get:
+      tags: [Pastas]
+      summary: Consultar a pasta
+      operationId: getFolder
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read e o acesso à pasta
+      description: |
+        Devolve a pasta, a unidade dona e o que a pessoa pode fazer nela
+        (`viewerAccess`). Quem pode acessar segue a regra de `listFolders`.
+
+        Sem acesso, HTTP 403 `FOLDER_ACCESS_DENIED` com `details.reason: folderAccess`
+        (ARQ 02.07). O `admin` recebe a mesma resposta, e o aplicativo oferece a ele o
+        acesso de emergência (ARQ 02.35), porque `admin` é o único código de perfil que
+        o cliente conhece (ADR-013). Quando a negação depende de uma fonte que não
+        respondeu (Usuários ou Estrutura Organizacional), a resposta é HTTP 503
+        `SERVICE_UNAVAILABLE`, sem conceder acesso (ADR-007, *fail closed*).
+      responses:
+        '200':
+          description: Pasta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    patch:
+      tags: [Pastas]
+      summary: Renomear a pasta
+      operationId: renameFolder
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.create e o acesso à pasta (ADR-054, item 4)
+      description: |
+        Troca o nome da pasta (`DEC-066` q2; ARQ 02.09 e 02.12). O nome segue as regras
+        de `createFolder`, e o repetido responde HTTP 409 `FOLDER_NAME_ALREADY_EXISTS`.
+        Repetir o nome atual não muda nada e responde HTTP 200, sem item no histórico.
+
+        A mudança grava o item do histórico funcional, com o nome anterior e o novo, na
+        mesma transação, e o evento de "Alterações de cadastro" (ADR-029 e ADR-054,
+        item 10).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameFolderInput'
+            example:
+              name: Contratos 2027
+      responses:
+        '200':
+          description: Pasta renomeada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — sem `files.files.create` sem escopo, com
+            `details.requiredPermission` (ADR-019); ou `FOLDER_ACCESS_DENIED` — sem acesso à
+            pasta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.create
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '409':
+          $ref: '#/components/responses/FolderNameAlreadyExists'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      tags: [Pastas]
+      summary: Excluir a pasta vazia
+      operationId: deleteFolder
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.create e o acesso à pasta (ADR-054, item 4)
+      description: |
+        Exclui a pasta, só se ela estiver vazia (SPEC-002, FR-017; ARQ 02.13 e 02.14).
+        Conta como conteúdo toda subpasta e todo arquivo da pasta que não está
+        `removed`, inclusive o arquivo em verificação (`quarantined`) e o de acesso
+        próprio, mesmo os que a pessoa não vê. Com conteúdo, HTTP 409
+        `FOLDER_NOT_EMPTY`, e nada é removido.
+
+        A exclusão remove as concessões da pasta, grava o item do histórico funcional e
+        o evento de "Alterações de cadastro" e, para cada concessão individual removida
+        junto, o evento de retirada da categoria "Acesso excepcional a arquivos"
+        (ADR-008, ADR-029 e ADR-054, item 10). A pasta excluída responde HTTP 404 depois.
+      responses:
+        '204':
+          description: Pasta excluída. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — sem `files.files.create` sem escopo, com
+            `details.requiredPermission` (ADR-019); ou `FOLDER_ACCESS_DENIED` — sem acesso à
+            pasta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.create
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '409':
+          $ref: '#/components/responses/FolderNotEmpty'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/grants:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+    get:
+      tags: [Pastas]
+      summary: Consultar quem acessa a pasta
+      operationId: getFolderAccess
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read e o acesso à pasta
+      description: |
+        Devolve a unidade dona, cujos responsáveis acessam a pasta sem concessão, e as
+        concessões da pasta (SPEC-002, Histórias 2 e 3; ARQ 02.17 a 02.21). Sem
+        concessões, a lista vem vazia, e o aplicativo mostra "Só a unidade dona"
+        (ARQ 02.18). A concessão individual vencida continua na lista, com
+        `expired: true`, até ser retirada (ARQ 02.34).
+
+        Quem acessa a pasta vê a lista; só os responsáveis da unidade dona veem
+        `canManageAccess: true` e podem conceder e retirar (ARQ 02.21). A permissão da
+        Diretoria e o acesso de emergência não dão a gestão do acesso.
+
+        Os nomes vêm dos serviços donos, a cada resposta, sem réplica: o da pessoa por
+        `lookupUsersByIds`, de Usuários, e o da propriedade por `lookupPropertiesByIds`,
+        de Estrutura Organizacional. O nome que não pôde ser obtido vem ausente, e a
+        consulta não falha. O nome do setor e o do perfil dependem de decisão técnica
+        (rascunho de DEC no plano da SPEC-002) e, até ela, vêm ausentes.
+      responses:
+        '200':
+          description: Acesso da pasta.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FolderAccess'
+              example:
+                success: true
+                data:
+                  folderId: folder-001
+                  ownerUnit:
+                    propertyId: property-headquarters
+                    propertyName: Sede Curitiba
+                    sectorId: sector-finance
+                  canManageAccess: true
+                  grants:
+                    - id: grant-001
+                      type: role
+                      roleCode: auditoria
+                      grantedById: user-10
+                      grantedAt: '2026-12-10T12:00:00Z'
+                    - id: grant-002
+                      type: user
+                      userId: user-31
+                      userName: Carla Mendes
+                      reason: Auditoria externa do contrato de 2026
+                      expiresAt: '2027-01-31T03:00:00Z'
+                      expired: false
+                      grantedById: user-10
+                      grantedAt: '2026-12-10T12:05:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      tags: [Pastas]
+      summary: Conceder acesso à pasta
+      operationId: createFolderGrant
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Ser responsável da unidade dona da pasta, sem permissão `files.*` nova (ADR-054,
+        itens 3 e 4).
+      description: |
+        Concede o acesso à pasta a um perfil, a uma propriedade, a um setor na
+        propriedade ou, como exceção, a uma pessoa (SPEC-002, FR-006 e FR-007; ARQ 02.22,
+        02.24 a 02.26 e 02.29 a 02.33). O nível de acesso é único: quem recebe faz na
+        pasta o que as permissões `files.*` do perfil dele permitem (FR-008). A concessão
+        não alcança as subpastas (FR-009).
+
+        **Regras por tipo** (`CreateAccessGrantInput`), com HTTP 400 `VALIDATION_ERROR` e
+        o campo em `details.field` (ADR-011):
+
+        | `type` | Campos | Regra |
+        |---|---|---|
+        | `role` | `roleCode` | Qualquer perfil, menos o `admin`, que não acessa o conteúdo das pastas pelo perfil (ADR-054, item 5) |
+        | `property` | `propertyId` | Propriedade existente em Estrutura Organizacional; vale para quem tem o vínculo oficial nela |
+        | `propertySector` | `propertyId` e `sectorId` | Vale para quem tem o vínculo oficial nesse setor dessa propriedade |
+        | `user` | `userId`, `reason` e `expiresAt` | Usuário existente em Usuários; motivo de 1 a 500 caracteres; `expiresAt` no futuro (ARQ 02.30) |
+
+        Os campos de outro tipo são recusados. A mesma concessão vigente (mesmo tipo e
+        mesmo destino) responde HTTP 409 `ACCESS_GRANT_ALREADY_EXISTS`. A concessão
+        individual vencida pode ser concedida de novo.
+
+        **Validade da concessão individual.** É conferida na própria consulta, sem rotina
+        (ADR-054, item 3): depois de `expiresAt`, a pessoa deixa de acessar sem ação de
+        ninguém (FR-007 e SC-003).
+
+        **Registro.** Por perfil e por unidade: item do histórico funcional na mesma
+        transação e evento de "Alterações de cadastro" (ADR-029). Individual: evento da
+        categoria "Acesso excepcional a arquivos" (ADR-008), com o motivo e a validade.
+        O vencimento também é registrado nessa categoria (ADR-054, item 10).
+
+        Quem não é responsável da unidade dona recebe HTTP 403 `FOLDER_ACCESS_DENIED`,
+        com `details.reason: unitManager`. Com Estrutura Organizacional fora, HTTP 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessGrantInput'
+            examples:
+              porUnidade:
+                summary: Concessão a um setor na propriedade
+                value:
+                  type: propertySector
+                  propertyId: property-headquarters
+                  sectorId: sector-hr
+              individual:
+                summary: Concessão individual, com motivo e validade
+                value:
+                  type: user
+                  userId: user-31
+                  reason: Auditoria externa do contrato de 2026
+                  expiresAt: '2027-01-31T03:00:00Z'
+      responses:
+        '201':
+          description: Concessão criada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/AccessGrant'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '409':
+          $ref: '#/components/responses/AccessGrantAlreadyExists'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/grants/{grantId}:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+      - $ref: '#/components/parameters/GrantId'
+    delete:
+      tags: [Pastas]
+      summary: Retirar o acesso à pasta
+      operationId: deleteFolderGrant
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: Ser responsável da unidade dona da pasta (ADR-054, item 3).
+      description: |
+        Retira uma concessão da pasta (SPEC-002, FR-006 e FR-007; ARQ 02.23 a 02.26). O
+        efeito vale na consulta seguinte de quem a tinha (SC-002): perde o acesso quem
+        não tem outro caminho até a pasta. A concessão individual retirada antes do
+        vencimento termina na hora (História 3, cenário 4).
+
+        O registro segue o de `createFolderGrant`: histórico e "Alterações de cadastro"
+        para perfil e unidade; "Acesso excepcional a arquivos" para a individual.
+
+        Idempotente: a concessão que não existe mais responde HTTP 204, sem registro.
+      responses:
+        '204':
+          description: Concessão retirada, ou já inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/emergency-accesses:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+    post:
+      tags: [Pastas]
+      summary: Abrir o acesso de emergência do administrador
+      operationId: openFolderEmergencyAccess
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Ter o perfil `admin` e `files.files.read` sem escopo (ADR-054, item 5). Não há
+        permissão do catálogo própria.
+      description: |
+        Abre, na hora, o acesso de emergência do `admin` ao conteúdo da pasta, para
+        manutenção (SPEC-002, FR-011, FR-015 e FR-018; ARQ 02.36 a 02.40).
+
+        - **Motivo obrigatório**, de 1 a 500 caracteres; sem ele, HTTP 400
+          `VALIDATION_ERROR` com `details.field: reason` (ARQ 02.37).
+        - **Validade de 1 hora**, sem prorrogação. Enquanto houver acesso de emergência
+          vigente do mesmo `admin` na mesma pasta, outro pedido responde HTTP 409
+          `EMERGENCY_ACCESS_ALREADY_OPEN`; depois do fim, ele abre outro, com novo motivo.
+          A validade é conferida na própria consulta (ADR-054, item 3).
+        - **Alcance:** a pasta e os arquivos dela, inclusive os de acesso próprio; não as
+          subpastas, porque o acesso não é herdado.
+        - **Auditoria:** a abertura, o fim e cada arquivo acessado durante o acesso
+          entram na categoria "Acesso excepcional a arquivos" (ADR-008 e ADR-054,
+          item 5).
+        - **Aviso aos responsáveis da unidade dona** (FR-018, ARQ 02.43): depende da
+          notificação do aplicativo, que é de outra spec (`DEC-060`). Até ela existir, o
+          aviso não é entregue, e a abertura fica só na auditoria (ADR-054,
+          Consequências).
+
+        Quem não tem o perfil `admin` recebe HTTP 403 `FOLDER_ACCESS_DENIED`, com
+        `details.reason: adminOnly` (ARQ 02.42).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmergencyAccessInput'
+            example:
+              reason: Correção de arquivo corrompido a pedido do suporte
+      responses:
+        '201':
+          description: Acesso de emergência aberto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyAccessEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
+        '409':
+          $ref: '#/components/responses/EmergencyAccessAlreadyOpen'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/emergency-accesses/{emergencyAccessId}:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+      - $ref: '#/components/parameters/EmergencyAccessId'
+    get:
+      tags: [Pastas]
+      summary: Consultar um acesso de emergência
+      operationId: getFolderEmergencyAccess
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Ser responsável da unidade dona da pasta ou ser quem abriu o acesso (ADR-054,
+        item 5).
+      x-sura-pendencia: >-
+        O aviso que leva a esta consulta (ARQ 02.43 e 02.44) depende da notificação do
+        aplicativo (`DEC-060`).
+      description: |
+        Devolve o acesso de emergência, com quem abriu, o motivo, a abertura e o fim
+        (ARQ 02.40, 02.41 e 02.44). `active` diz se ele ainda vale. O nome de quem abriu
+        vem de `lookupUsersByIds`, de Usuários, e vem ausente se ele não responder.
+        Outra pessoa recebe HTTP 403 `FOLDER_ACCESS_DENIED`, com
+        `details.reason: unitManager`.
+      responses:
+        '200':
+          description: Acesso de emergência.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyAccessEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/EmergencyAccessNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/files/{fileId}/access:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Pastas]
+      summary: Consultar o acesso do arquivo
+      operationId: getFileAccess
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read e o acesso ao arquivo
+      description: |
+        Diz se o arquivo da pasta segue o acesso da pasta (`folder`, o padrão) ou tem
+        acesso próprio (`own`), com as concessões próprias (SPEC-002, FR-014; ARQ 02.27
+        e 02.28). Com `folder`, `grants` vem vazio, e quem acessa é quem acessa a pasta
+        (`getFolderAccess`).
+
+        Quem acessa o arquivo vê; só os responsáveis da unidade dona da pasta veem
+        `canManageAccess: true`. O caminho leva a pasta do arquivo, porque só o arquivo
+        de pasta tem acesso a configurar: o arquivo que não está nessa pasta, como o de
+        "Arquivos fora de pastas", responde HTTP 404 `FILE_NOT_FOUND`.
+      responses:
+        '200':
+          description: Acesso do arquivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileAccessEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    put:
+      tags: [Pastas]
+      summary: Trocar o arquivo entre seguir a pasta e ter acesso próprio
+      operationId: setFileAccessMode
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
+      x-sura-pendencia: >-
+        Com quais concessões o arquivo começa ao passar a ter acesso próprio depende de
+        decisão de regra (rascunho de DEC no plano da SPEC-002).
+      description: |
+        Troca o modo de acesso do arquivo da pasta (SPEC-002, FR-014; ARQ 02.27 e
+        02.28). Com `own`, o acesso próprio substitui o da pasta (não soma), e as
+        mudanças no acesso da pasta não valem para o arquivo. Com `folder`, as concessões
+        próprias são removidas e o arquivo volta a ter o acesso da pasta. Os responsáveis
+        da unidade, a Diretoria (`files.folders.readAll`) e o acesso de emergência valem
+        nos dois modos.
+
+        Pedir o modo atual não muda nada e responde HTTP 200, sem registro. A troca grava
+        o item do histórico funcional e o evento de "Alterações de cadastro" (ADR-029 e
+        ADR-054, item 10).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileAccessModeInput'
+            example:
+              mode: own
+      responses:
+        '200':
+          description: Acesso do arquivo depois da troca.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileAccessEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/files/{fileId}/access/grants:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+      - $ref: '#/components/parameters/FileId'
+    post:
+      tags: [Pastas]
+      summary: Conceder acesso próprio ao arquivo
+      operationId: createFileGrant
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
+      description: |
+        Concede o acesso próprio do arquivo, nas mesmas formas e com as mesmas regras,
+        registros e respostas de `createFolderGrant` (SPEC-002, FR-014). Só vale para o
+        arquivo com acesso próprio (`mode: own`); com `mode: folder`, HTTP 400
+        `VALIDATION_ERROR` com `details.field: mode`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessGrantInput'
+            example:
+              type: role
+              roleCode: auditoria
+      responses:
+        '201':
+          description: Concessão criada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/AccessGrant'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/AccessGrantAlreadyExists'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/files/{fileId}/access/grants/{grantId}:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+      - $ref: '#/components/parameters/FileId'
+      - $ref: '#/components/parameters/GrantId'
+    delete:
+      tags: [Pastas]
+      summary: Retirar o acesso próprio do arquivo
+      operationId: deleteFileGrant
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
+      description: |
+        Retira uma concessão própria do arquivo, com as regras e os registros de
+        `deleteFolderGrant`. Idempotente: a concessão que não existe mais responde HTTP
+        204, sem registro.
+      responses:
+        '204':
+          description: Concessão retirada, ou já inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
 
@@ -1133,6 +2053,33 @@ components:
         minimum: 1
         maximum: 100
         default: 20
+
+    FolderId:
+      name: folderId
+      in: path
+      required: true
+      description: Identificador opaco da pasta, devolvido por `createFolder` (SPEC-002).
+      schema:
+        type: string
+        maxLength: 64
+
+    GrantId:
+      name: grantId
+      in: path
+      required: true
+      description: Identificador opaco da concessão de acesso (SPEC-002).
+      schema:
+        type: string
+        maxLength: 64
+
+    EmergencyAccessId:
+      name: emergencyAccessId
+      in: path
+      required: true
+      description: Identificador opaco do acesso de emergência (SPEC-002).
+      schema:
+        type: string
+        maxLength: 64
 
   schemas:
 
@@ -1255,6 +2202,13 @@ components:
             (ADR-015, decisão de Eduardo Kipper de 2026-10-06) e até 25 MB (26.214.400
             bytes) para documento e áudio (ADR-053). O limite do tipo é conferido além
             do máximo do esquema.
+        folderId:
+          type: string
+          maxLength: 64
+          description: |
+            Pasta de destino, só com `purpose: general` (SPEC-002; `DEC-066` q3). Ausente,
+            o arquivo da biblioteca fica em "Arquivos fora de pastas". Exige o acesso à
+            pasta, além de `files.files.create` (ADR-054, item 1).
 
     FileUpload:
       type: object
@@ -1323,6 +2277,14 @@ components:
           format: date-time
           description: Data e hora de criação do registro, em ISO 8601 UTC.
           example: '2026-10-06T12:55:00Z'
+        folderId:
+          type: string
+          description: |
+            Pasta do arquivo da biblioteca (SPEC-002). Ausente no arquivo fora de pastas e
+            nas demais finalidades.
+          example: folder-001
+        accessMode:
+          $ref: '#/components/schemas/FileAccessMode'
 
     FileEnvelope:
       type: object
@@ -1462,6 +2424,364 @@ components:
           type: string
           format: date-time
           description: Fim da validade da URL, 15 minutos após a emissão, em ISO 8601 UTC.
+
+    Folder:
+      type: object
+      required: [id, name, ownerUnit, createdById, createdAt, updatedAt, viewerAccess]
+      additionalProperties: false
+      description: Pasta da biblioteca de arquivos (SPEC-002 e ADR-054).
+      properties:
+        id:
+          type: string
+          example: folder-001
+        name:
+          type: string
+          example: Contratos
+        parentId:
+          type: string
+          description: Pasta-mãe. Ausente na pasta da raiz.
+          example: folder-000
+        ownerUnit:
+          $ref: '#/components/schemas/FolderOwnerUnit'
+        createdById:
+          type: string
+          description: Quem criou a pasta, do access token.
+          example: user-10
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        viewerAccess:
+          $ref: '#/components/schemas/FolderViewerAccess'
+
+    FolderOwnerUnit:
+      type: object
+      required: [propertyId]
+      additionalProperties: false
+      description: |
+        Unidade dona da pasta (ADR-054, item 2): a propriedade, na pasta de um hotel, ou
+        o setor na propriedade, na pasta da sede (com `sectorId`). Fixada na criação.
+        Os nomes vêm dos serviços donos a cada resposta e vêm ausentes quando não puderam
+        ser obtidos; `sectorName` depende de decisão técnica (plano da SPEC-002).
+      properties:
+        propertyId:
+          type: string
+          example: property-headquarters
+        propertyName:
+          type: string
+          example: Sede Curitiba
+        sectorId:
+          type: string
+          example: sector-finance
+        sectorName:
+          type: string
+          example: Financeiro
+
+    FolderViewerAccess:
+      type: object
+      required: [canManageAccess]
+      additionalProperties: false
+      description: O que a pessoa que consulta pode fazer na pasta.
+      properties:
+        canManageAccess:
+          type: boolean
+          description: |
+            Verdadeiro quando a pessoa é responsável da unidade dona e pode conceder e
+            retirar o acesso (ADR-054, item 3).
+        emergencyAccess:
+          type: object
+          required: [id, expiresAt]
+          additionalProperties: false
+          description: |
+            Presente quando o acesso da pessoa vem de um acesso de emergência vigente
+            aberto por ela, para o aplicativo mostrar o tempo restante (ARQ 02.40).
+          properties:
+            id:
+              type: string
+              example: emergency-001
+            expiresAt:
+              type: string
+              format: date-time
+
+    FolderEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Folder'
+
+    CreateFolderInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: |
+            Nome da pasta. O servidor retira os espaços das pontas; o nome que fica vazio,
+            passa de 255 caracteres ou tem caractere de controle é recusado com
+            `VALIDATION_ERROR` e `details.field: name` (ADR-011).
+        parentId:
+          type: string
+          maxLength: 64
+          description: Pasta-mãe, para criar uma subpasta. Ausente para criar na raiz.
+
+    RenameFolderInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Novo nome, com as regras de `CreateFolderInput.name`.
+
+    AccessGrantType:
+      type: string
+      enum: [role, property, propertySector, user]
+      description: |
+        Destino da concessão (ADR-054, item 3):
+
+        | Valor | Vale para |
+        |---|---|
+        | `role` | Quem tem o perfil `roleCode` no momento da consulta |
+        | `property` | Quem tem o vínculo oficial na propriedade `propertyId` |
+        | `propertySector` | Quem tem o vínculo oficial no setor `sectorId` da propriedade `propertyId` |
+        | `user` | A pessoa `userId`, até `expiresAt` (exceção, com motivo) |
+
+    AccessGrant:
+      type: object
+      required: [id, type, grantedById, grantedAt]
+      additionalProperties: false
+      description: |
+        Concessão de acesso a uma pasta ou, no acesso próprio, a um arquivo (SPEC-002,
+        FR-006, FR-007 e FR-014). Os nomes vêm dos serviços donos a cada resposta e vêm
+        ausentes quando não puderam ser obtidos; `roleName` e `sectorName` dependem de
+        decisão técnica (plano da SPEC-002).
+      properties:
+        id:
+          type: string
+          example: grant-001
+        type:
+          $ref: '#/components/schemas/AccessGrantType'
+        roleCode:
+          type: string
+          example: auditoria
+        roleName:
+          type: string
+          example: Auditoria
+        propertyId:
+          type: string
+          example: property-headquarters
+        propertyName:
+          type: string
+          example: Sede Curitiba
+        sectorId:
+          type: string
+          example: sector-hr
+        sectorName:
+          type: string
+          example: Recursos Humanos
+        userId:
+          type: string
+          example: user-31
+        userName:
+          type: string
+          example: Carla Mendes
+        reason:
+          type: string
+          description: Motivo da concessão individual.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da concessão individual, em ISO 8601 UTC.
+        expired:
+          type: boolean
+          description: |
+            Só na concessão individual: verdadeiro depois de `expiresAt`. A concessão
+            vencida não dá acesso e continua na lista até ser retirada (ARQ 02.34).
+        grantedById:
+          type: string
+          example: user-10
+        grantedAt:
+          type: string
+          format: date-time
+
+    CreateAccessGrantInput:
+      type: object
+      required: [type]
+      additionalProperties: false
+      description: |
+        Concessão nova. Os campos exigidos dependem de `type`, pela tabela de
+        `createFolderGrant`; os de outro tipo são recusados com `VALIDATION_ERROR`.
+      properties:
+        type:
+          $ref: '#/components/schemas/AccessGrantType'
+        roleCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        propertyId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        sectorId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: |
+            Motivo da concessão individual, obrigatório com `type: user`. Sem espaços nas
+            pontas e sem caractere de controle.
+        expiresAt:
+          type: string
+          format: date-time
+          description: |
+            Fim da validade da concessão individual, obrigatório com `type: user` e
+            posterior ao momento do pedido. O cliente converte o fim do dia escolhido
+            para o instante correspondente.
+
+    FolderAccess:
+      type: object
+      required: [folderId, ownerUnit, canManageAccess, grants]
+      additionalProperties: false
+      properties:
+        folderId:
+          type: string
+          example: folder-001
+        ownerUnit:
+          $ref: '#/components/schemas/FolderOwnerUnit'
+        canManageAccess:
+          type: boolean
+          description: Verdadeiro para os responsáveis da unidade dona.
+        grants:
+          type: array
+          description: Concessões da pasta, inclusive as individuais vencidas.
+          items:
+            $ref: '#/components/schemas/AccessGrant'
+
+    FileAccessMode:
+      type: string
+      enum: [folder, own]
+      description: |
+        `folder`: o arquivo segue o acesso da pasta (padrão, ARQ 02.27). `own`: o arquivo
+        tem acesso próprio, que substitui o da pasta (ARQ 02.28; SPEC-002, FR-014).
+
+    FileAccess:
+      type: object
+      required: [fileId, folderId, mode, canManageAccess, grants]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          example: file-001
+        folderId:
+          type: string
+          example: folder-001
+        mode:
+          $ref: '#/components/schemas/FileAccessMode'
+        canManageAccess:
+          type: boolean
+          description: Verdadeiro para os responsáveis da unidade dona da pasta.
+        grants:
+          type: array
+          description: 'Concessões próprias do arquivo. Vazia com `mode: folder`.'
+          items:
+            $ref: '#/components/schemas/AccessGrant'
+
+    FileAccessEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/FileAccess'
+
+    FileAccessModeInput:
+      type: object
+      required: [mode]
+      additionalProperties: false
+      properties:
+        mode:
+          $ref: '#/components/schemas/FileAccessMode'
+
+    CreateEmergencyAccessInput:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Motivo do acesso de emergência. Sem espaços nas pontas e sem caractere de controle.
+
+    EmergencyAccess:
+      type: object
+      required: [id, folderId, openedById, reason, openedAt, expiresAt, active]
+      additionalProperties: false
+      description: |
+        Acesso de emergência do `admin` ao conteúdo de uma pasta, por 1 hora, sem
+        prorrogação (SPEC-002, FR-011 e FR-015; ADR-054, item 5).
+      properties:
+        id:
+          type: string
+          example: emergency-001
+        folderId:
+          type: string
+          example: folder-001
+        openedById:
+          type: string
+          example: user-1
+        openedByName:
+          type: string
+          description: Nome de quem abriu, de `lookupUsersByIds`. Ausente se Usuários não responder.
+          example: Paulo Lima
+        reason:
+          type: string
+          example: Correção de arquivo corrompido a pedido do suporte
+        openedAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T14:00:00Z'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim do acesso, 1 hora depois da abertura.
+          example: '2026-12-10T15:00:00Z'
+        active:
+          type: boolean
+          description: Verdadeiro até `expiresAt`.
+
+    EmergencyAccessEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/EmergencyAccess'
 
     Pagination:
       type: object
@@ -1626,6 +2946,136 @@ components:
             error:
               code: FILE_IN_QUARANTINE
               message: O arquivo ainda está em verificação.
+
+    FolderNotFound:
+      description: '`FOLDER_NOT_FOUND` — pasta inexistente ou excluída (SPEC-002).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FOLDER_NOT_FOUND
+              message: Pasta não encontrada.
+
+    FolderAccessDenied:
+      description: |
+        `FOLDER_ACCESS_DENIED` — a pessoa tem a permissão `files.*` da ação, mas não o
+        acesso exigido na pasta (SPEC-002 e ADR-054, item 1). Não há permissão do
+        catálogo a informar: `details.reason` diz o que falta, para o aplicativo mostrar
+        a tela certa (ADR-019):
+
+        | `details.reason` | Situação | Tela |
+        |---|---|---|
+        | `folderAccess` | Sem acesso à pasta, ou ao arquivo dela | ARQ 02.07; ao `admin`, ARQ 02.35 |
+        | `unitManager` | Não é responsável da unidade dona, para gerir o acesso ou ver o acesso de emergência | ARQ 02.21 |
+        | `adminOnly` | Só o `admin` abre o acesso de emergência | ARQ 02.42 |
+        | `ownerUnit` | Sem vínculo oficial, não cria pasta na raiz | ARQ 02.15 |
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FOLDER_ACCESS_DENIED
+              message: Você não tem acesso a esta pasta.
+              details:
+                reason: folderAccess
+
+    FolderNameAlreadyExists:
+      description: |
+        `FOLDER_NAME_ALREADY_EXISTS` — já existe pasta com esse nome no mesmo nível, sem
+        diferenciar maiúsculas de minúsculas (ARQ 02.11).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FOLDER_NAME_ALREADY_EXISTS
+              message: Já existe uma pasta com esse nome aqui.
+              details:
+                field: name
+
+    FolderNotEmpty:
+      description: |
+        `FOLDER_NOT_EMPTY` — a pasta tem subpastas ou arquivos e não é excluída (SPEC-002,
+        FR-017; ARQ 02.14). `details` diz o que falta tirar, sem contar nem nomear os
+        itens.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FOLDER_NOT_EMPTY
+              message: Esvazie a pasta antes de excluí-la.
+              details:
+                hasFiles: true
+                hasSubfolders: false
+
+    AccessGrantAlreadyExists:
+      description: |
+        `ACCESS_GRANT_ALREADY_EXISTS` — já existe concessão vigente com o mesmo tipo e o
+        mesmo destino na pasta ou no arquivo (SPEC-002).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: ACCESS_GRANT_ALREADY_EXISTS
+              message: Esse acesso já foi concedido.
+
+    EmergencyAccessAlreadyOpen:
+      description: |
+        `EMERGENCY_ACCESS_ALREADY_OPEN` — o mesmo `admin` já tem acesso de emergência
+        vigente nesta pasta. O acesso não é prorrogado; depois do fim, abre-se outro
+        (SPEC-002, FR-015). `details.emergencyAccessId` identifica o vigente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: EMERGENCY_ACCESS_ALREADY_OPEN
+              message: Você já tem um acesso de emergência aberto nesta pasta.
+              details:
+                emergencyAccessId: emergency-001
+
+    EmergencyAccessNotFound:
+      description: '`EMERGENCY_ACCESS_NOT_FOUND` — acesso de emergência inexistente nesta pasta (SPEC-002).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: EMERGENCY_ACCESS_NOT_FOUND
+              message: Acesso de emergência não encontrado.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — uma dependência não respondeu: a resolução de permissões
+        pela Auth API ou, no acesso às pastas, o Serviço de Usuários ou Estrutura
+        Organizacional. Nada é concedido nem alterado (ADR-007, *fail closed*, e
+        ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível.
 
 security:
   - bearerAuth: []
