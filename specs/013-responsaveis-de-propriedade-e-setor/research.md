@@ -104,3 +104,33 @@ O efeito sobre o responsável do setor na propriedade (ADR-036) não faz parte d
 - O `users-api` repassa o 409 do `check` com o mesmo código e os mesmos `details`. Ele acrescenta o `name` dos responsáveis que ficam, que estão na base dele, e o `name` da propriedade, que vem do `check`.
 - O 503 do `org-api` vira 503 (`SERVICE_UNAVAILABLE`), como as demais chamadas a Estrutura Organizacional na transferência.
 - A resposta 200 de `transferUser` ganha o campo opcional `warnings`, com o aviso de limite atingido. É só um campo opcional a mais.
+
+## D10. Cargo e propriedade de cada responsável
+
+Decisão de Eduardo Kipper de 2026-12-09, na revisão do plano com os frames PROP 13.01 a PROP 13.30.
+
+- **Decisão**: os frames mostram "cargo · propriedade" abaixo do nome de cada pessoa, na lista de responsáveis (PROP 13.03, 13.07 e 13.11), na folha de busca (PROP 13.02) e nos responsáveis que ficam (PROP 13.24, 13.25 e 13.27). Os dados entram agora, como campos opcionais:
+  - o Serviço de Usuários devolve o `propertyId` e o `jobTitleId` do vínculo oficial vigente em `lookupUsersByIds` (`UserLookupItem`) e em `listPropertyManagerCandidates` (`PropertyManagerCandidate`), como já faz em `UserDirectoryEntry` para o Chat;
+  - o `org-api` troca esses identificadores pelos nomes, no próprio banco, e devolve `jobTitleName` e `linkPropertyName` em `PropertyManager` (`getProperty` e `listProperties`) e em `Manager` (`listPropertyManagers`). Não há chamada nova: a consulta ao Serviço de Usuários é a que já existe (D4);
+  - no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, o `users-api` lê o vínculo dos responsáveis que ficam na própria base e busca os nomes em `lookupPropertiesByIds` e `lookupJobTitlesByIds` do `org-api`, que passam a aceitar o Serviço de Usuários. São duas leituras a mais, só no caminho do 409. Se elas falharem, os dois campos ficam ausentes e o 409 segue, sem virar 503.
+- **Motivo**: o `spec.md` (Telas e estados) já descreve cada pessoa com "nome e cargo · propriedade", e o código que diverge da spec é bug (princípio I). O cargo e a propriedade do vínculo não são dado pessoal sensível e já aparecem a todo colaborador no Chat (DEC-003 q3). Cada serviço resolve o nome do que é dono: o vínculo é do Serviço de Usuários, e cargo e propriedade são de Estrutura Organizacional (princípio III).
+- **Mão dupla**: só acrescenta campos opcionais, sem ADR. Como desfazer: o aplicativo deixa de mostrar a linha, e os campos podem sair enquanto nenhum outro consumidor os usar.
+- **Alternativas descartadas**: mostrar só o nome (diverge do `spec.md` e dos frames); o `org-api` chamar `lookupUsersByIds` dentro do `check` para montar os que ficam (cria a volta `users-api` → `org-api` → `users-api` na mesma requisição, que o D9 evita).
+- **Token de serviço**: as chamadas do `users-api` a `lookupPropertiesByIds` e `lookupJobTitlesByIds` seguem a exceção do "Acompanhamento de complexidade" do plano até a TASK-USER-034.
+
+## D11. Nome da propriedade no bloqueio pelo último responsável
+
+Decisão de Eduardo Kipper de 2026-12-09.
+
+- **Decisão**: o 409 `USER_IS_LAST_PROPERTY_MANAGER` ganha `details.properties`, com `propertyId` e `propertyName` de cada propriedade, no `checkUserPropertyManagerChange` do `org-api`. O `users-api` repassa o campo em `transferUser` e `inactivateUser`. `details.propertyIds` continua.
+- **Motivo**: PROP 13.26 e PROP 13.28 dizem "…é a última pessoa responsável ativa pela &lt;propriedade&gt;". Na inativação, a propriedade pode não ser a do vínculo da pessoa (o gerente regional, `RN-ORG-51`), e o aplicativo não tem o nome. O `org-api` é dono do nome e já o devolve no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (D9).
+- **Mão dupla**: campo opcional a mais, sem ADR.
+
+## D12. Escolha do novo principal depois do primeiro envio
+
+Decisão de Eduardo Kipper de 2026-12-09, que aceita a proposta de ajuste do plano.
+
+- **Decisão**: PROP 13.24 e PROP 13.27 mostram o bloco "Novo principal da &lt;propriedade&gt;" já na primeira tela, mas nenhuma leitura diz, antes do envio, de quais propriedades a pessoa é a principal. O aplicativo envia a inativação ou a transferência sem `primaryManagers`. Com o 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, mostra o bloco de cada propriedade de `details.properties`, sem ninguém escolhido e com a mensagem de PROP 13.25. O reenvio leva `primaryManagers`. Na transferência, o pop-up de confirmação volta com "Responsáveis que ficam" (PROP 13.27). O que a pessoa já preencheu, como o motivo da inativação e o destino da transferência, é mantido.
+- **Motivo**: não cria rota nem campo. O servidor continua decidindo quem é afetado, e o estado depois do 409 é o de PROP 13.25, que já está desenhado.
+- **Divergência com o frame**: o bloco não aparece antes do primeiro envio. Vai como pedido à UX/UI (spec, "Pendências com a UX/UI", item 5).
+- **Mão dupla**. Como desfazer: se a UX/UI exigir o bloco antes do envio, acrescentar uma prévia opcional (campo na leitura do usuário ou leitura que chama o `check`), sem ADR.
