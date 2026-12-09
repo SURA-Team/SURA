@@ -8,7 +8,7 @@
 
 ## Resumo
 
-As telas de cargos do aplicativo passam a seguir a revisão do Figma (CARG 01 a CARG 07), conforme as decisões já registradas (TASK-DOC-066, TASK-DOC-042, TASK-DOC-051, DEC-012 e a sessão de clarificação de 2026-11-27). O `org-api` passa a aceitar a situação "Todas" na lista e a devolver a data da última atualização do cargo.
+As telas de cargos do aplicativo passam a seguir a revisão do Figma, feita sobre os frames da página REVIEW TELAS e trocada em 2026-12-09 pelos frames CARG 07.01 a 07.43 (veja "Atualização de 2026-12-09" abaixo), conforme as decisões já registradas (TASK-DOC-066, TASK-DOC-042, TASK-DOC-051, DEC-012 e a sessão de clarificação de 2026-11-27). O `org-api` passa a aceitar a situação "Todas" na lista e a devolver a data da última atualização do cargo.
 
 **Atualização de 2026-12-09.** A spec trocou os frames da página REVIEW TELAS pelos frames CARG 07.01 a 07.43 da página "SPEC 007 — CARGOS" do Figma e passou a pedir o card "Perfis do cargo" no detalhe ([DEC-055](https://suricatotask.lovable.app/decisoes) q1), o cargo inativo sem **Editar cargo** (DOC-070 q5) e os textos decididos na DEC-031 q2 e q3. Este plano foi ajustado a isso: o D5, o D8, o D9, o D11 e o D12 da [pesquisa](research.md) foram refeitos, entraram o D15 e o D16, e as tarefas T062 a T081 do [tasks.md](tasks.md) refazem o que já estava implementado.
 
