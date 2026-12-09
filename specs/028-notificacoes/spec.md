@@ -20,6 +20,25 @@
 - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md) e [SPEC-030 — Menções, reações, citações e comandos](../030-mencoes-e-reacoes/spec.md): as regras de solicitação e de menção que mudam a notificação.
 - [Visão do Produto do SURA](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): a operação é 24 horas, e as equipes dos hotéis usam o celular.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 028 — NOTIFICAÇÕES E SILENCIAR, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4608)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Lista e avisos no app | [CHAT 28.01 · Lista de conversas com contadores e silenciadas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4590), [CHAT 28.02 · Aviso no app, mensagem nova em outra tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4753) | Preenchido |
+| Push no celular | [CHAT 28.03 · Push de mensagem, grupo e solicitação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4865), [CHAT 28.04 · Push de menção e @todos em conversa silenciada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4887) | Preenchido |
+| Silenciar conversa | [CHAT 28.05 · Escolher período](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4951), [CHAT 28.06 · Sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5093), [CHAT 28.07 · Conversa silenciada, indicação e tirar silêncio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5202) | Inicial, confirmação, sucesso, silenciada |
+| Permissão e conexão | [CHAT 28.08 · Notificações desligadas no celular](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5236), [CHAT 28.09 · Lista de conversas sem conexão (último valor)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5396) | Sem permissão, offline |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+Sem conexão, os contadores mostram o último valor conhecido e se atualizam ao reconectar (CHAT 28.09).
+
+> **Divergência com o frame:** o push de solicitação do CHAT 28.03 diz "Nova solicitação de conversa" e, abaixo, "Roberto Lima quer conversar com você". O texto do push de solicitação é definido na [SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md) ("Nova solicitação de conversa de X", DEC-015 q6), e esta spec só garante que o serviço de notificação o respeita; vale o texto da SPEC-023 até ela ser ajustada.
+
+> **Frame sem requisito:** o CHAT 28.02 propõe um aviso dentro do aplicativo quando chega mensagem e o colaborador está em outra tela (remetente e "Nova mensagem · toque para abrir", sem o texto; o toque abre a conversa). A spec não tem requisito para esse aviso: com o aplicativo aberto, cobre só os contadores da lista (história de usuário 1). A PO decide se entra.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Saber que chegou mensagem com o aplicativo aberto (Prioridade: P1)
@@ -32,10 +51,10 @@ Com o aplicativo aberto, o colaborador vê, na lista de conversas, quantas mensa
 
 **Cenários de aceite**:
 
-1. **Dado** uma conversa fechada, **quando** chegam mensagens novas, **então** a conversa mostra a quantidade de não lidas, e o total do Chat soma todas.
+1. **Dado** uma conversa fechada, **quando** chegam mensagens novas, **então** a conversa mostra a quantidade de não lidas, e o total do Chat soma todas (CHAT 28.01).
 2. **Dado** uma conversa com não lidas, **quando** o colaborador a abre e as mensagens aparecem na tela, **então** o contador dela zera, e o total diminui.
-3. **Dado** uma conversa silenciada, **quando** chegam mensagens, **então** o contador dela aumenta, mas ela não soma no total nem alerta (decisão da PO de 2026-11-26).
-4. **Dado** uma conversa em Solicitações, **quando** chegam mensagens, **então** o contador aparece em Solicitações, e não na lista principal.
+3. **Dado** uma conversa silenciada, **quando** chegam mensagens, **então** o contador dela aumenta, mas ela não soma no total nem alerta (decisão da PO de 2026-11-26, CHAT 28.01).
+4. **Dado** uma conversa em Solicitações, **quando** chegam mensagens, **então** o contador aparece em Solicitações, e não na lista principal (CHAT 28.01).
 
 ---
 
@@ -49,11 +68,11 @@ Com o aplicativo fechado ou em segundo plano, o colaborador recebe um push no ce
 
 **Cenários de aceite**:
 
-1. **Dado** o aplicativo fechado e a permissão de notificação concedida no celular, **quando** chega mensagem numa conversa não silenciada, **então** o colaborador recebe um push com o nome de quem enviou, sem o texto.
-2. **Dado** um push de mensagem de grupo, **quando** ele aparece, **então** mostra "Remetente em Nome da conversa", sem o texto da mensagem nem o nome de anexo (DEC-017 q5).
+1. **Dado** o aplicativo fechado e a permissão de notificação concedida no celular, **quando** chega mensagem numa conversa não silenciada, **então** o colaborador recebe um push com o nome de quem enviou, sem o texto (CHAT 28.03).
+2. **Dado** um push de mensagem de grupo, **quando** ele aparece, **então** mostra "Remetente em Nome da conversa", sem o texto da mensagem nem o nome de anexo (DEC-017 q5, CHAT 28.03).
 3. **Dado** um push recebido, **quando** o colaborador toca nele, **então** o aplicativo abre na conversa da mensagem, depois do login se a sessão tiver expirado.
 4. **Dado** o aplicativo aberto na própria conversa, **quando** chega mensagem nela, **então** não há push.
-5. **Dado** que o colaborador negou a permissão de notificação no celular, **quando** chega mensagem, **então** não há push, e o Chat mostra, ao abrir, um aviso de que as notificações estão desligadas, com o caminho para ligá-las.
+5. **Dado** que o colaborador negou a permissão de notificação no celular, **quando** chega mensagem, **então** não há push, e o Chat mostra, ao abrir, um aviso de que as notificações estão desligadas, com o caminho para ligá-las (CHAT 28.08).
 6. **Dado** um colaborador inativado ou com sessão encerrada, **quando** chega mensagem numa conversa antiga, **então** o aparelho dele não recebe push.
 
 ---
@@ -68,12 +87,12 @@ O colaborador silencia uma conversa por 8 horas, 1 semana ou para sempre. A conv
 
 **Cenários de aceite**:
 
-1. **Dado** uma conversa, **quando** o colaborador escolhe silenciar por 8 horas, 1 semana ou sempre, **então** a conversa fica silenciada pelo período escolhido, com a indicação de silenciada.
+1. **Dado** uma conversa, **quando** o colaborador escolhe silenciar por 8 horas, 1 semana ou sempre, **então** a conversa fica silenciada pelo período escolhido (CHAT 28.05 e 28.06), com a indicação de silenciada até quando (CHAT 28.07).
 2. **Dado** uma conversa silenciada, **quando** chega mensagem comum, **então** não há push.
-3. **Dado** uma conversa silenciada, **quando** alguém menciona o colaborador com @pessoa, **então** ele recebe o push.
-4. **Dado** uma conversa silenciada, **quando** alguém usa @todos, **então** o colaborador recebe o push, como numa menção direta (DEC-018 q1). Nos canais, só quem pode publicar usa @todos (DEC-008 q1).
+3. **Dado** uma conversa silenciada, **quando** alguém menciona o colaborador com @pessoa, **então** ele recebe o push (CHAT 28.04).
+4. **Dado** uma conversa silenciada, **quando** alguém usa @todos, **então** o colaborador recebe o push, como numa menção direta (DEC-018 q1, CHAT 28.04). Nos canais, só quem pode publicar usa @todos (DEC-008 q1).
 5. **Dado** uma conversa silenciada por 8 horas, **quando** o prazo acaba, **então** ela volta a notificar sem ação do colaborador.
-6. **Dado** uma conversa silenciada, **quando** o colaborador tira o silêncio, **então** ela volta a notificar na hora.
+6. **Dado** uma conversa silenciada, **quando** o colaborador tira o silêncio ("Ativar avisos", CHAT 28.07), **então** ela volta a notificar na hora.
 7. **Dado** o colaborador em dois aparelhos, **quando** ele silencia a conversa em um, **então** ela fica silenciada nos dois.
 
 ---
@@ -88,31 +107,17 @@ A conversa nova em Solicitações gera um push só, "Nova solicitação de conve
 
 **Cenários de aceite**:
 
-1. **Dado** uma solicitação nova, **quando** chegam três mensagens, **então** quem recebe tem um push só.
+1. **Dado** uma solicitação nova, **quando** chegam três mensagens, **então** quem recebe tem um push só (CHAT 28.03).
 2. **Dado** uma solicitação arquivada, **quando** chegam mensagens, **então** não há push.
 
 ---
 
 ### Casos de borda
 
-- Várias mensagens seguidas na mesma conversa: os pushes são agrupados por conversa no celular, sem um alerta sonoro a cada mensagem (decisão da PO de 2026-11-26).
+- Várias mensagens seguidas na mesma conversa: os pushes são agrupados por conversa no celular, sem um alerta sonoro a cada mensagem (decisão da PO de 2026-11-26, CHAT 28.03).
 - Mensagem do próprio colaborador enviada de outro aparelho: não gera push para ele.
 - Canal geral: quem tem a permissão de publicar notifica todos os participantes, como em qualquer conversa; quem não quer silencia o canal.
 - Mensagem apagada antes de o push ser exibido: o push já enviado não é recolhido; ao abrir, aparece "mensagem apagada".
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 028 — NOTIFICAÇÕES E SILENCIAR**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4610)), atualizados em 2026-12-01, um por estado, com o código `CHAT 28.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Lista de conversas | Preenchido | Contador de não lidas por conversa e total; indicação de silenciada | [28.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4590) |
-| Aviso no app (aplicativo aberto em outra tela) | Preenchido | Proposta da UX/UI: aviso com o remetente e a conversa, sem o texto; toque abre a conversa | [28.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4753) |
-| Push no celular | Preenchido | Nome do remetente, sem o texto; toque abre a conversa | [28.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4865), [28.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4887) |
-| Silenciar conversa | Inicial, confirmação e sucesso | Opções 8 horas, 1 semana e sempre; confirmação do período escolhido | [28.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4951), [28.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5093) |
-| Conversa silenciada | Preenchido | Indicação de silenciada até quando, com opção de tirar o silêncio | [28.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5202) |
-| Notificações desligadas no celular | Sem permissão | Aviso no Chat com o caminho para ligar | [28.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5236) |
-| Qualquer tela | Offline | Os contadores mostram o último valor conhecido e atualizam ao reconectar | [28.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5396) |
 
 ## Requisitos *(obrigatório)*
 
