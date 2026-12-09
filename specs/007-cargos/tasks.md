@@ -99,7 +99,7 @@
 - [ ] T062 [P] [US1] Testes da faixa de sem conexão em apps/mobile/src/features/job-titles/__tests__/job-title-offline-banner.test.js (arquivo novo): mostra "Sem conexão. Verifique a internet e tente novamente." (DEC-031 q3) e **Tentar novamente**, que chama a função recebida; o texto é anunciado a tecnologias assistivas (D8; contracts/regras-do-aplicativo.md, seções 1, 3, 4 e 5)
 - [ ] T063 [P] [US1] Testes da lista em apps/mobile/src/features/job-titles/__tests__/job-title-list-screen.test.js, no lugar da parte offline de T016: com cargos na tela, falha de rede numa nova busca mostra a faixa, mantém a busca e os cargos e desabilita **Adicionar cargo**, e **Tentar novamente** repete a carga e tira a faixa (CARG 07.13); falha de rede na primeira carga mostra o erro de carregamento com **Tentar novamente** (CARG 07.10); falha em "Mostrar mais" mostra "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão e mantém os itens (cenário 2; CARG 07.11) (D5 e D8; contracts/regras-do-aplicativo.md, seção 1)
 - [ ] T064 [P] [US1] Criar apps/mobile/src/features/job-titles/components/JobTitleOfflineBanner/index.jsx com o `InlineAlert` e o `Button` do Design System, o texto da DEC-031 q3 e **Tentar novamente**; se a SPEC-006 já tiver recebido merge com uma faixa equivalente, usá-la em vez de criar esta (D8; plano, conflito 10)
-- [ ] T065 [US1] Em apps/mobile/src/app/job-titles/index.jsx, trocar o `StateCard` offline de T025 pela faixa de T064 quando já houver cargos na tela, com **Adicionar cargo** desabilitado enquanto ela aparece, e mostrar o erro de carregamento quando a falha de rede vier sem nenhuma página carregada; ajustar o aviso da falha de "Mostrar mais" ao CARG 07.11 (D5 e D8; depende de T064)
+- [ ] T065 [US1] Em apps/mobile/src/app/job-titles/index.jsx, trocar o `StateCard` offline de T025 pela faixa de T064 quando já houver cargos na tela, com **Adicionar cargo** desabilitado enquanto ela aparece, e mostrar o erro de carregamento quando a falha de rede vier sem nenhuma página carregada ([DEC-056](https://suricatotask.lovable.app/decisoes) q2, pendente); ajustar o aviso da falha de "Mostrar mais" ao CARG 07.11 (D5 e D8; depende de T064)
 
 ### Conferência da história 1
 
@@ -181,7 +181,7 @@
 
 ### Por último na história 3 (pode dar retrabalho)
 
-- [ ] T077 [US3] Card "Perfis do cargo" de um cargo sem perfil em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx, com o teste em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js: "Nenhum perfil definido.", com o comentário `PENDENTE` — **texto provisório (UX/UI, item 9)**; se a UX/UI aprovar, acrescentar **Concluir em Vínculos → Cargos** para quem tem `users.jobTitleRoles.update` (D15; depende de T076)
+- [ ] T077 [US3] Card "Perfis do cargo" de um cargo sem perfil em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx, com o teste em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js: "Nenhum perfil definido.", com o comentário `PENDENTE` — **texto provisório (UX/UI, item 9; [DEC-056](https://suricatotask.lovable.app/decisoes) q1)**; se a UX/UI aprovar, acrescentar **Concluir em Vínculos → Cargos** para quem tem `users.jobTitleRoles.update` (D15; depende de T076)
 
 ### Conferência da história 3
 
@@ -270,7 +270,7 @@
 | T040 | Merge da SPEC-012 |
 | T045 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
 | T007, T027, T025, T050 e T064 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
-| T077 | Resposta da UX/UI ao item 9 de "Pendências" do plano; até lá, o texto provisório |
+| T077 | Resposta da UX/UI ao item 9 de "Pendências" do plano ([DEC-056](https://suricatotask.lovable.app/decisoes) q1); até lá, o texto provisório |
 
 ### Dentro de cada história
 

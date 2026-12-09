@@ -209,7 +209,7 @@ O pedido à UX/UI continua a numeração acima. Os demais pedidos à UX/UI desta
 
 **Textos e telas (UX/UI)**
 
-9. Card "Perfis do cargo" de um cargo sem perfil, que existe quando a segunda etapa do cadastro falha (`getJobTitleRoles` devolve lista vazia, D15). Nenhum frame da página "SPEC 007 — CARGOS" desenha esse caso. Recomendado: o card com "Nenhum perfil definido." e, para quem tem `users.jobTitleRoles.update`, **Concluir em Vínculos → Cargos**, como no CARG 07.23, porque leva ao mesmo conserto. Até a resposta, o card mostra só o texto, marcado `PENDENTE` (T077); a ação entra se a UX/UI a aprovar.
+9. Card "Perfis do cargo" de um cargo sem perfil ([DEC-056](https://suricatotask.lovable.app/decisoes) q1, pendente; a q2 pergunta o que a lista mostra sem conexão antes da primeira carga, que o D8 resolve com o erro de carregamento até a resposta), que existe quando a segunda etapa do cadastro falha (`getJobTitleRoles` devolve lista vazia, D15). Nenhum frame da página "SPEC 007 — CARGOS" desenha esse caso. Recomendado: o card com "Nenhum perfil definido." e, para quem tem `users.jobTitleRoles.update`, **Concluir em Vínculos → Cargos**, como no CARG 07.23, porque leva ao mesmo conserto. Até a resposta, o card mostra só o texto, marcado `PENDENTE` (T077); a ação entra se a UX/UI a aprovar.
 
 ## Acompanhamento de complexidade
 
