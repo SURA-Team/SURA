@@ -34,6 +34,10 @@ Pergunta desta sessão:
 
 - Q: Quando e onde aparece o aviso de foto recusada depois da conclusão do autocadastro? → A: ao abrir o aplicativo ou voltar a ele, se a foto de perfil foi recusada e o aviso ainda não foi visto, o pop-up USR 03.16 aparece uma vez; não depende das notificações (SPEC-028), e, quando elas existirem, também chega uma notificação.
 
+### Sessão 2026-12-09
+
+- Q: Qual a mensagem de CEP em formato inválido no autocadastro? → A: "Confira o CEP: são 8 números.", a mesma da propriedade (PROP 05.10, SPEC-005). (DEC-062 q1, Bee, 2026-12-09)
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 017 — AUTOCADASTRO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3143-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
@@ -102,7 +106,7 @@ O funcionário informa o CEP e o endereço é preenchido; se o CEP não for enco
 1. **Dado** um CEP com 8 dígitos, **quando** a consulta está em andamento, **então** o campo mostra "Buscando o endereço…", os demais campos ficam esmaecidos e "Continuar" fica desabilitado (USR 17.07).
 2. **Dado** um CEP encontrado, **quando** a consulta termina, **então** rua, bairro e cidade/UF aparecem preenchidos e bloqueados, e número e complemento ficam editáveis (USR 17.08).
 3. **Dado** um CEP não encontrado, ou a consulta indisponível ou sem resposta, **quando** a consulta termina, **então** o campo mostra "CEP não encontrado. Preencha o endereço abaixo." (USR 17.09) ou, com a consulta indisponível, "Não foi possível buscar o endereço agora. Preencha abaixo." (USR 17.10); os campos de endereço ficam editáveis e "Continuar" fica habilitado.
-4. **Dado** um CEP em formato inválido, **quando** o usuário o digita, **então** o campo mostra "Informe um CEP válido.", não há consulta e "Continuar" fica desabilitado (USR 17.11).
+4. **Dado** um CEP em formato inválido, **quando** o usuário o digita, **então** o campo mostra "Confira o CEP: são 8 números." (DEC-062 q1), não há consulta e "Continuar" fica desabilitado (USR 17.11).
 
 ---
 
@@ -172,7 +176,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-001**: O aplicativo DEVE mostrar "Crie sua conta" em quatro etapas (Dados, Endereço, Perfil e Revisão), com "Etapa X de 4", conforme os frames USR 17.01, 17.08, 17.12 e 17.17.
 - **FR-002**: O aplicativo DEVE mostrar, junto a cada campo recusado, as mensagens dos frames USR 17.03, 17.04 e 17.05, e DEVE levar o usuário à primeira etapa que tem campo indicado quando o servidor recusar o envio (USR 17.06).
 - **FR-003**: Um CPF já usado DEVE levar à etapa Dados com a mensagem do USR 17.05 e o link "Já tenho conta — Entrar".
-- **FR-004**: O aplicativo DEVE mostrar os estados do endereço pelo CEP: consulta em andamento, encontrado, não encontrado com preenchimento manual e inválido, conforme os frames USR 17.07 a 17.11.
+- **FR-004**: O aplicativo DEVE mostrar os estados do endereço pelo CEP: consulta em andamento, encontrado, não encontrado com preenchimento manual e inválido, conforme os frames USR 17.07 a 17.11; a mensagem de CEP inválido DEVE ser "Confira o CEP: são 8 números.", a mesma da propriedade (DEC-062 q1).
 - **FR-005**: A foto de perfil DEVE ser opcional e permitir escolher, trocar, remover e pular, com os estados de erro de tamanho, foto em verificação e foto recusada (USR 17.12 a 17.16), e uma foto recusada NÃO DEVE impedir a conclusão.
 - **FR-006**: A revisão DEVE mostrar dados pessoais, endereço e foto, cada bloco com "Editar", o estado de envio ("Criando conta…") e a falha ao criar a conta com os dados mantidos e "Tentar novamente" (USR 17.17, 17.18 e 17.19).
 - **FR-007**: A ação DEVE aparecer como concluída só depois da resposta de sucesso; em falha, o aplicativo DEVE informar que ela não foi concluída e permitir repetir.
