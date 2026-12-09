@@ -256,6 +256,7 @@ export default function JobTitlesScreen() {
   const isForbidden =
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering = Boolean(debouncedSearch) || hasActiveJobTitleListFilters(appliedFilters);
+  const activeFilterCount = buildJobTitleFilterChips(appliedFilters).length;
   const isEmpty = loadState === "ready" && totalItems === 0 && !isFiltering;
   const isWithoutResults = loadState === "ready" && totalItems === 0 && isFiltering;
   const hasList =
@@ -385,6 +386,8 @@ export default function JobTitlesScreen() {
         ) : (
           <>
             <SearchFilterBar
+              // Estado "Filtrada" da história 1: "Filtros (N)" com filtro aplicado.
+              filterLabel={activeFilterCount > 0 ? `Filtros (${activeFilterCount})` : "Filtros"}
               filtersVisible={filtersVisible}
               onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}

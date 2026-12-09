@@ -204,6 +204,8 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     await act(async () => {});
 
     expect(texts()).toContain("Situação: Ativas");
+    // Estado "Filtrada": "Filtros (1)" com o filtro aplicado (spec, história 1).
+    expect(renderer.root.findByType(SearchFilterBar).props.filterLabel).toBe("Filtros (1)");
     expect(texts()).toContain(`Mostrando 10 de ${ACTIVE_TOTAL} cargos`);
     expect(jobTitlesService.listJobTitles).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "active", page: 1 }),
@@ -214,6 +216,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     await act(async () => renderer.root.findByType(FilterChips).props.onClear());
     await act(async () => {});
     expect(hasText("Situação: Ativas")).toBe(false);
+    expect(renderer.root.findByType(SearchFilterBar).props.filterLabel).toBe("Filtros");
     expect(jobTitlesService.listJobTitles).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "all" }),
       expect.anything(),
