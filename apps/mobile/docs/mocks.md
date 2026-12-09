@@ -653,6 +653,10 @@ guarda as criadas em memória:
   tem a lista vazia por padrão.
 - **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
   corpo repetido é ignorado.
+- **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
+  é guardado e devolvido sem consultar o Chat. Para abrir o formulário como a
+  partir do Chat, use a rota `/tasks/new` com `text`, `conversationId` e
+  `messageId` (frame 35.15).
 - **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
   servidor, vale o fuso `TASKS_TIME_ZONE`.
 

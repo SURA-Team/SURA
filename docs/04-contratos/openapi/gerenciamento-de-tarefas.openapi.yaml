@@ -2,8 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
-# atualizado_em: 2026-12-04
+# atualizado_em: 2026-12-09
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
+# Origem da alteração: SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
 
 openapi: 3.0.3
 
@@ -76,7 +77,7 @@ paths:
       tags: [Tarefas]
       summary: Criar tarefa ou lembrete
       operationId: createTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-047]
       description: |
@@ -172,7 +173,7 @@ paths:
       tags: [Tarefas]
       summary: Consultar tarefa
       operationId: getTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-047]
       description: |
@@ -206,7 +207,7 @@ paths:
       tags: [Tarefas]
       summary: Listar colegas para a escolha do responsável
       operationId: listAssigneeOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-015, ADR-047]
       description: |
