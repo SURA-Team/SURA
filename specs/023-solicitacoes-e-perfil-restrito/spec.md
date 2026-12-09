@@ -25,6 +25,20 @@
 
 Quem atende muita gente, como o RH, recebe mensagens de toda a operação (recepção, copa e outros), o que polui a caixa de entrada e pula o processo certo: o colaborador fala com o gerente, e o gerente fala com o RH. Bloquear a conversa entre todos cortaria a comunicação entre a Sede e os hotéis. A solução combina duas coisas: toda conversa nova chega primeiro em Solicitações, e algumas pessoas têm perfil restrito, que só recebe conversa nova de quem tem permissão.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 023 — SOLICITAÇÕES E PERFIL RESTRITO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4593)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Solicitações | [CHAT 23.01 · Lista principal com indicação de solicitações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4590), [CHAT 23.02 · Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4715), [CHAT 23.03 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4837), [CHAT 23.04 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4943), [CHAT 23.05 · Busca e filtro aplicados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4997), [CHAT 23.06 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5121) | Carregamento, vazio ("Nenhuma solicitação"), preenchido (nome, foto, cargo, propriedade e trecho da primeira mensagem), busca e filtro Sede ou Hotel, nenhum resultado com a opção de limpar; na lista principal, a indicação de quantas solicitações há, sem misturá-las às conversas |
+| Solicitação aberta | [CHAT 23.07 · Aceitar, arquivar ou excluir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5279), [CHAT 23.08 · Confirmação de excluir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5332), [CHAT 23.09 · Confirmação de arquivar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5353), [CHAT 23.10 · Solicitação aceita](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5409) | Preenchido, confirmação (antes de excluir e de arquivar), sucesso |
+| Solicitações arquivadas | [CHAT 23.11 · Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5019), [CHAT 23.12 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5135), [CHAT 23.13 · Remetente inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5230) | Preenchido (sem contador de notificação), vazio, remetente inativo (nome marcado "(inativo)", sem resposta possível) |
+| Perfil restrito | [CHAT 23.14 · Busca de colega com pessoa restrita](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5272), [CHAT 23.15 · Conversa com pessoa restrita, sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5372), [CHAT 23.16 · Só leitura, lado de quem não tem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5455), [CHAT 23.17 · Só leitura, lado da pessoa restrita](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5560), [CHAT 23.18 · Continuação autorizada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5647), [CHAT 23.19 · Adicionar participante, pessoa restrita não aparece](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5685) | Sem permissão (campo de escrever indisponível, com aviso de que a pessoa recebe mensagens pela liderança), só leitura (DEC-015 q5), sucesso (continuação autorizada) |
+| Estados gerais | [CHAT 23.20 · Solicitações sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5753), [CHAT 23.21 · Solicitações com erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5872) | Offline (aceitar, arquivar e excluir bloqueados até reconectar), erro (tentar de novo) |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Conversa nova chega em Solicitações (Prioridade: P1)
@@ -37,11 +51,11 @@ Quando alguém com quem a pessoa nunca conversou envia a primeira mensagem 1 pra
 
 **Cenários de aceite**:
 
-1. **Dado** dois colaboradores sem conversa 1 pra 1 aceita entre eles, **quando** um envia a primeira mensagem ao outro, **então** a conversa aparece em Solicitações para quem recebe, e não na lista principal dele.
-2. **Dado** uma solicitação, **quando** quem recebe toca em aceitar, **então** a conversa passa para a lista principal e fica lá, e as próximas mensagens dessa pessoa entram direto.
-3. **Dado** uma solicitação, **quando** quem recebe toca em excluir, **então** a conversa some da caixa de quem recebe, quem enviou não é avisado, e a mensagem continua guardada pelo prazo da DEC-007 q1.
+1. **Dado** dois colaboradores sem conversa 1 pra 1 aceita entre eles, **quando** um envia a primeira mensagem ao outro, **então** a conversa aparece em Solicitações para quem recebe, e não na lista principal dele (CHAT 23.01 e 23.02).
+2. **Dado** uma solicitação, **quando** quem recebe toca em aceitar, **então** a conversa passa para a lista principal e fica lá, e as próximas mensagens dessa pessoa entram direto (CHAT 23.07 e 23.10).
+3. **Dado** uma solicitação, **quando** quem recebe toca em excluir, **então** a conversa some da caixa de quem recebe, quem enviou não é avisado, e a mensagem continua guardada pelo prazo da DEC-007 q1 (confirmação no CHAT 23.08).
 4. **Dado** uma solicitação excluída, **quando** a mesma pessoa envia uma mensagem nova, **então** ela volta a cair em Solicitações.
-5. **Dado** uma solicitação, **quando** quem recebe toca em arquivar, **então** a conversa vai para Solicitações Arquivadas, e as mensagens futuras dessa pessoa vão para lá, sem notificação.
+5. **Dado** uma solicitação, **quando** quem recebe toca em arquivar, **então** a conversa vai para Solicitações Arquivadas, e as mensagens futuras dessa pessoa vão para lá, sem notificação (CHAT 23.09 e 23.11).
 6. **Dado** que o colaborador foi adicionado a um grupo ou participa de um canal, **quando** há mensagem nova, **então** o grupo ou canal está na lista principal, sem passar por Solicitações.
 
 ---
@@ -56,7 +70,7 @@ Algumas pessoas, como as do RH, têm perfil restrito. Elas só recebem conversa 
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador sem a permissão, **quando** ele procura uma pessoa com perfil restrito, **então** a encontra na busca, mas não consegue enviar mensagem, e vê um aviso de que a pessoa recebe mensagens pela liderança.
+1. **Dado** um colaborador sem a permissão, **quando** ele procura uma pessoa com perfil restrito, **então** a encontra na busca, mas não consegue enviar mensagem, e vê um aviso de que a pessoa recebe mensagens pela liderança (CHAT 23.14 e 23.15).
 2. **Dado** um colaborador sem a permissão, **quando** ele tenta enviar mensagem à pessoa restrita direto na API, **então** o servidor recusa.
 3. **Dado** um colaborador com a permissão, **quando** ele envia a primeira mensagem à pessoa restrita, **então** a conversa chega em Solicitações para ela.
 4. **Dado** um colaborador lotado na Sede sem a permissão, **quando** ele tenta enviar mensagem à pessoa restrita, **então** é bloqueado como qualquer outro sem a permissão.
@@ -75,9 +89,9 @@ Em Solicitações, a pessoa encontra quem escreveu por uma barra de busca e por 
 
 **Cenários de aceite**:
 
-1. **Dado** solicitações de pessoas da Sede e de hotéis, **quando** a pessoa filtra por Sede, **então** vê só as solicitações de quem está lotado numa propriedade do tipo Sede.
+1. **Dado** solicitações de pessoas da Sede e de hotéis, **quando** a pessoa filtra por Sede, **então** vê só as solicitações de quem está lotado numa propriedade do tipo Sede (CHAT 23.05).
 2. **Dado** a aba Solicitações, **quando** a pessoa busca por parte do nome de quem enviou, **então** vê só as solicitações que correspondem.
-3. **Dado** busca e filtro combinados, **quando** não há resultado, **então** a lista mostra o estado vazio, com a opção de limpar a busca e o filtro.
+3. **Dado** busca e filtro combinados, **quando** não há resultado, **então** a lista mostra o estado vazio, com a opção de limpar a busca e o filtro (CHAT 23.06).
 
 ---
 
@@ -91,10 +105,10 @@ Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um gru
 
 **Cenários de aceite**:
 
-1. **Dado** o dono de um grupo sem a permissão, **quando** ele tenta adicionar uma pessoa com perfil restrito, **então** a pessoa não aparece como opção, e o servidor recusa a tentativa feita direto na API.
+1. **Dado** o dono de um grupo sem a permissão, **quando** ele tenta adicionar uma pessoa com perfil restrito, **então** a pessoa não aparece como opção (CHAT 23.19), e o servidor recusa a tentativa feita direto na API.
 2. **Dado** o dono de um grupo com a permissão, **quando** ele adiciona a pessoa restrita, **então** ela entra no grupo.
-3. **Dado** uma conversa 1 pra 1 entre A e B, **quando** o perfil de B passa a ser restrito e A não tem a permissão, **então** A continua vendo o histórico, mas não consegue enviar mensagem.
-4. **Dado** essa conversa só leitura, **quando** B autoriza a continuação, **então** A volta a enviar mensagens nela.
+3. **Dado** uma conversa 1 pra 1 entre A e B, **quando** o perfil de B passa a ser restrito e A não tem a permissão, **então** A continua vendo o histórico, mas não consegue enviar mensagem (CHAT 23.16).
+4. **Dado** essa conversa só leitura, **quando** B autoriza a continuação, **então** A volta a enviar mensagens nela (CHAT 23.17 e 23.18).
 5. **Dado** essa conversa só leitura, **quando** B envia uma mensagem a A, **então** escrever já conta como autorizar a continuação, e A volta a enviar mensagens, como diz a DEC-015 q1 para a conversa iniciada pela pessoa restrita (decisão da PO de 2026-11-26).
 6. **Dado** uma solicitação de quem tem a permissão, aceita pela pessoa restrita sem responder, **quando** quem enviou perde a permissão, **então** continua enviando mensagens nessa conversa, porque aceitar também conta como autorizar a continuação (decisão da PO de 2026-12-04).
 
@@ -123,25 +137,8 @@ Enquanto a conversa está em Solicitações, quem recebe tem um push só, "Nova 
 - Os dois colaboradores enviam a primeira mensagem um ao outro ao mesmo tempo: existe uma só conversa (SPEC-022, FR-002), e ela fica aceita para os dois, porque cada um iniciou.
 - Pessoa restrita que também tem a permissão de conversar com perfis restritos: as duas permissões valem, e ela pode iniciar e receber conversa de outros restritos.
 - Pessoa restrita que deixa de ser restrita: as conversas só leitura voltam a aceitar mensagens do outro lado.
-- Quem enviou é inativado com a solicitação pendente: a solicitação continua visível, com o nome marcado "(inativo)", sem resposta possível (DEC-007 q2).
-- Solicitações Arquivadas: a pessoa pode aceitar ou excluir a conversa, como em Solicitações; aceitar leva a conversa à lista principal e desfaz o arquivamento daquele remetente (decisão da PO de 2026-11-26).
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 023 — SOLICITAÇÕES E PERFIL RESTRITO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4595)), atualizados em 2026-12-01, um por estado, com o código `CHAT 23.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Solicitações | Carregamento, vazio e preenchido | Lista de solicitações com nome, foto, cargo, propriedade e trecho da primeira mensagem; vazio: "Nenhuma solicitação" | [23.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4837), [23.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4943), [23.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4715) |
-| Solicitações | Busca e filtro | Barra de busca e filtro Sede ou Hotel; vazio com opção de limpar | [23.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4997), [23.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5121) |
-| Solicitação aberta | Preenchido e confirmação | Mensagens e as ações aceitar, excluir e arquivar; confirmação antes de excluir e de arquivar | [23.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5279), [23.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5332), [23.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5353), [23.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-5409) |
-| Solicitação de remetente inativo | Sem permissão | Continua visível, com o nome marcado "(inativo)", sem resposta possível | [23.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5230) |
-| Solicitações Arquivadas | Vazio e preenchido | Lista das arquivadas, sem contador de notificação | [23.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5135), [23.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5019) |
-| Lista principal | Preenchido | Indicação de quantas solicitações há, sem misturá-las às conversas | [23.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2892-4590) |
-| Conversa com pessoa restrita | Sem permissão | Campo de escrever indisponível, com aviso de que a pessoa recebe mensagens pela liderança | [23.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5272), [23.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5372) |
-| Conversa só leitura (DEC-015 q5) | Sem permissão e sucesso | Histórico visível, sem campo de escrever; para a pessoa restrita, a ação de autorizar a continuação | [23.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5455), [23.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5560), [23.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5647) |
-| Adicionar participante ao grupo | Sem permissão | A pessoa restrita não aparece como opção para quem não tem a permissão | [23.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5685) |
-| Qualquer tela | Offline e erro | Aviso de sem conexão; ações bloqueadas até reconectar; falha com opção de tentar de novo | [23.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5753), [23.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2893-5872) |
+- Quem enviou é inativado com a solicitação pendente: a solicitação continua visível, com o nome marcado "(inativo)", sem resposta possível (DEC-007 q2; CHAT 23.13).
+- Solicitações Arquivadas: a pessoa pode aceitar ou excluir a conversa, como em Solicitações; aceitar leva a conversa à lista principal e desfaz o arquivamento daquele remetente (decisão da PO de 2026-11-26; CHAT 23.11).
 
 ## Requisitos *(obrigatório)*
 
