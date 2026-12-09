@@ -56,7 +56,7 @@ Perguntas feitas nesta sessão:
 
 ### Sessão 2026-12-09
 
-- Q: O PROP 21.02 diz "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", com máscara, mas o CNPJ é gravado sem máscara; qual dos dois vale? → A: Os dois: o texto da tela fica, e a máscara é só a forma de exibir o CNPJ ao colaborador; o valor enviado ao servidor e gravado segue com os 14 caracteres, sem máscara (DOC-062, q6, e FR-002), sem mudança na decisão (revisão dos frames do Figma, 2026-12-09).
+- P: O PROP 21.02 diz "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", com máscara, mas o CNPJ é gravado sem máscara; qual dos dois vale? → R: Os dois: o texto da tela fica, e a máscara é só a forma de exibir o CNPJ ao colaborador; o valor enviado ao servidor e gravado segue com os 14 caracteres, sem máscara (DOC-062, q6, e FR-002), sem mudança na decisão (revisão dos frames do Figma, 2026-12-09).
 
 ## Telas e frames do Figma
 
