@@ -55,8 +55,8 @@ Nenhuma dependência nova.
 | `files-api` | `tests/unit` | Avaliação do acesso e regras de nome, de concessão e de emergência |
 | `files-api` | `tests/contract` | Cada operação nova e alterada, contra o contrato oficial |
 | `files-api` | `tests/integration` | Migração, predicado de visibilidade no PostgreSQL e clientes de Usuários e de Estrutura contra os mocks |
-| `org-api` | contrato | `getUserManagedUnits` |
-| `users-api` | unitários e contrato | `includedInAdmin` no registro do catálogo e em `getUserAuthorization` |
+| `org-api` | contrato | `getUserManagedUnits` e `listPropertyDirectory` |
+| `users-api` | unitários e contrato | `includedInAdmin` no registro do catálogo e em `getUserAuthorization`; `listRoleDirectory` |
 | aplicativo | Jest e React Native Testing Library | Telas e estados |
 
 **Plataforma alvo**:
@@ -73,9 +73,11 @@ Nenhuma dependência nova.
   - regra de leitura nas operações da SPEC-001.
 - `services/users-api`:
   - `includedInAdmin` no catálogo e em `getUserAuthorization`;
-  - `arquivos` nos consumidores de `getUserOfficialLink` e `getUserAuthorization`.
+  - `arquivos` nos consumidores de `getUserOfficialLink` e `getUserAuthorization`;
+  - `listRoleDirectory` (D1).
 - `services/org-api`:
   - `getUserManagedUnits`, depois do merge da SPEC-013 e da SPEC-009;
+  - `listPropertyDirectory` (D1), depois do merge da SPEC-009;
   - `arquivos` nos consumidores de `lookupPropertiesByIds`.
 - `infra/compose`:
   - `ORG_API_BASE_URL` no `files-api`;
@@ -110,9 +112,9 @@ Nenhuma dependência nova.
 
 **Escala e escopo**:
 
-- Arquivos: 14 operações novas e 6 alteradas;
-- Estrutura: 1 operação nova e 1 com consumidor a mais;
-- Usuários: 2 operações com consumidor a mais e o campo `includedInAdmin`;
+- Arquivos: 15 operações novas e 6 alteradas;
+- Estrutura: 2 operações novas e 1 com consumidor a mais;
+- Usuários: 1 operação nova, 2 com consumidor a mais e o campo `includedInAdmin`;
 - telas: 44 frames (ARQ 02.01 a 02.44), menos os que a `DEC-066` q2 tira.
 
 ## Verificação da constituição
@@ -138,7 +140,7 @@ Nenhuma dependência nova.
 O resumo está em [contracts/README.md](contracts/README.md).
 
 - [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml):
-  - tag `Pastas` e 14 operações novas sob `/folders`;
+  - tag `Pastas` e 15 operações novas sob `/folders`, entre elas `getFolderGrantOptions` (D1);
   - permissão `files.folders.readAll`;
   - `folderId` em `CreateFileInput` e em `File`, e `accessMode` em `File`;
   - filtros `folderId` e `withoutFolder` em `searchFiles`;
@@ -146,9 +148,11 @@ O resumo está em [contracts/README.md](contracts/README.md).
   - 7 códigos de erro e a resposta `ServiceUnavailable`.
 - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml):
   - `includedInAdmin` em `PermissionCatalogInput` e em `CatalogPermission`, com o efeito em `getUserAuthorization` e em `registerPermissionCatalog`;
-  - `arquivos` nos consumidores de `getUserOfficialLink` e de `getUserAuthorization`.
+  - `arquivos` nos consumidores de `getUserOfficialLink` e de `getUserAuthorization`;
+  - `listRoleDirectory` (`GET /roles/directory`, interna, D1).
 - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
   - `getUserManagedUnits` (`GET /managed-units/{userId}`);
+  - `listPropertyDirectory` (`GET /properties/directory`, interna, D1);
   - `arquivos` nos consumidores de `lookupPropertiesByIds`.
 
 ### ADRs
@@ -177,20 +181,24 @@ O resumo está em [contracts/README.md](contracts/README.md).
   - É o que mantém os arquivos das pastas e os "Arquivos fora de pastas", que guardam `general` sem vínculo.
   - É de mão única: **o código desta spec que guarda `general` em pasta ou fora dela (envio fora de pasta e "Arquivos fora de pastas") só recebe merge depois da revisão do ADR-015** que registra a D1.
   - A migração desta spec encadeia na `20261209_spec001b`.
-- **SPEC-013 (PR #150) e SPEC-009.** `getUserManagedUnits` lê os responsáveis da propriedade, da 013 (`property_managers`), e os do setor na propriedade, da 009 (`property_sector_managers`).
-  - A **implementação** dessa rota no `org-api` espera o merge das duas; até lá, o `files-api` usa o mock (ADR-021).
+- **SPEC-013 (PR #150) e SPEC-009.** `getUserManagedUnits` lê os responsáveis da propriedade, da 013 (`property_managers`), e os do setor na propriedade, da 009 (`property_sector_managers`). `listPropertyDirectory` (D1) lê os setores na propriedade, da 009.
+  - A **implementação** dessas rotas no `org-api` espera o merge das duas (a `listPropertyDirectory`, só o da 009); até lá, o `files-api` usa o mock (ADR-021).
   - Esta spec não copia nada do que a 013 cria no contrato de Estrutura.
 - **`DEC-060` — notificação do aplicativo.** O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) espera a spec de notificações. Até lá, a abertura da emergência fica só na auditoria, e o SC-004 não é cumprido por inteiro (ADR-054, Consequências).
 - **SPEC-020.** Nenhuma dependência: as permissões `files.*` seguem sem escopo.
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todos foram decididos: a D1 e a D2 q1 a q3 pelo Tech Lead (a D2 na `DEC-080`), e a D2 q4 e a D3 pela UX/UI na `DEC-081`. Não há decisão em aberto; antes do `/speckit-tasks`, falta escrever nos contratos as operações da D1.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todos foram decididos: a D1 e a D2 q1 a q3 pelo Tech Lead (a D2 na `DEC-080`), e a D2 q4 e a D3 pela UX/UI na `DEC-081`. Não há decisão em aberto, e as operações da D1 já estão nos contratos.
 
 ### D1 — Nomes e opções da tela de conceder acesso — decidida
 
 - **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo, com um ajuste. A rota interna de Estrutura Organizacional **lista** as unidades (as propriedades ativas e os setores de cada uma, com os nomes), em vez de consultar setores por identificador. Motivo do ajuste: pelo ADR-054, item 3, o responsável concede a qualquer propriedade ou setor, então a tela precisa da lista de opções, e uma consulta por identificador só traduz os identificadores que o `files-api` já conhece. A mesma rota dá os nomes nas telas de acesso. Ela depende do modelo de setores na propriedade da SPEC-009, como a `getUserManagedUnits`. **Como desfazer:** o do item "Alternativas" (a), com as rotas internas sem uso.
-- **Contrato:** `getFolderGrantOptions` em Arquivos, a lista interna de perfis em Usuários e a lista interna de unidades em Estrutura Organizacional entram nos contratos, como acréscimo e com `arquivos` como consumidor, antes do `/speckit-tasks` (Passo 4b).
+- **Contrato (escrito nesta branch em 2026-12-09, só acréscimos):**
+  - `getFolderGrantOptions` (`GET /folders/{folderId}/grant-options`) em Arquivos, para o responsável da unidade dona, com os perfis (menos o `admin`), as propriedades ativas e os setores ativos de cada uma, com os nomes; 503 se Usuários ou Estrutura falharem;
+  - `listRoleDirectory` (`GET /roles/directory`) em Usuários, interna, com token de serviço e `arquivos` como consumidor: os perfis, menos o `admin`, com código e nome;
+  - `listPropertyDirectory` (`GET /properties/directory`) em Estrutura Organizacional, interna, com token de serviço e `arquivos` como consumidor: as propriedades ativas, com tipo e setores ativos, e os nomes;
+  - `getFolderAccess` e `FolderOwnerUnit` passam a dizer de onde vêm `roleName` e `sectorName`; perfil ou setor inativo vem sem nome.
 
 - **Tipo:** técnico, de mão dupla, porque só acrescenta rotas. Quem decide: o Tech Lead.
 - **Contexto:**
@@ -208,7 +216,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
   - (a) o aplicativo usar as rotas públicas, o que obriga a dar `users.roles.read` e `structures.*.read` a todo responsável;
   - (b) mostrar só os identificadores, o que deixa a tela ilegível.
 - **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
-- **Até as rotas entrarem nos contratos:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
+- **Até o `org-api` implementar `listPropertyDirectory`** (depois do merge da SPEC-009): o `files-api` e o aplicativo usam o mock gerado do contrato (ADR-021), e nada da tela de conceder (ARQ 02.22) espera.
 
 ### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 decidida (`DEC-081` q2)
 
@@ -310,8 +318,8 @@ services/files-api/
 │   │       ├── access_audit_log.py         # novo: eventos de acesso (ADR-008), no padrão do security_event_log
 │   │       └── folder_history.py           # novo: ADR-029
 │   ├── infrastructure/
-│   │   ├── clients/org_api_managed_units.py      # novo: getUserManagedUnits e lookupPropertiesByIds
-│   │   ├── clients/users_api_access.py           # novo: getUserAuthorization (roles) e getUserOfficialLink
+│   │   ├── clients/org_api_managed_units.py      # novo: getUserManagedUnits, lookupPropertiesByIds e listPropertyDirectory
+│   │   ├── clients/users_api_access.py           # novo: getUserAuthorization (roles), getUserOfficialLink e listRoleDirectory
 │   │   ├── audit/structured_log_access_audit_log.py # novo, como o structured_log_security_event_log
 │   │   ├── database/models/folder.py             # novo: folders, access_grants, emergency_accesses e folder_history
 │   │   └── repositories/                         # pastas, concessões e predicado de visibilidade em SQL
@@ -323,12 +331,13 @@ services/files-api/
 
 services/users-api/src/users_api/
 ├── domain/authorization.py                 # admin sem as permissões com includedInAdmin false
-├── api/routes.py, api/internal_auth.py     # includedInAdmin; arquivos em getUserOfficialLink e getUserAuthorization
+├── api/routes.py, api/internal_auth.py     # includedInAdmin; listRoleDirectory; arquivos em getUserOfficialLink, getUserAuthorization e listRoleDirectory
 └── alembic/versions/<nova>_included_in_admin.py   # coluna no catálogo, com padrão verdadeiro
 
 services/org-api/src/org_api/
 ├── api/routes/managed_units.py             # novo: getUserManagedUnits (depois da 013 e da 009)
-└── api/internal_auth.py                    # arquivos em lookupPropertiesByIds e em getUserManagedUnits
+├── api/routes/property_directory.py        # novo: listPropertyDirectory (depois da 009)
+└── api/internal_auth.py                    # arquivos em lookupPropertiesByIds, getUserManagedUnits e listPropertyDirectory
 
 infra/compose/
 ├── docker-compose.yml                      # ORG_API_BASE_URL no files-api; record_access_expirations no laço da files-quarantine
@@ -365,8 +374,8 @@ Só depois de existir um perfil além do `admin` (`DEC-066` q1):
 5. Concessões, acesso individual e acesso próprio do arquivo (Histórias 2 e 3); emergência (História 5) e Diretoria (História 4).
 6. Rotina do fim e do vencimento.
 7. Aplicativo, pelos frames, com a conferência com o Figma.
-8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009.
-9. O que depende da D1, depois das rotas nos contratos, o que depende da D2 q1 a q3, depois da revisão do ADR-054 (#203), e o que depende da `DEC-060`, depois da SPEC-040.
+8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009, e `listPropertyDirectory`, depois do merge da 009. `users-api`: `listRoleDirectory`.
+9. O que depende da D2 q1 a q3, depois da revisão do ADR-054 (#203), e o que depende da `DEC-060`, depois da SPEC-040.
 
 ## Para a SPEC-001
 

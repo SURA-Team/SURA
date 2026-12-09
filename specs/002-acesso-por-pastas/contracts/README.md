@@ -22,6 +22,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 | `setFileAccessMode` | `PUT /folders/{folderId}/files/{fileId}/access` | Responsável da unidade dona |
 | `createFileGrant` | `POST /folders/{folderId}/files/{fileId}/access/grants` | Responsável da unidade dona; arquivo em `own` |
 | `deleteFileGrant` | `DELETE /folders/{folderId}/files/{fileId}/access/grants/{grantId}` | Responsável da unidade dona; idempotente |
+| `getFolderGrantOptions` | `GET /folders/{folderId}/grant-options` | Responsável da unidade dona; perfis (menos o `admin`), propriedades e setores ativos, com os nomes (D1); 503 se Usuários ou Estrutura falharem |
 
 ## Arquivos — operações alteradas
 
@@ -35,10 +36,10 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 ## Arquivos — permissões, schemas e respostas
 
 - Permissão nova `files.folders.readAll` (Diretoria), registrada com `includedInAdmin: false`.
-- Schemas novos: `Folder`, `FolderOwnerUnit`, `FolderViewerAccess`, `CreateFolderInput`, `RenameFolderInput`, `AccessGrantType`, `AccessGrant`, `CreateAccessGrantInput`, `FolderAccess`, `FileAccessMode`, `FileAccess`, `FileAccessModeInput`, `CreateEmergencyAccessInput`, `EmergencyAccess` e os envelopes.
+- Schemas novos: `Folder`, `FolderGrantOptions`, `FolderOwnerUnit`, `FolderViewerAccess`, `CreateFolderInput`, `RenameFolderInput`, `AccessGrantType`, `AccessGrant`, `CreateAccessGrantInput`, `FolderAccess`, `FileAccessMode`, `FileAccess`, `FileAccessModeInput`, `CreateEmergencyAccessInput`, `EmergencyAccess` e os envelopes.
 - Campos novos: `CreateFileInput.folderId`, `File.folderId` e `File.accessMode`.
 - Respostas e códigos novos: `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED` (com `details.reason`: `folderAccess`, `unitManager`, `adminOnly` ou `ownerUnit`), `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN`, `EMERGENCY_ACCESS_NOT_FOUND` e a resposta `ServiceUnavailable`.
-- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida; as rotas entram antes do `/speckit-tasks`), regras da D2 e da D3, decididas na `DEC-080` e na `DEC-081`, e o aviso de emergência (`DEC-060`).
+- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida e escrita nos contratos), regras da D2 e da D3, decididas na `DEC-080` e na `DEC-081`, e o aviso de emergência (`DEC-060`).
 
 ## Usuários
 
@@ -50,6 +51,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 | `registerPermissionCatalog` | Mudar `includedInAdmin` invalida o cache de autorização dos usuários com `admin` |
 | `getUserAuthorization` | O `admin` não recebe as permissões com `includedInAdmin: false`; `arquivos` como consumidor, lendo só `roles`, sem cache |
 | `getUserOfficialLink` | `arquivos` como consumidor |
+| `listRoleDirectory` | Nova: `GET /roles/directory`, interna, token de serviço, consumidor `arquivos`, `APROVADO_NAO_IMPLEMENTADO`. Os perfis, menos o `admin`, com código e nome, ordenados pelo nome; schema `RoleDirectoryEntry` (D1) |
 
 ## Estrutura Organizacional
 
@@ -59,6 +61,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 | --- | --- |
 | `getUserManagedUnits` | Nova: `GET /managed-units/{userId}`, interna, token de serviço, consumidor `arquivos`, `APROVADO_NAO_IMPLEMENTADO`. A implementação espera o merge da SPEC-013 e da SPEC-009 |
 | `lookupPropertiesByIds` | `arquivos` como consumidor (tipo da propriedade, para a unidade dona) |
+| `listPropertyDirectory` | Nova: `GET /properties/directory`, interna, token de serviço, consumidor `arquivos`, `APROVADO_NAO_IMPLEMENTADO`. As propriedades ativas, com tipo e setores ativos, e os nomes; schema `PropertyDirectoryEntry` (D1). A implementação espera o merge da SPEC-009 |
 
 ## Outros documentos alterados nesta branch
 

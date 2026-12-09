@@ -13,6 +13,7 @@ Decisões técnicas do [plano](plan.md), com o motivo e as alternativas. As regr
 | Unidades de que é responsável | Estrutura Organizacional | `getUserManagedUnits` (nova) |
 
 - O tipo da propriedade (hotel ou sede), que define a unidade dona na criação (FR-002), vem de `lookupPropertiesByIds`.
+- Os nomes e as opções da concessão (D1 do plano) vêm de `listRoleDirectory`, em Usuários, e de `listPropertyDirectory`, em Estrutura Organizacional, só nas telas de acesso e em `getFolderGrantOptions`; não entram na avaliação do acesso.
 - Timeout de 2 s, uma retentativa e *circuit breaker*, como o `auth_api_permission_resolver.py` atual. Sem cache (T8 e ADR-054, item 8).
 - O contexto só é montado quando é preciso: o arquivo fora de pastas e a pessoa com `files.folders.readAll` não pedem nenhuma consulta.
 

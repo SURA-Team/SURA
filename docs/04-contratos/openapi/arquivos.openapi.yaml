@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-09
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
-# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -173,9 +173,9 @@ x-sura-pendencias:
   - >-
     SPEC-002, D1 decidida pelo Tech Lead em 2026-12-09 (plano da spec): os nomes de
     setor e de perfil e as opções de perfil e de unidade da tela de conceder acesso
-    (ARQ 02.22) vêm de `getFolderGrantOptions`, apoiada numa lista interna de perfis em
-    Usuários e numa lista interna de unidades em Estrutura Organizacional. Até essas
-    operações entrarem nos contratos, `sectorName` e `roleName` vêm ausentes.
+    (ARQ 02.22) vêm de `getFolderGrantOptions`, apoiada em `listRoleDirectory`, de
+    Usuários, e em `listPropertyDirectory`, de Estrutura Organizacional. A implementação
+    de `listPropertyDirectory` espera o merge da SPEC-009; até lá, o mock (ADR-021).
   - >-
     SPEC-002: a unidade dona da subpasta, quem cria pasta e as concessões iniciais do
     arquivo que passa a ter acesso próprio foram decididas na `DEC-080` (mão única) e
@@ -1184,10 +1184,8 @@ paths:
       x-sura-permissao: files.files.read
       x-sura-pendencia: >-
         Onde o aplicativo mostra a pasta acessível cuja pasta-mãe a pessoa não acessa
-        (sem `parentId`, abaixo, com `sharedWithoutParent`) depende da UX/UI
-        (`DEC-081` q1). O nome do setor dono e o nome do perfil das concessões vêm das
-        operações da D1 do plano da SPEC-002, decidida, que ainda vão entrar nos
-        contratos.
+        (sem `parentId`, abaixo, com `sharedWithoutParent`) foi decidido pela UX/UI na
+        `DEC-081` q1: junto das pastas da raiz, com o nome da unidade dona.
       description: |
         Lista, numa página, as pastas que a pessoa acessa num nível da árvore (SPEC-002,
         História 1; ADR-054). Só aparecem as pastas com acesso: a pasta sem acesso não é
@@ -1557,8 +1555,9 @@ paths:
         Os nomes vêm dos serviços donos, a cada resposta, sem réplica: o da pessoa por
         `lookupUsersByIds`, de Usuários, e o da propriedade por `lookupPropertiesByIds`,
         de Estrutura Organizacional. O nome que não pôde ser obtido vem ausente, e a
-        consulta não falha. O nome do setor e o do perfil dependem de decisão técnica
-        (rascunho de DEC no plano da SPEC-002) e, até ela, vêm ausentes.
+        consulta não falha. O nome do perfil vem de `listRoleDirectory`, de Usuários, e o
+        do setor, de `listPropertyDirectory`, de Estrutura Organizacional (D1 do plano da
+        SPEC-002); o de perfil ou setor inativo vem ausente.
       responses:
         '200':
           description: Acesso da pasta.
@@ -1694,6 +1693,80 @@ paths:
           $ref: '#/components/responses/FolderNotFound'
         '409':
           $ref: '#/components/responses/AccessGrantAlreadyExists'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /folders/{folderId}/grant-options:
+    parameters:
+      - $ref: '#/components/parameters/FolderId'
+    get:
+      tags: [Pastas]
+      summary: Consultar as opções da concessão de acesso à pasta
+      operationId: getFolderGrantOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Ser responsável da unidade dona da pasta, sem permissão `files.*` nova (ADR-054,
+        itens 3 e 4), como em `createFolderGrant`.
+      description: |
+        Devolve os perfis e as unidades a que o responsável pode conceder o acesso à
+        pasta, com os nomes, para a tela de conceder acesso (SPEC-002, FR-006; ARQ 02.22).
+        Decisão técnica do Tech Lead de 2026-12-09 (D1 do plano): o servidor monta as
+        opções, e o responsável não precisa de `users.roles.read` nem de
+        `structures.*.read`.
+
+        **Opções.**
+
+        - `roles`: os perfis cadastrados, menos o `admin`, que não recebe concessão de
+          pasta (ADR-054, item 5), por `listRoleDirectory`, de Usuários;
+        - `properties`: as propriedades ativas, cada uma com os setores ativos dela, por
+          `listPropertyDirectory`, de Estrutura Organizacional. Servem às concessões
+          `property` e `propertySector` de `createFolderGrant`.
+
+        A concessão individual (`user`) não usa esta operação.
+
+        **Dependências.** As duas consultas usam o token de serviço do ADR-031, sem cache
+        e sem réplica (ADR-054, item 8). Sem uma delas, HTTP 503, porque a tela não pode
+        oferecer opções incompletas.
+
+        Quem não é responsável da unidade dona recebe HTTP 403 `FOLDER_ACCESS_DENIED`,
+        com `details.reason: unitManager`. Somente leitura, sem efeito colateral e
+        idempotente.
+      responses:
+        '200':
+          description: Opções da concessão.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FolderGrantOptions'
+              example:
+                success: true
+                data:
+                  roles:
+                    - roleCode: auditoria
+                      roleName: Auditoria
+                  properties:
+                    - propertyId: property-headquarters
+                      propertyName: Sede Curitiba
+                      type: headquarters
+                      sectors:
+                        - sectorId: sector-finance
+                          sectorName: Financeiro
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/FolderAccessDenied'
+        '404':
+          $ref: '#/components/responses/FolderNotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -2443,6 +2516,59 @@ components:
           format: date-time
           description: Fim da validade da URL, 15 minutos após a emissão, em ISO 8601 UTC.
 
+    FolderGrantOptions:
+      type: object
+      description: |
+        Opções da concessão de acesso à pasta, devolvidas por `getFolderGrantOptions`
+        (SPEC-002, D1 do plano).
+      required: [roles, properties]
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          description: Perfis, menos o `admin`, ordenados pelo nome.
+          items:
+            type: object
+            required: [roleCode, roleName]
+            additionalProperties: false
+            properties:
+              roleCode:
+                type: string
+                example: auditoria
+              roleName:
+                type: string
+                example: Auditoria
+        properties:
+          type: array
+          description: Propriedades ativas, ordenadas pelo nome, com os setores ativos de cada uma.
+          items:
+            type: object
+            required: [propertyId, propertyName, type, sectors]
+            additionalProperties: false
+            properties:
+              propertyId:
+                type: string
+                example: property-headquarters
+              propertyName:
+                type: string
+                example: Sede Curitiba
+              type:
+                type: string
+                enum: [hotel, headquarters]
+              sectors:
+                type: array
+                items:
+                  type: object
+                  required: [sectorId, sectorName]
+                  additionalProperties: false
+                  properties:
+                    sectorId:
+                      type: string
+                      example: sector-finance
+                    sectorName:
+                      type: string
+                      example: Financeiro
+
     Folder:
       type: object
       required: [id, name, ownerUnit, createdById, createdAt, updatedAt, viewerAccess]
@@ -2490,7 +2616,7 @@ components:
         Unidade dona da pasta (ADR-054, item 2): a propriedade, na pasta de um hotel, ou
         o setor na propriedade, na pasta da sede (com `sectorId`). Fixada na criação.
         Os nomes vêm dos serviços donos a cada resposta e vêm ausentes quando não puderam
-        ser obtidos; `sectorName` depende de decisão técnica (plano da SPEC-002).
+        ser obtidos; `sectorName` vem de `listPropertyDirectory` (D1 do plano da SPEC-002).
       properties:
         propertyId:
           type: string
