@@ -15,11 +15,11 @@ description: "Lista de tarefas da SPEC-001 — Envio e pré-visualização de ar
 
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente.
 
-**Ajustes do spec.md já decididos**: as tarefas seguem o spec.md com os ajustes abaixo, decididos e ainda não escritos nele (a PO os aplica na mesma branch):
+**Ajustes do spec.md já decididos**: as tarefas seguem o spec.md com os ajustes abaixo. A PO os aplicou no commit `675b5e15` (2026-12-09), depois da geração desta lista; os rótulos provisórios foram trocados pelos dela: o limite de 10 é o **cenário 10 da História 1** (US1-c10), e o lote é o **FR-022**, sem cenário próprio no `spec.md` (brecha para a PO; o teste segue como US5-c3).
 
-- `DEC-065`: FR-011 e ARQ 01.19 sem promessa de aviso; a História 6 e o FR-021 saem (nenhuma tarefa para eles); nada de "baixar"; FR e cenário novos para as URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2), aqui sob a US5 com o FR provisório **FR-022** ([plano, M2](plan.md#m2--rótulo-do-cenário-novo-das-urls-em-lote)); FR-004 e a premissa de documentos citam o ADR-053;
+- `DEC-065`: FR-011 e ARQ 01.19 sem promessa de aviso; a História 6 e o FR-021 saem (nenhuma tarefa para eles); nada de "baixar"; FR e cenário novos para as URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2), aqui sob a US5 com o **FR-022**, o mesmo número que a PO usou ([plano, M2](plan.md#m2--rótulo-do-cenário-novo-das-urls-em-lote)); FR-004 e a premissa de documentos citam o ADR-053;
 - foto de perfil de outra pessoa entregue a qualquer pessoa autenticada em `getFileReadUrls` (D2 do plano, revisão de 2026-12-09 do ADR-049, item 3);
-- `DEC-079` q1: até 10 arquivos por envio; ao escolher mais de 10, aviso "Você pode enviar até 10 arquivos por vez", e ficam os 10 primeiros, num frame novo no padrão do ARQ 01.12 que a UX/UI ainda vai desenhar. Aqui ele é o cenário **US1-L**;
+- `DEC-079` q1: até 10 arquivos por envio; ao escolher mais de 10, aviso "Você pode enviar até 10 arquivos por vez", e ficam os 10 primeiros, num frame novo no padrão do ARQ 01.12 que a UX/UI ainda vai desenhar. No `spec.md`, é o cenário 10 da História 1 (US1-c10);
 - `DEC-079` q2: "Cancelar" volta sem pop-up e sem rascunho; o cenário 3 da História 3 e o ARQ 01.18 saem (nenhuma tarefa);
 - `DEC-079` q3: a tela de resultado (ARQ 01.19 a 01.22) mostra a situação enquanto está aberta; o texto do ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado; a busca continua só com os liberados.
 
@@ -203,7 +203,7 @@ Escreva em português do Brasil.
 
 ## Fase 7: História de usuário 5 - Ver quem enviou o arquivo e URLs de leitura em lote (Prioridade: P3)
 
-**Objetivo**: nome de quem enviou resolvido em Usuários, opções do filtro "Responsável pelo envio" e `getFileReadUrls` (FR-022 provisório, `DEC-065` q5), com a regra da foto de perfil da D2
+**Objetivo**: nome de quem enviou resolvido em Usuários, opções do filtro "Responsável pelo envio" e `getFileReadUrls` (FR-022, `DEC-065` q5), com a regra da foto de perfil da D2
 
 **Teste independente**: com arquivos de dois colaboradores, conferir o nome na lista e no detalhe e as opções do filtro; pedir as URLs de 3 arquivos em lote
 
@@ -330,7 +330,7 @@ Tarefa: "T052 Testes de tela do resultado em apps/mobile/src/features/files/__te
 | US1-c7 | T028, T030, T033 | — |
 | US1-c8 | T027, T032 | — |
 | US1-c9 | T031, T032 | — |
-| US1-L (`DEC-079` q1) | T031, T044 | T045 (frame novo) |
+| US1-c10 (`DEC-079` q1) | T031, T044 | T045 (frame novo) |
 | US2-c1 | T046 | — |
 | US2-c2 | T047, T052 | — |
 | US2-c3 | T047, T048, T052 | — |
@@ -348,7 +348,7 @@ Tarefa: "T052 Testes de tela do resultado em apps/mobile/src/features/files/__te
 | US4-c8 | T070 | — |
 | US5-c1 | T078, T083 | — |
 | US5-c2 | T079, T083 | — |
-| US5-c3 (FR-022, com a D2) | T080, T081, T082, T084 | — |
+| US5-c3 (FR-022, com a D2; sem cenário no `spec.md`) | T080, T081, T082, T084 | — |
 | FR-014 (sem cenário, M5) | T063 | — |
 
 Fora desta lista, por decisão: o cenário 3 da História 3 e o ARQ 01.18 (`DEC-079` q2), a História 6 e o FR-021 (`DEC-065` q3), o aviso de liberação (SPEC-040) e o download (`DEC-065` q4).
