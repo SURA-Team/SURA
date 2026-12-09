@@ -44,14 +44,14 @@ O comportamento decidido já está no acervo e **não é repetido aqui**. Esta s
 
 ### Sessão 2026-12-09
 
-- Q: Nos textos montados para qualquer nome, como a propriedade e o setor aparecem? → A: "da propriedade <nome>" e "do setor <nome>", como nas mensagens de bloqueio; vale também para a SPEC-013 (DEC-078 q1, Bee, 2026-12-09)
+- Q: Nos textos montados para qualquer nome, como a propriedade e o setor aparecem? → A: "da propriedade &lt;nome&gt;" e "do setor &lt;nome&gt;", como nas mensagens de bloqueio; vale também para a SPEC-013 (DEC-078 q1, Bee, 2026-12-09)
 - Q: O ícone num círculo de fundo nos pop-ups entra nesta spec? → A: Não. Vira um Retoque à parte, para todos os pop-ups, fora desta spec e da SPEC-013 (DEC-078 q7, Bee, 2026-12-09)
 - Q: Quem atualiza a seção 5.7 da especificação de UX/UI de Estrutura Organizacional com os frames PROP 09? → A: A UX/UI (DEC-078 q8, Bee, 2026-12-09)
 - Q: Os textos de conflito, propriedade inativa e serviço indisponível da edição dos responsáveis (PROP 09.24, 09.25 e 09.27) estão validados? → A: Sim; ficam validados, e a seção 4.6 do Conteúdo e Mensagens de Estrutura Organizacional é atualizada com eles pela UX/UI (DEC-078 q9, Bee, 2026-12-09)
 
 ## Telas e frames do Figma
 
-Frames da página SPEC 009 — SETOR NA PROPRIEDADE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4590)). Os frames trazem os textos e os estados de cada tela (constituição, princípio VII); esta spec não copia propriedades visuais. As mensagens de conflito, propriedade inativa e indisponível da edição dos responsáveis (PROP 09.24, 09.25 e 09.27) estão validadas, e a UX/UI as leva à seção 4.6 do Conteúdo e Mensagens de Estrutura Organizacional ([DEC-078](https://suricatotask.lovable.app/decisoes) q9). Nos textos montados com um nome, a tela usa "da propriedade <nome>" e "do setor <nome>", como nas mensagens de bloqueio (DEC-078 q1). O ícone num círculo de fundo nos pop-ups é um Retoque à parte, fora desta spec (DEC-078 q7).
+Frames da página SPEC 009 — SETOR NA PROPRIEDADE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4590)). Os frames trazem os textos e os estados de cada tela (constituição, princípio VII); esta spec não copia propriedades visuais. As mensagens de conflito, propriedade inativa e indisponível da edição dos responsáveis (PROP 09.24, 09.25 e 09.27) estão validadas, e a UX/UI as leva à seção 4.6 do Conteúdo e Mensagens de Estrutura Organizacional ([DEC-078](https://suricatotask.lovable.app/decisoes) q9). Nos textos montados com um nome, a tela usa "da propriedade &lt;nome&gt;" e "do setor &lt;nome&gt;", como nas mensagens de bloqueio (DEC-078 q1). O ícone num círculo de fundo nos pop-ups é um Retoque à parte, fora desta spec (DEC-078 q7).
 
 | Tela | Frames | Estados que se aplicam |
 | --- | --- | --- |
