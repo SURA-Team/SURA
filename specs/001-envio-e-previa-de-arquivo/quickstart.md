@@ -29,7 +29,7 @@ Os testes de contrato do `files-api` conferem cada operação nova e alterada co
 | # | Cenário | Como | Resultado esperado |
 | --- | --- | --- | --- |
 | 1 | Política do ambiente | `GET /api/v1/files/upload-policy` com o token | `general` com imagens e documentos; `chatAttachment` com áudio de até 300 s. Com `FILES_SCAN_BACKEND` vazio, só imagens |
-| 2 | Envio de um PDF (História 1) | No app: Arquivo → Detalhes → Revisão → Enviar | Etapas "Etapa X de 3 · cerca de 1 min"; barra com porcentagem e "x de y MB"; ARQ 01.19 sem promessa de aviso (DEC-065 q1) e depois ARQ 01.20 |
+| 2 | Envio de um PDF (História 1) | No app: Arquivo → Detalhes → Revisão → Enviar | Etapas "Etapa X de 3 · cerca de 1 min"; barra com porcentagem e "x de y MB"; ARQ 01.19 sem promessa de aviso, dizendo que o arquivo aparece em "Ver arquivos" quando for liberado (DEC-065 q1 e `DEC-079` q3), e depois ARQ 01.20 |
 | 3 | Verificação imediata (FR-010) | Pare o `files-quarantine` e envie | O arquivo passa a `released` sem a rotina, pela `completeFileUpload` |
 | 4 | Contingência | Envie pela API sem chamar `completeFileUpload` e ligue o `files-quarantine` | O arquivo é verificado na execução seguinte |
 | 5 | Recusas antes do envio (FR-005) | Escolha um ZIP, o arquivo de 26 MB e deixe o nome vazio | ARQ 01.08, 01.09 e 01.10; `createFile` direto pela API responde 400 com o campo |
@@ -38,6 +38,7 @@ Os testes de contrato do `files-api` conferem cada operação nova e alterada co
 | 8 | Falha e nova tentativa (História 3) | No mock do app, ligue a falha no meio do envio; ou derrube a rede durante o `PUT` | ARQ 01.15 com o arquivo e o nome mantidos; "Tentar de novo" reusa o `fileId` (confira no log do `files-api` que não houve novo `createFile`) |
 | 9 | URL vencida | `FILES_UPLOAD_URL_TTL_SECONDS=5`, falhe o envio e espere | A nova tentativa chama `renewFileUploadUrl`; depois da verificação, a mesma chamada responde 409 `FILE_UPLOAD_CLOSED` |
 | 10 | Vários arquivos (FR-003) | Escolha 3 arquivos, um deles com tipo não aceito | ARQ 01.12; os outros dois seguem, cada um com andamento e resultado (ARQ 01.14 e 01.22) |
+| 10a | Limite de 10 (`DEC-079` q1) | Escolha 12 documentos | Ficam os 10 primeiros, com o aviso "Você pode enviar até 10 arquivos por vez", no frame novo da UX/UI |
 | 11 | Pré-visualização (História 4) | Abra uma imagem, um PDF, um XLSX, um arquivo em verificação, um inexistente | ARQ 01.23, 01.24, 01.25, 01.27 e 01.30; sem ação de baixar |
 | 12 | Acesso expirado (FR-016) | Mock com acesso de 10 s | Ao vencer, o conteúdo some e aparece ARQ 01.29 |
 | 13 | Quem enviou (História 5) | Arquivos de dois usuários; `GET /files/uploaders` | Nomes no "Enviado por" e no filtro; com o mock de Usuários parado, a lista e o detalhe continuam, sem o nome |
