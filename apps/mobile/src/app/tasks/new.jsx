@@ -80,6 +80,8 @@ const TEXTS = Object.freeze({
   notEligible: "Essa pessoa não pode mais receber a tarefa. Escolha outro colega.",
 });
 
+const SELF_INITIALS_FALLBACK = "Eu";
+
 const ERROR_MESSAGES = Object.freeze({
   [TASK_FORM_ERRORS.TITLE_REQUIRED]: "Digite um título para a tarefa.",
   // PENDENTE (UX/UI): as mensagens abaixo não estão nos frames.
@@ -140,7 +142,9 @@ export default function NewTaskScreen() {
   const submittingRef = useRef(false);
 
   const isOffline = !connection.online;
-  const selfName = user?.name || user?.fullName || TEXTS.self;
+  // A sessão não traz o nome: sem ele, as iniciais do avatar saem de "Eu", e não do
+  // rótulo "Eu (lembrete)", que daria "E(".
+  const selfName = user?.name || user?.fullName || SELF_INITIALS_FALLBACK;
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));

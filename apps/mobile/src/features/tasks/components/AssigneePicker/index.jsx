@@ -185,7 +185,7 @@ export default function AssigneePicker({
           onPress={() => onSelect(null)}
           style={({ pressed }) => [styles.selfCard, pressed && styles.pressed]}
         >
-          <Avatar name={selfName || texts.self} size={44} />
+          <Avatar name={selfName || "Eu"} size={44} />
           <View style={styles.selfTexts}>
             <Text style={styles.selfName}>{texts.self}</Text>
             <Text style={styles.selfDetail}>{texts.selfDetail}</Text>

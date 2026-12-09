@@ -113,6 +113,15 @@ afterEach(() => {
 });
 
 describe("criar o lembrete", () => {
+  it("sem nome na sessão, o avatar de quem cria usa as iniciais de \"Eu\"", async () => {
+    const { getInitials } = require("@/components/ui/Avatar");
+    const Avatar = require("@/components/ui/Avatar").default;
+    await render({ id: ANA.id, roles: ANA.roles });
+
+    const [avatar] = renderer.root.findAllByType(Avatar);
+    expect(getInitials(avatar.props.name)).toBe("E");
+  });
+
   it("(cenários 1.1 e 1.5) só com título salva, mostra o aviso e volta", async () => {
     const spy = jest.spyOn(tasksService, "createTask");
     await render();
