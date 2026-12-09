@@ -4,7 +4,7 @@
 
 As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DOC-076, DOC-056 q5, DEC-005, DEC-011, DEC-025, DEC-065 e DEC-066. As de mão única já têm ADR: [ADR-049 — Foto nas listas de pessoas](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), [ADR-053 — Validação de documento e de áudio no Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-053-validacao-de-documento-e-de-audio.md) e [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). As respostas do Tech Lead de 2026-12-09 às brechas técnicas (C1, C2, T1 a T4, T6 e T12) estão aplicadas abaixo. Aqui ficam só as decisões técnicas do plano.
 
-Dos quatro pontos com rascunho de decisão no [plano](plan.md#decisões-pendentes), R3 (finalidade da foto da propriedade e órfãos da biblioteca, D1) e R9 (foto de perfil de outra pessoa nas URLs em lote, D2) foram decididos pelo Tech Lead em 2026-12-09; ficam em aberto R12 (rascunho do envio) e o aviso de limite de arquivos de R11.
+Dos quatro pontos com rascunho de decisão no [plano](plan.md#decisões-pendentes), R3 (finalidade da foto da propriedade e órfãos da biblioteca, D1) e R9 (foto de perfil de outra pessoa nas URLs em lote, D2) foram decididos pelo Tech Lead em 2026-12-09; R12 (rascunho do envio) e o aviso de limite de arquivos de R11 foram decididos na `DEC-079` (q2 e q1). Não há ponto em aberto.
 
 ## R1. Confirmação do fim do envio (T1)
 
@@ -87,13 +87,13 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 
 - **Decisão:** até **10 arquivos por envio**. Cada arquivo tem o próprio registro, a própria URL e a própria confirmação; não há operação em lote no servidor. O aplicativo envia um arquivo por vez, na ordem da seleção, e mostra o andamento de cada um (ARQ 01.14). A falha de um não interrompe os seguintes nem desfaz os já enviados (ARQ 01.16). "Tentar de novo" repete só os que falharam, com o mesmo `fileId` (R2). O resultado de cada um vem do acompanhamento de R8 (ARQ 01.22).
 - **Motivo:** um por vez mantém o uso da rede previsível no celular e a barra de cada arquivo fiel; 10 cobre o envio de um conjunto de documentos sem deixar a tela de andamento longa.
-- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Pedido à UX/UI no plano (rascunho de DEC de tela). Até a resposta, só o seletor de imagens limita a seleção (`selectionLimit` do `expo-image-picker`, comportamento nativo); a seleção do seletor de documentos não é cortada em silêncio, e a tarefa de tela do limite espera o frame.
+- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Decidido pela UX/UI na `DEC-079` q1: Alert no padrão do ARQ 01.12, que mantém os 10 primeiros. Até o frame, só o seletor de imagens limita a seleção (`selectionLimit` do `expo-image-picker`, comportamento nativo); a seleção do seletor de documentos não é cortada em silêncio, e a tarefa de tela do limite espera o frame.
 - **Escolha de documentos:** `expo-document-picker` (dependência nova do Expo SDK 58), com vários arquivos e os tipos da política. Imagens continuam pelo `expo-image-picker`.
 
-## R12. Rascunho do envio e "Cancelar" (FR-014) — `NEEDS CLARIFICATION`
+## R12. Rascunho do envio e "Cancelar" (FR-014) — decidida (`DEC-079` q2)
 
 - **Situação:** o aplicativo não tem mecanismo de rascunho. Ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec, L250; J1). A spec diz que "só usa o rascunho quando ele existir".
-- **Proposta (rascunho de DEC de escopo no plano):** esta spec entrega "Cancelar" sem pop-up e sem rascunho; o "Continuar de onde parou?" (ARQ 01.18) e o cenário 3 da História 3 saem da 001 e entram com o mecanismo de rascunho. Critério que depende de outra tarefa é dependência, e não critério (AGENTS.md).
+- **Decisão (`DEC-079` q2, PO, 2026-12-09):** esta spec entrega "Cancelar" sem pop-up e sem rascunho; o "Continuar de onde parou?" (ARQ 01.18) e o cenário 3 da História 3 saem da 001 e entram com o mecanismo de rascunho. Critério que depende de outra tarefa é dependência, e não critério (AGENTS.md).
 
 ## R13. Progresso do envio (FR-008)
 
