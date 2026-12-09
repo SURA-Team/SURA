@@ -121,6 +121,7 @@ export default function JobTitleDetailsScreen() {
   const { permissions, isLoaded: permissionsLoaded } = useUserPermissionsState();
   const canUpdate = permissions.includes(PERMISSIONS.JOB_TITLES_UPDATE);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
+  const canUpdateRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
   const [jobTitle, setJobTitle] = useState(null);
   const [rolesCard, setRolesCard] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
@@ -322,7 +323,18 @@ export default function JobTitleDetailsScreen() {
         </Card>
 
         {rolesCard ? (
-          <JobTitleRolesCard roles={rolesCard.roles} unavailable={rolesCard.unavailable} />
+          <JobTitleRolesCard
+            onCompleteInLinks={
+              // DEC-056 q1: o conserto do cargo sem perfil, só para quem edita
+              // perfis. No cargo inativo, os perfis não podem ser gravados
+              // (`replaceJobTitleRoles` exige cargo ativo): sem o botão.
+              canUpdateRoles && !isInactive
+                ? () => router.push(`/links/job-titles/${jobTitleId}`)
+                : undefined
+            }
+            roles={rolesCard.roles}
+            unavailable={rolesCard.unavailable}
+          />
         ) : null}
 
         {/* Aqui a SPEC-012 encaixa o "Histórico recente" (DEC-030 q2). */}

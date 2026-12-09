@@ -1160,11 +1160,35 @@ describe("detalhe do cargo (SPEC-007)", () => {
     expect(texts()).not.toContain("Perfis do cargo");
   });
 
-  it("cargo sem perfil: o card diz \"Nenhum perfil definido.\" (texto provisório; T077)", async () => {
+  it("cargo sem perfil: \"Nenhum perfil definido.\" e Concluir em Vínculos → Cargos, que abre Vínculos (T077; DEC-056 q1)", async () => {
+    const { router } = require("expo-router");
     await openDetails("job-title-reservations-agent");
 
     expect(texts()).toContain("Agente de Reservas");
     expect(texts()).toContain("Nenhum perfil definido.");
+    await pressButton("Concluir em Vínculos → Cargos");
+    expect(router.push).toHaveBeenCalledWith("/links/job-titles/job-title-reservations-agent");
+  });
+
+  it("cargo sem perfil, sem users.jobTitleRoles.update: só o aviso, sem o botão (DEC-056 q1)", async () => {
+    grantOnly("structures.jobTitles.read", "structures.jobTitles.update", "users.roles.read");
+    await openDetails("job-title-reservations-agent");
+
+    expect(texts()).toContain("Nenhum perfil definido.");
+    expect(texts()).not.toContain("Concluir em Vínculos → Cargos");
+  });
+
+  it("cargo inativo sem perfil: só o aviso, porque os perfis dele não podem ser gravados", async () => {
+    await openDetails("job-title-night-auditor");
+
+    expect(texts()).toContain("Nenhum perfil definido.");
+    expect(texts()).not.toContain("Concluir em Vínculos → Cargos");
+  });
+
+  it("cargo com perfis não oferece Concluir em Vínculos → Cargos", async () => {
+    await openDetails("job-title-concierge");
+
+    expect(texts()).not.toContain("Concluir em Vínculos → Cargos");
   });
 
   it("cargo ativo com a permissão: card Ações do cargo com Inativar cargo e Editar cargo na barra fixa (cenário 1; CARG 07.27)", async () => {
