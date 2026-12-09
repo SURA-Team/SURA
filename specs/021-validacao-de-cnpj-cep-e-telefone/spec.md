@@ -54,6 +54,22 @@ Perguntas feitas nesta sessão:
 - P: No CNPJ com letras, o sistema aceita letras minúsculas e as grava em maiúsculas, ou aceita só maiúsculas? → R: Aceita minúsculas e grava em maiúsculas, no aplicativo e no servidor.
 - P: As regras de formato também viram regras de negócio no acervo e ADR do telefone? → R: Não. Elas ficam nesta spec e nos contratos, que já as registram, citando a DOC-062: no trabalho novo, só contratos e ADRs de mão única continuam em `docs/` (ADR-039, item 6), uma decisão mora em um lugar só, e a DOC-062 não é de mão única. Decisão de Eduardo Kipper em 2026-11-24, durante o `/speckit-plan`; a q7 da DOC-062 deve ser reaberta com esta resposta.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 021 — VALIDAÇÃO DE CNPJ, CEP E TELEFONE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Esta funcionalidade não cria tela: ela define a validação de campos de telas que já existem e são especificadas pelas specs de Propriedades e de Autocadastro, e a página desenha só os estados de campo que ela acrescenta.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Cadastro de propriedade | [PROP 21.01 · CNPJ inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4593), [PROP 21.02 · CNPJ sem pontuação aceito](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4720), [PROP 21.03 · CEP fora do formato](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4831), [PROP 21.04 · CEP com ou sem hífen](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4963), [PROP 21.05 · Telefone inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5101), [PROP 21.06 · Telefone vazio aceito](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5207) | Preenchido, erro (campo indicado e envio bloqueado); campo opcional vazio aceito |
+| Edição de propriedade | [PROP 21.07 · Dados gerais com CNPJ inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5310), [PROP 21.08 · Endereço com CEP fora do formato](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5396), [PROP 21.09 · Contato com telefone inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5511), [PROP 21.10 · Dado antigo fora da regra](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5599) | Preenchido, erro, valor antigo fora da regra |
+| Envio e sem conexão | [PROP 21.11 · Enviando (servidor valida)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41354), [PROP 21.12 · Servidor recusou um campo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5804), [PROP 21.13 · Sem conexão (validação no aparelho)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-5918) | Carregamento (enviando), erro do servidor (HTTP 400 com o campo), offline |
+
+O autocadastro não tem frame nesta página: os estados de telefone e CEP dele estão na página SPEC 017 — AUTOCADASTRO, em USR 17.01 e 17.02 (dados), USR 17.03 (telefone inválido, "Informe um telefone com DDD."), USR 17.11 (CEP inválido) e USR 17.18 (criando a conta, enquanto o servidor valida).
+
+Os estados inicial, vazio, sucesso, indisponível, sem permissão e confirmação não se aplicam a esta funcionalidade, porque ela só define a validação de campos. As mensagens são as dos frames: "CNPJ inválido. Confira os números." (PROP 21.01 e 21.07), "Informe um telefone com DDD." (PROP 21.05 e 21.09, o mesmo texto do autocadastro) e, para o CEP, "Confira o CEP: são 8 números." na propriedade (PROP 21.03 e 21.08) e "Informe um CEP válido." no autocadastro (USR 17.11). Sem conexão, a validação de formato no aparelho continua funcionando e a recusa do servidor só ocorre ao enviar (PROP 21.13).
+
+> **Divergência com o frame:** o PROP 21.02 mostra "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", com máscara. A spec mantém a gravação sem máscara (DOC-062, q6, e FR-002); a máscara só pode ser a forma de exibição. A UX/UI revê o texto.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - CNPJ da propriedade com dígito verificador válido (Prioridade: P1)
@@ -66,9 +82,9 @@ Quem cadastra ou edita uma propriedade informa o CNPJ, só com números ou no fo
 
 **Cenários de aceite**:
 
-1. **Dado** o cadastro de propriedade aberto, **quando** o colaborador informa um CNPJ de 14 caracteres com dígito verificador inválido ou com todos os caracteres iguais, **então** o campo é indicado como inválido, o envio fica bloqueado e nenhuma consulta de nome é feita (DOC-062, q1).
-2. **Dado** um CNPJ com dígito verificador inválido enviado direto ao servidor no cadastro ou na edição, **quando** o servidor valida, **então** responde HTTP 400 com o campo identificado, sem devolver o valor informado.
-3. **Dado** um CNPJ válido, com ou sem máscara, **quando** o colaborador conclui o cadastro, **então** a propriedade é gravada com o CNPJ só com os 14 caracteres, sem máscara (DOC-062, q6).
+1. **Dado** o cadastro de propriedade aberto, **quando** o colaborador informa um CNPJ de 14 caracteres com dígito verificador inválido ou com todos os caracteres iguais, **então** o campo é indicado como inválido, o envio fica bloqueado e nenhuma consulta de nome é feita (DOC-062, q1), como no PROP 21.01 e, na edição, no PROP 21.07.
+2. **Dado** um CNPJ com dígito verificador inválido enviado direto ao servidor no cadastro ou na edição, **quando** o servidor valida, **então** responde HTTP 400 com o campo identificado, sem devolver o valor informado, e a tela indica o campo recusado (PROP 21.12).
+3. **Dado** um CNPJ válido, com ou sem máscara, **quando** o colaborador conclui o cadastro, **então** a propriedade é gravada com o CNPJ só com os 14 caracteres, sem máscara (DOC-062, q6; PROP 21.02 mostra o CNPJ sem pontuação aceito).
 4. **Dado** um CNPJ válido já cadastrado em outra propriedade, **quando** o colaborador conclui o cadastro, **então** continua valendo o comportamento atual de CNPJ duplicado (`PROPERTY_ALREADY_EXISTS`), que esta spec não altera.
 5. **Dado** um CNPJ válido no formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, **quando** o colaborador conclui o cadastro, **então** ele é aceito pela mesma regra de dígito verificador e gravado com os 14 caracteres, com as letras em maiúsculas e sem máscara (DOC-062, q2).
 
@@ -84,10 +100,10 @@ O telefone da propriedade e o telefone do usuário (autocadastro e perfil) passa
 
 **Cenários de aceite**:
 
-1. **Dado** o formulário de autocadastro ou o cadastro de propriedade, **quando** o telefone é informado fora do formato definido, **então** o campo é indicado (no autocadastro, com "Informe um telefone com DDD.", conforme USR 03.13) e o envio fica bloqueado.
+1. **Dado** o formulário de autocadastro ou o cadastro de propriedade, **quando** o telefone é informado fora do formato definido, **então** o campo é indicado com "Informe um telefone com DDD." (PROP 21.05 e 21.09 na propriedade; USR 17.03, da página SPEC 017, no autocadastro) e o envio fica bloqueado.
 2. **Dado** um telefone fora do formato enviado direto ao servidor, **quando** o servidor valida, **então** responde HTTP 400 com o campo identificado, sem devolver o valor.
 3. **Dado** um telefone válido, fixo ou celular, com ou sem máscara e com ou sem o prefixo "+55", **quando** o cadastro é concluído, **então** o telefone é gravado só com os números, sem o código do país: o DDD seguido dos 8 ou 9 números (DOC-062, q4 e q6).
-4. **Dado** o telefone opcional da propriedade, **quando** é deixado em branco, **então** o cadastro segue sem erro; o formato só se aplica quando há valor.
+4. **Dado** o telefone opcional da propriedade, **quando** é deixado em branco, **então** o cadastro segue sem erro; o formato só se aplica quando há valor (PROP 21.06).
 5. **Dado** o perfil do usuário, **quando** o usuário altera o telefone, **então** vale a mesma regra do autocadastro.
 
 ---
@@ -102,10 +118,10 @@ O CEP da propriedade (cadastro e edição) e o CEP do endereço do usuário (aut
 
 **Cenários de aceite**:
 
-1. **Dado** o cadastro ou a edição de propriedade, **quando** o CEP não tem 8 dígitos (ignorando o hífen), **então** o campo é indicado e o envio fica bloqueado.
-2. **Dado** o endereço do usuário no autocadastro ou no perfil, **quando** o CEP não tem 8 dígitos, **então** o campo é indicado (USR 03.4), sem consulta ao ViaCEP.
+1. **Dado** o cadastro ou a edição de propriedade, **quando** o CEP não tem 8 dígitos (ignorando o hífen), **então** o campo é indicado e o envio fica bloqueado (PROP 21.03 e 21.08).
+2. **Dado** o endereço do usuário no autocadastro ou no perfil, **quando** o CEP não tem 8 dígitos, **então** o campo é indicado (USR 17.11, da página SPEC 017), sem consulta ao ViaCEP.
 3. **Dado** um CEP fora do formato enviado direto ao servidor da propriedade ou do usuário, **quando** o servidor valida, **então** responde HTTP 400 com o campo identificado.
-4. **Dado** um CEP válido, com ou sem hífen, **quando** o cadastro é concluído, **então** é gravado só com os 8 dígitos.
+4. **Dado** um CEP válido, com ou sem hífen, **quando** o cadastro é concluído, **então** é gravado só com os 8 dígitos (PROP 21.04).
 5. **Dado** um CEP de formato válido que o ViaCEP não encontra, **quando** o colaborador preenche o endereço manualmente, **então** o CEP é aceito, porque a consulta é ajuda e não validação de existência (ADR-027).
 
 ---
@@ -126,23 +142,6 @@ Cada validação tem o padrão do campo, a regra e o código de erro registrados
 
 ---
 
-### Estados das telas
-
-Esta funcionalidade não cria tela. Ela define as validações de campos de telas que já existem e são especificadas pelas specs de Propriedades e de Autocadastro; o que muda nelas é o campo recusado e a mensagem. Os estados que se aplicam, com o frame de cada um no Figma (arquivo WIREFRAME, página REVIEW TELAS):
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Cadastro de propriedade, Dados básicos (CNPJ) | Preenchido e erro | CNPJ inválido indicado no campo, envio bloqueado | [PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [PROP 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1435) |
-| Cadastro de propriedade, Endereço (CEP) | Preenchido e erro | CEP fora do formato indicado, sem consulta de endereço | [PROP 02.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15811) |
-| Cadastro de propriedade, Contato (telefone) | Preenchido e erro | Telefone fora do formato indicado; campo opcional vazio é aceito | [PROP 02.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15951) |
-| Edição de propriedade | Preenchido e erro | Mesmas validações do cadastro, nas seções Dados gerais, Endereço e Contato | [PROP 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7623), [PROP 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15749), [PROP 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15889) |
-| Autocadastro, Dados (telefone) | Preenchido e erro | "Informe um telefone com DDD." junto ao campo | [USR 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1118), [USR 03.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2584) |
-| Autocadastro, Endereço (CEP) | Erro | CEP inválido indicado, sem consulta ao ViaCEP | [USR 03.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696) |
-| Qualquer das telas acima | Carregamento (enviando) | Envio bloqueado e botão em "Enviando…" enquanto o servidor valida | [PROP 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529), [USR 03.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788) |
-| Qualquer das telas acima | Offline | A validação de formato no aparelho continua funcionando; a recusa do servidor só ocorre ao enviar | Sem frame próprio; segue o que as specs das telas definem |
-
-Os estados inicial, vazio, sucesso, indisponível, sem permissão e confirmação não se aplicam a esta funcionalidade, porque ela só define a validação de campos. O texto das mensagens de CNPJ inválido, CEP inválido e telefone inválido na propriedade é da UX/UI, que o define nas specs de Propriedades e de Autocadastro; o autocadastro já tem "Informe um telefone com DDD." no USR 03.13. As telas de propriedade (PROP 02.2 e PROP 04.2) ainda serão redesenhadas com os campos de endereço separados (decisão DOC-058), e a validação do CEP vale para elas como está aqui.
-
 ### Casos de borda
 
 - CNPJ, CEP ou telefone digitados com máscara, espaços ou pontuação: o sistema aceita a máscara e a retira antes de validar e gravar (DOC-062, q6).
@@ -154,7 +153,7 @@ Os estados inicial, vazio, sucesso, indisponível, sem permissão e confirmaçã
 - CEP "00000000": tem formato válido; a existência não é verificada pela validação (ADR-027).
 - Campo opcional em branco (telefone da propriedade): não é validado.
 - Edição do perfil: só os campos enviados são validados, e um campo não enviado mantém o valor atual. Edição de propriedade: substitui a propriedade inteira, então o CNPJ e o CEP são sempre enviados e validados, e o telefone, quando enviado.
-- Registros já gravados que não atendem às novas regras: os dados gravados não mudam, e não há migração. A regra vale para o campo enviado no cadastro ou na edição; a edição que não envia o campo não é bloqueada por um valor antigo, e o valor antigo é devolvido como está. Hoje não há servidor de homologação nem de produção, então esses registros existem só nos ambientes de desenvolvimento.
+- Registros já gravados que não atendem às novas regras: os dados gravados não mudam, e não há migração. A regra vale para o campo enviado no cadastro ou na edição; a edição que não envia o campo não é bloqueada por um valor antigo, e o valor antigo é devolvido como está. Na edição de propriedade, que envia todos os campos, o valor antigo fora da regra é indicado para correção (PROP 21.10). Hoje não há servidor de homologação nem de produção, então esses registros existem só nos ambientes de desenvolvimento.
 - A resposta de erro identifica o campo recusado e nunca devolve o valor informado (ADR-011), para não expor CNPJ nem telefone em log ou mensagem.
 
 ## Requisitos *(obrigatório)*
