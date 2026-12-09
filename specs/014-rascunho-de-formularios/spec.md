@@ -31,6 +31,24 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 - Q: Como o rascunho vence e quando é apagado? → A: os 7 dias contam da última alteração; o rascunho é apagado ao concluir o cadastro com sucesso no servidor e, todos eles, ao sair da conta; se o envio do cadastro falhar, o rascunho fica.
 - Q: O autocadastro do colaborador tem rascunho? → A: não; o rascunho fica só nos cinco cadastros da DOC-056 q5.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 014 — RASCUNHO DOS FORMULÁRIOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-4590)). Os frames trazem os textos e os estados do aviso "Continuar de onde parou?" e do selo "Rascunho salvo", desenhados sobre o cadastro de propriedade e repetidos nos demais cadastros; esta spec não copia propriedades visuais. A tela de cada cadastro e seus demais estados continuam nas páginas das specs de cada módulo.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Aviso "Continuar de onde parou?" | [PROP 14.01 · Abre vazio com o aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-4593), [PROP 14.02 · Lendo o rascunho](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-4732), [PROP 14.03 · Rascunho restaurado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-4820), [PROP 14.04 · Começou do zero (rascunho descartado)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-4932) | Inicial, carregamento, preenchido (restaurado), rascunho descartado |
+| Selo "Rascunho salvo" e estados | [PROP 14.05 · Vazio, sem selo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5047), [PROP 14.06 · Selo ao sair do campo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5152), [PROP 14.07 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41301), [PROP 14.08 · Envio falhou (rascunho mantido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5381), [PROP 14.09 · Rascunho não pôde ser salvo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5498), [PROP 14.10 · Sem conexão (rascunho salvo)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5608) | Vazio, preenchido, carregamento (envio), erro, offline |
+| Outros cadastros | [SET 14.01 · Cadastro de setor — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5720), [CARG 14.01 · Cadastro de cargo — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5818), [ARQ 14.01 · Envio de arquivo — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41493), [USR 14.01 · Convite de colaborador — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41610) | Inicial |
+
+O selo "Rascunho salvo" ainda não tem componente do Design System (seção 11 da Especificação de UX/UI — Estrutura Organizacional). A UX/UI define o componente.
+
+> **Telas a desenhar:** o aviso ao colaborador quando a cópia do arquivo ou da foto não existe mais no aparelho ao restaurar (ver "Casos de borda") não tem frame. A UX/UI desenha.
+
+> **Divergência com o frame:** o ARQ 14.01 mostra o selo "Rascunho salvo" junto do aviso, com o formulário ainda vazio. Vale a spec (FR-003 e a nota da própria página: o selo não aparece com o formulário vazio nem no aviso); a UX/UI tira o selo desse frame.
+
+> **Frame sem requisito:** o PROP 14.04 mostra o aviso flutuante "O rascunho anterior foi descartado." quando o colaborador começa do zero. O FR-007 não pede esse aviso; a PO decide se entra como requisito.
+
 ## Cenários de usuário e testes
 
 ### História de usuário 1 - Retomar um cadastro de onde parou (Prioridade: P1)
@@ -43,12 +61,12 @@ O colaborador começa um cadastro (propriedade, setor, cargo, envio de arquivo o
 
 **Cenários de aceite**:
 
-1. **Dado** um cadastro com campos preenchidos, **quando** o colaborador sai de um campo preenchido, **então** o conteúdo desse campo fica guardado no aparelho e o selo "Rascunho salvo" aparece.
-2. **Dado** um formulário vazio, **quando** o colaborador toca nos campos sem preencher nada, **então** o selo "Rascunho salvo" não aparece e nada é guardado.
-3. **Dado** um cadastro com rascunho de até 7 dias, **quando** o colaborador abre o mesmo cadastro de novo, **então** o formulário abre vazio e mostra o aviso "Continuar de onde parou?".
-4. **Dado** o aviso "Continuar de onde parou?", **quando** o colaborador o aceita, **então** os campos preenchidos e a foto ou o arquivo escolhidos voltam ao formulário.
+1. **Dado** um cadastro com campos preenchidos, **quando** o colaborador sai de um campo preenchido, **então** o conteúdo desse campo fica guardado no aparelho e o selo "Rascunho salvo" aparece (PROP 14.06).
+2. **Dado** um formulário vazio, **quando** o colaborador toca nos campos sem preencher nada, **então** o selo "Rascunho salvo" não aparece e nada é guardado (PROP 14.05).
+3. **Dado** um cadastro com rascunho de até 7 dias, **quando** o colaborador abre o mesmo cadastro de novo, **então** o formulário abre vazio e mostra o aviso "Continuar de onde parou?" (PROP 14.01; nos outros cadastros, SET 14.01, CARG 14.01, ARQ 14.01 e USR 14.01).
+4. **Dado** o aviso "Continuar de onde parou?", **quando** o colaborador o aceita, **então** os campos preenchidos e a foto ou o arquivo escolhidos voltam ao formulário (PROP 14.03).
 5. **Dado** um cadastro com rascunho, **quando** o colaborador toca em "Cancelar", **então** sai do cadastro sem pedir confirmação e o rascunho é mantido.
-6. **Dado** um cadastro de propriedade com foto escolhida, **quando** o colaborador volta e aceita o aviso, **então** a foto escolhida volta junto com os campos.
+6. **Dado** um cadastro de propriedade com foto escolhida, **quando** o colaborador volta e aceita o aviso, **então** a foto escolhida volta junto com os campos (PROP 14.03).
 
 ---
 
@@ -62,9 +80,9 @@ O colaborador que não quer retomar começa a preencher o formulário vazio, e o
 
 **Cenários de aceite**:
 
-1. **Dado** o formulário vazio com o aviso "Continuar de onde parou?", **quando** o colaborador começa a preencher um campo sem aceitar o aviso, **então** o rascunho anterior, com a cópia do arquivo ou da foto, é descartado e um novo rascunho passa a ser formado.
+1. **Dado** o formulário vazio com o aviso "Continuar de onde parou?", **quando** o colaborador começa a preencher um campo sem aceitar o aviso, **então** o rascunho anterior, com a cópia do arquivo ou da foto, é descartado e um novo rascunho passa a ser formado (PROP 14.04).
 2. **Dado** um cadastro concluído com sucesso, **quando** o colaborador volta ao mesmo cadastro, **então** não há rascunho para retomar: ele foi apagado quando o servidor confirmou o cadastro (FR-010).
-3. **Dado** um cadastro cujo envio falhou, **quando** o colaborador volta ao mesmo cadastro, **então** o rascunho continua disponível (FR-010).
+3. **Dado** um cadastro cujo envio falhou, **quando** o colaborador volta ao mesmo cadastro, **então** o rascunho continua disponível (PROP 14.08, FR-010).
 4. **Dado** rascunhos de vários tipos de cadastro, **quando** o colaborador sai da conta, **então** todos os rascunhos, com as cópias de fotos e arquivos, são apagados do aparelho (FR-016).
 
 ---
@@ -99,8 +117,8 @@ Quem constrói cada formulário de cadastro usa o mesmo mecanismo, sem reescreve
 
 ### Casos de borda
 
-- O que acontece quando o aparelho está sem conexão? O rascunho é local e continua salvo e restaurável, sem depender da rede.
-- O que acontece quando o aparelho não tem espaço para guardar a cópia do arquivo ou da foto? Não há decisão registrada; o plano deve propor o tratamento, e o colaborador não pode perder o que já digitou por causa da falha ao guardar o arquivo.
+- O que acontece quando o aparelho está sem conexão? O rascunho é local e continua salvo e restaurável, sem depender da rede (PROP 14.10).
+- O que acontece quando o aparelho não tem espaço para guardar a cópia do arquivo ou da foto? Não há decisão registrada; o plano deve propor o tratamento, e o colaborador não pode perder o que já digitou por causa da falha ao guardar o arquivo. A falha ao guardar o rascunho tem o aviso do PROP 14.09.
 - O que acontece quando há rascunho e o colaborador abre outro tipo de cadastro? Cada tipo tem seu próprio rascunho, e nenhum é afetado.
 - O que acontece quando o cadastro é concluído com sucesso, ou o envio falha? O rascunho só é removido quando o servidor confirma o cadastro; uma falha no envio o mantém (FR-010).
 - O que acontece quando o arquivo escolhido já não existe no aparelho ao restaurar? O plano deve definir o aviso ao colaborador, sem perder os demais campos.
@@ -113,24 +131,18 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 
 | Estado | Como o rascunho se apresenta |
 | --- | --- |
-| Inicial | O formulário abre vazio; se há rascunho válido, mostra o aviso "Continuar de onde parou?". Sem rascunho, abre vazio e sem aviso |
-| Carregamento | Enquanto o rascunho é lido do aparelho, o formulário não deve ser preenchido nem o aviso exibido de forma instável; o tratamento visual não tem frame (ver "Pendências de UX") |
-| Vazio | Formulário vazio: o selo "Rascunho salvo" não aparece |
-| Preenchido | Ao sair de um campo preenchido, o selo "Rascunho salvo" aparece |
+| Inicial | O formulário abre vazio; se há rascunho válido, mostra o aviso "Continuar de onde parou?" (PROP 14.01). Sem rascunho, abre vazio e sem aviso |
+| Carregamento | Enquanto o rascunho é lido do aparelho, o formulário não é preenchido nem o aviso é exibido de forma instável (PROP 14.02). Durante o envio do cadastro, o selo continua (PROP 14.07) |
+| Vazio | Formulário vazio: o selo "Rascunho salvo" não aparece (PROP 14.05) |
+| Preenchido | Ao sair de um campo preenchido, o selo "Rascunho salvo" aparece (PROP 14.06) |
 | Sucesso | Cadastro concluído: o rascunho é removido |
-| Erro | Falha ao guardar ou ler o rascunho: o cadastro segue funcionando sem o rascunho; o texto do aviso ao colaborador não está definido (ver "Pendências de UX") |
+| Erro | Falha ao guardar ou ler o rascunho: o cadastro segue funcionando sem o rascunho, com o aviso do PROP 14.09. Falha no envio do cadastro: o rascunho é mantido (PROP 14.08) |
 | Indisponível | O rascunho não depende do servidor; não se aplica |
 | Sem permissão | Não se aplica ao rascunho: ele só existe para quem consegue abrir o cadastro, e a permissão do cadastro continua a de cada módulo |
 | Confirmação | O cadastro não pede confirmação ao cancelar e mantém o rascunho; a confirmação "Descartar alterações?" vale só para a edição, sem rascunho |
-| Offline | O rascunho é salvo e restaurado normalmente sem conexão |
+| Offline | O rascunho é salvo e restaurado normalmente sem conexão (PROP 14.10) |
 
-**Frames do Figma:** o aviso "Continuar de onde parou?" não tem frame (decisão de UX pendente). O selo "Rascunho salvo" é um frame solto, sem componente do Design System definido. Os frames dos cadastros, onde o selo e o aviso aparecem, são os do acervo: [PROP 02.1 · Dados básicos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11476), [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826), [ARQ 02.1 · Arquivo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2101-3974) e, para o convite, os frames de USR indicados na especificação de Usuários. Os frames foram tomados das especificações do acervo; esta spec não copia propriedades visuais.
-
-### Pendências de UX (não bloqueiam a descrição do comportamento)
-
-- Os textos e as ações do aviso "Continuar de onde parou?", que não tem frame, e o seu estado de carregamento (pendência já registrada na seção 4.5 da especificação de Estrutura Organizacional).
-- Os frames que mostram o selo "Rascunho salvo" com o formulário vazio e durante o envio precisam ser ajustados.
-- O componente do Design System do selo "Rascunho salvo".
+Os frames de cada estado estão em "Telas e frames do Figma". O componente do Design System do selo "Rascunho salvo" continua pendente.
 
 ## Requisitos
 
@@ -138,10 +150,10 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 
 - **FR-001**: O aplicativo DEVE guardar o rascunho no aparelho, e não no servidor, sem alterar nenhum contrato.
 - **FR-002**: O aplicativo DEVE salvar o rascunho a cada campo: quando o colaborador sai de um campo preenchido, o conteúdo desse campo é guardado.
-- **FR-003**: O aplicativo DEVE mostrar o selo "Rascunho salvo" quando o colaborador sai de um campo preenchido e NÃO DEVE mostrá-lo com o formulário vazio.
+- **FR-003**: O aplicativo DEVE mostrar o selo "Rascunho salvo" quando o colaborador sai de um campo preenchido e NÃO DEVE mostrá-lo com o formulário vazio (PROP 14.05 e 14.06).
 - **FR-004**: O aplicativo DEVE manter um único rascunho por tipo de cadastro: propriedade, setor, cargo, envio de arquivo e convite de colaborador, sem interferência entre eles.
 - **FR-005**: O aplicativo DEVE guardar, junto com o rascunho, uma cópia da foto (cadastro de propriedade) ou dos arquivos escolhidos (envio de arquivo, que aceita vários arquivos de uma vez, FR-003 da SPEC-001).
-- **FR-006**: Ao abrir um cadastro que tem rascunho válido, o formulário DEVE abrir vazio e mostrar o aviso "Continuar de onde parou?"; o formulário só DEVE ser preenchido se o colaborador aceitar o aviso.
+- **FR-006**: Ao abrir um cadastro que tem rascunho válido, o formulário DEVE abrir vazio e mostrar o aviso "Continuar de onde parou?"; o formulário só DEVE ser preenchido se o colaborador aceitar o aviso (PROP 14.01 e 14.03).
 - **FR-007**: Se o colaborador começar a preencher o formulário vazio sem aceitar o aviso, o rascunho anterior DEVE ser descartado, com a cópia da foto ou do arquivo. NÃO DEVE existir botão para limpar o formulário.
 - **FR-008**: "Cancelar" nos cadastros DEVE sair do cadastro sem pedir confirmação e manter o rascunho. Nas edições, "Cancelar" DEVE continuar saindo sem salvar, com a confirmação "Descartar alterações?", e a edição NÃO tem rascunho.
 - **FR-009**: O rascunho DEVE valer por 7 dias contados da última alteração, e cada alteração recomeça a contagem; depois disso NÃO DEVE ser oferecido e DEVE ser apagado do aparelho, inclusive dados pessoais e a cópia da foto ou do arquivo.
