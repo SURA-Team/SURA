@@ -22,6 +22,22 @@
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): indicador "tempo de ciclo das demandas". A operação funciona 24 horas, e as equipes usam o celular.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 14,6% citam demora ou falta de retorno.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 037 — PRAZOS E AVISOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4596)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Push no celular | [TAR 37.01 · Push — Avisos de atribuição e de prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [TAR 37.02 · Push — Avisos do que muda na tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [TAR 37.03 · Push — Vários avisos de prazo agrupados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) | Preenchido, agrupado |
+| Aberto pelo push | [TAR 37.04 · Detalhe aberto pelo push — Tarefa recebida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707), [TAR 37.05 · Tarefa indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832), [TAR 37.06 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) | Preenchido, indisponível, offline |
+| No app | [TAR 37.07 · Menu — Entrada de Minhas tarefas com contador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [TAR 37.08 · Menu — Entrada sem novidades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015), [TAR 37.09 · Minhas tarefas — Itens com marca de novo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091), [TAR 37.10 · Textos dos avisos (referência para a UX/UI)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) | Preenchido (com novidades), vazio (sem novidades); o 37.10 é a referência dos textos de cada tipo de push e do agrupamento |
+
+Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
+
+O título e o texto de cada tipo de push estão no TAR 37.10. O agrupamento dos avisos de prazo do mesmo tipo e do mesmo horário num push só (TAR 37.03) está marcado no frame como proposta da UX/UI.
+
+> **Frame sem requisito:** o TAR 37.09 e o TAR 37.10 mostram, além do contador na entrada de Minhas tarefas e da marca de novo no item (FR-006), um contador de novidades em cada bloco (Recebidas, Enviadas). Nenhum requisito pede esse contador; a PO decide se ele entra.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Avisos de prazo para o responsável (Prioridade: P1)
@@ -40,10 +56,10 @@ Os horários usam o fuso da propriedade do responsável.
 
 **Cenários de aceite**:
 
-1. **Dado** uma tarefa aberta com prazo amanhã, **quando** chegam as 9h de hoje, **então** o responsável recebe o aviso de véspera.
+1. **Dado** uma tarefa aberta com prazo amanhã, **quando** chegam as 9h de hoje, **então** o responsável recebe o aviso de véspera (TAR 37.01).
 2. **Dado** uma tarefa aberta com prazo hoje sem hora, **quando** chegam as 9h, **então** o responsável recebe o aviso do dia.
-3. **Dado** uma tarefa aberta com prazo hoje às 15h, **quando** chegam as 14h, **então** o responsável recebe o aviso do dia.
-4. **Dado** uma tarefa aberta, **quando** o prazo vence sem que ela esteja concluída, **então** o responsável recebe um aviso de atraso, uma vez só. A tarefa passa para Atrasadas, conforme a SPEC-036.
+3. **Dado** uma tarefa aberta com prazo hoje às 15h, **quando** chegam as 14h, **então** o responsável recebe o aviso do dia (TAR 37.01).
+4. **Dado** uma tarefa aberta, **quando** o prazo vence sem que ela esteja concluída, **então** o responsável recebe um aviso de atraso, uma vez só (TAR 37.01). A tarefa passa para Atrasadas, conforme a SPEC-036.
 5. **Dado** um lembrete com prazo, **quando** chegam os horários, **então** quem criou recebe os mesmos três avisos.
 6. **Dado** uma tarefa concluída antes do horário de um aviso, **quando** o horário chega, **então** o aviso não sai.
 7. **Dado** uma tarefa cujo prazo foi mudado, **quando** chegam os horários, **então** os avisos seguem o prazo novo, e os do prazo antigo não saem.
@@ -70,11 +86,11 @@ Cada pessoa é avisada do que muda numa tarefa que é dela ou que ela enviou (de
 
 **Cenários de aceite**:
 
-1. **Dado** uma tarefa criada para um colega, ou passada a ele, **quando** ele se torna o responsável, **então** recebe o aviso de atribuição. Isso vale também quando o sistema passa a tarefa ao gestor na inativação (SPEC-035).
-2. **Dado** uma tarefa atribuída, **quando** ela é concluída pelo responsável, **então** quem criou recebe o aviso de conclusão.
-3. **Dado** uma tarefa recebida, **quando** o responsável a devolve, **então** quem criou recebe o aviso de devolução, com o motivo ao abrir.
-4. **Dado** uma tarefa atribuída, **quando** quem criou troca o responsável, **então** o antigo responsável recebe o aviso de que a tarefa não é mais dele. Depois disso, ele não consegue abri-la.
-5. **Dado** uma tarefa atribuída, **quando** quem criou muda o prazo, **então** o responsável recebe o aviso de prazo alterado.
+1. **Dado** uma tarefa criada para um colega, ou passada a ele, **quando** ele se torna o responsável, **então** recebe o aviso de atribuição (TAR 37.01). Isso vale também quando o sistema passa a tarefa ao gestor na inativação (SPEC-035).
+2. **Dado** uma tarefa atribuída, **quando** ela é concluída pelo responsável, **então** quem criou recebe o aviso de conclusão (TAR 37.02).
+3. **Dado** uma tarefa recebida, **quando** o responsável a devolve, **então** quem criou recebe o aviso de devolução, com o motivo ao abrir (TAR 37.02).
+4. **Dado** uma tarefa atribuída, **quando** quem criou troca o responsável, **então** o antigo responsável recebe o aviso de que a tarefa não é mais dele (TAR 37.02). Depois disso, ele não consegue abri-la.
+5. **Dado** uma tarefa atribuída, **quando** quem criou muda o prazo, **então** o responsável recebe o aviso de prazo alterado (TAR 37.02).
 6. **Dado** uma ação feita pela própria pessoa, como concluir o próprio lembrete ou quem criou concluir a tarefa que enviou, **quando** ela acontece, **então** essa pessoa não é avisada da própria ação.
 7. **Dado** a reabertura de uma tarefa, **quando** ela acontece, **então** nenhum aviso sai no MVP (decisão da PO de 2026-12-02). A edição do título ou da descrição também não gera aviso (premissa confirmada pela PO em 2026-12-02).
 
@@ -90,10 +106,10 @@ Os avisos chegam por push no celular e por notificação dentro do app. A notifi
 
 **Cenários de aceite**:
 
-1. **Dado** um aviso, **quando** o aplicativo não está aberto, **então** o colaborador recebe um push, por exemplo "Fulano te enviou uma tarefa", sem o título nem a descrição.
-2. **Dado** um push de tarefa, **quando** o colaborador toca nele, **então** o app abre o detalhe da tarefa. Se ele não pode mais vê-la, o app mostra que a tarefa não está mais disponível.
-3. **Dado** avisos não vistos, **quando** o colaborador está no app, **então** a entrada de Minhas tarefas mostra o contador de novidades, e os itens com novidade têm a marca de novo.
-4. **Dado** um item com a marca de novo, **quando** o colaborador abre o detalhe, **então** a marca some e o contador diminui, em todos os aparelhos dele.
+1. **Dado** um aviso, **quando** o aplicativo não está aberto, **então** o colaborador recebe um push, por exemplo "Fulano te enviou uma tarefa", sem o título nem a descrição (TAR 37.01, 37.02 e 37.10).
+2. **Dado** um push de tarefa, **quando** o colaborador toca nele, **então** o app abre o detalhe da tarefa (TAR 37.04). Se ele não pode mais vê-la, o app mostra que a tarefa não está mais disponível (TAR 37.05).
+3. **Dado** avisos não vistos, **quando** o colaborador está no app, **então** a entrada de Minhas tarefas mostra o contador de novidades, e os itens com novidade têm a marca de novo (TAR 37.07 e 37.09).
+4. **Dado** um item com a marca de novo, **quando** o colaborador abre o detalhe, **então** a marca some e o contador diminui, em todos os aparelhos dele (TAR 37.04 e 37.08).
 5. **Dado** uma conversa do Chat silenciada, **quando** sai um aviso de tarefa, **então** o silêncio do Chat não vale para ele (decisão da PO de 2026-12-02).
 6. **Dado** um colaborador inativado ou um aparelho cuja sessão terminou, **quando** sairia um aviso, **então** nenhum push é enviado, como na SPEC-028.
 
@@ -105,30 +121,14 @@ Os avisos chegam por push no celular e por notificação dentro do app. A notifi
 - **Tarefa criada com prazo no passado**: ela já nasce atrasada (SPEC-035) e recebe só o aviso de atribuição, sem aviso de atraso.
 - **Tarefa devolvida**: fica sem responsável, e os avisos de prazo param até ela ser atribuída de novo.
 - **Responsável transferido**: as tarefas abertas voltam para quem criou (SPEC-035, DEC-024). A partir daí, os avisos de prazo vão para quem criou, e o transferido não recebe mais avisos dessas tarefas.
-- **Várias tarefas com prazo no mesmo dia**: cada uma gera o próprio aviso. Como agrupar os pushes fica para a UX/UI.
-- **Sem conexão**: o push chega quando o aparelho volta a ter conexão, e o contador se atualiza ao reconectar.
+- **Várias tarefas com prazo no mesmo dia**: cada uma gera o próprio aviso. Os avisos de prazo do mesmo tipo e do mesmo horário chegam num push só, como no TAR 37.03.
+- **Sem conexão**: o push chega quando o aparelho volta a ter conexão, e o contador se atualiza ao reconectar. O detalhe aberto pelo push sem conexão abre com os últimos dados carregados, ou avisa que precisa de internet (TAR 37.06).
 - **Fora do MVP (DEC-022 e recorte da PO)**:
   - lembrete com dia e hora personalizados;
   - central de notificações;
   - ajustes para desligar avisos;
   - aviso diário de atraso;
   - aviso ao gestor.
-
-### Estados das telas
-
-Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 037 — PRAZOS E AVISOS**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Push | Preenchido | Tipo do aviso e quem fez a ação, sem título; toque abre o detalhe | [37.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [37.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [37.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) |
-| Entrada de Minhas tarefas | Preenchido e vazio | Contador de novidades; sem contador quando não há novidade | [37.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [37.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015) |
-| Item da lista | Preenchido | Marca de novo até o detalhe ser aberto | [37.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091) |
-| Detalhe aberto pelo push | Indisponível | "Esta tarefa não está mais disponível" quando a pessoa não pode mais vê-la | [37.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832) |
-| Detalhe aberto pelo push | Offline | Abre com os dados já carregados, ou avisa que precisa de conexão | [37.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) |
-| Detalhe aberto pelo push | Preenchido | Abre o detalhe da tarefa, e a marca de novo some | [37.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707) |
-| Textos dos avisos | Referência | Título e texto de cada tipo de push e a proposta de agrupamento | [37.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) |
-
-**Pedido para a UX/UI**: definir o texto de cada tipo de push, o agrupamento de vários pushes e a marca de novo.
 
 ## Requisitos *(obrigatório)*
 
