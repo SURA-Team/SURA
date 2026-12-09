@@ -42,6 +42,9 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 ### Sessão 2026-12-09
 
 - Q: O PROP 05.21 mostra, na confirmação da inativação, quantos convites pendentes serão cancelados; a confirmação passa a mostrar essa contagem? → A: Não nesta spec. A contagem antes da confirmação exige a operação de consulta prévia que o contrato de Estrutura Organizacional deixa PENDENTE até a TASK-UX-022 (decisão de Guilherme Fischer de 2026-11-07, TASK-DOC-066), e o contrato não muda por texto de tela. A confirmação segue o PROP 05.20, a quantidade de convites aparece só no bloqueio (PROP 05.23), e o PROP 05.21 fica como o desenho a adotar quando a operação entrar no contrato (revisão dos frames do Figma, 2026-12-09).
+- Q: A conclusão da inativação (PROP 05.24) mostra o número de convites cancelados? → A: Não, até a SPEC-010 entregar o número: a conclusão aparece sem o número de convites cancelados, como o PROP 05.21. A API não tem o número depois de inativar, e a SPEC-010 passa a mostrá-lo (DEC-061 q2). (DEC-061 q1, Bee, 2026-12-09)
+- Q: A mensagem de CEP inválido do PROP 05.10, "Confira o CEP: são 8 números.", vale também no autocadastro? → A: Sim, a mesma mensagem vale no autocadastro (SPEC-017). (DEC-062 q1, Bee, 2026-12-09)
+- Q: O rótulo "O que editar" do seletor de seção é só da edição da propriedade? → A: Não. Vale também na edição de cargo, se o frame dela mostrar o seletor. (DEC-062 q2, Bee, 2026-12-09)
 
 ## Telas e frames do Figma
 
@@ -121,7 +124,7 @@ O detalhe da propriedade segue os frames PROP 05.12 a 05.19, com o resumo organi
 3. **Dado** uma propriedade sem foto, ou com o Serviço de Arquivos indisponível, **quando** o detalhe abre, **então** aparece sem a foto e sem erro (PROP 05.15); com o Serviço de Usuários indisponível, a quantidade de colaboradores é omitida e a tela continua funcionando (PROP 05.16).
 4. **Dado** o bloco "Inativar propriedade" no fim do detalhe, **quando** o colaborador toca em "Inativar", **então** o aplicativo pede a confirmação do frame PROP 05.20.
 5. **Dado** uma propriedade com usuários de vínculo ativo, **quando** a inativação é confirmada, **então** é bloqueada com o aviso do frame PROP 05.23, que informa a quantidade de usuários a transferir ou inativar e, separada, a de convites pendentes que seriam cancelados, e "Ver colaboradores" abre a tela de usuários filtrada pela propriedade (decisão de 2026-11-03, TASK-DOC-066).
-6. **Dado** uma propriedade sem usuários de vínculo ativo, mesmo com convites pendentes ou transferências pendentes, **quando** a inativação é confirmada, **então** a propriedade fica inativa e o aplicativo mostra a conclusão do frame PROP 05.24.
+6. **Dado** uma propriedade sem usuários de vínculo ativo, mesmo com convites pendentes ou transferências pendentes, **quando** a inativação é confirmada, **então** a propriedade fica inativa e o aplicativo mostra a conclusão do frame PROP 05.24, sem o número de convites cancelados até a SPEC-010 entregá-lo (DEC-061 q1).
 7. **Dado** um colaborador sem permissão para inativar, **quando** tenta a ação, **então** vê o aviso do frame PROP 05.27, "Sem permissão para esta ação", e a ação não é oferecida a quem sabidamente não a tem (PROP 05.19).
 8. **Dado** uma propriedade já inativa, ou alterada por outra pessoa depois que o detalhe foi carregado, **quando** a inativação é confirmada, **então** a tela recarrega a situação atual (já inativa, PROP 05.25) ou segue o fluxo de conflito do FR-020 (PROP 05.26); se o serviço não responde, nada é alterado e a tela mostra o PROP 05.28.
 
@@ -200,19 +203,19 @@ A região da propriedade tem valores e rótulos definidos em um só lugar, e o a
 - **FR-012**: Na edição de uma propriedade já cadastrada, cujo endereço está guardado como um só texto, o sistema DEVE preencher Logradouro, Número, Complemento e Bairro da seção Endereço quando esse texto segue o formato do cenário 7 da história 2. Quando o texto não segue esse formato, o sistema NÃO DEVE separá-lo: CEP, estado e cidade, que são guardados à parte, DEVEM vir preenchidos; Logradouro, Número, Complemento e Bairro DEVEM ficar vazios, com o endereço atual mostrado como referência, e o texto antigo só é substituído quando o colaborador salva a seção Endereço, como no PROP 05.31 (sessão de clarificação de 2026-11-27).
 - **FR-013**: A edição NÃO DEVE disparar a consulta nem substituir os valores atuais ao abrir a seção Endereço; a consulta só ocorre quando o CEP é alterado.
 - **FR-014**: A consulta é só uma ajuda: o endereço gravado DEVE ser o que o colaborador confirmar no formulário.
-- **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE ser a do PROP 05.10 ("Confira o CEP: são 8 números."), que a SPEC-021 deixa para esta spec; a igualdade com o texto do autocadastro é pendência de UX/UI e não bloqueia esta spec.
+- **FR-015**: O formato do CEP é o da SPEC-021 (FR-004). A mensagem de CEP inválido DEVE ser a do PROP 05.10 ("Confira o CEP: são 8 números."), que a SPEC-021 deixa para esta spec; a mesma mensagem vale no autocadastro (SPEC-017, DEC-062 q1).
 
 **Detalhe e inativação (história 3)**
 
 - **FR-016**: O detalhe DEVE seguir o frame PROP 05.12, com o resumo (colaboradores, cargos e setores), as informações cadastrais agrupadas, os setores vinculados em chips e o bloco "Inativar propriedade" com a explicação do efeito.
 - **FR-017**: O telefone e o e-mail do contato DEVEM abrir a ligação e o e-mail.
-- **FR-018**: A inativação DEVE seguir confirmação, bloqueio por usuários de vínculo ativo, conclusão e aviso de sem permissão, conforme os frames PROP 05.20, 05.22, 05.23, 05.24 e 05.27, e a regra da FEAT-ORG-001: convites pendentes e transferências pendentes não impedem a inativação.
+- **FR-018**: A inativação DEVE seguir confirmação, bloqueio por usuários de vínculo ativo, conclusão e aviso de sem permissão, conforme os frames PROP 05.20, 05.22, 05.23, 05.24 e 05.27, e a regra da FEAT-ORG-001: convites pendentes e transferências pendentes não impedem a inativação. Até a SPEC-010 entregar o número de convites cancelados, a conclusão (PROP 05.24) DEVE aparecer sem ele (DEC-061 q1).
 - **FR-019**: No bloqueio, "Ver colaboradores" DEVE abrir a tela de usuários filtrada pela propriedade que se tentou inativar.
 - **FR-020**: Quando outra pessoa alterou a propriedade depois de carregada, a inativação DEVE seguir o conflito de edição da seção 4.3 da UX/UI, sem inativar (PROP 05.26).
 
 **Edição (história 4)**
 
-- **FR-021**: A edição DEVE seguir os frames PROP 05.29 a 05.48, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas são os do PROP 05.40 (sessão de clarificação de 2026-11-27).
+- **FR-021**: A edição DEVE seguir os frames PROP 05.29 a 05.48, com seletor de seção, tipo e situação só para leitura, "Alterações salvas", conflito, descarte, remoção de foto e sem permissão. O rótulo "O que editar" do seletor não é só da propriedade: vale também na edição de cargo, se o frame dela mostrar o seletor (DEC-062 q2). Em "Ver alterações", o sistema DEVE mostrar os campos alterados pela outra pessoa, com valor anterior e novo, e as escolhas de descartar ou revisar sobre a versão atual. A tela NÃO DEVE mostrar quem alterou nem quando: o valor anterior é o que o aplicativo já carregou e o novo é o da versão atual do servidor, sem consultar o histórico e sem mudar permissão nem contrato. Os textos de "Ver alterações" e das duas escolhas são os do PROP 05.40 (sessão de clarificação de 2026-11-27).
 - **FR-022**: A edição NÃO DEVE alterar o tipo, os colaboradores nem os setores da propriedade.
 - **FR-023**: Toda alteração salva DEVE ficar registrada no histórico da propriedade. O histórico é gravado pela SPEC-012, e este requisito só é verificado depois do merge dela.
 
