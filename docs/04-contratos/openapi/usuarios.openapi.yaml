@@ -1434,7 +1434,7 @@ paths:
       operationId: lookupUsersByIds
       security: []
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-consumidor: estrutura-organizacional
+      x-sura-consumidor: [estrutura-organizacional, arquivos]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é Estrutura
         Organizacional, que já verificou a permissão da operação de origem
