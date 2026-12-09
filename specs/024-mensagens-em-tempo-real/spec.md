@@ -20,6 +20,23 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-003 q2** (no canal geral, só quem tem permissão publica) e **DEC-015 q1** (perfil restrito).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.7: 85,4% pedem data, hora e autoria das mensagens.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 024 — MENSAGENS EM TEMPO REAL, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4596)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Conversa aberta | [CHAT 24.01 · Conversa aberta preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4658), [CHAT 24.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4751), [CHAT 24.03 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4823), [CHAT 24.04 · Grupo, mensagens com autor chegando na hora](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4935) | Carregamento, vazio, preenchido |
+| Campo de escrever e envio | [CHAT 24.05 · Campo de escrever preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5027), [CHAT 24.06 · Mensagem enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5128), [CHAT 24.07 · Mensagem não enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5233), [CHAT 24.08 · Campo de escrever sem permissão (referência)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5266) | Inicial, preenchido, enviando, erro, sem permissão |
+| Conexão | [CHAT 24.09 · Conversa sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5416), [CHAT 24.10 · Conversa reconectada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5533) | Offline, reconectado |
+| Lista de conversas | [CHAT 24.11 · Mensagem nova sobe para o topo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5571) | Preenchido |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+No envio, o botão de enviar só fica ativo com texto no campo (CHAT 24.05), e a mensagem aparece como "Enviando…" até a confirmação do servidor (CHAT 24.06). O CHAT 24.08 é uma tela de referência: reúne os lugares onde o campo de escrever não aparece (canal geral sem permissão de publicar, pessoa de perfil restrito, conversa só leitura e grupo de que o colaborador saiu ou foi removido), cada um com o aviso que fica no lugar do campo.
+
+> **Divergência com o frame:** o CHAT 24.09 mostra a mensagem escrita sem conexão como "Esperando a internet", e o CHAT 24.10 a mostra enviada sozinha quando a conexão volta ("Internet de volta. 2 mensagens enviadas."). A spec mantém a mensagem marcada como não enviada, com "tentar de novo" (CHAT 24.07), e o envio só quando o colaborador toca nessa opção (cenários 2 e 3 da história de usuário 3), porque o `plan.md` desta spec decidiu que o aplicativo não reenvia sozinho ([pesquisa](research.md), mensagem não enviada). Da página, valem o aviso de sem conexão do CHAT 24.09 e o aviso que some ao reconectar do CHAT 24.10. A UX/UI ajusta os dois frames ou a PO registra a mudança na aba Decisões do Suricato.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Enviar e receber uma mensagem de texto na hora (Prioridade: P1)
@@ -32,8 +49,8 @@ O colaborador escreve uma mensagem numa conversa e envia. Quem participa da conv
 
 **Cenários de aceite**:
 
-1. **Dado** dois participantes com a conversa aberta, **quando** um envia uma mensagem de texto, **então** o outro a vê chegar sem atualizar a tela, com nome do autor, data e hora.
-2. **Dado** um participante com o aplicativo aberto em outra tela, **quando** chega mensagem numa conversa dele, **então** a lista de conversas sobe essa conversa para o topo e marca a mensagem como não lida.
+1. **Dado** dois participantes com a conversa aberta, **quando** um envia uma mensagem de texto, **então** o outro a vê chegar sem atualizar a tela, com nome do autor, data e hora (CHAT 24.01; no grupo, com o autor em cada mensagem, CHAT 24.04).
+2. **Dado** um participante com o aplicativo aberto em outra tela, **quando** chega mensagem numa conversa dele, **então** a lista de conversas sobe essa conversa para o topo e marca a mensagem como não lida (CHAT 24.11).
 3. **Dado** que a mensagem foi enviada, **quando** o autor olha a conversa, **então** a mensagem aparece na posição definida pelo horário do servidor, e não pelo relógio do aparelho.
 4. **Dado** o mesmo colaborador conectado em dois aparelhos, **quando** ele envia uma mensagem de um, **então** ela aparece também no outro.
 5. **Dado** uma mensagem vazia ou só com espaços, **quando** o colaborador tenta enviar, **então** o envio não acontece.
@@ -52,8 +69,8 @@ O servidor só aceita a mensagem de quem participa da conversa e pode escrever n
 **Cenários de aceite**:
 
 1. **Dado** um colaborador que não participa da conversa, **quando** ele tenta enviar uma mensagem a ela, **então** o servidor recusa, e ninguém recebe nada.
-2. **Dado** um colaborador sem a permissão de publicar no canal geral, **quando** ele tenta enviar direto na API, **então** o servidor recusa.
-3. **Dado** um participante removido ou que saiu do grupo, **quando** ele tenta enviar, **então** o servidor recusa.
+2. **Dado** um colaborador sem a permissão de publicar no canal geral, **quando** ele tenta enviar direto na API, **então** o servidor recusa; na tela, o campo de escrever nem aparece (CHAT 24.08).
+3. **Dado** um participante removido ou que saiu do grupo, **quando** ele tenta enviar, **então** o servidor recusa; na tela, o campo de escrever dá lugar ao aviso "Você não participa mais deste grupo." (CHAT 24.08).
 4. **Dado** um colaborador inativado, **quando** a sessão dele tenta enviar, **então** o servidor recusa (DEC-007 q2).
 
 ---
@@ -68,11 +85,11 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 
 **Cenários de aceite**:
 
-1. **Dado** o aparelho sem conexão, **quando** o colaborador abre o Chat, **então** vê o aviso de sem conexão.
-2. **Dado** o aparelho sem conexão, **quando** o colaborador tenta enviar uma mensagem, **então** ela fica marcada como não enviada, com a opção de tentar de novo, e não é perdida enquanto o aplicativo estiver aberto.
+1. **Dado** o aparelho sem conexão, **quando** o colaborador abre o Chat, **então** vê o aviso de sem conexão (CHAT 24.09).
+2. **Dado** o aparelho sem conexão, **quando** o colaborador tenta enviar uma mensagem, **então** ela fica marcada como não enviada, com a opção de tentar de novo (CHAT 24.07), e não é perdida enquanto o aplicativo estiver aberto.
 3. **Dado** uma mensagem não enviada, **quando** a conexão volta e o colaborador toca em tentar de novo, **então** ela é enviada uma única vez, sem duplicar.
-4. **Dado** mensagens enviadas por outros enquanto o colaborador estava sem conexão, **quando** a conexão volta, **então** elas aparecem na conversa, na ordem certa, sem atualizar a tela.
-5. **Dado** uma falha do servidor ao receber a mensagem, **quando** o envio falha, **então** a mensagem fica marcada como não enviada, com a opção de tentar de novo.
+4. **Dado** mensagens enviadas por outros enquanto o colaborador estava sem conexão, **quando** a conexão volta, **então** o aviso de sem conexão some e elas aparecem na conversa, na ordem certa, sem atualizar a tela (CHAT 24.10).
+5. **Dado** uma falha do servidor ao receber a mensagem, **quando** o envio falha, **então** a mensagem fica marcada como não enviada, com a opção de tentar de novo (CHAT 24.07).
 
 ---
 
@@ -83,20 +100,6 @@ O Chat é usado no celular, em hotéis com conexão instável. Quando a conexão
 - Mensagem enviada a uma conversa em que o autor acabou de ser removido: recusada, com aviso.
 - Sessão expirada durante o uso: o envio é recusado, e o aplicativo segue o fluxo de sessão do [ADR-005 — Ciclo de vida dos tokens e sessões](../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
 - Mensagem só com emoji ou com quebras de linha: é aceita e mostrada como foi escrita.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 024 — MENSAGENS EM TEMPO REAL**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4598)), atualizados em 2026-12-01, um por estado, com o código `CHAT 24.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Conversa aberta | Carregamento e preenchido | Mensagens com autor, data e hora; as novas chegam sem atualizar a tela | [24.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4751), [24.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4658), [24.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4935) |
-| Conversa aberta | Vazio | Conversa sem mensagens, com o campo de escrever pronto | [24.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4823) |
-| Campo de escrever | Inicial, preenchido e enviando | Botão de enviar só ativo com texto; mensagem em envio indicada até a confirmação | [24.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5027), [24.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5128) |
-| Mensagem | Erro | Marcada como não enviada, com "tentar de novo" | [24.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5233) |
-| Campo de escrever | Sem permissão | Não aparece onde o colaborador não pode escrever (canal geral, pessoa restrita, conversa só leitura) | [24.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5266) |
-| Conversa e lista | Offline | Aviso de sem conexão; ao reconectar, o aviso some e as mensagens pendentes chegam | [24.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5416), [24.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5533) |
-| Lista de conversas | Preenchido | Conversa com mensagem nova sobe para o topo, com indicação de não lida | [24.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5571) |
 
 ## Requisitos *(obrigatório)*
 
