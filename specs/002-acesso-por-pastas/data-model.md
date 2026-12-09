@@ -25,7 +25,7 @@ Perfis, vínculo oficial, responsabilidades e nomes não são guardados: vêm po
 - único parcial `(owner_property_id, coalesce(owner_sector_id, ''), lower(name))` com `parent_id` nulo e `deleted_at` nulo;
 - `(owner_property_id, owner_sector_id)` para a visibilidade dos responsáveis.
 
-A unidade dona da subpasta depende da D2 q1 do plano.
+A subpasta é da unidade dona da pasta-mãe (ADR-054, item 2; `DEC-080` q1): `owner_property_id` e `owner_sector_id` são copiados da pasta-mãe na criação.
 
 ### `access_grants` — Concessão
 
@@ -120,5 +120,5 @@ Quando nenhum vale, a negação traz a razão (`folderAccess`, `unitManager`, `a
 
 - **Concessão:** vigente → retirada (`revoked_at`) ou, no tipo `user`, vencida (`expires_at` passado). Não volta: uma nova concessão é outra linha.
 - **Emergência:** vigente → encerrada por tempo. Não há encerramento antecipado nem prorrogação.
-- **Arquivo:** `folder` ⇄ `own`. Ao voltar para `folder`, as concessões do arquivo são retiradas. Ao ir para `own`, as concessões iniciais dependem da D2 q3.
+- **Arquivo:** `folder` ⇄ `own`. Ao voltar para `folder`, as concessões do arquivo são retiradas. Ao ir para `own`, o arquivo começa com uma cópia das concessões vigentes da pasta (ADR-054, item 3; `DEC-080` q3), com o detalhe da decisão M2 do plano.
 - **Pasta:** ativa → excluída (`deleted_at`), só vazia.

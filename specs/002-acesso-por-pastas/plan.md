@@ -30,7 +30,7 @@ A biblioteca de arquivos da SPEC-001 ganha pastas e subpastas com acesso control
   - Telas para criar, renomear e excluir pasta.
   - Acesso da pasta e do arquivo, acesso individual e acesso de emergência.
 
-As decisões técnicas e as alternativas estão na [pesquisa](research.md). Três rascunhos de decisão estão em [Decisões pendentes](#decisões-pendentes).
+As decisões técnicas e as alternativas estão na [pesquisa](research.md). As três decisões que o planejamento levantou (D1 a D3) já foram decididas e estão em [Decisões pendentes](#decisões-pendentes); as decisões técnicas aceitas de antemão no modo direto estão em [Decisões do modo direto](#decisões-do-modo-direto-2026-12-10).
 
 ## Contexto técnico
 
@@ -119,17 +119,17 @@ Nenhuma dependência nova.
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1, sem violação. Os itens que dependem de decisão estão em [Decisões pendentes](#decisões-pendentes), e o `/speckit-tasks` não gera tarefa para eles até a resposta.*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e outra vez em 2026-12-10, depois do merge na `dev` da revisão do ADR-054 (PR #203, `3ea02e65`) e da do ADR-015 e do ADR-049 (PR #202, `30f86dd1`), sem violação e sem decisão em aberto.*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3 foram decididas pela UX/UI na `DEC-081`, no mesmo dia. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
+| I. Spec primeiro | Atende, com ajustes do `spec.md` a aplicar pela PO | O `spec.md` está esclarecido, e o plano, os contratos e o `tasks.md` estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3, pela UX/UI na `DEC-081`, no mesmo dia. Os ajustes do `spec.md` pela `DEC-066`, pela `DEC-080` e pela `DEC-081` estão listados no `tasks.md` (seção "Ajustes do `spec.md` tratados como vigentes") e são aplicados pela PO; as tarefas e os testes já os seguem |
 | II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
 | III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
-| IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. A D2 toca permissões e, se aceita, revisa o ADR-054 antes do código dela |
+| IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. As regras da D2 (`DEC-080`), que tocam permissões, estão no ADR-054 revisado (PR #203, com merge na `dev`) |
 | V. Auditoria e logs | Atende | A emergência e o acesso individual vão para a categoria "Acesso excepcional a arquivos" (ADR-008). O resto vai para o histórico funcional e para "Alterações de cadastro" (ADR-029), na mesma transação. O fim e o vencimento são registrados pela rotina ([R5](research.md#r5-validade-e-registro-do-fim-t11)). O aviso aos responsáveis depende da `DEC-060` |
 | VI. Testes em camadas | Atende | Unitários (avaliador de acesso e regras), de contrato (cada operação) e de integração (predicado SQL, migração e clientes). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
-| VII. Telas e estados | Atende, com pendência | A spec liga cada estado a um frame. A D3 vai à UX/UI. A conferência com o Figma fica no `tasks.md`: o MCP do Figma não estava disponível neste planejamento |
+| VII. Telas e estados | Atende, com pendência de frame | A spec liga cada estado a um frame. A D3 foi decidida pela UX/UI (`DEC-081` q1), mas o frame da pasta compartilhada sem a pasta-mãe ainda não existe: a tarefa dessa tela espera o frame. A conferência com o Figma fica no `tasks.md`: o MCP do Figma não estava disponível no planejamento nem na geração das tarefas |
 | VIII. Clientes sem regra | Atende | O servidor decide o acesso. O aplicativo usa `viewerAccess.canManageAccess` e `FOLDER_ACCESS_DENIED.details.reason` só para escolher a tela |
 | IX. Simplicidade | Atende | Nenhum serviço, fila ou infraestrutura nova. A auditoria de vencimentos entra no laço que já existe ([R5](research.md#r5-validade-e-registro-do-fim-t11)) |
 
@@ -179,12 +179,12 @@ O resumo está em [contracts/README.md](contracts/README.md).
 - **D1 da SPEC-001, decidida em 2026-12-09.**
   - A foto da propriedade ganha a finalidade `propertyPhoto`, `general` passa a ser só a biblioteca, e o `general` liberado sai da rotina de órfãos.
   - É o que mantém os arquivos das pastas e os "Arquivos fora de pastas", que guardam `general` sem vínculo.
-  - É de mão única: **o código desta spec que guarda `general` em pasta ou fora dela (envio fora de pasta e "Arquivos fora de pastas") só recebe merge depois da revisão do ADR-015** que registra a D1.
+  - É de mão única e está na revisão do ADR-015 (PR #202), com merge na `dev` (`30f86dd1`) e já presente nesta branch: nada desta spec espera por ela.
   - A migração desta spec encadeia na `20261209_spec001b`.
 - **SPEC-013 (PR #150) e SPEC-009.** `getUserManagedUnits` lê os responsáveis da propriedade, da 013 (`property_managers`), e os do setor na propriedade, da 009 (`property_sector_managers`). `listPropertyDirectory` (D1) lê os setores na propriedade, da 009.
   - A **implementação** dessas rotas no `org-api` espera o merge das duas (a `listPropertyDirectory`, só o da 009); até lá, o `files-api` usa o mock (ADR-021).
   - Esta spec não copia nada do que a 013 cria no contrato de Estrutura.
-- **`DEC-060` — notificação do aplicativo.** O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) espera a spec de notificações. Até lá, a abertura da emergência fica só na auditoria, e o SC-004 não é cumprido por inteiro (ADR-054, Consequências).
+- **`DEC-060` — notificação do aplicativo.** O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) espera a spec de notificações, a SPEC-040. Até lá, a abertura da emergência fica só na auditoria, e o SC-004 não é cumprido por inteiro (ADR-054, Consequências).
 - **SPEC-020.** Nenhuma dependência: as permissões `files.*` seguem sem escopo.
 
 ## Decisões pendentes
@@ -220,9 +220,9 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 
 ### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 decidida (`DEC-081` q2)
 
-- **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras entram como revisão do ADR-054, no PR #203 (a q2 altera o item 4), e o código delas só recebe merge depois dela. O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`) e `setFileAccessMode` copia as concessões da pasta.
+- **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras estão na revisão do ADR-054 (itens 2, 3 e 4), no PR #203, com merge na `dev` (`3ea02e65`). O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`), `listFolders` devolve `canCreateFolder` (M1, abaixo) e `setFileAccessMode` copia as concessões da pasta (M2).
 
-- **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entra como revisão do ADR-054 antes do código delas.
+- **Tipo:** regra de negócio, decidida pela PO (que também responde pela UX/UI). As perguntas q1 a q3 tocam permissões e, pelo teste de mão única do `AGENTS.md`, são de mão única: a resposta entrou na revisão do ADR-054 (PR #203).
 
 **q1 — Unidade dona da subpasta**
 
@@ -241,7 +241,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
   - (b) concessão individual a quem cria, que exigiria motivo e validade e não é exceção;
   - (c) concessão a toda a unidade dona, larga demais num hotel;
   - (d) a recomendação anterior: a pasta e a subpasta nascem com uma concessão ao setor de quem as cria, na propriedade dele (`propertySector`), que o responsável pode retirar.
-- **Efeito no contrato e no ADR-054:** se aceita, `createFolder` passa a recusar com 403 quem não é responsável da unidade dona, e a revisão do ADR-054 altera o item 4 ("criar … usa `files.files.create`").
+- **Efeito no contrato e no ADR-054 (aplicado):** `createFolder` recusa com 403 quem não é responsável da unidade dona, e a revisão do ADR-054 alterou o item 4.
 
 **q3 — Concessões iniciais do acesso próprio**
 
@@ -254,11 +254,11 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Recomendação:** o nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas. Na raiz, a comparação é entre as pastas da mesma unidade dona; na subpasta, entre as irmãs.
 - **Tipo:** mão dupla. O contrato já está escrito assim.
 
-**Até a revisão do ADR-054:** q1 a q3 não recebem merge. A q4 foi decidida como recomendado na `DEC-081` q2 e segue o contrato, que já está escrito assim.
+**Revisão do ADR-054 com merge na `dev` (PR #203, `3ea02e65`):** q1 a q3 não esperam mais nada além das dependências gerais da spec. A q4 foi decidida como recomendado na `DEC-081` q2 e segue o contrato, que já está escrito assim.
 
 ### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa — decidida (`DEC-081` q1)
 
-- **Decisão (UX/UI, `DEC-081` q1, 2026-12-09):** como recomendado: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona (`ownerUnit`). O aplicativo usa `sharedWithoutParent` só para não mostrar o caminho.
+- **Decisão (UX/UI, `DEC-081` q1, 2026-12-09):** como recomendado: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona (`ownerUnit`). O aplicativo usa `sharedWithoutParent` só para não mostrar o caminho. O frame desse caso ainda não existe; a tarefa da tela espera por ele (pedido à UX/UI).
 
 - **Tipo:** tela e fluxo, decididos pela UX/UI.
 - **Contexto:** o acesso não é herdado. Quem recebe acesso só a uma subpasta não chega a ela navegando, porque não abre a pasta-mãe. Os frames ARQ 02.01 e 02.08 não mostram esse caso.
@@ -270,6 +270,28 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
   - a UX/UI pode preferir uma seção à parte, como "Compartilhadas com você", em vez de misturar com as pastas da raiz.
 - **Contrato (decisão técnica do Tech Lead, 2026-12-09):** `Folder` ganha o campo opcional `sharedWithoutParent`, verdadeiro nessas subpastas, para que o aplicativo as mostre como a UX/UI decidir, sem mudar o contrato depois.
 - **Contrato:** `listFolders` sem `parentId` devolve essas subpastas, com `sharedWithoutParent` e `ownerUnit`. A tela do início segue o frame da UX/UI.
+
+## Decisões do modo direto (2026-12-10)
+
+Decisões técnicas de mão dupla que faltavam ao gerar as tarefas e na análise, aplicadas pelo agente no modo direto autorizado pelo Tech Lead. O contrato de Arquivos já está alterado conforme elas (só acréscimos em operações `APROVADO_NAO_IMPLEMENTADO`).
+
+### M1 — Como o aplicativo sabe que pode mostrar a criação de pasta
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** `listFolders` devolve o campo opcional `canCreateFolder` em `data`: sem `parentId`, verdadeiro se a pessoa tem `files.files.create` e é responsável da unidade do próprio vínculo oficial; com `parentId`, se tem `files.files.create` e é responsável da unidade dona da pasta-mãe. Com Usuários ou Estrutura fora, falso. A regra continua valendo em `createFolder`.
+- **Motivo:** a `DEC-080` q2 pede que o botão de criar só apareça para quem pode criar, e o aplicativo não tem como saber se a pessoa é responsável da unidade sem repetir a regra (princípio VIII). `canManageAccess` da pasta-mãe não serve na raiz.
+- **Como desfazer:** retirar o campo do contrato, que é opcional e ainda não implementado; o aplicativo passa a mostrar a criação a todos com `files.files.create` e trata o 403 `unitManager`.
+
+### M2 — Detalhe da cópia das concessões no acesso próprio do arquivo
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** ao passar a `own`, `setFileAccessMode` copia, na mesma transação, as concessões vigentes da pasta; a individual é copiada com o mesmo motivo e a mesma validade, e cada cópia dela entra na auditoria como concessão individual ("Acesso excepcional a arquivos"); a vencida e a retirada não são copiadas. `granted_by_id` da cópia é quem fez a troca.
+- **Motivo:** cumpre a `DEC-080` q3 (ADR-054, item 3) sem estender a validade nem dar acesso que já não valia, e mantém a regra do ADR-054, item 10, de que toda concessão individual vai para a auditoria.
+- **Como desfazer:** mudar a regra da cópia em `access_grant_service.py` e no texto de `setFileAccessMode`; as cópias já feitas são concessões normais, retiráveis.
+
+### M3 — Tela de acesso do arquivo no aplicativo
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a tela de acesso do arquivo (ARQ 02.27 e 02.28) fica em `apps/mobile/src/app/files/folders/[id]/files/[fileId]/access.jsx`, no mesmo caminho da operação do contrato.
+- **Motivo:** o arquivo só tem acesso a configurar dentro da pasta, e o caminho leva a pasta, como no contrato.
+- **Como desfazer:** mover a rota do Expo Router; nada no backend muda.
 
 ## Estrutura do projeto
 
@@ -304,8 +326,9 @@ services/files-api/
 │   │   └── file.py                         # folder_id e access_mode; is_visible_to delega ao avaliador
 │   ├── application/
 │   │   ├── access_context_service.py       # novo: monta o contexto (3 consultas em paralelo)
-│   │   ├── folder_service.py               # novo: listar, criar, renomear e excluir
-│   │   ├── access_grant_service.py         # novo: conceder e retirar (pasta e arquivo) e modo do arquivo
+│   │   ├── folder_service.py               # novo: listar (com canCreateFolder, M1), criar, renomear e excluir
+│   │   ├── access_grant_service.py         # novo: conceder e retirar (pasta e arquivo) e modo do arquivo, com a cópia (M2)
+│   │   ├── folder_grant_options_service.py # novo: opções e nomes da concessão (D1)
 │   │   ├── emergency_access_service.py     # novo: abrir e consultar
 │   │   ├── access_expiration_audit.py      # novo: registro do fim e do vencimento
 │   │   ├── file_service.py                 # createFile com folderId
@@ -327,7 +350,7 @@ services/files-api/
 │   ├── api/schemas/folder.py               # novo
 │   ├── api/errors.py                       # códigos novos
 │   └── jobs/record_access_expirations.py   # novo: uma passagem, no laço da files-quarantine
-└── tests/{unit,contract,integration}/
+└── tests/{unit,contract,integration}/      # e tests/support/access_cases.py, casos comuns ao avaliador e ao SQL (R4)
 
 services/users-api/src/users_api/
 ├── domain/authorization.py                 # admin sem as permissões com includedInAdmin false
@@ -347,6 +370,7 @@ apps/mobile/src/
 ├── app/files/
 │   ├── index.jsx                           # início: pastas e "Arquivos fora de pastas" (ARQ 02.01 a 02.08)
 │   └── folders/[id]/{index,access,emergency}.jsx   # conteúdo, acesso e emergência
+│       └── files/[fileId]/access.jsx       # acesso do arquivo (M3)
 ├── features/files/
 │   ├── folder-model.js, folder-access-model.js     # estados das telas
 │   └── components/                         # FolderCard, FolderForm, FolderAccessList, GrantForm, IndividualGrantForm, EmergencyAccessForm e FileAccessToggle
@@ -375,7 +399,9 @@ Só depois de existir um perfil além do `admin` (`DEC-066` q1):
 6. Rotina do fim e do vencimento.
 7. Aplicativo, pelos frames, com a conferência com o Figma.
 8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009, e `listPropertyDirectory`, depois do merge da 009. `users-api`: `listRoleDirectory`.
-9. O que depende da D2 q1 a q3, depois da revisão do ADR-054 (#203), e o que depende da `DEC-060`, depois da SPEC-040.
+9. O aviso de emergência aos responsáveis, que depende da `DEC-060`, depois da SPEC-040.
+
+As regras da D2 (`DEC-080`) seguem a ordem acima: a revisão do ADR-054 já teve merge na `dev` (PR #203). O código da SPEC-001 em que a regra de pasta entra (passo 4) e a migração `20261209_spec001b` precisam estar nesta branch: o Tech Lead traz a SPEC-001 no fim, e até lá as tarefas que tocam esse código esperam.
 
 ## Para a SPEC-001
 
@@ -384,7 +410,7 @@ Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que el
 - as operações `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` ganham parágrafos "Acesso por pasta", acrescentados ao texto da regra de leitura;
 - `File` e `CreateFileInput` ganham campos opcionais;
 - a migração desta spec vem depois da `20261209_spec001b`;
-- os commits da 001 que registram a D1 e a D2 (`24e1540f` e `73566ee1`) foram trazidos para esta branch em 2026-12-09, sem conflito. A revisão do ADR-015 e do ADR-049 está no PR #202.
+- os commits da 001 que registram a D1 e a D2 (`24e1540f` e `73566ee1`) foram trazidos para esta branch em 2026-12-09, sem conflito. A revisão do ADR-015 e do ADR-049 (PR #202) teve merge na `dev` (`30f86dd1`) e já está nesta branch.
 
 ## Acompanhamento de complexidade
 

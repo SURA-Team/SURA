@@ -8,8 +8,8 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 
 | Operação | Rota | Quem pode |
 | --- | --- | --- |
-| `listFolders` | `GET /folders` | `files.files.read`; só as pastas acessíveis |
-| `createFolder` | `POST /folders` | `files.files.create` e, na subpasta, acesso à pasta-mãe; na raiz, vínculo oficial (senão, `ownerUnit`) |
+| `listFolders` | `GET /folders` | `files.files.read`; só as pastas acessíveis. `canCreateFolder` diz se a pessoa pode criar no nível (M1 do plano) |
+| `createFolder` | `POST /folders` | `files.files.create` e ser responsável da unidade dona (`DEC-080` q2; senão, `unitManager`): na raiz, da unidade do vínculo oficial (sem vínculo, `ownerUnit`); na subpasta, da unidade dona da pasta-mãe, que passa à subpasta (`DEC-080` q1) |
 | `getFolder` | `GET /folders/{folderId}` | `files.files.read` e acesso à pasta |
 | `renameFolder` | `PATCH /folders/{folderId}` | `files.files.create` e acesso à pasta (`DEC-066` q2) |
 | `deleteFolder` | `DELETE /folders/{folderId}` | `files.files.create` e acesso à pasta; só vazia (409 `FOLDER_NOT_EMPTY`) |
@@ -19,7 +19,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 | `openFolderEmergencyAccess` | `POST /folders/{folderId}/emergency-accesses` | Perfil `admin` e `files.files.read` (senão, `adminOnly`) |
 | `getFolderEmergencyAccess` | `GET /folders/{folderId}/emergency-accesses/{emergencyAccessId}` | Responsável da unidade dona ou quem abriu |
 | `getFileAccess` | `GET /folders/{folderId}/files/{fileId}/access` | `files.files.read` e acesso ao arquivo |
-| `setFileAccessMode` | `PUT /folders/{folderId}/files/{fileId}/access` | Responsável da unidade dona |
+| `setFileAccessMode` | `PUT /folders/{folderId}/files/{fileId}/access` | Responsável da unidade dona; ao passar a `own`, copia as concessões vigentes da pasta (`DEC-080` q3, M2 do plano) |
 | `createFileGrant` | `POST /folders/{folderId}/files/{fileId}/access/grants` | Responsável da unidade dona; arquivo em `own` |
 | `deleteFileGrant` | `DELETE /folders/{folderId}/files/{fileId}/access/grants/{grantId}` | Responsável da unidade dona; idempotente |
 | `getFolderGrantOptions` | `GET /folders/{folderId}/grant-options` | Responsável da unidade dona; perfis (menos o `admin`), propriedades e setores ativos, com os nomes (D1); 503 se Usuários ou Estrutura falharem |
@@ -39,7 +39,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 - Schemas novos: `Folder`, `FolderGrantOptions`, `FolderOwnerUnit`, `FolderViewerAccess`, `CreateFolderInput`, `RenameFolderInput`, `AccessGrantType`, `AccessGrant`, `CreateAccessGrantInput`, `FolderAccess`, `FileAccessMode`, `FileAccess`, `FileAccessModeInput`, `CreateEmergencyAccessInput`, `EmergencyAccess` e os envelopes.
 - Campos novos: `CreateFileInput.folderId`, `File.folderId` e `File.accessMode`.
 - Respostas e códigos novos: `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED` (com `details.reason`: `folderAccess`, `unitManager`, `adminOnly` ou `ownerUnit`), `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN`, `EMERGENCY_ACCESS_NOT_FOUND` e a resposta `ServiceUnavailable`.
-- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida e escrita nos contratos), regras da D2 e da D3, decididas na `DEC-080` e na `DEC-081`, e o aviso de emergência (`DEC-060`).
+- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida e escrita nos contratos; a implementação de `listPropertyDirectory` espera a SPEC-009) e o aviso de emergência (`DEC-060`). As regras da D2 e da D3 saíram das pendências em 2026-12-10: estão no ADR-054 revisado (PR #203) e na `DEC-081`, e o texto das operações as descreve.
 
 ## Usuários
 

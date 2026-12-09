@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-09
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
-# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -176,12 +176,6 @@ x-sura-pendencias:
     (ARQ 02.22) vêm de `getFolderGrantOptions`, apoiada em `listRoleDirectory`, de
     Usuários, e em `listPropertyDirectory`, de Estrutura Organizacional. A implementação
     de `listPropertyDirectory` espera o merge da SPEC-009; até lá, o mock (ADR-021).
-  - >-
-    SPEC-002: a unidade dona da subpasta, quem cria pasta e as concessões iniciais do
-    arquivo que passa a ter acesso próprio foram decididas na `DEC-080` (mão única) e
-    entram como revisão do ADR-054 antes do código. Onde aparece a pasta acessível cuja
-    pasta-mãe a pessoa não acessa e o nome repetido de pasta dependem da `DEC-081`
-    (UX/UI).
   - >-
     SPEC-002: o aviso do acesso de emergência aos responsáveis da unidade dona (FR-018)
     depende da notificação do aplicativo, de outra spec (`DEC-060`). Até ela existir, o
@@ -1182,10 +1176,6 @@ paths:
       operationId: listFolders
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: files.files.read
-      x-sura-pendencia: >-
-        Onde o aplicativo mostra a pasta acessível cuja pasta-mãe a pessoa não acessa
-        (sem `parentId`, abaixo, com `sharedWithoutParent`) foi decidido pela UX/UI na
-        `DEC-081` q1: junto das pastas da raiz, com o nome da unidade dona.
       description: |
         Lista, numa página, as pastas que a pessoa acessa num nível da árvore (SPEC-002,
         História 1; ADR-054). Só aparecem as pastas com acesso: a pasta sem acesso não é
@@ -1210,10 +1200,19 @@ paths:
         precisa acessar a pasta-mãe (senão, 403 `FOLDER_ACCESS_DENIED`). Sem `parentId`,
         o início de Arquivos: as pastas acessíveis da raiz e, também, as pastas acessíveis
         cuja pasta-mãe a pessoa não acessa, para que uma concessão numa subpasta tenha
-        por onde ser aberta. Essas vêm com `sharedWithoutParent` verdadeiro, para que o
-        aplicativo as mostre como a UX/UI decidir (junto das pastas da raiz ou à parte),
-        sem que o contrato mude. Os arquivos fora de pastas são listados por `searchFiles`
-        com `withoutFolder=true` (ARQ 02.01, `DEC-066` q2).
+        por onde ser aberta. Essas vêm com `sharedWithoutParent` verdadeiro, e o
+        aplicativo as mostra junto das pastas da raiz, sem o caminho nem o nome da
+        pasta-mãe e com o nome da unidade dona (`ownerUnit`), como a UX/UI decidiu na
+        `DEC-081` q1. Os arquivos fora de pastas são listados por `searchFiles` com
+        `withoutFolder=true` (ARQ 02.01, `DEC-066` q2).
+
+        **Criar neste nível.** `canCreateFolder` diz se a pessoa pode criar uma pasta no
+        nível pedido, pela regra de `createFolder`: sem `parentId`, se tem
+        `files.files.create` e é responsável da unidade do próprio vínculo oficial; com
+        `parentId`, se tem `files.files.create` e é responsável da unidade dona da
+        pasta-mãe. O aplicativo só mostra a criação de pasta quando ele é verdadeiro
+        (`DEC-080` q2); a regra vale no servidor, em `createFolder`. Com Estrutura
+        Organizacional ou Usuários fora, vem falso.
 
         **Dependências.** Os perfis vêm de `getUserAuthorization` e o vínculo oficial de
         `getUserOfficialLink`, do Serviço de Usuários; as responsabilidades vêm de
@@ -1266,9 +1265,16 @@ paths:
                           $ref: '#/components/schemas/Folder'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+                      canCreateFolder:
+                        type: boolean
+                        description: >-
+                          Se a pessoa pode criar uma pasta neste nível (`DEC-080` q2),
+                          conforme a descrição da operação. Só orienta a tela: a regra vale
+                          em `createFolder`.
               example:
                 success: true
                 data:
+                  canCreateFolder: true
                   items:
                     - id: folder-001
                       name: Contratos
@@ -1336,7 +1342,8 @@ paths:
         acessa a pasta pelo acesso implícito do ADR-054, item 2, sem concessão
         automática. Quem não é responsável recebe HTTP 403 `FOLDER_ACCESS_DENIED`, com
         `details.reason: unitManager`. Com Estrutura Organizacional fora, HTTP 503. A
-        regra entra como revisão do ADR-054 (item 4) antes do código.
+        regra está no ADR-054, item 4 (revisão de 2026-12-09). `listFolders` devolve
+        `canCreateFolder` para o aplicativo só mostrar a criação a quem pode criar.
 
         **Nome.** Sem espaços nas pontas, de 1 a 255 caracteres, sem caractere de
         controle, como o nome do arquivo (SPEC-001): fora disso, HTTP 400 com
@@ -1948,17 +1955,21 @@ paths:
       operationId: setFileAccessMode
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
-      x-sura-pendencia: >-
-        `DEC-080` q3, decidida: ao passar a ter acesso próprio, o arquivo começa com uma
-        cópia das concessões vigentes da pasta. A regra entra como revisão do ADR-054
-        antes do código.
       description: |
         Troca o modo de acesso do arquivo da pasta (SPEC-002, FR-014; ARQ 02.27 e
         02.28). Com `own`, o acesso próprio substitui o da pasta (não soma), e as
-        mudanças no acesso da pasta não valem para o arquivo. Com `folder`, as concessões
-        próprias são removidas e o arquivo volta a ter o acesso da pasta. Os responsáveis
-        da unidade, a Diretoria (`files.folders.readAll`) e o acesso de emergência valem
-        nos dois modos.
+        mudanças no acesso da pasta não valem para o arquivo.
+
+        **Concessões iniciais** (ADR-054, item 3; `DEC-080` q3). Ao passar a `own`, o
+        arquivo começa com uma cópia das concessões vigentes da pasta naquele momento,
+        na mesma transação, que os responsáveis então ajustam. A concessão individual é
+        copiada com o mesmo motivo e a mesma validade, e cada cópia dela entra na
+        auditoria como concessão individual ("Acesso excepcional a arquivos", ADR-054,
+        item 10). A concessão vencida ou retirada não é copiada.
+
+        Com `folder`, as concessões próprias são removidas e o arquivo volta a ter o
+        acesso da pasta. Os responsáveis da unidade, a Diretoria (`files.folders.readAll`)
+        e o acesso de emergência valem nos dois modos.
 
         Pedir o modo atual não muda nada e responde HTTP 200, sem registro. A troca grava
         o item do histórico funcional e o evento de "Alterações de cadastro" (ADR-029 e

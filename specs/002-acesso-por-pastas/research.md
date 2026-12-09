@@ -105,7 +105,7 @@ Decisões técnicas do [plano](plan.md), com o motivo e as alternativas. As regr
 - com pasta-mãe: `(parent_id, lower(name))` onde `deleted_at` é nulo;
 - na raiz: `(owner_property_id, coalesce(owner_sector_id, …), lower(name))` onde `parent_id` é nulo e `deleted_at` é nulo.
 
-A violação responde 409 `FOLDER_NAME_ALREADY_EXISTS`. É a recomendação da D2 q4: se a PO decidir outra regra, só o índice muda.
+A violação responde 409 `FOLDER_NAME_ALREADY_EXISTS`. É a regra decidida pela UX/UI na `DEC-081` q2 (a D2 q4 do plano): se ela mudar, só o índice muda.
 
 **Motivo.** A unicidade no banco é a única que resiste a dois pedidos simultâneos.
 
@@ -144,7 +144,7 @@ A violação responde 409 `FOLDER_NAME_ALREADY_EXISTS`. É a recomendação da D
 - O arquivo `general` sem pasta aparece em "Arquivos fora de pastas" (`searchFiles` com `withoutFolder=true`) e mantém a regra de `files.files.read` (ADR-054, item 6).
 - O arquivo não muda de pasta nesta spec: não há operação de mover.
 
-**Dependência.** A D1 da SPEC-001 (decidida em 2026-12-09) tira o `general` liberado da rotina de órfãos. Sem ela, os arquivos das pastas e os de fora seriam apagados pela `remove_orphan_files`. O código que guarda `general` sem vínculo só recebe merge depois da revisão do ADR-015.
+**Dependência.** A D1 da SPEC-001 (decidida em 2026-12-09) tira o `general` liberado da rotina de órfãos. Sem ela, os arquivos das pastas e os de fora seriam apagados pela `remove_orphan_files`. A revisão do ADR-015 que a registra (PR #202) já teve merge na `dev`; o código da SPEC-001 que a implementa precisa estar nesta branch antes do código que guarda `general` em pasta.
 
 ## R12. Caminho `/folders` e gateway
 
