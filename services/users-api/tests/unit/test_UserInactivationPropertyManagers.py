@@ -322,11 +322,63 @@ def test_RetomadaPorOutraPessoaOuSemPrimaryManagersConcluiERevoga(
     assert [e.success for e in revoked] == [False, True]
 
 
-def test_BloqueioNoApplyDepoisDeIniciarNaoRevoga(fakes: Fakes) -> None:
-    # Outra mudanca entre o `check` e o `apply` deixou o usuario como ultimo responsavel.
-    fakes.apply_errors = [LastPropertyManagerError(("property-1",))]
+# Bloqueio no `apply` depois de iniciar (revisao do Tech Lead no #150, 2026-12-09) ------
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        LastPropertyManagerError(("property-1",)),
+        PrimaryPropertyManagerError((PrimaryManagerBlock("property-1", "Sede", ()),)),
+        InvalidFieldError("primaryManagers"),
+    ],
+    ids=["ultimo-responsavel", "principal", "primary-managers"],
+)
+def test_BloqueioNaPrimeiraChamadaEntreOCheckEOApplyRevogaEDeixaPendente(
+    fakes: Fakes, error: Exception
+) -> None:
+    # Outra mudanca entre o `check` e o `apply` bloqueou: a situacao inativa ja foi
+    # gravada, entao as sessoes sao revogadas, e a inativacao fica pendente; o 409 segue.
+    fakes.apply_errors = [error]
+    service, audit = _service(fakes)
+
+    with pytest.raises(type(error)):
+        service.inactivate(_principal(), "user-10", REASON, "corr-1")
+
+    assert fakes.events == ["check", "inicio", "apply", "revogacao"]
+    assert fakes.pending is True
+    revoked = [e for e in audit.events if e.action == AuditAction.USER_SESSIONS_REVOKED]
+    assert [e.success for e in revoked] == [True]
+
+
+def test_BloqueioNaRetomadaRevogaEDeixaPendente(fakes: Fakes) -> None:
+    # O `apply` caiu em 503; antes da retomada, alguem retirou o outro responsavel.
+    fakes.apply_errors = [PropertyManagersUnavailableError(), LastPropertyManagerError(("property-1",))]
+    service, _ = _service(fakes)
+
+    with pytest.raises(PropertyManagersUnavailableError):
+        service.inactivate(_principal(), "user-10", REASON, "corr-1")
+    with pytest.raises(LastPropertyManagerError):
+        service.inactivate(_principal(), "user-10", REASON, "corr-2")
+
+    assert fakes.events == ["check", "inicio", "apply", "inicio", "apply", "revogacao"]
+    assert fakes.pending is True
+
+
+def test_RetomadaDepoisDeDefinidoOutroResponsavelConclui(fakes: Fakes) -> None:
+    fakes.apply_errors = [LastPropertyManagerError(("property-1",)), None]
+    service, audit = _service(fakes)
 
     with pytest.raises(LastPropertyManagerError):
-        _inactivate(fakes)
+        service.inactivate(_principal(), "user-10", REASON, "corr-1")
+    user = service.inactivate(_principal(), "user-10", REASON, "corr-2")
 
-    assert "revogacao" not in fakes.events
+    assert user.resumed is True
+    assert fakes.events[-4:] == ["inicio", "apply", "revogacao", "confirmacao"]
+    assert fakes.pending is False
+    assert [key for operation, key, _ in fakes.changes if operation == "apply"] == [
+        INACTIVATION_ID,
+        INACTIVATION_ID,
+    ]
+    revoked = [e for e in audit.events if e.action == AuditAction.USER_SESSIONS_REVOKED]
+    assert [e.success for e in revoked] == [True, True]

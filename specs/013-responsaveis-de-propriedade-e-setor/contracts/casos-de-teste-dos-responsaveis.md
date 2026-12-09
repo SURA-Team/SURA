@@ -90,7 +90,7 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 
 ## Verificação manual
 
-O passo de escolha do novo principal na inativação e na transferência depende do desenho da UX/UI (spec, Telas e estados). Até lá, o aplicativo mostra a mensagem do 409. Quando o frame existir, a verificação desse passo vai na descrição do PR.
+O passo de escolha do novo principal na transferência está nos frames PROP 13.27 a PROP 13.29 (spec, Telas e frames do Figma), e a verificação dele vai na descrição do PR (T079). O da inativação (PROP 13.24 a PROP 13.26) é da SPEC-015, que reescreve a tela (T078).
 
 | Caso | Como verificar |
 | --- | --- |

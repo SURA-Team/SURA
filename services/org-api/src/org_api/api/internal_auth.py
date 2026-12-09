@@ -8,9 +8,11 @@ de Estrutura Organizacional. Em `local` e `test` o token de servico nao e exigid
 As operacoes protegidas aqui nao exigem credencial de usuario (`x-sura-permissao` do
 contrato): o token de servico e a unica credencial conferida.
 
-Ate a TASK-USER-034, o Servico de Usuarios chama sem o token as operacoes de responsaveis
-da SPEC-013, que so sao alcancadas pela rede interna (plan.md da SPEC-013,
-"Acompanhamento de complexidade").
+O Servico de Usuarios chama com o token as operacoes de responsaveis da SPEC-013 e os
+`lookup*ByIds`, desde a revisao do Tech Lead de 2026-12-09 no #150: ele ja obtem o token
+desde a SPEC-022 (T086). A lacuna que sobra e a do org-api para o users-api
+(`lookupUsersByIds` e `listPropertyManagerCandidates`), ate a TASK-USER-034 (plan.md da
+SPEC-013, "Acompanhamento de complexidade").
 """
 
 from __future__ import annotations

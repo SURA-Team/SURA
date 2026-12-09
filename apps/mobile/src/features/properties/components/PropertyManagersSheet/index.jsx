@@ -46,7 +46,18 @@ export const MANAGER_CANDIDATES_UNAVAILABLE =
  * folha com `title`, `searchPlaceholder` e `hint` próprios, mostra quem já é
  * responsável desabilitado, com "Já é responsável" (`currentIds`), e troca a
  * busca sem resultado por `emptyState(query)`, com "Limpar busca".
+ *
+ * Sem `emptyState`, a busca sem resultado dos responsáveis da propriedade segue o
+ * mesmo padrão do PROP 09.48, com "Nenhuma pessoa encontrada" (DEC-078, q5).
  */
+/** Busca sem resultado na folha dos responsáveis da propriedade (DEC-078, q5). */
+function defaultEmptyState(query) {
+  return {
+    title: "Nenhuma pessoa encontrada",
+    description: `Não encontramos pessoas para “${query}”. Revise a busca.`,
+  };
+}
+
 export default function PropertyManagersSheet({
   visible,
   onSearch,
@@ -59,7 +70,7 @@ export default function PropertyManagersSheet({
   title = "Adicionar responsáveis",
   searchPlaceholder = "Buscar por nome",
   hint,
-  emptyState,
+  emptyState = defaultEmptyState,
 }) {
   const bottomInset = useContext(InsetsContext)?.bottom ?? 0;
   const [query, setQuery] = useState("");
@@ -98,6 +109,19 @@ export default function PropertyManagersSheet({
   const isFull = selected.length >= remaining;
   const visibleItems = items.filter((item) => !excludedIds.includes(item.id));
 
+  /**
+   * Ao apagar a busca ou tocar em "Limpar busca", volta aos candidatos que vieram
+   * prontos do campo e descarta a resposta de uma busca ainda pendente.
+   */
+  function changeQuery(text) {
+    setQuery(text);
+    if (text === "" && initialItems) {
+      requestRef.current += 1;
+      setItems(initialItems);
+      setStatus("ready");
+    }
+  }
+
   function toggle(person) {
     setSelected((current) =>
       current.some((item) => item.id === person.id)
@@ -116,13 +140,13 @@ export default function PropertyManagersSheet({
       return <Text style={styles.message}>Buscando pessoas…</Text>;
     }
     if (visibleItems.length === 0) {
-      const empty = query && emptyState ? emptyState(query) : null;
+      const empty = query ? emptyState(query) : null;
       if (empty) {
         return (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>{empty.title}</Text>
             <Text style={styles.message}>{empty.description}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setQuery("")}>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => changeQuery("")}>
               <Text style={styles.emptyAction}>Limpar busca</Text>
             </Pressable>
           </View>
@@ -211,7 +235,7 @@ export default function PropertyManagersSheet({
 
           <SearchField
             accessibilityLabel={searchPlaceholder}
-            onChangeText={setQuery}
+            onChangeText={changeQuery}
             placeholder={searchPlaceholder}
             value={query}
           />

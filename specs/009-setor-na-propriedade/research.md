@@ -61,7 +61,7 @@ A busca das listas em que o usuário está usa o índice por `user_id` do [model
 - **Dependência**: o FR-004 e o cenário 9 da história 2 esperam o merge da SPEC-013, que cria as duas operações (AGENTS.md, Spec-Driven Development, regra 4). O detalhe, a troca e o resto da spec não dependem dela.
   - *Revisão de 2026-12-04*: esta branch se empilhou na da SPEC-013 (ADR-039, item 3), com o planejamento dela concluído e o código das duas operações já feito. O contrato recebeu os campos acima no mesmo dia, e o FR-004 e o cenário 9 não esperam mais o merge para ser implementados; o PR fica em rascunho até ele.
 - **Risco residual**: é o mesmo da SPEC-013: o commit do `users-api` falha depois do `apply`. A chave da operação fica no evento de auditoria, para a correção manual.
-- **Token de serviço**: vale a exceção da SPEC-013 até a TASK-USER-034.
+- **Token de serviço**: o `users-api` chama as duas operações com o token de serviço desde a revisão do Tech Lead de 2026-12-09 na SPEC-013 (#150, T088). A exceção da SPEC-013 até a TASK-USER-034 vale só para as chamadas do `org-api` ao `users-api`.
 
 **Alternativas descartadas.**
 
