@@ -134,11 +134,11 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    SPEC-001, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): a
-    finalidade `propertyPhoto`, a mudança da foto da propriedade de `general` para
-    `propertyPhoto` nos registros já gravados e a saída do arquivo `general` liberado da
-    rotina de órfãos. Até a decisão, `propertyPhoto` e a regra de órfãos da biblioteca
-    não são implementadas.
+    SPEC-001, D1 decidida pelo Tech Lead em 2026-12-09 (plano da spec): a finalidade
+    `propertyPhoto`, a mudança da foto da propriedade de `general` para `propertyPhoto`
+    nos registros já gravados e a saída do arquivo `general` liberado da rotina de
+    órfãos. É decisão de mão única: até a revisão do ADR-015, `propertyPhoto` e a regra
+    de órfãos da biblioteca não são implementadas.
   - >-
     SPEC-001, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): como
     `getFileReadUrls` confere quem pode receber a foto de perfil de outra pessoa

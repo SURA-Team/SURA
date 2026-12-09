@@ -12,7 +12,7 @@ Tudo fica no banco lógico do Serviço de Arquivos (`files-api`, ADR-001). Nenhu
 | `name` | `VARCHAR(255)`, nulo | — | Obrigatório com `purpose = general`: sem espaços nas pontas, de 1 a 255 caracteres, sem caractere de controle (FR-006). Opcional nas demais finalidades |
 | `content_type` | `VARCHAR(32)` → `VARCHAR(128)` | Coluna alargada; valores novos | Um dos valores de `FileContentType` do contrato, aceito para a finalidade ([pesquisa, R4](research.md#r4-tipos-tamanhos-e-política-por-ambiente-adr-053-item-2)) |
 | `size_bytes` | `BIGINT` | — | Até 10.485.760 para imagem e até 26.214.400 para documento e áudio |
-| `purpose` | `VARCHAR(32)` | Valores novos `chatAttachment` e, se a decisão de R3 for aceita, `propertyPhoto` | Imutável |
+| `purpose` | `VARCHAR(32)` | Valores novos `chatAttachment` e `propertyPhoto` (D1) | Imutável |
 | `status` | `VARCHAR(16)` | — | `quarantined`, `released` ou `removed` (ADR-023) |
 | `storage_key` | `VARCHAR(255)` | — | Chave do objeto no bucket |
 | `uploaded_by_id` | `VARCHAR(64)` | Entra no índice novo | `sub` do access token |
@@ -22,7 +22,7 @@ Tudo fica no banco lógico do Serviço de Arquivos (`files-api`, ADR-001). Nenhu
 
 **Índice novo:** `ix_files_uploaders` em `(status, purpose, uploaded_by_id, uploaded_at)`, para `getFileUploaderOptions` ([pesquisa, R7](research.md#r7-opções-do-filtro-responsável-pelo-envio-fr-020)).
 
-**Migração Alembic** (`20261209_spec001a_tipos_e_responsaveis.py`): alarga `content_type`, cria o índice. Só acréscimo, sem conversão de dados. A troca de `general` para `propertyPhoto` nos arquivos com vínculo `property` é uma segunda migração (`20261209_spec001b_finalidade_foto_da_propriedade.py`), que só entra se a decisão de R3 for aceita.
+**Migração Alembic** (`20261209_spec001a_tipos_e_responsaveis.py`): alarga `content_type`, cria o índice. Só acréscimo, sem conversão de dados. A troca de `general` para `propertyPhoto` nos arquivos com vínculo `property` é uma segunda migração (`20261209_spec001b_finalidade_foto_da_propriedade.py`), pela D1.
 
 ### Tipos aceitos por finalidade
 
@@ -54,7 +54,7 @@ createFile ──► quarantined (aguardando envio)
 released/quarantined ── rotina de órfãos ──► removed
 ```
 
-- **Rotina de órfãos (proposta de R3):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida há mais de 24 horas (conteúdo nunca recebido). Até a decisão, a rotina não muda.
+- **Rotina de órfãos (D1):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida há mais de 24 horas (conteúdo nunca recebido). A rotina só muda depois da revisão do ADR-015.
 - **Motivo da remoção:** só no registro interno (`RejectionReason`), com os valores novos `document_not_allowed` e `audio_not_allowed` ([pesquisa, R5](research.md#r5-validação-própria-de-documento-e-de-áudio-adr-053-item-3)). Nunca vai ao cliente (FR-012).
 
 ## Vínculo (`file_links`)

@@ -22,11 +22,11 @@ Ficam em aberto quatro pontos, com rascunho de decisão no [plano](plan.md#decis
 - **Motivo:** DOC-076 q6 (reaproveitar o registro) e T2. O registro novo a cada tentativa deixaria registros sem conteúdo.
 - **Alternativas:** URL de validade longa, recusada pelo ADR-003 (validade curta); envio em partes (*multipart*), recusado: 25 MB não pede, e o envio em partes depende da API do provedor.
 
-## R3. Finalidades, biblioteca e rotina de órfãos — `NEEDS CLARIFICATION`
+## R3. Finalidades, biblioteca e rotina de órfãos — decidida (D1)
 
 - **Problema encontrado no planejamento:** a rotina de órfãos do ADR-015 remove todo arquivo sem vínculo há mais de 24 horas, inclusive o `general` (FEAT-ARQ-001, "Arquivo enviado e não vinculado"). Mas o arquivo da biblioteca nunca é vinculado a um recurso: hoje, o arquivo enviado pela tela de arquivos some 24 horas depois. A foto da propriedade também usa `general`, e por isso a biblioteca não pode ter regra própria de tipos (a foto da propriedade aceitaria PDF), nem de nome obrigatório (T4: a foto da propriedade é enviada sem nome quando a galeria não informa o nome do arquivo, `PropertyPhotoStep`), nem sair da rotina de órfãos.
-- **Proposta (rascunho de DEC no plano):** a finalidade nova `propertyPhoto` para a foto da propriedade; `general` passa a ser só a biblioteca. A rotina de órfãos vale para `propertyPhoto`, `profilePhoto` e `chatAttachment`; na biblioteca, só remove o registro cujo conteúdo nunca chegou em 24 horas. Uma migração de dados troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade.
-- **Contrato:** já escrito com a proposta, marcada em `x-sura-pendencias`. Até a decisão, as tarefas da finalidade `propertyPhoto` e da rotina de órfãos não começam.
+- **Decisão (D1 do plano, Tech Lead, 2026-12-09):** a finalidade nova `propertyPhoto` para a foto da propriedade; `general` passa a ser só a biblioteca. A rotina de órfãos vale para `propertyPhoto`, `profilePhoto` e `chatAttachment`; na biblioteca, só remove o registro cujo conteúdo nunca chegou em 24 horas. Uma migração de dados troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade.
+- **Contrato:** já escrito com a decisão, marcada em `x-sura-pendencias` até a revisão do ADR-015. O código da finalidade `propertyPhoto` e da rotina de órfãos só recebe merge depois dela.
 
 ## R4. Tipos, tamanhos e política por ambiente (ADR-053, item 2)
 

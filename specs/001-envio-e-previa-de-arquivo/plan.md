@@ -36,7 +36,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 - `services/files-api`: domínio, validação, operações novas, cliente de Usuários e token de serviço;
 - `services/users-api`: `arquivos` entre os consumidores de `lookupUsersByIds`, quando a SPEC-009 a implementar;
 - `infra/compose` e `.env.example`: `SERVICE_CLIENT_SECRET` e `USERS_API_BASE_URL` do `files-api`;
-- `apps/mobile`: serviço de arquivos, mock, envio, resultado e pré-visualização; cadastro da propriedade com `propertyPhoto`, se a decisão D1 for aceita;
+- `apps/mobile`: serviço de arquivos, mock, envio, resultado e pré-visualização; cadastro da propriedade com `propertyPhoto` (D1);
 - no acervo: o [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml), o [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), a [Matriz de Permissões — Arquivos](../../docs/03-modulos/arquivos/matriz-de-permissoes.md), o [README dos contratos](../../docs/04-contratos/openapi/README.md) e o [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
 
 **Metas de desempenho**: a spec pede o envio de um arquivo em até 2 minutos (SC-001) e a decisão da verificação em até 15 minutos (SC-004). Metas técnicas, com as dependências respondendo:
@@ -62,10 +62,10 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). D1 a D4 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio |
+| I. Spec primeiro | Atende, com pendências | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 foi decidida pelo Tech Lead em 2026-12-09, com a revisão do ADR-015 antes do código dela; D2 a D4 ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio |
 | II. Contrato primeiro | Atende | Contrato de Arquivos alterado só com acréscimos e validado com o Redocly; `issueFileReadUrl`, `linkFile` e `unlinkFile` sem mudança de assinatura. Segue ADR-010 (`camelCase`), ADR-011 (400 estrito, sem eco do valor), ADR-012 (`/api/v1`) e ADR-019 (códigos novos no catálogo). Mocks: o de cliente no aplicativo e o Prism de Arquivos e de Usuários no Compose (ADR-021) |
 | III. Dados por serviço | Atende | Tudo no banco do `files-api`. O nome de quem enviou vem de Usuários por API a cada resposta, sem réplica (R6). Nada vai para `packages/` |
-| IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) e a mudança da finalidade da foto da propriedade (D1) são de mão única e esperam decisão |
+| IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) é de mão única e espera decisão. A mudança da finalidade da foto da propriedade (D1), também de mão única, foi decidida e espera a revisão do ADR-015 antes do código |
 | V. Auditoria e logs | Atende | O arquivo reprovado na varredura continua como evento de segurança (ADR-023 e ADR-008). Nenhum evento de auditoria ou de histórico novo: a spec não cria ação que o ADR-008 ou o ADR-029 mandem registrar. Logs `users_lookup_failed` e `file_upload_completed`, com a correlação |
 | VI. Testes em camadas | Atende | Unitários (política por finalidade, validadores de documento e de áudio, visibilidade, modelos do envio), de contrato (cada operação nova e alterada) e de integração (migração, existência do objeto, validação de 25 MB, cliente de Usuários contra o mock). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
 | VII. Telas e estados | Atende | A spec liga cada estado a um frame (ARQ 01.01 a 01.33). O aviso de limite de arquivos não tem frame e vai à UX/UI (D3) |
@@ -87,19 +87,20 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Os itens abaixo ficam `NEEDS CLARIFICATION`: o `/speckit-tasks` só gera as tarefas deles depois da resposta. O resto do plano não depende deles.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). A D1 já foi decidida; D2 a D4 ficam `NEEDS CLARIFICATION`, e o `/speckit-tasks` só gera as tarefas delas depois da resposta. O resto do plano não depende deles.
 
-### D1 — Finalidade da foto da propriedade e arquivos da biblioteca fora da rotina de órfãos `NEEDS CLARIFICATION`
+### D1 — Finalidade da foto da propriedade e arquivos da biblioteca fora da rotina de órfãos — decidida
 
-- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Quem decide: o Tech Lead; se aceita, um ADR de 1 página, ou a revisão do ADR-015, no mesmo PR.
+- **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo. **Motivo:** o do item "Motivo". **Como desfazer:** o do item "Como desfazer".
+- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Por ser de mão única, a decisão entra como revisão do ADR-015, e o código da D1 só recebe merge depois dela.
 - **Contexto:** a rotina de órfãos remove todo arquivo sem vínculo há mais de 24 horas (ADR-015; FEAT-ARQ-001). O arquivo da biblioteca nunca é vinculado, então hoje ele some 24 horas depois do envio. A foto da propriedade usa a mesma finalidade `general` da biblioteca. Com isso, a biblioteca não consegue ter regra própria: a foto da propriedade aceitaria PDF; o `name` obrigatório do T4 recusaria a foto da propriedade enviada sem nome (`PropertyPhotoStep` manda `asset.fileName ?? undefined`); e tirar a biblioteca da rotina de órfãos deixaria para sempre a foto de propriedade abandonada.
 - **Pergunta:** a foto da propriedade ganha a finalidade própria `propertyPhoto`, e o arquivo liberado da biblioteca (`general`) sai da rotina de órfãos?
 - **Recomendação:** sim. `propertyPhoto` só aceita imagem, fica fora da busca e das pastas e segue a autorização de Estrutura Organizacional (ADR-054, item 6). A rotina de órfãos continua para `propertyPhoto`, `profilePhoto` e `chatAttachment` e, na biblioteca, remove só o registro cujo conteúdo nunca chegou em 24 horas. Uma migração troca para `propertyPhoto` os arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade, nesta spec.
 - **Motivo:** sem isso, a biblioteca perde os arquivos em 24 horas, e as regras por finalidade que a spec, o T4 e o ADR-053 pedem não se aplicam. O provedor de nuvem ainda está em avaliação (ADR-044), então a migração alcança só dados de ambientes de desenvolvimento.
 - **Alternativas:** (a) vincular o arquivo da biblioteca a um recurso fictício, recusado por esconder a regra; (b) manter `general` e exigir nome também na foto da propriedade, que não resolve os órfãos nem os tipos; (c) esperar a pasta da SPEC-002 servir de vínculo, que deixa a biblioteca quebrada até lá e não cobre "Arquivos fora de pastas" (ADR-054, item 6).
 - **Como desfazer:** a finalidade nova fica sem uso, a migração inversa volta `propertyPhoto` a `general`, e a rotina de órfãos volta a valer para todos.
-- **Contrato:** já escrito com a recomendação e marcado em `x-sura-pendencias`.
-- **Até a decisão:** a finalidade `propertyPhoto`, a mudança da rotina de órfãos e a obrigatoriedade de `name` no servidor (T4) não são implementadas, porque a última recusaria a foto da propriedade sem nome. O aplicativo já manda o nome no envio da biblioteca (FR-006).
+- **Contrato:** já escrito com a decisão; a entrada de `x-sura-pendencias` sai com a revisão do ADR-015.
+- **Até a revisão do ADR-015:** a finalidade `propertyPhoto`, a mudança da rotina de órfãos e a obrigatoriedade de `name` no servidor (T4) não recebem merge, porque a última recusaria a foto da propriedade sem nome. O aplicativo já manda o nome no envio da biblioteca (FR-006).
 
 ### D2 — Foto de perfil de outra pessoa nas URLs de leitura em lote `NEEDS CLARIFICATION`
 
@@ -152,7 +153,7 @@ services/files-api/
 ├── pyproject.toml                          # + pypdf
 ├── alembic/versions/
 │   ├── 20261209_spec001a_tipos_e_responsaveis.py              # content_type VARCHAR(128) e ix_files_uploaders
-│   └── 20261209_spec001b_finalidade_foto_da_propriedade.py    # só com a D1 aceita
+│   └── 20261209_spec001b_finalidade_foto_da_propriedade.py    # D1
 ├── src/files_api/
 │   ├── settings.py                         # SERVICE_CLIENT_SECRET e cliente de Usuários (timeout, retentativa, circuit breaker)
 │   ├── register_permission_catalog.py      # catálogo com files.chatAttachments.create
@@ -168,7 +169,7 @@ services/files-api/
 │   │   ├── file_search_service.py          # só general, nomes por página
 │   │   ├── file_uploader_options.py        # novo: getFileUploaderOptions
 │   │   ├── file_read_url_service.py        # getFileReadUrls
-│   │   ├── orphan_cleanup.py               # regra por finalidade (só com a D1 aceita)
+│   │   ├── orphan_cleanup.py               # regra por finalidade (D1)
 │   │   └── ports/
 │   │       ├── content_validator.py        # novo
 │   │       ├── user_directory.py           # novo: nomes por identificador
@@ -204,7 +205,7 @@ apps/mobile/
     │   ├── upload-binary.js e .web.js      # novo: envio com progresso no nativo e na web
     │   ├── file-types.js, file-rules.js    # tipos por finalidade, a partir da política
     │   └── files-service.mock.js           # operações novas, progresso e falha simulados
-    └── features/properties/components/PropertyPhotoStep/   # purpose propertyPhoto (só com a D1 aceita)
+    └── features/properties/components/PropertyPhotoStep/   # purpose propertyPhoto (D1)
 ```
 
 **Decisão de estrutura**: tudo cabe nos dois lugares que já existem, o `files-api` e `features/files` do aplicativo. No `files-api`, os validadores novos ficam na infraestrutura, atrás de uma porta, e a regra de tipos por finalidade e de visibilidade fica no domínio, sem banco nem HTTP, para teste unitário. O cliente de Usuários e o token de serviço copiam o padrão do `chat-api`, sem mover nada para `packages/` (reorganização fica fora, princípio IX).
@@ -216,19 +217,19 @@ apps/mobile/
 3. Validadores de documento e de áudio e a medição de 25 MB.
 4. Nome de quem enviou, `getFileUploaderOptions` e `getFileReadUrls` (História 5 e DEC-025).
 5. Aplicativo: prova do PDF na WebView e do envio com progresso; depois as telas, pelos frames, com a conferência com o Figma.
-6. O que depende de D1 a D4, depois das respostas.
+6. O que depende da D1, depois da revisão do ADR-015, e o que depende de D2 a D4, depois das respostas.
 
 ## Para a SPEC-002
 
 A SPEC-002 se empilha nesta branch (um nível, por `git merge`) só depois de este planejamento ser concluído. O que ela precisa saber:
 
 - **`folderId`** entra como campo opcional novo em `CreateFileInput` e em `File` e só faz sentido com `purpose: general`. As demais finalidades ficam fora das pastas (ADR-054, item 6).
-- **`general` é a biblioteca**, se a D1 for aceita: a foto da propriedade passa a `propertyPhoto`. Se a D1 for recusada, a SPEC-002 precisa separar de outro jeito a foto da propriedade dos "Arquivos fora de pastas".
+- **`general` é a biblioteca** (D1, decidida em 2026-12-09): a foto da propriedade passa a `propertyPhoto`, e o `general` liberado sai da rotina de órfãos.
 - **Regra de leitura:** a visibilidade fica em `FileRecord.is_visible_to` e no filtro do repositório de `searchFiles`. A regra de pasta entra ali e precisa valer também nas operações novas desta spec que leem a biblioteca: `getFileReadUrls` e `getFileUploaderOptions` (este só lista quem enviou arquivos que a pessoa pode ver).
 - **Contrato:** as operações da 001 estão entre `/files` e `/files/{fileId}/preview-url`. As de pastas da 002 podem ficar em caminhos próprios, sem tocar nos trechos desta spec além das descrições de leitura. As duas entradas de `x-sura-pendencias` da D1 e da D2 são desta spec.
 - **Permissões:** `files.chatAttachments.create` já está no catálogo e na Matriz; a SPEC-002 acrescenta `files.folders.readAll` e a marca de fora do acesso implícito do `admin` (ADR-054, item 5).
 - **Usuários:** o `files-api` já terá o token de serviço e o cliente de `lookupUsersByIds`; as rotas internas de Usuários e de Estrutura da SPEC-002 reaproveitam o mesmo provedor de token.
-- **Migração:** a próxima migração da 002 encadeia na `20261209_spec001a`, ou na `b`, se a D1 for aceita.
+- **Migração:** a próxima migração da 002 encadeia na `20261209_spec001b` (D1).
 
 ## Acompanhamento de complexidade
 
