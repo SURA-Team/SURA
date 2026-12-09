@@ -115,7 +115,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Contrato:** já escrito com a decisão; a entrada de `x-sura-pendencias` sai com a revisão do ADR-049.
 - **Até a revisão do ADR-049:** a foto de perfil de outra pessoa não é entregue; o aplicativo mostra as iniciais.
 
-### D3 — Aviso ao escolher mais arquivos que o limite `NEEDS CLARIFICATION`
+### D3 — Aviso ao escolher mais arquivos que o limite `NEEDS CLARIFICATION` (`DEC-079` q1)
 
 - **Tipo:** tela (UX/UI).
 - **Contexto:** o FR-003 deixa o limite ao plano, que fixa 10 arquivos por envio ([pesquisa, R11](research.md#r11-vários-arquivos-e-falha-parcial-fr-003)). O seletor de documentos não deixa limitar a quantidade, e os frames ARQ 01.01 a 01.16 não mostram o que acontece ao escolher 11 ou mais.
@@ -124,7 +124,9 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Motivo:** reaproveita o padrão de erro por arquivo que a UX/UI já desenhou e evita recusar a seleção inteira.
 - **Até a decisão:** a tarefa de tela do limite espera o frame. Só o seletor de imagens limita a seleção a 10 (`selectionLimit`, comportamento nativo do seletor). O aplicativo não corta em silêncio a seleção do seletor de documentos, que não permite limitar a quantidade.
 
-### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 `NEEDS CLARIFICATION`
+### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 `NEEDS CLARIFICATION` (`DEC-079` q2; o Tech Lead concorda com a recomendação)
+
+> A `DEC-079` q3 trata da situação do arquivo depois da tela de resultado: a `DEC-065` q1 promete a situação em "Ver arquivos", mas a busca só devolve arquivos liberados (`DEC-011` q1).
 
 - **Tipo:** escopo (PO).
 - **Contexto:** o FR-014 e o cenário 3 da História 3 pedem que "Cancelar" guarde o rascunho no aparelho e que o envio pergunte "Continuar de onde parou?" (ARQ 01.18). O aplicativo não tem mecanismo de rascunho: ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec; `PENDENTE` J1). A própria spec diz que "só usa o rascunho quando ele existir".
