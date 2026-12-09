@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
+  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - main
@@ -9,6 +12,7 @@ on:
       - "feature/**"
       - "release/**"
       - "hotfix/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +20,8 @@ permissions:
 jobs:
   changes:
     name: Detectar mudancas
+    # Os demais jobs dependem deste: com ele pulado, o rascunho nao gasta minutos.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
       web: ${{ steps.filter.outputs.web }}
@@ -25,7 +31,6 @@ jobs:
       files_api: ${{ steps.filter.outputs.files_api }}
       chat_api: ${{ steps.filter.outputs.chat_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
-      contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
     steps:
       - name: Baixar codigo
@@ -42,6 +47,10 @@ jobs:
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             BASE_SHA="${{ github.event.pull_request.base.sha }}"
             HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            # Disparo manual: compara a branch com o ponto em que saiu da dev.
+            HEAD_SHA="${{ github.sha }}"
+            BASE_SHA="$(git merge-base origin/dev "$HEAD_SHA")"
           else
             BASE_SHA="${{ github.event.before }}"
             HEAD_SHA="${{ github.sha }}"
@@ -69,8 +78,9 @@ jobs:
           FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
           CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
-          CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
-          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|services/users-api/|packages/python/sura-common/)')"
+          # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
+          # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml|apps/web/package(-lock)?\.json)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
@@ -81,7 +91,6 @@ jobs:
             FILES_API="true"
             CHAT_API="true"
             COMMON_PYTHON="true"
-            CONTRACTS="true"
             DOCKER_IMAGES="true"
           fi
 
@@ -93,7 +102,6 @@ jobs:
             echo "files_api=$FILES_API"
             echo "chat_api=$CHAT_API"
             echo "common_python=$COMMON_PYTHON"
-            echo "contracts=$CONTRACTS"
             echo "docker_images=$DOCKER_IMAGES"
           } >> "$GITHUB_OUTPUT"
 
@@ -125,11 +133,24 @@ jobs:
       - name: Rodar build
         run: npm --prefix apps/web run build
 
-  python-common:
-    name: Python lint/test sura-common
+  # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
+  # arredondando para cima por minuto, e jobs curtos separados gastavam mais minutos
+  # do que o tempo de maquina. Cada pacote tem o proprio ambiente virtual, como tinha
+  # o proprio job, e os passos rodam mesmo se um anterior falhar.
+  # Os testes de contrato da auth-api (tests/contract) rodam no pytest da auth-api.
+  python:
+    name: Python lint/test
     needs: changes
-    if: ${{ needs.changes.outputs.common_python == 'true' }}
+    if: >-
+      ${{ needs.changes.outputs.common_python == 'true'
+      || needs.changes.outputs.auth_api == 'true'
+      || needs.changes.outputs.org_api == 'true'
+      || needs.changes.outputs.users_api == 'true'
+      || needs.changes.outputs.files_api == 'true' }}
     runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -139,98 +160,64 @@ jobs:
         with:
           python-version: "3.12.10"
 
-      - name: Instalar dependencias
+      - name: Lint e testes do sura-common
+        if: ${{ !cancelled() && needs.changes.outputs.common_python == 'true' }}
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-sura-common"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          (cd packages/python/sura-common && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest packages/python/sura-common
 
-      - name: Rodar lint
-        working-directory: packages/python/sura-common
-        run: python -m ruff check src tests
-
-      - name: Rodar testes
-        run: python -m pytest packages/python/sura-common
-
-  python-auth-api:
-    name: Python lint/test auth-api
-    needs: changes
-    if: ${{ needs.changes.outputs.auth_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
+      - name: Lint e testes do auth-api
+        if: ${{ !cancelled() && needs.changes.outputs.auth_api == 'true' }}
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/auth-api[dev]"
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-auth-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/auth-api[dev]"
+          (cd services/auth-api && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest services/auth-api
 
-      - name: Rodar lint
-        working-directory: services/auth-api
-        run: python -m ruff check src tests
-
-      - name: Rodar testes
-        run: python -m pytest services/auth-api
-
-  python-org-api:
-    name: Python lint/test org-api
-    needs: changes
-    if: ${{ needs.changes.outputs.org_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
+      - name: Lint e testes do org-api
+        if: ${{ !cancelled() && needs.changes.outputs.org_api == 'true' }}
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/org-api[dev]"
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-org-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/org-api[dev]"
+          (cd services/org-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/org-api
 
-      - name: Rodar lint
-        working-directory: services/org-api
-        run: python -m ruff check src tests alembic
-
-      - name: Rodar testes
-        run: python -m pytest services/org-api
-
-  python-users-api:
-    name: Python lint/test users-api
-    needs: changes
-    if: ${{ needs.changes.outputs.users_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
+      - name: Lint e testes do users-api
+        if: ${{ !cancelled() && needs.changes.outputs.users_api == 'true' }}
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/users-api[dev]"
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-users-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/users-api[dev]"
+          (cd services/users-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/users-api
 
-      - name: Rodar lint
-        working-directory: services/users-api
-        run: python -m ruff check src tests alembic
-
-      - name: Rodar testes
-        run: python -m pytest services/users-api
+      - name: Lint e testes do files-api
+        if: ${{ !cancelled() && needs.changes.outputs.files_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-files-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/files-api[dev]"
+          (cd services/files-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/files-api
 
   python-chat-api:
     name: Python lint/test chat-api
@@ -321,56 +308,6 @@ jobs:
 
       - name: Rodar testes
         run: python -m pytest services/chat-api
-
-  python-files-api:
-    name: Python lint/test files-api
-    needs: changes
-    if: ${{ needs.changes.outputs.files_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/files-api[dev]"
-
-      - name: Rodar lint
-        working-directory: services/files-api
-        run: python -m ruff check src tests alembic
-
-      - name: Rodar testes
-        run: python -m pytest services/files-api
-
-  contract-tests:
-    name: Testes de contrato
-    needs: changes
-    if: ${{ needs.changes.outputs.contracts == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/auth-api[dev]"
-
-      - name: Rodar contratos do auth-api
-        run: python -m pytest services/auth-api/tests/contract
 
   docker-images:
     name: Build de imagens Docker
