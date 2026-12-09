@@ -176,6 +176,10 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 
 A tarefa de tela do aviso de limite fica bloqueada até o frame da UX/UI (`DEC-079` q1). Enquanto isso, o modelo do envio já limita a 10 itens, com teste, e o seletor de imagens usa `selectionLimit`. Se o frame não chegar até o fim da implementação, a tarefa segue a regra dos cenários travados há mais de 3 dias úteis (AGENTS.md, Spec-Driven Development, regra 9).
 
+## Resultado do `/speckit-analyze`
+
+Sem violação de MUST da constituição. Todo FR e todo cenário de aceite têm tarefa, com os ajustes da `DEC-065` e da `DEC-079` (ver a cobertura no fim do [tasks.md](tasks.md#cobertura-dos-cenários-de-aceite)). Brechas resolvidas no `tasks.md`: o FR-007 ganhou teste explícito; a chamada a Usuários propaga a correlação (princípio V); `completeFileUpload` e `renewFileUploadUrl` conferem a permissão da finalidade, além de quem criou; os campos do [modelo de dados](data-model.md) citados nas tarefas que os implementam; o FR-014 ficou com teste próprio (M5). Ficam com a PO, no `spec.md`: o SC-008 e as frases que citam a História 6 e o FR-021, o caso de borda do arquivo nunca vinculado (removido em 24 horas, contra a revisão do ADR-015), os casos de borda que dizem que o arquivo em verificação "pode ser consultado depois" (contra a `DEC-079` q3), o "baixar" no cenário 5 da História 2 e no SC-004, o link do ADR-003 e as decisões antigas superadas nos Esclarecimentos (DOC-076 q2 e DOC-056 q5).
+
 ## Estrutura do projeto
 
 ### Documentação (desta funcionalidade)
