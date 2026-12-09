@@ -178,7 +178,7 @@ export default function PropertyManagersSheet({
                   pressed && styles.pressed,
                 ]}
               >
-                <Avatar name={person.name} size={40} />
+                <Avatar colored name={person.name} size={40} />
                 <View style={styles.optionTexts}>
                   <Text numberOfLines={2} style={styles.optionName}>
                     {person.name}
@@ -216,20 +216,20 @@ export default function PropertyManagersSheet({
         {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
         <Pressable
           onPress={() => {}}
-          style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 16) }]}
+          style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 32) }]}
         >
-          <View style={styles.handle} />
-          <View style={styles.header}>
+          <View style={[styles.handle, styles.fixed]} />
+          <View style={[styles.header, styles.fixed]}>
             <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
             <Pressable
               accessibilityLabel="Fechar"
               accessibilityRole="button"
-              hitSlop={10}
               onPress={onClose}
+              style={styles.close}
             >
-              <Icon color={colors.palette.grey[800]} name="close" size={20} />
+              <Icon color={colors.palette.grey[800]} name="x" size={20} />
             </Pressable>
           </View>
 
@@ -237,6 +237,8 @@ export default function PropertyManagersSheet({
             accessibilityLabel={searchPlaceholder}
             onChangeText={changeQuery}
             placeholder={searchPlaceholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            style={styles.search}
             value={query}
           />
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
@@ -244,6 +246,7 @@ export default function PropertyManagersSheet({
           <ScrollView
             bounces={false}
             contentContainerStyle={styles.scroll}
+            style={styles.scrollArea}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -293,6 +296,7 @@ const styles = StyleSheet.create({
     maxHeight: "85%",
     paddingHorizontal: 16,
     paddingTop: 10,
+    paddingBottom: 32,
     gap: 12,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
@@ -305,40 +309,59 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.border.default,
   },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // PROP 13.02: título em 18, "x" numa área de toque de 44 à direita; o campo
+  // de busca não encolhe quando a lista é longa, e a lista rola entre eles.
+  header: {
+    minHeight: 44,
+    paddingLeft: 20,
+    marginRight: -12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   title: {
-    ...typography.h6,
+    flex: 1,
+    fontSize: 18,
+    lineHeight: 26,
     ...fontVariants.inter.bold,
     color: colors.palette.grey[900],
   },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  fixed: { flexShrink: 0 },
+  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  scrollArea: { flexGrow: 0, flexShrink: 1 },
   scroll: { paddingBottom: 4 },
   list: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     borderWidth: 1,
-    borderColor: colors.palette.grey[300],
-    borderRadius: 12,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   option: { minHeight: 68, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   optionTexts: { flex: 1, minWidth: 0, gap: 2 },
   optionName: {
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
+    color: colors.palette.grey[900],
   },
   optionLink: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
   box: {
     width: 22,
     height: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
-    borderRadius: 4,
+    borderRadius: 6,
+    backgroundColor: colors.surface.default,
   },
   boxChecked: { borderColor: colors.brand.primary, backgroundColor: colors.brand.primary },
   message: {

@@ -182,6 +182,15 @@ export default function PropertyEditForm({
 
   useHardwareBack(handleHardwareBack);
 
+  // PROP 13.12: retirado o principal, a moldura de erro e a mensagem aparecem
+  // na hora, sem esperar o salvamento; o aviso do topo continua só no envio.
+  const managers = values.managers ?? [];
+  const isPrimaryRemoved = managers.length > 0 && !managers.some((manager) => manager.primary);
+  const shownErrors =
+    isPrimaryRemoved && !errors.managers
+      ? { ...errors, managers: PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved }
+      : errors;
+
   return (
     <View style={styles.container}>
       <SectionSelect
@@ -194,7 +203,7 @@ export default function PropertyEditForm({
       <StepComponent
         addressLookup={addressLookup}
         currentStatus={currentStatus}
-        errors={errors}
+        errors={shownErrors}
         isEditing
         notice={getFormErrorNotice(errors)}
         onChange={updateValue}

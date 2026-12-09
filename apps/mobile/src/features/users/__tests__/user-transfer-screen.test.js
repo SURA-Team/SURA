@@ -536,6 +536,8 @@ describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
       "Eduarda Nogueira passou para a propriedade Rede Andrade Belo Horizonte, mas não virou responsável por ela: a propriedade Rede Andrade Belo Horizonte já tem 5 responsáveis.",
     );
     expect(done.props.primaryAction.label).toBe("Entendi");
+    // O ícone de atenção do frame, e não o de sucesso.
+    expect(done.props.iconName).toBe("alert");
   });
 
   it("traduz os dois 409 e não os trata como falha de conexão", () => {

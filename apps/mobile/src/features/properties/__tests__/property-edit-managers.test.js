@@ -205,6 +205,12 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     // O aplicativo não promove ninguém sozinho (RN-ORG-38).
     expect(primaryNames()).toEqual([]);
+    // PROP 13.12: a mensagem aparece na hora, antes do salvamento, sem o aviso
+    // do topo, e a frase da pessoa principal do cadastro não aparece na edição.
+    expect(texts()).toContain(
+      "Você retirou o responsável principal. Escolha o novo principal para salvar.",
+    );
+    expect(texts()).not.toContain("A pessoa principal toma as decisões e faz as aprovações da propriedade.");
 
     await press(button("Salvar alterações").props);
 
