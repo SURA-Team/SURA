@@ -4,7 +4,7 @@
 
 As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DOC-076, DOC-056 q5, DEC-005, DEC-011, DEC-025, DEC-065 e DEC-066. As de mão única já têm ADR: [ADR-049 — Foto nas listas de pessoas](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), [ADR-053 — Validação de documento e de áudio no Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-053-validacao-de-documento-e-de-audio.md) e [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). As respostas do Tech Lead de 2026-12-09 às brechas técnicas (C1, C2, T1 a T4, T6 e T12) estão aplicadas abaixo. Aqui ficam só as decisões técnicas do plano.
 
-Ficam em aberto quatro pontos, com rascunho de decisão no [plano](plan.md#decisões-pendentes): R3 (finalidade da foto da propriedade e órfãos da biblioteca), R9 (foto de perfil de outra pessoa nas URLs em lote), R12 (rascunho do envio) e o aviso de limite de arquivos de R11.
+Dos quatro pontos com rascunho de decisão no [plano](plan.md#decisões-pendentes), R3 (finalidade da foto da propriedade e órfãos da biblioteca, D1) e R9 (foto de perfil de outra pessoa nas URLs em lote, D2) foram decididos pelo Tech Lead em 2026-12-09; ficam em aberto R12 (rascunho do envio) e o aviso de limite de arquivos de R11.
 
 ## R1. Confirmação do fim do envio (T1)
 
@@ -22,11 +22,11 @@ Ficam em aberto quatro pontos, com rascunho de decisão no [plano](plan.md#decis
 - **Motivo:** DOC-076 q6 (reaproveitar o registro) e T2. O registro novo a cada tentativa deixaria registros sem conteúdo.
 - **Alternativas:** URL de validade longa, recusada pelo ADR-003 (validade curta); envio em partes (*multipart*), recusado: 25 MB não pede, e o envio em partes depende da API do provedor.
 
-## R3. Finalidades, biblioteca e rotina de órfãos — `NEEDS CLARIFICATION`
+## R3. Finalidades, biblioteca e rotina de órfãos — decidida (D1)
 
 - **Problema encontrado no planejamento:** a rotina de órfãos do ADR-015 remove todo arquivo sem vínculo há mais de 24 horas, inclusive o `general` (FEAT-ARQ-001, "Arquivo enviado e não vinculado"). Mas o arquivo da biblioteca nunca é vinculado a um recurso: hoje, o arquivo enviado pela tela de arquivos some 24 horas depois. A foto da propriedade também usa `general`, e por isso a biblioteca não pode ter regra própria de tipos (a foto da propriedade aceitaria PDF), nem de nome obrigatório (T4: a foto da propriedade é enviada sem nome quando a galeria não informa o nome do arquivo, `PropertyPhotoStep`), nem sair da rotina de órfãos.
-- **Proposta (rascunho de DEC no plano):** a finalidade nova `propertyPhoto` para a foto da propriedade; `general` passa a ser só a biblioteca. A rotina de órfãos vale para `propertyPhoto`, `profilePhoto` e `chatAttachment`; na biblioteca, só remove o registro cujo conteúdo nunca chegou em 24 horas. Uma migração de dados troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade.
-- **Contrato:** já escrito com a proposta, marcada em `x-sura-pendencias`. Até a decisão, as tarefas da finalidade `propertyPhoto` e da rotina de órfãos não começam.
+- **Decisão (D1 do plano, Tech Lead, 2026-12-09):** a finalidade nova `propertyPhoto` para a foto da propriedade; `general` passa a ser só a biblioteca. A rotina de órfãos vale para `propertyPhoto`, `profilePhoto` e `chatAttachment`; na biblioteca, só remove o registro cujo conteúdo nunca chegou em 24 horas. Uma migração de dados troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade.
+- **Contrato:** já escrito com a decisão, marcada em `x-sura-pendencias` até a revisão do ADR-015. O código da finalidade `propertyPhoto` e da rotina de órfãos só recebe merge depois dela.
 
 ## R4. Tipos, tamanhos e política por ambiente (ADR-053, item 2)
 
@@ -73,7 +73,7 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 ## R9. URLs de leitura em lote (DEC-025 q2 e q3, ADR-049, DEC-065 q5)
 
 - **Decisão:** `getFileReadUrls` (`POST /files/read-urls`), pública, com até 100 identificadores no corpo. `POST` porque 100 identificadores de até 64 caracteres passam de 6 KB numa URL. A resposta traz só os arquivos servidos, sem erro por item, para não revelar a situação do arquivo. Cada URL vale 15 minutos e é assinada localmente, sem chamada de rede por item. Uma consulta ao banco por lote (`WHERE id IN (...)`).
-- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: `NEEDS CLARIFICATION`, rascunho de DEC no plano. O ADR-049 deixa a forma de conferir a permissão ao Tech Lead neste plano, mas a escolha mexe em quem vê dado pessoal (LGPD). Até a decisão, a foto de perfil só é entregue a quem a enviou, e a operação vale para a biblioteca.
+- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: qualquer pessoa autenticada com sessão ativa, se a foto está `released` e com vínculo `userProfile` vigente (D2 do plano, decidida pelo Tech Lead em 2026-12-09). Como mexe em quem vê dado pessoal (LGPD), a regra entra como revisão do ADR-049, e o código dela só recebe merge depois disso; até lá, a foto de perfil de outra pessoa não é entregue.
 - **Uso no aplicativo:** um gancho `useFileReadUrls(fileIds)` para as listas, que pede de novo as URLs perto de `expiresAt` e mostra as iniciais enquanto a foto não chega (ADR-049). A troca das listas de pessoas para a foto não é desta spec.
 
 ## R10. Pré-visualização de PDF no aplicativo (FR-015 e FR-018)
@@ -87,7 +87,7 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 
 - **Decisão:** até **10 arquivos por envio**. Cada arquivo tem o próprio registro, a própria URL e a própria confirmação; não há operação em lote no servidor. O aplicativo envia um arquivo por vez, na ordem da seleção, e mostra o andamento de cada um (ARQ 01.14). A falha de um não interrompe os seguintes nem desfaz os já enviados (ARQ 01.16). "Tentar de novo" repete só os que falharam, com o mesmo `fileId` (R2). O resultado de cada um vem do acompanhamento de R8 (ARQ 01.22).
 - **Motivo:** um por vez mantém o uso da rede previsível no celular e a barra de cada arquivo fiel; 10 cobre o envio de um conjunto de documentos sem deixar a tela de andamento longa.
-- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Pedido à UX/UI no plano (rascunho de DEC de tela). Até a resposta, o aplicativo limita a seleção onde o seletor permite (`selectionLimit` do `expo-image-picker`) e a regra fica só no modelo, sem texto novo.
+- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Pedido à UX/UI no plano (rascunho de DEC de tela). Até a resposta, só o seletor de imagens limita a seleção (`selectionLimit` do `expo-image-picker`, comportamento nativo); a seleção do seletor de documentos não é cortada em silêncio, e a tarefa de tela do limite espera o frame.
 - **Escolha de documentos:** `expo-document-picker` (dependência nova do Expo SDK 58), com vários arquivos e os tipos da política. Imagens continuam pelo `expo-image-picker`.
 
 ## R12. Rascunho do envio e "Cancelar" (FR-014) — `NEEDS CLARIFICATION`

@@ -154,15 +154,17 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    SPEC-001, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): a
-    finalidade `propertyPhoto`, a mudança da foto da propriedade de `general` para
-    `propertyPhoto` nos registros já gravados e a saída do arquivo `general` liberado da
-    rotina de órfãos. Até a decisão, `propertyPhoto` e a regra de órfãos da biblioteca
-    não são implementadas.
+    SPEC-001, D1 decidida pelo Tech Lead em 2026-12-09 (plano da spec): a finalidade
+    `propertyPhoto`, a mudança da foto da propriedade de `general` para `propertyPhoto`
+    nos registros já gravados e a saída do arquivo `general` liberado da rotina de
+    órfãos. É decisão de mão única: até a revisão do ADR-015, `propertyPhoto` e a regra
+    de órfãos da biblioteca não são implementadas.
   - >-
-    SPEC-001, decisão pendente do Tech Lead (rascunho de DEC no plano da spec): como
-    `getFileReadUrls` confere quem pode receber a foto de perfil de outra pessoa
-    (ADR-049, item 3). Até a decisão, a foto de perfil só é entregue a quem a enviou.
+    SPEC-001, D2 decidida pelo Tech Lead em 2026-12-09 (plano da spec):
+    `getFileReadUrls` entrega a foto de perfil de outra pessoa a qualquer pessoa
+    autenticada, se ela está `released` e com vínculo `userProfile` vigente. É decisão
+    de mão única (LGPD): até a revisão do ADR-049, a foto de perfil só é entregue a
+    quem a enviou.
   - >-
     Definir quem vê os documentos opcionais anexados pelo usuário ao próprio perfil e em
     qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
@@ -675,9 +677,10 @@ paths:
 
         - `general`: quem tem `files.files.read` sem escopo, a mesma regra de
           `getFilePreviewUrl`;
-        - `profilePhoto`: quem a enviou. A regra para a foto de outra pessoa (ADR-049,
-          item 3) está pendente de decisão do Tech Lead, registrada em
-          `x-sura-pendencias`;
+        - `profilePhoto`: quem a enviou e, a de outra pessoa, qualquer pessoa
+          autenticada, se a foto está `released` e com vínculo `userProfile` vigente.
+          A foto trocada (sem vínculo vigente) não é entregue. A regra vale depois da
+          revisão do ADR-049, registrada em `x-sura-pendencias`;
         - `propertyPhoto` e `chatAttachment`: só quem os enviou. Os demais os recebem
           pelo serviço dono do recurso, por `issueFileReadUrl` (ADR-054, item 6).
 
