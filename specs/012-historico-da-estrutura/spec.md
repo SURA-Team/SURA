@@ -45,6 +45,7 @@ Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035
 - P: "Ver alterações" mostra quem fez a última alteração e quando, como pediam o FR-015 e a resposta de 2026-12-02, ou só os campos alterados, como o HIST 12.22? → R: Só os campos alterados, com o valor de quando o colaborador abriu a edição e o da versão atual, como o HIST 12.22. A propriedade e o setor não ganham a última alteração, e quem precisa saber quem alterou e quando consulta o histórico, com `structures.history.read`. Seguir a tela não fere segurança nem contrato: o campo ainda não estava no contrato, e a tela mostra menos dado a quem não tem a permissão. Substitui, nesta spec, a decisão DOC-064 (q3) e a resposta de Eduardo Kipper de 2026-12-02 sobre "Ver alterações"; a decisão no Suricato precisa ser atualizada, e a seção 4.3 da especificação de UX/UI de Estrutura Organizacional também (revisão dos frames do Figma, 2026-12-09).
 - P: O histórico do setor na propriedade mostra a entrada e a saída de colaboradores no setor, como o item "Bruno Alves entrou no setor" do PROP 09.30 e a opção "Entradas e saídas" do filtro do PROP 09.31? → R: Não. Vínculos de colaboradores pertencem ao Serviço de Usuários (ADR-016), têm histórico próprio (FEAT-USER-007) e não existem em `HistoryAction` no contrato; seguir a tela mudaria o dado gravado e o contrato. A tela segue o PROP 09.30 e o PROP 09.31 com os itens das ações do FR-013 e das trocas de responsáveis, sem o item de entrada de colaborador e sem a opção "Entradas e saídas" (revisão dos frames do Figma, 2026-12-09).
 - P: O filtro do histórico do cargo (HIST 12.12) traz "Cargo superior", mas não a inclusão ou a retirada do cargo da lista de cargos do setor. Como fica? → R: O filtro segue as opções do HIST 12.12. A opção "Cargo superior" filtra a ação Vínculos (`linksChanged`), porque o contrato filtra por ação, e por isso traz também a inclusão e a retirada do cargo da lista de cargos do setor (FR-013). A UX/UI pode trocar o rótulo por um que cubra os dois vínculos, sem mudar a regra (revisão dos frames do Figma, 2026-12-09).
+- P: A SPEC-012 continua uma spec só ou se divide? → R: Continua uma spec só. A história 4 ("Ver alterações", P3) vira spec de continuação se travar mais de 3 dias úteis (DEC-069 q1, Bee, 2026-12-09).
 
 ## Telas e frames do Figma
 
@@ -130,7 +131,7 @@ Os detalhes da propriedade, do setor e do cargo mostram as 5 alterações mais r
 
 No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outra pessoa alterou, com o valor de quando o colaborador abriu a edição e o da versão atual, e o colaborador descarta ou revisa as próprias mudanças.
 
-**Por que esta prioridade**: completa o conflito de edição já entregue e não depende do registro do histórico; as histórias 1 a 3 entregam mais valor antes.
+**Por que esta prioridade**: completa o conflito de edição já entregue e não depende do registro do histórico; as histórias 1 a 3 entregam mais valor antes. Se travar mais de 3 dias úteis, esta história sai e vira spec de continuação (DEC-069 q1).
 
 **Teste independente**: provocar o conflito (HTTP 412) com duas edições simultâneas.
 
@@ -194,6 +195,6 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 - O contrato oficial já descreve as operações; ajustes decorrentes das respostas às perguntas abertas alteram o contrato no PR do plano.
 - O histórico de usuários e perfis (FEAT-USER-007) e o de arquivos (FEAT-ARQ-006) estão fora desta spec.
 - A retenção é por tempo indeterminado (`RN-ORG-157`).
-- A TASK-ORG-058 cobria só o `org-api` e deixava as telas fora; esta spec inclui as telas porque o histórico só entrega valor com elas, e o plano pode separar as entregas.
+- A TASK-ORG-058 cobria só o `org-api` e deixava as telas fora; esta spec inclui as telas porque o histórico só entrega valor com elas, e o plano pode separar as entregas. A SPEC-012 continua uma spec só; só a história 4 pode virar spec de continuação, se travar mais de 3 dias úteis (DEC-069 q1).
 - O nome de quem fez a alteração é obtido no momento da alteração e gravado no item (FR-014); a leitura não depende do Serviço de Usuários.
 - A troca de responsáveis do setor na propriedade (`replacePropertySectorManagers`) e o encerramento automático são entregues pela SPEC-009; esta spec só acrescenta a gravação do histórico nesses dois pontos e pode ser entregue depois dela.
