@@ -28,7 +28,7 @@ Todos verdes. Os casos de cada cenário estão na tabela de casos de teste.
 | 1 | Migrar uma base com propriedades já cadastradas | Cada propriedade ativa tem um responsável principal, igual ao antigo `managerId`; as inativas ficam sem responsáveis |
 | 2 | Cadastrar uma propriedade com dois responsáveis, um principal | Detalhe com os dois e o principal em destaque; card da lista com o principal |
 | 3 | Tentar cadastrar com 6 responsáveis, sem principal ou com um não candidato | 400 em `managers`, nada gravado |
-| 4 | Editar: trocar o principal e manter o anterior como adicional | Uma só edição; o histórico mostra `managersChanged` |
+| 4 | Editar: trocar o principal e manter o anterior como adicional | Uma só edição. O `managersChanged` no histórico aparece com a SPEC-012 (T033) |
 | 5 | Editar com a versão antiga aberta em outra tela | Conflito de edição (412) |
 | 6 | Inativar e reativar a propriedade com dois responsáveis novos | Inativa sem responsáveis; reativada com os novos, os antigos não voltam |
 | 7 | Transferir um adicional da propriedade X para Y | Sai de X e aparece como adicional em Y |

@@ -373,6 +373,41 @@ describe("folha \"Adicionar responsáveis\"", () => {
     expect(option(CANDIDATES[2].name).props.disabled).toBe(true);
     expect(option(CANDIDATES[1].name).props.disabled).toBe(false);
   });
+
+  it("busca sem resultado no padrão do PROP 09.48, com \"Limpar busca\" (DEC-078, q5)", async () => {
+    jest.useFakeTimers();
+    try {
+      const onSearch = jest.fn((query) => Promise.resolve(query ? [] : CANDIDATES));
+      await renderSheet({ onSearch });
+      const field = renderer.root.find(
+        (node) => node.props.placeholder === "Buscar por nome" && typeof node.props.onChangeText === "function",
+      );
+
+      await act(async () => {
+        field.props.onChangeText("Zé");
+      });
+      await act(async () => {
+        jest.runOnlyPendingTimers();
+      });
+
+      const shown = texts();
+      expect(shown).toContain("Nenhuma pessoa encontrada");
+      expect(shown).toContain("Não encontramos pessoas para “Zé”. Revise a busca.");
+      expect(shown).not.toContain("Ninguém encontrado com esse nome.");
+
+      const clear = renderer.root.find(
+        (node) => node.props.accessibilityRole === "button" && typeof node.props.onPress === "function" &&
+          node.findAll((child) => child.props.children === "Limpar busca").length > 0,
+      );
+      await act(async () => {
+        clear.props.onPress();
+      });
+
+      expect(option(CANDIDATES[0].name)).toBeDefined();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe("detalhe: todos os responsáveis, com o principal em destaque", () => {

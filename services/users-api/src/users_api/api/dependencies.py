@@ -102,7 +102,11 @@ from users_api.infrastructure.clients.org_api_structure_directory import (
 from users_api.infrastructure.clients.org_api_structure_names import (
     OrgApiStructureNames,
 )
-from users_api.infrastructure.clients.service_token import build_service_token_provider
+from users_api.infrastructure.clients.service_token import (
+    ORG_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from users_api.infrastructure.clients.viacep_address_provider import (
     ViaCepAddressProvider,
 )
@@ -297,11 +301,8 @@ def get_session_revoker() -> SessionRevoker:
 
 @lru_cache
 def get_property_managers() -> PropertyManagers:
-    """Responsaveis de propriedade em Estrutura Organizacional (SPEC-013, T057).
-
-    Sem token de servico ate a TASK-USER-034 (plan.md, "Acompanhamento de complexidade"):
-    quando ela existir, o emissor entra em `service_token`.
-    """
+    """Responsaveis de propriedade em Estrutura Organizacional (SPEC-013, T057), com o
+    token de servico do ADR-031 (revisao do Tech Lead de 2026-12-09 no #150)."""
 
     settings = get_users_settings()
 
@@ -316,6 +317,7 @@ def get_property_managers() -> PropertyManagers:
         ),
         max_retries=settings.org_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), ORG_AUDIENCE),
     )
 
 
@@ -367,7 +369,7 @@ def get_job_title_roles_repository() -> JobTitleRolesRepository:
 @lru_cache
 def get_structure_names() -> StructureNames:
     """Nomes de propriedades e cargos no org-api, para o 409 do principal (SPEC-013,
-    research D10). Sem token de servico ate a TASK-USER-034, como `get_property_managers`."""
+    research D10), com o token de servico, como `get_property_managers`."""
 
     settings = get_users_settings()
 
@@ -382,6 +384,7 @@ def get_structure_names() -> StructureNames:
         ),
         max_retries=settings.org_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), ORG_AUDIENCE),
     )
 
 

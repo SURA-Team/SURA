@@ -5,10 +5,9 @@ Chama as operacoes internas `lookupPropertiesByIds` (`GET /properties/lookup`) e
 Usadas so no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, para mostrar o cargo e a propriedade
 do vinculo de cada responsavel que fica.
 
-Timeout, retentativa e circuit breaker (HLD 5.4), como os demais clientes do org-api. Sem
-token de servico, como as demais chamadas internas, ate a TASK-USER-034 (plan.md,
-"Acompanhamento de complexidade"; ADR-031): `service_token` e o ponto de injecao. O Bearer
-do usuario nao e repassado. Qualquer falha vira StructureNamesUnavailableError, e quem chama
+Timeout, retentativa e circuit breaker (HLD 5.4), como os demais clientes do org-api. Com o
+token de servico do ADR-031 em `service_token`, como `OrgApiPropertyManagers`. O Bearer do
+usuario nao e repassado. Qualquer falha vira StructureNamesUnavailableError, e quem chama
 segue sem os nomes.
 """
 

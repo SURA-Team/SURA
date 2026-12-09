@@ -447,14 +447,9 @@ export default function TransferUserScreen() {
   const doneDescription = warningsDescription
     ? warningsDescription
     : doneUser
-    ? [
-        `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
-          doneUser.officialLink?.property?.name ?? choices.property?.name
-        }.`,
-        warningsDescription,
-      ]
-        .filter(Boolean)
-        .join(" ")
+    ? `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
+        doneUser.officialLink?.property?.name ?? choices.property?.name
+      }.`
     : "";
 
   // Sem a permissão de transferir ou de ler perfis, a ação nem é oferecida no

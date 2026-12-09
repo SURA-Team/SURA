@@ -41,15 +41,36 @@ export const MANAGER_CANDIDATES_UNAVAILABLE =
  *
  * Quem usa monta a folha só enquanto ela está aberta, para cada abertura
  * começar limpa, sem busca nem marcações.
+ *
+ * A edição dos responsáveis do setor (SPEC-009, PROP 09.15 e 09.48) usa a mesma
+ * folha com `title`, `searchPlaceholder` e `hint` próprios, mostra quem já é
+ * responsável desabilitado, com "Já é responsável" (`currentIds`), e troca a
+ * busca sem resultado por `emptyState(query)`, com "Limpar busca".
+ *
+ * Sem `emptyState`, a busca sem resultado dos responsáveis da propriedade segue o
+ * mesmo padrão do PROP 09.48, com "Nenhuma pessoa encontrada" (DEC-078, q5).
  */
+/** Busca sem resultado na folha dos responsáveis da propriedade (DEC-078, q5). */
+function defaultEmptyState(query) {
+  return {
+    title: "Nenhuma pessoa encontrada",
+    description: `Não encontramos pessoas para “${query}”. Revise a busca.`,
+  };
+}
+
 export default function PropertyManagersSheet({
   visible,
   onSearch,
   initialItems,
   excludedIds = [],
+  currentIds = [],
   remaining,
   onConfirm,
   onClose,
+  title = "Adicionar responsáveis",
+  searchPlaceholder = "Buscar por nome",
+  hint,
+  emptyState = defaultEmptyState,
 }) {
   const bottomInset = useContext(InsetsContext)?.bottom ?? 0;
   const [query, setQuery] = useState("");
@@ -88,6 +109,19 @@ export default function PropertyManagersSheet({
   const isFull = selected.length >= remaining;
   const visibleItems = items.filter((item) => !excludedIds.includes(item.id));
 
+  /**
+   * Ao apagar a busca ou tocar em "Limpar busca", volta aos candidatos que vieram
+   * prontos do campo e descarta a resposta de uma busca ainda pendente.
+   */
+  function changeQuery(text) {
+    setQuery(text);
+    if (text === "" && initialItems) {
+      requestRef.current += 1;
+      setItems(initialItems);
+      setStatus("ready");
+    }
+  }
+
   function toggle(person) {
     setSelected((current) =>
       current.some((item) => item.id === person.id)
@@ -106,14 +140,27 @@ export default function PropertyManagersSheet({
       return <Text style={styles.message}>Buscando pessoas…</Text>;
     }
     if (visibleItems.length === 0) {
+      const empty = query ? emptyState(query) : null;
+      if (empty) {
+        return (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>{empty.title}</Text>
+            <Text style={styles.message}>{empty.description}</Text>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => changeQuery("")}>
+              <Text style={styles.emptyAction}>Limpar busca</Text>
+            </Pressable>
+          </View>
+        );
+      }
       return <Text style={styles.message}>Ninguém encontrado com esse nome.</Text>;
     }
 
     return (
       <View style={styles.list}>
         {visibleItems.map((person, index) => {
+          const isCurrent = currentIds.includes(person.id);
           const checked = selectedIds.includes(person.id);
-          const disabled = !checked && isFull;
+          const disabled = isCurrent || (!checked && isFull);
           const link = formatManagerLink(person);
 
           return (
@@ -142,9 +189,13 @@ export default function PropertyManagersSheet({
                     </Text>
                   ) : null}
                 </View>
-                <View style={[styles.box, checked && styles.boxChecked]}>
-                  {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
-                </View>
+                {isCurrent ? (
+                  <Text style={styles.currentTag}>Já é responsável</Text>
+                ) : (
+                  <View style={[styles.box, checked && styles.boxChecked]}>
+                    {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                  </View>
+                )}
               </Pressable>
             </View>
           );
@@ -170,7 +221,7 @@ export default function PropertyManagersSheet({
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>
-              Adicionar responsáveis
+              {title}
             </Text>
             <Pressable
               accessibilityLabel="Fechar"
@@ -183,11 +234,12 @@ export default function PropertyManagersSheet({
           </View>
 
           <SearchField
-            accessibilityLabel="Buscar por nome"
-            onChangeText={setQuery}
-            placeholder="Buscar por nome"
+            accessibilityLabel={searchPlaceholder}
+            onChangeText={changeQuery}
+            placeholder={searchPlaceholder}
             value={query}
           />
+          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
 
           <ScrollView
             bounces={false}
@@ -211,6 +263,27 @@ export default function PropertyManagersSheet({
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  empty: { alignItems: "center", gap: 6, paddingVertical: 16 },
+  emptyTitle: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
+  },
+  emptyAction: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
+  },
+  currentTag: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",

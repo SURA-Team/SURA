@@ -9,9 +9,9 @@ Timeout, retentativa e circuit breaker (HLD 5.4), como os demais clientes do org
 duas operacoes sao idempotentes, `apply` pela chave da operacao: queda de conexao e 5xx sao
 repetidos com a mesma chave e o mesmo corpo ate `max_retries`.
 
-Sem token de servico, como as demais chamadas internas, ate a TASK-USER-034 (plan.md,
-"Acompanhamento de complexidade"; ADR-031). `service_token` e o ponto de injecao: quando
-devolve um token, ele vai em `Authorization`. O Bearer do usuario nao e repassado.
+Com o token de servico do ADR-031, obtido pelo users-api desde a SPEC-022 (T086):
+`service_token` devolve o token para `estrutura-organizacional`, que vai em `Authorization`
+(revisao do Tech Lead de 2026-12-09 no #150). O Bearer do usuario nao e repassado.
 
 Os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` e o 400 com
 `details.field` igual a `primaryManagers` viram erros proprios (pesquisa D9). Qualquer
