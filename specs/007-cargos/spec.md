@@ -55,14 +55,15 @@ A tela segue o frame (item 8 de Spec-Driven Development do `AGENTS.md`). Onde o 
 | CARG 07.36 e 07.37 | "Este cargo sai das listas e não pode ser dado a novos colaboradores. O histórico fica guardado." e **Sim, inativar cargo** | Texto e ações da seção 6.2 das Mensagens: **Sim, inativar** e **Manter ativo** | Seção 6.2 das Mensagens; DEC-031 q1 |
 | CARG 07.39 | "12 colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.", com os dois complementos sempre visíveis e sem quantidade | Texto da seção 6.2 das Mensagens; cada complemento só aparece quando há convites pendentes ou cargos inferiores, com a quantidade | Seção 6.2 das Mensagens; DEC-031 q4 |
 | CARG 07.29 e 07.38 | Selo "Inativo" com as cores do selo "Ativo" | Selo de situação inativa do Design System, com texto | FR-022 |
-| CARG 07.29 | Cargo inativo sem **Editar cargo** | Mantém **Editar cargo** no cargo inativo até a resposta da UX/UI: a edição (TASK-ORG-044) permite trocar a situação | Seção 7.4 da especificação de UX/UI (decisão de 2026-10-08) |
-| CARG 07.27 a 07.30, 07.34, 07.38 e 07.42 | Card "Perfis do cargo" com os perfis em chips (proposta da UX/UI) | Ainda não mostra os perfis: depende da decisão pendente da seção "Pendências desta atualização" | FR-013, FR-014 e SC-006 |
+| CARG 07.27, 07.28, 07.34 e 07.42 | Card "Inativar cargo" com "O cargo sai das listas e não pode ser dado a novos colaboradores. O histórico fica guardado." | A mensagem da confirmação da seção 6.2 das Mensagens como explicação do efeito | DEC-031 q2 |
+| CARG 07.13, 07.26, 07.34 e 07.42 | Faixas de sem conexão com textos próprios de cada tela ("Sua busca continua aqui.", "O rascunho continua salvo…", "Você está vendo os últimos dados carregados.", "Não foi possível inativar e nada foi alterado.") | A faixa e o comportamento de cada frame, com o texto "Sem conexão. Verifique a internet e tente novamente." | DEC-031 q3 (mesma resposta da DEC-029 q5) |
 | CARG 07.24 | Nota "Se você começar do zero, o rascunho é apagado.", sem a ação de começar do zero, e subtítulo "O cargo não tem setor." | Segue o mecanismo de rascunho da SPEC-014; o subtítulo é o das demais etapas do cadastro | SPEC-014; CARG 07.14 |
 
 #### Pendências desta atualização
 
-- **Perfis no detalhe do cargo (escopo, da PO).** Os frames de detalhe mostram o card "Perfis do cargo", que esta spec não pede (FR-013). Mostrá-lo faz o detalhe depender do Serviço de Usuários (`getJobTitleRoles`), o que contraria o FR-014 e o SC-006, e pede um estado "perfis indisponíveis" que nenhum frame desenha. **Recomendação:** aceitar o card, ler os perfis por `getJobTitleRoles` com `users.roles.read` e pedir à UX/UI o estado de perfis indisponíveis, com o resto do detalhe aparecendo normalmente, como na seção 6.3 das Mensagens. Até a decisão, a tela não mostra o card.
-- **Pedidos à UX/UI.** Atualizar a seção 4.4 se a folha "Ordenar cargos" passar a valer para todas as listas; validar o texto da seção 3.3 das Mensagens com o do CARG 07.18; corrigir o selo "Inativo" do CARG 07.29 e 07.38; confirmar se o cargo inativo perde **Editar cargo**; e incluir no CARG 07.24 a ação de começar do zero.
+- **Editar cargo no cargo inativo.** O CARG 07.29 tira **Editar cargo** do cargo inativo, e a tela segue o frame: a situação já não muda pela edição (DOC-070 q5), e no cargo inativo o card de ações oferece só **Reativar cargo**.
+- **Perfis no detalhe do cargo (decidido, [DEC-055](https://suricatotask.lovable.app/decisoes) q1, 2026-12-09).** O detalhe mostra o card "Perfis do cargo", como nos frames, e ganha o estado "Perfis indisponíveis no momento." quando o Serviço de Usuários falha. O FR-013, o FR-014, o SC-006 e a história 3 foram ajustados; o ajuste do `plan.md` é do Tech Lead.
+- **Pedidos à UX/UI.** Atualizar a seção 4.4 se a folha "Ordenar cargos" passar a valer para todas as listas; validar o texto da seção 3.3 das Mensagens com o do CARG 07.18; alinhar ao texto da DEC-031 q2 o card "Inativar cargo" e ao da DEC-031 q3 as faixas de sem conexão, ou propor a troca dessas decisões; corrigir o selo "Inativo" do CARG 07.29 e 07.38; desenhar o card "Perfis do cargo" com os perfis indisponíveis (DEC-055 q1); e incluir no CARG 07.24 a ação de começar do zero.
 
 ## Clarificações
 
@@ -77,6 +78,10 @@ A tela segue o frame (item 8 de Spec-Driven Development do `AGENTS.md`). Onde o 
 - q1: a reativação de cargo, já entregue pela TASK-ORG-024, é mantida; esta spec não a altera (FR-023).
 - q2: o "Histórico recente" do detalhe do cargo fica com a SPEC-012; aqui o detalhe sai com nome, situação, descrição e data da última atualização (FR-013).
 - q3: ajustes de texto: SPEC-014 e SPEC-010 no lugar da TASK-ORG-064 e da TASK-ORG-060; `structures.jobTitles.update` no lugar de "Administrador" na inativação (decisão de 2026-10-28, TASK-DOC-051); leitura de perfis entre as permissões do cadastro; e os complementos de convites e de cargos inferiores no bloqueio da inativação.
+
+### Decisão de 2026-12-09 ([DEC-055](https://suricatotask.lovable.app/decisoes))
+
+- q1: o card "Perfis do cargo" entra no detalhe do cargo, lido por `getJobTitleRoles` e mostrado só para quem tem `users.roles.read` (como em Vínculos → Cargos, ORG-045 q3). Se o Serviço de Usuários falhar, o resto do detalhe aparece normalmente e o card mostra "Perfis indisponíveis no momento.", no padrão da seção 6.3 das Mensagens (FR-013, FR-014 e SC-006).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -104,7 +109,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 | Erro | Falha de carregamento, com **Tentar novamente** (CARG 07.10). Falha só de "Mostrar mais": aviso "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão, sem perder o que já foi carregado (CARG 07.11) |
 | Sem permissão | Aviso com **Voltar ao início** (CARG 07.12), sem busca, filtros nem botão fixo |
 | Indisponível | Não se aplica: a lista não depende do Serviço de Usuários |
-| Offline | Faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**; a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13) |
+| Offline | Faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Tentar novamente**; a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13) |
 | Confirmação e sucesso | Não se aplicam a esta tela |
 
 **Cenários de aceite**:
@@ -141,7 +146,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 | Sucesso | Pop-up "Cargo cadastrado" com o resumo (perfis e situação), **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**, com o texto da seção 3.3 das Mensagens, sem setor e sem código (CARG 07.18) |
 | Sem permissão | Pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.25); a ação não é oferecida a quem não tem `structures.jobTitles.create` |
 | Indisponível | Serviço de Usuários fora do ar: o cargo pode ser criado, mas os perfis não são gravados (CARG 07.23); nada é perdido do que foi preenchido |
-| Offline | Faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", com **Cadastrar cargo** desabilitado; o rascunho no aparelho preserva o preenchido (CARG 07.26; seção 4.5) |
+| Offline | Faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Cadastrar cargo** desabilitado; o rascunho no aparelho preserva o preenchido (CARG 07.26; seção 4.5) |
 | Confirmação | Cancelar sai do cadastro e mantém o rascunho, sem pop-up de descarte (seção 4.5) |
 | Vazio | Não se aplica |
 
@@ -160,33 +165,35 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 ### História de usuário 3 - Ver o detalhe do cargo (Prioridade: P2)
 
-O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo") e data da última atualização. Ações de **Editar cargo** e **Inativar cargo** e, no cargo inativo, **Reativar cargo**, já entregue (FR-023), só para quem tem permissão. O "Histórico recente" do detalhe é da SPEC-012 (DEC-030 q2).
+O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"), data da última atualização e, com permissão de ler perfis, os perfis do cargo (DEC-055 q1). Ações de **Editar cargo** e **Inativar cargo** e, no cargo inativo, **Reativar cargo**, já entregue (FR-023), só para quem tem permissão. O "Histórico recente" do detalhe é da SPEC-012 (DEC-030 q2).
 
-**Frames:** [CARG 07.27 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5649), [CARG 07.28 · Sem descrição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5728), [CARG 07.29 · Cargo inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5803), [CARG 07.30 · Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5870), [CARG 07.31 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5927), [CARG 07.32 · Cargo não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5973), [CARG 07.33 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6024), [CARG 07.34 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6081) e [CARG 07.35 · Sem permissão para esta ação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6163). O card "Perfis do cargo" desses frames depende da decisão pendente (tabela de divergências).
+**Frames:** [CARG 07.27 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5649), [CARG 07.28 · Sem descrição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5728), [CARG 07.29 · Cargo inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5803), [CARG 07.30 · Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5870), [CARG 07.31 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5927), [CARG 07.32 · Cargo não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5973), [CARG 07.33 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6024), [CARG 07.34 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6081) e [CARG 07.35 · Sem permissão para esta ação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6163). O card "Perfis do cargo" desses frames vale (DEC-055 q1).
 
 **Por que esta prioridade**: a consulta do detalhe é pré-requisito da inativação e da leitura do histórico, mas o catálogo e o cadastro já entregam valor sem ela.
 
-**Teste independente**: abrir o detalhe de um cargo ativo e de um inativo, com e sem descrição.
+**Teste independente**: abrir o detalhe de um cargo ativo e de um inativo, com e sem descrição, com e sem `users.roles.read`.
 
 **Estados da tela:**
 
 | Estado | Comportamento |
 | --- | --- |
 | Carregamento | Esqueleto do detalhe com o texto de carregamento da seção 3.2 das Mensagens (CARG 07.31) |
-| Preenchido | Nome, situação, data da última atualização (`RN-ORG-165`), "Sobre o cargo" e o card de ações com a explicação do efeito: "Inativar cargo" no cargo ativo e **Editar cargo** na barra fixa (CARG 07.27; DEC-031 q2). O "Histórico recente" (seção 4.6) é da SPEC-012 |
+| Preenchido | Nome, situação, data da última atualização (`RN-ORG-165`), "Sobre o cargo", o card "Perfis do cargo" com os perfis em chips, só para quem tem `users.roles.read` (DEC-055 q1), e o card de ações com a explicação do efeito (DEC-031 q2): no cargo ativo, "Inativar cargo" e **Editar cargo** na barra fixa (CARG 07.27); no cargo inativo, só "Reativar cargo", sem **Editar cargo** (CARG 07.29). O "Histórico recente" (seção 4.6) é da SPEC-012 |
 | Vazio | Cargo sem descrição: "Sobre o cargo" mostra "Nenhuma descrição informada." (CARG 07.28) |
 | Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e **Voltar à lista** (CARG 07.32); falha de carregamento: "Não foi possível carregar o cargo" com **Tentar novamente** (CARG 07.33) |
-| Indisponível | Não se aplica enquanto o detalhe não mostra os perfis (decisão pendente da tabela de divergências) |
+| Indisponível | Serviço de Usuários fora do ar: o resto do detalhe aparece normalmente, e o card "Perfis do cargo" mostra "Perfis indisponíveis no momento." (DEC-055 q1; ainda sem frame) |
 | Sem permissão | Sem `structures.jobTitles.read`, o aviso de sem permissão. Quem só lê vê o detalhe sem o card de ações e sem a barra fixa (CARG 07.30); se uma ação for recusada por falta de permissão, o pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.35) |
-| Offline | Com o cargo já carregado, faixa "Sem internet. Você está vendo os últimos dados carregados." com **Tentar novamente** e os dados na tela (CARG 07.34); sem dados carregados, o erro de carregamento |
+| Offline | Com o cargo já carregado, faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, **Tentar novamente** e os dados na tela (CARG 07.34); sem dados carregados, o erro de carregamento |
 | Inicial, sucesso e confirmação | Não se aplicam (a confirmação está na história 4) |
 
 **Cenários de aceite**:
 
 1. **Dado** um cargo ativo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, descrição e data da última atualização, sem setor e sem código.
 2. **Dado** o detalhe de um cargo, **quando** abre, **então** não mostra a seção de colaboradores vinculados (ela fica para a SPEC-011).
-3. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa, **Inativar cargo** não é oferecido e **Reativar cargo** é oferecido a quem tem `structures.jobTitles.update` (FR-023).
+3. **Dado** um cargo inativo, **quando** o detalhe abre, **então** a situação aparece como inativa, **Inativar cargo** e **Editar cargo** não são oferecidos e **Reativar cargo** é oferecido a quem tem `structures.jobTitles.update` (FR-023).
 4. **Dado** um colaborador sem permissão de edição, **quando** abre o detalhe, **então** **Editar cargo** não é oferecido.
+5. **Dado** um cargo com perfis e um colaborador com `users.roles.read`, **quando** abre o detalhe, **então** vê o card "Perfis do cargo" com os perfis do cargo; sem `users.roles.read`, o card não aparece e o resto do detalhe abre normalmente.
+6. **Dado** o Serviço de Usuários fora do ar, **quando** o colaborador abre o detalhe, **então** nome, situação, descrição e data aparecem normalmente e o card "Perfis do cargo" mostra "Perfis indisponíveis no momento.".
 
 ---
 
@@ -210,7 +217,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 | Erro de bloqueio | `JOB_TITLE_HAS_LINKED_USERS`: pop-up "Não é possível inativar", com a quantidade de ocupantes informada pelo serviço e os complementos de convites pendentes e de cargos inferiores da seção 6.2 das Mensagens (DEC-031 q4), **Ver colaboradores** (abre a tela de usuários filtrada pelo cargo) e **Entendi** (CARG 07.39) |
 | Erro | Falha genérica ou Serviço de Usuários indisponível (HTTP 503): pop-up "Não foi possível salvar" / "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.", com **Tentar novamente** e **Fechar** (CARG 07.40). Cargo já inativado por outra pessoa (`JOB_TITLE_ALREADY_INACTIVE`, desenho provisório do contrato): pop-up "Este cargo já foi inativado", com **Ver situação atual**, que recarrega o detalhe (CARG 07.41) |
 | Sem permissão | Só quem tem `structures.jobTitles.update` inativa (decisão de 2026-10-28, TASK-DOC-051); quem não tem a permissão vê o pop-up de CARG 07.35 |
-| Offline | Faixa "Sem internet. Não foi possível inativar e nada foi alterado." com **Tentar novamente**; o detalhe continua com a situação ativa (CARG 07.42) |
+| Offline | Faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Tentar novamente**; nada é alterado, e o detalhe continua com a situação ativa (CARG 07.42) |
 | Inicial, vazio e preenchido | Não se aplicam |
 
 **Cenários de aceite**:
@@ -258,8 +265,8 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 **Detalhe**
 
-- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição e data da última atualização, e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo. O "Histórico recente" (`listJobTitleHistory`, seção 4.6) é entregue pela SPEC-012 (DEC-030 q2).
-- **FR-014**: O detalhe DEVE funcionar sem depender do Serviço de Usuários: a lista dos colaboradores que ocupam o cargo fica para a SPEC-011 (FR-004).
+- **FR-013**: O detalhe DEVE mostrar nome, situação, descrição, data da última atualização e, para quem tem `users.roles.read`, os perfis do cargo (`getJobTitleRoles`, DEC-055 q1), e NÃO DEVE mostrar setor, código nem "Propriedades" do cargo. O "Histórico recente" (`listJobTitleHistory`, seção 4.6) é entregue pela SPEC-012 (DEC-030 q2).
+- **FR-014**: O detalhe DEVE abrir mesmo com o Serviço de Usuários fora do ar: só o card "Perfis do cargo" depende dele e, na falha, mostra "Perfis indisponíveis no momento." (DEC-055 q1). A lista dos colaboradores que ocupam o cargo fica para a SPEC-011 (FR-004).
 
 **Inativação**
 
@@ -271,7 +278,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 **Transversais**
 
-- **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read`), cadastro (`structures.jobTitles.create` e, para os perfis, `users.roles.read` e `users.jobTitleRoles.update`, conforme a SPEC-020), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
+- **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read` e, para os perfis no detalhe, `users.roles.read`, DEC-055 q1), cadastro (`structures.jobTitles.create` e, para os perfis, `users.roles.read` e `users.jobTitleRoles.update`, conforme a SPEC-020), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
 - **FR-021**: A edição do cargo NÃO DEVE ter estado de conflito de edição, porque o cargo não tem controle otimista.
 - **FR-022**: A situação do cargo NÃO DEVE ser comunicada só por cor (o badge sempre tem texto), as mensagens de validação DEVEM estar associadas ao campo e os pop-ups DEVEM receber e devolver o foco (seção 9 da especificação de UX/UI). O layout DEVE ser responsivo (decisão de 2026-10-08).
 - **FR-023**: Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024 (seção 7.6 da especificação de UX/UI e `RN-ORG-83`). No detalhe, **Reativar cargo** fica no card de ações do cargo inativo, com o texto do frame (CARG 07.29; DEC-030 q1); a confirmação da reativação ainda não tem frame e segue a seção 6.4 das Mensagens.
@@ -293,7 +300,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - **SC-003**: Nenhuma tela de cargos (lista, cadastro, detalhe, inativação) exibe o código interno do cargo nem um setor do cargo, em nenhum estado.
 - **SC-004**: Em 100% das tentativas de inativar cargo com ocupantes ativos, a inativação é bloqueada e a quantidade informada coincide com a dos ocupantes ativos.
 - **SC-005**: Cada estado listado nas histórias (carregando, vazio, sem resultados, erro, sem permissão, indisponível e offline, quando se aplicam) é alcançável e tem verificação, e cada frame citado corresponde a um estado desta spec.
-- **SC-006**: A lista e o detalhe abrem sem depender do Serviço de Usuários, que só é usado para gravar os perfis no cadastro e para a quantidade de ocupantes no bloqueio da inativação.
+- **SC-006**: A lista e o detalhe abrem sem depender do Serviço de Usuários, que só é usado para gravar os perfis no cadastro, para mostrar os perfis no detalhe (com o card de indisponível na falha, DEC-055 q1) e para a quantidade de ocupantes no bloqueio da inativação.
 - **SC-007**: Um colaborador sem permissão não consegue disparar nenhuma ação de cadastro ou de inativação.
 
 ## Premissas
