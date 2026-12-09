@@ -27,7 +27,7 @@ Esta spec descreve só o que falta. O que já está decidido ou entregue fica ne
 
 - O escopo de `users.users.transfer` no `users-api` (TASK-USER-017).
 - A entrega das permissões efetivas, com `code` e `scope`, pela Auth API e a leitura delas no aplicativo (TASK-AUTH-040); o aplicativo hoje lê só o `code`.
-- O pop-up "Sem permissão para esta ação" e o tratamento do 403 nas telas (frames PROP/SET/CARG 07, USR 07 e 07.1, ARQ 02.13) e os campos travados pelo escopo no convite (USR 02.7) e na transferência.
+- O pop-up "Sem permissão para esta ação" e o tratamento do 403 nas telas, e os campos travados pelo escopo no convite e na transferência (ver [Telas e frames do Figma](#telas-e-frames-do-figma)).
 - A decisão de UX sobre o padrão de ação sem permissão (DOC-075 q2) e o texto das três especificações de UX/UI ("a ação não é oferecida a quem não tem a permissão").
 - As matrizes de permissões de Usuários e de Arquivos e os escopos aceitos decididos (TASK-DOC-051).
 
@@ -50,6 +50,23 @@ Esta spec descreve só o que falta. O que já está decidido ou entregue fica ne
 - P (no planejamento): Quem tem `structures.history.read` com escopo `property` vê o histórico de um setor e o de um cargo, que não pertencem a uma só propriedade? → R: Não. Recebe 403 `FORBIDDEN`; só quem tem a permissão sem escopo vê esses dois históricos. O histórico da propriedade e o do setor na propriedade ficam limitados à propriedade de quem consulta. Decisão de Eduardo Kipper em 2026-11-24.
 - P (no planejamento): Quem consulta usuários com escopo `property` ou `sector` vê usuários inativos, que não têm mais vínculo oficial? → R: Não. O inativo fica fora do alcance de qualquer escopo e só aparece para quem tem `users.users.read` sem escopo. Decisão de Eduardo Kipper em 2026-11-24.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 020 — ESCOPO DE PERMISSÕES, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Tela, fluxo e layout são decididos pela UX/UI; a página desenha só os estados que esta spec afeta.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Estrutura Organizacional — propriedades | [PROP 20.01 · Lista no alcance da sua propriedade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4598), [PROP 20.02 · Lista vazia pelo alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4675), [PROP 20.03 · Fora do alcance, sem permissão após o servidor recusar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4734), [PROP 20.04 · Permissões carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4748), [PROP 20.05 · Erro ao ler as permissões](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4831), [PROP 20.06 · Permissões indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4894) | Preenchido (ação oferecida só a quem pode, dentro do alcance), vazio, sem permissão (pop-up depois do 403), carregamento e erro das permissões, indisponível (503) |
+| Usuários | [USR 20.01 · Lista no alcance do seu setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-4958), [USR 20.02 · Lista vazia pelo alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5049), [USR 20.03 · Lista sem permissão de convite](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5099), [USR 20.04 · Fora do alcance, sem permissão após o servidor recusar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5189) | Preenchido, vazio, ação oculta, sem permissão |
+| Arquivos | [ARQ 20.01 · Pasta sem permissão de envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5728), [ARQ 20.02 · Envio recusado pelo servidor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5351), [ARQ 20.03 · Sem permissão para a lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5356) | "Enviar arquivo" oculto sem `files.files.create`, sem permissão (pop-up depois do 403 e tela da lista) |
+| Vínculos — administrador único | [VINC 20.01 · Aviso de administrador único](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5404), [VINC 20.02 · Erro ao verificar administradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5494), [VINC 20.03 · Verificando administradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3147-5583) | Preenchido (aviso), carregamento, erro da consulta do aviso |
+
+Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta spec e seguem os frames das páginas de cada tela. Os campos travados pelo escopo continuam como no convite (USR 15.19, da página SPEC 015) e na transferência (USR 19.11, da página SPEC 019).
+
+> **Telas a desenhar:** as listas e as ações de Setores e de Cargos com permissão restrita, a ação oculta e o 403 fora do alcance na transferência e na inativação de usuários. A página desenha o padrão em Propriedades e na lista de Usuários; a UX/UI desenha as demais telas ou confirma que seguem esse padrão.
+
+> **Frame sem requisito:** o aviso informativo do alcance no topo das listas ("Você vê só as propriedades a que tem acesso.", PROP 20.01; "Você vê os usuários da Recepção do Hotel Batel, que é onde você tem acesso.", USR 20.01) não tem requisito nesta spec, e a própria página o marca como proposta. A PO decide se entra.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Quem tem permissão com escopo acessa só o que o escopo alcança (Prioridade: P1)
@@ -66,7 +83,7 @@ Um perfil recebe uma permissão limitada à propriedade ou ao setor da pessoa (p
 2. **Dado** o mesmo usuário, **quando** ele acessa um recurso de outra propriedade, **então** o sistema responde 403 `FORBIDDEN`, no formato do ADR-019.
 3. **Dado** um usuário com a permissão no escopo `sector`, **quando** ele acessa recursos, **então** só alcança os do próprio setor na própria propriedade, e o mesmo setor em outra propriedade fica fora do alcance.
 4. **Dado** um usuário com a permissão sem escopo, **quando** ele usa a operação, **então** o acesso é o mesmo de hoje.
-5. **Dado** uma listagem de usuários, vínculos ou contagens, **quando** quem consulta tem a permissão com escopo, **então** a lista e o total (`totalItems`) trazem só o que está no alcance e são coerentes entre si.
+5. **Dado** uma listagem de usuários, vínculos ou contagens, **quando** quem consulta tem a permissão com escopo, **então** a lista e o total (`totalItems`) trazem só o que está no alcance e são coerentes entre si (PROP 20.01 e USR 20.01).
 6. **Dado** que a permissão não pôde ser resolvida, **quando** o usuário tenta a operação, **então** ela é impedida com 503 `SERVICE_UNAVAILABLE`.
 7. **Dado** um usuário com a permissão de consulta no escopo `property` ou `sector` e sem vínculo oficial, **quando** ele consulta usuários, vínculos ou propriedades, **então** o sistema responde 403 `FORBIDDEN`, e não uma lista vazia.
 8. **Dado** um usuário com `structures.properties.manage` no escopo `property`, **quando** alguém escolhe o responsável de uma propriedade, **então** ele só é candidato na propriedade do próprio vínculo oficial; sem vínculo, não é candidato em nenhuma, e é recusado com 400 `VALIDATION_ERROR` em `managerId`, como o não candidato de hoje.
@@ -102,11 +119,11 @@ A pessoa só vê as ações que pode fazer. "Enviar arquivo" só aparece para qu
 
 **Cenários de aceite**:
 
-1. **Dado** um usuário sem `files.files.create`, **quando** ele abre a lista de arquivos, **então** "Enviar arquivo" não aparece, e nenhuma requisição de criação é feita.
-2. **Dado** um usuário sem a permissão de uma ação (cadastrar, editar, inativar, convidar, transferir), **quando** ele abre a tela, **então** o botão da ação não aparece.
+1. **Dado** um usuário sem `files.files.create`, **quando** ele abre a lista de arquivos, **então** "Enviar arquivo" não aparece, e nenhuma requisição de criação é feita (ARQ 20.01).
+2. **Dado** um usuário sem a permissão de uma ação (cadastrar, editar, inativar, convidar, transferir), **quando** ele abre a tela, **então** o botão da ação não aparece, como "Convidar colaborador" no USR 20.03.
 3. **Dado** um usuário com a permissão restrita por escopo, **quando** ele vê uma propriedade ou um setor fora do alcance, **então** as ações sobre ele não aparecem, conforme a regra de escopo do servidor.
-4. **Dado** uma ação que apareceu e cuja permissão foi retirada depois, **quando** o servidor responde 403, **então** a tela mostra o aviso "Sem permissão para esta ação" já desenhado.
-5. **Dado** que o aplicativo não consegue ler as permissões, **quando** a tela carrega, **então** nenhuma ação protegida aparece (*fail closed*) e a tela mostra o estado de falha de carregamento.
+4. **Dado** uma ação que apareceu e cuja permissão foi retirada depois, **quando** o servidor responde 403, **então** a tela mostra o aviso "Sem permissão para esta ação" (PROP 20.03, USR 20.04 e ARQ 20.02).
+5. **Dado** que o aplicativo não consegue ler as permissões, **quando** a tela carrega, **então** nenhuma ação protegida aparece (*fail closed*): enquanto as permissões carregam, as ações aguardam (PROP 20.04); se a leitura falha, a tela avisa e oferece "Tentar novamente" (PROP 20.05); e, com o serviço indisponível, mostra que não foi possível verificar o acesso (PROP 20.06).
 
 ---
 
@@ -120,8 +137,8 @@ Quem administra perfis vê, na tela Vínculos, um aviso quando existe um só adm
 
 **Cenários de aceite**:
 
-1. **Dado** um usuário `admin`, **quando** a consulta do aviso falha, **então** a tela mostra o estado de erro, e não dá a impressão de que há mais de um administrador.
-2. **Dado** que a consulta responde, **quando** há um só administrador ativo, **então** o aviso de administrador único aparece como hoje (VINC 08).
+1. **Dado** um usuário `admin`, **quando** a consulta do aviso falha, **então** a tela mostra o estado de erro com "Tentar novamente" (VINC 20.02), e não dá a impressão de que há mais de um administrador.
+2. **Dado** que a consulta responde, **quando** há um só administrador ativo, **então** o aviso de administrador único aparece como hoje (VINC 20.01); enquanto a consulta não responde, a tela mostra o estado de verificação (VINC 20.03).
 
 ---
 
@@ -136,20 +153,7 @@ Quem administra perfis vê, na tela Vínculos, um aviso quando existe um só adm
 - `files-api`: nenhuma permissão de Arquivos aceita escopo; a recusa da permissão com escopo (*fail closed*) permanece.
 - A resposta 403 por recurso fora do alcance não revela dados do recurso; só informa a permissão exigida, como no ADR-019.
 - Permissão retirada com a tela aberta: o servidor decide, e a tela mostra o aviso (história 3, cenário 4).
-- Lista vazia porque o escopo não alcança nenhum registro, com a pessoa tendo a permissão: a tela mostra o estado vazio da própria tela, e não "sem permissão". Só quem não tem vínculo oficial recebe 403 (FR-011).
-
-## Telas e estados *(constituição, princípio VII)*
-
-Tela, fluxo e layout são decididos pela UX/UI. Esta spec só registra os estados afetados e aponta os frames. Nenhuma tela nova é criada.
-
-| Tela | Frames do Figma (WIREFRAME) | Estados afetados |
-| --- | --- | --- |
-| Estrutura Organizacional: propriedades, setores e cargos | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569) e os frames 07.1 e 07.2 de cada uma | Preenchido (ação oferecida só a quem pode, dentro do alcance), sem permissão (pop-up depois do 403), vazio, indisponível (503), carregamento e erro das permissões |
-| Usuários: lista, convite, transferência e inativação | [USR 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3677), [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) e [USR 02.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5558) | Preenchido, vazio, sem permissão, indisponível, carregamento e erro; o campo travado pelo escopo continua como no USR 02.7 |
-| Arquivos: lista e envio | [ARQ 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2741), [ARQ 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-2811) e [ARQ 02.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2352-7086) | "Enviar arquivo" oculto sem `files.files.create`; sem permissão para a lista (ARQ 01.6); pop-up de sem permissão se o servidor recusar (ARQ 02.13) |
-| Vínculos | [VINC 08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2398-3474) | Aviso de administrador único (preenchido) e estado de erro da consulta do aviso |
-
-Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta spec e seguem as especificações de UX/UI de cada tela. Os frames não desenham o estado de erro da consulta do aviso de administrador único: o desenho é uma dependência da UX/UI antes da implementação (ver Premissas). Os frames foram identificados pelas especificações de UX/UI do acervo; não foram reabertos no Figma nesta etapa.
+- Lista vazia porque o escopo não alcança nenhum registro, com a pessoa tendo a permissão: a tela mostra o estado vazio da própria tela, e não "sem permissão" (PROP 20.02 e USR 20.02). Só quem não tem vínculo oficial recebe 403 (FR-011).
 
 ## Requisitos *(obrigatório)*
 
@@ -182,9 +186,9 @@ Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta
 
 - **FR-018**: O aplicativo DEVE ler e expor o `scope` das permissões efetivas, e não só o `code`.
 - **FR-019**: O aplicativo NÃO DEVE oferecer ações de Estrutura Organizacional, Usuários e Arquivos a quem não tem a permissão exigida, nem, quando há escopo, sobre recurso fora do alcance; o servidor continua decidindo, e o tratamento do 403 permanece.
-- **FR-020**: O aplicativo DEVE conferir `files.files.create` antes de oferecer o envio de arquivo, sem fazer nenhuma requisição de criação para quem não a tem.
-- **FR-021**: A falha da consulta do aviso de administrador único DEVE mostrar um estado de erro, em vez de silêncio.
-- **FR-022**: Se as permissões efetivas não puderem ser lidas, o aplicativo NÃO DEVE conceder ação por omissão (*fail closed*).
+- **FR-020**: O aplicativo DEVE conferir `files.files.create` antes de oferecer o envio de arquivo, sem fazer nenhuma requisição de criação para quem não a tem (ARQ 20.01).
+- **FR-021**: A falha da consulta do aviso de administrador único DEVE mostrar um estado de erro, em vez de silêncio (VINC 20.02).
+- **FR-022**: Se as permissões efetivas não puderem ser lidas, o aplicativo NÃO DEVE conceder ação por omissão (*fail closed*), como nos PROP 20.04 a 20.06.
 - **FR-023**: As operações alteradas e as regras do aplicativo DEVEM ter testes para os três perfis de escopo (`property`, `sector` e sem escopo).
 
 ### Entidades principais
@@ -212,7 +216,7 @@ Os estados "inicial", "sucesso", "confirmação" e "offline" não mudam por esta
 - A regra de avaliação segue o ADR-007 e a decisão DOC-075; o que o ADR não dizia (vínculo ausente, setor em várias propriedades) foi decidido nos Esclarecimentos, e nada foi inferido.
 - O vocabulário fica nos cinco valores do ADR-007; acrescentar um valor exige ADR novo e está fora desta spec.
 - O padrão da ação sem permissão é "o botão some" (DOC-075 q2), com o aviso de sem permissão mantido para a perda de permissão com a tela aberta e para o 403.
-- A tela de Vínculos, com o aviso de administrador único, existe no aplicativo; o estado de erro da consulta do aviso não está nos frames e depende de desenho da UX/UI antes da implementação.
+- A tela de Vínculos, com o aviso de administrador único, existe no aplicativo; o estado de erro da consulta do aviso está no VINC 20.02.
 - O MVP tem apenas o perfil `admin`, sem escopo; as histórias de escopo valem para perfis cadastrados depois e devem ser verificadas com perfis de teste.
 - Depende da [TASK-DOC-051](../../docs/09-tasks/documentacao/task-doc-051-finalizar-a-matriz-de-permissoes-da-estrutura-organizacional.md) (matrizes) e da [TASK-AUTH-040](../../docs/09-tasks/frontend/task-auth-040-consumir-permissoes-efetivas-no-aplicativo.md) (permissões efetivas no aplicativo).
 - Destrava a TASK-USER-033 (opções de filtro, convite e transferência, decisão DOC-073) e, por ela, os campos travados da TASK-USER-024; também contribui para a verificação das TASK-ARQ-008, TASK-ARQ-009 e TASK-ORG-045 contra a API real.
