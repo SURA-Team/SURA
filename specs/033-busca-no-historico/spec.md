@@ -19,6 +19,18 @@
 - [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca global entre módulos é outro assunto; esta spec trata só da busca dentro do Chat.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 033 — BUSCA NO HISTÓRICO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4623)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Busca | [CHAT 33.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4590), [CHAT 33.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4686), [CHAT 33.03 · Resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4794), [CHAT 33.04 · Nenhuma mensagem encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4915) | Inicial, carregamento, preenchido (com a marca de solicitação), vazio (com "Limpar filtros") |
+| Filtros e resultado | [CHAT 33.05 · Filtros preenchidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5011), [CHAT 33.06 · Filtros ativos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5181), [CHAT 33.07 · Resultado aberto, mensagem em destaque](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5376) | Preenchido, sucesso |
+| Erro e sem conexão | [CHAT 33.08 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5410), [CHAT 33.09 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5504) | Erro (com "Tentar novamente"), offline (busca indisponível) |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Buscar uma palavra nas minhas conversas (Prioridade: P1)
@@ -31,10 +43,10 @@ O colaborador digita uma palavra ou frase e vê as mensagens que a contêm, de t
 
 **Cenários de aceite**:
 
-1. **Dado** mensagens com a palavra buscada em conversas do colaborador, **quando** ele busca, **então** vê os resultados com trecho, autor, conversa e data, das mais recentes para as mais antigas.
-2. **Dado** um resultado, **quando** o colaborador toca nele, **então** a conversa abre com a mensagem em destaque.
+1. **Dado** mensagens com a palavra buscada em conversas do colaborador, **quando** ele busca, **então** vê os resultados com trecho, autor, conversa e data, das mais recentes para as mais antigas (CHAT 33.02 e 33.03).
+2. **Dado** um resultado, **quando** o colaborador toca nele, **então** a conversa abre com a mensagem em destaque (CHAT 33.07).
 3. **Dado** a busca com outra grafia de maiúsculas e minúsculas ou sem acento, **quando** o colaborador busca, **então** encontra as mesmas mensagens, como "deposito" encontrando "Depósito".
-4. **Dado** nenhuma mensagem com a palavra, **quando** o colaborador busca, **então** vê o estado vazio.
+4. **Dado** nenhuma mensagem com a palavra, **quando** o colaborador busca, **então** vê o estado vazio (CHAT 33.04).
 5. **Dado** muitos resultados, **quando** o colaborador rola a lista, **então** mais resultados são carregados.
 
 ---
@@ -53,7 +65,7 @@ A busca alcança só as conversas em que o colaborador participa ou participou; 
 2. **Dado** um grupo de que o colaborador saiu, **quando** ele busca, **então** encontra as mensagens até a data de saída e nenhuma posterior.
 3. **Dado** uma mensagem apagada pelo autor ou removida pela moderação, **quando** alguém busca uma palavra dela, **então** ela não aparece.
 4. **Dado** uma mensagem editada, **quando** alguém busca uma palavra que só existia na versão anterior, **então** ela não aparece.
-5. **Dado** uma conversa em Solicitações ainda não aceita, **quando** quem recebeu busca, **então** as mensagens dela aparecem nos resultados, marcadas como solicitação, e abrir o resultado leva à solicitação, sem aceitá-la (decisão da PO de 2026-11-26).
+5. **Dado** uma conversa em Solicitações ainda não aceita, **quando** quem recebeu busca, **então** as mensagens dela aparecem nos resultados, marcadas como solicitação (CHAT 33.03), e abrir o resultado leva à solicitação, sem aceitá-la (decisão da PO de 2026-11-26).
 6. **Dado** uma solicitação excluída por quem recebeu, **quando** essa pessoa busca, **então** as mensagens dela não aparecem, porque saíram da caixa de quem recebeu (DEC-015 q3).
 7. **Dado** uma tentativa de buscar direto na API em conversas de outros, **quando** o servidor responde, **então** devolve só o que o colaborador pode ler.
 
@@ -69,36 +81,22 @@ O colaborador refina a busca com filtros: quem enviou, período, em qual convers
 
 **Cenários de aceite**:
 
-1. **Dado** o filtro por pessoa, **quando** o colaborador escolhe um colega, **então** vê só as mensagens enviadas por ele.
-2. **Dado** o filtro por data, **quando** o colaborador escolhe um período, **então** vê só as mensagens do período.
-3. **Dado** o filtro "Canal", **quando** o colaborador escolhe uma conversa, **então** vê só as mensagens dela. O filtro "Canal" do quadro vale para qualquer conversa (1 pra 1, grupo ou canal) e aparece na tela como "Conversa" (decisão da PO de 2026-11-26).
-4. **Dado** o filtro por categoria, **quando** o colaborador escolhe uma das suas categorias, fixadas ou favoritas, **então** vê só as mensagens marcadas com ela, conforme a SPEC-034.
-5. **Dado** filtros combinados, **quando** nenhum resultado atende, **então** vê o estado vazio com a opção de limpar os filtros.
+1. **Dado** o filtro por pessoa, **quando** o colaborador escolhe um colega, **então** vê só as mensagens enviadas por ele (CHAT 33.05 e 33.06).
+2. **Dado** o filtro por data, **quando** o colaborador escolhe um período, **então** vê só as mensagens do período (CHAT 33.05 e 33.06).
+3. **Dado** o filtro "Canal", **quando** o colaborador escolhe uma conversa, **então** vê só as mensagens dela. O filtro "Canal" do quadro vale para qualquer conversa (1 pra 1, grupo ou canal) e aparece na tela como "Conversa" (CHAT 33.05; decisão da PO de 2026-11-26).
+4. **Dado** o filtro por categoria, **quando** o colaborador escolhe uma das suas categorias, fixadas ou favoritas, **então** vê só as mensagens marcadas com ela, conforme a SPEC-034 (CHAT 33.05).
+5. **Dado** filtros combinados, **quando** nenhum resultado atende, **então** vê o estado vazio com a opção de limpar os filtros (CHAT 33.04).
 6. **Dado** o filtro por pessoa, **quando** o colaborador procura alguém, **então** a lista mostra só as pessoas das conversas dele.
 
 ---
 
 ### Casos de borda
 
-- Busca com uma só letra: a busca exige pelo menos 2 caracteres, salvo quando há só filtros (decisão da PO de 2026-11-26).
+- Busca com uma só letra: a busca exige pelo menos 2 caracteres, salvo quando há só filtros (CHAT 33.01; decisão da PO de 2026-11-26).
 - Palavra dentro de anexo: a busca não procura dentro de arquivos nem pelo nome do anexo no MVP; só a legenda é texto de mensagem.
 - Marcação de formatação ([SPEC-032](../032-formatacao-e-previa-de-links/spec.md)): a busca usa o texto sem os símbolos.
 - Mensagem com mais de 5 anos já apagada pelo prazo (DEC-007 q1): não aparece.
-- Sem conexão: a busca fica indisponível, com aviso.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 033 — BUSCA NO HISTÓRICO**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4625)), atualizados em 2026-12-01, um por estado, com o código `CHAT 33.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Busca | Inicial | Campo de busca e filtros, sem resultados | [33.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4590) |
-| Busca | Carregamento | Indicação enquanto busca | [33.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4686) |
-| Busca | Preenchido | Resultados com trecho destacado, autor, conversa e data | [33.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4794) |
-| Busca | Vazio | "Nenhuma mensagem encontrada", com opção de limpar os filtros | [33.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4915) |
-| Filtros | Preenchido | Pessoa, data, conversa e categoria, com os filtros ativos visíveis | [33.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5011), [33.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5181) |
-| Resultado aberto | Sucesso | Conversa aberta na mensagem, em destaque | [33.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5376) |
-| Busca | Erro e offline | Falha com tentar de novo; sem conexão, busca indisponível | [33.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5410), [33.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5504) |
+- Sem conexão: a busca fica indisponível, com aviso (CHAT 33.09). Falha de serviço: aviso com "Tentar novamente" (CHAT 33.08).
 
 ## Requisitos *(obrigatório)*
 
