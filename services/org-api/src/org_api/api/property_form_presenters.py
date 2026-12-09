@@ -31,7 +31,13 @@ def _present_option(option: SelectOption) -> dict[str, str]:
 
 def _present_manager(manager: PropertyManager) -> dict[str, str]:
     body = {"id": manager.id, "name": manager.name}
-    optional = {"phone": manager.phone, "email": manager.email}
+    # Os nomes do vinculo saem; os identificadores, nao (SPEC-013, research D10).
+    optional = {
+        "phone": manager.phone,
+        "email": manager.email,
+        "jobTitleName": manager.job_title_name,
+        "linkPropertyName": manager.link_property_name,
+    }
     body.update({key: value for key, value in optional.items() if value is not None})
 
     return body

@@ -281,6 +281,9 @@ class ContractManagerCandidates:
     scoped: dict[str, str] = field(default_factory=dict)
     lookup_available: bool = True
     lookup_calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+    # Vinculo oficial (`propertyId`, `jobTitleId`) de cada usuario, devolvido na consulta e
+    # na busca (SPEC-013, research D10).
+    links: dict[str, tuple[str | None, str | None]] = field(default_factory=dict)
 
     def lookup(
         self, user_ids: Sequence[str], property_id: str | None = None
@@ -296,6 +299,8 @@ class ContractManagerCandidates:
                 id=user_id,
                 name=None if user_id in self.without_name else f"Responsável {user_id}",
                 manager_candidate=self._is_candidate(user_id, property_id),
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
             )
             for user_id in user_ids
             if user_id in existing
@@ -315,7 +320,12 @@ class ContractManagerCandidates:
             raise PropertyManagerDirectoryUnavailableError
 
         return tuple(
-            PropertyManager(id=user_id, name=f"Responsável {user_id}")
+            PropertyManager(
+                id=user_id,
+                name=f"Responsável {user_id}",
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
             for user_id in self.candidate_ids[:limit]
         )
 

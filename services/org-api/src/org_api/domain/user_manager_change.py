@@ -181,13 +181,23 @@ class UserManagerChangeInvalidError(Exception):
         self.field = field
 
 
+@dataclass(frozen=True, slots=True)
+class LastManagerProperty:
+    """Propriedade em que o usuario e o unico responsavel (`details.properties`)."""
+
+    property_id: str
+    property_name: str
+
+
 class UserIsLastPropertyManagerError(Exception):
     """O usuario e o unico responsavel de alguma propriedade afetada (HTTP 409,
-    `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; `RN-ORG-39`, `RN-USER-85`)."""
+    `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` e `details.properties`;
+    `RN-ORG-39`, `RN-USER-85`; SPEC-013, research D11)."""
 
-    def __init__(self, property_ids: tuple[str, ...]) -> None:
-        super().__init__(property_ids)
-        self.property_ids = property_ids
+    def __init__(self, properties: tuple[LastManagerProperty, ...]) -> None:
+        super().__init__(properties)
+        self.properties = properties
+        self.property_ids = tuple(item.property_id for item in properties)
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,7 +234,9 @@ def compute_user_manager_change(
 
     affected = _affected_properties(change, managed)
     last = tuple(
-        prop.property_id for prop in affected if len(prop.data.managers) == 1
+        LastManagerProperty(property_id=prop.property_id, property_name=prop.data.name)
+        for prop in affected
+        if len(prop.data.managers) == 1
     )
     if last:
         raise UserIsLastPropertyManagerError(last)
