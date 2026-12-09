@@ -18,11 +18,23 @@
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípio IV: a prévia exige que o SURA acesse endereços externos, o que é assunto de segurança e de mão única.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.9: 64,6% pedem linguagem simples; a formatação ajuda a organizar recados longos.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 032 — FORMATAÇÃO E PRÉVIA DE LINKS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4620)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Formatação | [CHAT 32.01 · Os seis formatos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4667), [CHAT 32.02 · Botões de formatação com texto selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4803), [CHAT 32.03 · Marcação digitada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4897), [CHAT 32.04 · Lista de conversas sem símbolos de marcação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4930) | Inicial, preenchido |
+| Prévia de link | [CHAT 32.05 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5060), [CHAT 32.06 · Antes do envio, com opção de remover](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5157), [CHAT 32.07 · Enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5260), [CHAT 32.08 · Falhou (só o link)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5354) | Carregamento, confirmação (remover a prévia), preenchido, erro (só o link, sem impedir o envio) |
+| Sem conexão | [CHAT 32.09 · Formatação normal, prévia não buscada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5456) | Offline (a formatação aparece; a prévia não é buscada) |
+
+Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Formatar o texto da mensagem (Prioridade: P1)
 
-O colaborador usa a marcação simples de markdown, ou os botões de formatação do campo de escrever, para negrito, itálico, tachado, código, listas e links. Os participantes veem a mensagem formatada.
+O colaborador usa a marcação simples de markdown (CHAT 32.03), ou os botões de formatação do campo de escrever (CHAT 32.02), para negrito, itálico, tachado, código, listas e links. Os participantes veem a mensagem formatada.
 
 **Por que esta prioridade**: recados operacionais longos, como passagem de turno, ficam legíveis com listas e destaques.
 
@@ -30,13 +42,13 @@ O colaborador usa a marcação simples de markdown, ou os botões de formataçã
 
 **Cenários de aceite**:
 
-1. **Dado** o texto com marcação de negrito, itálico, tachado ou código, **quando** a mensagem é enviada, **então** os participantes veem o texto formatado, sem os símbolos de marcação.
-2. **Dado** o texto com linhas começando por marcador de lista ou por número, **quando** a mensagem é enviada, **então** aparece como lista.
-3. **Dado** um endereço da web no texto, **quando** a mensagem é enviada, **então** ele aparece como link que abre no navegador.
+1. **Dado** o texto com marcação de negrito, itálico, tachado ou código, **quando** a mensagem é enviada, **então** os participantes veem o texto formatado, sem os símbolos de marcação (CHAT 32.01).
+2. **Dado** o texto com linhas começando por marcador de lista ou por número, **quando** a mensagem é enviada, **então** aparece como lista (CHAT 32.01).
+3. **Dado** um endereço da web no texto, **quando** a mensagem é enviada, **então** ele aparece como link que abre no navegador (CHAT 32.01).
 4. **Dado** marcação fora do MVP, como título, tabela ou citação em bloco, **quando** a mensagem é enviada, **então** o texto aparece como foi escrito, sem formatação especial.
 5. **Dado** um texto com marcação malformada, **quando** a mensagem é enviada, **então** o texto aparece como foi escrito, sem quebrar a exibição.
 6. **Dado** texto com código ou com marcação que tente inserir conteúdo executável, **quando** a mensagem é exibida, **então** nada é executado, e o texto aparece como texto.
-7. **Dado** uma mensagem formatada, **quando** ela aparece na lista de conversas, no push ou num trecho citado, **então** aparece sem os símbolos de marcação.
+7. **Dado** uma mensagem formatada, **quando** ela aparece na lista de conversas, no push ou num trecho citado, **então** aparece sem os símbolos de marcação (CHAT 32.04).
 
 ---
 
@@ -50,10 +62,10 @@ Quando a mensagem tem um link, a conversa mostra uma prévia com o título, a de
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem com link para uma página pública, **quando** a mensagem é enviada, **então** os participantes veem a prévia com título, descrição e imagem, quando a página os oferece.
-2. **Dado** uma página que não responde a tempo ou não oferece os dados, **quando** a prévia é buscada, **então** a mensagem aparece só com o link, sem erro.
+1. **Dado** uma mensagem com link para uma página pública, **quando** a mensagem é enviada, **então** os participantes veem a prévia com título, descrição e imagem, quando a página os oferece (CHAT 32.05 e 32.07).
+2. **Dado** uma página que não responde a tempo ou não oferece os dados, **quando** a prévia é buscada, **então** a mensagem aparece só com o link, sem erro (CHAT 32.08).
 3. **Dado** um link para endereço interno da rede ou para o próprio SURA, **quando** a prévia seria buscada, **então** nenhuma prévia é buscada.
-4. **Dado** que o autor não quer a prévia, **quando** ele a remove antes de enviar, **então** a mensagem é enviada só com o link (decisão da PO de 2026-11-26).
+4. **Dado** que o autor não quer a prévia, **quando** ele a remove antes de enviar, **então** a mensagem é enviada só com o link (CHAT 32.06; decisão da PO de 2026-11-26).
 5. **Dado** qualquer prévia, **quando** ela é buscada, **então** só o servidor a busca, nunca o aparelho, com tempo limite, tamanho máximo, limite de redirecionamentos, sem cookies nem dados do colaborador e com bloqueio de endereços internos da rede e do próprio SURA (DEC-017 q6).
 6. **Dado** uma mensagem com vários links, **quando** a prévia é buscada, **então** só o primeiro link ganha prévia.
 
@@ -66,19 +78,6 @@ Quando a mensagem tem um link, a conversa mostra uma prévia com o título, a de
 - Link encurtado ou que redireciona: a prévia segue o redirecionamento até um limite e respeita o bloqueio de endereços internos.
 - A busca no histórico ([SPEC-033](../033-busca-no-historico/spec.md)) procura o texto sem os símbolos de marcação.
 - Fora desta spec: formatações automáticas por comando, que estão em laranja no quadro.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 032 — FORMATAÇÃO E PRÉVIA DE LINKS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4622)), atualizados em 2026-12-01, um por estado, com o código `CHAT 32.NN` no nome. Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Mensagem | Preenchido | Texto formatado: negrito, itálico, tachado, código, listas e links | [32.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4667) |
-| Lista de conversas | Preenchido | Prévia da mensagem formatada sem os símbolos de marcação | [32.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4930) |
-| Campo de escrever | Inicial e preenchido | Marcação digitada e também botões de formatação para o texto selecionado, com os seis formatos do MVP (decisão da PO de 2026-11-26) | [32.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4803), [32.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4897) |
-| Prévia de link | Carregamento, preenchido e erro | Carregando; título, descrição e imagem; sem prévia quando falha | [32.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5060), [32.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5260), [32.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5354) |
-| Prévia antes do envio | Confirmação | Opção de remover a prévia | [32.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5157) |
-| Qualquer tela | Offline | A formatação aparece normalmente; a prévia não é buscada sem conexão | [32.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5456) |
 
 ## Requisitos *(obrigatório)*
 
