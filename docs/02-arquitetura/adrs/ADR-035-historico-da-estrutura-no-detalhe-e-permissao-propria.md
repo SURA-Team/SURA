@@ -5,7 +5,7 @@ identificador: ADR-035
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-15
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -56,5 +56,6 @@ A decisão DOC-064 não registra alternativas comparadas.
 
 - [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), que levou as perguntas ao PO;
 - [ADR-029 — Histórico funcional separado da trilha de auditoria](ADR-029-historico-funcional-separado-da-auditoria.md);
+- [ADR-058 — Histórico da Estrutura Organizacional só de inserção, com os nomes gravados no item](ADR-058-historico-da-estrutura-so-de-insercao.md), que define como o histórico é guardado no `org-api`;
 - [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), `getProperty`, `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e `HistoryEntry`.
