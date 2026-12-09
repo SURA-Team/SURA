@@ -33,6 +33,26 @@
   - 33,3% apontam falta de histórico.
   - 54,2% esperam acompanhar demandas pelo Chat (seção 4.6).
 
+## Telas e frames do Figma
+
+Frames da página SPEC 035 — CRIAR E ATRIBUIR TAREFA, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Criar tarefa | [TAR 35.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4608), [TAR 35.02 · Lembrete preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4718), [TAR 35.03 · Atribuída a um colega](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4810), [TAR 35.04 · Prazo no passado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4902) | Inicial, preenchido, prazo no passado (nasce atrasada) |
+| Validação e envio | [TAR 35.05 · Erro de validação (sem título)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5159), [TAR 35.06 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5255), [TAR 35.07 · Sucesso (volta para Minhas tarefas)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4997), [TAR 35.08 · Erro do servidor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5355), [TAR 35.09 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5452) | Erro de validação, carregamento (salvando), sucesso, erro, offline |
+| Escolha do responsável | [TAR 35.10 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5083), [TAR 35.11 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5164), [TAR 35.12 · Busca pelo nome](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5291), [TAR 35.13 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5359), [TAR 35.14 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5428) | Carregamento, preenchido, vazio, erro |
+| A partir do Chat e origem | [TAR 35.15 · Preenchido a partir do Chat](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5495), [TAR 35.16 · Chat — Tarefa criada (aviso na conversa)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2980-4590), [TAR 35.17 · Origem sem acesso à conversa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5598), [TAR 35.18 · Origem com mensagem apagada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5717), [TAR 35.19 · Origem removida pela moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5829) | Preenchido, sucesso (volta para a conversa); os estados da origem (35.17 a 35.19) e o aviso na conversa do 35.16 são da história 5 da SPEC-030 (DEC-034) |
+| Sem permissão | [TAR 35.20 · Minhas tarefas — Sem permissão de criar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5574), [TAR 35.21 · Acesso negado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5729), [Nota · PROPOSTA — Texto do acesso negado (35.21)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5782) | Sem permissão |
+
+Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
+
+Os estados da origem da tarefa (TAR 35.17 a 35.19) e o aviso "Fulano criou a tarefa X" na conversa (TAR 35.16) passaram para a história 5 da SPEC-030 (DEC-034); ficam na página desta spec só como referência. O TAR 35.07 mostra a volta para Minhas tarefas quando a criação foi aberta de lá; a volta para a tela de origem é a regra (DEC-034 q2).
+
+A nota ao lado do TAR 35.21 é uma proposta de texto do acesso negado, ainda pendente de validação da UX/UI; vale o texto do frame.
+
+**Pedido para a UX/UI**: decidir onde o módulo entra no app, se numa aba própria ou num item do menu. Esta spec não decide; a página da SPEC-037 desenha a entrada de Minhas tarefas no menu (TAR 37.07).
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Criar um lembrete para mim (Prioridade: P1)
@@ -45,11 +65,11 @@ O colaborador anota algo que precisa fazer, como "conferir o estoque de amenitie
 
 **Cenários de aceite**:
 
-1. **Dado** o formulário de criação, **quando** o colaborador preenche só o título e salva, **então** o lembrete é criado com status A fazer, sem prazo, e com ele mesmo como responsável.
-2. **Dado** o formulário, **quando** o colaborador preenche título, descrição e prazo, com ou sem hora, e salva, **então** o lembrete é criado com esses dados.
-3. **Dado** o formulário sem título, **quando** o colaborador tenta salvar, **então** a criação é recusada com aviso no campo, e o que ele digitou nos outros campos continua lá.
+1. **Dado** o formulário de criação, **quando** o colaborador preenche só o título e salva, **então** o lembrete é criado com status A fazer, sem prazo, e com ele mesmo como responsável (TAR 35.01).
+2. **Dado** o formulário, **quando** o colaborador preenche título, descrição e prazo, com ou sem hora, e salva, **então** o lembrete é criado com esses dados (TAR 35.02).
+3. **Dado** o formulário sem título, **quando** o colaborador tenta salvar, **então** a criação é recusada com aviso no campo, e o que ele digitou nos outros campos continua lá (TAR 35.05).
 4. **Dado** um lembrete criado, **quando** outro colaborador, inclusive o gestor organizacional de quem criou, procura por ele, **então** não o encontra, e o servidor recusa a leitura feita direto na API.
-5. **Dado** a criação concluída, **quando** o lembrete é salvo, **então** aparece um aviso flutuante de sucesso, como no Chat, e o colaborador volta para a tela de onde abriu a criação. A volta para Minhas tarefas entra na [SPEC-036](../036-minhas-tarefas/spec.md) (DEC-034 q2).
+5. **Dado** a criação concluída, **quando** o lembrete é salvo, **então** aparece um aviso flutuante de sucesso, como no Chat, e o colaborador volta para a tela de onde abriu a criação (TAR 35.07). A volta para Minhas tarefas entra na [SPEC-036](../036-minhas-tarefas/spec.md) (DEC-034 q2).
 
 ---
 
@@ -63,14 +83,14 @@ O colaborador cria uma tarefa e escolhe um colega como responsável, como a rece
 
 **Cenários de aceite**:
 
-1. **Dado** o formulário de criação, **quando** o colaborador abre a escolha do responsável, **então** vê só os colegas ativos da mesma propriedade, com nome, foto e cargo, e pode procurar pelo nome.
-2. **Dado** um colega escolhido, **quando** o colaborador salva, **então** a tarefa é criada com status A fazer, com o colega como responsável e com quem criou registrado.
+1. **Dado** o formulário de criação, **quando** o colaborador abre a escolha do responsável, **então** vê só os colegas ativos da mesma propriedade, com nome, foto e cargo, e pode procurar pelo nome (TAR 35.10 a 35.12).
+2. **Dado** um colega escolhido, **quando** o colaborador salva, **então** a tarefa é criada com status A fazer, com o colega como responsável e com quem criou registrado (TAR 35.03).
 3. **Dado** uma tarefa atribuída, **quando** quem criou ou o responsável a procuram, **então** a encontram. Um terceiro que não é o gestor organizacional do responsável não a vê, e o servidor recusa a leitura feita direto na API.
 4. **Dado** uma tentativa de atribuir a alguém de outra propriedade, inativo ou inexistente, feita direto na API, **quando** o servidor recebe, **então** recusa a criação, e nenhuma tarefa é criada.
-5. **Dado** a escolha do responsável, **quando** o colaborador escolhe a si mesmo, **então** é criado um lembrete, como na história 1.
-6. **Dado** o formulário sem responsável escolhido, **quando** o colaborador salva, **então** é criado um lembrete, porque o responsável padrão é quem cria.
-7. **Dado** o colaborador sem nenhum colega ativo na propriedade, **quando** abre a escolha, **então** vê o estado vazio e ainda pode criar um lembrete.
-8. **Dado** a data de prazo, **quando** o colaborador escolhe um dia anterior a hoje, ou uma hora que já passou no dia de hoje, **então** a tarefa é criada e já nasce atrasada, o que permite registrar algo que ficou para trás (decisão da PO de 2026-12-02).
+5. **Dado** a escolha do responsável, **quando** o colaborador escolhe a si mesmo, **então** é criado um lembrete, como na história 1 ("Eu (lembrete)" no TAR 35.11).
+6. **Dado** o formulário sem responsável escolhido, **quando** o colaborador salva, **então** é criado um lembrete, porque o responsável padrão é quem cria (TAR 35.01).
+7. **Dado** o colaborador sem nenhum colega ativo na propriedade, **quando** abre a escolha, **então** vê o estado vazio e ainda pode criar um lembrete (TAR 35.13).
+8. **Dado** a data de prazo, **quando** o colaborador escolhe um dia anterior a hoje, ou uma hora que já passou no dia de hoje, **então** a tarefa é criada e já nasce atrasada, o que permite registrar algo que ficou para trás, com o aviso do TAR 35.04 (decisão da PO de 2026-12-02).
 
 ---
 
@@ -84,10 +104,10 @@ Um pedido chega no Chat, e o colaborador o transforma em tarefa pela ação "Cri
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem do Chat, **quando** o colaborador escolhe "Criar tarefa", **então** o formulário abre com o texto da mensagem no título e na descrição e com a origem preenchida. Ele pode mudar o texto antes de salvar.
+1. **Dado** uma mensagem do Chat, **quando** o colaborador escolhe "Criar tarefa", **então** o formulário abre com o texto da mensagem no título e na descrição e com a origem preenchida (TAR 35.15). Ele pode mudar o texto antes de salvar.
 2. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
 3. **Dado** um texto de mensagem maior do que cabe no título, **quando** o formulário abre, **então** o título recebe o começo do texto e a descrição recebe o texto inteiro.
-4. **Dado** uma tarefa criada a partir do Chat, **quando** o colaborador salva, **então** aparece o aviso flutuante de sucesso, e ele volta para a conversa. O aviso "Fulano criou a tarefa X" na conversa passou para a história 5 da SPEC-030 (DEC-034).
+4. **Dado** uma tarefa criada a partir do Chat, **quando** o colaborador salva, **então** aparece o aviso flutuante de sucesso, e ele volta para a conversa (TAR 35.16). O aviso "Fulano criou a tarefa X" na conversa passou para a história 5 da SPEC-030 (DEC-034).
 5. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
 6. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
 7. *Passou para a história 5 da [SPEC-030](../030-mencoes-e-reacoes/spec.md) (DEC-034).*
@@ -119,9 +139,9 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 
 ### Casos de borda
 
-- **Toque duplo em salvar**: cria uma tarefa só.
-- **Sem conexão**: a criação fica indisponível, com aviso, e o formulário mantém o que foi digitado.
-- **Falha do servidor ao salvar**: aparece um aviso de erro com a opção de tentar de novo, e o formulário mantém o que foi digitado.
+- **Toque duplo em salvar**: cria uma tarefa só; enquanto salva, o botão mostra "Criando…" (TAR 35.06).
+- **Sem conexão**: a criação fica indisponível, com aviso, e o formulário mantém o que foi digitado (TAR 35.09).
+- **Falha do servidor ao salvar**: aparece um aviso de erro com a opção de tentar de novo, e o formulário mantém o que foi digitado (TAR 35.08).
 - **Responsável inativado com tarefa aberta** (decisão da PO de 2026-12-02):
   - As tarefas abertas atribuídas a ele passam para o gestor organizacional dele (`RN-ORG-113` a `RN-ORG-115`).
   - Sem gestor ativo, ou quando o gestor é o próprio inativado, a tarefa volta para quem criou.
@@ -135,33 +155,9 @@ Toda tarefa e todo lembrete guardam um histórico funcional, separado da trilha 
 - **Colega inativado ou transferido enquanto o formulário está aberto**: ao salvar, o servidor recusa, como no cenário 4 da história 2, e o colaborador escolhe outro responsável sem perder o resto do formulário.
 - **Quem criou é inativado**: a tarefa continua com o responsável. O que muda no bloco Enviadas é da spec Minhas tarefas.
 - **Título com espaços só**: conta como título vazio e é recusado.
-- **Perfil sem a permissão de criar ou de ver tarefas** (ADR-047): a entrada de criação não aparece. Uma tentativa direta é recusada com aviso de acesso negado, e nada é criado.
+- **Perfil sem a permissão de criar ou de ver tarefas** (ADR-047): a entrada de criação não aparece (TAR 35.20). Uma tentativa direta é recusada com aviso de acesso negado, e nada é criado (TAR 35.21).
 - **Fora desta spec, por ser de outras specs do módulo**: a tela Minhas tarefas, a edição, a mudança de status e a conclusão; os avisos de prazo, de atribuição e de conclusão; o Painel da equipe; a busca.
 - **Fora do MVP (DEC-022 e recorte da PO)**: chamados por setor, tarefas recorrentes, lembrete com dia e hora personalizados, subtarefas e checklists, vários responsáveis, quadro kanban, etiquetas, prioridades, comentários e anexos na tarefa, relatórios e exportação.
-
-### Estados das telas
-
-Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 035 — CRIAR E ATRIBUIR TAREFA**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Criar tarefa | Inicial | Título, descrição, responsável (padrão: quem cria) e prazo com hora opcional | [35.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4608), [35.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4718), [35.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4810) |
-| Criar tarefa | Preenchido a partir do Chat | Título e descrição com o texto da mensagem e a origem visível | [35.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5495) |
-| Criar tarefa | Erro de validação | Aviso no campo título; os outros campos mantêm o que foi digitado | [35.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5159) |
-| Criar tarefa | Salvando | Botão salvar indisponível enquanto salva, para não criar em dobro | [35.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5255) |
-| Criar tarefa | Sucesso | Aviso flutuante e volta para a tela de onde abriu a criação, ou para a conversa (DEC-034 q2) | [35.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4997), [35.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2980-4590) |
-| Criar tarefa | Erro do servidor | Aviso com tentar de novo; o formulário mantém o que foi digitado | [35.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5355) |
-| Criar tarefa | Offline | Salvar indisponível, com aviso; o formulário mantém o que foi digitado | [35.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-5452) |
-| Criar tarefa | Sem permissão | A entrada de criação não aparece; uma tentativa direta mostra o aviso de acesso negado | [35.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5574), [35.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3005-5729) |
-| Escolha do responsável | Carregamento | Indicação enquanto a lista carrega | [35.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5083) |
-| Escolha do responsável | Preenchido | Colegas ativos da propriedade, com nome, foto e cargo, e busca pelo nome; o próprio colaborador aparece como "Eu (lembrete)" | [35.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5164), [35.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5291) |
-| Escolha do responsável | Vazio | "Nenhum colega ativo na propriedade" e a opção de criar um lembrete | [35.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5359) |
-| Escolha do responsável | Erro | Falha ao carregar, com tentar de novo | [35.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5428) |
-| Criar tarefa | Prazo no passado | Aviso de que a tarefa vai nascer atrasada (cenário 8 da história 2) | [35.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2978-4902) |
-
-Os estados da origem da tarefa (frames 35.17 a 35.19) passaram para a história 5 da SPEC-030 (DEC-034).
-
-**Pedido para a UX/UI**: decidir onde o módulo entra no app, se numa aba própria ou num item do menu. Esta spec não decide.
 
 ## Requisitos *(obrigatório)*
 
