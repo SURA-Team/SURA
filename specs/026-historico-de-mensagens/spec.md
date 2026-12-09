@@ -22,6 +22,20 @@
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md) e [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seções 4.5 e 4.7: 33,3% citam falta de histórico e 75% pedem histórico permanente.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 026 — HISTÓRICO E ROLAGEM, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4602)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Conversa e rolagem | [CHAT 26.01 · Divisão por data e início das não lidas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4669), [CHAT 26.02 · Carregando ao abrir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4762), [CHAT 26.03 · Carregando mensagens antigas ao rolar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4870), [CHAT 26.04 · Início do histórico](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4970), [CHAT 26.05 · Mensagem nova durante a leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5080), [CHAT 26.06 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5157) | Carregamento, vazio, preenchido, início do histórico, mensagem nova durante a leitura |
+| Quem vê qual parte do histórico | [CHAT 26.07 · Participante novo vê a partir da entrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5265), [CHAT 26.08 · Você saiu do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5355), [CHAT 26.09 · Você foi removido do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5434), [CHAT 26.10 · Canal da propriedade antiga após transferência](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5529) | Preenchido, sem permissão (só leitura até a saída) |
+| Erro e sem conexão | [CHAT 26.11 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5614), [CHAT 26.12 · Sem conexão, só o que já estava na tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5716), [CHAT 26.13 · Erro ao carregar mensagens antigas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5819) | Erro, offline |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+A conversa 1 pra 1 com colega inativado (cenário 4 da história de usuário 2) não tem frame nesta página: a tela, com o nome marcado "(inativo)" e o histórico visível, é o [CHAT 27.06 · Colega inativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5128) da página da SPEC 027, citado aqui de propósito.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Abrir a conversa e rolar o histórico (Prioridade: P1)
@@ -34,11 +48,11 @@ O colaborador abre uma conversa e vê as mensagens mais recentes. Ao rolar para 
 
 **Cenários de aceite**:
 
-1. **Dado** uma conversa sem mensagens não lidas, **quando** o colaborador a abre, **então** vê as mensagens mais recentes, com a última no fim.
-2. **Dado** uma conversa com mensagens não lidas, **quando** o colaborador a abre, **então** a conversa abre na primeira mensagem não lida, com a indicação de onde começam as novas (decisão da PO de 2026-11-26).
-3. **Dado** a conversa aberta, **quando** o colaborador rola até o topo do que está carregado, **então** o próximo trecho de mensagens antigas é carregado sem perder a posição da leitura.
-4. **Dado** que o colaborador chegou à primeira mensagem, **quando** rola mais para cima, **então** vê a indicação de início da conversa, e nada mais é carregado.
-5. **Dado** que chega uma mensagem nova enquanto o colaborador lê mensagens antigas, **quando** ela chega, **então** a posição dele não muda, e ele vê a indicação de mensagem nova com a opção de ir ao fim.
+1. **Dado** uma conversa sem mensagens não lidas, **quando** o colaborador a abre, **então** vê as mensagens mais recentes, com a última no fim, depois do carregamento (CHAT 26.02); se a conversa não tem mensagens, vê o estado vazio (CHAT 26.06).
+2. **Dado** uma conversa com mensagens não lidas, **quando** o colaborador a abre, **então** a conversa abre na primeira mensagem não lida, com a indicação de onde começam as novas e a divisão por data (decisão da PO de 2026-11-26, CHAT 26.01).
+3. **Dado** a conversa aberta, **quando** o colaborador rola até o topo do que está carregado, **então** o próximo trecho de mensagens antigas é carregado sem perder a posição da leitura (CHAT 26.03; na falha, CHAT 26.13, com "Tentar novamente").
+4. **Dado** que o colaborador chegou à primeira mensagem, **quando** rola mais para cima, **então** vê a indicação de início da conversa, e nada mais é carregado (CHAT 26.04).
+5. **Dado** que chega uma mensagem nova enquanto o colaborador lê mensagens antigas, **quando** ela chega, **então** a posição dele não muda, e ele vê a indicação de mensagem nova com a opção de ir ao fim (CHAT 26.05).
 
 ---
 
@@ -52,10 +66,10 @@ Quem participa vê o histórico da conversa. Quem saiu ou foi removido de um gru
 
 **Cenários de aceite**:
 
-1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê só as mensagens a partir da data em que entrou, sem as anteriores, inclusive no canal da propriedade ao ser contratado ou transferido (DEC-017 q3).
-2. **Dado** um colaborador que saiu ou foi removido de um grupo ou canal, **quando** ele abre essa conversa, **então** vê o histórico até a data de saída, sem campo de escrever e sem as mensagens posteriores.
-3. **Dado** um colaborador transferido de propriedade, **quando** ele abre o canal da propriedade antiga, **então** vê o histórico até a data da transferência.
-4. **Dado** uma conversa 1 pra 1 com um colega inativado, **quando** o colaborador a abre, **então** vê todo o histórico, com o nome do colega marcado "(inativo)".
+1. **Dado** um participante atual de uma conversa, **quando** ele abre o histórico, **então** vê só as mensagens a partir da data em que entrou, sem as anteriores, inclusive no canal da propriedade ao ser contratado ou transferido (DEC-017 q3, CHAT 26.07).
+2. **Dado** um colaborador que saiu ou foi removido de um grupo ou canal, **quando** ele abre essa conversa, **então** vê o histórico até a data de saída, sem campo de escrever e sem as mensagens posteriores (CHAT 26.08, quando saiu, e CHAT 26.09, quando foi removido).
+3. **Dado** um colaborador transferido de propriedade, **quando** ele abre o canal da propriedade antiga, **então** vê o histórico até a data da transferência, sem campo de escrever (CHAT 26.10).
+4. **Dado** uma conversa 1 pra 1 com um colega inativado, **quando** o colaborador a abre, **então** vê todo o histórico, com o nome do colega marcado "(inativo)" (CHAT 27.06, da SPEC-027).
 5. **Dado** um colaborador que nunca participou da conversa, **quando** ele tenta ler o histórico direto na API, **então** o servidor recusa.
 
 ---
@@ -81,24 +95,8 @@ Mensagens, anexos e versões anteriores ficam guardados por 5 anos e são apagad
 - Conversa com milhares de mensagens: a abertura não carrega o histórico inteiro, só o trecho visível e o próximo.
 - Mensagem apagada pelo autor: aparece o aviso "mensagem apagada", conforme a SPEC-031.
 - Solicitação excluída por quem recebeu: some da caixa dele, mas a mensagem fica guardada pelo prazo (DEC-015 q3).
-- Sem conexão: as mensagens não ficam guardadas no aparelho no MVP; o colaborador vê só o que já estava na tela, com o aviso de sem conexão (DEC-017 q4). Guardar no aparelho pode voltar depois, com ADR sobre criptografia local e apagamento ao sair.
+- Sem conexão: as mensagens não ficam guardadas no aparelho no MVP; o colaborador vê só o que já estava na tela, com o aviso de sem conexão (DEC-017 q4, CHAT 26.12). Guardar no aparelho pode voltar depois, com ADR sobre criptografia local e apagamento ao sair.
 - Conversa só leitura por perfil restrito (DEC-015 q5): o histórico continua visível.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 026 — HISTÓRICO E ROLAGEM**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4604)), atualizados em 2026-12-01, um por estado, com o código `CHAT 26.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Conversa aberta | Carregamento | Indicação de carregamento ao abrir e ao rolar para mensagens antigas | [26.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4762), [26.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4870) |
-| Conversa aberta | Preenchido | Mensagens em ordem, com divisão por data e marcação de onde começam as não lidas | [26.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4669) |
-| Conversa aberta | Vazio | Conversa sem mensagens | [26.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5157) |
-| Conversa aberta | Início | Indicação de início da conversa ao chegar à primeira mensagem | [26.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4970) |
-| Conversa aberta | Mensagem nova durante a leitura | Indicação de mensagem nova, com opção de ir ao fim | [26.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5080) |
-| Conversa de que saiu | Sem permissão | Histórico até a saída, sem campo de escrever, com aviso de que saiu ou foi removido | [26.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5355), [26.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5434) |
-| Conversa de que participa | Preenchido | Quem entrou depois vê só as mensagens a partir da entrada, inclusive no canal da propriedade | [26.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5265) |
-| Canal da propriedade antiga | Sem permissão | Depois da transferência, histórico até a data da transferência, sem campo de escrever | [26.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5529) |
-| Conversa aberta | Erro e offline | Falha ao carregar com opção de tentar de novo; sem conexão, aviso e só o que já estava na tela | [26.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5614), [26.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5819), [26.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5716) |
 
 ## Requisitos *(obrigatório)*
 
