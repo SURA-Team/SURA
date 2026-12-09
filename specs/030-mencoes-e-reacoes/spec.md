@@ -23,6 +23,26 @@
 - Módulo de Gerenciamento de Tarefas: a [SPEC-035 — Criar e atribuir tarefa](../035-criar-e-atribuir-tarefa/spec.md) (PR #177) traz o formulário de criação, a origem no Chat e o contrato. A criação de tarefa depende dela.
 - [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): os avisos "mensagem apagada" e "removida pela moderação".
 
+## Telas e frames do Figma
+
+Frames da página SPEC 030 — MENÇÕES, REAÇÕES, CITAÇÕES E COMANDOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4614)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A origem da tarefa no detalhe da tarefa usa frames da página da SPEC-035 (DEC-034), citados de propósito.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Ações e reações | [CHAT 30.01 · Ações da mensagem](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4651), [CHAT 30.02 · Seletor de emojis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4807), [CHAT 30.03 · Figurinhas do SURA](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4975), [CHAT 30.04 · Quem reagiu](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5129), [CHAT 30.05 · Mensagem com reações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5271) | Inicial, preenchido |
+| Menções | [CHAT 30.06 · Sugestão de menção, preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5381), [CHAT 30.07 · Sugestão de menção, vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5481), [CHAT 30.08 · Menção e @todos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5584), [CHAT 30.09 · Canal sem @todos para quem não publica](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5696) | Preenchido, vazio, sem permissão (@todos no canal) |
+| Resposta com citação | [CHAT 30.10 · Escrevendo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5798), [CHAT 30.11 · Enviada e citação de mensagem apagada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5911) | Preenchido, mensagem apagada |
+| Thread ("tópico" nos frames) | [CHAT 30.12 · Thread preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5264), [CHAT 30.13 · Thread vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5342), [CHAT 30.14 · Thread carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5425), [CHAT 30.15 · Contagem de respostas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5523) | Carregamento, vazio, preenchido |
+| Criar tarefa e comandos | [CHAT 30.16 · Formulário](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5556), [CHAT 30.17 · Sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5711), [CHAT 30.18 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5750), [CHAT 30.19 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5860), [CHAT 30.20 · Comando /tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5922) | Preenchido, sucesso, erro, sem permissão |
+| Origem da tarefa (página da SPEC-035) | [TAR 35.17 · Origem sem acesso à conversa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5598), [TAR 35.18 · Origem com mensagem apagada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5717), [TAR 35.19 · Origem removida pela moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5829) | Sem permissão ("Mensagem do Chat", sem link e sem conteúdo), mensagem apagada, removida pela moderação |
+| Sem conexão | [CHAT 30.21 · Ações da mensagem sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-6017) | Offline (reagir, mencionar e criar tarefa indisponíveis até reconectar) |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+> **Telas a desenhar:** o aviso "Fulano criou a tarefa X", com o link, na conversa para todos os participantes (cenários 1 e 2 da história 5; o CHAT 30.17 mostra só a confirmação "Tarefa … criada." com "Ver tarefa"), e o aviso de comando inexistente, como /tarefas, com o texto mantido no campo (cenário 5 da história 5), não têm frame. A UX/UI desenha.
+
+> **Frame sem requisito:** o CHAT 30.01 e o CHAT 30.21 trazem a ação "Copiar texto", e o CHAT 30.02 traz "Buscar emoji"; nenhum cenário nem FR pede essas ações. A PO decide se entram na spec.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Reagir a uma mensagem com emoji (Prioridade: P1)
@@ -35,11 +55,11 @@ O colaborador reage a uma mensagem com um emoji. Todos os participantes veem as 
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem numa conversa de que o colaborador participa, **quando** ele reage com um emoji, **então** a reação aparece para todos os participantes, com a contagem.
-2. **Dado** uma reação do colaborador, **quando** ele toca de novo no mesmo emoji, **então** a reação dele é retirada.
-3. **Dado** uma mensagem com reações, **quando** um participante abre a lista de reações, **então** vê quem reagiu com cada emoji.
+1. **Dado** uma mensagem numa conversa de que o colaborador participa, **quando** ele reage com um emoji, **então** a reação aparece para todos os participantes, com a contagem (CHAT 30.01 e 30.05).
+2. **Dado** uma reação do colaborador, **quando** ele toca de novo no mesmo emoji, **então** a reação dele é retirada (CHAT 30.04).
+3. **Dado** uma mensagem com reações, **quando** um participante abre a lista de reações, **então** vê quem reagiu com cada emoji (CHAT 30.04).
 4. **Dado** o canal geral e um colaborador sem permissão de publicar, **quando** ele reage a uma mensagem, **então** a reação é aceita.
-5. **Dado** uma mensagem com a reação do colaborador, **quando** ele reage com outro emoji, **então** a reação anterior é trocada pela nova: cada pessoa tem uma reação por mensagem (decisão da PO de 2026-11-26).
+5. **Dado** uma mensagem com a reação do colaborador, **quando** ele reage com outro emoji, **então** a reação anterior é trocada pela nova: cada pessoa tem uma reação por mensagem (CHAT 30.04; decisão da PO de 2026-11-26).
 
 ---
 
@@ -53,11 +73,11 @@ Ao escrever @, o colaborador escolhe um participante da conversa para mencioná-
 
 **Cenários de aceite**:
 
-1. **Dado** o campo de mensagem, **quando** o colaborador digita @, **então** vê a lista dos participantes da conversa para escolher.
-2. **Dado** uma mensagem com @pessoa, **quando** ela é enviada, **então** a menção fica destacada, e a pessoa mencionada recebe notificação, mesmo com a conversa silenciada.
-3. **Dado** um grupo, **quando** qualquer participante usa @todos, **então** todos os participantes são notificados conforme a SPEC-028.
-4. **Dado** um canal, **quando** quem não pode publicar tenta usar @todos, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
-5. **Dado** uma pessoa que não participa da conversa, **quando** o colaborador tenta mencioná-la, **então** ela não aparece na lista, e o texto com @ não gera menção.
+1. **Dado** o campo de mensagem, **quando** o colaborador digita @, **então** vê a lista dos participantes da conversa para escolher (CHAT 30.06).
+2. **Dado** uma mensagem com @pessoa, **quando** ela é enviada, **então** a menção fica destacada (CHAT 30.08), e a pessoa mencionada recebe notificação, mesmo com a conversa silenciada.
+3. **Dado** um grupo, **quando** qualquer participante usa @todos, **então** todos os participantes são notificados conforme a SPEC-028 (CHAT 30.06 e 30.08).
+4. **Dado** um canal, **quando** quem não pode publicar tenta usar @todos, **então** a opção não aparece (CHAT 30.09), e o servidor recusa a tentativa feita direto na API.
+5. **Dado** uma pessoa que não participa da conversa, **quando** o colaborador tenta mencioná-la, **então** ela não aparece na lista (CHAT 30.07), e o texto com @ não gera menção.
 
 ---
 
@@ -71,10 +91,10 @@ O colaborador responde citando uma mensagem: a resposta aparece na conversa com 
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem, **quando** o colaborador escolhe responder citando, **então** a resposta mostra o autor e o trecho da mensagem citada.
+1. **Dado** uma mensagem, **quando** o colaborador escolhe responder citando, **então** a resposta mostra o autor e o trecho da mensagem citada (CHAT 30.10 e 30.11).
 2. **Dado** uma resposta com citação, **quando** um participante toca no trecho citado, **então** a conversa vai até a mensagem original.
-3. **Dado** uma mensagem citada que depois foi apagada, **quando** a resposta aparece, **então** o trecho citado mostra "mensagem apagada".
-4. **Dado** uma mensagem, **quando** o colaborador responde em thread, **então** a resposta fica na thread daquela mensagem, e a mensagem original mostra a quantidade de respostas.
+3. **Dado** uma mensagem citada que depois foi apagada, **quando** a resposta aparece, **então** o trecho citado mostra "mensagem apagada" (CHAT 30.11).
+4. **Dado** uma mensagem, **quando** o colaborador responde em thread ("Responder em tópico", CHAT 30.01), **então** a resposta fica na thread daquela mensagem (CHAT 30.12 a 30.14), e a mensagem original mostra a quantidade de respostas (CHAT 30.15).
 5. **Dado** uma thread, **quando** chega resposta nela, **então** são notificados o autor da mensagem original, quem já respondeu na thread e quem for mencionado (decisão da PO de 2026-11-26).
 6. **Dado** o canal geral e um colaborador sem permissão de publicar, **quando** ele tenta responder em thread, **então** a opção não aparece, e o servidor recusa, para manter o canal geral como canal de avisos (DEC-003 q2 e decisão da PO de 2026-11-26).
 
@@ -90,7 +110,7 @@ O colaborador envia uma figurinha do pacote fixo do SURA (DEC-008 q3).
 
 **Cenários de aceite**:
 
-1. **Dado** o campo de mensagem, **quando** o colaborador abre as figurinhas, **então** vê só o pacote fixo do SURA.
+1. **Dado** o campo de mensagem, **quando** o colaborador abre as figurinhas, **então** vê só o pacote fixo do SURA (CHAT 30.03).
 2. **Dado** uma figurinha escolhida, **quando** ele a envia, **então** ela aparece para os participantes como mensagem.
 3. **Dado** qualquer tela, **quando** o colaborador procura enviar figurinha própria, **então** a opção não existe no MVP.
 
@@ -106,12 +126,12 @@ O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de d
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem, **quando** o colaborador escolhe "Criar tarefa", **então** abre a criação de tarefa com o texto da mensagem preenchido e o link para ela. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, como no cenário 2 (DEC-034; cenário 3.4 da SPEC-035).
-2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto, e nada é enviado na conversa até ele concluir ou cancelar. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, para todos os participantes (decisão da PO de 2026-11-26).
-3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa. Quem não participa vê só "Mensagem do Chat", sem link e sem o conteúdo da conversa (DEC-034; frame 35.17).
-4. **Dado** um colaborador sem permissão de criar tarefa no Gerenciamento de Tarefas, **quando** ele usa a ação ou o comando, **então** a criação é recusada com aviso.
+1. **Dado** uma mensagem, **quando** o colaborador escolhe "Criar tarefa", **então** abre a criação de tarefa com o texto da mensagem preenchido e o link para ela (CHAT 30.01 e 30.16). Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, como no cenário 2 (DEC-034; cenário 3.4 da SPEC-035).
+2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto (CHAT 30.20 e 30.16), e nada é enviado na conversa até ele concluir ou cancelar. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, para todos os participantes (decisão da PO de 2026-11-26).
+3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa. Quem não participa vê só "Mensagem do Chat", sem link e sem o conteúdo da conversa (DEC-034; TAR 35.17).
+4. **Dado** um colaborador sem permissão de criar tarefa no Gerenciamento de Tarefas, **quando** ele usa a ação ou o comando, **então** a criação é recusada com aviso (CHAT 30.19).
 5. **Dado** o comando digitado errado, como /tarefas, **quando** o colaborador envia, **então** o Chat avisa que o comando não existe, não envia e mantém o texto no campo (decisão da PO de 2026-11-26).
-6. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link da tarefa, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação (DEC-034; cenário 3.7 da SPEC-035).
+6. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link da tarefa, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação (DEC-034; cenário 3.7 da SPEC-035; TAR 35.18 e 35.19).
 
 ---
 
@@ -122,23 +142,6 @@ O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de d
 - Menção a uma pessoa de perfil restrito que participa do grupo: vale como qualquer menção ([SPEC-023](../023-solicitacoes-e-perfil-restrito/spec.md)).
 - @todos fura o silêncio, como a menção direta, conforme a [SPEC-028](../028-notificacoes/spec.md) (decisão da PO de 2026-11-26).
 - Fora desta spec, por estar em laranja no quadro: formatações automáticas por comando.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 030 — MENÇÕES, REAÇÕES, CITAÇÕES E COMANDOS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4616)), atualizados em 2026-12-01, um por estado, com o código `CHAT 30.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Ações da mensagem | Inicial | Reagir, responder citando, responder em thread e criar tarefa | [30.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4651) |
-| Seletor de emoji e de figurinhas | Preenchido | Emojis e o pacote fixo do SURA | [30.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4807), [30.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-4975) |
-| Lista de reações | Preenchido | Quem reagiu com cada emoji | [30.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5129), [30.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5271) |
-| Sugestão de menção | Preenchido e vazio | Participantes que correspondem ao texto depois de @; @todos só para quem pode usar | [30.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5381), [30.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5481), [30.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5584), [30.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5696) |
-| Resposta com citação | Preenchido | Autor e trecho citado; "mensagem apagada" quando for o caso | [30.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5798), [30.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2900-5911) |
-| Thread | Carregamento, vazio e preenchido | Mensagem original e respostas; contagem na conversa | [30.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5425), [30.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5342), [30.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5264), [30.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5523) |
-| Criar tarefa | Preenchido, sucesso, erro e sem permissão | Formulário preenchido; confirmação com link; falha; aviso sem permissão | [30.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5556), [30.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5711), [30.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5750), [30.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5860), [30.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-5922) |
-| Origem da tarefa | Sem acesso | "Mensagem do Chat" sem link e sem conteúdo da conversa, para quem não participa dela (DEC-034) | [35.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5598) |
-| Origem da tarefa | Mensagem apagada | Aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031 (DEC-034) | [35.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5717), [35.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2979-5829) |
-| Qualquer tela | Offline | Reagir, mencionar e criar tarefa indisponíveis até reconectar | [30.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2901-6017) |
 
 ## Requisitos *(obrigatório)*
 
