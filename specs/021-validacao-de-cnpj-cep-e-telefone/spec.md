@@ -54,6 +54,10 @@ Perguntas feitas nesta sessão:
 - P: No CNPJ com letras, o sistema aceita letras minúsculas e as grava em maiúsculas, ou aceita só maiúsculas? → R: Aceita minúsculas e grava em maiúsculas, no aplicativo e no servidor.
 - P: As regras de formato também viram regras de negócio no acervo e ADR do telefone? → R: Não. Elas ficam nesta spec e nos contratos, que já as registram, citando a DOC-062: no trabalho novo, só contratos e ADRs de mão única continuam em `docs/` (ADR-039, item 6), uma decisão mora em um lugar só, e a DOC-062 não é de mão única. Decisão de Eduardo Kipper em 2026-11-24, durante o `/speckit-plan`; a q7 da DOC-062 deve ser reaberta com esta resposta.
 
+### Sessão 2026-12-09
+
+- Q: O PROP 21.02 diz "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", com máscara, mas o CNPJ é gravado sem máscara; qual dos dois vale? → A: Os dois: o texto da tela fica, e a máscara é só a forma de exibir o CNPJ ao colaborador; o valor enviado ao servidor e gravado segue com os 14 caracteres, sem máscara (DOC-062, q6, e FR-002), sem mudança na decisão (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 021 — VALIDAÇÃO DE CNPJ, CEP E TELEFONE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3148-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Esta funcionalidade não cria tela: ela define a validação de campos de telas que já existem e são especificadas pelas specs de Propriedades e de Autocadastro, e a página desenha só os estados de campo que ela acrescenta.
@@ -68,7 +72,7 @@ O autocadastro não tem frame nesta página: os estados de telefone e CEP dele e
 
 Os estados inicial, vazio, sucesso, indisponível, sem permissão e confirmação não se aplicam a esta funcionalidade, porque ela só define a validação de campos. As mensagens são as dos frames: "CNPJ inválido. Confira os números." (PROP 21.01 e 21.07), "Informe um telefone com DDD." (PROP 21.05 e 21.09, o mesmo texto do autocadastro) e, para o CEP, "Confira o CEP: são 8 números." na propriedade (PROP 21.03 e 21.08) e "Informe um CEP válido." no autocadastro (USR 17.11). Sem conexão, a validação de formato no aparelho continua funcionando e a recusa do servidor só ocorre ao enviar (PROP 21.13).
 
-> **Divergência com o frame:** o PROP 21.02 mostra "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", com máscara. A spec mantém a gravação sem máscara (DOC-062, q6, e FR-002); a máscara só pode ser a forma de exibição. A UX/UI revê o texto.
+> **Divergência resolvida:** os dois lados conciliam: vale o texto da tela, "CNPJ válido. Vamos salvar como 12.345.678/0001-95.", em que a máscara é só a forma de exibir o CNPJ ao colaborador, e vale a regra de gravação, com os 14 caracteres sem máscara (DOC-062, q6, e FR-002).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -84,7 +88,7 @@ Quem cadastra ou edita uma propriedade informa o CNPJ, só com números ou no fo
 
 1. **Dado** o cadastro de propriedade aberto, **quando** o colaborador informa um CNPJ de 14 caracteres com dígito verificador inválido ou com todos os caracteres iguais, **então** o campo é indicado como inválido, o envio fica bloqueado e nenhuma consulta de nome é feita (DOC-062, q1), como no PROP 21.01 e, na edição, no PROP 21.07.
 2. **Dado** um CNPJ com dígito verificador inválido enviado direto ao servidor no cadastro ou na edição, **quando** o servidor valida, **então** responde HTTP 400 com o campo identificado, sem devolver o valor informado, e a tela indica o campo recusado (PROP 21.12).
-3. **Dado** um CNPJ válido, com ou sem máscara, **quando** o colaborador conclui o cadastro, **então** a propriedade é gravada com o CNPJ só com os 14 caracteres, sem máscara (DOC-062, q6; PROP 21.02 mostra o CNPJ sem pontuação aceito).
+3. **Dado** um CNPJ válido, com ou sem máscara, **quando** o colaborador conclui o cadastro, **então** a propriedade é gravada com o CNPJ só com os 14 caracteres, sem máscara (DOC-062, q6). No aplicativo, o CNPJ aceito é confirmado com a máscara, só para exibição: "CNPJ válido. Vamos salvar como 12.345.678/0001-95." (PROP 21.02).
 4. **Dado** um CNPJ válido já cadastrado em outra propriedade, **quando** o colaborador conclui o cadastro, **então** continua valendo o comportamento atual de CNPJ duplicado (`PROPERTY_ALREADY_EXISTS`), que esta spec não altera.
 5. **Dado** um CNPJ válido no formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, **quando** o colaborador conclui o cadastro, **então** ele é aceito pela mesma regra de dígito verificador e gravado com os 14 caracteres, com as letras em maiúsculas e sem máscara (DOC-062, q2).
 
@@ -145,6 +149,7 @@ Cada validação tem o padrão do campo, a regra e o código de erro registrados
 ### Casos de borda
 
 - CNPJ, CEP ou telefone digitados com máscara, espaços ou pontuação: o sistema aceita a máscara e a retira antes de validar e gravar (DOC-062, q6).
+- CNPJ digitado sem pontuação: o aplicativo o mostra com a máscara na confirmação "Vamos salvar como" (PROP 21.02), mas o valor enviado e gravado continua sem máscara; a máscara da tela não muda o dado salvo.
 - CNPJ com letras minúsculas: aceito, e as letras são gravadas em maiúsculas, para que o mesmo CNPJ tenha uma só forma gravada e a regra de CNPJ único valha.
 - CNPJ com menos ou mais de 14 caracteres, ou fora do formato da Receita Federal (as 12 primeiras posições com letras ou números e os 2 dígitos verificadores só com números): recusado como fora do formato.
 - CNPJ com todos os caracteres iguais, como "00000000000000": recusado, mesmo que o cálculo do dígito verificador confira (DOC-062, q1).
