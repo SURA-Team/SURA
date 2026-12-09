@@ -14,9 +14,9 @@ O que já existe e **não é repetido aqui**: as telas de Usuários do aplicativ
 
 - Feature Specs: [FEAT-USER-004](../../docs/03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md), [FEAT-USER-006](../../docs/03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md), [FEAT-USER-008](../../docs/03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md), [FEAT-USER-012](../../docs/03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md); também [FEAT-USER-013](../../docs/03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md) e [FEAT-USER-015](../../docs/03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md), citadas pelas Tasks e pelas decisões abaixo.
 - Regras: `RN-ORG-167` e `RN-ORG-168` (inativos ocultos por padrão), `RN-ORG-113` (gestor derivado), `RN-USER-82` a `RN-USER-85` (inativação e último responsável), `RN-AUTH-02` (e-mail único), nas [Regras de negócio](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), seção `RN-USER`.
-- Decisões e ADRs: [ADR-034](../../docs/02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md) (DOC-072: sem edição de outro usuário; CPF mascarado sem `users.personalData.read`; reativação no MVP), [ADR-016](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [ADR-007](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); DOC-056 (padrões das telas revisadas), DOC-057 e DEC-012 (filtro de situação e "Convite pendente").
+- Decisões e ADRs: [ADR-034](../../docs/02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md) (DOC-072: sem edição de outro usuário; CPF mascarado sem `users.personalData.read`, ampliado para o e-mail e o telefone pela DEC-072 q5; reativação no MVP), [ADR-016](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [ADR-007](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); DOC-056 (padrões das telas revisadas), DOC-057 e DEC-012 (filtro de situação e "Convite pendente"); DEC-072 q1 a q6 (inativação com o bloco "Novo principal", recusas sem frame, frames do usuário inativo, cargos do setor no convite, dados pessoais mascarados e filtro "Todos").
 - Comportamento, textos e estados atuais: [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 4, 5, 9, 10, 11 e 14.
-- Contrato: [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers`, `getUser`, `inviteUser` e `inactivateUser`. Esta spec pede só uma mudança de contrato, o CPF mascarado no detalhe (FR-026); as demais lacunas estão em "Premissas".
+- Contrato: [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers`, `getUser`, `inviteUser` e `inactivateUser`. Esta spec pede só uma mudança de contrato, o CPF, o e-mail e o telefone mascarados no detalhe (FR-026); as demais lacunas estão em "Premissas".
 - Tasks substituídas por esta spec: [TASK-USER-023](../../docs/09-tasks/frontend/task-user-023-atualizar-a-lista-de-usuarios.md), [TASK-USER-024](../../docs/09-tasks/frontend/task-user-024-atualizar-o-convite-de-colaborador.md), [TASK-USER-026](../../docs/09-tasks/frontend/task-user-026-atualizar-o-detalhe-do-usuario.md) e [TASK-USER-028](../../docs/09-tasks/frontend/task-user-028-atualizar-a-inativacao-do-usuario.md).
 
 ## Esclarecimentos
@@ -26,6 +26,15 @@ O que já existe e **não é repetido aqui**: as telas de Usuários do aplicativ
 - Q: Os textos da inativação podem prometer "dá para reativar depois", e a 015 inclui a ação de reativar? → A: os textos ficam, porque a reativação está no MVP (DOC-072 q4, ADR-034); a ação e o fluxo de reativar são da SPEC-016, e a 015 não oferece ação de reativar.
 - Q: Como aparece o card de quem está em "Convite pendente" ou "Cadastro pendente" e ainda não tem nome, e a busca o encontra? → A: o card mostra o e-mail no lugar do nome, com cargo, setor, propriedade e a situação; a busca por e-mail encontra a pessoa.
 - Q: Qual o formato do CPF mascarado e quem aplica a máscara? → A: o Serviço de Usuários devolve o CPF já mascarado, no formato `***.456.789-**`, a quem não tem `users.personalData.read`; o CPF completo nunca chega ao aparelho. Decisão de mão única que cabe ao Eduardo Kipper (DOC-072): registrada como proposta, a confirmar por ele na aba Decisões antes do plano.
+
+### Sessão 2026-12-09
+
+- Q: A inativação da SPEC-015 incorpora o bloco "Novo principal" da SPEC-013? → A: Sim. A inativação (USR 15.44 a 15.55) incorpora o bloco "Novo principal" (PROP 13.24 a 13.26): um bloco por propriedade, só depois do primeiro envio, e o bloqueio pelo último responsável. A tabela de telas da SPEC-013 passa a apontar a inativação para a SPEC-015, numa alteração feita fora desta spec (DEC-072 q1, Bee, 2026-12-09).
+- Q: Como aparecem as recusas da inativação que não têm frame? → A: No padrão do bloqueio do USR 15.50, com **Entendi**, e os textos "Não é possível inativar o único administrador." (`USER_ADMIN_MINIMUM`) e "Você só pode inativar quem tem cargo abaixo do seu." (trava de cargo) (DEC-072 q2, Bee, 2026-12-09).
+- Q: O detalhe do usuário inativo e o aviso de e-mail inativo no convite viram um frame só cada um, com o botão da SPEC-016? E o detalhe do inativo mostra do vínculo e do motivo só o que o contrato devolve? → A: Sim, as duas. O USR 15.38 e o USR 15.30 são os frames únicos, com o botão da SPEC-016 só para quem tem `users.users.reactivate`; do vínculo e do motivo, o detalhe do inativo mostra só o que o contrato devolve. Se o Tech Lead incluir no contrato o que o frame mostra a mais, o frame fica como está (DEC-072 q3, Bee, 2026-12-09).
+- Q: A escolha do cargo no convite oferece só os cargos ativos do setor escolhido? → A: Sim, como no USR 15.20 (DEC-072 q4, Bee, 2026-12-09).
+- Q: O e-mail e o telefone também aparecem mascarados para quem não tem a permissão de dados pessoais, como no USR 15.37? → A: Sim, porque também são dados pessoais. A DOC-072 q3 e o FR-026 passam a cobrir o CPF, o e-mail e o telefone, e o Tech Lead registra a regra num ADR de LGPD (DEC-072 q5, Bee, 2026-12-09).
+- Q: O que o filtro de situação "Todos" mostra? → A: Tudo menos os inativos, incluindo convite cancelado e usuário bloqueado, como na proposta técnica do Tech Lead de 2026-12-09 (DEC-072 q6, Bee, 2026-12-09).
 
 ## Telas e frames do Figma
 
@@ -43,8 +52,11 @@ Frames da página SPEC 015 — USUÁRIOS — LISTA, CONVITE E DETALHE, seção M
 | Detalhe — estados | [USR 15.40 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6477), [USR 15.41 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6535), [USR 15.42 · Não encontrado ou sem acesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6587), [USR 15.43 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6639) | Carregamento, erro, indisponível, não encontrado ou sem acesso, offline |
 | Inativar usuário | [USR 15.44 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6691), [USR 15.45 · Motivo preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6768), [USR 15.46 · Motivo ausente](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6841), [USR 15.47 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6932), [USR 15.48 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6937), [USR 15.49 · Inativado com sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7021) | Inicial, preenchido, erro de validação, confirmação, carregamento, sucesso |
 | Inativar — estados | [USR 15.50 · Último responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7033), [USR 15.51 · Indisponibilidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7052), [USR 15.52 · Usuário já inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7064), [USR 15.53 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7083), [USR 15.54 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7095), [USR 15.55 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-7106) | Erro (bloqueio), indisponível, confirmação, sem permissão, offline |
+| Inativar — novo principal (da SPEC-013) | PROP 13.24 a PROP 13.26, da página da SPEC-013 (DEC-072 q1) | Preenchido, erro (bloqueio pelo último responsável) |
 
-> **Frame sem requisito:** o USR 15.37 também mascara o e-mail e o telefone de quem não tem a permissão de dados pessoais, e o USR 15.20 mostra a escolha do cargo só com os cargos ativos do setor escolhido; a nota da página marca os dois como proposta. O FR-026 pede só o CPF mascarado, e o FR-008 só recusa o cargo de outro setor no envio. A PO decide se entram como requisito.
+> **Frames únicos:** o USR 15.38 (detalhe do usuário inativo) e o USR 15.30 (e-mail de usuário inativo no convite) são o frame único de cada tela, com o botão de reativar da SPEC-016 só para quem tem `users.users.reactivate` (DEC-072 q3).
+
+> **Telas sem frame:** as recusas da inativação pelo único administrador (`USER_ADMIN_MINIMUM`) e pela trava de cargo seguem o padrão do bloqueio do USR 15.50, com **Entendi** e os textos do FR-028 (DEC-072 q2).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -62,7 +74,7 @@ O colaborador com permissão de consulta abre "Usuários", vê quantos usuários
 2. **Dado** mais usuários do que a primeira página, **quando** o colaborador toca em **Mostrar mais**, **então** a lista acrescenta os próximos 10 e a contagem acumulada ("Mostrando N de total") é atualizada (USR 15.05; se falhar, USR 15.14).
 3. **Dado** o painel de filtros aberto, **quando** o colaborador escolhe situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e período "De"/"Até" e aplica, **então** a lista mostra só o que atende a todos os filtros, e o painel mostra os filtros preenchidos como em USR 15.06 e 15.07; a lista mostra os filtros aplicados (USR 15.09).
 4. **Dado** uma data inicial posterior à final, **quando** o colaborador tenta aplicar, **então** o painel mostra "A data inicial não pode ser depois da final" (USR 15.08) e a lista não é filtrada.
-5. **Dado** a situação "Todos", **quando** a lista é carregada, **então** nenhum usuário inativo aparece; com a situação "Inativo", só inativos aparecem (USR 15.03).
+5. **Dado** a situação "Todos", **quando** a lista é carregada, **então** aparecem os usuários de todas as situações, inclusive convite cancelado e bloqueado, e nenhum inativo (DEC-072 q6); com a situação "Inativo", só inativos aparecem (USR 15.03).
 6. **Dado** um usuário fora do escopo do colaborador, **quando** qualquer busca ou filtro é feito, **então** esse usuário nunca aparece.
 7. **Dado** cada situação de tela (carregando, vazio, nenhum resultado, erro de carregamento, sem permissão), **quando** ela ocorre, **então** a lista mostra o estado correspondente da tabela "Estados da lista" abaixo, com a ação indicada.
 
@@ -96,14 +108,15 @@ O colaborador com permissão de convite preenche o formulário de etapa única (
 
 1. **Dado** o formulário "Dados do convite" em etapa única, **quando** o colaborador o abre, **então** vê o selo "Rascunho salvo" conforme o rascunho, os cinco campos e os botões, como em USR 15.17 e 15.18.
 2. **Dado** um escopo que fixa propriedade (e, se for o caso, setor), **quando** o formulário abre, **então** esses campos aparecem preenchidos, sem edição, com o aviso "Alguns campos não podem ser mudados" (USR 15.19).
-3. **Dado** e-mail inválido, campo obrigatório ausente, propriedade não escolhida, data fora de 01/01/2000 até hoje, setor não ativo na propriedade ou cargo de outro setor, **quando** o colaborador tenta enviar, **então** o convite não é enviado e o erro aparece junto ao campo, como em USR 15.23 a 15.27.
-4. **Dado** uma data de admissão com ano diferente do atual, **quando** o colaborador envia, **então** o aviso de confirmação (USR 15.31) aparece e o convite só segue com **Confirmar e enviar**; **Revisar data** volta a editar a data sem enviar.
-5. **Dado** um e-mail já cadastrado (ativo, cadastro pendente), com convite pendente ou de usuário inativo, **quando** o colaborador envia, **então** o convite não é enviado e a mensagem de USR 15.28, 15.29 (com o link "Ver convites pendentes") ou 15.30 aparece, mantendo os dados preenchidos.
-6. **Dado** um envio em andamento, **quando** o colaborador aguarda, **então** o botão mostra "Enviando convite…" e a tela fica bloqueada (USR 15.32).
-7. **Dado** uma falha no envio, **quando** a resposta chega, **então** o convite não aparece como enviado, os dados são mantidos e **Tentar novamente** repete o envio sem duplicar o convite (USR 15.34; sem conexão, USR 15.35).
-8. **Dado** o envio com sucesso, **quando** a resposta chega, **então** a tela mostra o resumo do convite com **Convidar outro colaborador** e **Voltar para usuários** (USR 15.33).
-9. **Dado** alterações não salvas, **quando** o colaborador tenta sair do convite, **então** a confirmação de descartar alterações (USR 15.21) aparece.
-10. **Dado** um colaborador sem permissão de convite, **quando** tenta convidar (ou o servidor recusa o escopo), **então** vê o aviso de USR 15.22, sem o nome técnico da permissão.
+3. **Dado** um setor escolhido, **quando** o colaborador abre a escolha do cargo, **então** só os cargos ativos desse setor são oferecidos (USR 15.20, DEC-072 q4).
+4. **Dado** e-mail inválido, campo obrigatório ausente, propriedade não escolhida, data fora de 01/01/2000 até hoje, setor não ativo na propriedade ou cargo de outro setor, **quando** o colaborador tenta enviar, **então** o convite não é enviado e o erro aparece junto ao campo, como em USR 15.23 a 15.27.
+5. **Dado** uma data de admissão com ano diferente do atual, **quando** o colaborador envia, **então** o aviso de confirmação (USR 15.31) aparece e o convite só segue com **Confirmar e enviar**; **Revisar data** volta a editar a data sem enviar.
+6. **Dado** um e-mail já cadastrado (ativo, cadastro pendente), com convite pendente ou de usuário inativo, **quando** o colaborador envia, **então** o convite não é enviado e a mensagem de USR 15.28, 15.29 (com o link "Ver convites pendentes") ou 15.30 aparece, mantendo os dados preenchidos; no USR 15.30, o botão de reativar da SPEC-016 aparece só para quem tem `users.users.reactivate` (DEC-072 q3).
+7. **Dado** um envio em andamento, **quando** o colaborador aguarda, **então** o botão mostra "Enviando convite…" e a tela fica bloqueada (USR 15.32).
+8. **Dado** uma falha no envio, **quando** a resposta chega, **então** o convite não aparece como enviado, os dados são mantidos e **Tentar novamente** repete o envio sem duplicar o convite (USR 15.34; sem conexão, USR 15.35).
+9. **Dado** o envio com sucesso, **quando** a resposta chega, **então** a tela mostra o resumo do convite com **Convidar outro colaborador** e **Voltar para usuários** (USR 15.33).
+10. **Dado** alterações não salvas, **quando** o colaborador tenta sair do convite, **então** a confirmação de descartar alterações (USR 15.21) aparece.
+11. **Dado** um colaborador sem permissão de convite, **quando** tenta convidar (ou o servidor recusa o escopo), **então** vê o aviso de USR 15.22, sem o nome técnico da permissão.
 
 **Estados do convite** (frames em "Telas e frames do Figma"):
 
@@ -134,8 +147,8 @@ O colaborador abre um usuário da lista e vê o resumo, o vínculo, o contato e,
 **Cenários de aceite**:
 
 1. **Dado** um usuário ativo dentro do escopo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, cargo e os dados do usuário (vínculo com propriedade, gestor e setor; contato com e-mail e telefone; dados pessoais), como em USR 15.36, e o bloco "Inativar usuário" no fim da tela com a explicação do efeito.
-2. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o detalhe de outro usuário, **então** o endereço não aparece e o CPF aparece mascarado (FR-026, USR 15.37).
-3. **Dado** um usuário inativo, **quando** o colaborador abre o detalhe, **então** vê o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir (USR 15.38).
+2. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o detalhe de outro usuário, **então** o endereço não aparece e o CPF, o e-mail e o telefone aparecem mascarados (FR-026, USR 15.37).
+3. **Dado** um usuário inativo, **quando** o colaborador abre o detalhe, **então** vê o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir, e, do vínculo e do motivo da inativação, só o que o contrato devolve (USR 15.38, DEC-072 q3); o botão de reativar da SPEC-016 aparece só para quem tem `users.users.reactivate`.
 4. **Dado** um usuário inexistente ou fora do escopo, **quando** o colaborador abre o detalhe, **então** vê a mesma tela para os dois casos, com **Voltar para usuários** (USR 15.42).
 5. **Dado** o carregamento ou a falha dele, **quando** o detalhe é aberto, **então** vê o estado de carregando (USR 15.40) ou o de erro com **Tentar novamente** (USR 15.41; sem conexão, USR 15.43).
 6. **Dado** qualquer usuário, **quando** o detalhe é aberto, **então** não há ação de editar os dados de outro usuário (ADR-034), e **Transferir usuário** continua onde a especificação de UX/UI o definiu (USR 15.36).
@@ -149,8 +162,8 @@ O colaborador abre um usuário da lista e vê o resumo, o vínculo, o contato e,
 | Erro | Mensagem e **Tentar novamente** |
 | Indisponível | Mesma tela de erro de carregamento |
 | Não encontrado / sem acesso | Mensagem única e **Voltar para usuários** |
-| Sem permissão (dados pessoais) | Endereço oculto; CPF mascarado (FR-026); subtítulo do bloco ajustado |
-| Usuário inativo | Aviso de acesso bloqueado; sem dados restritos; sem ações de inativar e transferir |
+| Sem permissão (dados pessoais) | Endereço oculto; CPF, e-mail e telefone mascarados (FR-026); subtítulo do bloco ajustado |
+| Usuário inativo | Aviso de acesso bloqueado; sem dados restritos; do vínculo e do motivo, só o que o contrato devolve; sem ações de inativar e transferir; botão de reativar da SPEC-016 só com `users.users.reactivate` (DEC-072 q3) |
 | Offline | Como o erro de carregamento, com a mensagem "Sem internet" |
 
 Componentes do Design System, pelo nome: Navbar: Top, Card, Badge & Chip, Avatar, Button, Alert, Loader.
@@ -177,6 +190,8 @@ O colaborador com permissão de inativação informa o motivo, confirma e vê o 
 8. **Dado** um usuário já inativo, **quando** a inativação é pedida, **então** a tela mostra USR 15.52 e nada é alterado.
 9. **Dado** o motivo preenchido, **quando** o colaborador tenta sair, **então** a confirmação de descartar alterações (USR 15.53) aparece.
 10. **Dado** um colaborador sem permissão de inativar, **quando** tenta a ação, **então** vê o aviso de USR 15.54, sem o nome técnico da permissão.
+11. **Dado** um usuário que é responsável principal em propriedades, **quando** o primeiro envio da inativação é feito, **então** a tela mostra o bloco "Novo principal" (PROP 13.24 a 13.26), um por propriedade, e, se ele for o último responsável, o bloqueio do USR 15.50 (DEC-072 q1).
+12. **Dado** o único administrador ou um usuário com cargo que não está abaixo do de quem inativa, **quando** a inativação é pedida, **então** ela é recusada no padrão do bloqueio do USR 15.50, com **Entendi** e o texto do FR-028, e nada é alterado (DEC-072 q2).
 
 **Estados da inativação** (frames em "Telas e frames do Figma"):
 
@@ -187,7 +202,7 @@ O colaborador com permissão de inativação informa o motivo, confirma e vê o 
 | Confirmação | Pop-up de atenção; descartar alterações |
 | Enviando | Gerúndio no botão, tela bloqueada |
 | Sucesso | Pop-up de concluído e **Voltar para usuários** |
-| Erro / bloqueio | Último responsável; usuário já inativo |
+| Erro / bloqueio | Último responsável; usuário já inativo; único administrador e trava de cargo, no padrão do USR 15.50, com **Entendi** (DEC-072 q2) |
 | Indisponível / offline | Inativação não concluída, com repetição possível; sem conexão, a mensagem diz "Sem internet" |
 | Sem permissão | Aviso de USR 15.54 |
 
@@ -213,13 +228,13 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 - **FR-001**: A lista DEVE mostrar a busca por nome ou e-mail, o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 15.01).
 - **FR-002**: A lista DEVE carregar 10 usuários por vez, com **Mostrar mais** e a contagem acumulada, conforme DOC-056 (USR 15.01, 15.05 e 15.14).
 - **FR-003**: O painel de filtros DEVE oferecer situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e data de cadastro (De e Até), e mostrar os filtros preenchidos (USR 15.06, 15.07 e 15.09); "Convite pendente" junta convidado e convite expirado (DEC-012).
-- **FR-004**: A lista DEVE ocultar os inativos, exceto com o filtro de situação "Inativo" (`RN-ORG-167` e `RN-ORG-168`), e DEVE mostrar só usuários dentro do escopo da permissão.
+- **FR-004**: A lista DEVE ocultar os inativos, exceto com o filtro de situação "Inativo" (`RN-ORG-167` e `RN-ORG-168`); com "Todos", DEVE mostrar todas as outras situações, inclusive convite cancelado e bloqueado (DEC-072 q6), e DEVE mostrar só usuários dentro do escopo da permissão.
 - **FR-005**: O sistema DEVE recusar o período com data inicial posterior à final, mostrando "A data inicial não pode ser depois da final" e sem filtrar (USR 15.08).
 - **FR-006**: A lista DEVE mostrar o botão fixo **Convidar colaborador** só a quem tem permissão de convite, e os estados de carregando, vazio, nenhum resultado, erro e sem permissão com as ações da tabela da história 1 (USR 15.04 e 15.10 a 15.16).
 
 **Convite**
 
-- **FR-007**: O formulário DEVE ter etapa única com "Rascunho salvo", e-mail, propriedade, setor, cargo e data de admissão, e DEVE mostrar travados e preenchidos os campos fixados pelo escopo, com o aviso "Alguns campos não podem ser mudados" (USR 15.17 a 15.19).
+- **FR-007**: O formulário DEVE ter etapa única com "Rascunho salvo", e-mail, propriedade, setor, cargo e data de admissão, e DEVE mostrar travados e preenchidos os campos fixados pelo escopo, com o aviso "Alguns campos não podem ser mudados" (USR 15.17 a 15.19). A escolha do cargo DEVE oferecer só os cargos ativos do setor escolhido (USR 15.20, DEC-072 q4).
 - **FR-008**: O convite NÃO DEVE ser enviado, e o erro DEVE aparecer junto ao campo, quando faltar campo, o e-mail for inválido, a propriedade não for escolhida, a data estiver fora de 01/01/2000 até hoje, o setor não estiver ativo na propriedade ou o cargo for de outro setor (USR 15.23 a 15.27).
 - **FR-009**: O sistema DEVE exigir a confirmação da data de admissão quando o ano for diferente do atual, com **Confirmar e enviar** e **Revisar data** (USR 15.31).
 - **FR-010**: O sistema DEVE recusar e-mail já cadastrado, com convite pendente (com o link para os convites pendentes) ou de usuário inativo, com a mensagem do frame correspondente, mantendo os dados (USR 15.28, 15.29 e 15.30).
@@ -230,8 +245,8 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 
 - **FR-013**: O detalhe DEVE mostrar nome, situação, cargo, o vínculo (propriedade, gestor e setor), o contato (e-mail e telefone), os dados pessoais conforme a permissão e, no fim, o bloco "Inativar usuário" com a explicação do efeito (USR 15.36).
 - **FR-014**: O detalhe NÃO DEVE oferecer a edição dos dados de outro usuário nem o botão "Editar usuário" (ADR-034, DOC-072); o USR 15.36 não tem o botão e mantém **Transferir usuário**.
-- **FR-015**: Sem a permissão de dados pessoais, o detalhe DEVE ocultar o endereço e tratar o CPF conforme FR-026 (USR 15.37).
-- **FR-016**: O detalhe de usuário inativo DEVE mostrar o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir (USR 15.38).
+- **FR-015**: Sem a permissão de dados pessoais, o detalhe DEVE ocultar o endereço e tratar o CPF, o e-mail e o telefone conforme FR-026 (USR 15.37).
+- **FR-016**: O detalhe de usuário inativo DEVE mostrar o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir, e, do vínculo e do motivo da inativação, só o que o contrato devolve (USR 15.38, DEC-072 q3).
 - **FR-017**: O detalhe DEVE mostrar os estados de carregando, erro com **Tentar novamente** e usuário não encontrado ou sem acesso (mesma tela para os dois), com **Voltar para usuários** (USR 15.40 a 15.43).
 
 **Inativação**
@@ -239,15 +254,17 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 - **FR-018**: A tela de inativação DEVE mostrar o resumo do usuário, o motivo em texto livre obrigatório e a barra fixa com **Cancelar** e **Inativar usuário**; sem motivo, DEVE indicar o campo e não avançar (USR 15.44 a 15.46).
 - **FR-019**: A inativação DEVE pedir confirmação com **Sim, inativar usuário** e **Manter ativo** antes de enviar, mostrar o envio em andamento e só aparecer como concluída depois da resposta de sucesso, com **Voltar para usuários** (USR 15.47 a 15.49).
 - **FR-020**: O sistema DEVE bloquear a inativação do último responsável ativo de uma propriedade, mostrando USR 15.50 (`RN-USER-85`); em indisponibilidade DEVE mostrá-la como não concluída e permitir repetir (USR 15.51 e 15.55); para usuário já inativo DEVE mostrar USR 15.52.
+- **FR-027**: A inativação DEVE incorporar o bloco "Novo principal" da SPEC-013 (PROP 13.24 a 13.26): um bloco por propriedade em que o usuário é responsável principal, mostrado só depois do primeiro envio, e o bloqueio pelo último responsável (USR 15.50, `RN-USER-85`) (DEC-072 q1).
+- **FR-028**: As recusas sem frame DEVEM seguir o padrão do bloqueio do USR 15.50, com **Entendi**: "Não é possível inativar o único administrador." (`USER_ADMIN_MINIMUM`) e "Você só pode inativar quem tem cargo abaixo do seu." (trava de cargo) (DEC-072 q2).
 - **FR-021**: Sair da inativação com o motivo preenchido DEVE pedir a confirmação de descartar (USR 15.53); a falta de permissão DEVE mostrar o aviso de USR 15.54, sem o nome técnico da permissão.
-- **FR-022**: Os textos que prometem "dá para reativar depois" (detalhe, confirmação e resultado da inativação) e o aviso de e-mail de usuário inativo no convite DEVEM ser mantidos, porque a reativação está no MVP (DOC-072 q4, ADR-034). Esta spec NÃO DEVE oferecer ação de reativar: o botão, quem reativa, a permissão e as telas são da SPEC-016.
+- **FR-022**: Os textos que prometem "dá para reativar depois" (detalhe, confirmação e resultado da inativação) e o aviso de e-mail de usuário inativo no convite DEVEM ser mantidos, porque a reativação está no MVP (DOC-072 q4, ADR-034). Esta spec NÃO DEVE oferecer ação de reativar: o botão, quem reativa, a permissão e as telas são da SPEC-016. O botão aparece nos frames únicos USR 15.38 e USR 15.30, só para quem tem `users.users.reactivate`, e é entregue pela SPEC-016 (DEC-072 q3).
 
 **Transversais**
 
 - **FR-023**: Toda ação (convite, inativação) DEVE aparecer como concluída só depois da resposta de sucesso; em falha, DEVE informar que não foi concluída e permitir repetir.
 - **FR-024**: Nenhuma mensagem de falta de permissão DEVE mostrar o nome técnico da permissão.
 - **FR-025**: A lista DEVE exibir os usuários nas situações "Convite pendente" e "Cadastro pendente", que ainda não têm nome: o card DEVE mostrar o e-mail no lugar do nome, com as iniciais tiradas do e-mail, o cargo, o setor, a propriedade e a situação, e a busca por e-mail DEVE encontrá-los. Se o contrato da busca já aceita essas situações, e como, fica no plano.
-- **FR-026**: O detalhe de outro usuário DEVE mostrar o CPF mascarado, no formato `***.456.789-**` (três primeiros e dois últimos dígitos ocultos), a quem não tem `users.personalData.read`, e o CPF completo a quem tem. A máscara DEVE ser aplicada pelo Serviço de Usuários: o CPF completo NÃO DEVE chegar ao aparelho de quem não tem a permissão (Constituição, princípios IV e VIII). O USR 15.37 mostra o CPF mascarado. A confirmação do Eduardo Kipper (DOC-072) e a avaliação de LGPD ficam PENDENTES antes do plano.
+- **FR-026**: O detalhe de outro usuário DEVE mostrar o CPF, o e-mail e o telefone mascarados a quem não tem `users.personalData.read`, e completos a quem tem (DOC-072 q3 e DEC-072 q5). O CPF segue o formato `***.456.789-**` (três primeiros e dois últimos dígitos ocultos); o e-mail e o telefone, a máscara do USR 15.37. A máscara DEVE ser aplicada pelo Serviço de Usuários: o dado completo NÃO DEVE chegar ao aparelho de quem não tem a permissão (Constituição, princípios IV e VIII). O Tech Lead registra a regra num ADR de LGPD (DEC-072 q5); a confirmação do formato do CPF pelo Eduardo Kipper (DOC-072) fica pendente antes do plano.
 
 ### Entidades principais
 
@@ -271,9 +288,10 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 - O aplicativo já tem as telas da TASK-USER-008; esta spec cobre só a revisão das telas e os comportamentos novos descritos acima, sem refazer o que já funciona (por exemplo, o convite com os cinco campos e a confirmação de ano).
 - **Divergência resolvida:** o detalhe (USR 15.36) não mostra "Editar usuário" e mantém "Transferir usuário", como pedem a ADR-034 (sem edição de outro usuário) e a Especificação de UX/UI — Usuários (seções 10, 12.1 e 14.2). A TASK-USER-026 previa o botão "Editar usuário"; essa parte não é feita.
 - **Textos da confirmação e do resultado da inativação:** a Especificação de UX/UI (de 2026-10-13) traz "Confirmar" e "Cancelar"; o frame USR 15.47 traz **Sim, inativar usuário** e **Manter ativo**. Vale o frame; a Especificação de UX/UI deve ser atualizada no plano.
-- O contrato de Usuários muda só para devolver o CPF mascarado no detalhe (FR-026), alteração que entra no PR do plano (Constituição, princípio II). Lacunas já registradas no acervo, que o plano deve tratar: consulta do escopo da permissão de convite (para travar os campos e filtrar as opções) e como juntar convidado e convite expirado no chip "Convite pendente" (hoje, duas consultas juntadas no aplicativo, DEC-012).
+- O contrato de Usuários muda só para devolver o CPF, o e-mail e o telefone mascarados no detalhe (FR-026), alteração que entra no PR do plano (Constituição, princípio II). Lacunas já registradas no acervo, que o plano deve tratar: consulta do escopo da permissão de convite (para travar os campos e filtrar as opções) e como juntar convidado e convite expirado no chip "Convite pendente" (hoje, duas consultas juntadas no aplicativo, DEC-012).
 - O rascunho do convite guarda no aparelho o e-mail e a data de admissão do convidado, por até 7 dias (DOC-056). A avaliação do Jurídico (LGPD) é pendência já registrada na Especificação de UX/UI — Usuários e deve ser resolvida antes da implementação do rascunho.
 - Estados que não tinham frame na seção 14.1 da Especificação de UX/UI, como o carregando e o erro do "Mostrar mais" e o controle "Ordenar", estão nos frames USR 15.05, 15.14 e 15.01; se faltar frame para outro estado dessa seção, valem os textos propostos naquela especificação.
-- O que o detalhe do usuário inativo mostra sobre o vínculo e o motivo da inativação diverge entre o frame USR 15.38 e o contrato; segue o frame até a UX/UI decidir (pendência da seção 10 da Especificação de UX/UI).
+- O detalhe do usuário inativo mostra, do vínculo e do motivo da inativação, só o que o contrato devolve; se o Tech Lead incluir no contrato o que o USR 15.38 mostra a mais, o frame fica como está (DEC-072 q3, que resolve a pendência da seção 10 da Especificação de UX/UI).
+- A tabela de telas da SPEC-013 passa a apontar a inativação para esta spec (DEC-072 q1); essa alteração é feita na SPEC-013, fora desta spec.
 - Convites pendentes (TASK-USER-025), edição (TASK-USER-027), autocadastro (TASK-USER-029), transferência e a reativação em si ficam fora desta spec.
 - Depende dos serviços de Usuários e de Estrutura Organizacional já existentes; enquanto algum não responder, valem os mocks gerados do contrato (ADR-021).
