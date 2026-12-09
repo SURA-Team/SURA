@@ -24,6 +24,12 @@ O módulo de Chat ainda não tem Overview, Feature Spec nem contrato. Esta é a 
 - [ADR-016 — Mutações de colaboradores pelo Serviço de Usuários](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md): lotação, transferência e inativação vêm do Serviço de Usuários.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seções 4.6 a 4.8: comunicação rápida, registro oficial e restrição das informações de contato.
 
+## Esclarecimentos
+
+### Sessão 2026-12-09
+
+- Q: O CHAT 22.04 mostra, na busca de colegas, um colega inativo marcado "(inativo)" com "Não é possível iniciar conversa"; a busca passa a mostrar colegas inativos? → A: Não. Vale a DEC-026 q1 e o contrato de `searchChatDirectory`, que busca só colaboradores ativos: mostrar o inativo exigiria mudar o contrato e exporia quem já saiu da rede sem necessidade. O CHAT 22.04 vale para os resultados ativos, e o colega inativo aparece só na conversa 1 pra 1 que já existia (CHAT 22.20) (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 022 — CONVERSAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Os ajustes da conferência das telas com esses frames (T083) foram decididos pela UX/UI na DEC-026, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
@@ -41,7 +47,7 @@ Frames da página SPEC 022 — CONVERSAS, seção Mobile, do arquivo WIREFRAME (
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe, na seção "COMPONENTES — CHAT" da mesma página: `Chat / Navbar Top`, `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
-> **Divergência com o frame:** o CHAT 22.04 mostra um colega inativo ("Ana Clara Mendes (inativo)", "Não é possível iniciar conversa") no resultado da busca. A spec mantém a DEC-026 q1: a busca de colegas traz só colegas ativos, e o inativo não aparece nela; a conversa 1 pra 1 que já existia com ele segue o CHAT 22.20 (cenário 1.4). A UX/UI tira o colega inativo do frame.
+> **Divergência resolvida:** vale a regra: a busca de colegas traz só colegas ativos (DEC-026 q1 e o contrato de `searchChatDirectory`), então a linha do colega inativo do CHAT 22.04 não se aplica, e o frame vale para os resultados ativos. O colega inativo aparece só na conversa 1 pra 1 que já existia com ele (CHAT 22.20, cenário 1.4).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -58,7 +64,7 @@ O colaborador procura um colega pelo nome e abre uma conversa privada com ele. O
 1. **Dado** um colaborador ativo, **quando** ele busca um colega ativo pelo nome, **então** vê nome, foto, cargo e propriedade do colega, sem telefone nem e-mail (CHAT 22.04; sem resultado, CHAT 22.05).
 2. **Dado** que os dois ainda não têm conversa, **quando** o colaborador abre a conversa com o colega, **então** é criada uma única conversa 1 pra 1 entre os dois, que passa a aparecer para o colega na primeira mensagem (SPEC-024). Como a conversa nova chega a quem recebe, por Solicitações, e o perfil restrito seguem a SPEC-023 (DEC-015).
 3. **Dado** que já existe conversa 1 pra 1 entre os dois, **quando** um deles abre a conversa com o outro de novo, **então** o Chat abre a conversa existente, sem criar outra.
-4. **Dado** um colega inativado, **quando** o colaborador o procura para iniciar conversa, **então** não consegue iniciar conversa nova (DEC-007 q2); a conversa que já existia mostra o colega como inativo, sem o campo de escrever (CHAT 22.20).
+4. **Dado** um colega inativado, **quando** o colaborador o procura para iniciar conversa, **então** ele não aparece na busca de colegas, que traz só colegas ativos (DEC-026 q1; a linha do colega inativo do CHAT 22.04 não se aplica), e não há como iniciar conversa nova com ele (DEC-007 q2); a conversa que já existia mostra o colega como inativo, sem o campo de escrever (CHAT 22.20).
 ---
 
 ### História de usuário 2 - Canal geral e canal da propriedade automáticos (Prioridade: P1)
