@@ -165,7 +165,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     expect(hasText("Mostrar mais")).toBe(false);
   });
 
-  it("a falha da próxima página mantém os itens e oferece \"Tentar novamente\" (cenário 2)", async () => {
+  it("a falha da próxima página mantém os itens e mostra o aviso abaixo do botão (cenário 2; CARG 07.11)", async () => {
     await render();
     jobTitlesService.listJobTitles.mockRejectedValueOnce(
       new ApiRequestError("Erro.", { status: 500, code: "INTERNAL_SERVER_ERROR" }),
@@ -174,9 +174,17 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     await press(`Mostrar mais ${TOTAL - 10}`);
 
     expect(cardNames()).toHaveLength(10);
-    expect(texts()).toContain("Não foi possível carregar os cargos");
+    expect(texts()).toContain("Não foi possível carregar mais itens.");
+    expect(hasText("Não foi possível carregar os cargos")).toBe(false);
+    // O botão continua, e o aviso fica abaixo dele.
+    const all = texts();
+    expect(all.indexOf(`Mostrar mais ${TOTAL - 10}`)).toBeGreaterThan(-1);
+    expect(all.indexOf("Não foi possível carregar mais itens.")).toBeGreaterThan(
+      all.indexOf(`Mostrar mais ${TOTAL - 10}`),
+    );
     await press("Tentar novamente");
     expect(cardNames()).toHaveLength(TOTAL);
+    expect(hasText("Não foi possível carregar mais itens.")).toBe(false);
   });
 
   it("\"Ver N cargos\" muda a cada escolha e a lista só muda ao aplicar, com chip e Limpar filtros (cenário 3)", async () => {
@@ -247,18 +255,39 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
   });
 
   it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
-    "falha de rede (%s) mostra o estado sem conexão e mantém a busca",
+    "com cargos na tela, falha de rede (%s) mostra a faixa e mantém busca e cargos (CARG 07.13)",
     async (code) => {
       await render();
+      const before = cardNames();
       jobTitlesService.listJobTitles.mockRejectedValueOnce(
         new ApiRequestError("Sem rede.", { status: 0, code }),
       );
       await search("recep");
 
-      expect(texts()).toContain("Sem conexão");
+      expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
       expect(renderer.root.findByType(SearchFilterBar).props.value).toBe("recep");
+      expect(cardNames()).toEqual(before);
+      expect(button("Adicionar cargo").props.disabled).toBe(true);
+
       await press("Tentar novamente");
       expect(cardNames()).toEqual(["Gerente de Recepção", "Recepcionista"]);
+      expect(hasText("Sem conexão. Verifique a internet e tente novamente.")).toBe(false);
+      expect(button("Adicionar cargo").props.disabled).toBeFalsy();
+    },
+  );
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "falha de rede (%s) na primeira carga mostra o erro de carregamento (CARG 07.10)",
+    async (code) => {
+      jobTitlesService.listJobTitles.mockRejectedValueOnce(
+        new ApiRequestError("Sem rede.", { status: 0, code }),
+      );
+      await render();
+
+      expect(texts()).toContain("Não foi possível carregar os cargos");
+      expect(hasText("Sem conexão. Verifique a internet e tente novamente.")).toBe(false);
+      await press("Tentar novamente");
+      expect(cardNames()).toHaveLength(10);
     },
   );
 

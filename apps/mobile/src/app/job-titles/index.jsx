@@ -11,6 +11,7 @@ import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
+import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
 import {
   JOB_TITLE_LIST_DEFAULT_FILTERS,
   JOB_TITLE_LIST_FILTER_FIELDS,
@@ -42,11 +43,10 @@ import {
 } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
-const OFFLINE_TITLE = "Sem conexão";
-const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
+// Aviso da falha de "Mostrar mais" (CARG 07.11; SPEC-007, D5).
+const LOAD_MORE_FAILED_MESSAGE = "Não foi possível carregar mais itens.";
 
-/** Falha de rede ou tempo esgotado: estado sem conexão (SPEC-007, D8). */
+/** Falha de rede ou tempo esgotado: faixa de sem conexão (SPEC-007, D8). */
 function isOfflineError(error) {
   return error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT";
 }
@@ -60,6 +60,11 @@ function isOfflineError(error) {
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
  * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
+ *
+ * Sem conexão (D8; CARG 07.13): com cargos na tela, a falha de rede mostra a
+ * faixa de sem conexão, mantém a busca e os cargos e desabilita **Adicionar
+ * cargo** até a carga seguinte dar certo. Sem nenhum cargo carregado, mostra o
+ * erro de carregamento (CARG 07.10), até a resposta da UX/UI na DEC-056 q2.
  * Os indicadores e a quantidade de colaboradores do CARG 01 ficam para a
  * SPEC-011 (D7): abrir, buscar e filtrar não chamam o Serviço de Usuários.
  */
@@ -94,6 +99,12 @@ export default function JobTitlesScreen() {
   const [loadState, setLoadState] = useState("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  // Os cargos da última carga que deu certo, lidos na falha de rede (D8).
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
   const loadedPagesRef = useRef(1);
   const requestIdRef = useRef(0);
   const queryKeyRef = useRef(null);
@@ -147,12 +158,16 @@ export default function JobTitlesScreen() {
         setTotalItems(pagination.totalItems);
         setPages({ loaded: responses.length, total: pagination.totalPages });
         setLoadState("ready");
+        setIsOffline(false);
       })
       .catch((error) => {
         if (!isMounted || requestId !== requestIdRef.current) return;
         if (error?.code === "FORBIDDEN") setLoadState("forbidden");
-        else if (isOfflineError(error)) setLoadState("offline");
-        else setLoadState("error");
+        else if (isOfflineError(error) && itemsRef.current.length > 0) {
+          // Os cargos já carregados continuam na tela, com a faixa (CARG 07.13).
+          setLoadState("ready");
+          setIsOffline(true);
+        } else setLoadState("error");
       });
 
     return () => {
@@ -247,18 +262,6 @@ export default function JobTitlesScreen() {
     !permissionsFailed && loadState === "ready" && totalItems > 0;
 
   function renderContent() {
-    if (loadState === "offline") {
-      return (
-        <StateCard
-          action={{ label: "Tentar novamente", onPress: loadList }}
-          description={OFFLINE_DESCRIPTION}
-          icon="offline"
-          title={OFFLINE_TITLE}
-          tone={STATE_CARD_TONES.WARNING}
-        />
-      );
-    }
-
     if (permissionsFailed || loadState === "error") {
       return (
         <StateCard
@@ -328,15 +331,9 @@ export default function JobTitlesScreen() {
           <Text accessibilityLiveRegion="polite" style={styles.loadedSummary}>
             {formatLoadedSummary(items.length, totalItems)}
           </Text>
-          {loadMoreFailed ? (
-            <StateCard
-              action={{ label: "Tentar novamente", onPress: handleLoadMore }}
-              description="Verifique sua conexão e tente novamente."
-              icon="alert-circle"
-              title="Não foi possível carregar os cargos"
-              tone={STATE_CARD_TONES.WARNING}
-            />
-          ) : hasMoreJobTitles(pages.loaded, pages.total) ? (
+          {/* Com a faixa de sem conexão, os cargos são os da busca anterior: sem
+              "Mostrar mais" até a carga seguinte dar certo (D8). */}
+          {!isOffline && hasMoreJobTitles(pages.loaded, pages.total) ? (
             <Button
               buttonStyle={BUTTON_STYLES.OUTLINE}
               label={formatLoadMoreLabel(pages.loaded, totalItems)}
@@ -346,6 +343,19 @@ export default function JobTitlesScreen() {
               style={styles.loadMoreButton}
               textStyle={styles.loadMoreButtonText}
             />
+          ) : null}
+          {/* CARG 07.11: o aviso fica abaixo do botão, e só a próxima página é
+              pedida de novo. */}
+          {loadMoreFailed && !isOffline ? (
+            <View accessibilityLiveRegion="polite" style={styles.loadMoreFailed}>
+              <Text style={styles.loadMoreFailedText}>{LOAD_MORE_FAILED_MESSAGE}</Text>
+              <Button
+                buttonStyle={BUTTON_STYLES.CLEAR}
+                label="Tentar novamente"
+                onPress={handleLoadMore}
+                size={BUTTON_SIZES.SMALL}
+              />
+            </View>
           ) : null}
         </View>
       </>
@@ -406,6 +416,7 @@ export default function JobTitlesScreen() {
                 applyFilters({ ...appliedFilters, [key]: JOB_TITLE_LIST_DEFAULT_FILTERS[key] })
               }
             />
+            {isOffline ? <JobTitleOfflineBanner onRetry={loadList} /> : null}
             {/* CARG 01 e 01.8: o total e a ordem ficam acima da lista. */}
             {hasList && !filtersVisible ? (
               <View style={styles.listHeader}>
@@ -454,6 +465,7 @@ export default function JobTitlesScreen() {
       {canCreate && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
+            disabled={isOffline}
             iconLeft="plus"
             iconSize={20}
             label="Adicionar cargo"
@@ -510,6 +522,13 @@ const styles = StyleSheet.create({
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   loadMore: { gap: 12 },
+  loadMoreFailed: { alignItems: "center", gap: 4 },
+  loadMoreFailedText: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    textAlign: "center",
+    color: colors.wireframe.errorText,
+  },
   loadedSummary: {
     ...typography.body,
     ...fontVariants.inter.regular,
