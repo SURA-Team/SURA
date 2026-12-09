@@ -34,22 +34,35 @@ A TASK-DOC-070 pedia a classificação das divergências entre os frames revisad
 | "Ver vínculos" no bloqueio (CARG 03.2) | O bloqueio oferece **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo | Decisão do Tech Lead e da UX/UI de 2026-11-03 (TASK-DOC-066) |
 | "Transfira os colaboradores" no bloqueio | O bloqueio é só por ocupantes ativos; convites pendentes e cargos inferiores não bloqueiam | Decisões de 2026-10-31, 2026-11-05 e 2026-11-09 (TASK-DOC-066) |
 
-Os frames CARG 01, 02.1, 02.2, 02.8 e 03 ainda mostram setor e código e não mostram os perfis; os ajustes de frame são da UX/UI (TASK-UX-015) e não são feitos por esta spec. Onde o frame diverge da regra acima, vale a regra.
+Os frames da página REVIEW TELAS (CARG 01, 02.1, 02.2, 02.8 e 03) mostravam setor e código e não mostravam os perfis. Os frames novos da página "SPEC 007 — CARGOS" (seção abaixo) já seguem as regras desta tabela; ela fica como registro de onde cada regra vem. Onde um frame diverge da regra acima, vale a regra.
 
-### Divergências encontradas na conferência com o Figma (2026-12-07)
+### Divergências dos frames da página "SPEC 007 — CARGOS" (2026-12-09)
 
-Na conferência das telas com os frames (item 8 de Spec-Driven Development do `AGENTS.md`), as telas passaram a seguir os frames. Onde o frame contradiz uma regra ou não desenha o que a regra pede, vale o que está abaixo até a UX/UI ajustar o frame (TASK-UX-015):
+Em 2026-12-09, a UX/UI desenhou as telas de cargos numa página própria do Figma, a [SPEC 007 — CARGOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-4592), com os frames CARG 07.01 a CARG 07.42. Eles substituem, nesta spec, os frames da página REVIEW TELAS. Os números novos começam com "07" e não devem ser confundidos com os frames antigos CARG 07, 07.1 e 07.2 (sem permissão) da REVIEW TELAS. A nota "Propostas da UX/UI nesta página" resume o que os frames propõem.
+
+A tela segue o frame (item 8 de Spec-Driven Development do `AGENTS.md`). Onde o frame contradiz uma regra, um texto aprovado ou uma decisão registrada, vale o que está abaixo até a UX/UI ajustar o frame ou o documento de origem:
 
 | Frame | O que o frame mostra | O que a tela faz | Fonte |
 | --- | --- | --- | --- |
-| CARG 03 | Subtítulo "Resumo, equipe e atividade recente." | A tela fica sem subtítulo: a equipe é da SPEC-011 e o histórico, da SPEC-012 | FR-004 e FR-013 |
-| CARG 03 | "Atualizado em" no formato DD/MM/AA | dd/mm/aaaa, como nas demais especificações de UX/UI | Especificações de UX/UI de Usuários e de Arquivos |
-| CARG 03 | Sem reativação | No cargo inativo, o bloco "Reativar cargo", com o texto da seção 6.4 das Mensagens, no lugar do bloco de inativação | FR-023; DEC-030 q1 |
-| CARG 03.1 | Título com o nome do cargo e a linha "Nenhum colaborador vinculado a este cargo" | Título e texto da seção 6.2 das Mensagens; a caixa só com "Histórico mantido · dá para reativar depois", porque o contrato não tem a contagem prévia | FR-015; DEC-031 q2 |
-| CARG 03.2 | Título "Não dá para inativar {nome}" | Título e texto da seção 6.2 das Mensagens | FR-016 |
-| CARG 02.2 e VINC 07.4 | Sem os perfis | O perfil aparece no card do nome, abaixo dele | `RN-ORG-107`, ADR-030 |
-| CARG 02.8 | "{nome} cadastrado!", com o setor | "Cargo cadastrado", com o texto da seção 3.3 das Mensagens | FR-011 |
-| CARG 01 | Seta "Nome ↓" na ordem padrão, de A a Z | Seta para cima na ordem de A a Z, como manda a seção 4.4 | Seção 4.4 da especificação de UX/UI |
+| CARG 07.01 a 07.06, 07.11 e 07.13 (com o painel CARG 07.03) | Rótulo "Ordenar: Nome, A–Z" ou "Ordenar: Data, mais recentes", que abre a folha "Ordenar cargos", com "Nome" ou "Data de cadastro", "Crescente" ou "Decrescente" e **Aplicar** | O controle "Ordenar" da seção 4.4, com o critério "Nome" ou "Data" e a seta de direção, igual ao das listas de propriedades e de setores | Seção 4.4 da especificação de UX/UI (decisão da TASK-DOC-056) |
+| CARG 07.01, 07.05 e 07.07 a 07.11 | Botão fixo "Cadastrar cargo" na lista | **Adicionar cargo**, como na seção 7.1 | Seção 7.1 da especificação de UX/UI |
+| CARG 07.12 | "Peça acesso a um administrador para ver os cargos." | Título, texto e ação da seção 3.1 das Mensagens | Seção 3.1 das Mensagens |
+| CARG 07.25 e 07.35 | "Você não tem permissão para cadastrar cargos." e "…para editar ou inativar cargos." | "Seu perfil não permite <ação> cargos. Fale com o administrador do SURA." | Seção 3.1 das Mensagens |
+| CARG 07.19 e 07.21 | Aviso "Preencha os campos destacados para continuar." (só no 07.19), "Informe o nome do cargo." e "Escolha pelo menos um perfil." | O aviso da seção 3.4 ("Corrija os campos destacados…" ou "Corrija o campo destacado…", também no nome já usado), "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis | Seção 3.4 das Mensagens |
+| CARG 07.18 | "\"{nome}\" já pode ser escolhido pelos setores em Vínculos e usado nos convites." | Texto da seção 3.3 das Mensagens; o resumo com perfis e situação e as três ações seguem o frame | Seção 3.3 das Mensagens (texto proposto, a validar pela UX/UI) |
+| CARG 07.31 | "Carregando o cargo…" | "Carregando" | Seção 3.2 das Mensagens |
+| CARG 07.32 | "Este cargo não existe mais ou o link está errado." | Título, texto e ação da seção 3.2 das Mensagens | Seção 3.2 das Mensagens |
+| CARG 07.36 e 07.37 | "Este cargo sai das listas e não pode ser dado a novos colaboradores. O histórico fica guardado." e **Sim, inativar cargo** | Texto e ações da seção 6.2 das Mensagens: **Sim, inativar** e **Manter ativo** | Seção 6.2 das Mensagens; DEC-031 q1 |
+| CARG 07.39 | "12 colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.", com os dois complementos sempre visíveis e sem quantidade | Texto da seção 6.2 das Mensagens; cada complemento só aparece quando há convites pendentes ou cargos inferiores, com a quantidade | Seção 6.2 das Mensagens; DEC-031 q4 |
+| CARG 07.29 e 07.38 | Selo "Inativo" com as cores do selo "Ativo" | Selo de situação inativa do Design System, com texto | FR-022 |
+| CARG 07.29 | Cargo inativo sem **Editar cargo** | Mantém **Editar cargo** no cargo inativo até a resposta da UX/UI: a edição (TASK-ORG-044) permite trocar a situação | Seção 7.4 da especificação de UX/UI (decisão de 2026-10-08) |
+| CARG 07.27 a 07.30, 07.34, 07.38 e 07.42 | Card "Perfis do cargo" com os perfis em chips (proposta da UX/UI) | Ainda não mostra os perfis: depende da decisão pendente da seção "Pendências desta atualização" | FR-013, FR-014 e SC-006 |
+| CARG 07.24 | Nota "Se você começar do zero, o rascunho é apagado.", sem a ação de começar do zero, e subtítulo "O cargo não tem setor." | Segue o mecanismo de rascunho da SPEC-014; o subtítulo é o das demais etapas do cadastro | SPEC-014; CARG 07.14 |
+
+#### Pendências desta atualização
+
+- **Perfis no detalhe do cargo (escopo, da PO).** Os frames de detalhe mostram o card "Perfis do cargo", que esta spec não pede (FR-013). Mostrá-lo faz o detalhe depender do Serviço de Usuários (`getJobTitleRoles`), o que contraria o FR-014 e o SC-006, e pede um estado "perfis indisponíveis" que nenhum frame desenha. **Recomendação:** aceitar o card, ler os perfis por `getJobTitleRoles` com `users.roles.read` e pedir à UX/UI o estado de perfis indisponíveis, com o resto do detalhe aparecendo normalmente, como na seção 6.3 das Mensagens. Até a decisão, a tela não mostra o card.
+- **Pedidos à UX/UI.** Atualizar a seção 4.4 se a folha "Ordenar cargos" passar a valer para todas as listas; validar o texto da seção 3.3 das Mensagens com o do CARG 07.18; corrigir o selo "Inativo" do CARG 07.29 e 07.38; confirmar se o cargo inativo perde **Editar cargo**; e incluir no CARG 07.24 a ação de começar do zero.
 
 ## Clarificações
 
@@ -67,13 +80,13 @@ Na conferência das telas com os frames (item 8 de Spec-Driven Development do `A
 
 ## Cenários de usuário e testes *(obrigatório)*
 
-Frames de referência na página REVIEW TELAS do Figma, [seção CARGOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13767). O cargo é sempre tratado como `jobTitle`, nunca como `role` (ADR-020).
+Frames de referência na página do Figma [SPEC 007 — CARGOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-4592), desde 2026-12-09, no lugar dos frames da página REVIEW TELAS ([seção CARGOS → Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13767)). Onde um frame diverge de uma regra, vale a tabela de divergências acima. O cargo é sempre tratado como `jobTitle`, nunca como `role` (ADR-020).
 
 ### História de usuário 1 - Consultar o catálogo de cargos (Prioridade: P1)
 
 O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálogo ordenado por nome, com um card por cargo (nome e situação). Pode buscar por trecho do nome, filtrar pela situação e carregar mais itens.
 
-**Frames:** [CARG 01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13999), [CARG 01.1 · Filtros abertos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14542), [CARG 01.2 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14323), [CARG 01.3 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14367), [CARG 01.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14406), [CARG 01.5 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14451), [CARG 01.6 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14512), [CARG 01.8 · Filtrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15427) e [CARG 01.9 · Opções do filtro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15556). O CARG 01.7 (Filtro de situação) não existe mais na página REVIEW TELAS; o filtro de situação está no CARG 01.1 e no 01.9. Componentes do Design System conforme a seção 10 da especificação de UX/UI (por exemplo, Pagination, Button, badge de situação).
+**Frames:** [CARG 07.01 · Lista — Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-4593), [CARG 07.02 · Ordenada por data](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-4778), [CARG 07.03 · Escolher a ordem](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-4909), [CARG 07.04 · Filtros — Painel aberto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5046), [CARG 07.05 · Filtrada (Inativas)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5191), [CARG 07.06 · Leitura sem cadastro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5297), [CARG 07.07 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5456), [CARG 07.08 · Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5545), [CARG 07.09 · Sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5610), [CARG 07.10 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5679), [CARG 07.11 · Erro ao carregar mais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5744), [CARG 07.12 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5869) e [CARG 07.13 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5919). Componentes do Design System conforme a seção 10 da especificação de UX/UI (por exemplo, Button, folha inferior, chip de filtro e badge de situação).
 
 **Por que esta prioridade**: é a porta de entrada do catálogo e a única história que só lê; entrega valor sozinha, mesmo sem o cadastro.
 
@@ -83,15 +96,15 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 
 | Estado | Comportamento |
 | --- | --- |
-| Inicial / preenchido | "Cargos cadastrados" com "Mostrando X de Y cargos", cards e botão fixo **Adicionar cargo** (só para quem pode cadastrar). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
-| Carregamento | Esqueleto da lista (CARG 01.5); o início do carregamento é anunciado a tecnologias assistivas |
-| Vazio | Nenhum cargo cadastrado, com **Adicionar cargo** (CARG 01.3) |
-| Sem resultados | Busca ou filtros sem retorno, com **Limpar busca** (CARG 01.2) |
-| Filtrada | Filtros aplicados visíveis, com **Limpar filtros**, que volta à lista completa (CARG 01.8) |
-| Erro | Falha de carregamento, com **Tentar novamente** (CARG 01.4); falha só de "Mostrar mais" não perde o que já foi carregado |
-| Sem permissão | Aviso com **Voltar ao início** (CARG 01.6) |
+| Inicial / preenchido | "Cargos cadastrados" com "N cargos", "Ordenar", cards, "Mostrando X de Y cargos" com "Mostrar mais" e botão fixo **Adicionar cargo** (CARG 07.01; ordenada por data, CARG 07.02). Quem só lê não vê o botão fixo (CARG 07.06). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
+| Carregamento | Esqueleto da lista com "Carregando cargos…" (CARG 07.07); o início do carregamento é anunciado a tecnologias assistivas |
+| Vazio | "Nenhum cargo cadastrado ainda", com **Adicionar cargo** (CARG 07.08) |
+| Sem resultados | Busca ou filtros sem retorno, com **Limpar busca** (CARG 07.09) |
+| Filtrada | Painel "Filtrar cargos" com a situação e "Ver N cargos" (CARG 07.04); com o filtro aplicado, "Filtros (1)", o chip do filtro e **Limpar filtros**, que volta à lista completa (CARG 07.05) |
+| Erro | Falha de carregamento, com **Tentar novamente** (CARG 07.10). Falha só de "Mostrar mais": aviso "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão, sem perder o que já foi carregado (CARG 07.11) |
+| Sem permissão | Aviso com **Voltar ao início** (CARG 07.12), sem busca, filtros nem botão fixo |
 | Indisponível | Não se aplica: a lista não depende do Serviço de Usuários |
-| Offline | Mensagem de falta de conexão com **Tentar novamente**; nada do que foi digitado na busca é perdido |
+| Offline | Faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**; a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13) |
 | Confirmação e sucesso | Não se aplicam a esta tela |
 
 **Cenários de aceite**:
@@ -110,7 +123,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 
 O colaborador com permissão de cadastro (RH e Administrador) toca em **Adicionar cargo**, informa o nome, escolhe ao menos um perfil, informa a descrição se quiser, revisa e cadastra. O cargo nasce ativo, sem setor, e o código é gerado pelo sistema e não aparece.
 
-**Frames:** [CARG 02.1 · Dados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826), [CARG 02.2 · Revisão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-14259), [CARG 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15099), [CARG 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15169), [CARG 02.7 · Nome duplicado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15328), [CARG 02.8 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15402), [CARG 07.1 · Sem permissão — Cadastrar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15843), e, para o cadastro aberto por Vínculos, [VINC 07.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23704) e [VINC 07.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23762). O campo de perfis ainda não tem frame (seção 7.2 da especificação de UX/UI).
+**Frames:** [CARG 07.14 · Dados (inicial)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6036), [CARG 07.15 · Escolher perfis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6128), [CARG 07.16 · Dados (preenchido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6225), [CARG 07.17 · Revisão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6324), [CARG 07.18 · Cargo cadastrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6416), [CARG 07.19 · Campos obrigatórios](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6514), [CARG 07.20 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6621), [CARG 07.21 · Nome já usado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6715), [CARG 07.22 · Falha ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6822), [CARG 07.23 · Perfis não gravados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6914), [CARG 07.24 · Aviso "Continuar de onde parou?"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-8270), [CARG 07.25 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-6992) e [CARG 07.26 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-7002); para o cadastro aberto por Vínculos, [VINC 07.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23704) e [VINC 07.4](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-23762), da página REVIEW TELAS.
 
 **Por que esta prioridade**: sem cadastro, o catálogo não cresce; é a ação que mais gera valor depois da consulta.
 
@@ -120,15 +133,15 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 | Estado | Comportamento |
 | --- | --- |
-| Inicial | Etapa 1 de 2 (Dados) com "Etapa X de 2 · cerca de 1 min" (seção 4.5); campos Nome, Perfis do cargo e Descrição; se houver rascunho, o aviso "Continuar de onde parou?" |
-| Preenchido | Etapa 2 (Revisão): nome, perfis, situação "Ativo" e descrição; **Voltar** e **Cadastrar cargo** |
-| Erro de validação | Nome vazio, nenhum perfil escolhido ou perfil inválido: campo em destaque com a mensagem associada ao campo (CARG 02.5); o cadastro não avança |
-| Carregamento / envio | Botão com "Enviando…" e sem toque duplo (CARG 02.6) |
-| Erro | Nome já usado: "Já existe um cargo com este nome no SURA." no campo Nome (CARG 02.7). Falha genérica: "Não foi possível salvar. Tente novamente." Cargo criado e perfis não gravados: o cargo fica sem perfil, a tela avisa e oferece concluir em Vínculos → Cargos |
-| Sucesso | Pop-up "Cargo cadastrado" com **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**, com o texto da seção 3.3 das Mensagens, sem setor e sem código (CARG 02.8) |
-| Sem permissão | Aviso do frame CARG 07.1; a ação não é oferecida a quem não tem `structures.jobTitles.create` |
-| Indisponível | Serviço de Usuários fora do ar: o cargo pode ser criado, mas os perfis não são gravados (cenário "perfis não gravados"); nada é perdido do que foi preenchido |
-| Offline | Mensagem de falta de conexão; o rascunho no aparelho preserva o preenchido (seção 4.5) |
+| Inicial | Etapa 1 de 2 (Dados) com "Etapa X de 2 · cerca de 1 min" (seção 4.5); campos Nome, Perfis do cargo e Descrição (CARG 07.14). "Perfis do cargo" abre a folha "Perfis do cargo", de seleção múltipla, sem o perfil Administrador e com **Confirmar (N)** (CARG 07.15); os perfis escolhidos aparecem em chips no campo (CARG 07.16). Se houver rascunho, o aviso "Continuar de onde parou?" (CARG 07.24, mecanismo da SPEC-014) |
+| Preenchido | Etapa 2 (Revisão): nome e perfis no mesmo card, situação "Ativo" e descrição; **Voltar** e **Cadastrar cargo** (CARG 07.17) |
+| Erro de validação | Nome vazio ou nenhum perfil escolhido: aviso acima dos campos e campo em destaque com a mensagem associada a ele (CARG 07.19, com os textos da seção 3.4 das Mensagens); o cadastro não avança |
+| Carregamento / envio | Botão com "Enviando…", **Voltar** desabilitado e sem toque duplo (CARG 07.20) |
+| Erro | Nome já usado: "Já existe um cargo com este nome no SURA." no campo Nome, na etapa de dados (CARG 07.21). Falha genérica: aviso "Não foi possível salvar. Tente novamente." na revisão, com **Cadastrar cargo** disponível para tentar de novo (CARG 07.22). Cargo criado e perfis não gravados: resultado "Cargo criado sem perfis", com **Concluir em Vínculos → Cargos** e **Ver cargo** (CARG 07.23) |
+| Sucesso | Pop-up "Cargo cadastrado" com o resumo (perfis e situação), **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**, com o texto da seção 3.3 das Mensagens, sem setor e sem código (CARG 07.18) |
+| Sem permissão | Pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.25); a ação não é oferecida a quem não tem `structures.jobTitles.create` |
+| Indisponível | Serviço de Usuários fora do ar: o cargo pode ser criado, mas os perfis não são gravados (CARG 07.23); nada é perdido do que foi preenchido |
+| Offline | Faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", com **Cadastrar cargo** desabilitado; o rascunho no aparelho preserva o preenchido (CARG 07.26; seção 4.5) |
 | Confirmação | Cancelar sai do cadastro e mantém o rascunho, sem pop-up de descarte (seção 4.5) |
 | Vazio | Não se aplica |
 
@@ -149,7 +162,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo") e data da última atualização. Ações de **Editar cargo** e **Inativar cargo** e, no cargo inativo, **Reativar cargo**, já entregue (FR-023), só para quem tem permissão. O "Histórico recente" do detalhe é da SPEC-012 (DEC-030 q2).
 
-**Frames:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13884) e [CARG 07 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame mostra setor, código e "Propriedades", que não valem (tabela de divergências).
+**Frames:** [CARG 07.27 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5649), [CARG 07.28 · Sem descrição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5728), [CARG 07.29 · Cargo inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5803), [CARG 07.30 · Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5870), [CARG 07.31 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5927), [CARG 07.32 · Cargo não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-5973), [CARG 07.33 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6024), [CARG 07.34 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6081) e [CARG 07.35 · Sem permissão para esta ação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6163). O card "Perfis do cargo" desses frames depende da decisão pendente (tabela de divergências).
 
 **Por que esta prioridade**: a consulta do detalhe é pré-requisito da inativação e da leitura do histórico, mas o catálogo e o cadastro já entregam valor sem ela.
 
@@ -159,13 +172,13 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 
 | Estado | Comportamento |
 | --- | --- |
-| Carregamento | Esqueleto do detalhe |
-| Preenchido | Nome, situação, "Sobre o cargo", data da última atualização (`RN-ORG-165`), bloco de ações com a explicação do efeito (DEC-031 q2). O "Histórico recente" (seção 4.6) é da SPEC-012 |
-| Vazio | Cargo sem descrição: a seção "Sobre o cargo" não mostra texto vazio. |
-| Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e volta à lista; falha de carregamento: **Tentar novamente** |
-| Indisponível | Não se aplica: o detalhe não depende do Serviço de Usuários |
-| Sem permissão | Sem `structures.jobTitles.read`, o aviso de sem permissão; sem permissão de editar ou inativar, as ações não são oferecidas e, se acionadas, o pop-up "Sem permissão para esta ação" (CARG 07) |
-| Offline | Mensagem de falta de conexão com **Tentar novamente** |
+| Carregamento | Esqueleto do detalhe com o texto de carregamento da seção 3.2 das Mensagens (CARG 07.31) |
+| Preenchido | Nome, situação, data da última atualização (`RN-ORG-165`), "Sobre o cargo" e o card de ações com a explicação do efeito: "Inativar cargo" no cargo ativo e **Editar cargo** na barra fixa (CARG 07.27; DEC-031 q2). O "Histórico recente" (seção 4.6) é da SPEC-012 |
+| Vazio | Cargo sem descrição: "Sobre o cargo" mostra "Nenhuma descrição informada." (CARG 07.28) |
+| Erro | Cargo inexistente (`JOB_TITLE_NOT_FOUND`): texto da seção 3.2 das Mensagens e **Voltar à lista** (CARG 07.32); falha de carregamento: "Não foi possível carregar o cargo" com **Tentar novamente** (CARG 07.33) |
+| Indisponível | Não se aplica enquanto o detalhe não mostra os perfis (decisão pendente da tabela de divergências) |
+| Sem permissão | Sem `structures.jobTitles.read`, o aviso de sem permissão. Quem só lê vê o detalhe sem o card de ações e sem a barra fixa (CARG 07.30); se uma ação for recusada por falta de permissão, o pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.35) |
+| Offline | Com o cargo já carregado, faixa "Sem internet. Você está vendo os últimos dados carregados." com **Tentar novamente** e os dados na tela (CARG 07.34); sem dados carregados, o erro de carregamento |
 | Inicial, sucesso e confirmação | Não se aplicam (a confirmação está na história 4) |
 
 **Cenários de aceite**:
@@ -181,7 +194,7 @@ O colaborador abre um cargo e vê nome, situação, descrição ("Sobre o cargo"
 
 Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplicativo pede confirmação. Com ocupantes ativos, a inativação é bloqueada e informa a quantidade. Sem ocupantes, é concluída, os convites pendentes são cancelados e cada cargo diretamente abaixo passa a ter como superior o cargo superior do inativado.
 
-**Frames:** [CARG 03.1 · Inativar — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15309), [CARG 03.2 · Inativar — Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15317) e [CARG 07 · Sem permissão — Inativar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-15420). O frame CARG 03.2 traz "Ver vínculos" e "Transfira os colaboradores", que ficam substituídos conforme a tabela de divergências.
+**Frames:** [CARG 07.36 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6182), [CARG 07.37 · Inativando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6209), [CARG 07.38 · Cargo inativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6218), [CARG 07.39 · Bloqueio por ocupantes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6305), [CARG 07.40 · Erro ou serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6333), [CARG 07.41 · Cargo já inativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6345), [CARG 07.42 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6356) e [CARG 07.35 · Sem permissão para esta ação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3125-6163). Os textos da confirmação e do bloqueio seguem a seção 6.2 das Mensagens (tabela de divergências).
 
 **Por que esta prioridade**: tira o cargo de uso sem apagá-lo, mas depende do detalhe e é menos frequente que consultar e cadastrar.
 
@@ -191,13 +204,13 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 | Estado | Comportamento |
 | --- | --- |
-| Confirmação | Pop-up "Inativar cargo?" / "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.", com **Sim, inativar** e **Manter ativo** (CARG 03.1; texto da seção 6.2 das Mensagens) |
-| Carregamento | Botão de confirmação em andamento, sem toque duplo |
-| Sucesso | Aviso "Cargo inativado." (seção 3.3 das Mensagens); o detalhe passa a mostrar a situação inativa |
-| Erro de bloqueio | `JOB_TITLE_HAS_LINKED_USERS`: pop-up "Não é possível inativar", com a quantidade de ocupantes informada pelo serviço e os complementos de convites pendentes e de cargos inferiores da seção 6.2 das Mensagens (DEC-031 q4), **Ver colaboradores** (abre a tela de usuários filtrada pelo cargo) e **Entendi** (CARG 03.2) |
-| Erro | Falha genérica ou Serviço de Usuários indisponível (HTTP 503): nada é alterado, com "Não foi possível salvar. Tente novamente." |
-| Sem permissão | Só quem tem `structures.jobTitles.update` inativa (decisão de 2026-10-28, TASK-DOC-051); quem não tem a permissão vê o pop-up de CARG 07 |
-| Offline | Mensagem de falta de conexão; nada é alterado |
+| Confirmação | Pop-up "Inativar cargo?" / "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.", com a caixa "Histórico mantido · dá para reativar depois", **Sim, inativar** e **Manter ativo** (CARG 07.36; texto da seção 6.2 das Mensagens) |
+| Carregamento | Ícone de carregamento, botão "Inativando…" e **Manter ativo** desabilitados, sem toque duplo (CARG 07.37) |
+| Sucesso | Aviso "Cargo inativado." (seção 3.3 das Mensagens); o detalhe passa a mostrar a situação inativa e o card "Reativar cargo" (CARG 07.38) |
+| Erro de bloqueio | `JOB_TITLE_HAS_LINKED_USERS`: pop-up "Não é possível inativar", com a quantidade de ocupantes informada pelo serviço e os complementos de convites pendentes e de cargos inferiores da seção 6.2 das Mensagens (DEC-031 q4), **Ver colaboradores** (abre a tela de usuários filtrada pelo cargo) e **Entendi** (CARG 07.39) |
+| Erro | Falha genérica ou Serviço de Usuários indisponível (HTTP 503): pop-up "Não foi possível salvar" / "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.", com **Tentar novamente** e **Fechar** (CARG 07.40). Cargo já inativado por outra pessoa (`JOB_TITLE_ALREADY_INACTIVE`, desenho provisório do contrato): pop-up "Este cargo já foi inativado", com **Ver situação atual**, que recarrega o detalhe (CARG 07.41) |
+| Sem permissão | Só quem tem `structures.jobTitles.update` inativa (decisão de 2026-10-28, TASK-DOC-051); quem não tem a permissão vê o pop-up de CARG 07.35 |
+| Offline | Faixa "Sem internet. Não foi possível inativar e nada foi alterado." com **Tentar novamente**; o detalhe continua com a situação ativa (CARG 07.42) |
 | Inicial, vazio e preenchido | Não se aplicam |
 
 **Cenários de aceite**:
@@ -217,7 +230,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - Nome muito longo, ou emoji e caracteres não latinos no nome e na descrição: o card e o detalhe não quebram o layout.
 - Dois colaboradores cadastrando o mesmo nome ao mesmo tempo: o segundo recebe a mensagem de duplicidade; nunca existem dois cargos com o mesmo nome.
 - Conexão perdida entre a criação do cargo e a gravação dos perfis: o cargo existe sem perfil, não recebe convite e a tela oferece concluir em Vínculos → Cargos.
-- Cargo inativado por outra pessoa enquanto o detalhe está aberto: a ação de inativar recarrega a situação atual, sem erro confuso.
+- Cargo inativado por outra pessoa enquanto o detalhe está aberto: a confirmação mostra "Este cargo já foi inativado" e **Ver situação atual** recarrega o detalhe, sem erro confuso (CARG 07.41).
 - Cargo que ganha ocupantes entre a abertura da confirmação e o envio: a recusa do serviço manda, e o bloqueio mostra a quantidade atual.
 - Lista com muitos cargos: "Mostrar mais" não duplica itens se a lista mudar entre as páginas.
 
@@ -232,7 +245,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - **FR-003**: A lista DEVE oferecer busca por trecho do nome, sem diferenciar maiúsculas de minúsculas, e o filtro de situação "Todas" (padrão), "Ativas" e "Inativas" (`RN-ORG-167` a `RN-ORG-170`), com **Limpar** e **Limpar filtros**.
 - **FR-004**: A lista NÃO DEVE mostrar indicadores nem a quantidade de colaboradores por card, e o detalhe NÃO DEVE mostrar a seção "Colaboradores vinculados". Esses dados ficam para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais contadores entram no MVP (sessão de clarificação de 2026-11-27).
 - **FR-005**: A lista DEVE ter os estados carregando, vazio, sem resultados, erro de carregamento, sem permissão, filtrada e offline, com as ações descritas na história 1.
-- **FR-006**: O painel "Filtrar cargos" DEVE ter só o filtro de situação (Todas, Ativas e Inativas) e NÃO DEVE ter filtro de setor, porque o cargo não tem setor (`RN-ORG-201`). O ajuste do frame CARG 01.1 é da UX/UI (TASK-UX-015) (sessão de clarificação de 2026-11-27).
+- **FR-006**: O painel "Filtrar cargos" DEVE ter só o filtro de situação (Todas, Ativas e Inativas) e NÃO DEVE ter filtro de setor, porque o cargo não tem setor (`RN-ORG-201`), como no frame CARG 07.04 (sessão de clarificação de 2026-11-27).
 
 **Cadastro**
 
@@ -261,7 +274,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - **FR-020**: Toda ação DEVE respeitar a permissão: leitura (`structures.jobTitles.read`), cadastro (`structures.jobTitles.create` e, para os perfis, `users.roles.read` e `users.jobTitleRoles.update`, conforme a SPEC-020), edição e inativação (`structures.jobTitles.update`); ação sem permissão NÃO DEVE ser oferecida (seção 8 da especificação de UX/UI).
 - **FR-021**: A edição do cargo NÃO DEVE ter estado de conflito de edição, porque o cargo não tem controle otimista.
 - **FR-022**: A situação do cargo NÃO DEVE ser comunicada só por cor (o badge sempre tem texto), as mensagens de validação DEVEM estar associadas ao campo e os pop-ups DEVEM receber e devolver o foco (seção 9 da especificação de UX/UI). O layout DEVE ser responsivo (decisão de 2026-10-08).
-- **FR-023**: Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024; os frames dela ficam com a UX/UI (seção 7.6 da especificação de UX/UI e `RN-ORG-83`). No detalhe, **Reativar cargo** fica no bloco de ações do cargo inativo (DEC-030 q1).
+- **FR-023**: Esta spec não altera a reativação de cargo, já entregue pela TASK-ORG-024 (seção 7.6 da especificação de UX/UI e `RN-ORG-83`). No detalhe, **Reativar cargo** fica no card de ações do cargo inativo, com o texto do frame (CARG 07.29; DEC-030 q1); a confirmação da reativação ainda não tem frame e segue a seção 6.4 das Mensagens.
 
 ### Entidades principais
 
@@ -290,9 +303,9 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 - O mecanismo de rascunho (SPEC-014), o cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, das quais esta spec depende ou que ela só referencia.
 - O texto do pop-up "Cargo cadastrado", o de "Cargo inativado." e o do aviso de perfis não gravados estão propostos nas Mensagens ou ainda sem frame; a UX/UI os valida. Onde o frame diverge da regra, vale a regra, e o ajuste do frame é da UX/UI.
 - "Ver colaboradores" abre a tela de usuários existente com o filtro por cargo; a spec não cria essa tela.
-- Os frames CARG 01 e CARG 03 ainda mostram indicadores, quantidade por card e colaboradores vinculados, que esta spec não entrega (FR-004); o ajuste dos frames é da UX/UI (TASK-UX-015). O frame CARG 01.1 também mostra o filtro "Setor", que não vale (FR-006).
+- Os frames novos (CARG 07.01 a 07.42) já saem sem indicadores, sem quantidade por card, sem colaboradores vinculados e sem o filtro "Setor" (FR-004 e FR-006). Os frames antigos da página REVIEW TELAS que ainda os mostram não são mais referência desta spec.
 - O mecanismo e o texto da notificação ao solicitante do convite cancelado estão fora desta spec (pendência da FEAT-ORG-005).
 - A avaliação do Jurídico sobre guardar rascunhos no aparelho (LGPD) é pendência da SPEC-014 e não bloqueia a definição desta spec, mas a implementação do rascunho no cadastro depende dela.
 - As `RN-ORG-100` e `RN-ORG-101` (em revisão) ainda tratam convites pendentes como impedimento, em conflito com a decisão de 2026-10-31; esta spec segue a decisão, e a conciliação das regras é da TASK-DOC-052.
 - As telas maiores que o mobile estão fora do escopo por enquanto (decisão de 2026-10-08).
-- Os frames foram tomados das listas das Tasks substituídas; não foram reabertos no Figma ao escrever esta spec.
+- Os frames foram tomados das listas das Tasks substituídas ao escrever esta spec e trocados, em 2026-12-09, pelos da página "SPEC 007 — CARGOS", lidos pelo MCP do Figma.
