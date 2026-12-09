@@ -41,6 +41,26 @@ Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em
 - Q: Um arquivo pode ter acesso diferente do da pasta em que está? → A: sim. Primeiro a resposta foi "só por pasta"; ao ver que a UX/UI já desenhou o ARQ 10.3 ("Arquivo com permissão própria"), a resposta mudou para pasta e arquivo. O arquivo segue a pasta por padrão ("Seguir a pasta", ARQ 10.2); desligado, passa a ter acesso próprio, que substitui o da pasta (ARQ 10.3).
 - Q: Quais são os frames das telas desta spec? → A: os da página PÓS-MVP do WIREFRAME: pastas (ARQ 04 a 05.6) e permissões (ARQ 10 a 10.9). Acesso individual, acesso de emergência e o aviso de emergência ainda não têm frame.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 002 — ACESSO POR PASTAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Pastas e subpastas | [ARQ 02.01 · Início com pastas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4593), [ARQ 02.02 · Conteúdo (pastas e arquivos)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4748), [ARQ 02.03 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4875), [ARQ 02.04 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4942), [ARQ 02.05 · Nenhum resultado na busca](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5016), [ARQ 02.06 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5087), [ARQ 02.07 · Sem acesso à pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5140), [ARQ 02.08 · Visão da Diretoria](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5193) | Inicial, carregamento, preenchido, vazio, nenhum resultado, erro, sem permissão (sem acesso à pasta), visão da Diretoria |
+| Criar, renomear e excluir pasta | [ARQ 02.09 · Ações da pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5303), [ARQ 02.10 · Nova pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5622), [ARQ 02.11 · Nome já existe](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5646), [ARQ 02.12 · Renomear pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5674), [ARQ 02.13 · Excluir pasta — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5698), [ARQ 02.14 · Excluir pasta — Recusada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5717), [ARQ 02.15 · Sem permissão — Organizar pastas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5729), [ARQ 02.16 · Pasta criada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-5464) | Preenchido, erro de validação, confirmação, exclusão recusada (pasta com conteúdo), sem permissão, sucesso |
+| Acesso à pasta | [ARQ 02.17 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5249), [ARQ 02.18 · Só a unidade dona](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5371), [ARQ 02.19 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5451), [ARQ 02.20 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5531), [ARQ 02.21 · Somente leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5610), [ARQ 02.22 · Conceder por perfil ou unidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5079), [ARQ 02.23 · Retirar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5715), [ARQ 02.24 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5720), [ARQ 02.25 · Falha ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5849), [ARQ 02.26 · Acesso salvo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-5971) | Carregamento, preenchido, vazio (só a unidade dona), erro, sem permissão para gerir, confirmação (retirada), salvando, falha ao salvar, sucesso |
+| Acesso do arquivo | [ARQ 02.27 · Seguindo a pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-6053), [ARQ 02.28 · Acesso próprio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3111-6155) | Seguindo a pasta, acesso próprio |
+| Acesso individual (exceção) | [ARQ 02.29 · Formulário](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-5611), [ARQ 02.30 · Motivo e validade obrigatórios](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-5696), [ARQ 02.31 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-5784), [ARQ 02.32 · Falha ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-5874), [ARQ 02.33 · Concedido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-5955), [ARQ 02.34 · Vencido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6028) | Inicial, erro de validação, salvando, falha ao salvar, sucesso (concedido), vencido |
+| Acesso de emergência do `admin` | [ARQ 02.35 · Pasta negada ao admin](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6108), [ARQ 02.36 · Motivo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6169), [ARQ 02.37 · Motivo obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6244), [ARQ 02.38 · Abrindo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6323), [ARQ 02.39 · Falha ao abrir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6403), [ARQ 02.40 · Acesso aberto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6478), [ARQ 02.41 · Acesso encerrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6567), [ARQ 02.42 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6633) | Sem permissão (conteúdo negado ao `admin`), inicial, erro de validação, carregamento (abrindo), erro (falha ao abrir), acesso aberto com o tempo restante, acesso encerrado |
+| Aviso aos responsáveis | [ARQ 02.43 · Notificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6638), [ARQ 02.44 · Detalhe do acesso de emergência](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3112-6698) | Preenchido |
+
+Mover e copiar arquivos, etiquetas, alterar e excluir arquivo ficam fora desta spec.
+
+> **Divergência resolvida:** os frames antigos de permissões mostravam o perfil Administrador como "Sempre vê todos os arquivos", concediam acesso só por perfil e não refletiam a regra de só excluir pasta vazia. Os frames novos seguem as decisões de 2026-10-28: o conteúdo é negado ao `admin` (ARQ 02.35, FR-011), a concessão é por perfil, por unidade e, como exceção, por pessoa (ARQ 02.17 e 02.22, FR-006 e FR-007), e a exclusão de pasta com conteúdo é recusada (ARQ 02.14, FR-017).
+
+> **Frame sem requisito:** os frames desenham o que a spec não cobre: (1) renomear pasta (ARQ 02.09 e 02.12), com a mudança no histórico, que não está na FR-001 nem nos eventos de auditoria da FR-016; (2) a contagem de pessoas que acessam a pasta e o efeito da mudança antes de salvar ("Hoje 41 pessoas acessam", "Com a mudança: 27 pessoas", ARQ 02.17, 02.23, 02.24 e 02.28); (3) a lista "Arquivos fora de pastas" no início de Arquivos (ARQ 02.01), sem regra nesta spec para o acesso a arquivo que não está em pasta. A PO decide se entram.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Criar pastas e subpastas da unidade e enxergar só o que é permitido (Prioridade: P1)
@@ -53,10 +73,10 @@ Quem tem `files.files.create` cria pastas e subpastas em Arquivos. A pasta perte
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador com `files.files.create` na propriedade de um hotel, **quando** ele cria uma pasta, **então** a pasta fica como da propriedade e é acessível aos responsáveis dessa propriedade.
-2. **Dado** um colaborador com `files.files.create` no setor Financeiro da sede, **quando** ele cria uma pasta e uma subpasta, **então** ambas são do setor Financeiro e os responsáveis do setor acessam as duas.
-3. **Dado** uma subpasta de uma pasta a que o colaborador tem acesso, **quando** ele não recebeu acesso à subpasta, **então** não a vê nem abre os arquivos dela (o acesso não é herdado).
-4. **Dado** um colaborador com `files.files.read` e sem acesso a uma pasta, **quando** ele lista, busca ou tenta abrir um arquivo dela, **então** o arquivo não aparece na lista nem na busca, e a abertura direta é negada com a resposta de acesso negado do ADR-019.
+1. **Dado** um colaborador com `files.files.create` na propriedade de um hotel, **quando** ele cria uma pasta, **então** a pasta fica como da propriedade e é acessível aos responsáveis dessa propriedade (ARQ 02.10 e 02.16).
+2. **Dado** um colaborador com `files.files.create` no setor Financeiro da sede, **quando** ele cria uma pasta e uma subpasta, **então** ambas são do setor Financeiro e os responsáveis do setor acessam as duas (ARQ 02.02 e 02.10).
+3. **Dado** uma subpasta de uma pasta a que o colaborador tem acesso, **quando** ele não recebeu acesso à subpasta, **então** não a vê nem abre os arquivos dela (o acesso não é herdado, como avisa o ARQ 02.10).
+4. **Dado** um colaborador com `files.files.read` e sem acesso a uma pasta, **quando** ele lista, busca ou tenta abrir um arquivo dela, **então** o arquivo não aparece na lista nem na busca, e a abertura direta é negada com a resposta de acesso negado do ADR-019 e a tela do ARQ 02.07.
 5. **Dado** um colaborador com acesso à pasta e sem a permissão `files.files.create`, **quando** ele tenta enviar um arquivo para a pasta, **então** a ação não é executada (só age quem tem as duas camadas).
 6. **Dado** um arquivo vinculado a um recurso (por exemplo, a foto da propriedade), **quando** as pastas são listadas ou o arquivo é consultado, **então** ele não aparece em nenhuma pasta e segue a autorização do serviço dono do recurso.
 
@@ -72,12 +92,12 @@ Os responsáveis da unidade dona (propriedade ou setor) abrem o acesso da pasta 
 
 **Cenários de aceite**:
 
-1. **Dado** um responsável da unidade dona, **quando** ele concede o acesso da pasta a um perfil ou a uma unidade, **então** os colaboradores desse perfil ou dessa unidade passam a ver e abrir a pasta, conforme as permissões `files.*` do perfil de cada um, e a concessão fica na auditoria e no histórico, com responsável e data.
-2. **Dado** uma concessão existente, **quando** o responsável a retira, **então** quem tinha acesso só por ela deixa de ver a pasta, e a retirada fica na auditoria.
-3. **Dado** um colaborador que não é responsável da unidade dona, **quando** ele tenta conceder ou retirar acesso, **então** a ação é negada.
-4. **Dado** um responsável de outro setor (por exemplo, o RH), **quando** ele tenta acessar ou gerir uma pasta do Financeiro, **então** é negado.
-5. **Dado** o responsável da propriedade-sede, **quando** ele tenta acessar uma pasta de setor, **então** é negado.
-6. **Dado** uma unidade que recebeu acesso à pasta, **quando** a pasta tem subpastas, **então** a unidade não acessa as subpastas sem concessão própria.
+1. **Dado** um responsável da unidade dona, **quando** ele concede o acesso da pasta a um perfil ou a uma unidade, **então** os colaboradores desse perfil ou dessa unidade passam a ver e abrir a pasta, conforme as permissões `files.*` do perfil de cada um, e a concessão fica na auditoria e no histórico, com responsável e data (ARQ 02.22, 02.24 e 02.26; falha ao salvar no ARQ 02.25).
+2. **Dado** uma concessão existente, **quando** o responsável a retira, **então** quem tinha acesso só por ela deixa de ver a pasta, e a retirada fica na auditoria; antes de retirar, a tela mostra o alcance da retirada (ARQ 02.23).
+3. **Dado** um colaborador que não é responsável da unidade dona, **quando** ele tenta conceder ou retirar acesso, **então** a ação é negada, e ele só vê quem acessa, sem as ações de dar ou tirar acesso (ARQ 02.21).
+4. **Dado** um responsável de outro setor (por exemplo, o RH), **quando** ele tenta acessar ou gerir uma pasta do Financeiro, **então** é negado (ARQ 02.07).
+5. **Dado** o responsável da propriedade-sede, **quando** ele tenta acessar uma pasta de setor, **então** é negado (ARQ 02.07).
+6. **Dado** uma unidade que recebeu acesso à pasta, **quando** a pasta tem subpastas, **então** a unidade não acessa as subpastas sem concessão própria, como avisa o ARQ 02.22.
 
 ---
 
@@ -91,9 +111,9 @@ Um responsável da unidade dona concede acesso a uma pessoa específica, só com
 
 **Cenários de aceite**:
 
-1. **Dado** um responsável da unidade dona, **quando** ele concede acesso a um usuário informando motivo e data de validade, **então** o usuário acessa a pasta até essa data, e a concessão fica na auditoria com o motivo.
-2. **Dado** uma concessão individual sem motivo ou sem data de validade, **quando** o responsável tenta salvar, **então** a concessão não é criada e o responsável vê quais campos faltam.
-3. **Dado** uma concessão individual cuja validade passou, **quando** o usuário tenta acessar a pasta, **então** o acesso é negado e a pasta deixa de aparecer para ele, sem ação de ninguém.
+1. **Dado** um responsável da unidade dona, **quando** ele concede acesso a um usuário informando motivo e data de validade, **então** o usuário acessa a pasta até essa data, e a concessão fica na auditoria com o motivo (ARQ 02.29, 02.31 e 02.33; falha ao salvar no ARQ 02.32).
+2. **Dado** uma concessão individual sem motivo ou sem data de validade, **quando** o responsável tenta salvar, **então** a concessão não é criada e o responsável vê quais campos faltam (ARQ 02.30).
+3. **Dado** uma concessão individual cuja validade passou, **quando** o usuário tenta acessar a pasta, **então** o acesso é negado e a pasta deixa de aparecer para ele, sem ação de ninguém, e a concessão aparece como vencida na tela de acesso (ARQ 02.34).
 4. **Dado** uma concessão individual ativa, **quando** o responsável a retira antes do vencimento, **então** o acesso termina na hora.
 
 ---
@@ -108,7 +128,7 @@ Quem tem a permissão própria da Diretoria acessa as pastas de todos os setores
 
 **Cenários de aceite**:
 
-1. **Dado** um usuário com a permissão da Diretoria e as permissões `files.*` necessárias, **quando** ele lista as pastas, **então** vê as pastas de todos os setores e propriedades e faz o que as permissões `files.*` dele permitem.
+1. **Dado** um usuário com a permissão da Diretoria e as permissões `files.*` necessárias, **quando** ele lista as pastas, **então** vê as pastas de todos os setores e propriedades e faz o que as permissões `files.*` dele permitem (ARQ 02.08).
 2. **Dado** o perfil `admin`, **quando** ele recebe todas as permissões registradas, **então** a permissão da Diretoria e o acesso ao conteúdo das pastas não vêm incluídos automaticamente.
 
 ---
@@ -123,11 +143,11 @@ O `admin` não acessa o conteúdo das pastas. Para manutenção, abre um acesso 
 
 **Cenários de aceite**:
 
-1. **Dado** um `admin` sem acesso à pasta, **quando** ele tenta abrir o conteúdo, **então** é negado.
-2. **Dado** um `admin`, **quando** ele abre o acesso de emergência informando o motivo, **então** o acesso abre na hora, os responsáveis da unidade dona são avisados, e a abertura fica na auditoria com motivo, quem abriu e quando.
-3. **Dado** um acesso de emergência sem motivo, **quando** o `admin` tenta abri-lo, **então** ele não abre.
-4. **Dado** um acesso de emergência aberto, **quando** o prazo termina, **então** o acesso se encerra sozinho e o conteúdo volta a ser negado ao `admin`. O prazo é de 1 hora (FR-015).
-5. **Dado** um acesso de emergência, **quando** o `admin` acessa arquivos nele, **então** esses acessos ficam na auditoria.
+1. **Dado** um `admin` sem acesso à pasta, **quando** ele tenta abrir o conteúdo, **então** é negado e vê a opção de abrir o acesso de emergência (ARQ 02.35).
+2. **Dado** um `admin`, **quando** ele abre o acesso de emergência informando o motivo, **então** o acesso abre na hora, os responsáveis da unidade dona são avisados, e a abertura fica na auditoria com motivo, quem abriu e quando (ARQ 02.36, 02.38 e 02.40; falha ao abrir no ARQ 02.39; aviso nos ARQ 02.43 e 02.44).
+3. **Dado** um acesso de emergência sem motivo, **quando** o `admin` tenta abri-lo, **então** ele não abre (ARQ 02.37).
+4. **Dado** um acesso de emergência aberto, **quando** o prazo termina, **então** o acesso se encerra sozinho e o conteúdo volta a ser negado ao `admin`. O prazo é de 1 hora (FR-015, ARQ 02.41).
+5. **Dado** um acesso de emergência, **quando** o `admin` acessa arquivos nele, **então** esses acessos ficam na auditoria, como avisa o ARQ 02.40.
 
 ---
 
@@ -141,8 +161,8 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 
 **Cenários de aceite**:
 
-1. **Dado** uma pasta com arquivos ou subpastas, **quando** alguém tenta excluí-la, **então** a exclusão é recusada, nada é removido e a pessoa vê o aviso de que a pasta precisa estar vazia.
-2. **Dado** uma pasta vazia, **quando** quem tem permissão e acesso a exclui, **então** ela deixa de aparecer, e a exclusão fica na auditoria com responsável e data.
+1. **Dado** uma pasta com arquivos ou subpastas, **quando** alguém tenta excluí-la, **então** a exclusão é recusada, nada é removido e a pessoa vê o aviso de que a pasta precisa estar vazia (ARQ 02.14).
+2. **Dado** uma pasta vazia, **quando** quem tem permissão e acesso a exclui, **então** ela deixa de aparecer, e a exclusão fica na auditoria com responsável e data, depois da confirmação do ARQ 02.13.
 
 ---
 
@@ -173,32 +193,11 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - **FR-011**: O sistema NÃO DEVE permitir que o `admin` acesse o conteúdo das pastas pelo perfil. O `admin` usa o acesso de emergência: motivo obrigatório, abertura imediata, prazo fixo do sistema (FR-015), aviso aos responsáveis da unidade dona (FR-018) e registro na auditoria.
 - **FR-012**: O sistema DEVE manter os arquivos vinculados a um recurso (como a foto da propriedade ou do usuário) fora das pastas, sob a autorização do serviço dono do recurso.
 - **FR-013**: O sistema DEVE fazer listagens, buscas e pré-visualização respeitarem o acesso à pasta: o arquivo de uma pasta sem acesso não aparece e não abre, e a negação segue o ADR-019.
-- **FR-014**: Todo arquivo DEVE seguir o acesso da pasta em que está, por padrão. Os responsáveis da unidade dona DEVEM poder deixar um arquivo com acesso próprio, que substitui o da pasta (não soma), concedido nas mesmas formas do acesso à pasta (FR-006 e FR-007), e fazê-lo voltar a seguir a pasta. Enquanto tiver acesso próprio, as mudanças no acesso da pasta NÃO DEVEM valer para ele. A troca entre seguir a pasta e ter acesso próprio DEVE ficar na auditoria (FR-016). Os responsáveis da unidade, a Diretoria (FR-010) e o acesso de emergência (FR-011) valem também para o arquivo com acesso próprio. O objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo") fica mantido.
+- **FR-014**: Todo arquivo DEVE seguir o acesso da pasta em que está, por padrão. Os responsáveis da unidade dona DEVEM poder deixar um arquivo com acesso próprio, que substitui o da pasta (não soma), concedido nas mesmas formas do acesso à pasta (FR-006 e FR-007), e fazê-lo voltar a seguir a pasta. Enquanto tiver acesso próprio, as mudanças no acesso da pasta NÃO DEVEM valer para ele. A troca entre seguir a pasta e ter acesso próprio DEVE ficar na auditoria (FR-016). Os responsáveis da unidade, a Diretoria (FR-010) e o acesso de emergência (FR-011) valem também para o arquivo com acesso próprio. O objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo") fica mantido. Telas: ARQ 02.27 e 02.28.
 - **FR-015**: O sistema DEVE encerrar o acesso de emergência 1 hora depois da abertura. Para continuar, o `admin` DEVE abrir um novo acesso de emergência, com novo motivo, novo aviso aos responsáveis (FR-018) e novo registro na auditoria; o acesso aberto NÃO DEVE ser prorrogado.
 - **FR-016**: O sistema DEVE registrar na auditoria, com responsável, data e motivo quando houver: criação e exclusão de pasta, concessão e retirada de acesso, concessão individual e seu vencimento, troca do arquivo entre seguir a pasta e ter acesso próprio, abertura e fim do acesso de emergência. Se esses eventos pedem categoria própria na auditoria é decisão do ADR-008, tratada no `plan.md`.
-- **FR-017**: O sistema DEVE permitir excluir só a pasta vazia, sem arquivos e sem subpastas. Com conteúdo, a exclusão DEVE ser recusada no servidor, sem remover nada, e a tela DEVE avisar que a pasta precisa estar vazia. Arquivos em verificação contam como conteúdo.
-- **FR-018**: O sistema DEVE avisar os responsáveis da unidade dona quando um acesso de emergência for aberto sobre pasta dela.
-
-### Telas e estados
-
-Este bloco é da UX/UI. As telas novas são: lista e navegação de pastas e subpastas; acesso à pasta (quem tem acesso, conceder e retirar por perfil e por unidade); acesso individual (motivo e validade); acesso de emergência do `admin`; e aviso de emergência aos responsáveis.
-
-Cada tela deve ter os estados abaixo; a redação e o frame de cada um são da UX/UI.
-
-| Tela | Estados a especificar |
-| --- | --- |
-| Pastas e subpastas | Carregando, preenchido, vazio, nenhum resultado, erro de carregamento, sem acesso à pasta, confirmação de exclusão, exclusão recusada (pasta com conteúdo) |
-| Acesso à pasta e ao arquivo (seguir a pasta ou acesso próprio) | Carregando, preenchido, vazio (sem concessões além da unidade dona), erro de carregamento, sem permissão para gerir, salvando, falha ao salvar |
-| Acesso individual | Formulário com erro de validação (motivo e validade obrigatórios), salvando, concedido, vencido, falha ao salvar |
-| Acesso de emergência | Motivo obrigatório com erro de validação, abrindo, acesso aberto com o tempo restante, acesso encerrado, sem permissão, falha ao abrir |
-
-- **Frames do Figma** (página PÓS-MVP, seção ARQUIVOS — PÓS-MVP, do arquivo WIREFRAME):
-  - Pastas: [ARQ 04 · Pastas — Início](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-16965), [ARQ 04.1 · Conteúdo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17168), [ARQ 04.2 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17328), [ARQ 04.3 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17383), [ARQ 04.4 · Erro de carregamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17448), [ARQ 04.5 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17498), [ARQ 04.6 · Ações da pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-17546).
-  - Criar, renomear e excluir pasta: [ARQ 05 · Nova pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-19985), [ARQ 05.1 · Nome já existe](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20012), [ARQ 05.2 · Renomear pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20035), [ARQ 05.3 · Excluir pasta — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20054), [ARQ 05.4 · Excluir pasta — Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20073), [ARQ 05.5 · Sem permissão — Organizar pastas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20087), [ARQ 05.6 · Pasta criada — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2574-20101).
-  - Acesso à pasta e ao arquivo: [ARQ 10 · Permissões — Pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-8611), [ARQ 10.1 · Pasta com alteração](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-8712), [ARQ 10.2 · Arquivo seguindo a pasta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-8813), [ARQ 10.3 · Arquivo com permissão própria](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-8918), [ARQ 10.4 · Aviso de alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-9027), [ARQ 10.5 · Somente leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-9046), [ARQ 10.6 · Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-9145), [ARQ 10.7 · Permissões salvas — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2582-9252), [ARQ 10.8 · Busca com resultado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2594-4590), [ARQ 10.9 · Busca sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2594-4713).
-  - Sem frame, a UX/UI desenha: acesso individual (motivo e validade), acesso de emergência do `admin` e aviso de emergência aos responsáveis.
-
-> **Divergências dos frames ARQ 10 com as decisões de 2026-10-28, a resolver com a UX/UI:** (1) o perfil Administrador aparece como "Sempre vê todos os arquivos", e o `admin` não acessa o conteúdo das pastas (FR-011); (2) os frames concedem acesso só por perfil, e a concessão também é por unidade e, como exceção, individual (FR-006 e FR-007); (3) o ARQ 05.4 deve refletir a regra de FR-017 (só pasta vazia é excluída). Os frames ARQ 06 (mover e copiar), ARQ 07 (etiquetas), ARQ 08 (alterar) e ARQ 09 (excluir arquivo) da mesma página ficam fora desta spec.
+- **FR-017**: O sistema DEVE permitir excluir só a pasta vazia, sem arquivos e sem subpastas. Com conteúdo, a exclusão DEVE ser recusada no servidor, sem remover nada, e a tela DEVE avisar que a pasta precisa estar vazia (ARQ 02.14). Arquivos em verificação contam como conteúdo.
+- **FR-018**: O sistema DEVE avisar os responsáveis da unidade dona quando um acesso de emergência for aberto sobre pasta dela (ARQ 02.43 e 02.44).
 
 ### Entidades principais
 
