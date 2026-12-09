@@ -13,6 +13,8 @@ description: "Modelo da lista de tarefas para implementar uma funcionalidade"
 
 **Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado. Quando o cenário não puder ser automatizado, a tarefa descreve a verificação manual, e o resultado vai na descrição do PR (princípio VI da constituição).
 
+**Telas**: cada história que cria ou altera uma tela tem, ao fim da implementação dela, uma tarefa de conferência com os frames do Figma apontados no spec.md, abertos pelo MCP do Figma antes do código. O resultado, tela por tela, vai na descrição do PR, e as divergências que contradizem uma regra vão à UX/UI (princípio VII da constituição; AGENTS.md, Spec-Driven Development, item 8).
+
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente.
 
 Escreva em português do Brasil.
@@ -188,6 +190,7 @@ Exemplos de tarefas de base (ajuste ao projeto):
 - Entidades antes dos casos de uso
 - Casos de uso antes das rotas
 - Implementação principal antes da integração
+- Frame do Figma aberto antes do código da tela, e a conferência com ele no fim da história
 - História concluída antes de passar para a próxima prioridade
 
 ### Oportunidades de paralelismo
