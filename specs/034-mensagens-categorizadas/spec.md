@@ -18,6 +18,12 @@
 - [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): mensagem apagada sai das fixadas, das favoritas e das categorias.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
 
+## Esclarecimentos
+
+### Sessão 2026-12-09
+
+- Q: O estado vazio do CHAT 34.07 diz "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa.", mas pelo FR-001 também fixa quem gerencia o canal e, na conversa 1 pra 1, qualquer um dos dois; o que o estado vazio diz? → A: Vale a regra de quem pode fixar (FR-001, DEC-008 q2 e decisão da PO de 2026-11-26), que é de autorização e não muda por texto de tela. O texto do frame vale para o grupo; no canal, "Quem gerencia o canal pode fixar até 3 mensagens importantes no topo da conversa."; na conversa 1 pra 1, "Vocês dois podem fixar até 3 mensagens importantes no topo da conversa." (revisão dos frames do Figma, 2026-12-09).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 034 — FIXADAS, FAVORITAS E CATEGORIAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4626)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
@@ -34,7 +40,7 @@ Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arq
 
 > **Telas a desenhar:** renomear uma categoria (cenário 3 da história 3) e a recusa da 21ª categoria, com o aviso do limite de 20 (cenário 6 da história 3), não têm frame. A UX/UI desenha.
 
-> **Divergência com o frame:** o CHAT 34.07 diz "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa.", mas nos canais fixa quem gerencia o canal e na conversa 1 pra 1 qualquer um dos dois (FR-001, DEC-008 q2 e decisão da PO de 2026-11-26). Vale a spec; o texto do estado vazio acompanha o tipo de conversa.
+> **Divergência resolvida:** vale a regra de autorização do FR-001 (DEC-008 q2 e decisão da PO de 2026-11-26): o texto do CHAT 34.07 vale para o grupo, e o estado vazio troca quem pode fixar conforme o tipo de conversa, no mesmo padrão do frame (cenário 9 da história 1).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -56,6 +62,7 @@ Quem responde pelo grupo ou canal fixa uma mensagem importante, como a escala da
 6. **Dado** uma conversa 1 pra 1, **quando** qualquer um dos dois fixa uma mensagem, **então** ela fica fixada para os dois (decisão da PO de 2026-11-26).
 7. **Dado** uma conversa com 3 mensagens fixadas, **quando** alguém tenta fixar a quarta, **então** a ação é recusada com aviso, e é preciso desafixar uma antes (CHAT 34.04, decisão da PO de 2026-11-26).
 8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (CHAT 34.03, DEC-018 q3).
+9. **Dado** uma conversa sem mensagens fixadas, **quando** alguém abre a lista de fixadas, **então** o estado vazio "Nenhuma mensagem fixada" diz quem pode fixar conforme o tipo de conversa, no padrão do CHAT 34.07: no grupo, "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa."; no canal, "Quem gerencia o canal pode fixar até 3 mensagens importantes no topo da conversa."; na conversa 1 pra 1, "Vocês dois podem fixar até 3 mensagens importantes no topo da conversa." (FR-001).
 
 ---
 
