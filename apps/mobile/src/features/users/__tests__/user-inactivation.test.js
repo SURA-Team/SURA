@@ -1,7 +1,7 @@
-// Inativação de quem é responsável da propriedade (SPEC-013, história 5; T051),
-// sobre o mock de cliente: a tela mostra a mensagem dos dois 409. O passo de
-// escolha do novo principal espera o frame da UX/UI (plan.md, Pendências); até
-// lá, a tela só traduz a recusa, e a verificação manual vai na descrição do PR.
+// Inativação de quem é responsável da propriedade (SPEC-013, história 5; T051 e
+// T078), sobre o mock de cliente: o bloqueio pelo último responsável (PROP
+// 13.26) e a escolha do novo principal depois do primeiro envio (PROP 13.24 e
+// 13.25; research D12).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -36,6 +36,8 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const TextField = require("@/components/ui/TextField").default;
+const { ApiRequestError } = require("@/services/http/errors");
+const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
 const { resetUsersMock } = require("@/services/users/users-service.mock");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
@@ -66,19 +68,49 @@ function visibleModal() {
   )[0];
 }
 
-async function inactivateWithReason(reason = "Pedido de desligamento.") {
-  const field = renderer.root.find((node) => node.type === TextField && node.props.label === "Motivo");
-  await act(async () => {
-    field.props.onChangeText(reason);
-  });
+function reasonField() {
+  return renderer.root.find((node) => node.type === TextField && node.props.label === "Motivo");
+}
+
+async function pressInactivate() {
   const button = renderer.root.find(
     (node) => node.props.label === "Inativar usuário" && typeof node.props.onPress === "function",
   );
   await act(async () => {
     button.props.onPress();
   });
+}
+
+async function confirm() {
   await act(async () => {
     await modal("Antes de confirmar").props.primaryAction.onPress();
+  });
+}
+
+async function inactivateWithReason(reason = "Pedido de desligamento.") {
+  await act(async () => {
+    reasonField().props.onChangeText(reason);
+  });
+  await pressInactivate();
+  await confirm();
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function radios() {
+  return renderer.root.findAll(
+    (node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function",
+  );
+}
+
+async function choosePrimary(name) {
+  const radio = radios().find((node) => node.props.accessibilityLabel === name);
+  await act(async () => {
+    radio.props.onPress();
   });
 }
 
@@ -98,23 +130,85 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
 
     const dialog = visibleModal();
     expect(dialog.props.title).toBe("Não é possível inativar");
+    // Os nomes vêm de `details.properties` (research D11): todas as propriedades
+    // em que ela é a única responsável.
     expect(dialog.props.description).toBe(
-      "Ana Prado é a última pessoa responsável ativa pela propriedade Sede Curitiba. Defina outro responsável antes de inativar.",
+      "Ana Prado é a última pessoa responsável ativa pelas propriedades Sede Curitiba, Rede Andrade Palmas e Rede Andrade Cuiabá. Defina outro responsável por cada uma antes de inativar.",
     );
     expect((await usersService.getUser(id, { roles: ["admin"] })).status).toBe("active");
   });
 
-  it("a principal com outros responsáveis vê a mensagem do 409, e nada muda (cenário 5.6)", async () => {
+  it("a principal com outros responsáveis vê o bloco do novo principal, sem ninguém escolhido, e nada muda (cenário 5.6; PROP 13.25)", async () => {
+    const id = await userIdOf("Carla Meneses");
+    await render(id);
+    await inactivateWithReason("Desligamento a pedido.");
+
+    expect(visibleModal()).toBeUndefined();
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Novo principal da Rede Andrade Belém",
+        "Eduarda Nogueira",
+        "Coordenador de Operações · Rede Andrade Santos",
+        "Escolha o novo responsável principal para continuar.",
+      ]),
+    );
+    expect(radios().map((radio) => radio.props.accessibilityState.checked)).toEqual([false]);
+    // O motivo já preenchido fica (research D12).
+    expect(reasonField().props.value).toBe("Desligamento a pedido.");
+    expect((await usersService.getUser(id, { roles: ["admin"] })).status).toBe("active");
+  });
+
+  it("sem escolher o novo principal, não pede confirmação de novo", async () => {
     const id = await userIdOf("Carla Meneses");
     await render(id);
     await inactivateWithReason();
 
-    const dialog = visibleModal();
-    expect(dialog.props.title).toBe("Não é possível inativar");
-    expect(dialog.props.description).toBe(
-      "Carla Meneses é a pessoa responsável principal pela propriedade Rede Andrade Belém, que tem outros responsáveis. Defina o novo responsável principal da propriedade antes de inativar.",
+    await pressInactivate();
+
+    expect(modal("Antes de confirmar").props.visible).toBe(false);
+    expect(texts()).toContain("Escolha o novo responsável principal para continuar.");
+  });
+
+  it("escolhido o novo principal, o reenvio leva `primaryManagers` e conclui (cenário 5.5; PROP 13.24)", async () => {
+    const id = await userIdOf("Carla Meneses");
+    await render(id);
+    await inactivateWithReason();
+    const spy = jest.spyOn(usersService, "inactivateUser");
+
+    await choosePrimary("Eduarda Nogueira");
+    expect(texts()).not.toContain("Escolha o novo responsável principal para continuar.");
+    await pressInactivate();
+    await confirm();
+
+    expect(spy.mock.calls[0][1]).toEqual({
+      reason: "Pedido de desligamento.",
+      primaryManagers: [{ propertyId: "property-5", userId: "manager-eduarda-nogueira" }],
+    });
+    expect(modal("Inativado com sucesso").props.visible).toBe(true);
+    const { property } = await propertiesService.getProperty("property-5");
+    expect(property.managers.map((manager) => [manager.name, manager.primary])).toEqual([
+      ["Eduarda Nogueira", true],
+    ]);
+  });
+
+  it("se quem foi escolhido não fica mais, limpa a escolha e avisa (cenário 5.8)", async () => {
+    const id = await userIdOf("Carla Meneses");
+    await render(id);
+    await inactivateWithReason();
+    await choosePrimary("Eduarda Nogueira");
+    jest.spyOn(usersService, "inactivateUser").mockRejectedValueOnce(
+      new ApiRequestError("Inválido.", {
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "primaryManagers" },
+      }),
     );
-    expect(modal("Inativado com sucesso").props.visible).toBe(false);
+
+    await pressInactivate();
+    await confirm();
+
+    expect(visibleModal().props.title).toBe("A lista de responsáveis mudou");
+    expect(radios()).toHaveLength(0);
     expect((await usersService.getUser(id, { roles: ["admin"] })).status).toBe("active");
   });
 
@@ -135,11 +229,37 @@ describe("getInactivationOutcome (SPEC-013)", () => {
     details: { properties },
   });
 
-  it("cita as propriedades de `details.properties`", () => {
+  it("com os responsáveis que ficam, devolve um bloco por propriedade (research D12)", () => {
     const outcome = getInactivationOutcome(
       primaryError([
-        { propertyId: "p1", propertyName: "Hotel A", remainingManagers: [{ id: "u2", name: "Bia" }] },
+        {
+          propertyId: "p1",
+          propertyName: "Hotel A",
+          remainingManagers: [{ id: "u2", name: "Bia", jobTitleName: "Gerente", linkPropertyName: "Hotel A" }],
+        },
         { propertyId: "p2", propertyName: "Hotel B", remainingManagers: [{ id: "u3" }] },
+      ]),
+      user,
+    );
+
+    expect(outcome).toEqual({
+      type: INACTIVATION_OUTCOME.PRIMARY_CHOICE,
+      blocks: [
+        {
+          propertyId: "p1",
+          propertyName: "Hotel A",
+          remainingManagers: [{ id: "u2", name: "Bia", jobTitleName: "Gerente", linkPropertyName: "Hotel A" }],
+        },
+        { propertyId: "p2", propertyName: "Hotel B", remainingManagers: [{ id: "u3" }] },
+      ],
+    });
+  });
+
+  it("sem os responsáveis que ficam, cita as propriedades na mensagem", () => {
+    const outcome = getInactivationOutcome(
+      primaryError([
+        { propertyId: "p1", propertyName: "Hotel A" },
+        { propertyId: "p2", propertyName: "Hotel B" },
       ]),
       user,
     );
@@ -159,5 +279,36 @@ describe("getInactivationOutcome (SPEC-013)", () => {
     expect(getInactivationOutcome(primaryError([{ propertyId: "p1" }]), user).dialog.description).toBe(
       "Carla Meneses é a pessoa responsável principal pela propriedade, que tem outros responsáveis. Defina o novo responsável principal da propriedade antes de inativar.",
     );
+  });
+});
+
+describe("getInactivationOutcome: último responsável e escolha recusada (SPEC-013)", () => {
+  it("usa o nome da propriedade de `details.properties` (research D11; PROP 13.26)", () => {
+    const outcome = getInactivationOutcome(
+      {
+        status: 409,
+        code: "USER_IS_LAST_PROPERTY_MANAGER",
+        details: {
+          propertyIds: ["p9"],
+          properties: [{ propertyId: "p9", propertyName: "Hotel Batel" }],
+        },
+      },
+      { name: "Gabriel Assunção" },
+      ["Outro nome"],
+    );
+
+    expect(outcome.dialog.description).toBe(
+      "Gabriel Assunção é a última pessoa responsável ativa pela propriedade Hotel Batel. Defina outro responsável antes de inativar.",
+    );
+  });
+
+  it("400 em `primaryManagers` limpa a escolha, e não o motivo", () => {
+    const outcome = getInactivationOutcome(
+      { status: 400, code: "VALIDATION_ERROR", details: { field: "primaryManagers" } },
+      { name: "Carla" },
+    );
+
+    expect(outcome.type).toBe(INACTIVATION_OUTCOME.PRIMARY_RESET);
+    expect(outcome.dialog.title).toBe("A lista de responsáveis mudou");
   });
 });

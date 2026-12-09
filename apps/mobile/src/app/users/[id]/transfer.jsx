@@ -11,12 +11,19 @@ import SelectField from "@/components/ui/SelectField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { listAllRoles } from "@/features/links/link-loaders";
 import { UserUnavailableState } from "@/features/users/components/LoadStates";
+import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   INVITATION_FIELDS,
   changeInvitationField,
   getInvitationChoices,
 } from "@/features/users/invitation-form-model";
+import {
+  NEW_PRIMARY_MESSAGES,
+  keepValidChoices,
+  missingPrimaryChoices,
+  toPrimaryManagers,
+} from "@/features/users/new-primary-managers";
 import { getDisplayName, getUserStatusPresentation } from "@/features/users/user-presentation";
 import {
   TRANSFER_FORBIDDEN_DIALOG,
@@ -101,6 +108,12 @@ export default function TransferUserScreen() {
   // Avisos da transferência concluída, como o destino com 5 responsáveis
   // (`TransferEnvelope.warnings`, SPEC-013, cenário 5.7).
   const [transferWarnings, setTransferWarnings] = useState([]);
+  // Escolha do novo principal (SPEC-013, research D12): os blocos só existem
+  // depois do 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` do primeiro envio, e o
+  // pop-up de confirmação volta com eles (PROP 13.27).
+  const [primaryBlocks, setPrimaryBlocks] = useState(null);
+  const [primaryChoices, setPrimaryChoices] = useState({});
+  const [showPrimaryErrors, setShowPrimaryErrors] = useState(false);
 
   const values = editedValues ?? initialTransferValues(user);
   const jobTitleChanged = Boolean(user) && isJobTitleChanged(user, values);
@@ -151,6 +164,13 @@ export default function TransferUserScreen() {
     setFieldErrors({});
     setRolesError("");
     setShowConnectionAlert(false);
+    // Outra propriedade de destino pode mudar quem é afetado: a escolha do novo
+    // principal recomeça no próximo envio.
+    if (field === INVITATION_FIELDS.PROPERTY && primaryBlocks) {
+      setPrimaryBlocks(null);
+      setPrimaryChoices({});
+      setShowPrimaryErrors(false);
+    }
   }
 
   function toggleRole(code) {
@@ -177,7 +197,12 @@ export default function TransferUserScreen() {
     setShowConnectionAlert(false);
 
     try {
-      const result = await transferUser(userId, toTransferInput(user, values, selectedRoles), context);
+      const primaryManagers = primaryBlocks ? toPrimaryManagers(primaryBlocks, primaryChoices) : null;
+      const result = await transferUser(
+        userId,
+        toTransferInput(user, values, selectedRoles, primaryManagers),
+        context,
+      );
       setTransferredUser(result.user);
       setTransferWarnings(result.warnings ?? []);
       setDialog(DIALOG.DONE);
@@ -189,11 +214,39 @@ export default function TransferUserScreen() {
 
       if (outcome.type === TRANSFER_OUTCOME.FIELD) setFieldErrors({ [outcome.field]: outcome.message });
       else if (outcome.type === TRANSFER_OUTCOME.ROLES) setRolesError(outcome.message);
-      else if (outcome.type === TRANSFER_OUTCOME.DIALOG) setOutcomeDialog(outcome.dialog);
+      else if (outcome.type === TRANSFER_OUTCOME.PRIMARY_CHOICE) {
+        // O destino e os perfis ficam; a confirmação volta com o bloco de cada
+        // propriedade, sem ninguém escolhido. Quem já foi escolhido e continua
+        // valendo fica.
+        setPrimaryBlocks(outcome.blocks);
+        setPrimaryChoices((current) => keepValidChoices(outcome.blocks, current));
+        setShowPrimaryErrors(true);
+        setDialog(DIALOG.CONFIRM);
+      } else if (outcome.type === TRANSFER_OUTCOME.PRIMARY_RESET) {
+        setPrimaryBlocks(null);
+        setPrimaryChoices({});
+        setShowPrimaryErrors(false);
+        setOutcomeDialog(outcome.dialog);
+      } else if (outcome.type === TRANSFER_OUTCOME.DIALOG) setOutcomeDialog(outcome.dialog);
       else setShowConnectionAlert(true);
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function choosePrimary(propertyId, managerId) {
+    setPrimaryChoices((current) => ({ ...current, [propertyId]: managerId }));
+  }
+
+  // Na confirmação com os blocos, sem o novo principal de cada propriedade o
+  // pop-up fica aberto, com a mensagem (PROP 13.25).
+  function confirmTransfer() {
+    if (primaryBlocks && missingPrimaryChoices(primaryBlocks, primaryChoices).length) {
+      setShowPrimaryErrors(true);
+      return;
+    }
+
+    submitTransfer();
   }
 
   function closeOutcome(dialogToClose) {
@@ -421,13 +474,25 @@ export default function TransferUserScreen() {
           // Sem devolver a promessa: o andamento aparece no botão da tela
           // ("Transferindo…"), e não no pop-up, que fecha na hora.
           onPress: () => {
-            submitTransfer();
+            confirmTransfer();
           },
         }}
         secondaryAction={{ label: "Cancelar" }}
         title="Transferir colaborador?"
         visible={dialog === DIALOG.CONFIRM}
-      />
+      >
+        {primaryBlocks ? (
+          <View style={styles.remaining}>
+            <Text style={styles.remainingTitle}>{NEW_PRIMARY_MESSAGES.remainingTitle}</Text>
+            <NewPrimaryManagersField
+              blocks={primaryBlocks}
+              choices={primaryChoices}
+              onChoose={choosePrimary}
+              showErrors={showPrimaryErrors}
+            />
+          </View>
+        ) : null}
+      </AppModal>
 
       <DiscardChangesModal
         onClose={() => setDialog(null)}
@@ -491,6 +556,12 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   currentLink: { gap: 4 },
+  remaining: { gap: 12 },
+  remainingTitle: {
+    ...typography.p,
+    ...fontVariants.inter.bold,
+    color: colors.text.input,
+  },
   fields: { gap: 16 },
   rolesState: { gap: 12 },
   stateText: {

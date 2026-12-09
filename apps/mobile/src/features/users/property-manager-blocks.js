@@ -2,11 +2,11 @@
 // propriedade (SPEC-013, história 5; RN-USER-85 e RN-ORG-38). O servidor decide;
 // aqui só se monta a mensagem a partir do 409.
 //
-// O passo de escolha do novo principal espera o frame da UX/UI (plan.md da
-// SPEC-013, Pendências). Até lá, a mensagem pede que o novo principal seja
-// definido antes, na propriedade. Os textos do principal e da transferência são
-// propostos: a seção 4.4 do Conteúdo e Mensagens de Usuários só tem o do último
-// responsável na inativação.
+// A escolha do novo principal fica no bloco "Novo principal" das telas (T078,
+// `new-primary-managers.js`); a mensagem do principal abaixo só aparece quando o
+// 409 não traz os responsáveis que ficam. Os textos do principal e da
+// transferência são propostos: a seção 4.4 do Conteúdo e Mensagens de Usuários
+// só tem o do último responsável na inativação.
 
 /** "A", "A e B" ou "A, B e C". */
 function joinNames(names) {
@@ -23,7 +23,11 @@ function joinNames(names) {
  * @param {string} verb "inativar" ou "transferir".
  */
 export function describeLastManagerBlock(name, propertyNames, verb) {
-  const properties = propertyNames.length ? ` ${joinNames(propertyNames)}` : "";
+  if (propertyNames.length > 1) {
+    return `${name} é a última pessoa responsável ativa pelas propriedades ${joinNames(propertyNames)}. Defina outro responsável por cada uma antes de ${verb}.`;
+  }
+
+  const properties = propertyNames.length ? ` ${propertyNames[0]}` : "";
 
   return `${name} é a última pessoa responsável ativa pela propriedade${properties}. Defina outro responsável antes de ${verb}.`;
 }
