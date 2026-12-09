@@ -13,11 +13,13 @@
 Esta spec substitui as Tasks [TASK-DOC-065](../../docs/09-tasks/documentacao/task-doc-065-dados-agregados-e-contadores-exibidos.md) (decisão e registro nos contratos) e [TASK-ORG-059](../../docs/09-tasks/backend/task-org-059-dados-agregados-e-contadores.md) (disponibilização no servidor). Ela descreve só o que as telas revisadas exibem e o acervo ainda não entrega.
 
 - Decisões da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
-  - **DOC-065** q1: quais dados entram no MVP. q2: de qual serviço vem cada número.
+  - **DOC-065** q1: quais dados entram no MVP. q2: de qual serviço vem cada número; quanto à quantidade de propriedades e de colaboradores por cargo, corrigida pela DEC-068 q2.
   - **DEC-028** q2: a quantidade de colaboradores por cargo do setor e "Responsáveis por hotel" saem da SPEC-006 e vêm para esta spec.
   - **DOC-068** q6 a q8: o setor tem de 0 a 5 responsáveis em cada propriedade, escolhidos entre os colaboradores do setor ali.
   - **DOC-070** q4: o filtro "Setor" da lista de cargos vira "Tipo de setor".
   - **DEC-012**: a situação "Todas" é o padrão das listas.
+  - **DEC-067** q1 a q3: a quantidade de propriedades por tipo, a saída do VINC 11.03 e o bloco do setor sem frame e o número fora do alcance.
+  - **DEC-068** q1: quem aparece em cada hotel do bloco do setor. q2: a quantidade de propriedades e de colaboradores por cargo vem do Serviço de Usuários.
 - Feature Specs: [FEAT-ORG-001](../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) (propriedades), [FEAT-ORG-003](../../docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) (setores), [FEAT-ORG-005](../../docs/03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) (cargos) e [FEAT-ORG-008](../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) (Vínculos).
 - Regras de negócio de Estrutura Organizacional: `RN-ORG-41` a `RN-ORG-54` (responsáveis do setor na propriedade) e `RN-ORG-201` (cargo do catálogo, sem setor próprio).
 - Contratos: [Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml).
@@ -46,6 +48,11 @@ Esta spec substitui as Tasks [TASK-DOC-065](../../docs/09-tasks/documentacao/tas
 - P: Os avatares de colaboradores no card da propriedade (PROP 11.01) entram no MVP? → R: Sim, como no frame: o card mostra até três avatares, com as iniciais, de colaboradores da propriedade, junto de "N colaboradores"; sem colaboradores, "Nenhum colaborador", sem avatar (PROP 11.02); com o Serviço de Usuários fora, "Colaboradores indisponíveis", sem avatar (PROP 11.03). Os avatares mostram pessoas, e por isso só aparecem para quem pode consultar os usuários daquela propriedade (`users.users.read`, com o escopo da matriz de Usuários); para os demais, o card mostra só "N colaboradores". Substitui a DOC-065 q1 e o esclarecimento de 2026-12-07 nesse ponto; a decisão no Suricato precisa ser atualizada (revisão dos frames do Figma, 2026-12-09).
 - P: A seção "Colaboradores vinculados" do detalhe do cargo (CARG 11.03) entra no MVP? → R: Sim, como no frame: abaixo do "Resumo do cargo", uma prévia de até três colaboradores do cargo, cada um com o avatar, o nome e a propriedade em que ocupa o cargo, e **Ver todos (N)**, que abre a lista de usuários filtrada pelo cargo; com o Serviço de Usuários fora, "Não foi possível carregar os colaboradores agora." com **Tentar novamente** (CARG 11.04). A lista mostra só as pessoas que quem consulta pode ver (`users.users.read`, com escopo); com a permissão só com escopo, **Ver todos** aparece sem o número, porque o total somaria propriedades fora do alcance (ADR-007); sem `users.users.read`, a seção não aparece. Substitui o esclarecimento de 2026-12-07 sobre essa seção (revisão dos frames do Figma, 2026-12-09).
 - P: O bloco do detalhe do setor segue o frame "Gestão por unidade", com o "Responsável principal" e a "Equipe" de cada hotel? → R: Sim. O bloco se chama "Gestão por unidade", com o subtítulo "Cada hotel tem responsáveis próprios pela {setor}." (SET 11.01); cada hotel mostra o "Responsável principal", que é o principal do setor naquela propriedade (`RN-ORG-43` e `RN-ORG-44`), e a "Equipe", a quantidade de colaboradores do setor naquela propriedade, a mesma contagem por setor na propriedade que já existe. Os responsáveis continuam sendo de 0 a 5 por propriedade (DOC-068 q6 e q7); a tela mostra só o principal. Com a contagem indisponível, vale o aviso do SET 11.02 ("Não foi possível mostrar o tamanho das equipes agora. Os responsáveis aparecem normalmente."). A busca, os filtros e "Mostrar mais" do esclarecimento de 2026-12-07 continuam, e a busca passa a usar o nome do responsável principal. Substitui a DOC-065 q1 (a "Equipe" fora do MVP) e o esclarecimento de 2026-12-07 sobre quem aparece em cada hotel; a decisão no Suricato precisa ser atualizada (revisão dos frames do Figma, 2026-12-09).
+- P: A quantidade de propriedades por tipo, em Vínculos, conta só as ativas? → R: Não. Conta as propriedades do tipo em todas as situações, ativas e inativas, e o texto do aviso de alcance fica como está (DEC-067 q1, Bee, 2026-12-09).
+- P: O VINC 11.03 (quantidade de propriedades indisponível na escolha do tipo) fica na spec? → R: Não. O VINC 11.03 sai, e fica só o VINC 11.04, o aviso sem a quantidade (DEC-033 q1), para quando o número não vier (DEC-067 q2, Bee, 2026-12-09).
+- P: Enquanto não há frame, o bloco do setor com os responsáveis por hotel segue o padrão da lista de propriedades, e o número que a pessoa não pode ver por alcance só não aparece? → R: Sim, as duas. O bloco segue a lista de propriedades: busca; Filtros com Situação, "Todas" como padrão, e Região; vazio e sem resultados com os textos dessa lista. O número fora do alcance só não aparece, sem virar zero nem "indisponível" (DEC-067 q3, Bee, 2026-12-09).
+- P: Quem são os "Responsáveis por hotel" do detalhe do setor? → R: Os responsáveis do setor em cada propriedade, e não o responsável da propriedade, como no esclarecimento de 2026-12-07 (DEC-068 q1, Bee, 2026-12-09).
+- P: De onde vem a quantidade de propriedades e de colaboradores por cargo? → R: Do Serviço de Usuários, porque quem ocupa cada cargo é dado de Usuários (ADR-016) e um serviço não lê o banco do outro (ADR-001). Corrige o "de onde" da DOC-065 q2 (DEC-068 q2, Eduardo Kipper, 2026-12-09).
 
 ## Telas e frames do Figma
 
@@ -56,7 +63,7 @@ Frames da página SPEC 011 — CONTADORES E DADOS AGREGADOS, seção Mobile, do 
 | Propriedades, colaboradores no card | [PROP 11.01 · Lista com colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724), [PROP 11.02 · Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4879), [PROP 11.03 · Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4997) | Preenchido, vazio, indisponível |
 | Cargos, indicadores e vinculados | [CARG 11.01 · Lista — Indicadores e vinculados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5128), [CARG 11.02 · Lista — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5266), [CARG 11.03 · Detalhe — Colaboradores e propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5405), [CARG 11.04 · Detalhe — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5496) | Preenchido, vazio ("Nenhum vinculado"), indisponível |
 | Setor, dados por unidade | [SET 11.01 · Detalhe — Gestão por unidade e colaboradores por cargo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5566), [SET 11.02 · Detalhe — Números indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5702) | Preenchido, indisponível |
-| Vínculos, propriedades por tipo | [VINC 11.01 · Tipos com quantidade de propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5841), [VINC 11.02 · Aviso de alcance com quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5922), [VINC 11.03 · Tipos — Quantidade indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5927), [VINC 11.04 · Aviso de alcance sem a quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-6009) | Preenchido, confirmação, indisponível |
+| Vínculos, propriedades por tipo | [VINC 11.01 · Tipos com quantidade de propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5841), [VINC 11.02 · Aviso de alcance com quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5922), [VINC 11.04 · Aviso de alcance sem a quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-6009) | Preenchido, confirmação, indisponível |
 
 > **Divergência resolvida:** vale a tela. Os avatares do card da propriedade entram no MVP (PROP 11.01), só para quem pode consultar os usuários da propriedade; os demais veem "N colaboradores" (esclarecimento de 2026-12-09, FR-016 e FR-017).
 
@@ -66,9 +73,9 @@ Frames da página SPEC 011 — CONTADORES E DADOS AGREGADOS, seção Mobile, do 
 
 > **Telas a desenhar:** a seção "Colaboradores vinculados" do detalhe do cargo sem nenhum colaborador. A UX/UI desenha.
 
-> **Telas a desenhar:** no bloco "Responsáveis por hotel" do detalhe do setor, a busca, o painel de Filtros (Situação, com "Todas" como padrão, e Região, no padrão do filtro da lista de propriedades), o card da propriedade com 0 responsáveis e com vários (até 5) e os estados vazio (setor sem propriedades) e sem resultados (busca ou filtros sem resultado); e, nas telas da tabela "Dados desta spec", como a tela fica quando o número não aparece por falta de alcance (permissão só com escopo de propriedade, FR-009). A UX/UI desenha.
+> **Telas a desenhar:** no bloco "Responsáveis por hotel" do detalhe do setor, a busca, o painel de Filtros (Situação, com "Todas" como padrão, e Região, no padrão do filtro da lista de propriedades), o card da propriedade com 0 responsáveis e com vários (até 5) e os estados vazio (setor sem propriedades) e sem resultados (busca ou filtros sem resultado). A UX/UI desenha. Enquanto não há frame, o bloco segue o padrão da lista de propriedades, com a busca, os Filtros e os textos de vazio e de sem resultados dessa lista (DEC-067 q3). O número que não aparece por falta de alcance (FR-009) não precisa de frame: ele só não aparece (DEC-067 q3).
 
-> **Frame sem requisito:** o VINC 11.03 mostra a quantidade de propriedades por tipo como indisponível ("O número de propriedades não está disponível agora."), mas esse número depende só de Estrutura Organizacional e continua aparecendo com o Serviço de Usuários fora (FR-005); a spec não descreve quando ele fica indisponível. A PO decide.
+> **Frame retirado:** o VINC 11.03 (quantidade de propriedades por tipo indisponível) saiu da spec; quando o número não vier, vale só o VINC 11.04, o aviso sem a quantidade (DEC-067 q2).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -118,8 +125,8 @@ Em Vínculos → Propriedades, quem escolhe um tipo de propriedade vê quantas p
 
 **Cenários de aceite**:
 
-1. **Dado** Vínculos → Propriedades, **quando** o colaborador abre a escolha do tipo (VINC 11.01), **então** cada tipo mostra a quantidade de propriedades dele.
-2. **Dado** o aviso de alcance da troca dos setores do tipo (VINC 11.02), **quando** ele aparece, **então** informa a quantidade de propriedades atingidas.
+1. **Dado** Vínculos → Propriedades, **quando** o colaborador abre a escolha do tipo (VINC 11.01), **então** cada tipo mostra a quantidade de propriedades dele, contando as ativas e as inativas (DEC-067 q1).
+2. **Dado** o aviso de alcance da troca dos setores do tipo (VINC 11.02), **quando** ele aparece, **então** informa a quantidade de propriedades atingidas, ativas e inativas, com o texto do aviso como está (DEC-067 q1); sem o número, vale o aviso sem a quantidade (VINC 11.04, DEC-033 q1 e DEC-067 q2).
 
 ### História de usuário 4 - Tela que continua útil quando um número não pode ser mostrado (Prioridade: P1)
 
@@ -135,7 +142,7 @@ Os números de colaboradores e os responsáveis vêm do Serviço de Usuários (A
 2. **Dado** o Serviço de Usuários indisponível, **quando** o colaborador abre a lista de propriedades, **então** o card mostra "Colaboradores indisponíveis", sem avatares, igual aos demais contadores, e não como zero (PROP 11.03).
 3. **Dado** o Serviço de Usuários de volta, **quando** o colaborador recarrega a tela, **então** os números voltam a aparecer.
 4. **Dado** um dado que depende só de Estrutura Organizacional (cargos ativos, total e inativos e a quantidade de propriedades por tipo), **quando** o Serviço de Usuários está indisponível, **então** ele continua aparecendo normalmente.
-5. **Dado** uma pessoa com a permissão de leitura só com escopo de propriedade, **quando** ela abre uma tela com um número que soma propriedades fora do alcance dela, **então** esse número não aparece, sem total parcial, e o restante da tela funciona.
+5. **Dado** uma pessoa com a permissão de leitura só com escopo de propriedade, **quando** ela abre uma tela com um número que soma propriedades fora do alcance dela, **então** esse número não aparece, sem total parcial e sem virar zero nem "indisponível", e o restante da tela funciona (DEC-067 q3).
 6. **Dado** a contagem das equipes indisponível no detalhe do setor, **quando** o bloco "Gestão por unidade" é exibido, **então** aparece o aviso "Não foi possível mostrar o tamanho das equipes agora. Os responsáveis aparecem normalmente.", a "Equipe" de cada hotel fica sem número, e os responsáveis principais continuam aparecendo enquanto os nomes puderem ser obtidos (SET 11.02).
 
 ### História de usuário 5 - Ver quem são os colaboradores no card da propriedade (Prioridade: P2)
@@ -159,12 +166,12 @@ Na lista de propriedades, quem pode consultar os usuários da propriedade vê, j
 | Avatares de colaboradores no card da propriedade | Lista de propriedades — PROP 11.01 a PROP 11.03 | Sim | Sim (esclarecimento de 2026-12-09, que substitui a DOC-065 q1 neste ponto), só para quem pode consultar os usuários da propriedade |
 | Indicadores da lista de cargos: ativos, total, inativos e colaboradores | Lista de cargos — CARG 11.01 e CARG 11.02 | Só "colaboradores" | Sim (DOC-065 q1), acompanhando a busca e os filtros |
 | "N vinculados" em cada cargo | Lista de cargos — CARG 11.01 e CARG 11.02 | Sim | Sim (DOC-065 q1) |
-| Colaboradores e propriedades do cargo, no "Resumo do cargo" | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim | Sim (DOC-065 q1) |
+| Colaboradores e propriedades do cargo, no "Resumo do cargo" | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim (DEC-068 q2) | Sim (DOC-065 q1) |
 | Seção "Colaboradores vinculados" (prévia de pessoas e **Ver todos (N)**) | Detalhe do cargo — CARG 11.03 e CARG 11.04 | Sim | Sim (esclarecimento de 2026-12-09), só com as pessoas que quem consulta pode ver |
 | Colaboradores por cargo do setor | Detalhe do setor — SET 11.01 e SET 11.02 ("Cargos do setor") | Sim | Sim (DEC-028 q2 e esclarecimento de 2026-12-07) |
-| "Gestão por unidade": responsável principal do setor em cada propriedade, com busca, filtros e "Mostrar mais" | Detalhe do setor — SET 11.01 e SET 11.02 (busca e filtros a desenhar) | Sim | Sim (DOC-065 q1 e esclarecimentos de 2026-12-07 e de 2026-12-09) |
+| "Gestão por unidade": responsável principal do setor em cada propriedade, com busca, filtros e "Mostrar mais" | Detalhe do setor — SET 11.01 e SET 11.02 (busca e filtros a desenhar; até lá, o padrão da lista de propriedades, DEC-067 q3) | Sim | Sim (DOC-065 q1 e esclarecimentos de 2026-12-07 e de 2026-12-09) |
 | "Equipe" de cada hotel | Detalhe do setor — SET 11.01 e SET 11.02 | Sim | Sim (esclarecimento de 2026-12-09, que substitui a DOC-065 q1 neste ponto) |
-| Quantidade de propriedades por tipo | Vínculos → Propriedades — VINC 11.01 a VINC 11.04 | Não | Sim (DOC-065 q1) |
+| Quantidade de propriedades por tipo, ativas e inativas | Vínculos → Propriedades — VINC 11.01, VINC 11.02 e VINC 11.04 | Não | Sim (DOC-065 q1 e DEC-067 q1) |
 
 ### Estados das telas
 
@@ -173,13 +180,13 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 | Estado | Comportamento do dado agregado |
 | --- | --- |
 | Inicial / carregando | O dado aparece junto com a tela, no mesmo carregamento, com o esqueleto do frame de carregando |
-| Vazio | Sem itens, o contador mostra 0 e o avatar não é exibido ("Nenhum colaborador" no card da propriedade, PROP 11.02, e "Nenhum vinculado" no cargo, CARG 11.01). Sem propriedades, o bloco "Gestão por unidade" mostra um estado vazio (a desenhar, ver "Telas a desenhar") |
-| Sem resultados | A busca ou os filtros do bloco "Gestão por unidade" sem resultado mostram um estado sem resultados (a desenhar, ver "Telas a desenhar") |
+| Vazio | Sem itens, o contador mostra 0 e o avatar não é exibido ("Nenhum colaborador" no card da propriedade, PROP 11.02, e "Nenhum vinculado" no cargo, CARG 11.01). Sem propriedades, o bloco "Gestão por unidade" mostra o estado vazio da lista de propriedades, com os textos dela, até haver frame (DEC-067 q3) |
+| Sem resultados | A busca ou os filtros do bloco "Gestão por unidade" sem resultado mostram o estado sem resultados da lista de propriedades, com os textos dela, até haver frame (DEC-067 q3) |
 | Preenchido | O dado mostra o valor calculado na hora da consulta |
 | Sucesso | Depois de uma ação que muda o número (cadastro, inativação, vínculo, troca de responsáveis), o número da tela reflete a mudança ao recarregar |
 | Erro | A falha de toda a consulta segue o frame de erro de carregamento, com **Tentar novamente** |
 | Indisponível | Com o Serviço de Usuários fora, o número ou o nome que depende dele aparece como "—" ou "indisponível", com um aviso, como no PROP 11.03 ("Colaboradores indisponíveis", sem avatares), CARG 11.02, CARG 11.04 ("Colaboradores vinculados" com **Tentar novamente**) e SET 11.02 (aviso do tamanho das equipes); o restante da tela funciona |
-| Sem permissão | O dado agregado só aparece para quem pode ver a tela; sem permissão, vale o frame de sem permissão da tela. Com a permissão só com escopo, o número que soma propriedades fora do alcance não aparece, e a tela segue |
+| Sem permissão | O dado agregado só aparece para quem pode ver a tela; sem permissão, vale o frame de sem permissão da tela. Com a permissão só com escopo, o número que soma propriedades fora do alcance só não aparece, sem virar zero nem "indisponível", e a tela segue (DEC-067 q3) |
 | Confirmação | Os números usados em avisos de confirmação (como a quantidade de propriedades do VINC 11.02) seguem a regra de indisponibilidade; sem o número, o aviso usa o texto sem quantidade (VINC 11.04, DEC-033 q1) |
 | Offline | Sem rede, a tela segue o comportamento offline do aplicativo; o número não é calculado no aparelho |
 
@@ -203,13 +210,13 @@ Os estados valem para cada tela da tabela, no que diz respeito ao dado agregado.
 
 - **FR-001**: Cada dado da tabela "Dados desta spec" DEVE seguir a marca de MVP registrada nela, com a decisão citada pelo id.
 - **FR-002**: Cada dado aprovado DEVE aparecer na tela indicada, calculado pelo sistema, sem exigir do aplicativo uma consulta por item da lista.
-- **FR-003**: Cada dado que depende dos colaboradores DEVE vir do Serviço de Usuários, e o Serviço de Estrutura Organizacional MUST NOT ler o banco dele (ADR-001 e ADR-016).
+- **FR-003**: Cada dado que depende dos colaboradores DEVE vir do Serviço de Usuários, inclusive a quantidade de propriedades e de colaboradores por cargo (DEC-068 q2), e o Serviço de Estrutura Organizacional MUST NOT ler o banco dele (ADR-001 e ADR-016).
 - **FR-004**: Com o Serviço de Usuários indisponível, a tela DEVE continuar respondendo, e cada número ou nome que depende dele DEVE aparecer como indisponível, nunca como zero.
 - **FR-005**: Os dados que dependem só de Estrutura Organizacional DEVEM continuar aparecendo com o Serviço de Usuários indisponível.
 - **FR-006**: A regra de quem é colaborador contado DEVE ser a das contagens existentes: vínculo oficial ativo; convite pendente não conta.
 - **FR-007**: As telas MUST NOT mostrar os dados marcados como fora do MVP na tabela, nem reservar espaço para eles.
 - **FR-008**: O campo e a operação de cada dado aprovado DEVEM estar nos contratos de Estrutura Organizacional e de Usuários antes da implementação.
-- **FR-009**: O dado agregado DEVE respeitar a permissão de leitura da tela em que aparece; ninguém vê, pelo número, o que não poderia ver pela lista. Para quem tem a permissão só com escopo de propriedade, o número que soma propriedades fora do alcance MUST NOT aparecer, nem como total parcial (ADR-007), e o restante da tela DEVE funcionar.
+- **FR-009**: O dado agregado DEVE respeitar a permissão de leitura da tela em que aparece; ninguém vê, pelo número, o que não poderia ver pela lista. Para quem tem a permissão só com escopo de propriedade, o número que soma propriedades fora do alcance MUST NOT aparecer, nem como total parcial (ADR-007), nem como zero ou "indisponível" (DEC-067 q3), e o restante da tela DEVE funcionar.
 - **FR-010**: A quantidade de colaboradores de uma propriedade DEVE ter, quando o Serviço de Usuários não responde, o mesmo comportamento de indisponibilidade dos demais contadores.
 - **FR-011**: Os indicadores da lista de cargos (ativos, total, inativos e colaboradores) DEVEM acompanhar a busca e os filtros aplicados na lista.
 - **FR-012**: "Gestão por unidade" DEVE mostrar, em cada propriedade em que o setor está (ADR-017), o responsável principal do setor naquela propriedade (`RN-ORG-43` e `RN-ORG-44`, entre os de 0 a 5 da DOC-068 q6 e q7), sem criar um segundo cadastro de responsável, e a "Equipe", com a quantidade de colaboradores do setor naquela propriedade, pela contagem por setor na propriedade que já existe (SET 11.01 e SET 11.02).
