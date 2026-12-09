@@ -24,6 +24,23 @@
   - 56,3% relatam perda de informação.
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): indicador "tempo de ciclo das demandas", medido da abertura à conclusão.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 036 — MINHAS TAREFAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4593)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Minhas tarefas | [TAR 36.01 · Recebidas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4590), [TAR 36.02 · Lembretes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4767), [TAR 36.03 · Enviadas (com tarefa devolvida)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4886), [TAR 36.04 · Concluídas abertas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5027) | Preenchido, atrasada, devolvida, concluídas recolhidas e abertas |
+| Estados da lista | [TAR 36.05 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5164), [TAR 36.06 · Lembretes vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5245), [TAR 36.07 · Recebidas vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5306), [TAR 36.08 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5365), [TAR 36.09 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5424) | Carregamento, vazio, erro, offline |
+| Concluir e mudar o status | [TAR 36.10 · Item concluído pelo círculo — Aviso com Desfazer](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5586), [TAR 36.11 · Detalhe — Recebida (visão do responsável)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5749), [TAR 36.12 · Detalhe — Concluída (reabrir)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5862) | Sucesso, preenchido, sem permissão (o responsável não edita) |
+| Detalhe | [TAR 36.13 · Enviada (visão de quem criou)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5442), [TAR 36.14 · Lembrete](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5547), [TAR 36.15 · Alteração recusada (a tarefa mudou)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5649), [TAR 36.16 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5748) | Preenchido, erro (alteração recusada), offline |
+| Editar | [TAR 36.17 · Preenchido (quem criou)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5865), [TAR 36.18 · Erro de validação (sem título)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5959), [TAR 36.19 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6055), [TAR 36.20 · Lembrete vira tarefa (colega escolhido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6147) | Preenchido, erro de validação, carregamento (salvando), lembrete vira tarefa |
+| Devolver e excluir | [TAR 36.21 · Devolver — Motivo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6242), [TAR 36.22 · Devolver — Motivo obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6376), [TAR 36.23 · Devolver — Aviso de devolução](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6514), [TAR 36.24 · Detalhe — Tarefa devolvida (visão de quem criou)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6655), [TAR 36.25 · Excluir lembrete — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6768), [TAR 36.26 · Excluir lembrete — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6773) | Confirmação, erro de validação, sucesso, devolvida |
+
+Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
+
+Um toque por engano no círculo se desfaz pelo "Desfazer" do aviso flutuante de conclusão (TAR 36.10), com o mesmo efeito da reabertura. O pedido de decidir onde o módulo entra no app está na SPEC-035.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Ver o que é meu numa tela só (Prioridade: P1)
@@ -42,13 +59,13 @@ Em cada bloco, os itens ficam agrupados em Atrasadas, Hoje, Próximas e Sem praz
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador com lembretes, tarefas recebidas e tarefas enviadas, **quando** abre Minhas tarefas, **então** vê os três blocos, e cada item aparece só no bloco que lhe cabe.
-2. **Dado** os itens de um bloco, **quando** a tela abre, **então** eles aparecem agrupados em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem. Dentro de cada grupo, vêm do prazo mais próximo ao mais distante.
-3. **Dado** um item com prazo vencido e não concluído, **quando** aparece na lista, **então** está no grupo Atrasadas, com o sinal de atrasada.
-4. **Dado** um item no bloco Recebidas, **quando** aparece na lista, **então** mostra quem criou. No bloco Enviadas, mostra o responsável.
-5. **Dado** tarefas concluídas nos últimos 30 dias, **quando** a tela abre, **então** elas ficam num grupo "Concluídas" recolhido no fim de cada bloco, que o colaborador pode abrir.
+1. **Dado** um colaborador com lembretes, tarefas recebidas e tarefas enviadas, **quando** abre Minhas tarefas, **então** vê os três blocos, e cada item aparece só no bloco que lhe cabe (TAR 36.01 a 36.03).
+2. **Dado** os itens de um bloco, **quando** a tela abre, **então** eles aparecem agrupados em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem. Dentro de cada grupo, vêm do prazo mais próximo ao mais distante (TAR 36.01).
+3. **Dado** um item com prazo vencido e não concluído, **quando** aparece na lista, **então** está no grupo Atrasadas, com o sinal de atrasada (TAR 36.01).
+4. **Dado** um item no bloco Recebidas, **quando** aparece na lista, **então** mostra quem criou (TAR 36.01). No bloco Enviadas, mostra o responsável (TAR 36.03).
+5. **Dado** tarefas concluídas nos últimos 30 dias, **quando** a tela abre, **então** elas ficam num grupo "Concluídas" recolhido no fim de cada bloco, que o colaborador pode abrir (TAR 36.04).
 6. **Dado** uma tarefa concluída há mais de 30 dias, **quando** a tela abre, **então** ela não aparece em Minhas tarefas. Ela continua existindo e é encontrada pela busca de tarefas, em spec própria.
-7. **Dado** um bloco sem itens, **quando** a tela abre, **então** o bloco mostra o estado vazio, com a opção de criar um lembrete ou uma tarefa (SPEC-035).
+7. **Dado** um bloco sem itens, **quando** a tela abre, **então** o bloco mostra o estado vazio, com a opção de criar um lembrete ou uma tarefa (TAR 36.06 e 36.07; SPEC-035).
 8. **Dado** uma tarefa atribuída a outra pessoa, **quando** um terceiro abre Minhas tarefas, **então** ela não aparece para ele, conforme a regra de quem vê da SPEC-035.
 
 ---
@@ -63,10 +80,10 @@ O responsável marca o andamento da tarefa: de A fazer para Em andamento e para 
 
 **Cenários de aceite**:
 
-1. **Dado** uma tarefa recebida, **quando** o responsável toca no círculo, **então** ela fica Concluída, com a data e a hora de conclusão, e vai para o grupo Concluídas.
+1. **Dado** uma tarefa recebida, **quando** o responsável toca no círculo, **então** ela fica Concluída, com a data e a hora de conclusão, e vai para o grupo Concluídas, com o aviso flutuante e a opção "Desfazer" (TAR 36.10).
 2. **Dado** uma tarefa enviada, **quando** quem criou toca no círculo, **então** ela também fica Concluída (decisão da PO de 2026-12-02).
-3. **Dado** o detalhe de uma tarefa, **quando** o responsável muda o status para Em andamento, **então** o status muda para quem criou e para o responsável.
-4. **Dado** uma tarefa concluída, **quando** o responsável ou quem criou a reabre, **então** ela volta para A fazer, a data de conclusão é limpa, e a reabertura entra no histórico (decisão da PO de 2026-12-02).
+3. **Dado** o detalhe de uma tarefa, **quando** o responsável muda o status para Em andamento, **então** o status muda para quem criou e para o responsável (TAR 36.11).
+4. **Dado** uma tarefa concluída, **quando** o responsável ou quem criou a reabre, **então** ela volta para A fazer, a data de conclusão é limpa, e a reabertura entra no histórico (TAR 36.12, decisão da PO de 2026-12-02).
 5. **Dado** um terceiro, **quando** tenta mudar o status direto na API, **então** o servidor recusa.
 
 ---
@@ -81,18 +98,18 @@ Ao tocar num item, o colaborador vê o detalhe: título, descrição, prazo, sta
 
 **Cenários de aceite**:
 
-1. **Dado** um item da lista, **quando** o colaborador toca nele, **então** abre o detalhe, com todos os dados da tarefa e o link da origem no Chat, quando houver, conforme a SPEC-035.
-2. **Dado** uma tarefa enviada, **quando** quem criou edita o título, a descrição ou o prazo e salva, **então** a mudança vale para os dois e entra no histórico, com o valor anterior e o novo (decisão da PO de 2026-12-02).
-3. **Dado** uma tarefa recebida, **quando** o responsável abre o detalhe, **então** não pode editar o título, a descrição, o prazo nem o responsável, e o servidor recusa a tentativa feita direto na API (decisão da PO de 2026-12-02).
+1. **Dado** um item da lista, **quando** o colaborador toca nele, **então** abre o detalhe, com todos os dados da tarefa e o link da origem no Chat, quando houver, conforme a SPEC-035 (TAR 36.11, 36.13 e 36.14).
+2. **Dado** uma tarefa enviada, **quando** quem criou edita o título, a descrição ou o prazo e salva, **então** a mudança vale para os dois e entra no histórico, com o valor anterior e o novo (TAR 36.17, decisão da PO de 2026-12-02).
+3. **Dado** uma tarefa recebida, **quando** o responsável abre o detalhe, **então** não pode editar o título, a descrição, o prazo nem o responsável, e o servidor recusa a tentativa feita direto na API (TAR 36.11, decisão da PO de 2026-12-02).
 4. **Dado** uma tarefa enviada, **quando** quem criou escolhe outro colega como responsável, **então**:
    - o novo responsável passa a vê-la em Recebidas;
    - o anterior deixa de vê-la;
    - a troca entra no histórico.
 
    A escolha segue a regra de colegas da SPEC-035 (DEC-023 q1).
-5. **Dado** um lembrete, **quando** quem criou escolhe um colega como responsável, **então** o lembrete vira tarefa, sai de Lembretes e vai para Enviadas. O colega passa a vê-la em Recebidas (decisão da PO de 2026-12-02).
+5. **Dado** um lembrete, **quando** quem criou escolhe um colega como responsável, **então** o lembrete vira tarefa, sai de Lembretes e vai para Enviadas. O colega passa a vê-la em Recebidas (TAR 36.20, decisão da PO de 2026-12-02).
 6. **Dado** uma tarefa enviada, **quando** quem criou escolhe a si mesmo como responsável, **então** ela vira lembrete e vai para Lembretes. O antigo responsável deixa de vê-la (decisão da PO de 2026-12-02).
-7. **Dado** a edição sem título, **quando** quem criou tenta salvar, **então** é recusada, como na criação.
+7. **Dado** a edição sem título, **quando** quem criou tenta salvar, **então** é recusada, como na criação (TAR 36.18).
 8. **Dado** um prazo editado para o passado, **quando** quem criou salva, **então** é aceito, e a tarefa fica atrasada, como na criação (SPEC-035).
 
 ---
@@ -107,16 +124,16 @@ O responsável que não pode fazer a tarefa a devolve a quem criou, com um motiv
 
 **Cenários de aceite**:
 
-1. **Dado** uma tarefa recebida, não concluída, **quando** o responsável escolhe "Devolver", escreve o motivo e confirma, **então**:
+1. **Dado** uma tarefa recebida, não concluída, **quando** o responsável escolhe "Devolver", escreve o motivo e confirma (TAR 36.21), **então**:
    - a tarefa fica sem responsável e marcada "Devolvida", com o status A fazer;
    - ela aparece em Enviadas para quem criou, com o motivo;
-   - ela deixa de aparecer para quem devolveu.
-2. **Dado** a devolução sem motivo, **quando** o responsável tenta confirmar, **então** é recusada com aviso no campo.
-3. **Dado** uma tarefa devolvida, **quando** quem criou escolhe outro responsável, **então** ela deixa de estar marcada "Devolvida" e segue como tarefa atribuída.
+   - ela deixa de aparecer para quem devolveu, com o aviso flutuante do TAR 36.23.
+2. **Dado** a devolução sem motivo, **quando** o responsável tenta confirmar, **então** é recusada com aviso no campo (TAR 36.22).
+3. **Dado** uma tarefa devolvida, **quando** quem criou escolhe outro responsável, **então** ela deixa de estar marcada "Devolvida" e segue como tarefa atribuída ("Atribuir a outra pessoa" no TAR 36.24).
 4. **Dado** uma tarefa devolvida, **quando** quem criou escolhe a si mesmo, **então** ela vira lembrete.
 5. **Dado** uma tarefa devolvida, **quando** quem criou a conclui, **então** ela fica Concluída.
 6. **Dado** a devolução, **quando** ela acontece, **então** entra no histórico, com quem devolveu, o motivo, a data e a hora.
-7. **Dado** um lembrete, **quando** o colaborador abre o detalhe, **então** não há a opção "Devolver".
+7. **Dado** um lembrete, **quando** o colaborador abre o detalhe, **então** não há a opção "Devolver" (TAR 36.14).
 
 ---
 
@@ -130,7 +147,7 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
 
 **Cenários de aceite**:
 
-1. **Dado** um lembrete, **quando** quem criou escolhe "Excluir" e confirma, **então** o lembrete some de Minhas tarefas, e o histórico e o evento de auditoria ficam guardados até o fim do prazo de guarda da SPEC-035.
+1. **Dado** um lembrete, **quando** quem criou escolhe "Excluir" e confirma (TAR 36.25), **então** o lembrete some de Minhas tarefas (TAR 36.26), e o histórico e o evento de auditoria ficam guardados até o fim do prazo de guarda da SPEC-035.
 2. **Dado** a confirmação da exclusão, **quando** o colaborador cancela, **então** nada muda.
 3. **Dado** uma tarefa atribuída a outra pessoa, **quando** alguém tenta excluí-la, inclusive direto na API, **então** a opção não aparece e o servidor recusa.
 
@@ -140,48 +157,17 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
 
 - **Prazo só com data, sem hora**: vence no fim daquele dia. Fica em Hoje durante o dia e em Atrasadas a partir do dia seguinte.
 - **Tarefa devolvida**: fica sem responsável. Ela não aparece no Painel da equipe até ser atribuída de novo.
-- **Duas pessoas mudando a mesma tarefa ao mesmo tempo**: por exemplo, quem criou troca o responsável enquanto o responsável conclui. A segunda alteração é recusada quando a tarefa mudou depois de aberta, com aviso e a tarefa atualizada.
+- **Duas pessoas mudando a mesma tarefa ao mesmo tempo**: por exemplo, quem criou troca o responsável enquanto o responsável conclui. A segunda alteração é recusada quando a tarefa mudou depois de aberta, com aviso e a tarefa atualizada (TAR 36.15).
 - **Toque duplo no círculo**: conclui uma vez só.
 - **Sem conexão**:
   - os itens já carregados continuam visíveis;
   - concluir, mudar o status, editar, devolver e excluir ficam indisponíveis, com aviso;
-  - o formulário de edição mantém o que foi digitado.
+  - o formulário de edição mantém o que foi digitado (TAR 36.09 e 36.16).
 - **Muitos itens**: a lista carrega aos poucos ao rolar, dentro de cada bloco.
 - **Tarefa que passou ao gestor pela inativação do responsável** (SPEC-035, DEC-024): aparece em Recebidas para o gestor e continua em Enviadas para quem criou.
 - **Tarefa devolvida cujo criador é inativado**: passa ao gestor organizacional de quem criou e deixa de estar devolvida. Sem gestor ativo, fica como está (revisão de 2026-12-08 do ADR-046, decisão do Tech Lead).
 - **Fora desta spec, por ser de outras specs do módulo**: os avisos de conclusão, devolução, atribuição e prazo; o Painel da equipe; a busca e os filtros, inclusive das concluídas antigas.
 - **Fora do MVP (DEC-022 e recorte da PO)**: quadro kanban, etiquetas, prioridades, comentários, anexos, subtarefas e vários responsáveis.
-
-### Estados das telas
-
-Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 036 — MINHAS TAREFAS**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Minhas tarefas | Carregamento | Indicação enquanto os blocos carregam | [36.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5164) |
-| Minhas tarefas | Preenchido | Lembretes, Recebidas e Enviadas, cada um com Atrasadas, Hoje, Próximas e Sem prazo e o grupo Concluídas recolhido | [36.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4590), [36.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4767), [36.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4886), [36.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5027) |
-| Minhas tarefas | Vazio | Por bloco: mensagem e a opção de criar | [36.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5245), [36.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5306) |
-| Minhas tarefas | Erro | Falha ao carregar, com tentar de novo | [36.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5365) |
-| Minhas tarefas | Offline | Itens já carregados visíveis; ações indisponíveis, com aviso | [36.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5424) |
-| Item da lista | Preenchido | Círculo para concluir, título, prazo, sinal de atrasada; quem criou em Recebidas, responsável ou "Devolvida" em Enviadas | [36.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4590), [36.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-4886) |
-| Item da lista | Sucesso | Aviso flutuante de conclusão | [36.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5586) |
-| Detalhe | Preenchido | Todos os dados, a origem no Chat e as ações que cabem a quem vê | [36.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5442), [36.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5547), [36.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5862) |
-| Detalhe | Sem permissão | O responsável vê título, descrição, prazo e responsável sem poder editar | [36.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2983-5749) |
-| Detalhe | Erro | Alteração recusada porque a tarefa mudou, com a tarefa atualizada | [36.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5649) |
-| Editar | Preenchido, erro de validação e salvando | Título, descrição, prazo e responsável; título vazio recusado; salvar indisponível enquanto salva | [36.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5865), [36.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5959), [36.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6055) |
-| Devolver | Confirmação e erro de validação | Motivo obrigatório e confirmação | [36.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6242), [36.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6376) |
-| Excluir lembrete | Confirmação | Confirmação antes de excluir | [36.25](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6768) |
-| Detalhe | Offline | Dados visíveis; concluir, mudar o status e devolver indisponíveis, com aviso | [36.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-5748) |
-| Editar | Lembrete vira tarefa | Ao escolher um colega, aviso de que sai de Lembretes e vai para Enviadas (cenário 5 da história 3) | [36.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6147) |
-| Devolver | Sucesso | Aviso flutuante e a tarefa sai da lista de quem devolveu | [36.23](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6514) |
-| Detalhe | Devolvida | Visão de quem criou: motivo, sem responsável, atribuir a outra pessoa ou concluir | [36.24](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6655) |
-| Excluir lembrete | Sucesso | Aviso flutuante e o lembrete sai de Lembretes | [36.26](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2984-6773) |
-
-**Pedidos para a UX/UI**:
-
-- Desenhar o bloco Enviadas, a marca "Devolvida" e o detalhe da tarefa.
-- Decidir como se recupera um toque por engano no círculo. A recomendação é oferecer "Desfazer" no aviso flutuante, com o mesmo efeito da reabertura.
-- O pedido de decidir onde o módulo entra no app está na SPEC-035.
 
 ## Requisitos *(obrigatório)*
 
