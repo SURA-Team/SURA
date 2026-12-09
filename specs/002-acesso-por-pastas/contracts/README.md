@@ -38,7 +38,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 - Schemas novos: `Folder`, `FolderOwnerUnit`, `FolderViewerAccess`, `CreateFolderInput`, `RenameFolderInput`, `AccessGrantType`, `AccessGrant`, `CreateAccessGrantInput`, `FolderAccess`, `FileAccessMode`, `FileAccess`, `FileAccessModeInput`, `CreateEmergencyAccessInput`, `EmergencyAccess` e os envelopes.
 - Campos novos: `CreateFileInput.folderId`, `File.folderId` e `File.accessMode`.
 - Respostas e códigos novos: `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED` (com `details.reason`: `folderAccess`, `unitManager`, `adminOnly` ou `ownerUnit`), `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN`, `EMERGENCY_ACCESS_NOT_FOUND` e a resposta `ServiceUnavailable`.
-- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida; as rotas entram antes do `/speckit-tasks`), regras da D2 e D3 e o aviso de emergência (`DEC-060`).
+- `x-sura-pendencias`: nomes e opções da concessão (D1 do plano, decidida; as rotas entram antes do `/speckit-tasks`), regras da D2 e da D3, decididas na `DEC-080` e na `DEC-081`, e o aviso de emergência (`DEC-060`).
 
 ## Usuários
 

@@ -121,7 +121,7 @@ Nenhuma dependência nova.
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3 (`DEC-081`) ficam como `NEEDS CLARIFICATION`, sem solução escolhida em silêncio. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
+| I. Spec primeiro | Atende, com pendências | O `spec.md` está esclarecido, e o plano e os contratos estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3 foram decididas pela UX/UI na `DEC-081`, no mesmo dia. Os ajustes do `spec.md` pela `DEC-066` foram listados para a PO |
 | II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
 | III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. A D2 toca permissões e, se aceita, revisa o ADR-054 antes do código dela |
@@ -185,7 +185,7 @@ O resumo está em [contracts/README.md](contracts/README.md).
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Os itens abaixo ficam `NEEDS CLARIFICATION`, e o `/speckit-tasks` só gera as tarefas deles depois da resposta. O contrato já está escrito de forma que nenhuma das respostas o quebre.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todos foram decididos: a D1 e a D2 q1 a q3 pelo Tech Lead (a D2 na `DEC-080`), e a D2 q4 e a D3 pela UX/UI na `DEC-081`. Não há decisão em aberto; antes do `/speckit-tasks`, falta escrever nos contratos as operações da D1.
 
 ### D1 — Nomes e opções da tela de conceder acesso — decidida
 
@@ -210,7 +210,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Impacto:** as duas rotas internas mexem nos contratos de Usuários e de Estrutura, que as specs do G1 e do G2 também editam. Entram como acréscimo, numa revisão deste plano.
 - **Até as rotas entrarem nos contratos:** o backend de concessão é implementado com os identificadores. A tela de conceder (ARQ 02.22) e os nomes de setor e de perfil esperam.
 
-### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 `NEEDS CLARIFICATION` (`DEC-081` q2)
+### D2 — Regras de criação e de acesso próprio que a spec não fecha — q1 a q3 decididas (`DEC-080`); q4 decidida (`DEC-081` q2)
 
 - **Decisão (`DEC-080`, Tech Lead, Eduardo Kipper, 2026-12-09):** q1, q2 e q3 como recomendado abaixo; na q2, só os responsáveis da unidade dona criam pastas e subpastas. É de mão única: as três regras entram como revisão do ADR-054, no PR #203 (a q2 altera o item 4), e o código delas só recebe merge depois dela. O contrato já foi alterado: `createFolder` exige ser responsável da unidade dona (403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager`) e `setFileAccessMode` copia as concessões da pasta.
 
@@ -246,9 +246,11 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Recomendação:** o nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas. Na raiz, a comparação é entre as pastas da mesma unidade dona; na subpasta, entre as irmãs.
 - **Tipo:** mão dupla. O contrato já está escrito assim.
 
-**Até a revisão do ADR-054:** q1 a q3 não recebem merge. A q4 segue o contrato, que já está escrito assim, até a resposta da `DEC-081` q2.
+**Até a revisão do ADR-054:** q1 a q3 não recebem merge. A q4 foi decidida como recomendado na `DEC-081` q2 e segue o contrato, que já está escrito assim.
 
-### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION` (`DEC-081` q1)
+### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa — decidida (`DEC-081` q1)
+
+- **Decisão (UX/UI, `DEC-081` q1, 2026-12-09):** como recomendado: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona (`ownerUnit`). O aplicativo usa `sharedWithoutParent` só para não mostrar o caminho.
 
 - **Tipo:** tela e fluxo, decididos pela UX/UI.
 - **Contexto:** o acesso não é herdado. Quem recebe acesso só a uma subpasta não chega a ela navegando, porque não abre a pasta-mãe. Os frames ARQ 02.01 e 02.08 não mostram esse caso.
@@ -259,7 +261,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
   - a q4 da D2 só impede nome repetido no mesmo nível, então duas subpastas "Contratos", do Financeiro e do RH, podem aparecer lado a lado no início. Proposta: mostrar o nome da unidade dona (`ownerUnit`, já no contrato), que não revela a pasta-mãe;
   - a UX/UI pode preferir uma seção à parte, como "Compartilhadas com você", em vez de misturar com as pastas da raiz.
 - **Contrato (decisão técnica do Tech Lead, 2026-12-09):** `Folder` ganha o campo opcional `sharedWithoutParent`, verdadeiro nessas subpastas, para que o aplicativo as mostre como a UX/UI decidir, sem mudar o contrato depois.
-- **Até a decisão:** o backend devolve essas subpastas em `listFolders` sem `parentId`, com `sharedWithoutParent`, e a tela do início espera o frame.
+- **Contrato:** `listFolders` sem `parentId` devolve essas subpastas, com `sharedWithoutParent` e `ownerUnit`. A tela do início segue o frame da UX/UI.
 
 ## Estrutura do projeto
 
@@ -364,7 +366,7 @@ Só depois de existir um perfil além do `admin` (`DEC-066` q1):
 6. Rotina do fim e do vencimento.
 7. Aplicativo, pelos frames, com a conferência com o Figma.
 8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009.
-9. O que depende da D1, depois das rotas nos contratos, e o que depende da D2, da D3 e da `DEC-060`, depois das respostas.
+9. O que depende da D1, depois das rotas nos contratos, o que depende da D2 q1 a q3, depois da revisão do ADR-054 (#203), e o que depende da `DEC-060`, depois da SPEC-040.
 
 ## Para a SPEC-001
 
