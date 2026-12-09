@@ -87,7 +87,7 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 
 - **Decisão:** até **10 arquivos por envio**. Cada arquivo tem o próprio registro, a própria URL e a própria confirmação; não há operação em lote no servidor. O aplicativo envia um arquivo por vez, na ordem da seleção, e mostra o andamento de cada um (ARQ 01.14). A falha de um não interrompe os seguintes nem desfaz os já enviados (ARQ 01.16). "Tentar de novo" repete só os que falharam, com o mesmo `fileId` (R2). O resultado de cada um vem do acompanhamento de R8 (ARQ 01.22).
 - **Motivo:** um por vez mantém o uso da rede previsível no celular e a barra de cada arquivo fiel; 10 cobre o envio de um conjunto de documentos sem deixar a tela de andamento longa.
-- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Pedido à UX/UI no plano (rascunho de DEC de tela). Até a resposta, o aplicativo limita a seleção onde o seletor permite (`selectionLimit` do `expo-image-picker`) e a regra fica só no modelo, sem texto novo.
+- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Pedido à UX/UI no plano (rascunho de DEC de tela). Até a resposta, só o seletor de imagens limita a seleção (`selectionLimit` do `expo-image-picker`, comportamento nativo); a seleção do seletor de documentos não é cortada em silêncio, e a tarefa de tela do limite espera o frame.
 - **Escolha de documentos:** `expo-document-picker` (dependência nova do Expo SDK 58), com vários arquivos e os tipos da política. Imagens continuam pelo `expo-image-picker`.
 
 ## R12. Rascunho do envio e "Cancelar" (FR-014) — `NEEDS CLARIFICATION`

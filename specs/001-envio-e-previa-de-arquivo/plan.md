@@ -122,7 +122,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Pergunta:** o que a etapa Arquivo mostra quando a pessoa escolhe mais de 10 arquivos?
 - **Recomendação:** um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01.
 - **Motivo:** reaproveita o padrão de erro por arquivo que a UX/UI já desenhou e evita recusar a seleção inteira.
-- **Até a decisão:** o modelo do envio aplica o limite sem texto novo, e a tarefa de tela espera o frame.
+- **Até a decisão:** a tarefa de tela do limite espera o frame. Só o seletor de imagens limita a seleção a 10 (`selectionLimit`, comportamento nativo do seletor). O aplicativo não corta em silêncio a seleção do seletor de documentos, que não permite limitar a quantidade.
 
 ### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 `NEEDS CLARIFICATION`
 
