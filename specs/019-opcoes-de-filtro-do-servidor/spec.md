@@ -25,7 +25,7 @@ Esta spec descreve só o que falta. O comportamento atual e as decisões já tom
 - A decisão e a documentação do filtro de situação: opções "Todas / Ativas / Inativas" nas listas de propriedades, setores e cargos, "Todas" como padrão, sem status múltiplo e sem opção ou selo "Em implantação" (TASK-DOC-057 e DEC-012).
 - O valor `all` do filtro de situação já descrito no contrato de Estrutura Organizacional.
 - A lista de usuários com os chips de situação e as duas requisições de "Convite pendente" (a junção continua no aplicativo, conforme a DEC-012).
-- O desenho das telas: nada muda visualmente; esta spec não altera tela, fluxo nem layout.
+- O desenho das telas existentes: nada muda visualmente. Os estados novos das opções e a transferência individual estão na página SPEC 019 do WIREFRAME (ver [Telas e frames do Figma](#telas-e-frames-do-figma)).
 
 ### O que falta fazer (resumo)
 
@@ -46,6 +46,24 @@ Perguntas desta sessão:
 - Q: As telas de detalhe do setor e de inativação de usuário entram nesta spec, com operação própria do servidor? → A: não; ficam para uma spec própria, que define as operações do servidor.
 - Q: O que o convite e a transferência mostram quando a Estrutura Organizacional está indisponível ao montar as opções? → A: os campos de propriedade, setor e cargo ficam bloqueados, o envio fica desabilitado e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", oferece "Tentar novamente"; os demais campos preenchidos são mantidos. Decisão de tela da UX/UI: registrada como pedido, que confirma o texto.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 019 — OPÇÕES DE FILTRO DO SERVIDOR, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Situação "Todas" nas listas | [PROP 19.01 · Propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4593), [SET 19.01 · Setores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4725), [CARG 19.01 · Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4841) | Inicial (opção "Todas"), preenchido |
+| Filtro de usuários — opções | [USR 19.01 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4953), [USR 19.02 · Opções do seu alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5064), [USR 19.03 · Erro ao carregar as opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5165), [USR 19.04 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5269) | Carregamento, preenchido, erro, offline |
+| Convite — opções | [USR 19.05 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5373), [USR 19.06 · Estrutura indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5460), [USR 19.07 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5558) | Carregamento, indisponível, offline |
+| Transferir usuário | [USR 19.08 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5650), [USR 19.09 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5739), [USR 19.10 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5813), [USR 19.11 · Campos travados pelo escopo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5902), [USR 19.12 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6014), [USR 19.13 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6019) | Inicial, carregamento, preenchido, campos travados, confirmação, enviando |
+| Transferir usuário — estados | [USR 19.14 · Erro de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6110), [USR 19.15 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6206), [USR 19.16 · Falha no envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6268), [USR 19.17 · Estrutura indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6364), [USR 19.18 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6459), [USR 19.19 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6470) | Erro de validação, sucesso, erro, indisponível, sem permissão, offline |
+
+A página traz só os estados que esta spec acrescenta. Os demais estados das listas de Propriedades, Setores e Cargos (carregamento, vazio, nenhum resultado, erro e sem permissão), do painel "Filtrar usuários" e do convite estão nas páginas das specs que entregam essas telas (SPEC 005 a 007 e SPEC 015), e não mudam. Desta spec, valem dois frames da página SPEC 015: o convite com campos travados pelo escopo (USR 15.19) e o pop-up de sem permissão do convite (USR 15.22).
+
+Componentes do Design System: os já usados nas telas citadas (chips e campos de seleção do painel de filtros, campo travado com selo "Travado", alerta e pop-up de sem permissão), por nome, sem propriedades visuais copiadas.
+
+> **Telas a desenhar:** o campo sem nenhuma opção no alcance de quem convida ou transfere (por exemplo, nenhum cargo inferior ao seu), descrito nos casos de borda, e a transferência com escopo `sector` (propriedade e setor travados; o USR 19.11 desenha o escopo `property`). A UX/UI desenha.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Lista com "Todas" mostra todas as situações, vinda do servidor (Prioridade: P1)
@@ -58,8 +76,8 @@ Quem abre as listas de Propriedades, Setores ou Cargos vê, por padrão, os regi
 
 **Cenários de aceite**:
 
-1. **Dado** que existem propriedades ativas e inativas, **quando** o colaborador abre a lista de Propriedades com a opção padrão "Todas", **então** a lista mostra as propriedades de todas as situações e o total de itens e de páginas corresponde à quantidade real.
-2. **Dado** o mesmo cenário em Setores e em Cargos, **quando** a opção "Todas" é aplicada, **então** o resultado inclui os inativos, com paginação coerente.
+1. **Dado** que existem propriedades ativas e inativas, **quando** o colaborador abre a lista de Propriedades com a opção padrão "Todas", **então** a lista mostra as propriedades de todas as situações e o total de itens e de páginas corresponde à quantidade real (PROP 19.01).
+2. **Dado** o mesmo cenário em Setores e em Cargos, **quando** a opção "Todas" é aplicada, **então** o resultado inclui os inativos, com paginação coerente (SET 19.01 e CARG 19.01).
 3. **Dado** a lista aberta em "Todas", **quando** o colaborador escolhe "Ativas" (ou "Inativas"), **então** cada item devolvido tem a situação pedida.
 4. **Dado** uma consulta sem `status`, **quando** a lista é pedida, **então** os inativos não são devolvidos (comportamento atual preservado; o filtro das telas não usa esse caso).
 5. **Dado** um valor de situação fora de `all`, `active` e `inactive`, ou mais de um valor, **quando** a lista é pedida, **então** a resposta é recusada por validação (HTTP 400, `VALIDATION_ERROR`), sem detalhe técnico.
@@ -74,7 +92,7 @@ Quem convida um colaborador recebe do servidor as opções de propriedade, setor
 
 **Por que esta prioridade**: é a única história que corrige comportamento hoje errado (travas do convite não aplicadas no modo real) e tem efeito de segurança (ADR-007 e ADR-030).
 
-**Teste independente**: com um colaborador de escopo `property` e outro de escopo `sector`, abrir "Convidar colaborador" e conferir as opções oferecidas e os campos travados (frame USR 02.7).
+**Teste independente**: com um colaborador de escopo `property` e outro de escopo `sector`, abrir "Convidar colaborador" e conferir as opções oferecidas e os campos travados (frame USR 15.19, da página SPEC 015).
 
 **Cenários de aceite**:
 
@@ -84,7 +102,7 @@ Quem convida um colaborador recebe do servidor as opções de propriedade, setor
 4. **Dado** um colaborador com escopo, **quando** as opções de cargo são montadas, **então** só aparecem cargos permitidos pela hierarquia de cargos do ADR-030.
 5. **Dado** que o colaborador troca a propriedade ou o setor, **quando** as opções dependentes são atualizadas, **então** setor e cargo escolhidos são limpos e as novas opções respeitam o escopo.
 6. **Dado** um colaborador sem `users.invitations.create`, **quando** as opções do convite são pedidas, **então** a resposta é de sem permissão (HTTP 403).
-7. **Dado** que o servidor ainda recusa o envio por propriedade ou setor fora do escopo, **quando** o convite é enviado, **então** vale o comportamento atual (pop-up de sem permissão, USR 07.1).
+7. **Dado** que o servidor ainda recusa o envio por propriedade ou setor fora do escopo, **quando** o convite é enviado, **então** vale o comportamento atual (pop-up de sem permissão, USR 15.22, da página SPEC 015).
 
 ---
 
@@ -98,10 +116,10 @@ Quem abre o painel "Filtrar usuários" recebe as opções de Propriedade, Setor 
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador com `users.users.read`, **quando** ele abre "Filtrar usuários", **então** as opções de propriedade, setor e cargo vêm de uma única chamada e o aplicativo não consulta as listagens de Estrutura Organizacional.
-2. **Dado** um colaborador com permissão de escopo `property` ou `sector`, **quando** as opções de propriedade são montadas, **então** só aparecem propriedades dentro do escopo (ADR-007).
+1. **Dado** um colaborador com `users.users.read`, **quando** ele abre "Filtrar usuários", **então** as opções de propriedade, setor e cargo vêm de uma única chamada e o aplicativo não consulta as listagens de Estrutura Organizacional (USR 19.01 enquanto carregam, USR 19.02 com as opções).
+2. **Dado** um colaborador com permissão de escopo `property` ou `sector`, **quando** as opções de propriedade são montadas, **então** só aparecem propriedades dentro do escopo (ADR-007, USR 19.02).
 3. **Dado** um colaborador sem a permissão de leitura de usuários, **quando** as opções são pedidas, **então** a resposta é de sem permissão (HTTP 403) e o painel não oferece filtros.
-4. **Dado** que a chamada falha, **quando** o painel é aberto, **então** ele mostra o estado de erro com "Tentar novamente", sem opções parciais.
+4. **Dado** que a chamada falha, **quando** o painel é aberto, **então** ele mostra o estado de erro com "Tentar novamente", sem opções parciais, e os filtros de situação e data continuam funcionando (USR 19.03).
 5. **Dado** um parâmetro desconhecido na chamada, **quando** o servidor a recebe, **então** a recusa é por validação (ADR-011).
 
 ---
@@ -110,18 +128,18 @@ Quem abre o painel "Filtrar usuários" recebe as opções de Propriedade, Setor 
 
 Quem transfere um usuário recebe do servidor as opções de destino já limitadas ao seu alcance: só combinações válidas de propriedade, setor e cargo, com as travas de hierarquia de cargos e a regra de que a transferência nunca atribui nem remove o `admin`.
 
-**Por que esta prioridade**: completa a mesma lacuna do convite para a transferência; depende do mesmo desenho de travas, e a tela de transferência ainda não tem frame.
+**Por que esta prioridade**: completa a mesma lacuna do convite para a transferência; depende do mesmo desenho de travas.
 
-**Teste independente**: com um colaborador de escopo `property` e outro de escopo `sector`, abrir "Transferir usuário" e conferir que só aparecem destinos dentro do alcance e cargos inferiores ao dele.
+**Teste independente**: com um colaborador de escopo `property` e outro de escopo `sector`, abrir "Transferir usuário" e conferir que só aparecem destinos dentro do alcance e cargos inferiores ao dele (USR 19.08 a 19.11).
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador com `users.users.transfer` e escopo `property`, **quando** abre "Transferir usuário", **então** o destino só oferece a propriedade dele, os setores ativos nela e cargos inferiores ao cargo dele.
+1. **Dado** um colaborador com `users.users.transfer` e escopo `property`, **quando** abre "Transferir usuário", **então** o destino só oferece a propriedade dele, os setores ativos nela e cargos inferiores ao cargo dele, com a propriedade travada (USR 19.11).
 2. **Dado** escopo `sector`, **quando** as opções são montadas, **então** propriedade e setor vêm travados e só cargos inferiores ao dele são oferecidos.
 3. **Dado** um colaborador sem escopo, **quando** abre a transferência, **então** qualquer cargo do setor escolhido é oferecido (ADR-030).
-4. **Dado** o usuário a transferir, **quando** as opções são montadas, **então** os campos de destino começam com o vínculo atual e a origem é mostrada só para leitura.
+4. **Dado** o usuário a transferir, **quando** as opções são montadas, **então** a origem é mostrada só para leitura ("Hoje: <cargo> · <setor> · <propriedade>") e os campos de destino começam vazios, como no USR 19.08; vale o frame, e não a proposta da seção 12.2 da especificação de UX/UI de Usuários de começar com o vínculo atual.
 5. **Dado** um colaborador sem `users.users.transfer`, **quando** as opções são pedidas, **então** a resposta é de sem permissão (HTTP 403).
-6. **Dado** que as opções ainda carregam ou falham, **quando** a tela é aberta, **então** ela mostra "Carregando…" com os campos desabilitados, ou "Não foi possível carregar as opções de destino." com "Tentar novamente" e "Transferir" desabilitado (textos propostos na especificação de UX/UI de Usuários, seção 12.5).
+6. **Dado** que as opções ainda carregam ou falham, **quando** a tela é aberta, **então** ela mostra "Carregando os destinos…" com os campos desabilitados (USR 19.09), ou o alerta "Opções indisponíveis" com "Tentar novamente", os campos bloqueados e "Transferir" desabilitado (USR 19.17).
 
 ---
 
@@ -143,25 +161,12 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 
 ### Casos de borda
 
-- Estrutura Organizacional indisponível quando o Serviço de Usuários monta as opções: as opções não aparecem parciais; no convite e na transferência, os campos de propriedade, setor e cargo ficam bloqueados, com alerta e "Tentar novamente", e os demais campos são mantidos (FR-014).
-- Propriedade, setor ou cargo inativado entre a abertura da tela e o envio: o envio é recusado por validação e a tela indica o campo ("Esta opção não está mais disponível. Escolha outra.", proposto na especificação de Usuários).
+- Estrutura Organizacional indisponível quando o Serviço de Usuários monta as opções: as opções não aparecem parciais; no convite e na transferência, os campos de propriedade, setor e cargo ficam bloqueados, com alerta e "Tentar novamente", e os demais campos são mantidos (USR 19.06 e 19.17, FR-014).
+- Propriedade, setor ou cargo inativado entre a abertura da tela e o envio: o envio é recusado por validação e a tela indica o campo, como no USR 19.14 da transferência ("Este setor não está ativo no <propriedade>.") e nos frames de validação do convite da página SPEC 015.
 - Colaborador com escopo restrito sem nenhuma opção disponível (por exemplo, nenhum cargo inferior): a tela mostra o campo sem opções e o envio fica bloqueado pela validação de campo obrigatório; nenhuma opção fora do alcance é oferecida.
 - Lista de Estrutura Organizacional com `status=all` e mais de uma página: o total e a ordem alfabética por nome se mantêm entre as páginas.
 - Registros inativos: continuam consultáveis só pelas listas principais em "Todas" ou "Inativas"; as listas de seleção seguem sem inativos por padrão (`RN-ORG-167`).
-- Offline: a tela mostra o estado de erro de carregamento, sem usar opções antigas guardadas no aparelho.
-
-## Estados por tela *(constituição, princípio VII)*
-
-Os textos e o comportamento já estão nas especificações de UX/UI citadas; esta spec só registra que os estados abaixo se aplicam quando as opções passam a vir do servidor.
-
-| Tela | Estados que se aplicam | Frames |
-| --- | --- | --- |
-| Lista de Propriedades, Setores e Cargos (filtro "Situação") | Inicial (opção "Todas"), carregamento, vazio, preenchido, nenhum resultado, erro, sem permissão | [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305), [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430); carregamento em [PROP 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1136), [SET 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1653) e [CARG 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2541); os demais estados em 01.2, 01.3, 01.4 e 01.6 de cada lista (seção 4.1 da especificação de Estrutura Organizacional) |
-| Painel "Filtrar usuários" | Inicial, carregamento das opções, preenchido, erro ao carregar opções, sem permissão, offline | [USR 01.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2103-961), [USR 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-2672); estados da lista em USR 01.2 a 01.6 (seção 9) |
-| Convidar colaborador | Inicial, carregamento das opções, preenchido, campos travados, erro de validação, enviando, sucesso, erro, sem permissão, offline | [USR 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2185-1094), [USR 02.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5558), [USR 02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5647), [USR 02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5916), [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) |
-| Transferir usuário | Inicial, carregamento das opções, preenchido, campos travados, erro de validação, confirmação, enviando, sucesso, erro, indisponível, sem permissão, offline | Sem frame de Usuários: os estados estão listados para desenho na seção 14.1 da especificação de UX/UI de Usuários; padrão de texto em [PROP 10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4601), [PROP 09.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4698) e [PROP 09.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2414-4730) |
-
-Componentes do Design System: os já usados nas telas citadas (chips e campos de seleção do painel de filtros, campo travado com selo "Travado", alerta e pop-up de sem permissão), por nome, sem propriedades visuais copiadas.
+- Offline: a tela mostra o aviso de sem internet, com "Tentar novamente", sem usar opções antigas guardadas no aparelho (USR 19.04, 19.07 e 19.19).
 
 ## Requisitos *(obrigatório)*
 
@@ -180,7 +185,7 @@ Componentes do Design System: os já usados nas telas citadas (chips e campos de
 - **FR-011**: O aplicativo DEVE, no modo real, obter as opções do filtro, do convite e da transferência por uma única chamada cada, e NÃO DEVE percorrer todas as páginas de uma listagem nas telas do escopo. As telas de detalhe do setor e de inativação de usuário, que hoje também montam dados no cliente, ficam fora desta spec.
 - **FR-012**: O aplicativo DEVE enviar `status=all` quando a opção "Todas" estiver escolhida nas listas de Propriedades, Setores e Cargos, e uma situação por vez nas demais opções (DEC-012).
 - **FR-013**: O modo de dados simulados DEVE continuar funcionando, com o mesmo formato de resposta do contrato (ADR-021), coberto por testes automatizados.
-- **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme as especificações de UX/UI citadas, sem alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, os campos de propriedade, setor e cargo DEVEM ficar bloqueados, o envio DEVE ficar desabilitado, e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", DEVE oferecer "Tentar novamente", mantendo os demais campos preenchidos; o texto final é da UX/UI.
+- **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme os frames da página SPEC 019 (USR 19.01 a 19.07, 19.09, 19.17 e 19.19), sem outra alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, os campos de propriedade, setor e cargo DEVEM ficar bloqueados ("Indisponível"), o envio DEVE ficar desabilitado, e o alerta "Opções indisponíveis" DEVE oferecer "Tentar novamente", mantendo os demais campos preenchidos, como nos USR 19.06 e 19.17.
 - **FR-015**: O contrato DEVE ser alterado no PR da spec e do plano, antes do PR de implementação, e as operações novas DEVEM entrar com a situação de implementação do contrato coerente com o código (`AJUSTE_APROVADO` até a entrega); a FEAT-USER-008 e a FEAT-USER-012 DEVEM citar as novas operações pelo identificador de operação do contrato.
 - **FR-016**: As opções do convite e da transferência DEVEM seguir a regra de avaliação de escopo da TASK-DOC-075 e a avaliação do escopo da TASK-USER-035; esta spec NÃO redefine essa regra e depende dela (ver Premissas).
 
@@ -190,7 +195,7 @@ Componentes do Design System: os já usados nas telas citadas (chips e campos de
 - Juntar "Convite pendente" em uma única requisição: continua com duas requisições juntadas no aplicativo.
 - Opção ou selo "Em implantação" na lista de propriedades.
 - A avaliação geral do escopo das permissões nos serviços (TASK-USER-035) e a regra definida na TASK-DOC-075.
-- Mudar telas, fluxo ou layout; desenhar os frames da transferência; novas opções de filtro.
+- Mudar telas, fluxo ou layout além do que está nos frames da página SPEC 019; novas opções de filtro.
 - Edição de dados de outro usuário e reativação (ADR-034).
 - As telas de detalhe do setor e de inativação de usuário, que também montam dados no cliente: ficam para uma spec própria, que define as operações do servidor (FR-011).
 
@@ -214,9 +219,9 @@ Componentes do Design System: os já usados nas telas citadas (chips e campos de
 
 ## Premissas
 
-- Quem decide tela, fluxo e layout é a UX/UI; esta spec não altera o desenho aprovado e nenhum frame novo é criado por ela.
+- Quem decide tela, fluxo e layout é a UX/UI; esta spec não altera o desenho aprovado das telas existentes e segue os frames da página SPEC 019, que acrescentam os estados das opções e a transferência individual.
 - Os nomes e formatos das operações de opções, a representação dos campos travados e o desenho da consulta entre serviços ficam no plano, por serem decisão de "como"; o contrato é alterado no PR da spec e do plano.
-- Os textos propostos na especificação de UX/UI de Usuários (estados de carregamento e de erro das opções) valem até a UX decidir diferente.
+- Os textos dos estados de carregamento e de erro das opções são os dos frames USR 19.01 a 19.19; onde divergem dos propostos na especificação de UX/UI de Usuários, vale o frame.
 - A paginação, a ordem alfabética por nome e a permissão de leitura de cada lista já existem e não mudam.
 - Dependência: a regra de avaliação de escopo (TASK-DOC-075) e a avaliação do escopo nos serviços (TASK-USER-035) eram dependências bloqueantes das Tasks de origem das opções do convite e da transferência; as histórias 2 e 4 só podem ser implementadas depois delas. A história 1 não depende delas.
 - Depende do Serviço de Estrutura Organizacional (propriedades, setores e cargos) e da Auth API para as permissões e o escopo, conforme os ADR-007, ADR-030 e ADR-031.
