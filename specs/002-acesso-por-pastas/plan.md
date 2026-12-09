@@ -223,12 +223,15 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 **q2 — Acesso de quem cria a pasta**
 
 - **Contexto:** pelas regras atuais, quem cria a pasta e não é responsável da unidade não acessa a pasta que acabou de criar. O mesmo vale para a subpasta, porque o acesso não é herdado. A tela "Pasta criada" (ARQ 02.16) levaria a "Sem acesso" (ARQ 02.07).
-- **Recomendação:** a pasta e a subpasta nascem com uma concessão ao setor de quem as cria, na propriedade dele (`propertySector`), registrada no histórico. O responsável pode retirá-la.
-- **Motivo:** quem cria e os colegas do setor acessam, os responsáveis continuam acessando, e não surge um caminho de acesso novo (o "criador") fora do ADR-054.
+- **Recomendação (ajustada pelo Tech Lead em 2026-12-09):** só os responsáveis da unidade dona criam pastas e subpastas, além de terem `files.files.create`. Quem cria já acessa a pasta pelo acesso implícito do ADR-054, item 2, sem concessão automática.
+- **Motivo:** não cria caminho de acesso novo fora do ADR-054 e não abre a pasta a ninguém além dos responsáveis até que eles concedam. Com a concessão automática ao setor de quem cria, a pasta confidencial nasceria aberta ao setor inteiro, e, somada à q1, a subpasta criada por alguém de TI numa pasta do Financeiro nasceria aberta ao setor de TI.
+- **Custo:** quem não é responsável deixa de criar pasta e passa a pedir a um responsável. O botão de criar pasta só aparece para quem pode criar (tela da UX/UI).
 - **Alternativas:**
-  - (a) nenhum acesso automático: quem cria perde a pasta;
+  - (a) nenhum acesso automático e criação aberta a quem tem `files.files.create`: quem cria perde a pasta;
   - (b) concessão individual a quem cria, que exigiria motivo e validade e não é exceção;
-  - (c) concessão a toda a unidade dona, larga demais num hotel.
+  - (c) concessão a toda a unidade dona, larga demais num hotel;
+  - (d) a recomendação anterior: a pasta e a subpasta nascem com uma concessão ao setor de quem as cria, na propriedade dele (`propertySector`), que o responsável pode retirar.
+- **Efeito no contrato e no ADR-054:** se aceita, `createFolder` passa a recusar com 403 quem não é responsável da unidade dona, e a revisão do ADR-054 altera o item 4 ("criar … usa `files.files.create`").
 
 **q3 — Concessões iniciais do acesso próprio**
 
@@ -241,7 +244,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Recomendação:** o nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas. Na raiz, a comparação é entre as pastas da mesma unidade dona; na subpasta, entre as irmãs.
 - **Tipo:** mão dupla. O contrato já está escrito assim.
 
-**Até a decisão:** q1 a q3 não são implementadas. O contrato não muda com a resposta, porque as concessões aparecem em `getFolderAccess`.
+**Até a decisão:** q1 a q3 não são implementadas. O contrato só muda se a q2 for aceita como recomendada (recusa de `createFolder`); nas outras respostas, as concessões aparecem em `getFolderAccess`.
 
 ### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa `NEEDS CLARIFICATION`
 
