@@ -29,7 +29,7 @@ Esta spec descreve só o que falta. O comportamento atual e as decisões já tom
 
 ### O que falta fazer (resumo)
 
-1. O serviço de Estrutura Organizacional passar a aceitar `status=all` nas listagens de propriedades, setores e cargos e na exportação do relatório de setores (hoje recusa o valor).
+1. O serviço de Estrutura Organizacional passar a aceitar `status=all` na listagem de propriedades (hoje recusa o valor). Setores, cargos e o relatório de setores ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos) (DEC-070 q1).
 2. O contrato de Usuários ganhar as operações de opções do filtro da lista, do convite e da transferência, e o Serviço de Usuários implementá-las, com o escopo e as travas aplicados no servidor.
 3. O aplicativo passar a usar essas operações e o `status=all`, em vez de montar as opções no cliente com várias chamadas.
 
@@ -44,7 +44,13 @@ Decisão já registrada, aplicada sem nova pergunta:
 Perguntas desta sessão:
 
 - Q: As telas de detalhe do setor e de inativação de usuário entram nesta spec, com operação própria do servidor? → A: não; ficam para uma spec própria, que define as operações do servidor.
-- Q: O que o convite e a transferência mostram quando a Estrutura Organizacional está indisponível ao montar as opções? → A: os campos de propriedade, setor e cargo ficam bloqueados, o envio fica desabilitado e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", oferece "Tentar novamente"; os demais campos preenchidos são mantidos. Decisão de tela da UX/UI: registrada como pedido, que confirma o texto.
+- Q: O que o convite e a transferência mostram quando a Estrutura Organizacional está indisponível ao montar as opções? → A: os campos de propriedade, setor e cargo ficam bloqueados, o envio fica desabilitado e um alerta, por exemplo "Não foi possível carregar as opções. Tente novamente.", oferece "Tentar novamente"; os demais campos preenchidos são mantidos. Decisão de tela da UX/UI: registrada como pedido, que confirma o texto. *(Substituída pela DEC-070 q3.)*
+
+### Sessão 2026-12-09
+
+- Q: O que fica na história 1? → A: só a lista de propriedades; setores, cargos e o relatório de setores ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos). (DEC-070 q1, Bee, 2026-12-09)
+- Q: Como aparecem o campo sem nenhuma opção no alcance e a transferência com escopo `sector`? → A: o campo sem opção no alcance aparece desabilitado, com "Nenhuma opção disponível", no padrão do USR 19.11; na transferência com escopo `sector`, a propriedade e o setor aparecem travados. A UX/UI desenha depois. (DEC-070 q2, Bee, 2026-12-09)
+- Q: Qual é o alerta quando a Estrutura Organizacional está indisponível ao montar as opções? → A: como no USR 19.17: "Opções indisponíveis", com "Tentar novamente", os campos bloqueados e "Transferir" desabilitado. (DEC-070 q3, Bee, 2026-12-09)
 
 ## Telas e frames do Figma
 
@@ -52,7 +58,7 @@ Frames da página SPEC 019 — OPÇÕES DE FILTRO DO SERVIDOR, seção Mobile, d
 
 | Tela | Frames | Estados que se aplicam |
 | --- | --- | --- |
-| Situação "Todas" nas listas | [PROP 19.01 · Propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4593), [SET 19.01 · Setores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4725), [CARG 19.01 · Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4841) | Inicial (opção "Todas"), preenchido |
+| Situação "Todas" na lista de Propriedades | [PROP 19.01 · Propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4593) | Inicial (opção "Todas"), preenchido |
 | Filtro de usuários — opções | [USR 19.01 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4953), [USR 19.02 · Opções do seu alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5064), [USR 19.03 · Erro ao carregar as opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5165), [USR 19.04 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5269) | Carregamento, preenchido, erro, offline |
 | Convite — opções | [USR 19.05 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5373), [USR 19.06 · Estrutura indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5460), [USR 19.07 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5558) | Carregamento, indisponível, offline |
 | Transferir usuário | [USR 19.08 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5650), [USR 19.09 · Opções carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5739), [USR 19.10 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5813), [USR 19.11 · Campos travados pelo escopo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-5902), [USR 19.12 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6014), [USR 19.13 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-6019) | Inicial, carregamento, preenchido, campos travados, confirmação, enviando |
@@ -62,26 +68,28 @@ A página traz só os estados que esta spec acrescenta. Os demais estados das li
 
 Componentes do Design System: os já usados nas telas citadas (chips e campos de seleção do painel de filtros, campo travado com selo "Travado", alerta e pop-up de sem permissão), por nome, sem propriedades visuais copiadas.
 
-> **Telas a desenhar:** o campo sem nenhuma opção no alcance de quem convida ou transfere (por exemplo, nenhum cargo inferior ao seu), descrito nos casos de borda, e a transferência com escopo `sector` (propriedade e setor travados; o USR 19.11 desenha o escopo `property`). A UX/UI desenha.
+> **Telas a desenhar (DEC-070 q2):** o campo sem nenhuma opção no alcance de quem convida ou transfere (por exemplo, nenhum cargo inferior ao seu) aparece desabilitado, com "Nenhuma opção disponível", no padrão do USR 19.11, como nos casos de borda; na transferência com escopo `sector`, a propriedade e o setor aparecem travados (o USR 19.11 desenha o escopo `property`). O comportamento está decidido; os frames são com a UX/UI, que os desenha depois.
+
+> **Fora desta spec (DEC-070 q1):** os frames [SET 19.01 · Setores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4725) e [CARG 19.01 · Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4841) ("Todas" em Setores e em Cargos) ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos), que entregam essas listas e o relatório de setores.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Lista com "Todas" mostra todas as situações, vinda do servidor (Prioridade: P1)
 
-Quem abre as listas de Propriedades, Setores ou Cargos vê, por padrão, os registros ativos e inativos juntos, com a contagem e o total de páginas corretos. Ao escolher "Ativas" ou "Inativas", a lista passa a mostrar só aquela situação. O mesmo vale para o relatório de setores exportado a partir da lista.
+Quem abre a lista de Propriedades vê, por padrão, os registros ativos e inativos juntos, com a contagem e o total de páginas corretos. Ao escolher "Ativas" ou "Inativas", a lista passa a mostrar só aquela situação. As listas de Setores e de Cargos e o relatório de setores ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos) (DEC-070 q1).
 
-**Por que esta prioridade**: a opção "Todas" é o padrão decidido das três listas e hoje o servidor recusa o valor; sem isso, a verificação das listas contra o serviço real fica bloqueada.
+**Por que esta prioridade**: a opção "Todas" é o padrão decidido da lista e hoje o servidor recusa o valor; sem isso, a verificação da lista contra o serviço real fica bloqueada.
 
-**Teste independente**: com registros ativos e inativos cadastrados, pedir cada lista com `status=all`, `active`, `inactive` e sem `status`, e conferir os itens, o total de itens e o total de páginas. Entrega valor sozinha, sem as opções de Usuários.
+**Teste independente**: com propriedades ativas e inativas cadastradas, pedir a lista com `status=all`, `active`, `inactive` e sem `status`, e conferir os itens, o total de itens e o total de páginas. Entrega valor sozinha, sem as opções de Usuários.
 
 **Cenários de aceite**:
 
 1. **Dado** que existem propriedades ativas e inativas, **quando** o colaborador abre a lista de Propriedades com a opção padrão "Todas", **então** a lista mostra as propriedades de todas as situações e o total de itens e de páginas corresponde à quantidade real (PROP 19.01).
-2. **Dado** o mesmo cenário em Setores e em Cargos, **quando** a opção "Todas" é aplicada, **então** o resultado inclui os inativos, com paginação coerente (SET 19.01 e CARG 19.01).
+2. *(Retirado: Setores e Cargos ficam com a SPEC-006 e a SPEC-007, DEC-070 q1.)*
 3. **Dado** a lista aberta em "Todas", **quando** o colaborador escolhe "Ativas" (ou "Inativas"), **então** cada item devolvido tem a situação pedida.
 4. **Dado** uma consulta sem `status`, **quando** a lista é pedida, **então** os inativos não são devolvidos (comportamento atual preservado; o filtro das telas não usa esse caso).
 5. **Dado** um valor de situação fora de `all`, `active` e `inactive`, ou mais de um valor, **quando** a lista é pedida, **então** a resposta é recusada por validação (HTTP 400, `VALIDATION_ERROR`), sem detalhe técnico.
-6. **Dado** a lista de Setores filtrada por uma situação, **quando** o colaborador exporta o relatório de setores, **então** o arquivo usa os mesmos filtros da lista, inclusive a situação.
+6. *(Retirado: o relatório de setores fica com a SPEC-006, DEC-070 q1.)*
 7. **Dado** que o colaborador sem a permissão de leitura da entidade pede a lista, **quando** a consulta é feita, **então** a resposta é a de sem permissão (HTTP 403), como nas demais situações.
 
 ---
@@ -163,8 +171,8 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 
 - Estrutura Organizacional indisponível quando o Serviço de Usuários monta as opções: as opções não aparecem parciais; no convite e na transferência, os campos de propriedade, setor e cargo ficam bloqueados, com alerta e "Tentar novamente", e os demais campos são mantidos (USR 19.06 e 19.17, FR-014).
 - Propriedade, setor ou cargo inativado entre a abertura da tela e o envio: o envio é recusado por validação e a tela indica o campo, como no USR 19.14 da transferência ("Este setor não está ativo no <propriedade>.") e nos frames de validação do convite da página SPEC 015.
-- Colaborador com escopo restrito sem nenhuma opção disponível (por exemplo, nenhum cargo inferior): a tela mostra o campo sem opções e o envio fica bloqueado pela validação de campo obrigatório; nenhuma opção fora do alcance é oferecida.
-- Lista de Estrutura Organizacional com `status=all` e mais de uma página: o total e a ordem alfabética por nome se mantêm entre as páginas.
+- Colaborador com escopo restrito sem nenhuma opção disponível (por exemplo, nenhum cargo inferior): o campo aparece desabilitado, com "Nenhuma opção disponível", no padrão do USR 19.11 (DEC-070 q2; frame com a UX/UI), e o envio fica bloqueado pela validação de campo obrigatório; nenhuma opção fora do alcance é oferecida.
+- Lista de Propriedades com `status=all` e mais de uma página: o total e a ordem alfabética por nome se mantêm entre as páginas.
 - Registros inativos: continuam consultáveis só pelas listas principais em "Todas" ou "Inativas"; as listas de seleção seguem sem inativos por padrão (`RN-ORG-167`).
 - Offline: a tela mostra o aviso de sem internet, com "Tentar novamente", sem usar opções antigas guardadas no aparelho (USR 19.04, 19.07 e 19.19).
 
@@ -172,9 +180,9 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE aceitar `status=all` nas listagens de propriedades, setores e cargos e na exportação do relatório de setores, devolvendo os registros de todas as situações, inclusive os inativos, com itens, total de itens e total de páginas calculados no servidor.
+- **FR-001**: O sistema DEVE aceitar `status=all` na listagem de propriedades, devolvendo os registros de todas as situações, inclusive os inativos, com itens, total de itens e total de páginas calculados no servidor.
 - **FR-002**: O sistema DEVE manter, sem `status`, o comportamento atual (inativos fora), e aceitar `active` e `inactive` como hoje; qualquer outro valor, ou mais de um valor, DEVE ser recusado por validação (HTTP 400, `VALIDATION_ERROR`, ADR-011).
-- **FR-003**: A exportação do relatório de setores DEVE usar os mesmos filtros da listagem de setores, inclusive a situação.
+- **FR-003**: *(Retirado: a exportação do relatório de setores fica com a SPEC-006, DEC-070 q1.)*
 - **FR-004**: O contrato de Usuários DEVE descrever, antes da implementação, uma operação de opções para cada uma das três telas (filtro da lista de usuários, convite e transferência), com permissão, parâmetros, respostas, erros e exemplos, e DEVE declarar que o escopo (ADR-007) e as travas (ADR-030) são aplicados no servidor.
 - **FR-005**: Cada operação de opções DEVE devolver o conjunto completo de opções em uma única chamada do cliente, sem exigir que o cliente percorra as páginas de propriedades, setores ou cargos.
 - **FR-006**: As opções do convite DEVEM trazer só o que está no alcance do escopo de quem convida e DEVEM indicar quais campos o escopo trava, com o valor travado.
@@ -183,7 +191,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 - **FR-009**: Cada operação de opções DEVE responder HTTP 403 a quem não tem a permissão correspondente (`users.users.read`, `users.invitations.create` e `users.users.transfer`) e DEVE recusar parâmetro desconhecido por validação (ADR-011), sem expor detalhe técnico.
 - **FR-010**: O servidor DEVE consultar Estrutura Organizacional por API (ADR-001) para montar as opções, e o cliente NÃO DEVE montá-las com chamadas por item.
 - **FR-011**: O aplicativo DEVE, no modo real, obter as opções do filtro, do convite e da transferência por uma única chamada cada, e NÃO DEVE percorrer todas as páginas de uma listagem nas telas do escopo. As telas de detalhe do setor e de inativação de usuário, que hoje também montam dados no cliente, ficam fora desta spec.
-- **FR-012**: O aplicativo DEVE enviar `status=all` quando a opção "Todas" estiver escolhida nas listas de Propriedades, Setores e Cargos, e uma situação por vez nas demais opções (DEC-012).
+- **FR-012**: O aplicativo DEVE enviar `status=all` quando a opção "Todas" estiver escolhida na lista de Propriedades, e uma situação por vez nas demais opções (DEC-012).
 - **FR-013**: O modo de dados simulados DEVE continuar funcionando, com o mesmo formato de resposta do contrato (ADR-021), coberto por testes automatizados.
 - **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme os frames da página SPEC 019 (USR 19.01 a 19.07, 19.09, 19.17 e 19.19), sem outra alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, os campos de propriedade, setor e cargo DEVEM ficar bloqueados ("Indisponível"), o envio DEVE ficar desabilitado, e o alerta "Opções indisponíveis" DEVE oferecer "Tentar novamente", mantendo os demais campos preenchidos, como nos USR 19.06 e 19.17.
 - **FR-015**: O contrato DEVE ser alterado no PR da spec e do plano, antes do PR de implementação, e as operações novas DEVEM entrar com a situação de implementação do contrato coerente com o código (`AJUSTE_APROVADO` até a entrega); a FEAT-USER-008 e a FEAT-USER-012 DEVEM citar as novas operações pelo identificador de operação do contrato.
@@ -194,6 +202,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 - Aceitar mais de um `status` no mesmo pedido (status múltiplo) e `status=all` em `listUsers`: a lista de usuários continua com um valor por vez, e "Todos" continua sem os inativos (DOC-057 q3 e DEC-012).
 - Juntar "Convite pendente" em uma única requisição: continua com duas requisições juntadas no aplicativo.
 - Opção ou selo "Em implantação" na lista de propriedades.
+- `status=all` nas listas de Setores e de Cargos e no relatório de setores: ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos) (DEC-070 q1).
 - A avaliação geral do escopo das permissões nos serviços (TASK-USER-035) e a regra definida na TASK-DOC-075.
 - Mudar telas, fluxo ou layout além do que está nos frames da página SPEC 019; novas opções de filtro.
 - Edição de dados de outro usuário e reativação (ADR-034).
@@ -210,7 +219,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 
 ### Resultados mensuráveis
 
-- **SC-001**: Em 100% das consultas das listas de Propriedades, Setores e Cargos com "Todas", o total de itens e de páginas mostrado é igual à quantidade real de registros de todas as situações.
+- **SC-001**: Em 100% das consultas da lista de Propriedades com "Todas", o total de itens e de páginas mostrado é igual à quantidade real de registros de todas as situações.
 - **SC-002**: Abrir o filtro de usuários, o convite ou a transferência gera uma única chamada de opções por tela, contra uma chamada por propriedade, setor e cargo hoje.
 - **SC-003**: Em 100% dos testes com colaboradores de escopo restrito, nenhuma opção fora do alcance (propriedade, setor ou cargo) aparece no convite e na transferência.
 - **SC-004**: Em 100% dos testes com escopo `property` e `sector`, os campos que o escopo fixa aparecem travados no convite, o que hoje não acontece no modo real.
