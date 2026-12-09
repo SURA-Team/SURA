@@ -116,7 +116,7 @@ Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um gru
 
 ### História de usuário 5 - Notificação e leitura enquanto está em Solicitações (Prioridade: P3)
 
-Enquanto a conversa está em Solicitações, quem recebe tem um push só, "Nova solicitação de conversa de X", na primeira mensagem, sem o texto. As mensagens seguintes não notificam até a conversa ser aceita. Quem envia vê só "entregue", e a leitura aparece depois de aceita (DEC-015 q6).
+Enquanto a conversa está em Solicitações, quem recebe tem um push só na primeira mensagem, com o título "Nova solicitação de conversa" e o texto "X quer conversar com você", sem o texto da mensagem (redação do CHAT 28.03, na SPEC-028). As mensagens seguintes não notificam até a conversa ser aceita. Quem envia vê só "entregue", e a leitura aparece depois de aceita (DEC-015 q6).
 
 **Por que esta prioridade**: reduz o incômodo, mas Solicitações já funciona sem isso, com a regra geral da SPEC-028.
 
