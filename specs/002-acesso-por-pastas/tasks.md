@@ -30,18 +30,21 @@ description: "Lista de tarefas da SPEC-002 — Acesso por pastas em Arquivos"
 | **E3** | Merge da SPEC-009 na `dev` | T111, T112, T117 e T118 (`listPropertyDirectory` no `org-api`). Até lá, o mock do Prism |
 | **E4** | SPEC-040 — notificação do aplicativo (`DEC-060`) | T100 a T102 (aviso aos responsáveis, FR-018, ARQ 02.43 e 02.44). Até lá, a abertura fica só na auditoria e o SC-004 é cumprido em parte (ADR-054, Consequências) |
 | **E5** | Frame da UX/UI da pasta compartilhada sem a pasta-mãe no início de Arquivos (`DEC-081` q1; o frame ainda não existe) | T051 e o item correspondente de T054 |
+| **E7** | Frame da UX/UI do ponto de partida do envio, dentro de uma pasta ou na raiz, com o nome da pasta de destino na etapa Detalhes (`DEC-066` q3) | T052 e o item correspondente de T054 |
 | **E6** | O código da SPEC-001 nesta branch (o Tech Lead traz a `feat/SPEC-001-envio-e-previa-de-arquivo` no fim), com a migração `20261209_spec001b`, `getFileReadUrls`, `getFileUploaderOptions` e o `createFile` com `name` | T011, T018, T019, T036 e T040 a T043; por consequência, tudo o que usa o banco do `files-api` (T022, T028, T029 e os testes de integração), porque a migração encadeia na `20261209_spec001b`. O domínio, os clientes e o aplicativo sobre o mock não esperam |
 
 ## Ajustes do `spec.md` tratados como vigentes
 
-Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os testes já os seguem. Os códigos `AJ-nn` valem só nesta spec.
+Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já os seguem. Os códigos `AJ-nn` valem só nesta spec.
+
+**Atualização de 2026-12-09, depois do commit `1fda4cf2` da PO (`DEC-066`):** já estão no `spec.md` o AJ-01 (premissa), o AJ-02 (FR-020 e cenário 8 da História 1), o AJ-03 (FR-019 e cenário 9), o AJ-04 (FR-021 e cenário 7) e o AJ-05 (cenário 2 da História 2). O AJ-04 ficou diferente do previsto: o destino é a pasta em que o envio começou, ou "Arquivos fora de pastas" se começou na raiz, sem escolha de pasta, e a etapa Detalhes mostra o nome da pasta de destino; o ponto de partida tem frame a desenhar (E7). Faltam o AJ-06 e os AJ-07 a AJ-12 (`DEC-080`, `DEC-081` e D1).
 
 | Código | Origem | Ajuste | Cenário de aceite tratado como vigente |
 | --- | --- | --- | --- |
 | AJ-01 | `DEC-066` q1 | Premissa: a implementação espera um perfil além do `admin` | — (dependência E1) |
 | AJ-02 | `DEC-066` q2 | FR nova: "Arquivos fora de pastas" (ARQ 02.01) | **US1-A**: Dado um arquivo `general` sem pasta, quando quem tem `files.files.read` abre o início de Arquivos, então o arquivo aparece em "Arquivos fora de pastas", com a regra atual de leitura (ADR-054, item 6) |
 | AJ-03 | `DEC-066` q2 | FR nova: renomear pasta (ARQ 02.09 e 02.12), com o item no histórico | **US1-B**: Dado quem tem `files.files.create` e acesso à pasta, quando a renomeia, então o novo nome aparece e a mudança fica no histórico funcional e em "Alterações de cadastro"; com nome repetido no mesmo nível, recusa (ARQ 02.11) |
-| AJ-04 | `DEC-066` q3 | FR nova: pasta de destino no envio (`folderId` em `createFile`) | **US1-C**: Dado quem tem `files.files.create` e acesso à pasta, quando envia um arquivo com a pasta de destino, então o arquivo nasce na pasta e segue o acesso dela; sem acesso à pasta, o envio é negado |
+| AJ-04 | `DEC-066` q3 | FR-021: o envio grava na pasta em que começou, ou em "Arquivos fora de pastas" se começou na raiz; Detalhes mostra a pasta de destino (`folderId` em `createFile`) | **US1-C**: Dado quem tem `files.files.create` e acesso à pasta, quando envia um arquivo com a pasta de destino, então o arquivo nasce na pasta e segue o acesso dela; sem acesso à pasta, o envio é negado |
 | AJ-05 | `DEC-066` q2 | Sai a contagem de pessoas antes de salvar (ARQ 02.17, 02.23, 02.24 e 02.28); o "alcance da retirada" do cenário 2 da História 2 vira a confirmação da retirada | **US2-c2 ajustado**: antes de retirar, a tela pede confirmação, sem contagem de pessoas |
 | AJ-06 | `DEC-066` | A premissa da permissão da Diretoria e da auditoria cita o ADR-054 (itens 4, 5 e 10) | — (texto) |
 | AJ-07 | `DEC-080` q2 | FR-001: só os responsáveis da unidade dona, com `files.files.create`, criam pastas e subpastas; cenários 1 e 2 da História 1 passam a "responsável da unidade"; o botão de criar só aparece para quem pode criar | **US1-c1 e US1-c2 ajustados** e **US1-D**: Dado quem tem `files.files.create` e não é responsável da unidade dona, quando tenta criar pasta ou subpasta, então é negado (403 `unitManager`) e a tela não mostra a criação |
@@ -146,9 +149,9 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 - [ ] T049 [US1] Início de Arquivos com as pastas e "Arquivos fora de pastas" (ARQ 02.01 a 02.07) em apps/mobile/src/app/files/index.jsx e conteúdo da pasta em apps/mobile/src/app/files/folders/[id]/index.jsx, com `FolderCard` em apps/mobile/src/features/files/components/FolderCard/; ao `admin` negado, a tela segue para a da emergência (ARQ 02.35, US5), pelo `isAdmin` de apps/mobile/src/services/permissions/permissions-service.js
 - [ ] T050 [US1] Criar e renomear pasta (ARQ 02.09 a 02.12, 02.15 e 02.16), com a criação só quando `canCreateFolder` (AJ-07), em apps/mobile/src/features/files/components/FolderForm/
 - [ ] T051 [US1] Mostrar a pasta com `sharedWithoutParent` no início, sem caminho e com o nome da unidade dona (AJ-10), pelo frame da UX/UI, em apps/mobile/src/app/files/index.jsx e FolderCard ⏳ E5
-- [ ] T052 [US1] Escolher a pasta de destino no envio (AJ-04) em apps/mobile/src/app/files/upload.jsx e apps/mobile/src/features/files/file-upload-model.js; ao enviar de dentro de uma pasta, ela vem escolhida. Sem frame próprio: seguir o item 3 de "Como agir" do `AGENTS.md` (pedido à UX/UI) se o envio da SPEC-001 não tiver o campo
+- [ ] T052 [US1] Pasta de destino no envio (AJ-04, FR-021): o envio iniciado dentro de uma pasta manda o `folderId` dela, o iniciado na raiz não manda `folderId`, e a etapa Detalhes mostra o nome da pasta de destino, sem escolha de pasta, em apps/mobile/src/app/files/upload.jsx e apps/mobile/src/features/files/file-upload-model.js, pelo frame da UX/UI ⏳ E7.
 - [ ] T053 [US1] Rota do `files-api` para `/api/v1/folders` conferida pelo gateway local (T004) e cenários 1, 2, 3, 5, 13, 14, 15, 16 e 18 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR
-- [ ] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: a pasta `sharedWithoutParent` (E5) e a escolha da pasta de destino no envio
+- [ ] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: a pasta `sharedWithoutParent` (E5) e o ponto de partida do envio com a pasta de destino (E7)
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha
 
@@ -328,9 +331,9 @@ Decididos e ainda não escritos no `spec.md`; a PO os aplica. As tarefas e os te
 | US1-c4 (SC-001) | T037, T036, T038, T039 | — |
 | US1-c5 | T037, T036 | — |
 | US1-c6 | T037 | — |
-| US1-A (AJ-02) | T037, T036, T039 | T053 |
-| US1-B (AJ-03) | T035, T034, T039 | T053 |
-| US1-C (AJ-04) | T037, T036, T039 | T053 |
+| US1-c8 (AJ-02, FR-020) | T037, T036, T039 | T053 |
+| US1-c9 (AJ-03, FR-019) | T035, T034, T039 | T053 |
+| US1-c7 (AJ-04, FR-021) | T037, T036, T039 | T053 |
 | US1-D (AJ-07) | T035, T034, T039 | T053 |
 | US1-E (AJ-08) | T035, T008 | — |
 | US1-F (AJ-10) | T038, T034 | T054 (espera E5) |
