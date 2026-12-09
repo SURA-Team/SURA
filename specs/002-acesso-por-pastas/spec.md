@@ -41,6 +41,12 @@ Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em
 - Q: Um arquivo pode ter acesso diferente do da pasta em que está? → A: sim. Primeiro a resposta foi "só por pasta"; ao ver que a UX/UI já desenhou o ARQ 10.3 ("Arquivo com permissão própria"), a resposta mudou para pasta e arquivo. O arquivo segue a pasta por padrão ("Seguir a pasta", ARQ 10.2); desligado, passa a ter acesso próprio, que substitui o da pasta (ARQ 10.3).
 - Q: Quais são os frames das telas desta spec? → A: os da página PÓS-MVP do WIREFRAME: pastas (ARQ 04 a 05.6) e permissões (ARQ 10 a 10.9). Acesso individual, acesso de emergência e o aviso de emergência ainda não têm frame.
 
+### Sessão 2026-12-09
+
+- Q: Como fica a ordem da spec diante do perfil único do MVP? → A: a implementação da SPEC-002 espera existir um perfil além do administrador; o planejamento segue normalmente. (DEC-066 q1, Bee, 2026-12-09)
+- Q: Entram os quadros que os frames desenham sem requisito? → A: entram "Arquivos fora de pastas" (ARQ 02.01) e renomear pasta (ARQ 02.09 e 02.12, com o item no histórico). Sai a contagem de pessoas com o efeito antes de salvar (ARQ 02.17, 02.23, 02.24 e 02.28), e a UX/UI tira isso dos frames. (DEC-066 q2, Bee, 2026-12-09)
+- Q: Em que pasta fica o arquivo enviado? → A: o envio iniciado dentro de uma pasta grava nela; o iniciado na raiz vai para "Arquivos fora de pastas", com o nome da pasta de destino na etapa Detalhes. A UX/UI desenha esse ponto de partida. (DEC-066 q3, Bee, 2026-12-09)
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 002 — ACESSO POR PASTAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3110-4590)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
@@ -57,9 +63,11 @@ Frames da página SPEC 002 — ACESSO POR PASTAS, seção Mobile, do arquivo WIR
 
 Mover e copiar arquivos, etiquetas, alterar e excluir arquivo ficam fora desta spec.
 
+> **A desenhar (UX/UI, `DEC-066`):** (1) a UX/UI tira dos frames ARQ 02.17, 02.23, 02.24 e 02.28 a contagem de pessoas que acessam a pasta e o efeito da mudança antes de salvar ("Hoje 41 pessoas acessam", "Com a mudança: 27 pessoas"), que não entram nesta spec (q2); (2) a UX/UI desenha o ponto de partida do envio, dentro de uma pasta ou na raiz de Arquivos, e o nome da pasta de destino na etapa Detalhes (q3, FR-021). Até lá, a tela segue o comportamento descrito nesta spec.
+
 > **Divergência resolvida:** os frames antigos de permissões mostravam o perfil Administrador como "Sempre vê todos os arquivos", concediam acesso só por perfil e não refletiam a regra de só excluir pasta vazia. Os frames novos seguem as decisões de 2026-10-28: o conteúdo é negado ao `admin` (ARQ 02.35, FR-011), a concessão é por perfil, por unidade e, como exceção, por pessoa (ARQ 02.17 e 02.22, FR-006 e FR-007), e a exclusão de pasta com conteúdo é recusada (ARQ 02.14, FR-017).
 
-> **Frame sem requisito:** os frames desenham o que a spec não cobre: (1) renomear pasta (ARQ 02.09 e 02.12), com a mudança no histórico, que não está na FR-001 nem nos eventos de auditoria da FR-016; (2) a contagem de pessoas que acessam a pasta e o efeito da mudança antes de salvar ("Hoje 41 pessoas acessam", "Com a mudança: 27 pessoas", ARQ 02.17, 02.23, 02.24 e 02.28); (3) a lista "Arquivos fora de pastas" no início de Arquivos (ARQ 02.01), sem regra nesta spec para o acesso a arquivo que não está em pasta. A PO decide se entram.
+> **Frame sem requisito — resolvido (`DEC-066` q2):** renomear pasta (ARQ 02.09 e 02.12), com a mudança no histórico, entra na FR-019; a lista "Arquivos fora de pastas" no início de Arquivos (ARQ 02.01) entra na FR-020; a contagem de pessoas que acessam a pasta e o efeito da mudança antes de salvar (ARQ 02.17, 02.23, 02.24 e 02.28) saem, e a UX/UI os tira dos frames.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -79,6 +87,9 @@ Quem tem `files.files.create` cria pastas e subpastas em Arquivos. A pasta perte
 4. **Dado** um colaborador com `files.files.read` e sem acesso a uma pasta, **quando** ele lista, busca ou tenta abrir um arquivo dela, **então** o arquivo não aparece na lista nem na busca, e a abertura direta é negada com a resposta de acesso negado do ADR-019 e a tela do ARQ 02.07.
 5. **Dado** um colaborador com acesso à pasta e sem a permissão `files.files.create`, **quando** ele tenta enviar um arquivo para a pasta, **então** a ação não é executada (só age quem tem as duas camadas).
 6. **Dado** um arquivo vinculado a um recurso (por exemplo, a foto da propriedade), **quando** as pastas são listadas ou o arquivo é consultado, **então** ele não aparece em nenhuma pasta e segue a autorização do serviço dono do recurso.
+7. **Dado** um colaborador com `files.files.create` e acesso a uma pasta, **quando** ele inicia o envio de um arquivo dentro dessa pasta, **então** o arquivo é gravado nela, e a etapa Detalhes do envio mostra o nome da pasta de destino; **quando** ele inicia o envio na raiz de Arquivos, **então** o arquivo vai para "Arquivos fora de pastas" (FR-021).
+8. **Dado** um colaborador com `files.files.read`, **quando** ele abre o início de Arquivos, **então** vê, além das pastas a que tem acesso, a lista "Arquivos fora de pastas", com os arquivos que não estão em pasta (ARQ 02.01, FR-020).
+9. **Dado** uma pasta a que o colaborador tem acesso, com a permissão `files.*` da ação (FR-003), **quando** ele a renomeia, **então** o novo nome aparece na lista, e a mudança fica no histórico da pasta (ARQ 02.09 e 02.12, FR-019).
 
 ---
 
@@ -93,7 +104,7 @@ Os responsáveis da unidade dona (propriedade ou setor) abrem o acesso da pasta 
 **Cenários de aceite**:
 
 1. **Dado** um responsável da unidade dona, **quando** ele concede o acesso da pasta a um perfil ou a uma unidade, **então** os colaboradores desse perfil ou dessa unidade passam a ver e abrir a pasta, conforme as permissões `files.*` do perfil de cada um, e a concessão fica na auditoria e no histórico, com responsável e data (ARQ 02.22, 02.24 e 02.26; falha ao salvar no ARQ 02.25).
-2. **Dado** uma concessão existente, **quando** o responsável a retira, **então** quem tinha acesso só por ela deixa de ver a pasta, e a retirada fica na auditoria; antes de retirar, a tela mostra o alcance da retirada (ARQ 02.23).
+2. **Dado** uma concessão existente, **quando** o responsável a retira, **então** quem tinha acesso só por ela deixa de ver a pasta, e a retirada fica na auditoria; antes de retirar, a tela pede confirmação (ARQ 02.23), sem a contagem de pessoas afetadas, que saiu da spec (`DEC-066` q2).
 3. **Dado** um colaborador que não é responsável da unidade dona, **quando** ele tenta conceder ou retirar acesso, **então** a ação é negada, e ele só vê quem acessa, sem as ações de dar ou tirar acesso (ARQ 02.21).
 4. **Dado** um responsável de outro setor (por exemplo, o RH), **quando** ele tenta acessar ou gerir uma pasta do Financeiro, **então** é negado (ARQ 02.07).
 5. **Dado** o responsável da propriedade-sede, **quando** ele tenta acessar uma pasta de setor, **então** é negado (ARQ 02.07).
@@ -198,6 +209,9 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - **FR-016**: O sistema DEVE registrar na auditoria, com responsável, data e motivo quando houver: criação e exclusão de pasta, concessão e retirada de acesso, concessão individual e seu vencimento, troca do arquivo entre seguir a pasta e ter acesso próprio, abertura e fim do acesso de emergência. Se esses eventos pedem categoria própria na auditoria é decisão do ADR-008, tratada no `plan.md`.
 - **FR-017**: O sistema DEVE permitir excluir só a pasta vazia, sem arquivos e sem subpastas. Com conteúdo, a exclusão DEVE ser recusada no servidor, sem remover nada, e a tela DEVE avisar que a pasta precisa estar vazia (ARQ 02.14). Arquivos em verificação contam como conteúdo.
 - **FR-018**: O sistema DEVE avisar os responsáveis da unidade dona quando um acesso de emergência for aberto sobre pasta dela (ARQ 02.43 e 02.44).
+- **FR-019**: O sistema DEVE permitir renomear pasta, com o acesso à pasta e a permissão `files.*` da ação (FR-003), e DEVE registrar a mudança de nome no histórico da pasta (ARQ 02.09 e 02.12; `DEC-066` q2).
+- **FR-020**: O início de Arquivos DEVE mostrar a lista "Arquivos fora de pastas", com os arquivos que não estão em pasta (ARQ 02.01; `DEC-066` q2). O acesso a esses arquivos segue o item 6 do [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md).
+- **FR-021**: O envio iniciado dentro de uma pasta DEVE gravar o arquivo nela; o iniciado na raiz de Arquivos DEVE gravar o arquivo em "Arquivos fora de pastas". A etapa Detalhes do envio DEVE mostrar o nome da pasta de destino. O frame do ponto de partida é com a UX/UI (`DEC-066` q3).
 
 ### Entidades principais
 
@@ -227,6 +241,6 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - A foto de perfil e os arquivos vinculados a recursos continuam fora das pastas (Matriz de Permissões — Arquivos, seção 4).
 - Etiquetas, cópia de arquivos e a relação das pastas com as categorias fixas do Mapa do Módulo ficam fora desta spec.
 - A análise de LGPD da TASK-DOC-082 (necessidade, minimização, segurança e responsabilização) não substitui a validação do Encarregado de dados.
-- No MVP o único perfil é o `admin` (recorte de 2026-10-22); os perfis, as unidades e os responsáveis reais dependem das specs de Estrutura Organizacional.
+- No MVP o único perfil é o `admin` (recorte de 2026-10-22); os perfis, as unidades e os responsáveis reais dependem das specs de Estrutura Organizacional. A implementação desta spec espera existir um perfil além do `admin`; o planejamento segue normalmente (`DEC-066` q1).
 - O acesso concedido por perfil ou por unidade vale para quem pertence a ele no momento da consulta.
 - A decisão de 2026-10-03 da FEAT-ARQ-005 ("permissões são concedidas apenas pelo perfil; cargo não concede permissão") é alterada pelas decisões de 2026-10-28 para o acesso à pasta, que também pode ser concedido a uma unidade e, como exceção, a um usuário; a permissão `files.*` continua só pelo perfil. O `admin` deixa de ter o conteúdo das pastas no acesso implícito do ADR-030.
