@@ -26,7 +26,7 @@ Dos quatro pontos com rascunho de decisão no [plano](plan.md#decisões-pendente
 
 - **Problema encontrado no planejamento:** a rotina de órfãos do ADR-015 remove todo arquivo sem vínculo há mais de 24 horas, inclusive o `general` (FEAT-ARQ-001, "Arquivo enviado e não vinculado"). Mas o arquivo da biblioteca nunca é vinculado a um recurso: hoje, o arquivo enviado pela tela de arquivos some 24 horas depois. A foto da propriedade também usa `general`, e por isso a biblioteca não pode ter regra própria de tipos (a foto da propriedade aceitaria PDF), nem de nome obrigatório (T4: a foto da propriedade é enviada sem nome quando a galeria não informa o nome do arquivo, `PropertyPhotoStep`), nem sair da rotina de órfãos.
 - **Decisão (D1 do plano, Tech Lead, 2026-12-09):** a finalidade nova `propertyPhoto` para a foto da propriedade; `general` passa a ser só a biblioteca. A rotina de órfãos vale para `propertyPhoto`, `profilePhoto` e `chatAttachment`; na biblioteca, só remove o registro cujo conteúdo nunca chegou em 24 horas. Uma migração de dados troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade.
-- **Contrato:** já escrito com a decisão, marcada em `x-sura-pendencias` até a revisão do ADR-015. O código da finalidade `propertyPhoto` e da rotina de órfãos só recebe merge depois dela.
+- **Contrato e ADR:** escrito com a decisão, que está na revisão de 2026-12-09 do ADR-015, com merge na `dev` (PR #202). A entrada de `x-sura-pendencias` saiu do contrato.
 
 ## R4. Tipos, tamanhos e política por ambiente (ADR-053, item 2)
 
@@ -67,13 +67,13 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 
 ## R8. Situação do arquivo depois do envio (T6)
 
-- **Decisão:** o aplicativo acompanha cada arquivo enviado por `getFile` (o `useFileVerification` já faz isso a cada 5 s). `quarantined` mostra ARQ 01.19, `released` ARQ 01.20, `removed` ARQ 01.21 e HTTP 404 ARQ 01.30. Sem campo de motivo (FR-012). A consulta para quando a tela sai, como hoje; não há aviso até a SPEC-040 (DEC-065 q1).
+- **Decisão:** o aplicativo acompanha cada arquivo enviado por `getFile` (o `useFileVerification` já faz isso a cada 5 s). `quarantined` mostra ARQ 01.19, `released` ARQ 01.20, `removed` ARQ 01.21 e HTTP 404 ARQ 01.30. Sem campo de motivo (FR-012). A consulta para quando a tela sai, como hoje; não há aviso até a SPEC-040 (DEC-065 q1), e o ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado (`DEC-079` q3).
 - **Visibilidade:** `getFile`, `getFilePreviewUrl` e `getFileReadUrls` passam a entregar foto de perfil, foto da propriedade e anexo do Chat só a quem os enviou (ADR-054, item 6). `FileRecord.is_visible_to` vira a regra por finalidade.
 
 ## R9. URLs de leitura em lote (DEC-025 q2 e q3, ADR-049, DEC-065 q5)
 
 - **Decisão:** `getFileReadUrls` (`POST /files/read-urls`), pública, com até 100 identificadores no corpo. `POST` porque 100 identificadores de até 64 caracteres passam de 6 KB numa URL. A resposta traz só os arquivos servidos, sem erro por item, para não revelar a situação do arquivo. Cada URL vale 15 minutos e é assinada localmente, sem chamada de rede por item. Uma consulta ao banco por lote (`WHERE id IN (...)`).
-- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: qualquer pessoa autenticada com sessão ativa, se a foto está `released` e com vínculo `userProfile` vigente (D2 do plano, decidida pelo Tech Lead em 2026-12-09). Como mexe em quem vê dado pessoal (LGPD), a regra entra como revisão do ADR-049, e o código dela só recebe merge depois disso; até lá, a foto de perfil de outra pessoa não é entregue.
+- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: qualquer pessoa autenticada com sessão ativa, se a foto está `released` e com vínculo `userProfile` vigente (D2 do plano, decidida pelo Tech Lead em 2026-12-09). Como mexe em quem vê dado pessoal (LGPD), a regra está na revisão de 2026-12-09 do ADR-049, item 3, com merge na `dev` (PR #202).
 - **Uso no aplicativo:** um gancho `useFileReadUrls(fileIds)` para as listas, que pede de novo as URLs perto de `expiresAt` e mostra as iniciais enquanto a foto não chega (ADR-049). A troca das listas de pessoas para a foto não é desta spec.
 
 ## R10. Pré-visualização de PDF no aplicativo (FR-015 e FR-018)

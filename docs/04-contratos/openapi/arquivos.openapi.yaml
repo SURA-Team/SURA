@@ -134,18 +134,6 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    SPEC-001, D1 decidida pelo Tech Lead em 2026-12-09 (plano da spec): a finalidade
-    `propertyPhoto`, a mudança da foto da propriedade de `general` para `propertyPhoto`
-    nos registros já gravados e a saída do arquivo `general` liberado da rotina de
-    órfãos. É decisão de mão única: até a revisão do ADR-015, `propertyPhoto` e a regra
-    de órfãos da biblioteca não são implementadas.
-  - >-
-    SPEC-001, D2 decidida pelo Tech Lead em 2026-12-09 (plano da spec):
-    `getFileReadUrls` entrega a foto de perfil de outra pessoa a qualquer pessoa
-    autenticada, se ela está `released` e com vínculo `userProfile` vigente. É decisão
-    de mão única (LGPD): até a revisão do ADR-049, a foto de perfil só é entregue a
-    quem a enviou.
-  - >-
     Definir quem vê os documentos opcionais anexados pelo usuário ao próprio perfil e em
     qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
     FEAT-USER-014). Os documentos só serão aceitos depois da definição dos tipos e do
@@ -595,8 +583,8 @@ paths:
           `getFilePreviewUrl`;
         - `profilePhoto`: quem a enviou e, a de outra pessoa, qualquer pessoa
           autenticada, se a foto está `released` e com vínculo `userProfile` vigente.
-          A foto trocada (sem vínculo vigente) não é entregue. A regra vale depois da
-          revisão do ADR-049, registrada em `x-sura-pendencias`;
+          A foto trocada (sem vínculo vigente) não é entregue (revisão de 2026-12-09
+          do ADR-049, item 3);
         - `propertyPhoto` e `chatAttachment`: só quem os enviou. Os demais os recebem
           pelo serviço dono do recurso, por `issueFileReadUrl` (ADR-054, item 6).
 
@@ -1214,8 +1202,8 @@ components:
         - `propertyPhoto` — foto da propriedade, referenciada por `photoFileId` no
           contrato de Estrutura Organizacional. Até a SPEC-001, a foto da propriedade
           era enviada como `general`. Fica fora da busca e das pastas e segue a
-          autorização de Estrutura Organizacional (ADR-054, item 6). PENDENTE: decisão
-          do Tech Lead registrada em `x-sura-pendencias`;
+          autorização de Estrutura Organizacional (ADR-054, item 6, e revisão de
+          2026-12-09 do ADR-015);
         - `chatAttachment` — anexo de mensagem do Chat (SPEC-029), criado com
           `files.chatAttachments.create`. Fica fora da busca e das pastas e segue a
           autorização do Chat, que lê o anexo por `issueFileReadUrl` (ADR-054, itens 4

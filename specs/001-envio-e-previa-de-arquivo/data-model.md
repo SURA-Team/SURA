@@ -33,7 +33,7 @@ A tabela é a da descrição do [Contrato OpenAPI de Arquivos](../../docs/04-con
 | Finalidade | `getFile`, `getFilePreviewUrl` | `searchFiles`, `getFileUploaderOptions` | `getFileReadUrls` |
 | --- | --- | --- | --- |
 | `general` | Quem tem `files.files.read` | Sim, só `released` | Quem tem `files.files.read` |
-| `profilePhoto` | Só quem enviou | Não | Quem enviou; a de outra pessoa, a qualquer pessoa autenticada se `released` e com vínculo `userProfile` vigente (D2, depois da revisão do ADR-049) |
+| `profilePhoto` | Só quem enviou | Não | Quem enviou; a de outra pessoa, a qualquer pessoa autenticada se `released` e com vínculo `userProfile` vigente (D2, revisão de 2026-12-09 do ADR-049, item 3) |
 | `propertyPhoto` | Só quem enviou | Não | Só quem enviou |
 | `chatAttachment` | Só quem enviou | Não | Só quem enviou |
 
@@ -54,7 +54,7 @@ createFile ──► quarantined (aguardando envio)
 released/quarantined ── rotina de órfãos ──► removed
 ```
 
-- **Rotina de órfãos (D1):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida há mais de 24 horas (conteúdo nunca recebido). A rotina só muda depois da revisão do ADR-015.
+- **Rotina de órfãos (D1):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida há mais de 24 horas (conteúdo nunca recebido). A regra está na revisão de 2026-12-09 do ADR-015.
 - **Motivo da remoção:** só no registro interno (`RejectionReason`), com os valores novos `document_not_allowed` e `audio_not_allowed` ([pesquisa, R5](research.md#r5-validação-própria-de-documento-e-de-áudio-adr-053-item-3)). Nunca vai ao cliente (FR-012).
 
 ## Vínculo (`file_links`)

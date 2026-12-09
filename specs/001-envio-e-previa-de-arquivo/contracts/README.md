@@ -24,7 +24,7 @@ Esta pasta não guarda contrato. O contrato oficial é o [Contrato OpenAPI de Ar
 
 ## Esquemas
 
-- **Alterados:** `FileContentType` (PDF, DOCX, XLSX, PPTX, TXT, CSV e `audio/mp4`), `FilePurpose` (`chatAttachment` e `propertyPhoto`, este pela D1, com a revisão do ADR-015 pendente), `ResourceType` (`chatMessage`), `CreateFileInput` (`name` com até 255 caracteres e obrigatório com `general`; `sizeBytes` até 25 MB), `FileUpload` (validade de 10 minutos e forma do envio), `File` (`uploadedByName` opcional), `FileStatus` (sem as pendências).
+- **Alterados:** `FileContentType` (PDF, DOCX, XLSX, PPTX, TXT, CSV e `audio/mp4`), `FilePurpose` (`chatAttachment` e `propertyPhoto`, este pela D1, na revisão de 2026-12-09 do ADR-015), `ResourceType` (`chatMessage`), `CreateFileInput` (`name` com até 255 caracteres e obrigatório com `general`; `sizeBytes` até 25 MB), `FileUpload` (validade de 10 minutos e forma do envio), `File` (`uploadedByName` opcional), `FileStatus` (sem as pendências).
 - **Novos:** `FileUploadPolicy`, `FilePurposeUploadPolicy`, `FileTypeLimit`, `FileUploader`, `FileReadUrlsInput` e `FileReadUrlItem`.
 - **Respostas novas:** `UploadForbidden` (403), `FileUploadClosed` (409 `FILE_UPLOAD_CLOSED`) e `FileContentNotReceived` (409 `FILE_CONTENT_NOT_RECEIVED`). Os dois códigos entram no catálogo do [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), revisado nesta branch.
 

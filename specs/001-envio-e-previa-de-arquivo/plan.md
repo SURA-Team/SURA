@@ -17,7 +17,7 @@ O Serviço de Arquivos (`services/files-api`) já existe, com envio em duas etap
 - **URLs de leitura em lote** (`getFileReadUrls`, DEC-065 q5);
 - **aplicativo:** as três etapas, vários arquivos (até 10), andamento, falha e nova tentativa, resultado da verificação e os estados da pré-visualização, com PDF pelo PDF.js.
 
-As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). Quatro pontos dependem de decisão e estão em [Decisões pendentes](#decisões-pendentes), com rascunho de DEC.
+As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). Os quatro pontos que dependiam de decisão foram decididos e estão em [Decisões pendentes](#decisões-pendentes); as decisões tomadas no `/speckit-tasks` e no `/speckit-analyze` estão em [Decisões do modo direto](#decisões-do-modo-direto).
 
 ## Contexto técnico
 
@@ -54,21 +54,21 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 - logs JSON com correlação, sem dado sensível; o nome de quem enviou não vai para o log;
 - a falha de Usuários não impede envio, consulta nem busca ([pesquisa, R6](research.md#r6-nome-de-quem-enviou-t3)).
 
-**Escala e escopo**: até 10 arquivos por envio, de até 25 MB; até 100 identificadores por chamada a Usuários e por lote de URLs. São 33 frames (ARQ 01.01 a 01.33), 5 operações novas e 4 alteradas no contrato de Arquivos.
+**Escala e escopo**: até 10 arquivos por envio, de até 25 MB; até 100 identificadores por chamada a Usuários e por lote de URLs. São 32 frames (ARQ 01.01 a 01.33, sem o ARQ 01.18, que saiu pela `DEC-079` q2) e o frame do aviso de limite, que a UX/UI ainda desenha (`DEC-079` q1); 5 operações novas e 4 alteradas no contrato de Arquivos.
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1. Sem violação. Quatro itens dependem de decisão ([Decisões pendentes](#decisões-pendentes)), e o `/speckit-tasks` não gera tarefa para eles até a resposta.*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e no `/speckit-analyze`. Sem violação. As quatro decisões de [Decisões pendentes](#decisões-pendentes) foram tomadas, e as revisões do ADR-015 e do ADR-049 já têm merge na `dev`. Só a tarefa de tela do aviso de limite espera o frame da UX/UI.*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com pendências | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, com a revisão do ADR-015 e a do ADR-049 antes do código delas; D3 e D4 foram decididas pela UX/UI e pela PO na `DEC-079` (q1 e q2), em 2026-12-09 |
+| I. Spec primeiro | Atende | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, e a revisão do ADR-015 e a do ADR-049 têm merge na `dev` (PR #202); D3 e D4 foram decididas pela UX/UI e pela PO na `DEC-079` (q1 e q2), em 2026-12-09. Os ajustes do `spec.md` que vêm da `DEC-065` e da `DEC-079` estão decididos e são aplicados pela PO na mesma branch; o `tasks.md` já os segue |
 | II. Contrato primeiro | Atende | Contrato de Arquivos alterado só com acréscimos e validado com o Redocly; `issueFileReadUrl`, `linkFile` e `unlinkFile` sem mudança de assinatura. Segue ADR-010 (`camelCase`), ADR-011 (400 estrito, sem eco do valor), ADR-012 (`/api/v1`) e ADR-019 (códigos novos no catálogo). Mocks: o de cliente no aplicativo e o Prism de Arquivos e de Usuários no Compose (ADR-021) |
 | III. Dados por serviço | Atende | Tudo no banco do `files-api`. O nome de quem enviou vem de Usuários por API a cada resposta, sem réplica (R6). Nada vai para `packages/` |
-| IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) e a mudança da finalidade da foto da propriedade (D1) são de mão única, foram decididas e esperam a revisão do ADR-049 e a do ADR-015 antes do código |
+| IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) e a mudança da finalidade da foto da propriedade (D1) são de mão única e estão nas revisões de 2026-12-09 do ADR-049 (item 3) e do ADR-015, com merge na `dev` (PR #202) |
 | V. Auditoria e logs | Atende | O arquivo reprovado na varredura continua como evento de segurança (ADR-023 e ADR-008). Nenhum evento de auditoria ou de histórico novo: a spec não cria ação que o ADR-008 ou o ADR-029 mandem registrar. Logs `users_lookup_failed` e `file_upload_completed`, com a correlação |
 | VI. Testes em camadas | Atende | Unitários (política por finalidade, validadores de documento e de áudio, visibilidade, modelos do envio), de contrato (cada operação nova e alterada) e de integração (migração, existência do objeto, validação de 25 MB, cliente de Usuários contra o mock). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
-| VII. Telas e estados | Atende | A spec liga cada estado a um frame (ARQ 01.01 a 01.33). O aviso de limite de arquivos não tem frame e vai à UX/UI (D3) |
+| VII. Telas e estados | Atende, com pendência | A spec liga cada estado a um frame (ARQ 01.01 a 01.33, sem o ARQ 01.18). O aviso de limite de arquivos foi decidido na `DEC-079` q1, e o frame dele ainda vai ser desenhado pela UX/UI: a tarefa de tela espera o frame (D3) |
 | VIII. Clientes sem regra | Atende | Tipos e tamanhos vêm de `getFileUploadPolicy`; o aplicativo só antecipa a validação, e o servidor confere de novo (FR-005 e FR-013) |
 | IX. Simplicidade | Atende, com justificativa | Nenhum serviço, fila ou infraestrutura nova; a verificação imediata roda no próprio processo. Quatro dependências novas, justificadas em [Acompanhamento de complexidade](#acompanhamento-de-complexidade) |
 
@@ -76,44 +76,44 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 - **Contratos**: [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml), com 5 operações novas e 4 alteradas, e [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), só com `arquivos` no `x-sura-consumidor` de `lookupUsersByIds`. O resumo está em [contracts/README.md](contracts/README.md).
 - **ADR revisado nesta branch**: [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), com `FILE_UPLOAD_CLOSED` e `FILE_CONTENT_NOT_RECEIVED` (409).
+- **ADRs revisados na `dev`**: [ADR-015 — Fotos pelo Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) (D1) e [ADR-049 — Foto nas listas de pessoas](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), item 3 (D2), revisões de 2026-12-09 com merge no PR #202 (`30f86dd1`). A revisão de 2026-12-09 do [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md) (PR #203, `3ea02e65`, `DEC-080`) muda só as pastas, da SPEC-002, e não altera esta spec.
 - **ADRs seguidos**: ADR-001, ADR-002, ADR-003, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-015, ADR-019, ADR-021, ADR-022, ADR-023, ADR-031, ADR-044, ADR-049, ADR-053 e ADR-054.
-- **Decisões do Suricato aplicadas**: DOC-076 q1 a q6, DOC-056 q5, DEC-005, DEC-011, DEC-025 q2 e q3, DEC-065 q1 a q5 e DEC-066 q3 (o `folderId` é da SPEC-002). Respostas do Tech Lead de 2026-12-09: C1, C2, T1 a T4, T6 e T12.
+- **Decisões do Suricato aplicadas**: DOC-076 q1 a q6, DOC-056 q5 (só "Cancelar volta sem pop-up", pela `DEC-079` q2), DEC-005, DEC-011, DEC-025 q2 e q3 (a q3, para a foto de perfil, com a revisão do ADR-049), DEC-065 q1 a q5 (a q1 corrigida pela `DEC-079` q3), DEC-066 q3 (o `folderId` é da SPEC-002) e DEC-079 q1 a q3. Respostas do Tech Lead de 2026-12-09: C1, C2, T1 a T4, T6 e T12.
 - **Dependências de outras specs**:
   - **SPEC-009** (planejamento do G1): implementa `lookupUsersByIds` no `users-api`. Até o merge dela, o `files-api` usa o mock de Usuários; depois, esta spec acrescenta `arquivos` aos consumidores da operação no `users-api` (uma linha em `internal_auth.py`).
-  - **TASK-ORG-064**: mecanismo de rascunho, sem responsável (D4).
+  - **TASK-ORG-064**: deixou de ser dependência. O rascunho do envio e o ARQ 01.18 saíram desta spec (`DEC-079` q2, D4).
   - **SPEC-029**: consome `chatAttachment`, `files.chatAttachments.create`, `chatMessage`, o áudio e `completeFileUpload`. Ela registra no `plan.md` dela o `chat` como consumidor de `linkFile` e `unlinkFile` (C2).
   - **SPEC-002**: empilha nesta branch depois do planejamento concluído (ver [Para a SPEC-002](#para-a-spec-002)).
-  - **SPEC-040**: aviso de liberação; até ela, a tela não promete aviso (DEC-065 q1).
+  - **SPEC-040**: aviso de liberação; até ela, a tela não promete aviso, mostra a situação enquanto está aberta e diz que o arquivo aparece em "Ver arquivos" quando for liberado (DEC-065 q1 e `DEC-079` q3).
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todas foram decididas: a D1 e a D2 pelo Tech Lead, e a D3 e a D4 na `DEC-079`. Não há decisão em aberto.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todas foram decididas: a D1 e a D2 pelo Tech Lead, com as revisões do ADR-015 e do ADR-049 já na `dev`, e a D3 e a D4 na `DEC-079`. Não há decisão em aberto; só o frame do aviso de limite (D3) falta desenhar.
 
 ### D1 — Finalidade da foto da propriedade e arquivos da biblioteca fora da rotina de órfãos — decidida
 
 - **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo. **Motivo:** o do item "Motivo". **Como desfazer:** o do item "Como desfazer".
-- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Por ser de mão única, a decisão entra como revisão do ADR-015, no PR #202, e o código da D1 só recebe merge depois dela.
+- **Tipo:** técnico, de mão única (altera dados gravados e a regra de remoção do ADR-015). Por ser de mão única, a decisão entrou como revisão de 2026-12-09 do ADR-015, com merge na `dev` pelo PR #202 (`30f86dd1`).
 - **Contexto:** a rotina de órfãos remove todo arquivo sem vínculo há mais de 24 horas (ADR-015; FEAT-ARQ-001). O arquivo da biblioteca nunca é vinculado, então hoje ele some 24 horas depois do envio. A foto da propriedade usa a mesma finalidade `general` da biblioteca. Com isso, a biblioteca não consegue ter regra própria: a foto da propriedade aceitaria PDF; o `name` obrigatório do T4 recusaria a foto da propriedade enviada sem nome (`PropertyPhotoStep` manda `asset.fileName ?? undefined`); e tirar a biblioteca da rotina de órfãos deixaria para sempre a foto de propriedade abandonada.
 - **Pergunta:** a foto da propriedade ganha a finalidade própria `propertyPhoto`, e o arquivo liberado da biblioteca (`general`) sai da rotina de órfãos?
 - **Recomendação:** sim. `propertyPhoto` só aceita imagem, fica fora da busca e das pastas e segue a autorização de Estrutura Organizacional (ADR-054, item 6). A rotina de órfãos continua para `propertyPhoto`, `profilePhoto` e `chatAttachment` e, na biblioteca, remove só o registro cujo conteúdo nunca chegou em 24 horas. Uma migração troca para `propertyPhoto` os arquivos `general` com vínculo `property`. O aplicativo passa a enviar `propertyPhoto` no cadastro da propriedade, nesta spec.
 - **Motivo:** sem isso, a biblioteca perde os arquivos em 24 horas, e as regras por finalidade que a spec, o T4 e o ADR-053 pedem não se aplicam. O provedor de nuvem ainda está em avaliação (ADR-044), então a migração alcança só dados de ambientes de desenvolvimento.
 - **Alternativas:** (a) vincular o arquivo da biblioteca a um recurso fictício, recusado por esconder a regra; (b) manter `general` e exigir nome também na foto da propriedade, que não resolve os órfãos nem os tipos; (c) esperar a pasta da SPEC-002 servir de vínculo, que deixa a biblioteca quebrada até lá e não cobre "Arquivos fora de pastas" (ADR-054, item 6).
 - **Como desfazer:** a finalidade nova fica sem uso, a migração inversa volta `propertyPhoto` a `general`, e a rotina de órfãos volta a valer para todos.
-- **Contrato:** já escrito com a decisão; a entrada de `x-sura-pendencias` sai com a revisão do ADR-015.
-- **Até a revisão do ADR-015:** a finalidade `propertyPhoto`, a mudança da rotina de órfãos e a obrigatoriedade de `name` no servidor (T4) não recebem merge, porque a última recusaria a foto da propriedade sem nome. O aplicativo já manda o nome no envio da biblioteca (FR-006).
+- **Contrato:** escrito com a decisão; a entrada de `x-sura-pendencias` saiu na etapa do `/speckit-tasks`, depois do merge da revisão do ADR-015.
+- **Ordem no código:** a obrigatoriedade de `name` no servidor (T4) entra junto ou depois de o aplicativo enviar `propertyPhoto` no cadastro da propriedade, porque recusaria a foto da propriedade sem nome enviada como `general`.
 
 ### D2 — Foto de perfil de outra pessoa nas URLs de leitura em lote — decidida
 
 - **Decisão (Tech Lead, Eduardo Kipper, 2026-12-09):** aceita a recomendação abaixo. **Motivo:** o do item "Motivo". **Como desfazer:** o do item "Como desfazer". Nesse ponto, a regra substitui a conferência por lista da DEC-025 q3 e do item 3 do ADR-049: para a foto de perfil, "poder ver" passa a ser estar autenticado com sessão ativa.
-- **Tipo:** técnico, de mão única (permissões e LGPD). A regra entra como revisão do ADR-049, no PR #202, que cita a DEC-025 q3 como substituída nesse ponto, e o código dela só recebe merge depois da revisão.
+- **Tipo:** técnico, de mão única (permissões e LGPD). A regra entrou como revisão de 2026-12-09 do ADR-049, item 3, que cita a DEC-025 q3 como substituída nesse ponto, com merge na `dev` pelo PR #202 (`30f86dd1`).
 - **Contexto:** o ADR-049 (item 3) diz que quem vê o nome e o cargo da pessoa numa lista também vê a foto, e que o Serviço de Arquivos confere a permissão de quem pede. Mas o Serviço de Arquivos não sabe em que lista o pedido nasceu, e cada lista tem a própria regra de quem vê quem (Usuários, com escopo; Estrutura Organizacional; o Chat, em que todo colaborador vê os colegas, DEC-003 q3).
 - **Pergunta:** como `getFileReadUrls` decide se entrega a foto de perfil de outra pessoa?
 - **Recomendação:** entregar a foto de perfil `released` com vínculo `userProfile` vigente a qualquer pessoa autenticada com sessão ativa, sem permissão `files.*`. A foto sem vínculo vigente (trocada) não é entregue.
 - **Motivo:** o Chat já mostra a foto de todos os colegas a todo colaborador (DEC-003 q3), então restringir nas listas não protege nada; o `photoFileId` só chega ao aplicativo por listas que já conferiram quem vê a pessoa; o identificador é opaco e não adivinhável; e a URL vale 15 minutos (ADR-015).
 - **Alternativas:** (a) Arquivos perguntar a Usuários, por uma rota interna nova, se quem pede pode ver cada pessoa: segue o ADR-049 ao pé da letra, mas cria rota no contrato de Usuários, que as specs do G2 também alteram, e uma chamada a mais por página; (b) o aplicativo informar a lista de origem e Arquivos conferir a permissão daquela lista pela Auth API: acopla Arquivos às permissões dos outros serviços.
 - **Como desfazer:** voltar a entregar a foto de perfil só a quem a enviou; o aplicativo mostra as iniciais (ADR-049).
-- **Contrato:** já escrito com a decisão; a entrada de `x-sura-pendencias` sai com a revisão do ADR-049.
-- **Até a revisão do ADR-049:** a foto de perfil de outra pessoa não é entregue; o aplicativo mostra as iniciais.
+- **Contrato:** escrito com a decisão; a entrada de `x-sura-pendencias` saiu na etapa do `/speckit-tasks`, depois do merge da revisão do ADR-049.
 
 ### D3 — Aviso ao escolher mais arquivos que o limite — decidida (`DEC-079` q1)
 
@@ -137,6 +137,44 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 - **Pergunta:** a SPEC-001 entrega "Cancelar" sem pop-up e sem rascunho, e o "Continuar de onde parou?" sai dela até o mecanismo existir?
 - **Recomendação:** sim. O FR-014 fica só com "Cancelar volta sem pop-up"; o ARQ 01.18 e o cenário 3 da História 3 passam para a entrega do mecanismo de rascunho (TASK-ORG-064 ou a spec que a substituir), com o parecer do Jurídico.
 - **Motivo:** critério que depende de outra tarefa é dependência, e não critério (AGENTS.md); manter o cenário travaria a homologação da 001 por uma tarefa que nem começou.
+
+## Decisões do modo direto
+
+Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-analyze`, no modo direto autorizado pelo Tech Lead. Nenhuma é de mão única.
+
+### M1 — Acompanhamento do resultado por quem não tem `files.files.read`
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** o acompanhamento do resultado (R8) usa `getFile`, que exige `files.files.read` ([Matriz de Permissões — Arquivos](../../docs/03-modulos/arquivos/matriz-de-permissoes.md)). Se `getFile` responder HTTP 403 durante o acompanhamento, o aplicativo para de consultar e mantém o estado "Enviado e em verificação" (ARQ 01.19) daquele arquivo, sem tela nova e sem mostrar erro.
+- **Motivo:** `files.files.create` e `files.files.read` são permissões separadas; quem só envia não pode ler o arquivo, e o servidor não deve abrir exceção de leitura para o resultado. O caso é raro (os perfis recebem as duas juntas) e não pede frame.
+- **Como desfazer:** trocar o tratamento do 403 em `useFileVerification.js`, ou acrescentar ao contrato uma leitura da situação só para quem enviou.
+
+### M2 — Rótulo do cenário novo das URLs em lote
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** no `tasks.md`, o FR e o cenário novos das URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2 e `DEC-065` q5), com a regra da foto de perfil de outra pessoa (D2), ficam sob a História 5 (US5), com o FR provisório **FR-022** (o FR-021 sai com a História 6 e não é reaproveitado).
+- **Motivo:** a História 5 já reúne os dados de apoio às listas (P3); o lote não muda o envio nem a pré-visualização.
+- **Como desfazer:** se a PO puser o cenário numa história própria ou mudar o número do FR, só os rótulos das tarefas da Fase 7 mudam.
+
+### M3 — Consumidor `arquivos` no `users-api` sem a SPEC-009
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a linha que inclui `arquivos` entre os consumidores de `lookupUsersByIds` em `services/users-api/src/users_api/api/internal_auth.py` só entra nesta spec se a SPEC-009 tiver merge antes de a implementação terminar. Se não tiver, a tarefa sai desta spec e vai como pedido no PR da SPEC-009, que já recebe o contrato de Usuários com `arquivos` no `x-sura-consumidor`; até lá o `files-api` usa o mock de Usuários (ADR-021).
+- **Motivo:** a operação não existe no `users-api`; esperar por ela travaria a homologação da 001 por outra spec, e o nome de quem enviou já tolera a falta de resposta (R6).
+- **Como desfazer:** a linha volta para esta spec, num PR de continuação.
+
+### M4 — Pré-visualização de PDF: teste automatizado e verificação manual
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** o cenário do PDF (História 4, cenário 1, ARQ 01.24) é coberto por teste do componente com a WebView simulada no Jest (recebe os bytes, descarta ao expirar, sem ação de baixar) e por verificação manual no *development build* Android e iOS e na web, com o resultado na descrição do PR.
+- **Motivo:** o Jest não executa a WebView nem o PDF.js; a renderização só se confere no aparelho.
+- **Como desfazer:** trocar a verificação manual por um teste de ponta a ponta quando o projeto tiver Maestro ou Detox.
+
+### M5 — "Cancelar" (FR-014) sem cenário de aceite
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** com o cenário 3 da História 3 fora (`DEC-079` q2), o FR-014 ("Cancelar volta sem pop-up") continua com teste próprio no `tasks.md`, na História 3, e a PO recebe a recomendação de dar a ele um cenário.
+- **Motivo:** o requisito continua valendo e é barato de testar; sem teste, a homologação não teria como conferi-lo.
+- **Como desfazer:** retirar o teste se a PO tirar o FR-014.
+
+### Nota — frame do aviso de limite (D3)
+
+A tarefa de tela do aviso de limite fica bloqueada até o frame da UX/UI (`DEC-079` q1). Enquanto isso, o modelo do envio já limita a 10 itens, com teste, e o seletor de imagens usa `selectionLimit`. Se o frame não chegar até o fim da implementação, a tarefa segue a regra dos cenários travados há mais de 3 dias úteis (AGENTS.md, Spec-Driven Development, regra 9).
 
 ## Estrutura do projeto
 
@@ -225,7 +263,7 @@ apps/mobile/
 3. Validadores de documento e de áudio e a medição de 25 MB.
 4. Nome de quem enviou, `getFileUploaderOptions` e `getFileReadUrls` (História 5 e DEC-025).
 5. Aplicativo: prova do PDF na WebView e do envio com progresso; depois as telas, pelos frames, com a conferência com o Figma.
-6. O que depende da D1 e da D2, depois da revisão do ADR-015 e da do ADR-049, e o que depende da D3, depois do frame do limite.
+6. A tela do aviso de limite, depois do frame da UX/UI (D3, `DEC-079` q1). A D1 e a D2 não esperam mais nada: as revisões do ADR-015 e do ADR-049 já estão na `dev`; dentro do passo 2, o envio de `propertyPhoto` pelo aplicativo vem antes ou junto da obrigatoriedade de `name` (D1).
 
 ## Para a SPEC-002
 
@@ -234,7 +272,7 @@ A SPEC-002 se empilha nesta branch (um nível, por `git merge`) só depois de es
 - **`folderId`** entra como campo opcional novo em `CreateFileInput` e em `File` e só faz sentido com `purpose: general`. As demais finalidades ficam fora das pastas (ADR-054, item 6).
 - **`general` é a biblioteca** (D1, decidida em 2026-12-09): a foto da propriedade passa a `propertyPhoto`, e o `general` liberado sai da rotina de órfãos.
 - **Regra de leitura:** a visibilidade fica em `FileRecord.is_visible_to` e no filtro do repositório de `searchFiles`. A regra de pasta entra ali e precisa valer também nas operações novas desta spec que leem a biblioteca: `getFileReadUrls` e `getFileUploaderOptions` (este só lista quem enviou arquivos que a pessoa pode ver).
-- **Contrato:** as operações da 001 estão entre `/files` e `/files/{fileId}/preview-url`. As de pastas da 002 podem ficar em caminhos próprios, sem tocar nos trechos desta spec além das descrições de leitura. As duas entradas de `x-sura-pendencias` da D1 e da D2 são desta spec.
+- **Contrato:** as operações da 001 estão entre `/files` e `/files/{fileId}/preview-url`. As de pastas da 002 podem ficar em caminhos próprios, sem tocar nos trechos desta spec além das descrições de leitura. As duas entradas de `x-sura-pendencias` da D1 e da D2 saíram do contrato nesta branch, na etapa do `/speckit-tasks`; a SPEC-002 traz essa mudança pelo `git merge`.
 - **Permissões:** `files.chatAttachments.create` já está no catálogo e na Matriz; a SPEC-002 acrescenta `files.folders.readAll` e a marca de fora do acesso implícito do `admin` (ADR-054, item 5).
 - **Usuários:** o `files-api` já terá o token de serviço e o cliente de `lookupUsersByIds`; as rotas internas de Usuários e de Estrutura da SPEC-002 reaproveitam o mesmo provedor de token.
 - **Migração:** a próxima migração da 002 encadeia na `20261209_spec001b` (D1).
