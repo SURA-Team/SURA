@@ -18,6 +18,24 @@
 - [SPEC-031 — Edição e exclusão de mensagens](../031-edicao-e-exclusao-de-mensagens/spec.md): mensagem apagada sai das fixadas, das favoritas e das categorias.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 034 — FIXADAS, FAVORITAS E CATEGORIAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4626)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Ações da mensagem | [CHAT 34.01 · Ações da mensagem — Fixar, favoritar e categorizar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4831), [CHAT 34.02 · Ações da mensagem — Sem permissão para fixar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4968), [CHAT 34.03 · Fixar — Escolher por quanto tempo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5098), [CHAT 34.04 · Fixar — Limite de 3 mensagens](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5207) | Inicial, sem permissão, confirmação (tempo da fixação), erro (limite de 3 fixadas) |
+| Mensagens fixadas | [CHAT 34.05 · Fixadas no topo da conversa — Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5288), [CHAT 34.06 · Mensagens fixadas — Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5322), [CHAT 34.07 · Mensagens fixadas — Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5396) | Preenchido, vazio |
+| Favoritas | [CHAT 34.08 · Favoritas — Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4914), [CHAT 34.09 · Favoritas — Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4999), [CHAT 34.10 · Favoritas — Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5062) | Carregamento, vazio, preenchido |
+| Categorias | [CHAT 34.11 · Categorias — Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5113), [CHAT 34.12 · Categorias — Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5235), [CHAT 34.13 · Nova categoria — Nome repetido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5295), [CHAT 34.14 · Confirmação — Excluir categoria](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5420), [CHAT 34.15 · Categorizar mensagem](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5473), [CHAT 34.16 · Lista da categoria — Preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5560), [CHAT 34.17 · Lista da categoria — Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5627) | Vazio, preenchido, erro (nome repetido), confirmação |
+| Sem conexão | [CHAT 34.18 · Mensagens salvas — Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5674) | Offline: listas já carregadas visíveis; marcar e desmarcar indisponíveis até reconectar |
+
+Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
+
+> **Telas a desenhar:** renomear uma categoria (cenário 3 da história 3) e a recusa da 21ª categoria, com o aviso do limite de 20 (cenário 6 da história 3), não têm frame. A UX/UI desenha.
+
+> **Divergência com o frame:** o CHAT 34.07 diz "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa.", mas nos canais fixa quem gerencia o canal e na conversa 1 pra 1 qualquer um dos dois (FR-001, DEC-008 q2 e decisão da PO de 2026-11-26). Vale a spec; o texto do estado vazio acompanha o tipo de conversa.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Fixar mensagens importantes no grupo ou canal (Prioridade: P1)
@@ -30,14 +48,14 @@ Quem responde pelo grupo ou canal fixa uma mensagem importante, como a escala da
 
 **Cenários de aceite**:
 
-1. **Dado** o dono de um grupo, **quando** ele fixa uma mensagem, **então** todos os participantes a veem no topo da conversa.
+1. **Dado** o dono de um grupo, **quando** ele fixa uma mensagem, **então** todos os participantes a veem no topo da conversa (CHAT 34.05).
 2. **Dado** um colaborador com a permissão de gerenciar um canal, **quando** ele fixa uma mensagem do canal, **então** todos os participantes a veem no topo.
-3. **Dado** um participante comum de grupo ou canal, **quando** tenta fixar, **então** a opção não aparece, e o servidor recusa a tentativa feita direto na API.
-4. **Dado** uma mensagem fixada, **quando** alguém toca nela no topo, **então** a conversa vai até a mensagem.
-5. **Dado** uma mensagem fixada, **quando** quem pode fixar a desafixa, **então** ela sai do topo para todos.
+3. **Dado** um participante comum de grupo ou canal, **quando** tenta fixar, **então** a opção não aparece (CHAT 34.02), e o servidor recusa a tentativa feita direto na API.
+4. **Dado** uma mensagem fixada, **quando** alguém toca nela no topo ou na lista de fixadas (CHAT 34.06), **então** a conversa vai até a mensagem.
+5. **Dado** uma mensagem fixada, **quando** quem pode fixar a desafixa, **então** ela sai do topo para todos (ação "Desafixar" do CHAT 34.06).
 6. **Dado** uma conversa 1 pra 1, **quando** qualquer um dos dois fixa uma mensagem, **então** ela fica fixada para os dois (decisão da PO de 2026-11-26).
-7. **Dado** uma conversa com 3 mensagens fixadas, **quando** alguém tenta fixar a quarta, **então** a ação é recusada com aviso, e é preciso desafixar uma antes (decisão da PO de 2026-11-26).
-8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (DEC-018 q3).
+7. **Dado** uma conversa com 3 mensagens fixadas, **quando** alguém tenta fixar a quarta, **então** a ação é recusada com aviso, e é preciso desafixar uma antes (CHAT 34.04, decisão da PO de 2026-11-26).
+8. **Dado** uma mensagem a fixar, **quando** quem fixa escolhe o tempo, **então** ela fica fixada por 24 horas, 7 dias ou sempre, e sai do topo sozinha quando o tempo acaba (CHAT 34.03, DEC-018 q3).
 
 ---
 
@@ -51,9 +69,9 @@ O colaborador marca mensagens como favoritas, para achar depois. A marcação é
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem numa conversa do colaborador, **quando** ele a favorita, **então** ela fica marcada para ele e aparece na lista de favoritas.
+1. **Dado** uma mensagem numa conversa do colaborador, **quando** ele a favorita, **então** ela fica marcada para ele e aparece na lista de favoritas (CHAT 34.01 e 34.08).
 2. **Dado** uma mensagem favoritada, **quando** outro participante a olha, **então** não vê nenhuma marcação.
-3. **Dado** a lista de favoritas, **quando** o colaborador toca num item, **então** a conversa abre na mensagem.
+3. **Dado** a lista de favoritas, **quando** o colaborador toca num item (CHAT 34.08), **então** a conversa abre na mensagem.
 4. **Dado** uma mensagem favoritada, **quando** o colaborador tira a marcação, **então** ela sai da lista.
 5. **Dado** uma favorita de um grupo de que o colaborador saiu, **quando** ele abre a lista, **então** a favorita continua, porque é de período em que ele participava ([SPEC-026](../026-historico-de-mensagens/spec.md)).
 
@@ -69,11 +87,11 @@ O colaborador cria as próprias categorias, como "Escalas" ou "Fornecedores", e 
 
 **Cenários de aceite**:
 
-1. **Dado** o colaborador, **quando** ele cria uma categoria com um nome, **então** ela fica disponível só para ele.
-2. **Dado** uma mensagem, **quando** ele a marca com uma ou mais categorias, **então** ela aparece na lista de cada categoria.
+1. **Dado** o colaborador, **quando** ele cria uma categoria com um nome, **então** ela fica disponível só para ele (CHAT 34.11 e 34.12).
+2. **Dado** uma mensagem, **quando** ele a marca com uma ou mais categorias, **então** ela aparece na lista de cada categoria (CHAT 34.15 e 34.16).
 3. **Dado** uma categoria, **quando** ele a renomeia, **então** as mensagens continuam marcadas, com o nome novo.
-4. **Dado** uma categoria, **quando** ele a exclui, depois de confirmar, **então** a categoria some e as mensagens perdem essa marcação, sem serem apagadas.
-5. **Dado** uma categoria com nome já usado por ele, **quando** tenta criar outra igual, **então** a criação é recusada com aviso.
+4. **Dado** uma categoria, **quando** ele a exclui, depois de confirmar, **então** a categoria some e as mensagens perdem essa marcação, sem serem apagadas (CHAT 34.14).
+5. **Dado** uma categoria com nome já usado por ele, **quando** tenta criar outra igual, **então** a criação é recusada com aviso (CHAT 34.13).
 6. **Dado** um colaborador com 20 categorias, **quando** ele tenta criar a 21ª, **então** a criação é recusada com aviso do limite (decisão da PO de 2026-11-26).
 
 ---
@@ -85,20 +103,6 @@ O colaborador cria as próprias categorias, como "Escalas" ou "Fornecedores", e 
 - Mensagem apagada pelo prazo de 5 anos (DEC-007 q1): sai de todas as listas.
 - Dono do grupo que sai: as fixadas continuam; o novo dono pode desafixá-las.
 - Fora desta spec, por estarem em laranja no quadro: categorias compartilhadas, encaminhamento de mensagens por categoria e paginação do histórico por categoria ou favoritos.
-
-### Estados das telas
-
-Frames no Figma (arquivo WIREFRAME, página **SPEC 034 — FIXADAS, FAVORITAS E CATEGORIAS**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4628)), atualizados em 2026-12-01, um por estado, com o código `CHAT 34.NN` no nome. Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Ações da mensagem | Inicial e sem permissão | Fixar só para quem pode; favoritar e categorizar para todos | [34.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4831), [34.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-4968) |
-| Fixar | Inicial e erro | Escolha do tempo: 24 horas, 7 dias ou sempre; recusa com aviso quando já há 3 fixadas | [34.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5098), [34.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5207) |
-| Fixadas no topo da conversa | Vazio e preenchido | Mensagens fixadas; toque leva à mensagem | [34.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5396), [34.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5288), [34.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5322) |
-| Lista de favoritas | Carregamento, vazio e preenchido | Favoritas de todas as conversas, com conversa e data | [34.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4999), [34.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5062), [34.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-4914) |
-| Categorias | Vazio, preenchido, confirmação e erro | Criar, renomear e excluir com confirmação; nome repetido recusado | [34.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5235), [34.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5113), [34.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5420), [34.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5295), [34.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5473) |
-| Lista da categoria | Vazio e preenchido | Mensagens marcadas com a categoria | [34.17](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5627), [34.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5560) |
-| Qualquer tela | Offline | Marcar e desmarcar indisponíveis até reconectar; listas já carregadas visíveis | [34.18](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2906-5674) |
 
 ## Requisitos *(obrigatório)*
 
