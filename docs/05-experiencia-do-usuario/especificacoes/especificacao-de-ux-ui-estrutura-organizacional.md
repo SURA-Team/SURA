@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-09
 tags:
   - tipo/ux
   - status/aprovado
@@ -286,6 +286,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Elemento | Origem | Observação |
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
+| Responsável principal | O item de `managers` com `primary` verdadeiro | Entre o nome e o CNPJ, só o principal ([PROP 13.10 · Lista — Principal no card](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5672); 5.2.3). Omitido na propriedade inativa, que não tem responsáveis (`RN-ORG-40`), e quando o nome do principal não vem do Serviço de Usuários |
 | Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
@@ -305,7 +306,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | --- | --- | --- |
 | 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. A propriedade entra como Ativa, sem campo de situação (`RN-ORG-199`) |
 | 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
-| 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
+| 3. Contato e observações | Responsáveis; Telefone de contato; E-mail; Observações | Responsáveis obrigatórios desde o cadastro, de 1 a 5, com um principal (`RN-ORG-31` a `RN-ORG-35` e `RN-ORG-198`), conforme 5.2.3; telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
 **Resultados:**
@@ -325,7 +326,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 
 > A orientação dos frames cita "JPG ou PNG de até 10 MB", os formatos mais comuns. O ADR-015 continua definindo os formatos aceitos (JPEG, PNG, WebP e HEIC).
 
-> **PENDENTE:** as regras preveem vários responsáveis com um principal (`RN-ORG-33` e `RN-ORG-34`); o frame e o contrato (`managerId`) têm um único responsável. As opções do campo "Responsável" vêm de `listPropertyManagers`.
+> O responsável único (`managerId`) deu lugar à lista de responsáveis, com um principal (`managers`), pela decisão do Tech Lead de 2026-10-28, registrada na [TASK-DOC-083 — Definir os responsáveis de propriedade e de setor](../../09-tasks/documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md), pela [SPEC-013 — Responsáveis de propriedade e de setor](../../../specs/013-responsaveis-de-propriedade-e-setor/spec.md) e pelo [ADR-040 — Responsáveis da propriedade: lista, migração e efeitos da transferência](../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md). O campo e os frames estão em 5.2.3.
 
 > O frame de pré-visualização da foto mostra o nome e o tamanho do arquivo, "Trocar foto" e "Remover foto".
 
@@ -395,16 +396,48 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 
+#### 5.2.3 Responsáveis da propriedade
+
+O comportamento dos responsáveis, com os cenários de aceite e as divergências já resolvidas entre os frames e as regras, está na [SPEC-013 — Responsáveis de propriedade e de setor](../../../specs/013-responsaveis-de-propriedade-e-setor/spec.md), seção "Telas e frames do Figma". Os frames ficam na página [SPEC 013 — Responsáveis de propriedade e setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4590) do Figma e substituem, nas telas de propriedade, os de responsável único da página REVIEW TELAS.
+
+**Frames do cadastro:** [PROP 13.01 · Contato (inicial)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4593), [PROP 13.02 · Escolher responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4728), [PROP 13.03 · Contato (preenchido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4844), [PROP 13.04 · Sem responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4991), [PROP 13.05 · Principal obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5109) e [PROP 13.06 · Pessoas indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5251).
+
+**Lista de responsáveis.** É a mesma no cadastro, na edição (5.4) e na reativação (5.8):
+
+- cada pessoa aparece com o `Avatar`, o nome e, abaixo do nome, o cargo e a propriedade do vínculo oficial vigente dela, separados por " · " (`jobTitleName` e `linkPropertyName`). A propriedade do vínculo pode ser outra que não a do cadastro. Sem vínculo, ou com o Serviço de Usuários indisponível, aparece só o nome;
+- o principal tem o selo "Principal" (`Badge & Chip`); os demais, a ação "Tornar principal" (`Text Button`). O "x" retira a pessoa, e o contador de responsáveis fica acima da lista;
+- "Adicionar responsável" abre a folha inferior com busca por nome e seleção múltipla. As pessoas vêm de `listPropertyManagers`, que oferece só os candidatos: usuários ativos com `structures.properties.manage` (`listPropertyManagerCandidates`, do Serviço de Usuários). Uma mesma pessoa não entra duas vezes;
+- a lista tem de 1 a 5 pessoas e exatamente um principal (`RN-ORG-31` a `RN-ORG-34`). O limite de 5 é o do setor (`RN-ORG-42`), estendido à propriedade pelo FR-011 da SPEC-013. Com uma pessoa, ela é a principal (`RN-ORG-35`); quem é acrescentado depois entra como adicional (`RN-ORG-36`). Com 5 pessoas, "Adicionar responsável" fica desabilitado.
+
+**Estados no cadastro (etapa Contato):**
+
+| Estado | Frame | Comportamento |
+| --- | --- | --- |
+| Inicial | PROP 13.01 | A lista está vazia, com "Adicionar responsável" |
+| Escolha dos responsáveis | PROP 13.02 | A folha inferior, com a busca por nome e a seleção de uma ou mais pessoas |
+| Preenchido | PROP 13.03 | A lista com as pessoas escolhidas e o principal em destaque |
+| Sem responsável | PROP 13.04 | O cadastro não segue sem responsável; o campo fica em destaque (`RN-ORG-31`) |
+| Sem principal | PROP 13.05 | Com duas ou mais pessoas e nenhum principal, ou com mais de um, o cadastro é recusado com `VALIDATION_ERROR` no campo dos responsáveis, e nada é gravado (SPEC-013, história 1, cenário 3) |
+| Pessoas indisponíveis | PROP 13.06 | Com o Serviço de Usuários indisponível, a busca não traz pessoas, e o cadastro enviado nessas condições é recusado com `SERVICE_UNAVAILABLE`, sem gravar nada (história 1, cenário 5) |
+
+Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`, sem expor o valor (história 1, cenário 4). Enviando, sucesso e sem permissão seguem o cadastro (5.2).
+
+**Contrato:** `managers` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, com itens `{id, primary}` (`PropertyManagerInput`). Na leitura, `Property.managers` traz `id`, `primary` e, quando o Serviço de Usuários responde, `name`, `jobTitleName` e `linkPropertyName` (`PropertyManager`). `managerId` deixou de ser aceito (ADR-040).
+
+> A escolha do novo principal na inativação e na transferência de usuário (PROP 13.24 a PROP 13.29) é das telas de Usuários. O comportamento está na história de usuário 5 da SPEC-013.
+
+> **PENDENTE:** a UX/UI ainda desenha o aviso de limite de 5 no cadastro e na reativação (só a edição tem o PROP 13.30) e, na folha de busca, a busca em andamento e a busca sem resultado, com os textos provisórios do aplicativo. A lista completa está no aviso "Telas a desenhar" da SPEC-013.
+
 ### 5.3 Detalhe da propriedade
 
-**Frame:** [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477).
+**Frame:** [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477). Os responsáveis seguem [PROP 13.07 · Detalhe — Responsáveis com principal](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5425), [PROP 13.08 · Detalhe — Responsáveis carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5511) e [PROP 13.09 · Detalhe — Nome indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5585) (5.2.3).
 
 **Conteúdo** ("Detalhes da propriedade" / "Consulte as informações cadastrais e organizacionais desta propriedade."), conforme `RN-ORG-163`:
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
 | Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto, o resumo aparece sem a foto e sem erro. Com o Serviço de Arquivos indisponível, o resumo aparece sem a foto, com o texto da seção 4.2 das Mensagens. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
-| Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
+| Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsáveis, Telefone de contato, E-mail | "Responsáveis" mostra todos, com o principal em destaque, na lista de 5.2.3 (PROP 13.07). Enquanto os nomes carregam, segue o PROP 13.08. Sem o nome de um responsável, quando o Serviço de Usuários não responde, a linha aparece sem o nome, com um aviso, sem impedir a tela (PROP 13.09). A propriedade inativa não tem responsáveis (`RN-ORG-40`) |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
 | Histórico recente | As 5 alterações mais recentes (4.6) | Só para quem tem `structures.history.read` |
@@ -413,7 +446,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 **Estados:** carregando e erro de carregamento seguem 4.1; propriedade inexistente (`PROPERTY_NOT_FOUND`) mostra o texto da seção 3.2 das Mensagens e volta à lista.
 
-> **PENDENTE:** o frame não mostra "Observações", que existe no cadastro e na edição, e mostra um único responsável, enquanto as regras preveem principal e adicionais.
+> **PENDENTE:** o frame não mostra "Observações", que existe no cadastro e na edição. O responsável único do PROP 03 foi substituído pelos frames PROP 13.07 a PROP 13.09 (5.2.3).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, ao tocar no chip "+<n> setores", a tela mostra os demais setores vinculados, da mesma forma que os setores já exibidos. **PENDENTE:** definir se tocar em um setor abre o detalhe do setor na propriedade (5.7).
 
@@ -435,6 +468,19 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 - **A situação não é editável.** Ela aparece só para leitura na seção Dados gerais e muda só por inativar (5.5) e reativar (`RN-ORG-08`).
 - A inativação também tem ação própria (5.5).
 - O conflito de edição segue 4.3.
+
+**Responsáveis na edição** (seção Contato; SPEC-013, história de usuário 2): [PROP 13.11 · Responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5786), [PROP 13.12 · Principal removido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5903), [PROP 13.13 · Único responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6021), [PROP 13.14 · Trocar o principal](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6141), [PROP 13.15 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6146), [PROP 13.16 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6265), [PROP 13.17 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6371) e [PROP 13.30 · Limite de 5 responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3258-42033). A lista é a de 5.2.3, já preenchida com os responsáveis atuais.
+
+| Situação | Comportamento |
+| --- | --- |
+| Responsável acrescentado | Quem entra é adicional, e o principal não muda (`RN-ORG-36`; PROP 13.11) |
+| Troca do principal | Tocar em "Tornar principal" pede confirmação (PROP 13.14). A confirmação não salva nada: a troca é gravada no salvamento da edição, com as demais mudanças, e o principal anterior pode continuar como adicional (`RN-ORG-37`) |
+| Principal retirado | Se sobram outros responsáveis, a edição não é salva até a escolha do novo principal; o servidor não promove ninguém (`RN-ORG-38`; PROP 13.12) |
+| Último responsável retirado | A propriedade ativa não fica sem responsável: a edição é recusada, e a tela orienta acrescentar outra pessoa antes (`RN-ORG-31` e `RN-ORG-39`; PROP 13.13) |
+| Limite de 5 | Com 5 responsáveis, "Adicionar responsável" fica desabilitado; a lista com mais de 5 é recusada com `VALIDATION_ERROR` (FR-011; PROP 13.30) |
+| Propriedade inativa | A edição não mostra nem aceita responsáveis: eles são definidos na reativação (5.8, `RN-ORG-40`) |
+
+> **Frame sem requisito:** a barra de ações fixa, o "Salvando…" (PROP 13.15), o rodapé e o conflito do PROP 13.17 diferem da edição de propriedade já entregue e valeriam para todas as seções, não só para os responsáveis. Até a PO e a UX/UI decidirem se viram spec própria, a edição segue o fluxo acima, com o conflito de 4.3 (SPEC-013, seção "Telas e frames do Figma").
 
 | Situação | Comportamento |
 | --- | --- |
@@ -531,31 +577,34 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.8 Reativação de propriedade
 
-**Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
+**Frames:** a ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar". O pop-up está em [PROP 13.18 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6390), [PROP 13.19 · Responsáveis escolhidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6422), [PROP 13.20 · Sem responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6480), [PROP 13.21 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6517), [PROP 13.22 · Propriedade reativada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6561) e [PROP 13.23 · Pessoas indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6666), da página SPEC 013 do Figma (SPEC-013, história de usuário 3).
 
-**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, os responsáveis da propriedade reativada em `managers`, obrigatório, com as regras do cadastro (`PropertyActivateInput`; 5.2.3). A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md), e da SPEC-013 ([ADR-040](../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md)), que trocou `managerId` pela lista.
 
 **Fluxo** (`RN-ORG-10` e `RN-ORG-31`):
 
 1. O colaborador encontra a propriedade inativa pelo filtro de situação da lista (4.1) e abre o detalhe.
 2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem `structures.properties.update`.
-3. O aplicativo abre o pop-up de confirmação, que informa que os vínculos anteriores não são restaurados e pede o responsável da propriedade reativada. O texto está na seção 4.6 das Mensagens.
-4. O colaborador escolhe o responsável no campo "Responsável", obrigatório. As opções vêm de `listPropertyManagers`, como no campo "Responsável" do cadastro (5.2). Enquanto nenhum responsável for escolhido, "Reativar" fica desabilitado.
-5. Confirmada, a reativação é enviada com o `managerId` escolhido e o `ETag` da leitura em `If-Match`.
+3. O aplicativo abre o pop-up de confirmação, que informa que os vínculos anteriores não são restaurados e pede os responsáveis da propriedade reativada (PROP 13.18). O texto está na seção 4.6 das Mensagens.
+4. O colaborador escolhe uma ou mais pessoas, uma delas a principal, na lista de 5.2.3 (PROP 13.19). As pessoas vêm de `listPropertyManagers`, como no cadastro. Enquanto ninguém for escolhido, "Reativar" fica desabilitado.
+5. Confirmada, a reativação é enviada com os responsáveis escolhidos em `managers` e o `ETag` da leitura em `If-Match` (PROP 13.21).
 
-> **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado.
+> **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado. Com a SPEC-013, o pop-up passa a ter a lista de responsáveis dos frames PROP 13.18 a PROP 13.23.
 
-**Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). O responsável escolhido na confirmação é o único vínculo criado pela reativação.
+**Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`); os responsáveis anteriores não voltam sozinhos (`RN-ORG-40`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). Os responsáveis escolhidos na confirmação são os únicos vínculos criados pela reativação.
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade aparece como ativa na lista. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Reativada | O pop-up fecha, e o detalhe mostra a situação "Ativa" (`RN-ORG-10`), os responsáveis em "Informações cadastrais" e a ação "Inativar" de volta, com o aviso flutuante da seção 3.3 das Mensagens (PROP 13.22). A propriedade aparece como ativa na lista |
 | Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
-| Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
+| Sem responsável, sem principal, mais de 5 ou pessoa que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` em `managers` ou num item dele. Nada é alterado; o pop-up continua aberto, com a lista em destaque (PROP 13.20) e o texto da seção 4.6 das Mensagens |
+| Pessoas indisponíveis | Com o Serviço de Usuários indisponível, a busca não traz pessoas (PROP 13.23) |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
 | Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
-| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere o responsável. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere os responsáveis. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+
+> **PENDENTE:** a seção 4.6 das Mensagens ainda fala de um responsável ("Escolha quem será o responsável pela propriedade.", o campo "Responsável" e o erro em `managerId`). Os textos do pop-up com a lista são os dos frames PROP 13.18 a PROP 13.23; atualizar as Mensagens é da UX/UI.
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão), repetida na descrição de `activateProperty`, pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra e o contrato com o ADR. Até lá, a mensagem de confirmação não cita setores.
 
@@ -862,7 +911,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`) |
 | Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
 | Situação da propriedade, na página REVIEW TELAS (PROP 02.1 e 04.1) | Aviso de PROP 02.1 sem "Você pode mudar depois"; valor "Ativa" no lugar de "Ativo" em PROP 04.1 (5.2 e 5.4) |
-| Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação com o campo "Responsável", responsável recusado, aviso de reativada e propriedade não inativa (5.8) |
+| Reativação de propriedade (detalhe, PROP 03) | O pop-up com os responsáveis foi desenhado em PROP 13.18 a PROP 13.23, que não trazem a propriedade não inativa (5.8). Falta também o aviso de limite de 5 responsáveis no cadastro e na reativação, que só a edição tem (PROP 13.30), e a busca em andamento e sem resultado na folha de responsáveis (5.2.3) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
