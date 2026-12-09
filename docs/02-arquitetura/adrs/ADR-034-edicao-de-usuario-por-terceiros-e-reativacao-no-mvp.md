@@ -5,7 +5,7 @@ identificador: ADR-034
 decisao: aceito
 modulo: usuarios
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,6 +22,7 @@ tags:
 | Data | 2026-11-06 |
 | Decisores | Eduardo Kipper |
 | Decisão no Suricato | DOC-072 — "Edição de usuário por terceiros e reativação", na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), de mão única, com confirmação antecipada por Eduardo Kipper em 2026-11-06 |
+| Revisão | Em 2026-12-09, o [ADR-055 — Mascaramento de dados pessoais em Usuários](ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md) define o campo e o formato do CPF mascarado do item 2 e estende a máscara ao e-mail e ao telefone (`DEC-072` q5), e o [ADR-056 — Reativação de usuário](ADR-056-reativacao-de-usuario.md) define a operação, o acesso e a permissão da reativação do item 3. As pendências das Consequências sobre a máscara e a reativação ficam resolvidas por eles |
 
 ## Contexto
 
