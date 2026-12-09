@@ -179,3 +179,16 @@ def test_CircuitoAbertoNaoChamaOServico() -> None:
         directory.search(None, 8)
 
     assert len(attempts) == calls_before
+
+
+def test_LePropriedadeECargoDoVinculoDoCandidato() -> None:
+    # SPEC-013, research D10: opcionais, ausentes sem vinculo.
+    linked = {**BRUNO, "propertyId": "property-1", "jobTitleId": "jt-gerente"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _ok(ANA, linked)
+
+    ana, bruno = _directory(_client(handler)).search(None, 8)
+
+    assert (ana.property_id, ana.job_title_id) == (None, None)
+    assert (bruno.property_id, bruno.job_title_id) == ("property-1", "jt-gerente")

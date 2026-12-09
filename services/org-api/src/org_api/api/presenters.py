@@ -79,6 +79,12 @@ def _present_manager(view: PropertyView, manager: PropertyManagerAssignment) -> 
     if name:
         item["name"] = name
     item["primary"] = manager.primary
+    # Cargo e propriedade do vinculo oficial, so quando resolvidos (SPEC-013, research D10).
+    link = view.manager_links.get(manager.user_id)
+    if link is not None and link.job_title_name:
+        item["jobTitleName"] = link.job_title_name
+    if link is not None and link.link_property_name:
+        item["linkPropertyName"] = link.link_property_name
 
     return item
 

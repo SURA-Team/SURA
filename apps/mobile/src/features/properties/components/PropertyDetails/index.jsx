@@ -5,8 +5,8 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import LabeledValue from "@/components/ui/LabeledValue";
-import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
+import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import {
   PROPERTY_PHOTO_CACHE_POLICY,
   getPropertyImageSource,
@@ -14,11 +14,10 @@ import {
 import {
   formatDate,
   formatDocument,
-  formatManagerName,
   formatPhone,
+  MANAGER_NAME_MISSING_NOTICE,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
-  sortManagersForDisplay,
 } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
@@ -37,26 +36,24 @@ function SummaryTile({ label, value }) {
 }
 
 /**
- * Responsáveis da propriedade nas "Informações cadastrais" (SPEC-013, FR-005):
- * todos, com o principal primeiro e o selo "Principal", no modelo de lista do
- * PROP 05 até a UX/UI desenhar o PROP 03 com vários responsáveis. Sem o nome
- * (Serviço de Usuários fora do ar), a linha aparece com o aviso, sem impedir a
- * tela. A propriedade inativa não tem responsáveis (RN-ORG-40).
+ * Responsáveis da propriedade nas "Informações cadastrais" (SPEC-013, FR-005;
+ * PROP 13.07): todos, com o principal primeiro e o selo "Principal". Sem o nome
+ * de alguém (Serviço de Usuários fora do ar), a linha mostra "Responsável" e o
+ * aviso abaixo da lista, sem impedir a tela (PROP 13.09). A propriedade inativa
+ * não tem responsáveis (RN-ORG-40).
  */
 function PropertyManagersValue({ managers }) {
-  const sorted = sortManagersForDisplay(managers);
+  const list = managers ?? [];
+  const missingName = list.some((manager) => !manager.name);
 
   return (
-    <LabeledValue label={sorted.length > 1 ? "Responsáveis" : "Responsável"} value="">
-      {sorted.length > 0 ? (
+    <LabeledValue label="Responsáveis" value="">
+      {list.length > 0 ? (
         <View style={styles.managers}>
-          {sorted.map((manager) => (
-            <PersonRow
-              badge={manager.primary ? <Chip label="Principal" /> : null}
-              key={manager.id}
-              name={formatManagerName(manager)}
-            />
-          ))}
+          <PropertyManagersList managers={list} />
+          {missingName ? (
+            <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
+          ) : null}
         </View>
       ) : null}
     </LabeledValue>
@@ -319,7 +316,12 @@ const styles = StyleSheet.create({
   inactivateText: { color: colors.palette.red[900] },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   details: { gap: 2 },
-  managers: { gap: 4 },
+  managers: { gap: 8 },
+  managersWarning: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.status.warningText,
+  },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   emptyText: {

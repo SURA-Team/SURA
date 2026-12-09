@@ -2,8 +2,8 @@
 // mock de cliente: trocar o principal mantendo o anterior como adicional numa só
 // edição (SC-004), "Adicionar responsável" desativado com 5 (cenário 2.7), a
 // edição não oferecida sem permissão (cenário 2.6), o conflito de edição
-// (cenário 2.5) e a recusa do servidor sem principal (cenário 2.3). A seção
-// segue o modelo do PROP 05.1 até a UX/UI entregar o frame.
+// (cenário 2.5) e a recusa sem principal (cenário 2.3). A seção segue os frames
+// PROP 13.11 a 13.17 e 13.30 da página SPEC 013 do Figma (T074).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -39,9 +39,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
 const Button = require("@/components/ui/Button").default;
-const PersonRow = require("@/components/ui/PersonRow").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { sortManagersForDisplay } = require("../property-presentation");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_MANAGER_CASES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
@@ -66,8 +67,27 @@ function texts() {
     .map((node) => node.props.children);
 }
 
+/**
+ * Linhas da lista de responsáveis (`PropertyManagersList`, PROP 13.03 e 13.07),
+ * na ordem da tela: nome, se é o principal e as ações "x" e "Tornar principal".
+ */
+function managerRowsIn(root) {
+  return root.findAllByType(PropertyManagersList).flatMap((list) => {
+    const { managers, onSetPrimary, onRemove } = list.props;
+    const ordered = onSetPrimary || onRemove ? managers : sortManagersForDisplay(managers);
+
+    return ordered.map((manager) => ({
+      name: manager.name || "Responsável",
+      badge: manager.primary,
+      action: onRemove ? { onPress: () => onRemove(manager.id) } : undefined,
+      secondaryAction:
+        !manager.primary && onSetPrimary ? { onPress: () => onSetPrimary(manager.id) } : undefined,
+    }));
+  });
+}
+
 function rows() {
-  return renderer.root.findAllByType(PersonRow).map((node) => node.props);
+  return managerRowsIn(renderer.root);
 }
 
 function row(name) {
@@ -110,6 +130,16 @@ function openDialogTitles() {
     .map((modal) => modal.props.title);
 }
 
+/** Confirma "Sim, trocar principal" no pop-up da troca (PROP 13.14). */
+async function confirmPrimaryChange() {
+  const modal = renderer.root
+    .findAllByType(AppModal)
+    .find((node) => node.props.visible && String(node.props.title).startsWith("Tornar "));
+  await act(async () => {
+    modal.props.primaryAction.onPress();
+  });
+}
+
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
@@ -127,6 +157,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     expect(primaryNames()).toEqual(["Carla Meneses"]);
 
     await press(row("Eduarda Nogueira").secondaryAction);
+    await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
     expect(update).toHaveBeenCalledTimes(1);
@@ -150,7 +181,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await openContactSection();
     await press(button("Adicionar responsável").props);
     await act(async () => {
-      renderer.root.findByType(AutocompleteField).props.onSelect(candidate);
+      renderer.root.findByType(PropertyManagersSheet).props.onConfirm([candidate]);
     });
     await press(button("Salvar alterações").props);
 
@@ -162,13 +193,13 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     expect(primaryNames()).toEqual(["Ana Prado"]);
   });
 
-  it("sem o principal entre os que ficam, mostra a recusa do servidor e nada é gravado (cenário 2.3)", async () => {
+  it("sem o principal entre os que ficam, pede o principal e nada é gravado (cenário 2.3)", async () => {
     const candidate = MOCK_PROPERTY_MANAGERS.find(({ id }) => id === MOCK_MANAGER_CASES.C1);
     await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
     await openContactSection();
     await press(button("Adicionar responsável").props);
     await act(async () => {
-      renderer.root.findByType(AutocompleteField).props.onSelect(candidate);
+      renderer.root.findByType(PropertyManagersSheet).props.onConfirm([candidate]);
     });
     await press(row("Carla Meneses").action);
 
@@ -177,9 +208,49 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     await press(button("Salvar alterações").props);
 
-    expect(texts()).toContain("Escolha de 1 a 5 responsáveis e marque o principal.");
+    // A conferência rápida da etapa segura o envio (PROP 13.12); o servidor
+    // recusaria do mesmo jeito (cenário 2.3).
+    expect(texts()).toContain(
+      "Você retirou o responsável principal. Escolha o novo principal para salvar.",
+    );
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers[0].name).toBe("Carla Meneses");
+  });
+
+  it("trocar o principal pede confirmação, e \"Cancelar\" mantém o atual (PROP 13.14)", async () => {
+    await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
+    await openContactSection();
+    await press(row("Eduarda Nogueira").secondaryAction);
+
+    const modal = renderer.root
+      .findAllByType(AppModal)
+      .find((node) => node.props.visible && String(node.props.title).startsWith("Tornar "));
+    expect(modal.props.title).toBe("Tornar Eduarda Nogueira a principal?");
+    expect(modal.props.description).toBe(
+      "Carla Meneses continua como responsável, mas deixa de ser a principal.",
+    );
+    expect(modal.props.primaryAction.label).toBe("Sim, trocar principal");
+
+    await act(async () => {
+      modal.props.onRequestClose();
+    });
+
+    expect(primaryNames()).toEqual(["Carla Meneses"]);
+    expect(button("Salvar alterações").props.disabled).toBe(true);
+  });
+
+  it("o último responsável não sai e a tela explica por quê (FR-004; PROP 13.13)", async () => {
+    await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P1 });
+    await openContactSection();
+
+    expect(rows()).toHaveLength(1);
+    const remove = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Retirar Ana Prado" && "disabled" in node.props,
+    );
+    expect(remove.props.disabled).toBe(true);
+    expect(texts()).toContain(
+      "Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa antes de retirar esta.",
+    );
   });
 
   it("com 5 responsáveis, \"Adicionar responsável\" fica desativado (cenário 2.7)", async () => {
@@ -188,6 +259,12 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     expect(rows()).toHaveLength(5);
     expect(button("Adicionar responsável").props.disabled).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "5 de 5 responsáveis",
+        "Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.",
+      ]),
+    );
   });
 
   it("com menos de 5, \"Adicionar responsável\" fica disponível", async () => {
@@ -214,6 +291,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await render(EditPropertyScreen, { id: MOCK_MANAGER_CASES.P2 });
     await openContactSection();
     await press(row("Eduarda Nogueira").secondaryAction);
+    await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
     expect(openDialogTitles()).toEqual(["Edição em conflito"]);
@@ -227,6 +305,6 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
 
     expect(rows()).toHaveLength(0);
     expect(hasButton("Adicionar responsável")).toBe(false);
-    expect(renderer.root.findAllByType(AutocompleteField)).toHaveLength(0);
+    expect(renderer.root.findAllByType(PropertyManagersSheet)).toHaveLength(0);
   });
 });

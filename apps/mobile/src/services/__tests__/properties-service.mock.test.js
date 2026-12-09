@@ -505,7 +505,16 @@ describe("SPEC-013 — situações da tabela de casos nas fixtures", () => {
     const { managers, status } = fixture(MOCK_MANAGER_CASES.P1);
 
     expect(status).toBe("active");
-    expect(managers).toEqual([{ id: "manager-ana-prado", name: "Ana Prado", primary: true }]);
+    // Com o cargo e a propriedade do vínculo dela (research D10).
+    expect(managers).toEqual([
+      {
+        id: "manager-ana-prado",
+        name: "Ana Prado",
+        primary: true,
+        jobTitleName: "Gerente de Hospedagem",
+        linkPropertyName: "Sede Curitiba",
+      },
+    ]);
   });
 
   it("P2: propriedade ativa com dois responsáveis, o principal primeiro", () => {
@@ -579,8 +588,8 @@ describe("SPEC-013 — responsáveis na leitura", () => {
     const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
 
     expect(property.managers).toEqual([
-      { id: "manager-carla-meneses", name: "Carla Meneses", primary: true },
-      { id: "manager-eduarda-nogueira", name: "Eduarda Nogueira", primary: false },
+      expect.objectContaining({ id: "manager-carla-meneses", name: "Carla Meneses", primary: true }),
+      expect.objectContaining({ id: "manager-eduarda-nogueira", name: "Eduarda Nogueira", primary: false }),
     ]);
   });
 
@@ -673,7 +682,9 @@ describe("SPEC-013 — responsáveis no cadastro", () => {
   it("um único item sem `primary` é o principal (cenário 1.2, RN-ORG-35)", async () => {
     const created = await createProperty(buildInput({ managers: [{ id: C1 }] }), HR);
 
-    expect(created.managers).toEqual([{ id: C1, name: "André Bittencourt", primary: true }]);
+    expect(created.managers).toEqual([
+      expect.objectContaining({ id: C1, name: "André Bittencourt", primary: true }),
+    ]);
   });
 
   it.each([

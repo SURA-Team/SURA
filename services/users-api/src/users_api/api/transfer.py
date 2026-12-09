@@ -27,6 +27,7 @@ from users_api.api.dependencies import (
     get_property_managers,
     get_session_factory,
     get_structure_directory,
+    get_structure_names,
     get_user_directory,
     get_user_repository,
     get_users_settings,
@@ -50,6 +51,7 @@ from users_api.application.ports.authorization_cache_invalidator import (
 from users_api.application.ports.chat_member_sync import ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_repository import UserRepository
@@ -125,6 +127,7 @@ def get_user_transfer_service(
     property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
     names: Annotated[UserRepository, Depends(get_user_repository)],
     chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
+    structure_names: Annotated[StructureNames, Depends(get_structure_names)],
 ) -> UserTransferService:
     return UserTransferService(
         repository,
@@ -136,6 +139,7 @@ def get_user_transfer_service(
         chat_members,
         property_managers=property_managers,
         names=names,
+        structure_names=structure_names,
         env=get_users_settings().sura_env,
     )
 

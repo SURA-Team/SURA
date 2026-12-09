@@ -58,6 +58,10 @@ class PropertyManagerCandidate:
     # Ausente enquanto o autocadastro nao e concluido.
     name: str | None
     email: str
+    # Propriedade e cargo do vinculo oficial vigente; ausentes sem vinculo. Estrutura
+    # Organizacional os troca pelos nomes (SPEC-013, research D10).
+    property_id: str | None = None
+    job_title_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,18 +78,24 @@ class UserLookupItem:
     manager_candidate: bool
     status: UserStatus
     sector_collaborator: bool | None = None
+    # Propriedade e cargo do vinculo oficial vigente; ausentes sem vinculo (SPEC-013,
+    # research D10).
+    property_id: str | None = None
+    job_title_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class UserLookupRecord:
     """O que `lookupUsersByIds` le de um usuario: nome, situacao e o vinculo oficial vigente,
-    ausente para quem nao tem vinculo (SPEC-009, D4)."""
+    ausente para quem nao tem vinculo (SPEC-009, D4), com o cargo do vinculo (SPEC-013,
+    research D10)."""
 
     user_id: str
     name: str | None
     status: UserStatus
     property_id: str | None
     sector_id: str | None
+    job_title_id: str | None = None
 
     def is_sector_collaborator(self, property_id: str, sector_id: str) -> bool:
         """Colaborador do setor na propriedade, pelo criterio de `listPropertyUserLinks`:

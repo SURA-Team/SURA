@@ -41,8 +41,10 @@ _USERS = frozenset({"usuarios"})
 # Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
 # protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
-    "lookupPropertiesByIds": _CHAT,
-    "lookupJobTitlesByIds": _CHAT,
+    # O Servico de Usuarios mostra o cargo e a propriedade de cada responsavel que fica no
+    # 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10).
+    "lookupPropertiesByIds": _CHAT | _USERS,
+    "lookupJobTitlesByIds": _CHAT | _USERS,
     "checkUserPropertyManagerChange": _USERS,
     "applyUserPropertyManagerChange": _USERS,
 }

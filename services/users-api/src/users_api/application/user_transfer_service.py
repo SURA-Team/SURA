@@ -65,6 +65,7 @@ from users_api.application.ports.authorization_cache_invalidator import (
 from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.invitation import StructureDirectory
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_repository import UserRepository
@@ -119,6 +120,7 @@ class UserTransferService:
         *,
         property_managers: PropertyManagers,
         names: UserRepository,
+        structure_names: StructureNames | None = None,
         env: str = "local",
         logger: logging.Logger | None = None,
     ) -> None:
@@ -130,7 +132,7 @@ class UserTransferService:
         self._audit_trail = audit_trail
         self._chat_members = chat_members
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._managers = PropertyManagerChanges(property_managers, names)
+        self._managers = PropertyManagerChanges(property_managers, names, structure_names)
         self._env = env
         self._logger = logger or _json_stdout_logger(PROPERTY_MANAGERS_LOGGER_NAME)
 

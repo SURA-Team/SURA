@@ -7,13 +7,17 @@ import { maskPhone } from "@/features/properties/property-form-model";
 import { listPropertyManagers, PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 /**
- * Contato e observações (PROP 02.3 e 04.3).
+ * Contato e responsáveis (PROP 13.01 a 13.06 no cadastro e PROP 13.11 na
+ * edição, página SPEC 013 do Figma).
  *
- * Os responsáveis são uma lista de 1 a 5, com um principal (SPEC-013), no
- * modelo do PROP 05.1 até a UX/UI desenhar a etapa (`PropertyManagersField`).
- * Os candidatos vêm do servidor (`listPropertyManagers`, com `query` e
- * `limit`). A propriedade inativa fica sem responsáveis (RN-ORG-21): a edição
- * dela não mostra a lista, e eles são escolhidos na reativação.
+ * Os responsáveis são uma lista de 1 a 5, com um principal (SPEC-013,
+ * `PropertyManagersField`). Os candidatos vêm do servidor
+ * (`listPropertyManagers`, com `query` e `limit`). A propriedade inativa fica
+ * sem responsáveis (RN-ORG-21): a edição dela não mostra a lista, e eles são
+ * escolhidos na reativação.
+ *
+ * @param {(available: boolean) => void} [onManagersAvailabilityChange] avisa
+ *   quando os candidatos não puderam ser carregados (PROP 13.06).
  */
 export default function PropertyContactStep({
   values,
@@ -22,6 +26,7 @@ export default function PropertyContactStep({
   isEditing,
   notice,
   propertyId,
+  onManagersAvailabilityChange,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const managers = values.managers ?? [];
@@ -42,11 +47,13 @@ export default function PropertyContactStep({
    * por outro número.
    */
   function handleManagersChange(nextManagers, added) {
-    if (added && managers.length === 0) {
+    const first = added?.[0];
+
+    if (first && managers.length === 0) {
       onChange({
         managers: nextManagers,
-        phone: maskPhone(added.phone ?? ""),
-        email: added.email ?? "",
+        phone: maskPhone(first.phone ?? ""),
+        email: first.email ?? "",
       });
       return;
     }
@@ -57,16 +64,17 @@ export default function PropertyContactStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Adicione o responsável e informações de contato."
-      title="Contato e observações"
+      description="Quem responde pela propriedade e como falar com ela."
+      title="Contato e responsáveis"
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
       {isInactive ? null : (
         <PropertyManagersField
-          appearance={appearance}
           error={errors.managers}
+          isEditing={isEditing}
           managers={managers}
+          onAvailabilityChange={onManagersAvailabilityChange}
           onChange={handleManagersChange}
           onSearch={searchManagers}
         />

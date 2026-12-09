@@ -550,6 +550,18 @@ const icons = {
       />
     ),
   },
+  // Selo "Principal" dos responsáveis da propriedade (PROP 13.03 e 13.07).
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 3.5L14.6 8.8L20.4 9.6L16.2 13.7L17.2 19.5L12 16.8L6.8 19.5L7.8 13.7L3.6 9.6L9.4 8.8L12 3.5Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+    ),
+  },
   check: {
     viewBox: "0 0 14 14",
     content: (color) => (

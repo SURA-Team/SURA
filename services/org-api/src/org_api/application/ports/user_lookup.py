@@ -27,6 +27,10 @@ class UserLookupItem:
     manager_candidate: bool
     status: str | None = None
     sector_collaborator: bool | None = None
+    # Propriedade e cargo do vinculo oficial vigente; None sem vinculo (SPEC-013, research
+    # D10). Estrutura Organizacional os troca pelos nomes e nao os devolve.
+    property_id: str | None = None
+    job_title_id: str | None = None
 
 
 class UserLookup(Protocol):

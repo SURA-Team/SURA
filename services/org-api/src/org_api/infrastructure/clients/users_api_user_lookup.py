@@ -206,4 +206,17 @@ def _parse_item(item: Any) -> UserLookupItem:
         manager_candidate=candidate,
         status=status,
         sector_collaborator=sector_collaborator,
+        property_id=_optional_id(item.get("propertyId")),
+        job_title_id=_optional_id(item.get("jobTitleId")),
     )
+
+
+def _optional_id(value: Any) -> str | None:
+    """`propertyId` e `jobTitleId` do vinculo, opcionais (SPEC-013, research D10)."""
+
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError("Usuario em formato invalido.")
+
+    return value or None

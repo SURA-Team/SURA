@@ -1,4 +1,4 @@
-import { MOCK_PROPERTY_MANAGERS, propertyManagerIdOf } from "./property-form-fixtures";
+import { managerLinkOf, MOCK_PROPERTY_MANAGERS, propertyManagerIdOf } from "./property-form-fixtures";
 
 export const PROPERTIES_PAGE_SIZE = 6;
 
@@ -162,15 +162,14 @@ const MANAGERS_BY_INDEX = Object.freeze({
 /** `PropertyManager` do contrato: `{ id, name, primary }`. */
 function managersOf(names) {
   return Object.freeze(
-    names.map((name, position) =>
-      Object.freeze({
-        id:
-          MOCK_PROPERTY_MANAGERS.find((manager) => manager.name === name)?.id ??
-          propertyManagerIdOf(name),
-        name,
-        primary: position === 0,
-      }),
-    ),
+    names.map((name, position) => {
+      const id =
+        MOCK_PROPERTY_MANAGERS.find((manager) => manager.name === name)?.id ??
+        propertyManagerIdOf(name);
+
+      // Cargo e propriedade do vínculo, quando a pessoa tem (research D10).
+      return Object.freeze({ id, name, primary: position === 0, ...managerLinkOf(id) });
+    }),
   );
 }
 

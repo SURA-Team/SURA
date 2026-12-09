@@ -1,4 +1,4 @@
-"""Repositorio PostgreSQL de `lookupUsersByIds` (SPEC-013, T005; SPEC-009, D4).
+"""Repositorio PostgreSQL de `lookupUsersByIds` (SPEC-013, T005 e research D10; SPEC-009, D4).
 
 So leitura: o usuario e o vinculo oficial vigente, se houver, numa consulta so.
 """
@@ -33,6 +33,7 @@ class PostgresUserLookupRepository:
                     UserModel.status,
                     UserOfficialLinkModel.property_id,
                     UserOfficialLinkModel.sector_id,
+                    UserOfficialLinkModel.job_title_id,
                 )
                 .select_from(UserModel)
                 .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
@@ -46,6 +47,7 @@ class PostgresUserLookupRepository:
                 status=UserStatus(status),
                 property_id=property_id,
                 sector_id=sector_id,
+                job_title_id=job_title_id,
             )
-            for user_id, name, status, property_id, sector_id in rows
+            for user_id, name, status, property_id, sector_id, job_title_id in rows
         }

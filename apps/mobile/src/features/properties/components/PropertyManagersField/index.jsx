@@ -1,139 +1,257 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import AutocompleteField from "@/components/ui/AutocompleteField";
+import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
 import FieldError from "@/components/ui/FieldError";
-import PersonRow from "@/components/ui/PersonRow";
-import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import Icon from "@/components/ui/Icon";
+import { fieldStyles } from "@/components/ui/TextField";
+import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
+import PropertyManagersSheet, {
+  MANAGER_CANDIDATES_UNAVAILABLE,
+} from "@/features/properties/components/PropertyManagersSheet";
 import {
+  PROPERTY_MANAGERS_LIMIT,
   addPropertyManager,
   canAddPropertyManager,
   removePropertyManager,
   setPrimaryPropertyManager,
 } from "@/features/properties/property-form-model";
 import { formatManagerName } from "@/features/properties/property-presentation";
+import { colors, fontVariants, typography } from "@/theme";
+
+/** "1 responsável", "2 responsáveis" e, no limite, "5 de 5 responsáveis". */
+export function formatManagersCount(count) {
+  if (count >= PROPERTY_MANAGERS_LIMIT) {
+    return `${count} de ${PROPERTY_MANAGERS_LIMIT} responsáveis`;
+  }
+
+  return count === 1 ? "1 responsável" : `${count} responsáveis`;
+}
 
 /**
  * Responsáveis da propriedade, de 1 a 5, com um principal (SPEC-013), no
- * cadastro, na edição (PROP 02.3 e 04.3) e no pop-up de reativação (seção 5.8).
+ * cadastro e na edição (PROP 13.01 a 13.06 e 13.11) e no pop-up de reativação
+ * (PROP 13.18).
  *
- * Os frames com vários responsáveis ainda não existem: a lista segue o modelo
- * do PROP 05.1 (responsáveis do setor), com a proposta da seção 5.7 da
- * especificação de UX/UI — `Avatar` e nome de cada um, o selo "Principal"
- * (`Badge & Chip`), "Tornar principal" e "Remover" (`Text Button`) em cada
- * linha e "Adicionar responsável" abaixo. A pessoa é escolhida na busca de
- * `listPropertyManagers` (o `Dropdown` dos frames), como no campo único de
- * antes. Sem ninguém escolhido, o campo é o "Responsável" do PROP 02.3.
+ * - Sem ninguém: a orientação e "Adicionar responsável" (PROP 13.01).
+ * - Com pessoas: o contador, a lista com o selo "Principal", "Tornar
+ *   principal" e o "x", e a explicação do principal (PROP 13.03).
+ * - "Adicionar responsável" abre a folha com busca e seleção múltipla
+ *   (PROP 13.02); com 5, fica desabilitado, com o aviso do limite (PROP 13.30).
+ * - Os candidatos são carregados ao abrir o campo. Se o servidor não responde,
+ *   o campo fica "Indisponível" (PROP 13.06) e avisa `onAvailabilityChange`,
+ *   para o formulário segurar o avanço.
  *
- * O aplicativo não confere as regras da lista: só deixa de oferecer a adição
- * com 5 e mostra a recusa do servidor em `error` (constituição, VIII).
+ * O aplicativo só monta a lista, deixa de oferecer a adição com 5 e mostra a
+ * recusa em `error`; o servidor confere tudo (constituição, VIII).
  *
  * @param {{ id: string, name?: string, primary: boolean }[]} managers
- * @param {(managers: object[], added?: object) => void} onChange recebe a lista
- *   nova e, quando alguém foi acrescentado, a pessoa escolhida na busca.
+ * @param {(managers: object[], added?: object[]) => void} onChange recebe a
+ *   lista nova e, quando houve adição, as pessoas escolhidas na folha.
  * @param {(query: string) => Promise<object[]>} onSearch busca de candidatos.
+ * @param {(available: boolean) => void} [onAvailabilityChange]
+ * @param {boolean} [isEditing] edição da propriedade ativa: o último
+ *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
+ *   confirmação (PROP 13.14).
  */
 export default function PropertyManagersField({
   managers = [],
   onChange,
   onSearch,
   error,
-  appearance = FIELD_APPEARANCES.DEFAULT,
+  onAvailabilityChange,
+  isEditing = false,
 }) {
-  const [query, setQuery] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-  const chosenKey = managers.map((manager) => manager.id).join("|");
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
+  const [initialCandidates, setInitialCandidates] = useState(null);
+  const [isUnavailable, setIsUnavailable] = useState(false);
+  const count = managers.length;
+  const canAdd = canAddPropertyManager(managers);
+  const isOnlyManager = isEditing && count === 1;
+  const currentPrimary = managers.find((manager) => manager.primary);
+  const pendingPrimary = managers.find((manager) => manager.id === pendingPrimaryId);
 
-  // Quem já está na lista não volta como sugestão, como no PROP 05.1.
-  const searchCandidates = useCallback(
-    (text) => {
-      const chosen = chosenKey.split("|");
+  /**
+   * Na edição, trocar um principal que já existe pede confirmação (PROP 13.14);
+   * sem principal (depois de retirá-lo, PROP 13.12) e no cadastro, troca direto.
+   */
+  function handleSetPrimary(id) {
+    if (isEditing && currentPrimary) {
+      setPendingPrimaryId(id);
+      return;
+    }
+    onChange(setPrimaryPropertyManager(managers, id));
+  }
 
-      return onSearch(text).then((items) => items.filter((item) => !chosen.includes(item.id)));
+  function confirmPrimaryChange() {
+    onChange(setPrimaryPropertyManager(managers, pendingPrimaryId));
+    setPendingPrimaryId(null);
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    onSearch("")
+      .then((items) => {
+        if (!active) return;
+        setInitialCandidates(items);
+        setIsUnavailable(false);
+      })
+      .catch(() => {
+        if (active) setIsUnavailable(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [onSearch]);
+
+  useEffect(() => {
+    onAvailabilityChange?.(!isUnavailable);
+  }, [isUnavailable, onAvailabilityChange]);
+
+  const handleConfirm = useCallback(
+    (people) => {
+      const next = people.reduce((list, person) => addPropertyManager(list, person), managers);
+
+      setIsSheetOpen(false);
+      if (next !== managers) onChange(next, people);
     },
-    [chosenKey, onSearch],
+    [managers, onChange],
   );
 
-  function handleSelect(person) {
-    // Mexer no texto da busca desfaz a escolha (`null`): nada a acrescentar.
-    if (!person) return;
-
-    onChange(addPropertyManager(managers, person), person);
-    setIsAdding(false);
-  }
-
-  function handleRemove(id) {
-    const next = removePropertyManager(managers, id);
-
-    if (next.length === 0) setQuery("");
-    onChange(next);
-  }
-
-  function startAdding() {
-    setQuery("");
-    setIsAdding(true);
-  }
-
-  function renderSearch(label) {
+  function renderHeader() {
     return (
-      <AutocompleteField
-        appearance={appearance}
-        error={managers.length === 0 ? error : undefined}
-        label={label}
-        onQueryChange={setQuery}
-        onSearch={searchCandidates}
-        onSelect={handleSelect}
-        placeholder="Selecione o responsável"
-        query={query}
-        selected={null}
-      />
+      <View style={styles.header}>
+        <Text style={[fieldStyles.label, styles.label]}>Responsáveis</Text>
+        {count > 0 ? <Text style={styles.count}>{formatManagersCount(count)}</Text> : null}
+      </View>
     );
   }
 
-  if (managers.length === 0) return renderSearch("Responsável");
+  // Sem conseguir carregar as pessoas e sem ninguém escolhido (PROP 13.06).
+  if (isUnavailable && count === 0) {
+    return (
+      <View style={styles.container}>
+        {renderHeader()}
+        <View accessibilityState={{ disabled: true }} style={styles.unavailable}>
+          <Text style={styles.unavailableText}>Indisponível</Text>
+          <Icon color={colors.palette.grey[500]} name="alert-circle" size={18} />
+        </View>
+        <FieldError message={MANAGER_CANDIDATES_UNAVAILABLE} tone="warning" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <Text style={fieldStyles.label}>{managers.length > 1 ? "Responsáveis" : "Responsável"}</Text>
+      {renderHeader()}
 
-      {managers.map((manager) => (
-        <PersonRow
-          action={{ label: "Remover", onPress: () => handleRemove(manager.id) }}
-          badge={manager.primary ? <Chip label="Principal" /> : null}
-          bordered
-          key={manager.id}
-          name={formatManagerName(manager)}
-          secondaryAction={
-            manager.primary
-              ? undefined
-              : {
-                  label: "Tornar principal",
-                  onPress: () => onChange(setPrimaryPropertyManager(managers, manager.id)),
-                }
-          }
-        />
-      ))}
-
-      {isAdding ? (
-        renderSearch("Novo responsável")
+      {count === 0 ? (
+        <>
+          {error ? (
+            <FieldError message={error} />
+          ) : (
+            <Text style={styles.hint}>Escolha uma ou mais pessoas. Uma delas será a principal.</Text>
+          )}
+        </>
       ) : (
-        <Button
-          buttonStyle={BUTTON_STYLES.CLEAR}
-          disabled={!canAddPropertyManager(managers)}
-          label="Adicionar responsável"
-          onPress={startAdding}
-          size={BUTTON_SIZES.SMALL}
-          style={styles.textButton}
-        />
+        <>
+          <PropertyManagersList
+            invalid={Boolean(error)}
+            managers={managers}
+            onRemove={(id) => onChange(removePropertyManager(managers, id))}
+            onSetPrimary={handleSetPrimary}
+            removeDisabled={isOnlyManager}
+          />
+          {error ? (
+            <FieldError message={error} />
+          ) : isOnlyManager ? (
+            <Text style={styles.hint}>
+              Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
+              antes de retirar esta.
+            </Text>
+          ) : count > 1 ? (
+            <Text style={styles.hint}>
+              A pessoa principal toma as decisões e faz as aprovações da propriedade.
+            </Text>
+          ) : null}
+        </>
       )}
 
-      <FieldError message={error} />
+      <Button
+        buttonStyle={BUTTON_STYLES.OUTLINE}
+        disabled={!canAdd || isUnavailable}
+        label="Adicionar responsável"
+        onPress={() => setIsSheetOpen(true)}
+        size={BUTTON_SIZES.LARGE}
+      />
+      {canAdd ? null : (
+        <Text style={styles.hint}>
+          Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.
+        </Text>
+      )}
+      {isUnavailable && count > 0 ? (
+        <FieldError message={MANAGER_CANDIDATES_UNAVAILABLE} tone="warning" />
+      ) : null}
+
+      <AppModal
+        description={
+          currentPrimary
+            ? `${formatManagerName(currentPrimary)} continua como responsável, mas deixa de ser a principal.`
+            : ""
+        }
+        iconName="star"
+        onRequestClose={() => setPendingPrimaryId(null)}
+        primaryAction={{ label: "Sim, trocar principal", onPress: confirmPrimaryChange }}
+        secondaryAction={{ label: "Cancelar" }}
+        title={pendingPrimary ? `Tornar ${formatManagerName(pendingPrimary)} a principal?` : ""}
+        visible={Boolean(pendingPrimary)}
+      />
+
+      {/* Montada só aberta: cada abertura começa sem busca nem marcações. */}
+      {isSheetOpen ? (
+        <PropertyManagersSheet
+          excludedIds={managers.map((manager) => manager.id)}
+          initialItems={initialCandidates}
+          onClose={() => setIsSheetOpen(false)}
+          onConfirm={handleConfirm}
+          onSearch={onSearch}
+          remaining={PROPERTY_MANAGERS_LIMIT - count}
+          visible
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
-  textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
+  container: { gap: 10 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  label: { marginBottom: 0 },
+  count: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  hint: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  unavailable: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 8,
+    backgroundColor: colors.palette.grey[200],
+  },
+  unavailableText: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
 });

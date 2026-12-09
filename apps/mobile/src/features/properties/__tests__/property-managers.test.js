@@ -1,8 +1,8 @@
-// Vários responsáveis da propriedade no aplicativo (SPEC-013, história 1; T020):
-// a etapa Contato do cadastro acrescenta, retira e marca o principal; o detalhe
-// mostra todos, com o principal primeiro e em destaque; o card da lista mostra o
-// principal. As telas seguem o modelo de lista com principal do PROP 05.1 até a
-// UX/UI entregar os frames (plan.md, Pendências).
+// Vários responsáveis da propriedade no aplicativo (SPEC-013, história 1; T020 e
+// T072): a etapa Contato do cadastro acrescenta pela folha "Adicionar
+// responsáveis", retira e marca o principal; o detalhe mostra todos, com o
+// principal primeiro e em destaque; o card da lista mostra o principal. As telas
+// seguem os frames PROP 13.01 a 13.10 da página SPEC 013 do Figma.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -10,14 +10,15 @@ jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
 const Button = require("@/components/ui/Button").default;
-const Chip = require("@/components/ui/Chip").default;
-const PersonRow = require("@/components/ui/PersonRow").default;
 const PropertyCard = require("../components/PropertyCard").default;
 const PropertyContactStep = require("../components/PropertyContactStep").default;
 const PropertyDetails = require("../components/PropertyDetails").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
+const { PrimaryManagerBadge } = require("../components/PropertyManagersList");
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
 const { INITIAL_PROPERTY_FORM_VALUES } = require("../property-form-model");
+const propertiesService = require("@/services/properties/properties-service");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
 
 const [C1, C2, C3] = MOCK_PROPERTY_MANAGERS;
@@ -25,39 +26,59 @@ const [C1, C2, C3] = MOCK_PROPERTY_MANAGERS;
 let renderer;
 // Último estado do formulário, guardado depois de cada renderização.
 const captured = { values: null };
+// Avisos de disponibilidade dos candidatos que a etapa manda ao formulário.
+const onAvailability = jest.fn();
 
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   captured.values = null;
+  onAvailability.mockClear();
+  jest.restoreAllMocks();
 });
 
 function texts() {
   return renderer.root
-    .findAll((node) => typeof node.props.children === "string")
+    .findAll((node) => node.type === "Text" && typeof node.props.children === "string")
     .map((node) => node.props.children);
 }
 
-function rows() {
-  return renderer.root.findAllByType(PersonRow).map((node) => node.props);
+/** Nomes da lista de responsáveis, na ordem da tela. */
+function listedNames(names) {
+  return texts().filter((text) => names.includes(text));
 }
 
-function row(name) {
-  return rows().find((props) => props.name === name);
+/** Quem tem o selo "Principal": sobe do selo até a linha com o nome. */
+function primaryNames(names) {
+  return renderer.root.findAllByType(PrimaryManagerBadge).map((badge) => {
+    let node = badge.parent;
+    let found;
+
+    while (node && !found) {
+      const inside = node
+        .findAll((child) => typeof child.props.children === "string")
+        .map((child) => child.props.children);
+      found = names.find((name) => inside.includes(name));
+      node = node.parent;
+    }
+    return found;
+  });
 }
 
-function isPrimaryRow(props) {
-  return Boolean(props.badge) && props.badge.type === Chip && props.badge.props.label === "Principal";
-}
-
-function autocomplete() {
-  return renderer.root.findByType(AutocompleteField);
+function actionFor(label) {
+  return renderer.root.find(
+    (node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function",
+  );
 }
 
 function addButton() {
   return renderer.root.find(
     (node) => node.type === Button && node.props.label === "Adicionar responsável",
   );
+}
+
+function sheet() {
+  return renderer.root.findByType(PropertyManagersSheet);
 }
 
 /** Etapa Contato com o estado do formulário, como o `PropertyForm` faz. */
@@ -75,6 +96,7 @@ function ContactHarness({ initialValues, errors = {} }) {
         ...current,
         ...(typeof fieldOrPatch === "string" ? { [fieldOrPatch]: value } : fieldOrPatch),
       })),
+    onManagersAvailabilityChange: onAvailability,
     values,
   });
 }
@@ -85,70 +107,94 @@ async function renderContact(initialValues = INITIAL_PROPERTY_FORM_VALUES, error
   });
 }
 
-async function choose(person) {
+/** Marca as pessoas na folha e toca em "Adicionar (N)". */
+async function addFromSheet(...people) {
   await act(async () => {
-    autocomplete().props.onSelect(person);
+    addButton().props.onPress();
+  });
+  await act(async () => {
+    sheet().props.onConfirm(people);
   });
 }
 
-async function press(action) {
+async function press(node) {
   await act(async () => {
-    action.onPress();
+    node.props.onPress();
   });
 }
+
+const NAMES = [C1.name, C2.name, C3.name];
 
 describe("cadastro: etapa Contato com vários responsáveis", () => {
-  it("sem ninguém escolhido, mostra o campo \"Responsável\" do PROP 02.3", async () => {
+  it("sem ninguém escolhido, mostra a orientação e \"Adicionar responsável\" (PROP 13.01)", async () => {
     await renderContact();
 
-    expect(autocomplete().props.label).toBe("Responsável");
-    expect(rows()).toHaveLength(0);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Contato e responsáveis",
+        "Responsáveis",
+        "Escolha uma ou mais pessoas. Uma delas será a principal.",
+      ]),
+    );
+    expect(addButton().props.disabled).toBe(false);
+    expect(renderer.root.findAllByType(PropertyManagersList)).toHaveLength(0);
+    expect(onAvailability).toHaveBeenLastCalledWith(true);
   });
 
-  it("o primeiro escolhido é o principal e traz o contato dele (cenários 1.1 e 1.2)", async () => {
+  it("a folha abre com os candidatos já carregados (PROP 13.02)", async () => {
     await renderContact();
-    await choose(C1);
+    await press(addButton());
 
-    expect(rows().map((props) => props.name)).toEqual([C1.name]);
-    expect(isPrimaryRow(row(C1.name))).toBe(true);
-    expect(captured.values.managers).toEqual([{ id: C1.id, name: C1.name, primary: true }]);
+    expect(sheet().props.visible).toBe(true);
+    expect(sheet().props.initialItems.map((item) => item.id)).toContain(C1.id);
+    expect(sheet().props.remaining).toBe(5);
+  });
+
+  it("várias pessoas de uma vez: a primeira é a principal e traz o contato (cenários 1.1 e 1.2)", async () => {
+    await renderContact();
+    await addFromSheet(C1, C2);
+
+    expect(renderer.root.findAllByType(PropertyManagersSheet)).toHaveLength(0);
+    expect(listedNames(NAMES)).toEqual([C1.name, C2.name]);
+    expect(primaryNames(NAMES)).toEqual([C1.name]);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "2 responsáveis",
+        "Tornar principal",
+        "A pessoa principal toma as decisões e faz as aprovações da propriedade.",
+      ]),
+    );
+    expect(captured.values.managers.map(({ id, primary }) => [id, primary])).toEqual([
+      [C1.id, true],
+      [C2.id, false],
+    ]);
     expect(captured.values.phone).toBe("(41) 99999-0001");
     expect(captured.values.email).toBe(C1.email);
   });
 
-  it("\"Adicionar responsável\" acrescenta um adicional, sem trocar o principal (RN-ORG-36)", async () => {
-    await renderContact();
-    await choose(C1);
-    await press(addButton().props);
+  it("acrescentar depois não troca o principal (RN-ORG-36)", async () => {
+    await renderContact({
+      ...INITIAL_PROPERTY_FORM_VALUES,
+      managers: [{ id: C1.id, name: C1.name, primary: true }],
+    });
+    await addFromSheet(C2);
 
-    expect(autocomplete().props.label).toBe("Novo responsável");
-
-    await choose(C2);
-
-    expect(rows().map((props) => props.name)).toEqual([C1.name, C2.name]);
-    expect(isPrimaryRow(row(C1.name))).toBe(true);
-    expect(isPrimaryRow(row(C2.name))).toBe(false);
-    expect(row(C2.name).secondaryAction.label).toBe("Tornar principal");
+    expect(primaryNames(NAMES)).toEqual([C1.name]);
     expect(captured.values.managers.map(({ id, primary }) => [id, primary])).toEqual([
       [C1.id, true],
       [C2.id, false],
     ]);
   });
 
-  it("a busca não oferece quem já está na lista", async () => {
+  it("a folha não oferece quem já está na lista e para no que cabe no limite", async () => {
     await renderContact({
       ...INITIAL_PROPERTY_FORM_VALUES,
       managers: [{ id: C1.id, name: C1.name, primary: true }],
     });
-    await press(addButton().props);
+    await press(addButton());
 
-    let suggestions;
-    await act(async () => {
-      suggestions = await autocomplete().props.onSearch("");
-    });
-
-    expect(suggestions.map((item) => item.id)).not.toContain(C1.id);
-    expect(suggestions.map((item) => item.id)).toContain(C2.id);
+    expect(sheet().props.excludedIds).toEqual([C1.id]);
+    expect(sheet().props.remaining).toBe(4);
   });
 
   it("\"Tornar principal\" troca o principal e mantém o anterior como adicional (RN-ORG-37)", async () => {
@@ -159,17 +205,16 @@ describe("cadastro: etapa Contato com vários responsáveis", () => {
         { id: C2.id, name: C2.name, primary: false },
       ],
     });
-    await press(row(C2.name).secondaryAction);
+    await press(actionFor(`Tornar ${C2.name} principal`));
 
-    expect(isPrimaryRow(row(C2.name))).toBe(true);
-    expect(isPrimaryRow(row(C1.name))).toBe(false);
+    expect(primaryNames(NAMES)).toEqual([C2.name]);
     expect(captured.values.managers.map(({ id, primary }) => [id, primary])).toEqual([
       [C1.id, false],
       [C2.id, true],
     ]);
   });
 
-  it("\"Remover\" retira o responsável; quem sobra sozinho é o principal (RN-ORG-35)", async () => {
+  it("o \"x\" retira o responsável; quem sobra sozinho é o principal (RN-ORG-35)", async () => {
     await renderContact({
       ...INITIAL_PROPERTY_FORM_VALUES,
       managers: [
@@ -177,10 +222,11 @@ describe("cadastro: etapa Contato com vários responsáveis", () => {
         { id: C2.id, name: C2.name, primary: false },
       ],
     });
-    await press(row(C1.name).action);
+    await press(actionFor(`Retirar ${C1.name}`));
 
-    expect(rows().map((props) => props.name)).toEqual([C2.name]);
-    expect(isPrimaryRow(row(C2.name))).toBe(true);
+    expect(listedNames(NAMES)).toEqual([C2.name]);
+    expect(primaryNames(NAMES)).toEqual([C2.name]);
+    expect(texts()).toContain("1 responsável");
   });
 
   it("retirar o principal com outros restantes não promove ninguém (RN-ORG-38)", async () => {
@@ -192,20 +238,140 @@ describe("cadastro: etapa Contato com vários responsáveis", () => {
         { id: C3.id, name: C3.name, primary: false },
       ],
     });
-    await press(row(C1.name).action);
+    await press(actionFor(`Retirar ${C1.name}`));
 
-    expect(rows().map((props) => props.name)).toEqual([C2.name, C3.name]);
-    expect(rows().some(isPrimaryRow)).toBe(false);
+    expect(listedNames(NAMES)).toEqual([C2.name, C3.name]);
+    expect(primaryNames(NAMES)).toEqual([]);
     expect(captured.values.managers.some((manager) => manager.primary)).toBe(false);
   });
 
-  it("mostra a recusa do servidor abaixo da lista", async () => {
+  it("sem responsável, o erro aparece no lugar da orientação (PROP 13.04)", async () => {
+    await renderContact(INITIAL_PROPERTY_FORM_VALUES, {
+      managers: "Escolha pelo menos um responsável.",
+    });
+
+    expect(texts()).toContain("Escolha pelo menos um responsável.");
+    expect(texts()).not.toContain("Escolha uma ou mais pessoas. Uma delas será a principal.");
+  });
+
+  it("o erro da lista marca a moldura e fica abaixo dela (PROP 13.05)", async () => {
     await renderContact(
-      { ...INITIAL_PROPERTY_FORM_VALUES, managers: [{ id: C1.id, name: C1.name, primary: true }] },
-      { managers: "Escolha de 1 a 5 responsáveis e marque o principal." },
+      {
+        ...INITIAL_PROPERTY_FORM_VALUES,
+        managers: [
+          { id: C1.id, name: C1.name, primary: false },
+          { id: C2.id, name: C2.name, primary: false },
+        ],
+      },
+      { managers: "Escolha quem será o responsável principal." },
     );
 
-    expect(texts()).toContain("Escolha de 1 a 5 responsáveis e marque o principal.");
+    expect(renderer.root.findByType(PropertyManagersList).props.invalid).toBe(true);
+    expect(texts()).toContain("Escolha quem será o responsável principal.");
+    expect(texts()).not.toContain(
+      "A pessoa principal toma as decisões e faz as aprovações da propriedade.",
+    );
+  });
+
+  it("com 5, desabilita \"Adicionar responsável\" e explica o limite (FR-011, cenário 2.7)", async () => {
+    const managers = MOCK_PROPERTY_MANAGERS.slice(0, 5).map((manager, index) => ({
+      id: manager.id,
+      name: manager.name,
+      primary: index === 0,
+    }));
+    await renderContact({ ...INITIAL_PROPERTY_FORM_VALUES, managers });
+
+    expect(addButton().props.disabled).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "5 de 5 responsáveis",
+        "Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.",
+      ]),
+    );
+  });
+
+  it("sem conseguir carregar as pessoas, o campo fica indisponível (PROP 13.06)", async () => {
+    jest
+      .spyOn(propertiesService, "listPropertyManagers")
+      .mockRejectedValue(new Error("Serviço indisponível"));
+    await renderContact();
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Indisponível",
+        "Não foi possível carregar as pessoas agora. Tente novamente em alguns instantes.",
+      ]),
+    );
+    expect(renderer.root.findAll((node) => node.type === Button && node.props.label === "Adicionar responsável")).toHaveLength(0);
+    expect(onAvailability).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("folha \"Adicionar responsáveis\"", () => {
+  const CANDIDATES = MOCK_PROPERTY_MANAGERS.slice(0, 4);
+
+  async function renderSheet(props) {
+    const onConfirm = jest.fn();
+
+    await act(async () => {
+      renderer = create(
+        React.createElement(PropertyManagersSheet, {
+          excludedIds: [],
+          initialItems: CANDIDATES,
+          onClose: jest.fn(),
+          onConfirm,
+          onSearch: jest.fn().mockResolvedValue(CANDIDATES),
+          remaining: 5,
+          visible: true,
+          ...props,
+        }),
+      );
+    });
+    return onConfirm;
+  }
+
+  function option(name) {
+    return renderer.root.find(
+      (node) => node.props.accessibilityRole === "checkbox" && node.props.accessibilityLabel === name,
+    );
+  }
+
+  function confirmButton() {
+    return renderer.root.find((node) => node.type === Button);
+  }
+
+  it("marca várias pessoas e confirma na ordem da marcação, com \"Adicionar (N)\"", async () => {
+    const onConfirm = await renderSheet();
+
+    expect(confirmButton().props.disabled).toBe(true);
+
+    await press(option(CANDIDATES[1].name));
+    await press(option(CANDIDATES[0].name));
+
+    expect(confirmButton().props.label).toBe("Adicionar (2)");
+    await press(confirmButton());
+
+    expect(onConfirm.mock.calls[0][0].map((person) => person.id)).toEqual([
+      CANDIDATES[1].id,
+      CANDIDATES[0].id,
+    ]);
+  });
+
+  it("não mostra quem já é responsável e desabilita o resto ao chegar no limite", async () => {
+    await renderSheet({ excludedIds: [CANDIDATES[0].id], remaining: 1 });
+
+    expect(
+      renderer.root.findAll(
+        (node) =>
+          node.props.accessibilityRole === "checkbox" &&
+          node.props.accessibilityLabel === CANDIDATES[0].name,
+      ),
+    ).toHaveLength(0);
+
+    await press(option(CANDIDATES[1].name));
+
+    expect(option(CANDIDATES[2].name).props.disabled).toBe(true);
+    expect(option(CANDIDATES[1].name).props.disabled).toBe(false);
   });
 });
 
@@ -226,6 +392,7 @@ describe("detalhe: todos os responsáveis, com o principal em destaque", () => {
       { id: "manager-carla-meneses", name: "Carla Meneses", primary: true },
     ],
   });
+  const DETAIL_NAMES = ["Carla Meneses", "Eduarda Nogueira", "Responsável"];
 
   function renderDetails(property) {
     act(() => {
@@ -233,40 +400,36 @@ describe("detalhe: todos os responsáveis, com o principal em destaque", () => {
     });
   }
 
-  it("mostra todos, o principal primeiro e com o selo \"Principal\" (cenário 1.1, FR-005)", () => {
+  it("mostra todos, o principal primeiro e com o selo \"Principal\" (cenário 1.1, FR-005; PROP 13.07)", () => {
     renderDetails(PROPERTY);
 
     expect(texts()).toContain("Responsáveis");
-    expect(rows().map((props) => props.name)).toEqual(["Carla Meneses", "Eduarda Nogueira"]);
-    expect(rows().map(isPrimaryRow)).toEqual([true, false]);
+    expect(listedNames(DETAIL_NAMES)).toEqual(["Carla Meneses", "Eduarda Nogueira"]);
+    expect(primaryNames(DETAIL_NAMES)).toEqual(["Carla Meneses"]);
   });
 
-  it("com um único responsável, usa o rótulo no singular", () => {
-    renderDetails({ ...PROPERTY, managers: [PROPERTY.managers[1]] });
-
-    expect(texts()).toContain("Responsável");
-    expect(rows().map((props) => props.name)).toEqual(["Carla Meneses"]);
-  });
-
-  it("o responsável sem nome não impede o detalhe (Serviço de Usuários fora do ar)", () => {
+  it("o responsável sem nome não impede o detalhe (PROP 13.09)", () => {
     renderDetails({
       ...PROPERTY,
       managers: [{ id: "manager-carla-meneses", primary: true }, PROPERTY.managers[0]],
     });
 
-    expect(rows().map((props) => props.name)).toEqual([
-      "Nome indisponível no momento.",
-      "Eduarda Nogueira",
-    ]);
-    expect(texts()).toContain("Rede Andrade Belém");
+    expect(listedNames(DETAIL_NAMES)).toEqual(["Responsável", "Eduarda Nogueira"]);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Nome indisponível no momento",
+        "Não foi possível mostrar o nome de um responsável agora.",
+        "Rede Andrade Belém",
+      ]),
+    );
   });
 
   it("a propriedade inativa, sem responsáveis, mostra \"Não informado\" (RN-ORG-40)", () => {
     const { managers: _managers, ...inactive } = PROPERTY;
     renderDetails({ ...inactive, status: "inactive" });
 
-    expect(rows()).toHaveLength(0);
-    expect(texts()).toEqual(expect.arrayContaining(["Responsável", "Não informado"]));
+    expect(renderer.root.findAllByType(PropertyManagersList)).toHaveLength(0);
+    expect(texts()).toEqual(expect.arrayContaining(["Responsáveis", "Não informado"]));
   });
 });
 
@@ -289,11 +452,18 @@ describe("lista: o principal no card", () => {
     });
   }
 
-  it("mostra só o responsável principal (FR-005)", () => {
+  it("mostra só o responsável principal, entre o nome e o CNPJ (FR-005; PROP 13.10)", () => {
     renderCard(PROPERTY);
 
-    expect(texts()).toContain("Responsável: Carla Meneses");
-    expect(texts().join(" ")).not.toContain("Eduarda Nogueira");
+    // Cada linha de texto do card, na ordem, com os pedaços juntos.
+    const lines = renderer.root
+      .findAll((node) => node.type === "Text")
+      .map((node) => [].concat(node.props.children).join(""));
+    expect(lines).toContain("Responsável: Carla Meneses");
+    expect(lines.join(" ")).not.toContain("Eduarda Nogueira");
+    expect(lines.indexOf("Responsável: Carla Meneses")).toBeLessThan(
+      lines.findIndex((line) => line.startsWith("CNPJ")),
+    );
   });
 
   it("sem responsáveis ou sem o nome do principal, omite a linha", () => {

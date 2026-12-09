@@ -30,7 +30,7 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
 const permissionsService = require("@/services/permissions/permissions-service");
 const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
@@ -134,7 +134,13 @@ describe("detalhe da propriedade com escopo", () => {
     await act(async () => {
       await reactivate.props.onPress();
     });
-    const field = renderer.root.findAllByType(AutocompleteField)[0];
+    const add = renderer.root.find(
+      (node) => node.props.label === "Adicionar responsável" && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      add.props.onPress();
+    });
+    const field = renderer.root.findAllByType(PropertyManagersSheet)[0];
     await act(async () => {
       await field.props.onSearch("ana");
     });

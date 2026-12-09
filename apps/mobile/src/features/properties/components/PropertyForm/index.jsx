@@ -37,6 +37,7 @@ import {
 const SLIDE_DURATION_MS = 320;
 const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
 const ADDRESS_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "address");
+const CONTACT_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "contact");
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
@@ -83,6 +84,12 @@ export default function PropertyForm({
   const isAddressBlocked =
     currentStep === ADDRESS_STEP &&
     (addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode));
+  // PROP 13.06: sem conseguir carregar as pessoas e sem ninguém escolhido, a
+  // etapa Contato não avança.
+  const [areManagersAvailable, setAreManagersAvailable] = useState(true);
+  const isManagersBlocked =
+    currentStep === CONTACT_STEP && !areManagersAvailable && !(values.managers?.length > 0);
+  const isStepBlocked = isAddressBlocked || isManagersBlocked;
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -166,7 +173,7 @@ export default function PropertyForm({
     }
 
     // Avançar espera a consulta do CEP, como "Próximo" (seção 5.2.1).
-    if (isAddressBlocked) return;
+    if (isStepBlocked) return;
 
     if (validateUntil(step)) goToStep(step);
   }
@@ -259,6 +266,7 @@ export default function PropertyForm({
         notice={step === currentStep ? getFormErrorNotice(errors) : null}
         addressLookup={addressLookup}
         onChange={updateValue}
+        onManagersAvailabilityChange={step === CONTACT_STEP ? setAreManagersAvailable : undefined}
         options={options}
         values={values}
       />
@@ -326,8 +334,9 @@ export default function PropertyForm({
             textStyle={styles.actionText}
           />
           <Button
-            // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo.
-            disabled={isAddressBlocked}
+            // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo;
+            // na etapa Contato, os responsáveis indisponíveis (PROP 13.06).
+            disabled={isStepBlocked}
             iconRight={isLastStep ? undefined : "arrow-right"}
             iconSize={18}
             label={nextLabel}
@@ -335,7 +344,7 @@ export default function PropertyForm({
             loadingLabel="Cadastrando…"
             onPress={handleNext}
             size={BUTTON_SIZES.LARGE}
-            style={[styles.primaryAction, isAddressBlocked && styles.dimmed]}
+            style={[styles.primaryAction, isStepBlocked && styles.dimmed]}
             textStyle={styles.actionText}
           />
         </View>

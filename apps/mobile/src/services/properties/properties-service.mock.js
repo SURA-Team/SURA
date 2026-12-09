@@ -358,6 +358,9 @@ function readManagersInput(managers, { currentManagers = NO_MANAGERS } = {}) {
       id,
       name: person.name,
       primary: managers.length === 1 || managers[position].primary === true,
+      // Cargo e propriedade do vínculo (research D10).
+      ...(person.jobTitleName ? { jobTitleName: person.jobTitleName } : {}),
+      ...(person.linkPropertyName ? { linkPropertyName: person.linkPropertyName } : {}),
     });
   });
 
@@ -697,7 +700,14 @@ function planUserManagerChange({
     throw managerChangeError(
       "USER_IS_LAST_PROPERTY_MANAGER",
       "O usuário é o último responsável de uma propriedade.",
-      { propertyIds: onlyManagerOf.map((property) => property.id) },
+      {
+        propertyIds: onlyManagerOf.map((property) => property.id),
+        // O nome de cada propriedade, para o bloqueio na tela (research D11).
+        properties: onlyManagerOf.map((property) => ({
+          propertyId: property.id,
+          propertyName: property.name,
+        })),
+      },
     );
   }
 
@@ -731,7 +741,13 @@ function planUserManagerChange({
           propertyName: property.name,
           remainingManagers: managersOf(property)
             .filter((manager) => manager.id !== userId)
-            .map(({ id, name }) => ({ id, ...(name ? { name } : {}) })),
+            .map(({ id, name, jobTitleName, linkPropertyName }) => ({
+              id,
+              ...(name ? { name } : {}),
+              // Cargo e propriedade do vínculo, quando há (research D10).
+              ...(jobTitleName ? { jobTitleName } : {}),
+              ...(linkPropertyName ? { linkPropertyName } : {}),
+            })),
         })),
       },
     );

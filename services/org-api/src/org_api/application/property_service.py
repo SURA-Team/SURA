@@ -20,6 +20,10 @@ from org_api.application.errors import (
     SectorNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.official_link_names import (
+    OfficialLinkNameResolver,
+    OfficialLinkNames,
+)
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
@@ -59,7 +63,11 @@ from org_api.application.ports.sector_link_counter import (
     SectorLinkCounter,
     SectorLinkCountUnavailableError,
 )
-from org_api.application.ports.user_lookup import UserLookup, UserLookupUnavailableError
+from org_api.application.ports.user_lookup import (
+    UserLookup,
+    UserLookupItem,
+    UserLookupUnavailableError,
+)
 from org_api.application.scope_checks import resolve_property_reach
 from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
@@ -111,6 +119,8 @@ class PropertyView:
     `sectors` e None na listagem, que pode omiti-los (schema `Property`).
     `manager_names` traz o nome de cada responsavel encontrado em `lookupUsersByIds`; um
     responsavel sem nome sai sem `name`, sem impedir a resposta (SPEC-013, research D4).
+    `manager_links` traz o nome do cargo e da propriedade do vinculo oficial de cada
+    responsavel, quando resolvidos (SPEC-013, research D10).
     """
 
     property: Property
@@ -121,6 +131,7 @@ class PropertyView:
     manager_names: Mapping[str, str] = field(default_factory=dict)
     # `linkStatus` de cada setor, so em `getProperty`; vazio sem a contagem (SPEC-009, D6).
     sector_link_status: Mapping[str, str] = field(default_factory=dict)
+    manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,6 +217,7 @@ class PropertyService:
         self._user_links = user_links
         self._official_links = official_links
         self._sector_link_counter = sector_link_counter
+        self._link_names = OfficialLinkNameResolver(repository, job_titles)
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -229,7 +241,7 @@ class PropertyService:
         now = self._clock()
         managers = resolve_managers(data.managers, (), now)
         # No cadastro, a conferencia vai sem `propertyId` (SPEC-020).
-        names = self._ensure_manager_candidates(data.managers, ())
+        known_users = self._ensure_manager_candidates(data.managers, ())
 
         prop = Property(
             property_id=self._property_id_factory(),
@@ -242,7 +254,7 @@ class PropertyService:
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
         self._sync_photo_links(None, prop, principal, correlation_id)
 
-        return self._view(prop, names)
+        return self._view(prop, known_users)
 
     def update(
         self,
@@ -283,7 +295,7 @@ class PropertyService:
         if owner is not None and owner.property_id != current.property_id:
             raise PropertyAlreadyExistsError
 
-        names = self._ensure_manager_candidates(
+        known_users = self._ensure_manager_candidates(
             data.managers, current.data.managers, property_id
         )
 
@@ -295,7 +307,7 @@ class PropertyService:
         )
         self._sync_photo_links(current.data.photo_file_id, updated, principal, correlation_id)
 
-        return self._view(updated, names)
+        return self._view(updated, known_users)
 
     def inactivate(
         self,
@@ -393,7 +405,7 @@ class PropertyService:
 
         now = self._clock()
         resolved = resolve_managers(managers, (), now)
-        names = self._ensure_manager_candidates(managers, (), property_id)
+        known_users = self._ensure_manager_candidates(managers, (), property_id)
         active = current.activate(resolved, updated_at=now)
         self._repository.save(active)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
@@ -401,7 +413,7 @@ class PropertyService:
             current, active, MANAGERS_ORIGIN_ACTIVATE, principal, correlation_id
         )
 
-        return self._view(active, names)
+        return self._view(active, known_users)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa.
@@ -465,8 +477,9 @@ class PropertyService:
         counts = self._count_collaborators_or_none(property_ids)
         job_titles_counts = self._count_job_titles_or_none(property_ids)
         photo_urls = self._resolve_photo_urls(paged.items)
-        # Os nomes dos responsaveis de toda a pagina numa so consulta (research D4).
-        manager_names = self._manager_names_or_empty(paged.items)
+        # Os nomes dos responsaveis de toda a pagina numa so consulta (research D4), com o
+        # cargo e a propriedade do vinculo (research D10).
+        manager_names, manager_links = self._manager_people_or_empty(paged.items)
 
         return PropertyListResult(
             items=tuple(
@@ -476,6 +489,7 @@ class PropertyService:
                     job_titles_count=job_titles_counts.get(prop.property_id),
                     photo_url=photo_urls.get(prop.property_id),
                     manager_names=_names_of(prop, manager_names),
+                    manager_links=_names_of(prop, manager_links),
                 )
                 for prop in paged.items
             ),
@@ -615,7 +629,7 @@ class PropertyService:
         requested: Sequence[PropertyManagerAssignment],
         current: Sequence[PropertyManagerAssignment],
         property_id: str | None = None,
-    ) -> dict[str, str]:
+    ) -> dict[str, UserLookupItem]:
         """Confere os responsaveis novos em `lookupUsersByIds`, numa so chamada (research D3).
 
         E candidato o usuario devolvido com `managerCandidate` verdadeiro: `active` com
@@ -628,7 +642,7 @@ class PropertyService:
         `structures.properties.manage` so com escopo so e candidato na propriedade do
         proprio vinculo, e isso vale para cada responsavel (SPEC-020; DEC-016, q4).
 
-        Devolve os nomes encontrados, que a resposta reaproveita.
+        Devolve os usuarios encontrados, que a resposta reaproveita (nome e vinculo).
         """
 
         positions = new_manager_positions(requested, current)
@@ -645,7 +659,7 @@ class PropertyService:
             if item is None or not item.manager_candidate:
                 raise PropertyManagersInvalidError(item_field(position))
 
-        return {user_id: item.name for user_id, item in found.items() if item.name}
+        return dict(found)
 
     def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
         """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
@@ -667,11 +681,14 @@ class PropertyService:
 
         return prop
 
-    def _view(self, prop: Property, known_names: Mapping[str, str] | None = None) -> PropertyView:
-        """Propriedade com os dados de fora do cadastro; `known_names` sao os nomes de
-        responsaveis ja obtidos na mesma requisicao, quando houver."""
+    def _view(
+        self, prop: Property, known_users: Mapping[str, UserLookupItem] | None = None
+    ) -> PropertyView:
+        """Propriedade com os dados de fora do cadastro; `known_users` sao os responsaveis
+        ja obtidos em `lookupUsersByIds` na mesma requisicao, quando houver."""
 
         counts = self._count_collaborators_or_none([prop.property_id])
+        manager_names, manager_links = self._manager_people_or_empty([prop], known_users)
 
         return PropertyView(
             property=prop,
@@ -681,39 +698,48 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
             sectors=self._type_sector_refs(prop),
-            manager_names=self._manager_names_or_empty([prop], known_names),
+            manager_names=manager_names,
+            manager_links=manager_links,
         )
 
-    def _manager_names_or_empty(
+    def _manager_people_or_empty(
         self,
         props: Sequence[Property],
-        known_names: Mapping[str, str] | None = None,
-    ) -> dict[str, str]:
-        """Nomes dos responsaveis em `lookupUsersByIds`, numa chamada por requisicao.
+        known_users: Mapping[str, UserLookupItem] | None = None,
+    ) -> tuple[dict[str, str], dict[str, OfficialLinkNames]]:
+        """Nome, cargo e propriedade do vinculo dos responsaveis.
 
-        O cliente divide os identificadores em lotes de 100. O usuario e devolvido em
-        qualquer situacao. Sem resposta do Servico de Usuarios, os responsaveis saem sem
-        `name`, e a resposta segue (research D4; caso de borda da spec).
+        Os usuarios vem de `lookupUsersByIds`, numa chamada por requisicao; o cliente
+        divide os identificadores em lotes de 100, e o usuario e devolvido em qualquer
+        situacao. Sem resposta do Servico de Usuarios, os responsaveis saem sem `name`,
+        `jobTitleName` e `linkPropertyName`, e a resposta segue (research D4; caso de borda
+        da spec). Cargo e propriedade sao lidos em lote no proprio banco, sem chamada nova
+        ao Servico de Usuarios (research D10).
         """
 
-        names = dict(known_names or {})
+        users = dict(known_users or {})
         missing = [
             manager.user_id
             for prop in props
             for manager in prop.data.managers
-            if manager.user_id not in names
+            if manager.user_id not in users
         ]
-        if not missing or self._user_lookup is None:
-            return names
+        if missing and self._user_lookup is not None:
+            try:
+                users.update(self._user_lookup.lookup(list(dict.fromkeys(missing))))
+            except UserLookupUnavailableError:
+                pass
 
-        try:
-            found = self._user_lookup.lookup(list(dict.fromkeys(missing)))
-        except UserLookupUnavailableError:
-            return names
+        names = {user_id: item.name for user_id, item in users.items() if item.name}
+        links = self._link_names.resolve(
+            {
+                user_id: (item.property_id, item.job_title_id)
+                for user_id, item in users.items()
+                if item.property_id or item.job_title_id
+            }
+        )
 
-        names.update({user_id: item.name for user_id, item in found.items() if item.name})
-
-        return names
+        return names, links
 
     def _type_sector_refs(self, prop: Property) -> tuple[SectorRef, ...] | None:
         """Setores do tipo da propriedade, com nome (ADR-017).
@@ -998,7 +1024,7 @@ def _managers_metadata(
     return [{"userId": manager.user_id, "primary": manager.primary} for manager in managers]
 
 
-def _names_of(prop: Property, names: Mapping[str, str]) -> dict[str, str]:
+def _names_of[ValueT](prop: Property, names: Mapping[str, ValueT]) -> dict[str, ValueT]:
     return {
         manager.user_id: names[manager.user_id]
         for manager in prop.data.managers

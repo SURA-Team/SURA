@@ -54,6 +54,7 @@ from users_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
@@ -98,6 +99,9 @@ from users_api.infrastructure.clients.org_api_property_managers import (
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
+)
+from users_api.infrastructure.clients.org_api_structure_names import (
+    OrgApiStructureNames,
 )
 from users_api.infrastructure.clients.service_token import build_service_token_provider
 from users_api.infrastructure.clients.viacep_address_provider import (
@@ -352,6 +356,7 @@ def get_user_inactivation_service(
     property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
     names: Annotated[UserRepository, Depends(get_user_repository)],
     chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
+    structure_names: Annotated[StructureNames, Depends(get_structure_names)],
 ) -> UserInactivationService:
     return UserInactivationService(
         repository,
@@ -360,11 +365,33 @@ def get_user_inactivation_service(
         chat_members,
         property_managers=property_managers,
         names=names,
+        structure_names=structure_names,
     )
 
 
 def get_job_title_roles_repository() -> JobTitleRolesRepository:
     return PostgresJobTitleRolesRepository(get_session_factory())
+
+
+@lru_cache
+def get_structure_names() -> StructureNames:
+    """Nomes de propriedades e cargos no org-api, para o 409 do principal (SPEC-013,
+    research D10). Sem token de servico ate a TASK-USER-034, como `get_property_managers`."""
+
+    settings = get_users_settings()
+
+    return OrgApiStructureNames(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+    )
 
 
 @lru_cache

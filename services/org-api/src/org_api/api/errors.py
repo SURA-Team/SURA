@@ -206,7 +206,14 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             USER_IS_LAST_PROPERTY_MANAGER_CODE,
             USER_IS_LAST_PROPERTY_MANAGER_MESSAGE,
-            {"propertyIds": list(exc.property_ids)},
+            {
+                "propertyIds": list(exc.property_ids),
+                # O nome da propriedade para o bloqueio na tela (SPEC-013, research D11).
+                "properties": [
+                    {"propertyId": item.property_id, "propertyName": item.property_name}
+                    for item in exc.properties
+                ],
+            },
         )
 
     async def on_primary_manager(

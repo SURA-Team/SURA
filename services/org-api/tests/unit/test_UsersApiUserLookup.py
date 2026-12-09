@@ -204,3 +204,33 @@ def test_SituacaoOuColaboradorEmFormatoInvalidoViraIndisponibilidade(item) -> No
 
     with pytest.raises(UserLookupUnavailableError):
         client.for_request(None).lookup(["user-10"], property_id="p-1", sector_id="s-1")
+
+
+def test_LePropriedadeECargoDoVinculoQuandoVem() -> None:
+    # SPEC-013, research D10: opcionais, ausentes sem vinculo.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _ok(
+            {
+                "id": "user-10",
+                "name": "Ana Prado",
+                "managerCandidate": True,
+                "propertyId": "property-1",
+                "jobTitleId": "jt-gerente",
+            },
+            {"id": "user-20", "name": "Bruno Lima", "managerCandidate": False},
+        )
+
+    found = _client(handler).for_request("corr-1").lookup(["user-10", "user-20"])
+
+    assert found["user-10"] == UserLookupItem(
+        "user-10", "Ana Prado", True, property_id="property-1", job_title_id="jt-gerente"
+    )
+    assert found["user-20"] == UserLookupItem("user-20", "Bruno Lima", False)
+
+
+def test_VinculoEmFormatoInvalidoViraIndisponibilidade() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _ok({"id": "user-10", "managerCandidate": True, "propertyId": 10})
+
+    with pytest.raises(UserLookupUnavailableError):
+        _client(handler).for_request("corr-1").lookup(["user-10"])

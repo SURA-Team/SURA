@@ -12,7 +12,9 @@ so quando `propertyId` e a propriedade do vinculo oficial dele.
 
 Cada item traz a situacao do usuario e, com `sectorId`, se ele e colaborador do setor na
 propriedade (`sectorCollaborator`), para Estrutura Organizacional conferir quem entra na
-lista de responsaveis do setor (SPEC-009, D4).
+lista de responsaveis do setor (SPEC-009, D4). Com vinculo oficial, cada item traz tambem a
+propriedade e o cargo dele, lidos no mesmo registro, para Estrutura Organizacional mostrar
+os nomes (SPEC-013, research D10).
 """
 
 from __future__ import annotations
@@ -77,6 +79,8 @@ class UserLookupQueries:
                     if sector_id is not None and property_id is not None
                     else None
                 ),
+                property_id=records[user_id].property_id,
+                job_title_id=records[user_id].job_title_id,
             )
             for user_id in unique
             if user_id in records

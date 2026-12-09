@@ -126,7 +126,17 @@ class PostgresAuthorizationRepository:
             )
 
         with self._session_factory() as session:
-            users = session.scalars(select(UserModel).where(*conditions))
+            # O vinculo oficial e opcional: sem ele, o candidato vem sem propriedade e cargo
+            # (SPEC-013, research D10).
+            rows = session.execute(
+                select(
+                    UserModel,
+                    UserOfficialLinkModel.property_id,
+                    UserOfficialLinkModel.job_title_id,
+                )
+                .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
+                .where(*conditions)
+            ).all()
 
             return [
                 PropertyManagerCandidate(
@@ -134,8 +144,10 @@ class PostgresAuthorizationRepository:
                     # Mesma regra do `UserLink`: nulo so quando nao ha nome nenhum.
                     name=f"{user.first_name or ''} {user.last_name or ''}".strip() or None,
                     email=user.email,
+                    property_id=property_id,
+                    job_title_id=job_title_id,
                 )
-                for user in users
+                for user, property_id, job_title_id in rows
             ]
 
     def replace_catalog(

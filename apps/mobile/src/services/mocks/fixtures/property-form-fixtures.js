@@ -118,17 +118,56 @@ export function propertyManagerIdOf(name) {
   return `manager-${toSlug(name)}`;
 }
 
-/** Cadastro simulado dos responsaveis, com os contatos de cada um. */
+// Cargo e propriedade do vinculo oficial de cada pessoa, que Estrutura
+// Organizacional devolve como `jobTitleName` e `linkPropertyName` (SPEC-013,
+// research D10). A cada sete pessoas, uma fica sem vinculo, sem os dois campos.
+const LINK_JOB_TITLES = [
+  "Gerente de Hospedagem",
+  "Gerente Geral",
+  "Supervisora de Recepção",
+  "Coordenador de Operações",
+];
+const LINK_PROPERTIES = [
+  "Sede Curitiba",
+  "Rede Andrade Vitória",
+  "Rede Andrade Santos",
+  "Rede Andrade Florianópolis",
+  "Rede Andrade Porto Alegre",
+];
+
+function linkOf(position) {
+  if (position % 7 === 6) return {};
+
+  return {
+    jobTitleName: LINK_JOB_TITLES[position % LINK_JOB_TITLES.length],
+    linkPropertyName: LINK_PROPERTIES[position % LINK_PROPERTIES.length],
+  };
+}
+
+/** Cadastro simulado dos responsaveis, com os contatos e o vinculo de cada um. */
 export const MOCK_PROPERTY_MANAGERS = Object.freeze(
-  MANAGER_SEEDS.map(([name, phone]) =>
+  MANAGER_SEEDS.map(([name, phone], position) =>
     Object.freeze({
       id: propertyManagerIdOf(name),
       name,
       phone,
       email: `${toSlug(name)}@redeandrade.com.br`,
+      ...linkOf(position),
     }),
   ),
 );
+
+/** `jobTitleName` e `linkPropertyName` de um responsavel simulado, se houver. */
+export function managerLinkOf(id) {
+  const person = MOCK_PROPERTY_MANAGERS.find((manager) => manager.id === id);
+
+  return {
+    ...(person?.jobTitleName ? { jobTitleName: person.jobTitleName } : {}),
+    ...(person?.linkPropertyName
+      ? { linkPropertyName: person.linkPropertyName }
+      : {}),
+  };
+}
 
 /** Mesma base no formato `{ label, value }` usado pela validacao do cadastro. */
 export const PROPERTY_MANAGER_OPTIONS = Object.freeze(

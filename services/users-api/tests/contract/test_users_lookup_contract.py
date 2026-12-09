@@ -61,7 +61,15 @@ from users_api.settings import load_users_settings
 PATH = "/api/v1/users/lookup"
 CANDIDATES_PATH = "/api/v1/users/property-manager-candidates"
 MANAGE = "structures.properties.manage"
-LOOKUP_FIELDS = {"id", "name", "managerCandidate", "status", "sectorCollaborator"}
+LOOKUP_FIELDS = {
+    "id",
+    "name",
+    "managerCandidate",
+    "status",
+    "sectorCollaborator",
+    "propertyId",
+    "jobTitleId",
+}
 STATUSES = {
     "invited",
     "invitation_expired",
@@ -218,13 +226,16 @@ def harness() -> Iterator[Harness]:
 
 
 def _assert_lookup_schema(item: dict) -> None:
-    """`UserLookupItem`: `id`, `managerCandidate` e `status` obrigatorios, `name` e
-    `sectorCollaborator` opcionais, sem extra (`status` desde a SPEC-009)."""
+    """`UserLookupItem`: `id`, `managerCandidate` e `status` obrigatorios, `name`,
+    `sectorCollaborator`, `propertyId` e `jobTitleId` opcionais, sem extra (`status` desde a
+    SPEC-009; o vinculo desde a SPEC-013)."""
 
     assert set(item) <= LOOKUP_FIELDS
     assert isinstance(item["id"], str)
     assert isinstance(item["managerCandidate"], bool)
     assert item["status"] in STATUSES
+    # `propertyId` e `jobTitleId` vem juntos, so com vinculo oficial (SPEC-013, research D10).
+    assert ("propertyId" in item) == ("jobTitleId" in item)
     if "name" in item:
         assert isinstance(item["name"], str) and item["name"]
     if "sectorCollaborator" in item:
@@ -315,6 +326,37 @@ def test_inativo_volta_com_o_nome(harness: Harness) -> None:
         "managerCandidate": False,
         "status": "inactive",
     }
+
+
+def test_com_vinculo_traz_a_propriedade_e_o_cargo_do_vinculo(harness: Harness) -> None:
+    [item] = harness.items("user-bruna")
+
+    assert item == {
+        "id": "user-bruna",
+        "name": "Bruna Souza",
+        "managerCandidate": False,
+        "status": "active",
+        "propertyId": "property-1",
+        "jobTitleId": "jt-gerente",
+    }
+    _assert_lookup_schema(item)
+
+
+def test_vinculo_de_quem_nao_esta_ativo_tambem_vem(harness: Harness) -> None:
+    with harness.factory.begin() as session:
+        session.add(
+            UserOfficialLinkModel(
+                user_id="user-inativo",
+                property_id="property-2",
+                sector_id="sector-kitchen",
+                job_title_id="jt-cozinheiro",
+            )
+        )
+
+    [item] = harness.items("user-inativo")
+
+    assert item["propertyId"] == "property-2"
+    assert item["jobTitleId"] == "jt-cozinheiro"
 
 
 def test_admin_e_candidato_mesmo_sem_outro_perfil(harness: Harness) -> None:

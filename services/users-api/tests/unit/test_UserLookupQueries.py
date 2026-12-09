@@ -2,7 +2,8 @@
 
 `managerCandidate` reaproveita o criterio de `listPropertyManagerCandidates`, inclusive o
 escopo por `propertyId` (SPEC-020); a ordem, a repeticao e os inexistentes sao da consulta.
-`status` e `sectorCollaborator` vem da SPEC-009 (D4).
+`status` e `sectorCollaborator` vem da SPEC-009 (D4); `propertyId` e `jobTitleId`, da SPEC-013
+(research D10).
 """
 
 from __future__ import annotations
@@ -97,20 +98,31 @@ def _record(
     user_id: str,
     name: str | None,
     status: UserStatus = UserStatus.ACTIVE,
-    link: tuple[str, str] | None = None,
+    link: tuple[str, str, str] | None = None,
 ) -> UserLookupRecord:
-    property_id, sector_id = link or (None, None)
-    return UserLookupRecord(user_id, name, status, property_id, sector_id)
+    # Vinculo oficial: propriedade, setor e cargo (SPEC-009, D4; SPEC-013, research D10).
+    property_id, sector_id, job_title_id = link or (None, None, None)
+    return UserLookupRecord(user_id, name, status, property_id, sector_id, job_title_id)
 
 
 RECORDS = {
     record.user_id: record
     for record in (
-        _record("user-ana", "Ana Prado", link=("property-1", "sector-a")),
-        _record("user-bruna", "Bruna Souza", link=("property-1", "sector-b")),
+        _record("user-ana", "Ana Prado", link=("property-1", "sector-a", "jt-gerente")),
+        _record("user-bruna", "Bruna Souza", link=("property-1", "sector-b", "jt-recepcao")),
         _record("user-mariana", "Mariana Lopes"),
-        _record("user-sem-nome", None, UserStatus.REGISTRATION_PENDING, ("property-1", "sector-a")),
-        _record("user-inativo", "Ivo Inativo", UserStatus.INACTIVE, ("property-1", "sector-a")),
+        _record(
+            "user-sem-nome",
+            None,
+            UserStatus.REGISTRATION_PENDING,
+            ("property-1", "sector-a", "jt-recepcao"),
+        ),
+        _record(
+            "user-inativo",
+            "Ivo Inativo",
+            UserStatus.INACTIVE,
+            ("property-1", "sector-a", "jt-recepcao"),
+        ),
     )
 }
 
@@ -140,7 +152,14 @@ def test_DevolveOsEncontradosNaOrdemInformadaSemOsInexistentes() -> None:
         UserLookupItem(
             "user-mariana", "Mariana Lopes", manager_candidate=False, status=UserStatus.ACTIVE
         ),
-        UserLookupItem("user-ana", "Ana Prado", manager_candidate=True, status=UserStatus.ACTIVE),
+        UserLookupItem(
+            "user-ana",
+            "Ana Prado",
+            manager_candidate=True,
+            status=UserStatus.ACTIVE,
+            property_id="property-1",
+            job_title_id="jt-gerente",
+        ),
     )
 
 
@@ -159,7 +178,12 @@ def test_UsuarioSemNomeNaoECandidatoMesmoComAPermissao() -> None:
     [item] = _queries().lookup(["user-sem-nome"], None, "corr-1")
 
     assert item == UserLookupItem(
-        "user-sem-nome", None, manager_candidate=False, status=UserStatus.REGISTRATION_PENDING
+        "user-sem-nome",
+        None,
+        manager_candidate=False,
+        status=UserStatus.REGISTRATION_PENDING,
+        property_id="property-1",
+        job_title_id="jt-recepcao",
     )
 
 
@@ -168,7 +192,12 @@ def test_QuemNaoEstaEntreOsAtivosComAPermissaoNaoECandidato() -> None:
     [item] = _queries().lookup(["user-inativo"], None, "corr-1")
 
     assert item == UserLookupItem(
-        "user-inativo", "Ivo Inativo", manager_candidate=False, status=UserStatus.INACTIVE
+        "user-inativo",
+        "Ivo Inativo",
+        manager_candidate=False,
+        status=UserStatus.INACTIVE,
+        property_id="property-1",
+        job_title_id="jt-recepcao",
     )
 
 
@@ -236,3 +265,26 @@ def test_MesmoSetorEmOutraPropriedadeNaoEColaborador() -> None:
     [item] = _queries().lookup(["user-ana"], "property-2", "corr-1", sector_id="sector-a")
 
     assert item.sector_collaborator is False
+
+
+# Propriedade e cargo do vinculo oficial vigente (SPEC-013, research D10), lidos no mesmo
+# registro da SPEC-009, sem outra consulta.
+
+
+def test_TrazPropriedadeECargoDoVinculoSoDeQuemTemVinculo() -> None:
+    items = _queries().lookup(["user-ana", "user-mariana"], None, "corr-1")
+
+    assert [(item.property_id, item.job_title_id) for item in items] == [
+        ("property-1", "jt-gerente"),
+        (None, None),
+    ]
+
+
+def test_VinculoVemTambemNaConsultaComSetor() -> None:
+    [item] = _queries().lookup(["user-bruna"], "property-1", "corr-1", sector_id="sector-a")
+
+    assert (item.property_id, item.job_title_id, item.sector_collaborator) == (
+        "property-1",
+        "jt-recepcao",
+        False,
+    )

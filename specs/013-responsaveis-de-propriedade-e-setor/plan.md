@@ -19,6 +19,10 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 - **Novo principal:** é escolhido em `primaryManagers`, com a permissão da própria operação (D7). Sem a escolha, a resposta é o 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com os responsáveis que ficam (D6).
 - **Gestor derivado:** o `users-api` passa a ler o principal de `managers` (D4).
 - **Aplicativo:** o formulário, o detalhe, a lista e a reativação passam a usar a lista, e a inativação e a transferência passam a tratar os 409 novos e o aviso de limite.
+- **Revisão com os frames PROP 13.01 a PROP 13.30 (2026-12-09):**
+  - cada responsável e cada candidato vêm com o cargo e a propriedade do vínculo oficial, em campos opcionais (D10);
+  - o 409 do último responsável traz o nome da propriedade (D11);
+  - a escolha do novo principal aparece depois do primeiro envio, a partir do 409 (D12).
 
 ## Contexto técnico
 
@@ -37,7 +41,9 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 **Metas de desempenho**:
 - leitura de propriedade e lista: uma chamada a `lookupUsersByIds` por requisição, como hoje, dividida em lotes de 100 identificadores;
 - transferência e inativação: no máximo duas chamadas internas a mais (`check` e `apply`). A transferência na mesma propriedade não chama `apply`;
-- edição sem troca de responsáveis: nenhuma chamada ao Serviço de Usuários.
+- edição sem troca de responsáveis: nenhuma chamada ao Serviço de Usuários;
+- cargo e propriedade dos responsáveis e dos candidatos: nenhuma chamada a mais, porque os nomes vêm do banco do `org-api` (D10);
+- 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`: no máximo duas leituras a mais do `users-api` ao `org-api` (`lookupPropertiesByIds` e `lookupJobTitlesByIds`), só nesse caminho (D10).
 
 **Restrições**:
 - LGPD e segurança (constituição, IV): as rotas internas aceitam só o token de serviço do Serviço de Usuários (ADR-031), e as respostas não trazem telefone, e-mail nem CPF dos responsáveis;
@@ -45,7 +51,7 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 
 **Escala e escopo**:
 - até 5 responsáveis por propriedade;
-- operações alteradas: 6 do `org-api` (`createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty` e `listProperties`), 2 internas novas do `org-api` e 2 do `users-api` (`transferUser` e `inactivateUser`);
+- operações alteradas: 6 do `org-api` (`createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty` e `listProperties`), 2 internas novas do `org-api` e 2 do `users-api` (`transferUser` e `inactivateUser`). A revisão de 2026-12-09 acrescentou campos opcionais a mais 3 do `org-api` (`listPropertyManagers`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, estas duas só no consumidor) e a 2 do `users-api` (`lookupUsersByIds` e `listPropertyManagerCandidates`) (D10 e D11);
 - telas: 5 de Estrutura Organizacional, mais o tratamento dos 409 na inativação e na transferência de usuário.
 
 ## Verificação da constituição
@@ -55,12 +61,12 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
 | I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-25, sem `[NEEDS CLARIFICATION]`. O ajuste do planejamento (código 409 próprio para o principal sem substituto, FR-013 e cenários 5.6 e 5.8) foi levado ao `spec.md`. Na análise de 2026-11-27, a história 4 foi dividida em leitura (US4) e transferência e inativação (US5). Spec, plano e contratos estão na branch da spec, antes do código |
-| II. Contrato primeiro e compatível | Passa | Os dois contratos são alterados neste PR. A leitura só ganha campos (`managers`, `warnings`), e `managerId` e `managerName` continuam. A escrita troca `managerId` por `managers`: o único cliente é o aplicativo, que não está publicado e muda no mesmo PR (D1). O próximo passo, a retirada da leitura, fica para um ADR futuro. `camelCase`, `/api/v1`, validação e respostas de autorização seguem o ADR-010, o ADR-011, o ADR-012 e o ADR-019 |
-| III. Serviços donos dos próprios dados | Passa | Os responsáveis ficam no banco do `org-api`, só com o identificador do usuário. Os nomes vêm de `lookupUsersByIds`. O `users-api` só muda as responsabilidades pelas operações internas (D5) |
+| II. Contrato primeiro e compatível | Passa | Os dois contratos são alterados neste PR. A leitura só ganha campos (`managers`, `warnings`), e `managerId` e `managerName` continuam. A escrita troca `managerId` por `managers`: o único cliente é o aplicativo, que não está publicado e muda no mesmo PR (D1). O próximo passo, a retirada da leitura, fica para um ADR futuro. A revisão com os frames, em 2026-12-09, só acrescenta campos opcionais (D10 e D11) `camelCase`, `/api/v1`, validação e respostas de autorização seguem o ADR-010, o ADR-011, o ADR-012 e o ADR-019 |
+| III. Serviços donos dos próprios dados | Passa | Os responsáveis ficam no banco do `org-api`, só com o identificador do usuário. Os nomes vêm de `lookupUsersByIds`. O `users-api` só muda as responsabilidades pelas operações internas (D5). Cargo e propriedade: cada serviço resolve o nome do que é dono, e nada é replicado (D10) |
 | IV. Segurança, autorização e LGPD | Passa, com exceção registrada | As decisões de mão única estão no ADR-040: migração, efeito da transferência sobre o acesso a Arquivos e permissão da escolha do principal. A escolha do novo principal fica limitada a quem já é responsável (D7). As rotas internas novas verificam o token de serviço do ADR-031, mas o `users-api` ainda não consegue obtê-lo: a exceção está no "Acompanhamento de complexidade" |
 | V. Auditoria e observabilidade | Passa | Evento `PROPERTY_MANAGERS_CHANGED` com origem e chave da operação. Histórico `managersChanged` separado da auditoria (ADR-029). As chamadas internas propagam o identificador de correlação, e o risco residual fica em log com a chave (D5 e D8) |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem caso na tabela de casos de teste: unitários do domínio da lista e do efeito, contrato das operações alteradas e novas, e integração da migração, da idempotência e das consultas |
-| VII. Telas e estados | Passa, com pedido à UX/UI | Estados e frames estão na spec. Faltam os frames da lista de responsáveis, do pop-up de reativação e do passo de escolha do novo principal (veja Pendências) |
+| VII. Telas e estados | Passa, com pedido à UX/UI | Estados e frames estão na spec: página SPEC 013 do Figma, PROP 13.01 a PROP 13.30, entregue em 2026-12-09. O aplicativo, feito no modelo provisório de PROP 05.1, é ajustado aos frames em T072 a T079 e T085, com o backend de T082 a T084. A ordem da escolha do novo principal difere do frame e vale a D12, conforme a spec (Clarifications, sessão 2026-12-09). O que os frames ainda não desenham está no aviso "Telas a desenhar" da spec (veja Pendências) |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo só desativa "Adicionar responsável" com 5 itens e mostra o 409; o servidor valida tudo |
 | IX. Simplicidade | Passa | Sem serviço, fila, processo de reenvio nem dependência nova. A tabela de idempotência é o mínimo para a repetição segura da inativação, que já é retomável |
 
@@ -76,12 +82,14 @@ A abordagem técnica está detalhada na [pesquisa](research.md):
     - `inactivateProperty` encerra todos os responsáveis;
     - operações internas novas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`, com os schemas `UserPropertyManagerChangeInput`, `PrimaryManagerReplacement`, `UserPropertyManagerChangeResult` e `UserPropertyManagerChangeEnvelope`;
     - `getPropertySector`: sai a pendência de desenho provisório, e a referência passa a dizer "o principal da propriedade";
-    - `activateProperty` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`.
+    - `activateProperty` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`;
+    - revisão de 2026-12-09: `jobTitleName` e `linkPropertyName` opcionais em `PropertyManager` e `Manager`, com `listPropertyManagers` em `AJUSTE_APROVADO` (D10); `details.properties` no 409 `USER_IS_LAST_PROPERTY_MANAGER` de `checkUserPropertyManagerChange` (D11); o Serviço de Usuários como consumidor de `lookupPropertiesByIds` e `lookupJobTitlesByIds` (D10).
   - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml):
     - `transferUser` e `inactivateUser` passam a `AJUSTE_APROVADO`, com a seção "Responsáveis da propriedade";
     - `primaryManagers` opcional em `TransferInput` e `InactivationInput` (`PrimaryManagerReplacements`);
     - 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` nas duas operações e `USER_IS_LAST_PROPERTY_MANAGER` também na transferência;
-    - `TransferEnvelope`, com `warnings` opcional.
+    - `TransferEnvelope`, com `warnings` opcional;
+    - revisão de 2026-12-09: `propertyId` e `jobTitleId` opcionais em `UserLookupItem` e `PropertyManagerCandidate` (D10); `jobTitleName` e `linkPropertyName` opcionais em cada item de `remainingManagers` (D10); `details.properties` no 409 `USER_IS_LAST_PROPERTY_MANAGER` (D11). `lookupUsersByIds`, `listPropertyManagerCandidates`, `transferUser` e `inactivateUser` voltam a `AJUSTE_APROVADO`.
   - A pasta `contracts/` desta spec só tem a [tabela de casos de teste](contracts/casos-de-teste-dos-responsaveis.md), que não substitui os contratos oficiais.
 - **ADRs**:
   - **Novo neste PR:** [ADR-040 — Responsáveis da propriedade: lista, migração e efeitos da transferência](../../docs/02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md).
@@ -176,13 +184,21 @@ Tudo na branch `docs/SPEC-013-responsaveis-de-propriedade-e-setor`, no PR #150, 
 Documentos a atualizar na implementação, porque citam o responsável único:
 
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md): a spec passa a ser a referência dos responsáveis;
-- [Especificação de UX/UI de Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.3, 5.4 e 5.8, quando a UX/UI entregar os frames;
+- [Especificação de UX/UI de Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.3, 5.4 e 5.8, com os frames PROP 13.01 a PROP 13.30 da página SPEC 013 do Figma (T080);
 - [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md): uma nota na `RN-ORG-51` sobre a transferência do responsável da propriedade (ADR-040, decisão 3);
 - `apps/mobile/docs/api-contract.md`, onde descreve `managerId`.
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI:** faltam os frames da lista de responsáveis com principal no cadastro, na edição e no detalhe, do pop-up de reativação e do passo de escolha do novo principal na inativação e na transferência (spec, Telas e estados). Peça à UX/UI como tarefa no Suricato, ou registre na aba Decisões. Resposta recomendada: seguir o modelo de PROP 05.1 do setor, com `Badge & Chip` para o principal, e mostrar a escolha do novo principal como um passo a mais no pop-up de confirmação, só quando o servidor responder `USER_IS_PRIMARY_PROPERTY_MANAGER`. O backend segue sem esperar.
+- **UX/UI:** os frames da lista de responsáveis no cadastro, na edição e no detalhe, do pop-up de reativação e da escolha do novo principal na inativação e na transferência foram entregues em 2026-12-09, na página SPEC 013 do Figma (PROP 13.01 a PROP 13.30; spec, Telas e estados). O aplicativo, feito antes no modelo provisório de PROP 05.1, é ajustado a eles em T072 a T079 e T085. As mudanças de backend e de contrato que a revisão trouxe estão no item seguinte. A nota da página desatualizada, a confirmação da troca do principal diante do SC-004, as várias propriedades afetadas e a ordem da escolha do novo principal foram resolvidas na spec em 2026-12-09 (Clarifications). Os estados de erro e de limite que os frames ainda não desenham estão no aviso "Telas a desenhar" da spec e seguem como pedido à UX/UI.
+- **Revisão do plano com os frames, decisões do Tech Lead de 2026-12-09** (tarefa do Suricato "SPEC-013 — Revisar o plan.md com os frames PROP 13.01 a 13.30 e decidir a proposta de ajuste"):
+  - **De onde vêm os responsáveis que ficam (PROP 13.24 e 13.27):** a proposta de ajuste foi aceita. O bloco "Novo principal" aparece depois do primeiro envio, com o que o 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` devolve, e o reenvio leva `primaryManagers` (research D12; T078).
+  - **Cargo e propriedade abaixo do nome:** entram agora, em campos opcionais nos dois contratos (research D10; T082 a T086).
+  - **Nome da propriedade no bloqueio pelo último responsável (PROP 13.26 e 13.28):** o 409 `USER_IS_LAST_PROPERTY_MANAGER` ganha `details.properties` (research D11; T083, T084 e T078).
+- **Divergências encontradas na implementação, com dono:**
+  - **Aviso de PROP 13.16 ("…foi registrada no histórico").** O histórico da propriedade é da SPEC-012 (T033; "Ordem de entrega", item 5). O aplicativo já mostra "O histórico da propriedade foi atualizado." em toda a edição de propriedade, desde antes desta spec. **Dono:** SPEC-012, cujo merge torna o texto verdadeiro. Não bloqueia: hoje não há deploy fora do ambiente local (ADR-044). Se esta spec chegar a um ambiente com usuários antes da SPEC-012, vira pedido à UX/UI por um texto sem a menção ao histórico.
+  - **Mudanças que alcançam toda a edição de propriedade:** barra de ações fixa, "Salvando…", rodapé e o conflito de PROP 13.17, diferente do PROP 04.6 em uso. Ficam fora desta spec (princípio IX: não misturar reorganização com a regra funcional), e o aplicativo segue a edição já entregue. **Dono:** UX/UI e PO, que decidem se vira spec própria (spec, "Pendências com a UX/UI", item 6).
+  - **Textos da folha de busca fora dos frames:** "Buscando pessoas…" e "Ninguém encontrado com esse nome.". São provisórios. **Dono:** UX/UI (spec, "Pendências com a UX/UI", item 7).
 - **Divergência entre contrato e código:** `inactivateUser` estava `IMPLEMENTADO`, mas o `users-api` não aplicava `RN-ORG-111` nem `RN-USER-85` (research, situação encontrada). Esta spec corrige a divergência, e o contrato passa a `AJUSTE_APROVADO`.
 
 ## Acompanhamento de complexidade

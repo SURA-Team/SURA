@@ -164,6 +164,12 @@ inativa vem sem os três. A escrita aceita só `managers` (`{ id, primary }`);
 responsáveis novos precisam estar em `listPropertyManagers`, e a troca da lista
 muda a versão.
 
+Cada pessoa da base simulada de responsáveis (`MOCK_PROPERTY_MANAGERS`) traz
+`jobTitleName` e `linkPropertyName`, menos uma a cada sete, que fica sem vínculo;
+os responsáveis, os candidatos e os responsáveis que ficam do 409 do principal
+os repetem, e o 409 do último responsável traz `details.properties` (SPEC-013,
+research D10 e D11).
+
 Recusas, iguais às do contrato:
 
 | Situação | Erro |

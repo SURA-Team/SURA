@@ -326,6 +326,9 @@ class ContractManagerCandidates:
     sector_lookup_calls: list[tuple[tuple[str, ...], str | None, str]] = field(
         default_factory=list
     )
+    # Vinculo oficial (`propertyId`, `jobTitleId`) de cada usuario, devolvido na consulta e
+    # na busca (SPEC-013, research D10).
+    links: dict[str, tuple[str | None, str | None]] = field(default_factory=dict)
 
     def lookup(
         self,
@@ -356,6 +359,8 @@ class ContractManagerCandidates:
                 manager_candidate=self._is_candidate(user_id, property_id),
                 status="inactive" if user_id in self.inactive_ids else "active",
                 sector_collaborator=(user_id in collaborators) if sector_id is not None else None,
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
             )
             for user_id in user_ids
             if user_id in existing
@@ -375,7 +380,12 @@ class ContractManagerCandidates:
             raise PropertyManagerDirectoryUnavailableError
 
         return tuple(
-            PropertyManager(id=user_id, name=f"Responsável {user_id}")
+            PropertyManager(
+                id=user_id,
+                name=f"Responsável {user_id}",
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
             for user_id in self.candidate_ids[:limit]
         )
 

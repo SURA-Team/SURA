@@ -178,7 +178,11 @@ def test_Cenario5_1_InativarOUnicoResponsavelRetorna409ComAsPropriedades(api: In
         assert response.status_code == 409
         error = response.json()["error"]
         assert error["code"] == "USER_IS_LAST_PROPERTY_MANAGER"
-        assert error["details"] == {"propertyIds": ["p1"]}
+        # `details.properties` com o nome, para o bloqueio na tela (SPEC-013, research D11).
+        assert error["details"] == {
+            "propertyIds": ["p1"],
+            "properties": [{"propertyId": "p1", "propertyName": "Hotel p1"}],
+        }
 
     assert _roles(api, "p2") == [(A, True), (B, False)]
 

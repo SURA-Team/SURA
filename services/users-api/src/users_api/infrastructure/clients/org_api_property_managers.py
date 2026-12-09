@@ -39,6 +39,7 @@ from users_api.application.ports.property_managers import (
     PropertyManagersUnavailableError,
 )
 from users_api.domain.property_managers import (
+    LastManagerProperty,
     PrimaryManagerBlock,
     PropertyManagerChange,
     PropertyManagerChangeResult,
@@ -132,7 +133,9 @@ class OrgApiPropertyManagers:
         code, details = _error(response)
         try:
             if response.status_code == httpx.codes.CONFLICT and code == LAST_MANAGER_CODE:
-                raise LastPropertyManagerError(_texts(details["propertyIds"]))
+                raise LastPropertyManagerError(
+                    _texts(details["propertyIds"]), _last_properties(details.get("properties"))
+                )
             if response.status_code == httpx.codes.CONFLICT and code == PRIMARY_MANAGER_CODE:
                 raise PrimaryPropertyManagerError(_blocks(details["properties"]))
         except (KeyError, TypeError) as exc:
@@ -264,6 +267,20 @@ def _blocks(items: Any) -> tuple[PrimaryManagerBlock, ...]:
             remaining_managers=tuple(
                 RemainingManager(user_id) for user_id in _texts(item["remainingManagerIds"])
             ),
+        )
+        for item in _objects(items)
+    )
+
+
+def _last_properties(items: Any) -> tuple[LastManagerProperty, ...]:
+    """`details.properties` do 409 do ultimo responsavel; ausente, fica vazio (research D11)."""
+
+    if items is None:
+        return ()
+
+    return tuple(
+        LastManagerProperty(
+            property_id=_text(item["propertyId"]), property_name=_text(item["propertyName"])
         )
         for item in _objects(items)
     )

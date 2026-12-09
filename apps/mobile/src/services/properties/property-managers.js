@@ -1,13 +1,20 @@
 // Responsáveis da propriedade na leitura (SPEC-013, research D1; ADR-040).
 //
 // O contrato de Estrutura Organizacional traz `managers`, uma lista de
-// `PropertyManager` (`id`, `name` opcional e `primary`). `managerId` e
+// `PropertyManager` (`id`, `name` opcional, `primary` e, quando há vínculo,
+// `jobTitleName` e `linkPropertyName`; research D10). `managerId` e
 // `managerName` continuam na resposta só como espelho obsoleto do principal: o
 // aplicativo os lê apenas quando `managers` não vem, como fallback, e os tira do
 // objeto para que nenhuma tela dependa deles. Na escrita, só vai `managers`.
 
-function copyManager({ id, name, primary }) {
-  return { id, ...(name ? { name } : {}), primary: Boolean(primary) };
+function copyManager({ id, name, primary, jobTitleName, linkPropertyName }) {
+  return {
+    id,
+    ...(name ? { name } : {}),
+    primary: Boolean(primary),
+    ...(jobTitleName ? { jobTitleName } : {}),
+    ...(linkPropertyName ? { linkPropertyName } : {}),
+  };
 }
 
 /**

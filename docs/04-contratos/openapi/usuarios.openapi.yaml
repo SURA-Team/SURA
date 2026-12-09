@@ -2217,8 +2217,8 @@ paths:
             | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
             | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
             | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
-            | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade de origem (`RN-ORG-39`); inclui `details.propertyIds` |
-            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal da origem, há outros responsáveis e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id` e `name`) |
+            | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade de origem (`RN-ORG-39`); inclui `details.propertyIds` e `details.properties` (`propertyId` e `propertyName`; SPEC-013, research D11) |
+            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal da origem, há outros responsáveis e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id`, `name` e, quando disponíveis, `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial de cada um; SPEC-013, research D10) |
           content:
             application/json:
               schema:
@@ -2372,8 +2372,8 @@ paths:
             | Código | Condição |
             |---|---|
             | `USER_ALREADY_INACTIVE` | O usuário já está inativo |
-            | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` |
-            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal de uma propriedade com outros responsáveis, e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id` e `name`) |
+            | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` e `details.properties` (`propertyId` e `propertyName`; SPEC-013, research D11) |
+            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal de uma propriedade com outros responsáveis, e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id`, `name` e, quando disponíveis, `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial de cada um; SPEC-013, research D10) |
             | `USER_ADMIN_MINIMUM` | A inativação deixaria menos de dois usuários ativos com o perfil `admin` (ADR-030) |
           content:
             application/json:
@@ -2386,6 +2386,9 @@ paths:
                   message: O usuário é o último responsável de uma propriedade.
                   details:
                     propertyIds: [property-1]
+                    properties:
+                      - propertyId: property-1
+                        propertyName: Sede Curitiba
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -3992,8 +3995,9 @@ components:
     PropertyManagerCandidate:
       type: object
       description: |
-        Candidato a responsável de propriedade, no formato do schema `Manager` do contrato
-        de Estrutura Organizacional, que o devolve sem alteração em `listPropertyManagers`.
+        Candidato a responsável de propriedade. Estrutura Organizacional o devolve em
+        `listPropertyManagers`, no schema `Manager` dela, trocando `propertyId` e
+        `jobTitleId` pelos nomes (SPEC-013, research D10).
       required: [id, name]
       additionalProperties: false
       properties:
@@ -4013,6 +4017,18 @@ components:
           type: string
           format: email
           example: ana.prado@exemplo.com
+        propertyId:
+          type: string
+          description: |
+            Propriedade do vínculo oficial vigente. Ausente sem vínculo. Estrutura
+            Organizacional a usa para mostrar a propriedade da pessoa (SPEC-013, research D10).
+          example: property-1
+        jobTitleId:
+          type: string
+          description: |
+            Cargo do vínculo oficial vigente. Ausente sem vínculo. Estrutura Organizacional
+            o usa para mostrar o cargo da pessoa (SPEC-013, research D10).
+          example: job-title-receptionist
 
     UserLookupItem:
       type: object
@@ -4050,6 +4066,18 @@ components:
             vigente do usuário está no setor e na propriedade informados e a situação dele é
             `active`, `registration_pending` ou `blocked`, como em `listPropertyUserLinks`.
           example: true
+        propertyId:
+          type: string
+          description: |
+            Propriedade do vínculo oficial vigente. Ausente sem vínculo. Estrutura
+            Organizacional a usa para mostrar a propriedade da pessoa (SPEC-013, research D10).
+          example: property-1
+        jobTitleId:
+          type: string
+          description: |
+            Cargo do vínculo oficial vigente. Ausente sem vínculo. Estrutura Organizacional
+            o usa para mostrar o cargo da pessoa (SPEC-013, research D10).
+          example: job-title-receptionist
 
     UserDirectoryEntry:
       type: object
