@@ -288,9 +288,14 @@ export default function EditPropertySectorScreen() {
     );
   }
 
+  const collaboratorsCount = data?.collaboratorsCount;
   const collaboratorsLabel =
-    typeof data?.collaboratorsCount === "number" ? `${data.collaboratorsCount} colaboradores` : null;
-  const summary = [propertyName, collaboratorsLabel, `${data?.jobTitles?.length ?? 0} cargos`]
+    typeof collaboratorsCount === "number"
+      ? `${collaboratorsCount} ${collaboratorsCount === 1 ? "colaborador" : "colaboradores"}`
+      : null;
+  const jobTitlesCount = data?.jobTitles?.length ?? 0;
+  const jobTitlesLabel = `${jobTitlesCount} ${jobTitlesCount === 1 ? "cargo" : "cargos"}`;
+  const summary = [propertyName, collaboratorsLabel, jobTitlesLabel]
     .filter(Boolean)
     .join(" • ");
 

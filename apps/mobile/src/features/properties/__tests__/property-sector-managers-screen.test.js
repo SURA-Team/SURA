@@ -154,6 +154,24 @@ afterEach(() => {
 });
 
 describe("PROP 05.1 no modo API", () => {
+  it("resume o setor com o singular e o plural certos", async () => {
+    serve();
+    await render();
+    expect(texts()).toContain("Sede Curitiba • 8 colaboradores • 1 cargo");
+
+    act(() => renderer.unmount());
+    jest.spyOn(propertySectorsService, "getPropertySector").mockResolvedValue({
+      ...detail(),
+      collaboratorsCount: 1,
+      jobTitles: [
+        { id: "jt-1", name: "Analista" },
+        { id: "jt-2", name: "Coordenador" },
+      ],
+    });
+    await render();
+    expect(texts()).toContain("Sede Curitiba • 1 colaborador • 2 cargos");
+  });
+
   it("acrescenta pela busca, troca o principal e salva com If-Match (US2-1)", async () => {
     const search = serve();
     const replace = replaceWith({
