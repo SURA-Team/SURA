@@ -4,7 +4,7 @@
 
 As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DOC-076, DOC-056 q5, DEC-005, DEC-011, DEC-025, DEC-065 e DEC-066. As de mão única já têm ADR: [ADR-049 — Foto nas listas de pessoas](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), [ADR-053 — Validação de documento e de áudio no Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-053-validacao-de-documento-e-de-audio.md) e [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). As respostas do Tech Lead de 2026-12-09 às brechas técnicas (C1, C2, T1 a T4, T6 e T12) estão aplicadas abaixo. Aqui ficam só as decisões técnicas do plano.
 
-Ficam em aberto quatro pontos, com rascunho de decisão no [plano](plan.md#decisões-pendentes): R3 (finalidade da foto da propriedade e órfãos da biblioteca), R9 (foto de perfil de outra pessoa nas URLs em lote), R12 (rascunho do envio) e o aviso de limite de arquivos de R11.
+Dos quatro pontos com rascunho de decisão no [plano](plan.md#decisões-pendentes), R3 (finalidade da foto da propriedade e órfãos da biblioteca, D1) e R9 (foto de perfil de outra pessoa nas URLs em lote, D2) foram decididos pelo Tech Lead em 2026-12-09; ficam em aberto R12 (rascunho do envio) e o aviso de limite de arquivos de R11.
 
 ## R1. Confirmação do fim do envio (T1)
 
@@ -73,7 +73,7 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 ## R9. URLs de leitura em lote (DEC-025 q2 e q3, ADR-049, DEC-065 q5)
 
 - **Decisão:** `getFileReadUrls` (`POST /files/read-urls`), pública, com até 100 identificadores no corpo. `POST` porque 100 identificadores de até 64 caracteres passam de 6 KB numa URL. A resposta traz só os arquivos servidos, sem erro por item, para não revelar a situação do arquivo. Cada URL vale 15 minutos e é assinada localmente, sem chamada de rede por item. Uma consulta ao banco por lote (`WHERE id IN (...)`).
-- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: `NEEDS CLARIFICATION`, rascunho de DEC no plano. O ADR-049 deixa a forma de conferir a permissão ao Tech Lead neste plano, mas a escolha mexe em quem vê dado pessoal (LGPD). Até a decisão, a foto de perfil só é entregue a quem a enviou, e a operação vale para a biblioteca.
+- **Quem recebe:** `general`, quem tem `files.files.read` (como `getFilePreviewUrl`); `propertyPhoto` e `chatAttachment`, só quem enviou; `profilePhoto` de outra pessoa: qualquer pessoa autenticada com sessão ativa, se a foto está `released` e com vínculo `userProfile` vigente (D2 do plano, decidida pelo Tech Lead em 2026-12-09). Como mexe em quem vê dado pessoal (LGPD), a regra entra como revisão do ADR-049, e o código dela só recebe merge depois disso; até lá, a foto de perfil de outra pessoa não é entregue.
 - **Uso no aplicativo:** um gancho `useFileReadUrls(fileIds)` para as listas, que pede de novo as URLs perto de `expiresAt` e mostra as iniciais enquanto a foto não chega (ADR-049). A troca das listas de pessoas para a foto não é desta spec.
 
 ## R10. Pré-visualização de PDF no aplicativo (FR-015 e FR-018)

@@ -33,7 +33,7 @@ A tabela é a da descrição do [Contrato OpenAPI de Arquivos](../../docs/04-con
 | Finalidade | `getFile`, `getFilePreviewUrl` | `searchFiles`, `getFileUploaderOptions` | `getFileReadUrls` |
 | --- | --- | --- | --- |
 | `general` | Quem tem `files.files.read` | Sim, só `released` | Quem tem `files.files.read` |
-| `profilePhoto` | Só quem enviou | Não | Só quem enviou, até a decisão de R9 |
+| `profilePhoto` | Só quem enviou | Não | Quem enviou; a de outra pessoa, a qualquer pessoa autenticada se `released` e com vínculo `userProfile` vigente (D2, depois da revisão do ADR-049) |
 | `propertyPhoto` | Só quem enviou | Não | Só quem enviou |
 | `chatAttachment` | Só quem enviou | Não | Só quem enviou |
 
