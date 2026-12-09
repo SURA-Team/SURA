@@ -26,6 +26,20 @@
   - O indicador "tempo de ciclo das demandas" é do Gerenciamento de Tarefas.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 41,7% não sabem quem conduz a demanda. A maioria dos participantes é de gestores da operação.
 
+## Telas e frames do Figma
+
+Frames da página SPEC 038 — PAINEL DA EQUIPE, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4599)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
+
+| Tela | Frames | Estados que se aplicam |
+| --- | --- | --- |
+| Painel da equipe | [TAR 38.01 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4590), [TAR 38.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4767), [TAR 38.03 · Equipe sem tarefas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4859), [TAR 38.04 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4994), [TAR 38.05 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5049), [TAR 38.06 · Sem permissão (acesso direto)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5204) | Preenchido, carregamento, vazio ("sem dado" no percentual), erro, offline, sem permissão |
+| Entrada e filtro | [TAR 38.07 · Menu do gestor — Entrada do Painel da equipe](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5255), [TAR 38.08 · Painel — Gestor de mais de uma equipe](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5367), [TAR 38.09 · Filtro — Propriedade e setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5535), [TAR 38.10 · Painel — Filtro aplicado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5673) | Inicial (entrada só para gestor), preenchido, filtro aplicado |
+| Tarefas da pessoa | [TAR 38.11 · Preenchido (só leitura)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5761), [TAR 38.12 · Sem tarefas abertas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5925), [TAR 38.13 · Detalhe pelo painel — Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6003), [TAR 38.14 · Detalhe pelo painel — Tarefa que o gestor criou](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6115), [TAR 38.15 · Atribuir tarefa pelo painel — Responsável já escolhido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6203), [TAR 38.16 · Outra propriedade (sem atribuir)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6299) | Preenchido, vazio, sem permissão (só leitura), tarefa que o gestor criou, responsável já escolhido, outra propriedade |
+
+Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
+
+A entrada do painel fica no menu, abaixo de Minhas tarefas, só para quem é gestor (TAR 38.07); para quem não é gestor, o menu é o da SPEC-037 (TAR 37.07), sem a entrada do painel.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Ver a situação da equipe (Prioridade: P1)
@@ -45,17 +59,17 @@ Abaixo, ele vê a lista das pessoas da equipe, com o número de abertas e de atr
 
 **Cenários de aceite**:
 
-1. **Dado** um gestor organizacional, **quando** ele abre o painel, **então** vê os quatro indicadores, contados só sobre as tarefas atribuídas às pessoas da equipe dele.
+1. **Dado** um gestor organizacional, **quando** ele abre o painel, **então** vê os quatro indicadores, contados só sobre as tarefas atribuídas às pessoas da equipe dele (TAR 38.01).
 2. **Dado** os indicadores, **quando** são calculados, **então**:
    - "Abertas" conta as tarefas A fazer e Em andamento;
    - "Atrasadas" conta as abertas com prazo vencido (SPEC-036);
    - "Concluídas nos últimos 30 dias" conta as concluídas nesse período;
    - "Concluídas no prazo (%)" divide as concluídas até o prazo pelas concluídas com prazo, nos últimos 30 dias. As tarefas sem prazo ficam de fora dessa conta (decisão da PO de 2026-12-02).
-3. **Dado** nenhuma tarefa com prazo concluída nos últimos 30 dias, **quando** o painel abre, **então** "Concluídas no prazo (%)" mostra que não há dado, e não 0%.
-4. **Dado** a lista de pessoas, **quando** o painel abre, **então** cada pessoa aparece com nome, foto, cargo e os números de abertas e de atrasadas dela, sem posição de ranking.
+3. **Dado** nenhuma tarefa com prazo concluída nos últimos 30 dias, **quando** o painel abre, **então** "Concluídas no prazo (%)" mostra que não há dado, e não 0% (TAR 38.03).
+4. **Dado** a lista de pessoas, **quando** o painel abre, **então** cada pessoa aparece com nome, foto, cargo e os números de abertas e de atrasadas dela, sem posição de ranking (TAR 38.01).
 5. **Dado** lembretes das pessoas da equipe, **quando** o painel é calculado, **então** nenhum lembrete entra nos indicadores nem nos números de cada pessoa.
-6. **Dado** um colaborador que não é gestor organizacional de ninguém, **quando** procura o painel, **então** a entrada não aparece, e o servidor recusa a leitura feita direto na API.
-7. **Dado** uma pessoa da equipe sem tarefas, **quando** o painel abre, **então** ela aparece com zero abertas e zero atrasadas.
+6. **Dado** um colaborador que não é gestor organizacional de ninguém, **quando** procura o painel, **então** a entrada não aparece; o acesso direto mostra o aviso do TAR 38.06, e o servidor recusa a leitura feita direto na API.
+7. **Dado** uma pessoa da equipe sem tarefas, **quando** o painel abre, **então** ela aparece com zero abertas e zero atrasadas (TAR 38.03).
 
 ---
 
@@ -69,10 +83,10 @@ O gestor toca numa pessoa da equipe e vê as tarefas atribuídas a ela, agrupada
 
 **Cenários de aceite**:
 
-1. **Dado** uma pessoa da equipe, **quando** o gestor toca nela, **então** vê as tarefas atribuídas a ela, agrupadas por prazo, sem os lembretes dela.
-2. **Dado** uma tarefa da lista, **quando** o gestor a abre, **então** vê o detalhe, com quem criou, o prazo, o status e a origem no Chat. O link da origem segue a regra da SPEC-035: só abre para quem participa da conversa.
-3. **Dado** uma tarefa que o gestor não criou, **quando** ele abre o detalhe, **então** as ações de editar, concluir, mudar o status, devolver e trocar o responsável não aparecem, e o servidor recusa a tentativa feita direto na API.
-4. **Dado** uma tarefa que o próprio gestor criou, **quando** ele a abre pelo painel, **então** tem as ações de quem criou, como em Minhas tarefas (SPEC-036).
+1. **Dado** uma pessoa da equipe, **quando** o gestor toca nela, **então** vê as tarefas atribuídas a ela, agrupadas por prazo, sem os lembretes dela (TAR 38.11; sem tarefas abertas, TAR 38.12).
+2. **Dado** uma tarefa da lista, **quando** o gestor a abre, **então** vê o detalhe, com quem criou, o prazo, o status e a origem no Chat (TAR 38.13). O link da origem segue a regra da SPEC-035: só abre para quem participa da conversa.
+3. **Dado** uma tarefa que o gestor não criou, **quando** ele abre o detalhe, **então** as ações de editar, concluir, mudar o status, devolver e trocar o responsável não aparecem (TAR 38.13), e o servidor recusa a tentativa feita direto na API.
+4. **Dado** uma tarefa que o próprio gestor criou, **quando** ele a abre pelo painel, **então** tem as ações de quem criou, como em Minhas tarefas (TAR 38.14; SPEC-036).
 5. **Dado** uma pessoa que deixou a equipe, por transferência ou por troca do responsável principal (`RN-ORG-117` e `RN-ORG-118`), **quando** o gestor abre o painel, **então** ela não aparece mais, e as tarefas dela saem dos indicadores.
 
 ---
@@ -87,9 +101,9 @@ Pelo painel, o gestor cria uma tarefa para uma pessoa da equipe, com o formulár
 
 **Cenários de aceite**:
 
-1. **Dado** uma pessoa da equipe na mesma propriedade do gestor, **quando** ele escolhe "Atribuir tarefa" nela, **então** abre o formulário da SPEC-035 com ela como responsável.
+1. **Dado** uma pessoa da equipe na mesma propriedade do gestor, **quando** ele escolhe "Atribuir tarefa" nela, **então** abre o formulário da SPEC-035 com ela como responsável (TAR 38.15).
 2. **Dado** a tarefa criada, **quando** o gestor volta ao painel, **então** os números da pessoa e os indicadores já a incluem.
-3. **Dado** uma pessoa da equipe em outra propriedade, quando o gestor responde por mais de uma, **quando** ele vê a pessoa, **então** a opção "Atribuir tarefa" não aparece, e o servidor recusa a tentativa feita direto na API.
+3. **Dado** uma pessoa da equipe em outra propriedade, quando o gestor responde por mais de uma, **quando** ele vê a pessoa, **então** a opção "Atribuir tarefa" não aparece, com o aviso do TAR 38.16, e o servidor recusa a tentativa feita direto na API.
 
 ---
 
@@ -103,9 +117,9 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
 
 **Cenários de aceite**:
 
-1. **Dado** um gestor de mais de uma equipe, **quando** abre o painel, **então** vê todas as pessoas e o filtro por propriedade e setor.
-2. **Dado** o filtro aplicado, **quando** o gestor escolhe um setor, **então** os indicadores e a lista mostram só as pessoas daquele setor.
-3. **Dado** um gestor de uma equipe só, **quando** abre o painel, **então** o filtro não aparece.
+1. **Dado** um gestor de mais de uma equipe, **quando** abre o painel, **então** vê todas as pessoas e o filtro por propriedade e setor (TAR 38.08 e 38.09).
+2. **Dado** o filtro aplicado, **quando** o gestor escolhe um setor, **então** os indicadores e a lista mostram só as pessoas daquele setor (TAR 38.10).
+3. **Dado** um gestor de uma equipe só, **quando** abre o painel, **então** o filtro não aparece (TAR 38.01).
 
 ---
 
@@ -117,7 +131,7 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
 - **Tarefa atribuída a alguém da equipe por pessoa de fora**: entra no painel, porque o que conta é o responsável.
 - **Tarefa que uma pessoa da equipe atribuiu a alguém de fora**: não entra, porque o responsável não é da equipe.
 - **Responsável principal trocado** (`RN-ORG-117`): o novo principal passa a ver o painel da equipe, e o anterior deixa de ver.
-- **Sem conexão**: os dados já carregados continuam visíveis, com a hora da última atualização; atribuir fica indisponível.
+- **Sem conexão**: os dados já carregados continuam visíveis, com a hora da última atualização; atribuir fica indisponível (TAR 38.05).
 - **Fora desta spec e do MVP**:
   - ranking entre pessoas;
   - histórico de desempenho;
@@ -125,27 +139,6 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
   - exportação.
 
   Esses itens são do módulo Relatórios, em 2027.
-
-### Estados das telas
-
-Frames no Figma: arquivo [WIREFRAME](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME), página **SPEC 038 — PAINEL DA EQUIPE**, seção Mobile (2026-12-04). Nomes dos frames: `TAR NN.MM · Tela — Estado`. Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
-
-| Tela | Estado | Comportamento | Frame |
-| --- | --- | --- | --- |
-| Painel da equipe | Carregamento | Indicação enquanto carrega | [38.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4767) |
-| Painel da equipe | Preenchido | Quatro indicadores e a lista de pessoas com abertas e atrasadas | [38.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4590) |
-| Painel da equipe | Vazio | Equipe sem tarefas: indicadores zerados e "sem dado" no percentual | [38.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4859) |
-| Painel da equipe | Sem permissão | Entrada oculta para quem não é gestor; acesso direto recusado | [38.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5204), [38.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5255), [37.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937) |
-| Painel da equipe | Erro | Falha ao carregar, com tentar de novo | [38.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-4994) |
-| Painel da equipe | Offline | Dados já carregados, com a hora da última atualização | [38.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5049) |
-| Filtro | Preenchido | Propriedade e setor, só para quem tem mais de uma equipe | [38.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5367), [38.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5535), [38.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5673) |
-| Tarefas da pessoa | Preenchido e vazio | Agrupadas por prazo, concluídas recolhidas; mensagem quando não há | [38.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5761), [38.12](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-5925) |
-| Detalhe pelo painel | Sem permissão | Só leitura nas tarefas que o gestor não criou | [38.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6003) |
-| Detalhe pelo painel | Tarefa que o gestor criou | Ações de quem criou, como em Minhas tarefas (cenário 4 da história 2) | [38.14](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6115) |
-| Atribuir tarefa | Responsável já escolhido | Formulário da SPEC-035 aberto pela pessoa da equipe | [38.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6203) |
-| Tarefas da pessoa | Outra propriedade | Sem "Atribuir tarefa", com aviso (cenário 3 da história 3) | [38.16](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2989-6299) |
-
-**Pedido para a UX/UI**: decidir onde fica a entrada do painel para quem é gestor, e o desenho da lista de pessoas e do filtro.
 
 ## Requisitos *(obrigatório)*
 
