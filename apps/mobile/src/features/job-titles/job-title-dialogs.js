@@ -58,6 +58,8 @@ export function jobTitleInactivationConfirmDialog(onConfirm) {
     description: JOB_TITLE_INACTIVATION_MESSAGE,
     primaryAction: {
       label: "Sim, inativar",
+      // CARG 07.37: o pop-up continua, com "Inativando…" e Manter ativo indisponível.
+      loadingLabel: "Inativando…",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
@@ -82,34 +84,32 @@ export function jobTitleInactivationBlockedDialog(description, { onShowUsers } =
 }
 
 /**
- * 503 na inativação: o Serviço de Usuários não respondeu, e nada mudou (seção
- * 3.2 das Mensagens; SPEC-007, D12).
+ * 503 ou falha genérica na inativação (CARG 07.40; SPEC-007, D12): nada mudou.
+ * **Tentar novamente** reabre a confirmação.
  */
-export const JOB_TITLE_SAVE_FAILED_DIALOG = Object.freeze({
-  iconName: "error",
-  title: "Não foi possível inativar",
-  description: "Não foi possível salvar. Tente novamente.",
-  primaryAction: { label: "Entendi" },
-});
+export function jobTitleInactivationFailedDialog({ onRetry }) {
+  return {
+    iconName: "error",
+    title: "Não foi possível salvar",
+    description: "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Fechar" },
+  };
+}
 
 /**
- * Falha de rede ou tempo esgotado ao salvar (SPEC-007, D8), com o texto da
- * DEC-031 q3 (mesma resposta da DEC-029 q5).
+ * `JOB_TITLE_ALREADY_INACTIVE` (CARG 07.41; SPEC-007, D12): outra pessoa
+ * inativou o cargo. **Ver situação atual** recarrega o detalhe.
+ *
+ * PENDENTE (T061): o frame pode ter um texto de apoio; a spec só dá o título.
  */
-export const JOB_TITLE_OFFLINE_DIALOG = Object.freeze({
-  iconName: "alert",
-  title: "Sem conexão",
-  description: "Verifique a internet e tente novamente.",
-  primaryAction: { label: "Entendi" },
-});
-
-/** `JOB_TITLE_ALREADY_INACTIVE`. Texto provisório, no padrão da propriedade. */
-export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
-  title: "Cargo já inativo",
-  description: "Este cargo já está inativo. Atualizamos a tela com a situação atual.",
-  primaryAction: { label: "Entendi" },
-});
+export function jobTitleAlreadyInactiveDialog({ onShowCurrent }) {
+  return {
+    iconName: "alert",
+    title: "Este cargo já foi inativado",
+    primaryAction: { label: "Ver situação atual", onPress: onShowCurrent },
+  };
+}
 
 /**
  * CARG 07.18, com o texto proposto na seção 3.3 das Mensagens e o resumo dos

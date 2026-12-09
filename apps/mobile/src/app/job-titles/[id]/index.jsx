@@ -16,14 +16,13 @@ import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCar
 import {
   JOB_TITLE_ACTIVATION_MESSAGE,
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
-  JOB_TITLE_ALREADY_INACTIVE_DIALOG,
   JOB_TITLE_INACTIVATION_MESSAGE,
-  JOB_TITLE_OFFLINE_DIALOG,
-  JOB_TITLE_SAVE_FAILED_DIALOG,
   jobTitleActivationConfirmDialog,
+  jobTitleAlreadyInactiveDialog,
   jobTitleForbiddenDialog,
   jobTitleInactivationBlockedDialog,
   jobTitleInactivationConfirmDialog,
+  jobTitleInactivationFailedDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
   describeJobTitleInactivationBlock,
@@ -125,6 +124,9 @@ export default function JobTitleDetailsScreen() {
   const [jobTitle, setJobTitle] = useState(null);
   const [rolesCard, setRolesCard] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
+  // A falha de rede na inativação também mostra a faixa, mas a ação dela reabre
+  // a confirmação, em vez de recarregar (CARG 07.42; D8).
+  const [isInactivationOffline, setIsInactivationOffline] = useState(false);
   const [loadState, setLoadState] = useState("loading");
   // O cargo da última carga que deu certo, lido na falha de rede (D8).
   const jobTitleRef = useRef(jobTitle);
@@ -184,8 +186,16 @@ export default function JobTitleDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
-  // A confirmação fica com o botão em andamento até a resposta, sem segundo
-  // envio (`closeOnPress: false` no `AppModal`; SPEC-007, D12).
+  function openInactivationConfirm() {
+    setIsInactivationOffline(false);
+    setDialog({
+      ...jobTitleInactivationConfirmDialog(confirmInactivation),
+      children: <InactivationNote />,
+    });
+  }
+
+  // A confirmação fica com "Inativando…" até a resposta, sem segundo envio
+  // (`closeOnPress: false` e `loadingLabel` no `AppModal`; SPEC-007, D12).
   async function confirmInactivation() {
     try {
       const result = await inactivateJobTitle(jobTitleId, { roles });
@@ -209,26 +219,26 @@ export default function JobTitleDetailsScreen() {
             ),
           );
           return;
-        case "JOB_TITLE_ALREADY_INACTIVE": {
-          await reloadJobTitle();
-          setDialog(JOB_TITLE_ALREADY_INACTIVE_DIALOG);
+        case "JOB_TITLE_ALREADY_INACTIVE":
+          // CARG 07.41: a recarga fica para o toque em Ver situação atual.
+          setDialog(jobTitleAlreadyInactiveDialog({ onShowCurrent: loadDetails }));
           return;
-        }
         case "FORBIDDEN":
-          setDialog(jobTitleForbiddenDialog("inativar"));
+          // CARG 07.35: texto da seção 3.1 das Mensagens (D11).
+          setDialog(jobTitleForbiddenDialog("editar ou inativar"));
           return;
         case "NETWORK_ERROR":
         case "REQUEST_TIMEOUT":
-          // O cargo não é mostrado como inativo (D8).
-          setDialog(JOB_TITLE_OFFLINE_DIALOG);
-          return;
-        case "SERVICE_UNAVAILABLE":
-          // 503: nada mudou no servidor; recarrega para mostrar a situação atual.
-          await reloadJobTitle();
-          setDialog(JOB_TITLE_SAVE_FAILED_DIALOG);
+          // CARG 07.42: a confirmação fecha, e a faixa aparece; o cargo não é
+          // mostrado como inativo (D8).
+          setDialog(null);
+          setIsInactivationOffline(true);
           return;
         default:
-          setDialog(JOB_TITLE_SAVE_FAILED_DIALOG);
+          // 503 e falha genérica (CARG 07.40): nada mudou no servidor; recarrega
+          // para mostrar a situação atual.
+          await reloadJobTitle();
+          setDialog(jobTitleInactivationFailedDialog({ onRetry: openInactivationConfirm }));
       }
     }
   }
@@ -345,12 +355,7 @@ export default function JobTitleDetailsScreen() {
               iconLeft="minus-circle"
               iconSize={16}
               label="Inativar"
-              onPress={() =>
-                setDialog({
-                  ...jobTitleInactivationConfirmDialog(confirmInactivation),
-                  children: <InactivationNote />,
-                })
-              }
+              onPress={openInactivationConfirm}
               size={BUTTON_SIZES.MEDIUM}
               style={[styles.actionButton, styles.inactivateButton]}
               textStyle={[styles.actionText, styles.inactivateText]}
@@ -447,7 +452,11 @@ export default function JobTitleDetailsScreen() {
           onBack={leaveDetails}
           title="Detalhes do cargo"
         />
-        {isOffline ? <JobTitleOfflineBanner onRetry={loadDetails} /> : null}
+        {isInactivationOffline ? (
+          <JobTitleOfflineBanner onRetry={openInactivationConfirm} />
+        ) : isOffline ? (
+          <JobTitleOfflineBanner onRetry={loadDetails} />
+        ) : null}
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
         {renderContent()}
       </ScrollView>

@@ -823,8 +823,44 @@ describe("inativação de cargo (SPEC-007)", () => {
 
     await confirm();
 
+    // CARG 07.38: aviso, selo inativo, só "Reativar cargo" e sem Editar cargo.
     expect(texts()).toContain("Cargo inativado.");
     expect(texts()).toContain("Inativo");
+    expect(texts()).toContain("Reativar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+    expect(texts()).not.toContain("Editar cargo");
+  });
+
+  function modalButton(label) {
+    return renderer.root
+      .findByType(AppModal)
+      .findAll((node) => node.props.label === label && typeof node.props.onPress === "function")[0];
+  }
+
+  it("enquanto a resposta não chega: \"Inativando…\" e Manter ativo desabilitados, sem segundo envio (cenário 1; CARG 07.37)", async () => {
+    let finish;
+    const inactivate = jest
+      .spyOn(jobTitlesService, "inactivateJobTitle")
+      .mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await openConfirmation("job-title-concierge");
+
+    await act(async () => {
+      modalButton("Sim, inativar").props.onPress();
+    });
+
+    expect(modalButton("Sim, inativar").props.loading).toBe(true);
+    expect(modalButton("Sim, inativar").props.loadingLabel).toBe("Inativando…");
+    expect(modalButton("Manter ativo").props.disabled).toBe(true);
+    expect(texts()).toContain("Inativar cargo?");
+    await act(async () => {
+      modalButton("Sim, inativar").props.onPress();
+    });
+    expect(inactivate).toHaveBeenCalledTimes(1);
+
+    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
+    await act(async () => finish({ ...actual, status: "inactive" }));
+    await act(async () => {});
+    expect(texts()).toContain("Cargo inativado.");
   });
 
   it("Manter ativo não chama o serviço (cenário 5)", async () => {
@@ -871,7 +907,7 @@ describe("inativação de cargo (SPEC-007)", () => {
     );
   });
 
-  it("`FORBIDDEN` mostra CARG 07 (cenário 6)", async () => {
+  it("`FORBIDDEN` mostra o texto da seção 3.1 com Entendi (cenário 6; CARG 07.35)", async () => {
     jest
       .spyOn(jobTitlesService, "inactivateJobTitle")
       .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
@@ -879,6 +915,10 @@ describe("inativação de cargo (SPEC-007)", () => {
     await confirm();
 
     expect(modal().title).toBe("Sem permissão para esta ação");
+    expect(modal().description).toBe(
+      "Seu perfil não permite editar ou inativar cargos. Fale com o administrador do SURA.",
+    );
+    expect(modal().primaryAction.label).toBe("Entendi");
   });
 
   it("sem a permissão de edição, não há ação de inativar (cenário 6)", async () => {
@@ -891,32 +931,62 @@ describe("inativação de cargo (SPEC-007)", () => {
     expect(texts()).not.toContain("Inativar cargo");
   });
 
-  it("503 mostra \"Não foi possível salvar. Tente novamente.\", recarrega e continua ativo", async () => {
+  it.each([
+    ["503 do Serviço de Usuários", () => setMockJobTitleUsersServiceAvailable(false)],
+    [
+      "falha genérica",
+      () =>
+        jest
+          .spyOn(jobTitlesService, "inactivateJobTitle")
+          .mockRejectedValueOnce(new ApiRequestError("Erro.", { status: 500, code: "INTERNAL_SERVER_ERROR" })),
+    ],
+  ])("%s mostra \"Não foi possível salvar\" com Tentar novamente e Fechar, recarrega e continua ativo (CARG 07.40)", async (_, fail) => {
     const get = jest.spyOn(jobTitlesService, "getJobTitle");
     await openConfirmation("job-title-concierge");
     const loads = get.mock.calls.length;
-    setMockJobTitleUsersServiceAvailable(false);
+    fail();
 
     await confirm();
 
-    expect(modal().description).toBe("Não foi possível salvar. Tente novamente.");
+    expect(modal().title).toBe("Não foi possível salvar");
+    expect(modal().description).toBe(
+      "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
+    );
+    expect([modal().primaryAction.label, modal().secondaryAction.label]).toEqual([
+      "Tentar novamente",
+      "Fechar",
+    ]);
     expect(get.mock.calls.length).toBeGreaterThan(loads);
     expect(texts()).toContain("Ativo");
+
+    // "Tentar novamente" reabre a confirmação.
+    await act(async () => modal().primaryAction.onPress());
+    expect(modal().title).toBe("Inativar cargo?");
   });
 
-  it("`JOB_TITLE_ALREADY_INACTIVE` recarrega e mostra \"Cargo já inativo\"", async () => {
+  it("`JOB_TITLE_ALREADY_INACTIVE` mostra \"Este cargo já foi inativado\", e Ver situação atual recarrega (CARG 07.41)", async () => {
+    const get = jest.spyOn(jobTitlesService, "getJobTitle");
     await openConfirmation("job-title-concierge");
     // Outra pessoa inativou o cargo enquanto a confirmação estava aberta.
     await mock.inactivateJobTitle("job-title-concierge", { roles: ["admin"] });
+    const loads = get.mock.calls.length;
 
     await confirm();
 
-    expect(modal().title).toBe("Cargo já inativo");
+    expect(modal().title).toBe("Este cargo já foi inativado");
+    expect(modal().primaryAction.label).toBe("Ver situação atual");
+    // Sem recarga antes do toque.
+    expect(get.mock.calls.length).toBe(loads);
+    expect(texts()).toContain("Ativo");
+
+    await act(async () => modal().primaryAction.onPress());
+    await act(async () => {});
+    expect(get.mock.calls.length).toBeGreaterThan(loads);
     expect(texts()).toContain("Inativo");
   });
 
   it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
-    "%s mostra o aviso de sem conexão e não muda a situação",
+    "%s fecha a confirmação, mostra a faixa e mantém o cargo ativo; Tentar novamente reabre a confirmação (CARG 07.42)",
     async (code) => {
       jest
         .spyOn(jobTitlesService, "inactivateJobTitle")
@@ -924,9 +994,15 @@ describe("inativação de cargo (SPEC-007)", () => {
       await openConfirmation("job-title-concierge");
       await confirm();
 
-      expect(modal().title).toBe("Sem conexão");
+      expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
+      expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
       expect(texts()).toContain("Ativo");
       expect(texts()).not.toContain("Cargo inativado.");
+
+      await pressButton("Tentar novamente");
+      expect(modal().visible).toBe(true);
+      expect(modal().title).toBe("Inativar cargo?");
+      expect(texts()).not.toContain("Sem conexão. Verifique a internet e tente novamente.");
     },
   );
 });

@@ -65,6 +65,16 @@ export default function AppModal({
     if (visible) isHandlingRef.current = false;
   }, [visible]);
 
+  // A ação em andamento com `loadingLabel` mantém o pop-up na tela, com o botão
+  // em andamento e os outros indisponíveis (SPEC-007, CARG 07.37). Sem ele, o
+  // pop-up dá lugar ao indicador de carregamento, como antes.
+  const loadingAsButton = Boolean(
+    loadingAction &&
+      { primary: primaryAction, secondary: secondaryAction, tertiary: tertiaryAction }[
+        loadingAction
+      ]?.loadingLabel,
+  );
+
   const card = (
     <View
       accessibilityRole="alert"
@@ -100,7 +110,9 @@ export default function AppModal({
               label={action.label}
               size={action.size ?? BUTTON_SIZES.LARGE}
               buttonStyle={buttonStyle}
-              disabled={action.disabled}
+              disabled={action.disabled || (loadingAsButton && loadingAction !== actionKey)}
+              loading={loadingAsButton && loadingAction === actionKey}
+              loadingLabel={action.loadingLabel}
               onPress={() => handleAction(action, actionKey)}
               style={[
                 styles.actionButton,
@@ -123,8 +135,8 @@ export default function AppModal({
       onShow={() => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
-      <View style={[styles.overlay, loadingAction && styles.loadingOverlay]}>
-        {loadingAction ? (
+      <View style={[styles.overlay, loadingAction && !loadingAsButton && styles.loadingOverlay]}>
+        {loadingAction && !loadingAsButton ? (
           <Loading accessibilityLabel="Processando ação" />
         ) : children ? (
           <KeyboardAwareScrollView
