@@ -1,0 +1,157 @@
+"""Portas dos repositorios do Chat.
+
+Os repositorios recebem a mesma sessao de banco, e quem orquestra (o caso de uso) abre e
+fecha a transacao: a mudanca de participacao e o item do historico sao gravados juntos
+(ADR-029). O historico nunca e alterado nem excluido.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+
+from chat_api.domain.conversation import (
+    Conversation,
+    ConversationShape,
+    ParticipantRole,
+)
+from chat_api.domain.history import HistoryEntry
+from chat_api.domain.member import MemberState
+from chat_api.domain.participation import LeftReason, Participation
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentParticipation:
+    """Participacao vigente de um colaborador, com a conversa a que pertence."""
+
+    conversation: Conversation
+    participation: Participation
+
+
+class MemberRepository(Protocol):
+    """Situacao e lotacao copiadas do Servico de Usuarios (`chat_members`)."""
+
+    def get(self, user_id: str) -> MemberState | None: ...
+
+    def lock(self, user_id: str) -> None:
+        """Serializa as mudancas do colaborador ate o fim da transacao."""
+        ...
+
+    def save(self, user_id: str, state: MemberState, updated_at: datetime) -> None: ...
+
+    def list_active_user_ids(self) -> list[str]: ...
+
+
+class ConversationRepository(Protocol):
+    """Conversas e periodos de participacao (`conversations` e `conversation_participants`)."""
+
+    def get(self, conversation_id: str) -> Conversation | None: ...
+
+    def get_general_channel(self) -> Conversation: ...
+
+    def get_property_channel(self, property_id: str) -> Conversation | None: ...
+
+    def get_or_create_property_channel(self, property_id: str, at: datetime) -> Conversation:
+        """Cria o canal da propriedade na primeira vez, sem duplicar sob concorrencia."""
+        ...
+
+    def get_direct(self, key: str) -> Conversation | None: ...
+
+    def create_direct(
+        self, key: str, created_by: str, at: datetime
+    ) -> tuple[Conversation, bool]:
+        """Cria a conversa do par sem duplicar; devolve a conversa e se foi criada agora."""
+        ...
+
+    def create(self, shape: ConversationShape, created_by: str | None, at: datetime) -> Conversation:
+        ...
+
+    def list_participations(self, conversation_id: str) -> list[Participation]:
+        """Todos os periodos da conversa, vigentes e encerrados."""
+        ...
+
+    def list_current_participations(self, conversation_id: str) -> list[Participation]: ...
+
+    def get_current_participation(
+        self, conversation_id: str, user_id: str
+    ) -> Participation | None: ...
+
+    def list_current_for_user(self, user_id: str) -> list[CurrentParticipation]: ...
+
+    def list_visible_page(
+        self, user_id: str, after: tuple[datetime, str] | None, limit: int
+    ) -> list[CurrentParticipation]: ...
+
+    def current_participations_for(
+        self, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]: ...
+
+    def count_current(self, conversation_id: str) -> int: ...
+
+    def get_current_owner(self, conversation_id: str) -> Participation | None:
+        """Periodo vigente do dono do grupo ou do canal manual; None nos demais."""
+        ...
+
+    def lock_conversation(self, conversation_id: str) -> None:
+        """Serializa as mudancas de participacao da conversa ate o fim da transacao."""
+        ...
+
+    def open_participation(self, conversation_id: str, participation: Participation) -> bool:
+        """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente."""
+        ...
+
+    def close_participation(
+        self,
+        conversation_id: str,
+        user_id: str,
+        at: datetime,
+        reason: LeftReason,
+        removed_by: str | None = None,
+    ) -> bool:
+        """Encerra o periodo vigente; devolve False se nao havia um."""
+        ...
+
+    def update_current_participation(
+        self,
+        conversation_id: str,
+        user_id: str,
+        *,
+        role: ParticipantRole | None = None,
+        can_publish: bool | None = None,
+    ) -> bool: ...
+
+
+class HistoryRepository(Protocol):
+    """Historico funcional da conversa (`conversation_history`), so inclusao e leitura."""
+
+    def append(self, conversation_id: str, entry: HistoryEntry) -> str: ...
+
+    def list_for_conversation(self, conversation_id: str) -> Sequence[HistoryEntry]: ...
+
+    def list_page(
+        self,
+        conversation_id: str,
+        periods: Sequence[tuple[datetime, datetime | None]],
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> Sequence[Any]:
+        """Itens (`id` e `entry`) dentro dos periodos, do mais recente; `after` e o cursor."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class Repositories:
+    """Os repositorios de uma transacao."""
+
+    members: MemberRepository
+    conversations: ConversationRepository
+    history: HistoryRepository
+
+
+class UnitOfWork(Protocol):
+    """Abre uma transacao: tudo o que for gravado nela entra junto ou nada entra."""
+
+    def __call__(self) -> AbstractContextManager[Repositories]: ...
