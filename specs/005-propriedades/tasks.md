@@ -217,8 +217,8 @@
 
 - **US1 (P1)**: não depende de outras histórias
 - **US2 (P1)**: não depende de outras histórias. T026 e T037 mexem em `edit.jsx` e no teste da edição, também tocados pela US1 (T010 e T019) e pela US4 (T052 e T057): faça essas tarefas em sequência
-- **US3 (P2)**: não depende de outras histórias. A linha de convites no modo API depende da SPEC-010 (PR #146)
-- **US4 (P2)**: T057 depende de T037 (US2), porque as duas mexem no estado do formulário em `edit.jsx`. O registro no histórico depende da SPEC-012 (PR #148)
+- **US3 (P2)**: não depende de outras histórias. A linha de convites no modo API depende da SPEC-010 (PR #189)
+- **US4 (P2)**: T057 depende de T037 (US2), porque as duas mexem no estado do formulário em `edit.jsx`. O registro no histórico depende da SPEC-012 (PR #193)
 - **US5 (P3)**: não depende de outras histórias
 
 ### Arquivos compartilhados (não paralelizar entre si)

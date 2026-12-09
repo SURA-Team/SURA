@@ -70,9 +70,9 @@ Não há coluna nova, serviço novo nem dependência nova.
 ### Conflitos com decisões e PRs abertos (AGENTS.md, "Como agir", item 5)
 
 1. **DOC-066, respostas c2 e c6, contra o contrato de `inactivateProperty`.** Na aba Decisões, c2 e c6 (Eduardo Kipper, 2026-11-06) dizem que o 409 traz só `linkedUsersCount` e que o bloqueio mostra só os colaboradores, com os convites na confirmação. O contrato, na `dev`, registra decisões posteriores: o 409 traz `details.effects.pendingInvitationsCount` (Guilherme Fischer, 2026-11-07, aprovado por Eduardo Kipper em 2026-11-09), e o bloqueio mostra os usuários e, separados, os convites. A spec (história 3, cenário 5, e SC-004) segue o contrato. **Resolução recomendada**: manter o contrato e a spec e atualizar c2 e c6 na DOC-066 para apontar para eles. Até a resposta, este plano segue o contrato.
-2. **SPEC-012 (PR #148) e "Ver alterações".** A clarificação da SPEC-012 de 2026-12-02 acrescenta quem alterou e quando, pela última alteração gravada na propriedade; a clarificação da SPEC-005 de 2026-11-27 diz que "a mesma resposta vale para a SPEC-012". As duas são compatíveis: esta spec entrega a comparação dos campos (D10), e a SPEC-012 acrescenta quem e quando por cima. **Resolução recomendada**: a SPEC-012 cita o FR-021 desta spec para a comparação, e a frase da clarificação desta spec fica como registro da sessão.
+2. **SPEC-012 (PR #193) e "Ver alterações".** A clarificação da SPEC-012 de 2026-12-02 acrescenta quem alterou e quando, pela última alteração gravada na propriedade; a clarificação da SPEC-005 de 2026-11-27 diz que "a mesma resposta vale para a SPEC-012". As duas são compatíveis: esta spec entrega a comparação dos campos (D10), e a SPEC-012 acrescenta quem e quando por cima. **Resolução recomendada**: a SPEC-012 cita o FR-021 desta spec para a comparação, e a frase da clarificação desta spec fica como registro da sessão.
 3. **SPEC-013 (PR #150), vários responsáveis.** Muda `managerId` em `PropertyInput` e `PropertyUpdateInput` e a seção Contato da edição. Sem conflito de regra; **resolução recomendada**: o segundo PR a receber merge resolve o conflito de texto no contrato e no formulário, e o `x-sura-status` final de `createProperty` e `updateProperty` considera os dois.
-4. **SPEC-010 (PR #146), bloqueios da inativação.** Entrega no `org-api` o `details.effects.pendingInvitationsCount`, que o cenário 5 da história 3 mostra. Sem conflito: é dependência (abaixo).
+4. **SPEC-010 (PR #189), bloqueios da inativação.** Entrega no `org-api` o `details.effects.pendingInvitationsCount`, que o cenário 5 da história 3 mostra. Sem conflito: é dependência (abaixo).
 
 ## Estrutura do projeto
 
@@ -165,8 +165,8 @@ O `org-api` deixa de aceitar `status` antes de o aplicativo parar de enviá-lo. 
 
 ## Dependências
 
-- **SPEC-010 (PR #146)**: o `org-api` só devolve `details.effects.pendingInvitationsCount` depois dela. Até lá, no modo API, o bloqueio mostra só os usuários (D9); no modo de mock, mostra os dois. O cenário 5 da história 3 é verificado por completo no modo API depois do merge da SPEC-010.
-- **SPEC-012 (PR #148)**: grava o histórico funcional da propriedade. O FR-023 e o cenário 3 da história 4 ("a alteração fica registrada no histórico") dependem dela (D13).
+- **SPEC-010 (PR #189)**: o `org-api` só devolve `details.effects.pendingInvitationsCount` depois dela. Até lá, no modo API, o bloqueio mostra só os usuários (D9); no modo de mock, mostra os dois. O cenário 5 da história 3 é verificado por completo no modo API depois do merge da SPEC-010.
+- **SPEC-012 (PR #193)**: grava o histórico funcional da propriedade. O FR-023 e o cenário 3 da história 4 ("a alteração fica registrada no histórico") dependem dela (D13).
 - **UX/UI**: os frames e textos em "Pendências" não bloqueiam a implementação, mas o PR só passa a pronto para revisão com eles definidos ou com o texto provisório aceito pela UX/UI.
 
 ## Pendências que não bloqueiam o plano

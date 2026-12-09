@@ -110,7 +110,7 @@ Na edição, o formulário guarda o `addressLine` lido e só o substitui pelo te
 
 `describePropertyChanges` passa a devolver `{ field, label, before, after }`, e sai `status` da lista de campos. Os textos de "Ver alterações" e das duas escolhas ficam provisórios no código, marcados como pendência da UX/UI, até a UX/UI defini-los (FR-021). A regra completa está em [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md#2-ver-alterações).
 
-**Motivo**: FR-021, sessão de clarificação de 2026-11-27 e decisão DOC-064 (UX/UI 4.3). Não usa histórico nem muda contrato. É compatível com a SPEC-012 (PR #148): pela clarificação dela de 2026-12-02, a propriedade passa a trazer a última alteração (quem e quando), mostrada ao lado destes campos, sem mudar a comparação.
+**Motivo**: FR-021, sessão de clarificação de 2026-11-27 e decisão DOC-064 (UX/UI 4.3). Não usa histórico nem muda contrato. É compatível com a SPEC-012 (PR #193): pela clarificação dela de 2026-12-02, a propriedade passa a trazer a última alteração (quem e quando), mostrada ao lado destes campos, sem mudar a comparação.
 
 ## D11 — Contato clicável no detalhe (FR-017)
 
@@ -126,6 +126,6 @@ Na edição, o formulário guarda o `addressLine` lido e só o substitui pelo te
 
 ## D13 — Histórico da propriedade (FR-023 e história 4, cenário 3)
 
-**Decisão**: esta spec não grava histórico funcional. O `org-api` ainda não tem histórico (`listPropertyHistory` está `APROVADO_NAO_IMPLEMENTADO`), e a gravação é da SPEC-012 (PR #148). Aqui, toda edição continua gerando o evento de auditoria `PropertyUpdated` (ADR-008), e "Alterações salvas" mostra o texto do frame PROP 04.5. O cenário 3 da história 4 e o FR-023 só podem ser verificados depois da SPEC-012.
+**Decisão**: esta spec não grava histórico funcional. O `org-api` ainda não tem histórico (`listPropertyHistory` está `APROVADO_NAO_IMPLEMENTADO`), e a gravação é da SPEC-012 (PR #193). Aqui, toda edição continua gerando o evento de auditoria `PropertyUpdated` (ADR-008), e "Alterações salvas" mostra o texto do frame PROP 04.5. O cenário 3 da história 4 e o FR-023 só podem ser verificados depois da SPEC-012.
 
 **Motivo**: o histórico funcional é separado da auditoria (ADR-029) e tem spec própria. A seção "O que já está entregue" da spec lista o histórico (FEAT-ORG-006) como entregue, o que não confere com o contrato: veja o plano, "Pendências".

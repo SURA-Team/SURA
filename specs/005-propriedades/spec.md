@@ -26,7 +26,7 @@ Esta spec descreve só o que ainda falta. O comportamento já decidido e entregu
 ### O que já está entregue e fica fora desta spec
 
 - Reativação de propriedade (`RN-ORG-10`, TASK-ORG-023 e TASK-DOC-047), lista de propriedades e seus filtros (TASK-ORG-029 e TASK-DOC-057), cadastro (TASK-ORG-030), sugestão de nome pelo CNPJ (FEAT-ORG-001 e ADR-033), colaboradores vinculados e transferência (TASK-ORG-034), setor na propriedade (TASK-ORG-035).
-- Gravação e consulta do histórico da propriedade (FEAT-ORG-006): ainda não entregues, são da SPEC-012 — Histórico da estrutura (PR #148, ainda sem merge). Esta spec depende dela no FR-023 e no cenário 3 da história 4, que só são verificados depois do merge da SPEC-012.
+- Gravação e consulta do histórico da propriedade (FEAT-ORG-006): ainda não entregues, são da SPEC-012 — Histórico da estrutura (PR #193, ainda sem merge). Esta spec depende dela no FR-023 e no cenário 3 da história 4, que só são verificados depois do merge da SPEC-012.
 - Notificação do cancelamento dos convites pendentes e consulta prévia da contagem de convites: dependem da TASK-UX-022 e de mecanismo de notificações ainda não documentado. A confirmação com a contagem já tem frame (PROP 05.21), mas só entra quando a operação de consulta prévia existir no contrato.
 - Validação de formato do CNPJ, do CEP e do telefone da propriedade, no aplicativo e no servidor: é da SPEC-021, que substituiu a TASK-ORG-055.
 - Escopo das permissões de leitura da propriedade: é da SPEC-020.

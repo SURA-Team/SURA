@@ -40,6 +40,10 @@ def upgrade() -> None:
     tenha guardado (ADR-017), e ganha um evento de auditoria `PropertyUpdated` sem usuario,
     com a origem na `metadata` (ADR-008). Rodar de novo nao encontra linhas e nao grava
     nada.
+
+    O evento vai para o log antes do commit da transacao do Alembic. Se uma migration
+    seguinte, no mesmo `upgrade`, falhar e desfizer esta, o evento continua no log sem a
+    mudanca correspondente no banco.
     """
 
     migrated = (
