@@ -149,7 +149,7 @@ Os estados offline e vazio não se aplicam a essas telas, porque a operação ex
 
 > **Fora desta spec:** o NOTIF 10.01 (aviso a quem enviou o convite cancelado, proposta) é da SPEC-040 (DEC-060) e não é implementado aqui.
 >
-> **Decididos na DEC-083 (2026-12-10):** os cargos logo abaixo que passam ao cargo superior, no CARG 10.01 e no CARG 10.02, entram no FR-024 (q3); a ação **Abrir Vínculos → Propriedades** do SET 10.03 entra no FR-019 (q4); a falha da consulta prévia, sem frame, segue o padrão do 10.05 (q1, FR-018); e o título do CARG 10.05 passa a "Não foi possível inativar agora" (q2, FR-018). O frame do CARG 10.05 ainda traz "Não foi possível salvar" e será ajustado pela UX/UI; até lá, vale o texto decidido.
+> **Decididos na DEC-083 (2026-12-10):** os cargos logo abaixo que passam ao cargo superior, no CARG 10.01 e no CARG 10.02, entram no FR-024 (q3); a ação **Abrir Vínculos → Propriedades** do SET 10.03 entra no FR-019 (q4); a falha da consulta prévia, sem frame, segue o padrão do 10.05 (q1, FR-018); e o título do CARG 10.05 passa a "Não foi possível inativar agora" (q2, FR-018). O frame do CARG 10.05 já traz o título decidido (2026-12-10).
 
 ---
 

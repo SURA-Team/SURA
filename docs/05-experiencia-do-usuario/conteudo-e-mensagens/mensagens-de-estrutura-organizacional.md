@@ -391,7 +391,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | Confirmação, linha de efeito com convites pendentes (CARG 10.01) | **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha não aparece (CARG 10.02) |
 | Confirmação, linha de efeito com cargos inferiores (CARG 10.01 e CARG 10.02) | **Os {k} cargos logo abaixo passam a responder ao {cargo superior}.** Com um cargo: **O cargo logo abaixo passa a responder ao {cargo superior}.** Com o cargo no topo (sem frame): **Os {k} cargos logo abaixo passam ao topo da hierarquia.** Com um cargo: **O cargo logo abaixo passa ao topo da hierarquia.** Sem cargos inferiores, a linha não aparece (DEC-083 q3) |
 | Aviso de sucesso com convites cancelados (CARG 10.04) | **Cargo inativado. {m} convites pendentes foram cancelados.** Com um convite: **Cargo inativado. 1 convite pendente foi cancelado.** |
-| Serviço de Usuários indisponível (CARG 10.05) | Título **Não foi possível inativar agora** (DEC-083 q2; o frame ainda traz **Não foi possível salvar**); mensagem **O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado. Tente novamente.**; ações **Tentar novamente** e **Fechar** |
+| Serviço de Usuários indisponível (CARG 10.05) | Título **Não foi possível inativar agora** (DEC-083 q2); mensagem **O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado. Tente novamente.**; ações **Tentar novamente** e **Fechar** |
 | Falha da consulta prévia, ao abrir a confirmação (sem frame) | O mesmo do CARG 10.05 (DEC-083 q1) |
 
 **Bloqueio** (CARG 10.03, no lugar do CARG 03.2)
