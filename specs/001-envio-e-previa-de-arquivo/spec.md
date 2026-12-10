@@ -18,7 +18,7 @@ Esta spec descreve só o que muda ou falta em relação ao que já existe. O com
 - [FEAT-ARQ-007 — Busca de arquivos](../../docs/03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md): origem do filtro e do chip "Enviado por".
 - [Especificação de UX/UI — Arquivos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-arquivos.md), seções 4, 5, 6, 7 e 11: textos, estados e divergências já registrados. Inclui a decisão [DEC-011](https://suricatotask.lovable.app/decisoes) (arquivo em verificação não aparece na busca) e a seção 4.4 da TASK-DOC-056 (etapas "Etapa X de 3 · cerca de 1 min" e rascunho do envio).
 - [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml): operações `createFile`, `getFile`, `getFilePreviewUrl` e `searchFiles`, já implementadas, e as pendências `x-sura-pendencias`.
-- [ADR-015](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md).
+- [ADR-015](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-023](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md), [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-003](../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-em-buckets-privados.md).
 - Tasks substituídas por esta spec (ADR-039), em `docs/09-tasks/`: TASK-ARQ-009, TASK-ARQ-010, TASK-ARQ-011, TASK-ARQ-012, TASK-DOC-076 e TASK-DOC-063.
 
 **Já entregue e fora desta spec**: o Serviço de Arquivos com envio, ciclo de vida, quarentena e pré-visualização (TASK-ARQ-001 a 003), as telas de arquivos no aplicativo (TASK-ARQ-005) e a leitura do arquivo local no envio (TASK-ARQ-007). **Também fora**: lista e busca (TASK-ARQ-008), rascunho do envio (TASK-ORG-064), alteração, exclusão, versões, histórico, pastas e download de arquivo.
@@ -100,6 +100,7 @@ O colaborador com permissão de envio escolhe um ou mais arquivos, confere o nom
 8. **Dado** um colaborador sem permissão para enviar, **quando** tenta enviar, **então** vê o aviso do frame ARQ 01.17 e o envio não prossegue.
 9. **Dado** vários arquivos escolhidos de uma vez, **quando** o colaborador envia, **então** cada arquivo tem o próprio nome, andamento e resultado, e a falha de um não desfaz os outros, como nos frames ARQ 01.02, 01.04, 01.06, 01.12, 01.14, 01.16 e 01.22 (FR-003).
 10. **Dado** um colaborador na etapa Arquivo, **quando** escolhe mais de 10 arquivos de uma vez, **então** o envio mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", no frame que a UX/UI vai desenhar no padrão do ARQ 01.12 (FR-003, DEC-079 q1).
+11. **Dado** um colaborador em qualquer etapa do envio, **quando** toca em "Cancelar", **então** o envio é encerrado e a tela volta sem pop-up de confirmação, sem guardar rascunho no aparelho (FR-014, DEC-079 q2).
 
 ---
 
@@ -133,7 +134,7 @@ Se a conexão ou o serviço falhar durante o envio, o colaborador tenta de novo 
 
 1. **Dado** uma falha de conexão ou de serviço durante o envio, **quando** a falha ocorre, **então** a tela mostra o frame ARQ 01.15 e mantém o arquivo escolhido e os detalhes preenchidos.
 2. **Dado** a tela de falha, **quando** o colaborador toca em tentar de novo, **então** o envio recomeça com os mesmos dados e reaproveita o registro do arquivo criado na primeira tentativa (FR-009).
-> O cenário 3 ("Cancelar" com rascunho no aparelho e "Continuar de onde parou?", ARQ 01.18) saiu desta spec pela DEC-079 q2 e volta quando existir o mecanismo de rascunho, com o parecer do Jurídico. "Cancelar" sem pop-up fica no FR-014.
+> O cenário 3 ("Cancelar" com rascunho no aparelho e "Continuar de onde parou?", ARQ 01.18) saiu desta spec pela DEC-079 q2 e volta quando existir o mecanismo de rascunho, com o parecer do Jurídico. "Cancelar" sem pop-up fica no FR-014 e no cenário 11 da História 1.
 
 ---
 
@@ -170,6 +171,7 @@ As telas mostram "Enviado por <nome>" e o filtro "Responsável pelo envio" mostr
 
 1. **Dado** arquivos enviados por colaboradores no alcance de quem consulta, **quando** a lista ou o detalhe é carregado, **então** o nome do responsável pelo envio aparece ("Enviado por", ARQ 01.32), resolvido pela consulta de usuários em lote (FR-020).
 2. **Dado** que há arquivos enviados no alcance de quem consulta, **quando** o filtro "Responsável pelo envio" é aberto, **então** as opções não vêm vazias (ARQ 01.33).
+3. **Dado** a foto de perfil de outra pessoa, liberada e com vínculo de perfil vigente, **quando** qualquer pessoa autenticada, com sessão ativa, pede as URLs de leitura em lote, **então** recebe a URL dessa foto, válida por 15 minutos, sem precisar de permissão `files.*`; a foto trocada, sem vínculo vigente, não é entregue (FR-022; revisão de 2026-12-09 do [ADR-049](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), item 3).
 
 ---
 
@@ -183,9 +185,9 @@ As telas mostram "Enviado por <nome>" e o filtro "Responsável pelo envio" mostr
 
 - O colaborador perde a conexão com o envio em andamento: ver História 3.
 - Num envio de vários arquivos, parte deles falha, é recusada no tipo ou no tamanho ou é recusada na verificação: os demais seguem, e cada arquivo mostra o próprio resultado (FR-003).
-- O colaborador fecha o aplicativo durante o envio ou durante a verificação: o arquivo continua em verificação e pode ser consultado depois pela pré-visualização (ver FR-011).
+- O colaborador fecha o aplicativo durante o envio ou durante a verificação: o arquivo continua em verificação e só aparece em "Ver arquivos" depois de liberado (DEC-079 q3; ver FR-011).
 - O arquivo é escolhido com tipo aceito, mas o conteúdo real não corresponde ao tipo declarado: o servidor recusa na verificação, e a tela mostra "Arquivo recusado" (FEAT-ARQ-001).
-- O arquivo é enviado e nunca vinculado a um registro: é removido depois de 24 horas (ADR-015). A nova tentativa reaproveita o registro da primeira, e não deixa registro sem vínculo (FR-009).
+- O registro do arquivo da biblioteca é criado, mas o conteúdo nunca chega: o registro, que continua em quarentena sem verificação pedida, é removido 24 horas depois da criação. O arquivo da biblioteca liberado não é removido por falta de vínculo (revisão de 2026-12-09 do [ADR-015](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)). A nova tentativa reaproveita o registro da primeira (FR-009).
 - A verificação termina com a tela de resultado aberta ou depois de o colaborador sair dela (ver FR-011).
 - Dois formatos de "Sem permissão" convivem: o do envio (ARQ 01.17) e a tela da pré-visualização (ARQ 01.28), cada um no seu contexto.
 - Um arquivo HEIC é convertido para JPEG na entrada (ADR-015) e tem pré-visualização como imagem; por isso o ARQ 01.25 usa um XLSX como exemplo (FR-018).
@@ -219,7 +221,7 @@ As telas mostram "Enviado por <nome>" e o filtro "Responsável pelo envio" mostr
 - **FR-017**: A ação "Solicitar novo acesso" NÃO faz parte do MVP, e o ARQ 01.29 não a oferece (DOC-076 q3).
 - **FR-018**: A pré-visualização DEVE mostrar imagens (JPEG, PNG e WebP, e HEIC, que a conversão do ADR-015 transforma em JPEG na entrada, também nos arquivos da rede) e PDF. DOCX, XLSX, PPTX, TXT e CSV DEVEM mostrar "Prévia indisponível" com as informações do arquivo (ARQ 01.25, com um XLSX como exemplo).
 - **FR-019**: O download do arquivo NÃO faz parte desta spec; nenhuma ação de baixar é oferecida. O download de documento fica para uma spec própria, depois da contratação do antivírus (DEC-065 q4).
-- **FR-022**: O sistema DEVE entregar a operação de URLs de leitura em lote da DEC-025 q2, com o acesso temporário de 15 minutos do FR-016 (DEC-065 q5). O contrato da operação fica no plano.
+- **FR-022**: O sistema DEVE entregar a operação de URLs de leitura em lote da DEC-025 q2, com o acesso temporário de 15 minutos do FR-016 (DEC-065 q5). A foto de perfil de outra pessoa, liberada e com vínculo de perfil vigente, DEVE ser entregue a qualquer pessoa autenticada com sessão ativa, sem permissão `files.*`, e a foto sem vínculo vigente NÃO DEVE ser entregue (revisão de 2026-12-09 do [ADR-049](../../docs/02-arquitetura/adrs/ADR-049-foto-nas-listas-de-pessoas.md), item 3). O contrato da operação fica no plano.
 
 **Responsável pelo envio**
 
@@ -243,7 +245,7 @@ As telas mostram "Enviado por <nome>" e o filtro "Responsável pelo envio" mostr
 - **SC-001**: Um colaborador com permissão conclui o envio de um arquivo válido, da escolha à tela de "Enviado e em verificação", em até 2 minutos em conexão estável.
 - **SC-002**: 100% dos envios recusados antes do envio (nenhum arquivo, tipo não aceito, tamanho acima do máximo e nome inválido) mostram o erro do frame correspondente, com o nome do arquivo e o motivo quando se aplicam.
 - **SC-003**: Em 100% das falhas simuladas de conexão ou de serviço durante o envio, o arquivo escolhido e os detalhes preenchidos continuam na tela para nova tentativa.
-- **SC-004**: Em até 15 minutos depois do envio do conteúdo, todo arquivo está liberado ou recusado, e nenhum arquivo em verificação é visto, aberto ou baixado antes da liberação.
+- **SC-004**: Em até 15 minutos depois do envio do conteúdo, todo arquivo está liberado ou recusado, e nenhum arquivo em verificação é visto ou aberto antes da liberação.
 - **SC-005**: Cada um dos estados da pré-visualização (ARQ 01.23 a 01.31) aparece na situação correspondente e é coberto por um teste ou por uma verificação manual registrada na descrição do PR de implementação.
 - **SC-006**: Com o acesso temporário expirado, 100% das tentativas de continuar a ver o conteúdo caem no estado "acesso expirado".
 - **SC-007**: Cada cenário de aceite desta spec tem ao menos um teste automatizado ou, quando visual, uma verificação manual registrada (Constituição, princípio VI).
