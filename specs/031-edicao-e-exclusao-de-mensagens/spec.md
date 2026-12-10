@@ -22,16 +22,22 @@
 - [ADR-023 — Verificação de conteúdo e antimalware](../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md): o mesmo princípio de registrar o evento, e não o conteúdo.
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md) e [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md): a mensagem e o dono do grupo.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: a mensagem que é editada ou excluída, e a entrega da edição e da exclusão aos participantes conectados (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 031 — EDIÇÃO E EXCLUSÃO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4617)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A forma como "(editada)" e os avisos de mensagem apagada e removida aparecem está no CHAT 31.06 e no CHAT 31.10 (DEC-004 q2 e q3).
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Ações da mensagem | [CHAT 31.01 · Própria mensagem, dentro do prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4651), [CHAT 31.02 · Própria mensagem, prazo encerrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4803), [CHAT 31.03 · Mensagem de outra pessoa, moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4928), [CHAT 31.04 · Mensagem de outra pessoa, sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5054) | Inicial, sem permissão (fora do prazo ou mensagem de outra pessoa) |
-| Edição | [CHAT 31.05 · Campo com o texto atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5188), [CHAT 31.06 · Salva com “(editada)”](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5283), [CHAT 31.07 · Erro: prazo vencido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5388) | Preenchido, sucesso, erro |
-| Exclusão e moderação | [CHAT 31.08 · Confirmar exclusão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5443), [CHAT 31.09 · Confirmar remoção (moderação)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5462), [CHAT 31.10 · Mensagem apagada e removida pela moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) | Confirmação, mensagem apagada, removida pela moderação |
-| Sem conexão | [CHAT 31.11 · Ações da própria mensagem sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656) | Offline (editar e excluir indisponíveis até reconectar) |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Ações da mensagem | [CHAT 31.01 · Própria mensagem, dentro do prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4651), [CHAT 31.02 · Própria mensagem, prazo encerrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4803), [CHAT 31.03 · Mensagem de outra pessoa, moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-4928), [CHAT 31.04 · Mensagem de outra pessoa, sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5054) | Inicial, sem permissão (fora do prazo ou mensagem de outra pessoa) | SPEC-024 (confirmar na trilha) |
+| Edição | [CHAT 31.05 · Campo com o texto atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5188), [CHAT 31.06 · Salva com “(editada)”](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5283), [CHAT 31.07 · Erro: prazo vencido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5388) | Preenchido, sucesso, erro | SPEC-024 (confirmar na trilha) |
+| Exclusão e moderação | [CHAT 31.08 · Confirmar exclusão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5443), [CHAT 31.09 · Confirmar remoção (moderação)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5462), [CHAT 31.10 · Mensagem apagada e removida pela moderação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5552) | Confirmação, mensagem apagada, removida pela moderação | SPEC-024 (confirmar na trilha) |
+| Sem conexão | [CHAT 31.11 · Ações da própria mensagem sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656) | Offline (editar e excluir indisponíveis até reconectar) | SPEC-024 (confirmar na trilha) |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
