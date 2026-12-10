@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-10
 tags:
   - status/aprovado
   - tipo/ux
@@ -194,25 +194,31 @@ Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de 
 | Ação principal | **Inativar** |
 | Ação secundária | **Cancelar** |
 
-**Bloqueios** (PROP 03.2)
+**Convites na confirmação, na conclusão e no serviço indisponível** (PROP 10.01, PROP 10.02, PROP 10.04 e PROP 10.05)
+
+| Situação | Conteúdo |
+| --- | --- |
+| Confirmação, linha de efeito com convites pendentes (PROP 10.01) | **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha não aparece (PROP 10.02) |
+| Aviso de sucesso com convites cancelados (PROP 10.04) | **Propriedade inativada. {m} convites pendentes foram cancelados.** Com um convite: **Propriedade inativada. 1 convite pendente foi cancelado.** |
+| Serviço de Usuários indisponível (PROP 10.05) | Título **Não foi possível inativar agora**; mensagem **O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.**; ações **Tentar novamente** e **Fechar** |
+| Falha da consulta prévia, ao abrir a confirmação (sem frame) | O mesmo do PROP 10.05 (DEC-083 q1) |
+
+**Bloqueios** (PROP 10.03, no lugar do PROP 03.2)
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Usuários ativos (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos. Transfira ou inative esses usuários antes de inativá-la.** |
-| Usuários ativos, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.** |
-| Complemento, com convites pendentes, mais de um | — | **Na inativação, {m} convites pendentes serão cancelados, e quem enviou cada um será avisado.** |
-| Complemento, com um convite pendente | — | **Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
+| Usuários ativos (`PROPERTY_HAS_LINKED_USERS`) | **Não é possível inativar** | **A {propriedade} ainda tem pessoas ativas. Transfira ou inative essas pessoas antes.** |
+| Bloco "O que impede" | — | **{n} pessoas ativas** Com uma pessoa: **1 pessoa ativa** |
+| Bloco "Ao inativar, também", com convites pendentes | — | **{m} convites pendentes seriam cancelados. Eles não impedem.** Com um convite: **1 convite pendente seria cancelado. Ele não impede.** |
 | Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
 
 As ações do bloqueio por vínculos são **Ver colaboradores**, que abre a tela de usuários filtrada pela propriedade, e **Entendi**, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, a tela de colaboradores vinculados da TASK-ORG-034 e o bloqueio sem ação.
 
-Os convites pendentes deixaram de bloquear a inativação: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. A confirmação informa a quantidade de convites que serão cancelados, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida pelo Tech Lead em 2026-10-13 e confirmada pelo responsável pela Task em 2026-10-31.
+Os convites pendentes deixaram de bloquear a inativação e são cancelados. A confirmação informa a quantidade de convites que serão cancelados, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites bloquearem; a soma de usuários e convites em `{n}`, decidida pelo Tech Lead em 2026-10-13 e confirmada pelo responsável pela Task em 2026-10-31.
 
-O bloqueio informa os usuários e, separados, os convites pendentes que seriam cancelados (`details.effects.pendingInvitationsCount`), por decisões do responsável pela Task de 2026-11-07 (esclarecimentos 2 e 6 da TASK-DOC-066). Opções não escolhidas: o bloqueio informar só os usuários; o 409 trazer só as contagens que bloqueiam. A fonte da quantidade de convites antes da confirmação fica PENDENTE até a TASK-UX-022, por decisão do responsável pela Task de 2026-11-07 (esclarecimento 5).
+O bloqueio informa os usuários e, separados, os convites pendentes que seriam cancelados (`details.effects.pendingInvitationsCount`), por decisões do responsável pela Task de 2026-11-07 (esclarecimentos 2 e 6 da TASK-DOC-066). Opções não escolhidas: o bloqueio informar só os usuários; o 409 trazer só as contagens que bloqueiam. A quantidade de convites antes da confirmação vem da consulta prévia de impacto da SPEC-010 (DOC-066 c5), e a da conclusão, da resposta da própria operação (DEC-061 q2).
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`, e o de `{m}`, `details.effects.pendingInvitationsCount`.
-
-> **PENDENTE:** validar, com UX, os textos de bloqueio propostos acima e definir o texto da confirmação que informa os convites a cancelar, como pedido pelo Tech Lead em 2026-10-31, na TASK-UX-022.
+Textos validados pela UX/UI em 2026-12-10 nos frames PROP 10.01 a PROP 10.05 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e as linhas sobre convites só aparecem quando a contagem é maior que zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). No bloqueio, o valor de `{n}` é `details.linkedUsersCount`, e o de `{m}`, `details.effects.pendingInvitationsCount`. As formas no singular não estão nos frames e seguem o plural deles.
 
 ### 4.5 Setores do tipo de propriedade
 
@@ -241,12 +247,17 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 | Título | **Não é possível remover** |
 | Mensagem | **<Setor> tem usuários ativos em propriedades do tipo {Hotel ou Sede}. Transfira ou inative esses usuários antes de remover o setor do tipo.** |
 | Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos}.** |
-| Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nas propriedades do tipo {Hotel ou Sede} serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
 | Ação | **Entendi** |
 
-Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
+Em Vínculos → Propriedades, a retirada bloqueada segue o VINC 10.03 (seção 4 das Mensagens de Vínculos), sem linha sobre convites. Os convites a cancelar aparecem no aviso de alcance e na conclusão:
 
-> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+| Situação | Conteúdo |
+| --- | --- |
+| Aviso de alcance, linhas de efeito (VINC 10.01) | **{setor} sai do tipo {Hotéis ou Sede}.** e, com convites pendentes, **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha dos convites não aparece (VINC 10.02) |
+| Aviso de sucesso com convites cancelados (VINC 10.07) | **Alterações salvas. {m} convites pendentes foram cancelados.** Com um convite: **Alterações salvas. 1 convite pendente foi cancelado.** |
+| Serviço de Usuários indisponível ou falha da consulta prévia | VINC 10.08 (DEC-083 q1) |
+
+Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, por decisão do Tech Lead de 2026-10-31. Textos validados pela UX/UI em 2026-12-10 nos frames VINC 10.01 a VINC 10.03, VINC 10.07 e VINC 10.08 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e as linhas sobre convites só aparecem quando a contagem é maior que zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). O valor de `{m}` é o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
 
 Os frames de Vínculos seguem esta seção, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: esta seção adotar o texto do VINC 12.1.
 
@@ -295,24 +306,31 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 | Ação principal | **Inativar** |
 | Ação secundária | **Cancelar** |
 
-**Bloqueio** (SET 03.2)
+**Convites na confirmação, na conclusão e no serviço indisponível** (SET 10.01, SET 10.02, SET 10.04 e SET 10.05)
+
+| Situação | Conteúdo |
+| --- | --- |
+| Confirmação, linhas de efeito (SET 10.01 e SET 10.02) | **Os cargos saem da lista deste setor e continuam ativos nos demais.** e, com convites pendentes, **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha dos convites não aparece (SET 10.02) |
+| Aviso de sucesso com convites cancelados (SET 10.04) | **Setor inativado. {m} convites pendentes foram cancelados.** Com um convite: **Setor inativado. 1 convite pendente foi cancelado.** |
+| Serviço de Usuários indisponível (SET 10.05) | Título **Não foi possível inativar agora**; mensagem **O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.**; ações **Tentar novamente** e **Fechar** |
+| Falha da consulta prévia, ao abrir a confirmação (sem frame) | O mesmo do SET 10.05 (DEC-083 q1) |
+
+**Bloqueio** (SET 10.03, no lugar do SET 03.2)
 
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Não é possível inativar** |
-| Mensagem | **Este setor ainda está vinculado ao tipo {Hotel, Sede ou Hotel e Sede}. Remova o setor do tipo em Vínculos → Propriedades antes de inativá-lo.** |
-| Complemento, com convites pendentes | **Na inativação, {m} convites pendentes do setor serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente do setor será cancelado, e quem o enviou será avisado.** |
-| Ações | **Ver colaboradores** e **Entendi** |
+| Mensagem | **O {setor} ainda está nos setores destes tipos de propriedade. Retire-o desses tipos antes de inativar.** |
+| Bloco "O que impede" | Um item por tipo de `details.propertyTypes`: **Hotéis**, **Sede** |
+| Ações | **Abrir Vínculos → Propriedades**, **Ver colaboradores** e **Entendi** |
 
 **Ver colaboradores** abre a tela de usuários filtrada pelo setor, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino em Vínculos → Propriedades ou no detalhe do setor, e o bloqueio sem ação.
 
-> **PENDENTE:** a ação do bloqueio do setor. Os colaboradores não bloqueiam a inativação do setor, e **Ver colaboradores** não leva ao que resolve o bloqueio, que é remover o setor do tipo em Vínculos → Propriedades, como apontado pela UX/UI na revisão do PR #240, em 2026-11-10. Por decisão do responsável pela Task de 2026-11-10, o ponto é tratado na TASK-UX-022, junto com o detalhamento por tipo e por propriedade. Opção não escolhida: trocar já a ação, só no setor, por uma que leve a Vínculos → Propriedades.
+A ação **Abrir Vínculos → Propriedades** leva ao que desfaz o bloqueio, a retirada do setor do tipo, e se soma a **Ver colaboradores**, por decisão da PO de 2026-12-10 (DEC-083 q4, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)), que resolve o ponto levantado pela UX/UI na revisão do PR #240, em 2026-11-10.
 
-A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisões do Tech Lead de 2026-10-31. As responsabilidades do setor continuam existindo e não impedem a inativação, por decisão do Tech Lead de 2026-11-09. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
+A inativação do setor só é bloqueada pelo vínculo com algum tipo de propriedade. Usuários, convites, responsabilidades e cargos ativos não bloqueiam, e os convites pendentes ainda associados ao setor são cancelados, por decisões do Tech Lead de 2026-10-31. As responsabilidades do setor continuam existindo e não impedem a inativação, por decisão do Tech Lead de 2026-11-09. Opções não escolhidas: os impedimentos das `RN-ORG-61` a `RN-ORG-64`, com ou sem os cargos ativos. Transferências pendentes não impedem a inativação (`RN-ORG-137`).
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O tipo vem de `details.propertyTypes`, e `{m}`, de `details.effects.pendingInvitationsCount`.
-
-> **PENDENTE:** validar, com UX, os textos propostos acima e definir como mostrar o detalhamento por tipo e por propriedade, com um possível botão de detalhes, como pedido pelo Tech Lead em 2026-10-31, na TASK-UX-022.
+Textos validados pela UX/UI em 2026-12-10 nos frames SET 10.01 a SET 10.05 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e as linhas sobre convites só aparecem quando a contagem é maior que zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). O detalhamento do bloqueio é por tipo de propriedade, com um item por tipo em "O que impede" (SET 10.03); o tipo vem de `details.propertyTypes`. As formas no singular não estão nos frames e seguem o plural deles.
 
 ### 5.3 Relatório
 
@@ -366,23 +384,29 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | Ação principal | **Inativar** |
 | Ação secundária | **Cancelar** |
 
-**Bloqueio** (CARG 03.2)
+**Convites e cargos inferiores na confirmação, na conclusão e no serviço indisponível** (CARG 10.01, CARG 10.02, CARG 10.04 e CARG 10.05)
+
+| Situação | Conteúdo |
+| --- | --- |
+| Confirmação, linha de efeito com convites pendentes (CARG 10.01) | **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha não aparece (CARG 10.02) |
+| Confirmação, linha de efeito com cargos inferiores (CARG 10.01 e CARG 10.02) | **Os {k} cargos logo abaixo passam a responder ao {cargo superior}.** Com um cargo: **O cargo logo abaixo passa a responder ao {cargo superior}.** Com o cargo no topo (sem frame): **Os {k} cargos logo abaixo passam ao topo da hierarquia.** Com um cargo: **O cargo logo abaixo passa ao topo da hierarquia.** Sem cargos inferiores, a linha não aparece (DEC-083 q3) |
+| Aviso de sucesso com convites cancelados (CARG 10.04) | **Cargo inativado. {m} convites pendentes foram cancelados.** Com um convite: **Cargo inativado. 1 convite pendente foi cancelado.** |
+| Serviço de Usuários indisponível (CARG 10.05) | Título **Não foi possível inativar agora** (DEC-083 q2); mensagem **O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado. Tente novamente.**; ações **Tentar novamente** e **Fechar** |
+| Falha da consulta prévia, ao abrir a confirmação (sem frame) | O mesmo do CARG 10.05 (DEC-083 q1) |
+
+**Bloqueio** (CARG 10.03, no lugar do CARG 03.2)
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Colaboradores ativos no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.** |
-| Colaboradores ativos no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador. Transfira esse colaborador para outro cargo antes de inativá-lo.** |
-| Complemento, com convites pendentes | — | **Na inativação, {m} convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.** |
-| Complemento, com cargos inferiores | — | **Na inativação, {k} cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa a ficar abaixo do cargo superior dele.** |
-| Complemento, com cargos inferiores, quando o cargo está no topo | — | **Na inativação, {k} cargos diretamente abaixo deste passam ao topo da hierarquia.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa ao topo da hierarquia.** |
+| Colaboradores ativos no cargo | **Não é possível inativar** | **{n} colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.** Com um: **1 colaborador ativo tem este cargo. Passe essa pessoa para outro cargo antes de inativar.** |
+| Bloco "O que impede" | — | **{n} pessoas ativas** Com uma pessoa: **1 pessoa ativa** |
+| Bloco "Não impedem" | — | **{m} convites pendentes** (também com zero) e **{k} cargos abaixo passariam a responder ao cargo de cima** |
 
 As ações do bloqueio são **Ver colaboradores**, que abre a tela de usuários filtrada pelo cargo, e **Entendi**, por decisão do Tech Lead e da UX/UI de 2026-11-03, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: **Ver vínculos**, com destino nos colaboradores do detalhe do cargo ou em Vínculos → Cargos, e o bloqueio sem ação.
 
-Os convites pendentes para o cargo deixaram de bloquear a inativação: são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
+Os convites pendentes para o cargo deixaram de bloquear a inativação e são cancelados, por decisão do Tech Lead de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`; o de `{m}`, `details.effects.pendingInvitationsCount`; e o de `{k}`, `details.effects.subordinatesCount`.
-
-> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+Textos validados pela UX/UI em 2026-12-10 nos frames CARG 10.01 a CARG 10.05 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e, na confirmação, as linhas sobre convites e cargos inferiores só aparecem quando a contagem é maior que zero; no bloqueio, "Não impedem" mostra as contagens zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). O valor de `{n}` é `details.linkedUsersCount`; o de `{m}`, `details.effects.pendingInvitationsCount`; e o de `{k}`, `details.effects.subordinatesCount`. As formas no singular e as do cargo no topo não estão nos frames e seguem o plural deles.
 
 Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão do Tech Lead de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida pelo responsável pela Task em 2026-10-31. Quando o cargo inativado está no topo, sem cargo superior, os cargos diretamente abaixo passam ao topo, por decisão do Tech Lead de 2026-11-09, e vale o complemento do cargo no topo, proposto em 2026-11-10, na revisão do PR #240.
 
@@ -431,9 +455,7 @@ O código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada d
 
 Os títulos dos bloqueios de inativação seguem este documento, **Não é possível inativar**, e os frames SET 03.2 e CARG 03.2 devem ser revistos, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: este documento adotar os títulos dos frames.
 
-A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
-
-> **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
+O aviso a quem enviou cada convite cancelado é da SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)), e não desta versão: até ele existir, nenhum texto deste documento promete o aviso. A decisão do Tech Lead de 2026-11-05, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), de que o aviso vai no aplicativo, fica para a SPEC-040.
 
 A lista de cargos do setor passou para o menu Vínculos, por decisão do Tech Lead de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos (`JOB_TITLE_HAS_LINKED_USERS`) está na seção 5.1 das Mensagens de Vínculos, redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 

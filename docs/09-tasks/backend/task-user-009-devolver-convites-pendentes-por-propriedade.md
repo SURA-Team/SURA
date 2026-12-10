@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-009
 modulo:
   - usuarios
@@ -9,13 +9,15 @@ area: backend
 atualizado_em: 2026-11-18
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
 ---
 
 # TASK-USER-009 — Devolver a contagem de convites pendentes por propriedade
+
+Substituída pela spec specs/010-bloqueios-de-inativacao/ (ADR-039).
 
 ## Objetivo
 
