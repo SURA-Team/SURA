@@ -2,18 +2,19 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-02
-# Tasks: SPEC-024
-# Origem da alteração: SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-024, SPEC-031
+# Origem da alteração: SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
 info:
   title: SURA — Chat em tempo real
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
-    Andrade, pela qual o aparelho recebe as mensagens novas sem atualizar a tela.
+    Andrade, pela qual o aparelho recebe as mensagens novas, editadas e excluídas sem
+    atualizar a tela.
 
     Elaborado pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`), a partir da seção 5.5
     do HLD geral, do ADR-012 e do ADR-043. As conversas, os participantes e as operações
@@ -54,6 +55,13 @@ info:
     hora e o `seq` do servidor. Este contrato não tem confirmação de recebimento pelo
     aparelho; o recibo de entrega e de leitura por destinatário é da SPEC-025.
 
+    **Mensagem alterada.** Quando uma mensagem muda depois de gravada, o servidor envia
+    `message.updated` com a mensagem completa, no formato de `Message`. O aparelho troca a
+    mensagem que já mostra, pelo `id`, e ignora o evento de mensagem que não tem na tela.
+    A SPEC-031 envia o evento na edição e na exclusão (DEC-004); outras specs do Chat
+    usam o mesmo evento para as mudanças que todos os participantes veem. Mudança que só
+    parte do público pode ver tem evento próprio, da spec dona dela (mapa do Chat, T2).
+
     **Mensagens não entregues.** A entrega pela conexão é de no máximo uma vez: o servidor
     não guarda fila por conexão nem reenvia eventos. Cada mensagem tem um `seq` por
     conversa, crescente e sem lacunas. O aparelho recupera o que não recebeu pela operação
@@ -61,6 +69,12 @@ info:
       - quando recebe um `message.created` com `seq` maior que o último conhecido mais 1;
       - quando a conexão reabre, e quando o aplicativo volta ao primeiro plano, junto com
         `listConversations`, que traz `lastMessage`, `lastSeq` e `hasUnread`.
+    A edição e a exclusão não mudam o `seq`. Por isso, ao reabrir a conexão e ao voltar
+    ao primeiro plano, o aparelho também busca de novo a página mais recente da conversa
+    aberta (`listConversationMessages` sem `afterSeq`) e troca as mensagens que já
+    mostra pelas devolvidas, para pegar as edições e exclusões perdidas no intervalo. A
+    edição só acontece nos primeiros 15 minutos depois do envio; a remoção pela
+    moderação de mensagem mais antiga aparece quando a conversa é aberta de novo.
 
     **Reconexão.** Conexão fechada sem `connection.closing` com motivo
     `userInactivated`: o aparelho reconecta com ticket novo, com espera crescente e
@@ -76,7 +90,7 @@ info:
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seção 5.5
       - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
         (`sendMessage`, `listConversationMessages`, `markConversationRead` e
-        `createRealtimeTicket`)
+        `createRealtimeTicket`, `editMessage` e `deleteMessage`)
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
   x-sura-adrs:
     - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -85,6 +99,7 @@ info:
     - ADR-031 — Autenticação entre serviços e exposição das rotas internas
     - ADR-042 — Canais automáticos e participação nas conversas do Chat
     - ADR-043 — Conexão em tempo real do Chat
+    - ADR-059 — Retenção e exclusão das mensagens do Chat
   x-sura-pendencias:
     - >-
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção, como no
@@ -133,6 +148,8 @@ channels:
     messages:
       messageCreated:
         $ref: '#/components/messages/messageCreated'
+      messageUpdated:
+        $ref: '#/components/messages/messageUpdated'
       connectionClosing:
         $ref: '#/components/messages/connectionClosing'
       ping:
@@ -160,6 +177,30 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/messageCreated'
+
+  enviarMensagemAlterada:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Mensagem alterada
+    summary: Avisa os participantes de uma conversa que uma mensagem mudou.
+    description: |
+      Enviado depois que a mudança é gravada, com a mensagem completa, a todas as conexões
+      abertas dos participantes vigentes da conversa que entraram nela até o envio da
+      mensagem (DEC-017 q3), inclusive as outras conexões de quem fez a mudança. Na
+      SPEC-031, a mudança é a edição (`editMessage`, com `editedAt` e o texto novo) e a
+      exclusão (`deleteMessage`, com `deletion` e sem o texto).
+
+      O aparelho troca a mensagem que já mostra pelo `id`. Evento de mensagem que o
+      aparelho não tem na tela é ignorado; se o `seq` dela for maior que o último
+      conhecido mais 1, o aparelho busca a lacuna, como em `message.created`. Eventos da
+      mesma mensagem chegam na ordem em que as mudanças foram gravadas; o aparelho que
+      receber o evento antes do `message.created` da mesma mensagem a mostra pelo evento.
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/messageUpdated'
 
   avisarFechamento:
     action: send
@@ -229,8 +270,53 @@ components:
                   id: user-2
                   name: Bruno Costa
                   status: active
+                kind: text
                 body: Check-in do grupo das 14h confirmado.
                 createdAt: '2026-12-02T12:00:00.100Z'
+
+    messageUpdated:
+      name: message.updated
+      title: Mensagem alterada
+      payload:
+        $ref: '#/components/schemas/MessageUpdatedEvent'
+      examples:
+        - name: mensagemEditada
+          payload:
+            type: message.updated
+            eventId: 8d2e4f60-1a3b-4c5d-8e9f-0a1b2c3d4e5f
+            occurredAt: '2026-12-02T12:04:00.080Z'
+            data:
+              message:
+                id: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                conversationId: conv-2
+                seq: 42
+                author:
+                  id: user-2
+                  name: Bruno Costa
+                  status: active
+                kind: text
+                body: Check-in do grupo das 15h confirmado.
+                createdAt: '2026-12-02T12:00:00.100Z'
+                editedAt: '2026-12-02T12:04:00.050Z'
+        - name: removidaPelaModeracao
+          payload:
+            type: message.updated
+            eventId: 1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5
+            occurredAt: '2026-12-02T13:00:00.080Z'
+            data:
+              message:
+                id: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                conversationId: conv-2
+                seq: 42
+                author:
+                  id: user-2
+                  name: Bruno Costa
+                  status: active
+                kind: text
+                createdAt: '2026-12-02T12:00:00.100Z'
+                deletion:
+                  by: moderation
+                  deletedAt: '2026-12-02T13:00:00.050Z'
 
     connectionClosing:
       name: connection.closing
@@ -311,6 +397,29 @@ components:
                   description: |
                     A mensagem, no mesmo formato da resposta de `sendMessage`. `clientMessageId`
                     vem só nas conexões do autor.
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
+
+    MessageUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [message.updated]
+            data:
+              type: object
+              required: [message]
+              additionalProperties: false
+              properties:
+                message:
+                  description: |
+                    A mensagem como ficou, no formato de `Message`. `clientMessageId` e
+                    `editableUntil` vêm só nas conexões do autor. Na mensagem excluída,
+                    só os campos do aviso (`deletion`), sem o texto nem outro conteúdo
+                    (ADR-059, itens 5 e 6).
                   allOf:
                     - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
 
