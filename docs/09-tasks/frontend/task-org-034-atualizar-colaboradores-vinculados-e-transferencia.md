@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-034
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-034 — Atualizar os colaboradores vinculados e a transferência conforme a revisão de telas
+
+Substituída pela spec specs/018-transferencia-de-colaboradores/ (ADR-039).
 
 ## Objetivo
 
