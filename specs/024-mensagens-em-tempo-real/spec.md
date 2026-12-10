@@ -26,16 +26,24 @@
 
 - Q: A mensagem escrita sem conexão fica marcada como não enviada, esperando o colaborador tocar em "Tentar novamente", ou fica "Esperando a internet" e é enviada sozinha quando a conexão volta, como no CHAT 24.09 e no CHAT 24.10? → A: É enviada sozinha, como na tela. Sem conexão, a mensagem fica como "Esperando a internet", e o aviso diz "Sem internet. As mensagens serão enviadas quando a internet voltar." (CHAT 24.09); quando a conexão volta, o aplicativo envia as mensagens que esperavam, na ordem em que foram escritas, com o mesmo `clientMessageId`, e mostra "Internet de volta. N mensagens enviadas." (CHAT 24.10). O envio automático só acontece quando a conexão em tempo real voltaria a abrir pela regra de interação do ADR-005 (ADR-043, item 4); sem interação dentro da janela de inatividade da sessão, as mensagens esperam a próxima interação. Se o envio falhar com conexão, ou se a sessão não puder ser renovada, a mensagem fica como "Não enviada · Tentar novamente" (CHAT 24.07). A mensagem que espera continua só na memória, enquanto o aplicativo está aberto (DEC-017 q4). Substitui, nesta spec, a decisão do `research.md` (R15) de que o aplicativo não reenvia sozinho; nenhuma decisão do Suricato é contrariada (revisão dos frames do Figma, 2026-12-09).
 
+## Dependências entre specs
+
+Specs ainda sem merge na `dev` que este `spec.md` declara como dependência (Referências do acervo e FR-003):
+
+- SPEC-023 — Solicitações de conversa e perfil restrito: o bloqueio de envio a pessoa de perfil restrito e a conversa só leitura, que aparecem no CHAT 24.08 (confirmar na trilha de specs).
+
+A SPEC-022 — Conversas, base dos participantes e de quem pode escrever, já está na `dev` e não entra aqui. A SPEC-025, a SPEC-026, a SPEC-028 e a SPEC-029 são citadas nas Premissas como fora desta spec, e não como dependência.
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 024 — MENSAGENS EM TEMPO REAL, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4596)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Conversa aberta | [CHAT 24.01 · Conversa aberta preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4658), [CHAT 24.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4751), [CHAT 24.03 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4823), [CHAT 24.04 · Grupo, mensagens com autor chegando na hora](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4935) | Carregamento, vazio, preenchido |
-| Campo de escrever e envio | [CHAT 24.05 · Campo de escrever preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5027), [CHAT 24.06 · Mensagem enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5128), [CHAT 24.07 · Mensagem não enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5233), [CHAT 24.08 · Campo de escrever sem permissão (referência)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5266) | Inicial, preenchido, enviando, erro, sem permissão |
-| Conexão | [CHAT 24.09 · Conversa sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5416), [CHAT 24.10 · Conversa reconectada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5533) | Offline, reconectado |
-| Lista de conversas | [CHAT 24.11 · Mensagem nova sobe para o topo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5571) | Preenchido |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Conversa aberta | [CHAT 24.01 · Conversa aberta preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4658), [CHAT 24.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4751), [CHAT 24.03 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4823), [CHAT 24.04 · Grupo, mensagens com autor chegando na hora](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-4935) | Carregamento, vazio, preenchido | — |
+| Campo de escrever e envio | [CHAT 24.05 · Campo de escrever preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5027), [CHAT 24.06 · Mensagem enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5128), [CHAT 24.07 · Mensagem não enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5233), [CHAT 24.08 · Campo de escrever sem permissão (referência)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5266) | Inicial, preenchido, enviando, erro, sem permissão | SPEC-023 (confirmar na trilha) |
+| Conexão | [CHAT 24.09 · Conversa sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5416), [CHAT 24.10 · Conversa reconectada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5533) | Offline, reconectado | — |
+| Lista de conversas | [CHAT 24.11 · Mensagem nova sobe para o topo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2894-5571) | Preenchido | — |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
