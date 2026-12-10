@@ -58,6 +58,9 @@ export function formatManagersCount(count) {
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
+ * @param {"default" | "frame"} [variant] `frame` é o campo dentro do pop-up de
+ *   reativação (PROP 13.18 e 13.19): rótulo em 13, sem espaçamento entre as
+ *   letras, contagem e orientação em cinza 500 e 8 entre os blocos.
  */
 export default function PropertyManagersField({
   managers = [],
@@ -68,7 +71,9 @@ export default function PropertyManagersField({
   isEditing = false,
   showPrimaryHint = !isEditing,
   emptyHint = "Escolha uma ou mais pessoas. Uma delas será a principal.",
+  variant = "default",
 }) {
+  const isFrame = variant === "frame";
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
   const [initialCandidates, setInitialCandidates] = useState(null);
@@ -131,8 +136,10 @@ export default function PropertyManagersField({
   function renderHeader() {
     return (
       <View style={styles.header}>
-        <Text style={[fieldStyles.label, styles.label]}>Responsáveis</Text>
-        {count > 0 ? <Text style={styles.count}>{formatManagersCount(count)}</Text> : null}
+        <Text style={[fieldStyles.label, styles.label, isFrame && frameStyles.label]}>Responsáveis</Text>
+        {count > 0 ? (
+          <Text style={[styles.count, isFrame && frameStyles.count]}>{formatManagersCount(count)}</Text>
+        ) : null}
       </View>
     );
   }
@@ -140,7 +147,7 @@ export default function PropertyManagersField({
   // Sem conseguir carregar as pessoas e sem ninguém escolhido (PROP 13.06).
   if (isUnavailable && count === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, isFrame && frameStyles.container]}>
         {renderHeader()}
         <View accessibilityState={{ disabled: true }} style={styles.unavailable}>
           <Text style={styles.unavailableText}>Indisponível</Text>
@@ -152,7 +159,7 @@ export default function PropertyManagersField({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isFrame && frameStyles.container]}>
       {renderHeader()}
 
       {count === 0 ? (
@@ -160,7 +167,7 @@ export default function PropertyManagersField({
           {error ? (
             <FieldError message={error} />
           ) : (
-            <Text style={styles.hint}>{emptyHint}</Text>
+            <Text style={[styles.hint, isFrame && frameStyles.hint]}>{emptyHint}</Text>
           )}
         </>
       ) : (
@@ -175,12 +182,12 @@ export default function PropertyManagersField({
           {error ? (
             <FieldError message={error} />
           ) : isOnlyManager ? (
-            <Text style={styles.hint}>
+            <Text style={[styles.hint, isFrame && frameStyles.hint]}>
               Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
               antes de retirar esta.
             </Text>
           ) : count > 1 && showPrimaryHint ? (
-            <Text style={styles.hint}>
+            <Text style={[styles.hint, isFrame && frameStyles.hint]}>
               A pessoa principal toma as decisões e faz as aprovações da propriedade.
             </Text>
           ) : null}
@@ -195,7 +202,7 @@ export default function PropertyManagersField({
         size={BUTTON_SIZES.LARGE}
       />
       {canAdd ? null : (
-        <Text style={styles.hint}>
+        <Text style={[styles.hint, isFrame && frameStyles.hint]}>
           Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.
         </Text>
       )}
@@ -204,6 +211,7 @@ export default function PropertyManagersField({
       ) : null}
 
       <AppModal
+        variant="frame"
         description={
           currentPrimary
             ? `${formatManagerName(currentPrimary)} continua como responsável, mas deixa de ser a principal.`
@@ -232,6 +240,19 @@ export default function PropertyManagersField({
     </View>
   );
 }
+
+// Valores do PROP 13.18 e do PROP 13.19 ("Campo — Responsáveis").
+const frameStyles = StyleSheet.create({
+  container: { gap: 8 },
+  label: {
+    fontSize: 13,
+    lineHeight: 19,
+    letterSpacing: 0,
+    color: colors.palette.grey[600],
+  },
+  count: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
+  hint: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
+});
 
 const styles = StyleSheet.create({
   container: { gap: 10 },

@@ -279,6 +279,7 @@ export default function EditPropertyScreen() {
       </KeyboardAwareScrollView>
 
       <AppModal
+        variant="frame"
         {...(dialog ?? {})}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}

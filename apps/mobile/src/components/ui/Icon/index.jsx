@@ -40,6 +40,16 @@ const icons = {
       </>
     ),
   },
+  // Círculo vazado com "x", para apagar a busca (PROP 09.15 e 09.48).
+  "x-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
   "clock-outline": {
     viewBox: "0 0 24 24",
     content: (color) => (

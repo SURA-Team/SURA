@@ -463,6 +463,7 @@ export default function TransferUserScreen() {
   const overlays = (
     <>
       <AppModal
+        variant="frame"
         description={
           primaryBlocks && user
             ? NEW_PRIMARY_MESSAGES.transferDescription(
@@ -508,6 +509,7 @@ export default function TransferUserScreen() {
       />
 
       <AppModal
+        variant="frame"
         description={doneDescription}
         // PROP 13.29: com o destino cheio, o ícone é o de atenção.
         iconName={warningsDescription ? "alert" : "confirmed"}
@@ -521,6 +523,7 @@ export default function TransferUserScreen() {
       />
 
       <AppModal
+        variant="frame"
         description={activeOutcome?.description}
         iconName={activeOutcome?.iconName}
         onRequestClose={() => closeOutcome(activeOutcome)}
