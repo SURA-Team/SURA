@@ -5,7 +5,7 @@ identificador: ADR-052
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-12-08
+atualizado_em: 2026-12-10
 tags:
   - tipo/adr
   - status/aprovado
@@ -33,7 +33,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 
 1. **O que bloqueia.** Inativar a propriedade: usuários com vínculo ativo (`RN-ORG-13`). Inativar o setor: o vínculo com algum tipo de propriedade (a5). Inativar o cargo: ocupantes ativos (a7). Retirar um setor de um tipo de propriedade: usuários ativos (a8). Retirar um cargo da lista do setor: ocupantes ativos nesse setor, em qualquer propriedade (`RN-ORG-203`, a9).
 2. **O que não bloqueia.** Convites pendentes (a4, a5, a7 a a9), transferências pendentes (a1), o responsável da propriedade e os responsáveis do setor (b1, c4) e os cargos inferiores ativos, que passam a ficar abaixo do superior do cargo inativado ou excluído, conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (c1).
-3. **Convites pendentes.** Quando a operação é concluída, os convites pendentes afetados são cancelados, e quem enviou cada convite é avisado por notificação no aplicativo, com o motivo (a4, c3). A pessoa pode receber novo convite depois.
+3. **Convites pendentes.** Quando a operação é concluída, os convites pendentes afetados são cancelados, e cada cancelamento guarda o motivo e a operação de origem (a4, c3). O aviso a quem enviou o convite é da SPEC-040 — Notificações do SURA (decisão DEC-060 do Suricato); até ela existir, as telas não prometem aviso. A pessoa pode receber novo convite depois.
 4. **Erro de bloqueio.** Um único HTTP 409 reúne todos os motivos presentes (a2), com `PROPERTY_HAS_LINKED_USERS`, `SECTOR_HAS_LINKED_USERS` ou `JOB_TITLE_HAS_LINKED_USERS`; este vale na inativação do cargo e na retirada do cargo do setor (a10, b3). `details` traz as contagens que bloqueiam e, à parte, `details.effects` traz o que seria cancelado ou reorganizado se a operação fosse concluída, sem bloquear: `pendingInvitationsCount` e, no cargo, `subordinatesCount`. As contagens com valor zero aparecem (c2, que substitui a b4).
 5. **Serviço de Usuários indisponível.** A operação é recusada com HTTP 503 `SERVICE_UNAVAILABLE`, e nada é aplicado (a3).
 6. **Consulta prévia.** Inativação e retirada de vínculo ganham uma consulta de impacto só de leitura, que devolve o que bloqueia, os convites a cancelar e os cargos a reorganizar, para a tela mostrar antes da confirmação (c5).
@@ -41,7 +41,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 ## Consequências
 
 - O `org-api` depende do Serviço de Usuários para contar ocupantes e cancelar convites por propriedade, setor e cargo. O [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) ainda não tem essas operações (PENDENTE da `RN-ORG-203`), que ficam com a TASK-ORG-060.
-- O cancelamento de convites exige uma notificação no aplicativo para quem enviou o convite. O serviço que envia essa notificação ainda não está definido no acervo.
+- O aviso a quem enviou o convite cancelado depende da SPEC-040 — Notificações do SURA, que entra depois da SPEC-028 e usa o push dela (DEC-060). O motivo e a origem gravados em cada cancelamento são a base desse aviso.
 - As `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites, usuários ou responsabilidades como impedimentos. A conciliação é da [TASK-DOC-052 — Finalizar as Regras de negócio da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-052-finalizar-as-regras-de-negocio-da-estrutura-organizacional.md).
 - A tela do bloqueio e a da confirmação com os convites cancelados são da UX/UI, na [TASK-UX-022 — Especificar o aviso de convites cancelados e o detalhe dos bloqueios](../../09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md). A consulta prévia entra no contrato quando a tela estiver desenhada.
 - Para desfazer depois da implementação, os convites já cancelados não voltam: as pessoas precisam ser convidadas de novo.

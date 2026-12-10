@@ -1388,7 +1388,7 @@ paths:
 
         **Registro.** Cada convite cancelado guarda `reason`, a origem e a
         `operationKey`, para a auditoria e para o aviso a quem enviou o convite, da
-        SPEC-028 (DEC-048 q1). O histórico do convite ganha o evento `cancelled`, com os
+        SPEC-040 (DEC-048 q1 e DEC-060). O histórico do convite ganha o evento `cancelled`, com os
         mesmos dados.
 
         **Idempotente pela `operationKey`.** Repetir a solicitação com a mesma chave e o

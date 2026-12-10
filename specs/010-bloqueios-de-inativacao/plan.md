@@ -225,7 +225,7 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
   - a validação dos textos de 2026-11-07 e a linha da Especificação de UX/UI — Vínculos que ainda promete o aviso.
   Resolvidos pelos frames 10.x: a confirmação da retirada de cargo da lista do setor (VINC 10.04 e VINC 10.05) e o bloqueio dela (VINC 10.06, no lugar do VINC 12.2).
 - **Decisões de outros:** a DOC-066 b8 diz que todo bloqueio por usuários vinculados tem **Ver colaboradores**, e a DEC-033 q5 deixa as retiradas em Vínculos só com **Entendi**; a spec pede o ajuste da b8 a Eduardo Kipper. Este plano segue a DEC-033 q5, mais recente e da UX/UI.
-- **Documentos fora desta spec que ainda citam a SPEC-028 ou a notificação no aplicativo como destino do aviso:** o item 3 e a segunda consequência do ADR-052, a seção nova do ADR-026 e a descrição de `cancelPendingInvitations` no contrato de Usuários. Vale a DEC-060; o ajuste fica para um PR de documentação, sem travar esta spec.
+- **Destino do aviso alinhado à DEC-060 neste PR (2026-12-10):** o item 3 e a segunda consequência do ADR-052, a seção "Cancelamento pela Estrutura Organizacional" do ADR-026 e a descrição de `cancelPendingInvitations` no contrato de Usuários passam a apontar a SPEC-040 — Notificações do SURA, e não mais a SPEC-028 ou a notificação no aplicativo. Falta só o esclarecimento de 2026-12-07 do `spec.md` (a Bianca).
 - **Fora do escopo, com impacto:**
   - Convite criado ou aceito durante a operação pode escapar do cancelamento (D15). Recomendação: conferir a estrutura no primeiro acesso do convidado, numa spec própria.
   - A SPEC-040 precisa incluir o aviso do convite cancelado (DEC-060).
